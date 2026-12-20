@@ -125,7 +125,7 @@ describe("where screens come in", () => {
 
   it("a v13 screen file is migrated on import", async () => {
     const raw = (v13().profiles ?? [])[1];
-    const read = await parseProfileFile(JSON.stringify({ type: "sidegrid-profile", version: 1, configVersion: 13, profile: raw }));
+    const read = await parseProfileFile(JSON.stringify({ type: "infopanel-studio-profile", version: 1, configVersion: 13, profile: raw }));
     if (!("profile" in read)) throw new Error("not read");
     expect(isFreePage(read.profile, read.profile.pages[0])).toBe(true);
     expect(read.profile.madeFor).toBe("infopanel");

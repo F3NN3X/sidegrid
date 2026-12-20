@@ -8,7 +8,7 @@ verified: 1.3.1-beta.8
 
 Sidegrid, by Themely, designs live dashboards for the small screen next to your monitor, and serves them to InfoPanel as a kiosk page.
 
-Its editor is Sidegrid Studio, called Studio in this help. InfoPanel is a separate app: Sidegrid reads sensors from it, or from Rust Panel, and can import its profiles.
+Its editor is Sidegrid Studio, called Studio in this help. The app was called InfoPanel Studio before. InfoPanel is a separate app: Sidegrid reads sensors from it, or from Rust Panel, and can import its profiles.
 
 ## How the pieces fit
 

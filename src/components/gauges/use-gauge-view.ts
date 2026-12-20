@@ -6,8 +6,11 @@
 import { useState } from "react";
 import { useSensors } from "@/hooks/useSensors";
 import { sensorAt } from "@/lib/sensors";
+import { moveOldKeys } from "@/lib/stored-names";
 
 const KEY = "sidegrid:gauge-view";
+
+moveOldKeys(); // what an older version stored under its old name
 
 export interface GaugeViewPrefs {
   /** The Data API key a preview reads (null: the sweep). */

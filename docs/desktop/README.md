@@ -28,12 +28,22 @@ repositories are F3NN3X/sidegrid-plugins and F3NN3X/sidegrid-themes.
 
 Packages are signed over `sidegrid …` domains (`sidegrid package 1`, `sidegrid catalog 1`, `sidegrid theme pack 1` and the rest), the
 owner's publishers are `infopanel` (the data source's name, kept from being taken) and `sidegrid`, widgets import
-`sidegrid/widget-sdk`, and Themely knows the app by the client id `sidegrid`.
+`sidegrid/widget-sdk`, and Themely knows the app by the client id `sidegrid`. A package signed over the earlier `infopanel-studio …`
+domains no longer verifies: it is signed again.
+
+Backups (`sidegrid-config.json`), profile files (`sidegrid-profile`), what the browser stores, the health route's app id and the
+name the Stream Deck app pairs with already say Sidegrid. Backups, profile files and stored values an earlier version wrote still
+open, and the Stream Deck app asks once more to trust the app under its new name.
 
 Windows knows the app as Sidegrid, by Themely: `sidegrid.exe` in `%LOCALAPPDATA%\Sidegrid`, the identifier `dev.themely.sidegrid`,
-`sidegrid-agent.exe` for the agents' hooks, and an installer named `Sidegrid_<version>_x64-setup.exe`.
+`sidegrid-agent.exe` for the agents' hooks, and an installer named `Sidegrid_<version>_x64-setup.exe`. Installing it over InfoPanel
+Studio takes the old install away (`src-tauri/windows/hooks.nsh`): its files, its uninstall entry, its startup entry, and its Start
+menu and desktop shortcuts, which Sidegrid's replace. The first start then copies the old settings, logs, WebView2 profile (without
+the browser's caches) and dashboard folder to the new places, checks the copies and switches to them; the next start deletes the old
+folders (`src-tauri/src/paths.rs` `moves`, `sidegrid-server/src/folder_move.rs`). A copy that fails stops the start with a message,
+and the next start tries again. The agents' hooks are rewritten for the new helper once the server runs.
 
-`tests/brand.test.ts` fails when the earlier name shows up in the app's text: `src/`, the HTML pages and the Rust code,
+`tests/brand.test.ts` fails when the earlier name shows up anywhere else in the app's text: `src/`, the HTML pages and the Rust code,
 comments left out. [themely-contract.md](../themely-contract.md) is a mirror of Themely's document and changes there first.
 
 InfoPanel without "Studio" is the data source, a separate app, and keeps its name everywhere.
@@ -45,7 +55,7 @@ InfoPanel without "Studio" is the data source, a separate app, and keeps its nam
 | App settings | `%APPDATA%\dev.themely.sidegrid\settings.json` |
 | Copies of a settings file the app couldn't use | `settings-recovery\` beside `settings.json` |
 | Logs (`app.log`, `server.log`, `metrics.csv`) | `%LOCALAPPDATA%\dev.themely.sidegrid\logs\` |
-| Dashboard config, assets, alerts | `%LOCALAPPDATA%\dev.themely.sidegrid\Dashboard\` |
+| Dashboard config, assets, alerts | `%LOCALAPPDATA%\dev.themely.sidegrid\Dashboard\` (`%LOCALAPPDATA%\InfoPanel\Dashboard\` until 1.4.0-beta.8) |
 | Installed packages, unpacked folders, the marketplace record | `packages\`, `packages-unpacked.json` and `marketplace.json` in the dashboard folder above |
 | The Themely sign-in (owner-only) | `%LOCALAPPDATA%\dev.themely.sidegrid\themely-signin.json`, beside `agent-hook.key` |
 | Bundled files | `<install dir>\app\dist\` (the built web app), `<install dir>\sidegrid-agent.exe` |

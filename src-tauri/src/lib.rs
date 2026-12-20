@@ -86,8 +86,35 @@ fn run_sampler(app: tauri::AppHandle) {
     }
 }
 
+/// Moves the folders an install from before Sidegrid left (paths::moves) before anything here opens them; returns what it did, for the
+/// log. A move that fails is said and the app quits: starting on empty folders would hide the user's data, and the next
+/// start tries again.
+fn move_old_folders() -> Vec<String> {
+    use sidegrid_server::folder_move::{move_once, Outcome};
+    let mut done = Vec::new();
+    for (old, new, skip) in paths::moves(|name| std::env::var(name).ok()) {
+        match move_once(&old, &new, skip) {
+            Ok(Outcome::Nothing) => {}
+            Ok(outcome) => done.push(format!("{} to {}: {outcome:?}", old.display(), new.display())),
+            Err(e) => {
+                windows::alert(
+                    "Sidegrid",
+                    &format!(
+                        "Sidegrid couldn't move your settings and screens from InfoPanel Studio, so it didn't start.\n\n{e}\n\n\
+                         If InfoPanel Studio is still running, quit it from its icon by the clock, then start Sidegrid again. \
+                         Nothing was changed."
+                    ),
+                );
+                std::process::exit(1);
+            }
+        }
+    }
+    done
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let moved = move_old_folders();
     let args: Vec<String> = std::env::args().collect();
     let forced = debug_forced(&args, std::env::var("SIDEGRID_DEBUG").ok().as_deref());
     let hidden = args.iter().any(|a| a == HIDDEN_ARG);
@@ -236,6 +263,9 @@ pub fn run() {
         .setup(move |app| {
             let handle = app.handle().clone();
             let paths = paths::Paths::from_env(app.path().resource_dir()?);
+            for line in &moved {
+                log::info!("moved to the Sidegrid folders: {line}");
+            }
             let (s, recovery) = settings::load(&paths.config_dir);
             let version = app.package_info().version.to_string();
             log::info!(

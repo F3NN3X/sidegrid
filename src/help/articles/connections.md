@@ -37,7 +37,7 @@ Once signed in, **Chat refresh** sets how often the live chat is read (5, 10 or 
 
 ## Stream Deck
 
-Turn on **Connect to the Stream Deck app**. Studio then adds virtual decks to the Stream Deck app, one for each Elgato Stream Deck widget. The block shows a 6-character code: press **Pair** and confirm the same code in the Stream Deck app. The app only asks when a freshly started Stream Deck app meets a new client. It lists the app as **Sidegrid**. Each device is listed with its name (edit it in place), its grid and a status dot. **Add device** makes another and **Forget** removes one, after a confirmation. If the Stream Deck app isn't running, the status says so and the connection is made once it starts.
+Turn on **Connect to the Stream Deck app**. Studio then adds virtual decks to the Stream Deck app, one for each Elgato Stream Deck widget. The block shows a 6-character code: press **Pair** and confirm the same code in the Stream Deck app. The app only asks when a freshly started Stream Deck app meets a new client. It lists the app as **Sidegrid**; one that trusted it under its earlier name, InfoPanel Studio, asks once more. Each device is listed with its name (edit it in place), its grid and a status dot. **Add device** makes another and **Forget** removes one, after a confirmation. If the Stream Deck app isn't running, the status says so and the connection is made once it starts.
 
 ## Calendar links
 

@@ -1,6 +1,6 @@
 [package]
 name = "sidegrid-agent"
-version = "1.4.0-beta.8"
+version = "1.4.0-beta.9"
 description = "Sidegrid's coding-agent hook and statusline forwarder"
 edition = "2021"
 publish = false

@@ -141,6 +141,7 @@
       "paths": [
         "src/lib/settings-migrate*.ts",
         "src/lib/config-drafts.ts",
+        "src/lib/stored-names.ts",
         "src/lib/merged-widget-ids.ts",
         "src/lib/screen-look-migrate.ts","src/lib/look-migrate.ts","src/lib/config-update*.ts","src/lib/config-upgrade.ts",
         "src/lib/legacy-zones*.ts",
@@ -153,7 +154,7 @@
         "tests/lib/legacy-zones*.test.*",
         "tests/lib/__snapshots__/legacy-zones*",
         "tests/lib/__fixtures__/**",
-        "tests/lib/settings-patch.test.ts","tests/lib/config-drafts.test.ts","tests/lib/config-update.test.ts","tests/lib/config-upgrade.test.ts","tests/lib/config-export-fields.test.ts",
+        "tests/lib/settings-patch.test.ts","tests/lib/config-drafts.test.ts","tests/lib/stored-names.test.ts","tests/lib/config-update.test.ts","tests/lib/config-upgrade.test.ts","tests/lib/config-export-fields.test.ts",
         "tests/lib/general.test.ts",
         "tests/hooks/**",
         "tests/e2e/config-live-update.spec.ts",

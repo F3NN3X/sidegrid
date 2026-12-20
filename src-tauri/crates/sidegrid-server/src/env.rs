@@ -61,6 +61,12 @@ pub fn default_data_dir() -> PathBuf {
     }
 }
 
+/// Where versions before Sidegrid kept the data folder, `<LOCALAPPDATA or $HOME/.local/share>/InfoPanel/Dashboard`
+/// (folder_move takes it to `default_data_dir`).
+pub fn old_data_dir() -> PathBuf {
+    non_empty("LOCALAPPDATA").map_or_else(home_share, PathBuf::from).join("InfoPanel").join("Dashboard")
+}
+
 /// INFOPANEL_DATA_DIR as it is, else `<LOCALAPPDATA>/InfoPanel` (relative when LOCALAPPDATA is unset).
 pub fn infopanel_dir() -> PathBuf {
     non_empty("INFOPANEL_DATA_DIR")

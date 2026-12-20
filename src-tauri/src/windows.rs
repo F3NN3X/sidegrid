@@ -625,6 +625,20 @@ pub fn quit(app: &AppHandle) {
     app.exit(0);
 }
 
+/// A message box for a start that can't go on, shown before Tauri (and any window of its own) is up.
+pub fn alert(title: &str, text: &str) {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+        let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
+        let (text, title) = (wide(text), wide(title));
+        // SAFETY: both are NUL-terminated UTF-16 that outlive the call; no owner window.
+        unsafe { MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), MB_OK | MB_ICONERROR) };
+    }
+    #[cfg(not(windows))]
+    eprintln!("{title}: {text}");
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

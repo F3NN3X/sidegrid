@@ -11,9 +11,11 @@ import { classify, NOT_MEDIA, svgVars } from "@/lib/my-library/intake";
 
 /** The `type` of a profile file, which tells it from a config file or any other JSON. */
 export const PROFILE_FILE_TYPE = "sidegrid-profile";
+/** A profile file's `type` before Sidegrid: still read, never written. */
+const OLD_PROFILE_FILE_TYPE = "infopanel-studio-profile";
 
-/** The `type` says a profile file. */
-export const isProfileFileType = (type: unknown): boolean => type === PROFILE_FILE_TYPE;
+/** The `type` says a profile file, this version's or an older one's. */
+export const isProfileFileType = (type: unknown): boolean => type === PROFILE_FILE_TYPE || type === OLD_PROFILE_FILE_TYPE;
 
 export type ImportKind =
   | "config"

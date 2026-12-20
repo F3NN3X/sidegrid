@@ -33,6 +33,7 @@ pub mod devices;
 pub mod env;
 pub mod events_mux;
 pub mod extras;
+pub mod folder_move;
 pub mod font_proxy;
 pub mod foreground;
 pub mod frame_check;
@@ -143,7 +144,7 @@ use crate::widgets::Widgets;
 
 pub use crate::stopping::Stopping;
 
-/// The health route's app id, what the desktop app matches on.
+/// The health route's app id, what the desktop app matches on (it still knows an older server's `infopanel-dashboard`).
 pub const APP_ID: &str = "sidegrid";
 /// The config version this build's studio writes (`CONFIG_VERSION` in src/lib/layout.ts, kept equal by
 /// tests/lib/layout.test.ts): a saved config below it is updated, after a backup, the next time the studio opens.

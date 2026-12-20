@@ -1,3 +1,4 @@
+import { moveOldKeys } from "@/lib/stored-names";
 import { FINDING_KINDS, type Finding, type FindingKind } from "@/qa/engine";
 
 /**
@@ -9,6 +10,7 @@ import { FINDING_KINDS, type Finding, type FindingKind } from "@/qa/engine";
 /** The storage key; its `v1` goes up when the shape changes (an older one is read as none). */
 export const RUNS_KEY = "sidegrid.qa.runs.v1";
 
+moveOldKeys(); // what an older version stored under its old name
 /** A run is kept this long (the baseline stays until another is set). */
 export const RUNS_MAX_AGE_MS = 30 * 24 * 3_600_000;
 /** What the history may take of the browser's storage (about 5 MB in all, shared with the page's other keys): the oldest runs go first. */

@@ -26,6 +26,8 @@ describe("sniffFile: JSON by its shape, whatever the name", () => {
   it("tells a config backup from a Studio profile file and a bare profile", async () => {
     expect(await sniff("backup.json", enc(JSON.stringify(defaultConfig())))).toBe("config");
     expect(await sniff("screen.json", enc(profileFileText(newProfile("Wide", 1920, 550))))).toBe("profile");
+    const older = JSON.parse(profileFileText(newProfile("Wide", 1920, 550)));
+    expect(await sniff("older.json", enc(JSON.stringify({ ...older, type: "infopanel-studio-profile" })))).toBe("profile");
     // What "Copy profile JSON" used to give: the bare profile.
     expect(await sniff("copy.txt", enc(JSON.stringify(newProfile("Wide", 1920, 550))))).toBe("profile");
   });

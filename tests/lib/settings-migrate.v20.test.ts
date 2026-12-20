@@ -126,7 +126,7 @@ describe("v20: the pinned layer", () => {
     if ("error" in parsed) throw new Error(parsed.error);
     expect(parsed.profile).toEqual(profile);
     // a v19 file upgrades and keeps them
-    const older = await parseProfileFile(JSON.stringify({ type: "sidegrid-profile", version: 1, configVersion: 19, profile: screen() }));
+    const older = await parseProfileFile(JSON.stringify({ type: "infopanel-studio-profile", version: 1, configVersion: 19, profile: screen() }));
     if ("error" in older) throw new Error(older.error);
     expect(older.upgradedFrom).toBe(19);
     expect(older.profile.pinned).toEqual(PINNED);

@@ -1,6 +1,6 @@
 [package]
 name = "sidegrid-package"
-version = "1.4.0-beta.8"
+version = "1.4.0-beta.9"
 description = "Sidegrid's package format: the one validator for widget and theme packages (docs/package-format.md)"
 edition = "2021"
 publish = false

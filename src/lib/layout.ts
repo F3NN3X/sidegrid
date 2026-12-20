@@ -1,3 +1,4 @@
+import { moveOldKeys } from "./stored-names";
 import { DEFAULT_THEME, normalizeThemePatch, type ThemeTokens } from "./theme";
 import { normalizeBackground, type PageBackground } from "./appearance";
 import { normalizeAppearancePresets, type AppearancePreset } from "./appearance-presets";
@@ -439,6 +440,8 @@ export function sourcePrefKey(plugin: string, container: string): string {
 }
 
 const STORAGE_KEY = "sidegrid:config:v1";
+
+moveOldKeys(); // what an older version stored under its old name
 
 let counter = 0;
 export function uid(prefix = "p"): string {
