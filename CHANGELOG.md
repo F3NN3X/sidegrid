@@ -6,6 +6,8 @@ version as its notes, so move **Unreleased** under a new `## [X.Y.Z] - YYYY-MM-D
 
 ## [Unreleased]
 
+## [1.4.0-beta.9] - 2026-12-20
+
 ### Changed
 
 - **Sidegrid's repository is F3NN3X/sidegrid.** It was F3NN3X/InfoPanel.Studio; GitHub sends the old address there, so an installed
