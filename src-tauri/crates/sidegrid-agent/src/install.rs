@@ -13,6 +13,8 @@ use std::time::SystemTime;
 
 /// Marks the current hooks: any command that runs the helper, `sidegrid-agent.exe`.
 pub const MARK: &str = "sidegrid-agent";
+/// The helper's name before Sidegrid, `ips-agent.exe`: its hooks are ours too, and replaced at the next install.
+pub const OLD_MARK: &str = "ips-agent";
 /// Marks the old Node hooks.
 pub const LEGACY_MARK: &str = "agent-status.mjs";
 
@@ -50,7 +52,7 @@ fn command_of(hook: &Value) -> Option<&str> {
 }
 
 fn runs_helper(command: &str) -> bool {
-    command.contains(MARK)
+    command.contains(MARK) || command.contains(OLD_MARK)
 }
 
 fn is_current(hook: &Value) -> bool {
@@ -649,10 +651,25 @@ mod tests {
     }
 
     #[test]
+    fn replaces_the_hooks_of_the_helper_from_before_sidegrid() {
+        let old_exe = "\"C:/Users/me/AppData/Local/InfoPanel Studio/ips-agent.exe\"";
+        let claude = install_claude(&obj(json!({ "model": "opus", "statusLine": { "type": "command", "command": "mine" } })), old_exe, "");
+        let codex = install_codex(&obj(json!({})), old_exe, "");
+        let (claude, codex) = (remove_claude(&claude), remove_codex(&codex));
+        assert!(!serde_json::to_string(&claude).unwrap().contains("ips-agent"), "{claude:?}");
+        assert!(!serde_json::to_string(&codex).unwrap().contains("ips-agent"), "{codex:?}");
+        assert_eq!(claude["statusLine"]["command"], "mine", "the statusline it wrapped is given back");
+        let next = serde_json::to_string(&install_claude(&claude, FWD, "")).unwrap();
+        assert!(!next.contains("ips-agent") && next.contains("sidegrid-agent.exe"));
+    }
+
+    #[test]
     fn unwraps_only_our_statuslines() {
         assert_eq!(unwrap_statusline("mine --wrap=YQ"), None);
         assert_eq!(unwrap_statusline("\"sidegrid-agent.exe\" statusline").as_deref(), Some(""));
         assert_eq!(unwrap_statusline("\"sidegrid-agent.exe\" statusline --wrap= --wrap=YQ").as_deref(), Some("a"));
+        // The helper's name before Sidegrid.
+        assert_eq!(unwrap_statusline("\"C:/Apps/InfoPanel Studio/ips-agent.exe\" statusline --wrap=YQ").as_deref(), Some("a"));
     }
 
     #[test]

@@ -1,5 +1,6 @@
 // The app is Sidegrid and its editor Sidegrid Studio; it was InfoPanel Studio until 1.4.0-beta.8. InfoPanel itself is a separate app, one of
-// the data sources. These hold the two apart: what people read has the new name, and the data source is never renamed.
+// the data sources. These hold the three apart: what people read has the new name, what other programs and saved files depend on still
+// has the old one only where it finds what an older version left (docs/desktop/README.md, "Names"), and the data source is never renamed.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
@@ -7,19 +8,27 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { StudioLogo } from "@/components/studio/studio-logo";
 import { ANY_SOURCE } from "@/lib/data-source";
-import { PROFILE_FILE_TYPE } from "@/lib/import-sniff";
+import { isProfileFileType, PROFILE_FILE_TYPE } from "@/lib/import-sniff";
 
 const read = (file: string) => readFileSync(file, "utf8");
 const tracked = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean);
 
+/** Where the earlier name is still in code, how often, and why it waits. Only ever gets shorter. */
+const LEFT: Record<string, [count: number, why: string]> = {
+  "src-tauri/crates/sidegrid-agent/src/install.rs": [2, "tests with the hooks an InfoPanel Studio install left"],
+  "src-tauri/src/lib.rs": [2, "says it couldn't move InfoPanel Studio's folders"],
+  "src/help/articles/connections.md": [1, "says the Stream Deck app asks again, once, after the name"],
+  "src/help/articles/welcome.md": [1, "says what the app was called"],
+};
+
 const uses = (file: string) => read(file).split("InfoPanel Studio").length - 1;
 
 describe("the name people read", () => {
-  it("is Sidegrid in the app's code", () => {
+  it("is Sidegrid in the app's code, but where it says what the app was called", () => {
     const files = tracked.filter((f) => /^(src|src-tauri\/(src|pages|crates\/[^/]+\/src))\/.*\.(tsx?|rs|html|js|md|json)$/.test(f) || /^[^/]+\.html$/.test(f));
     expect(files.length).toBeGreaterThan(500);
     const found = Object.fromEntries(files.map((f) => [f, uses(f)] as const).filter(([, n]) => n > 0));
-    expect(found).toEqual({});
+    expect(found).toEqual(Object.fromEntries(Object.entries(LEFT).map(([f, [n]]) => [f, n])));
   });
 
   it("is SIDEGRID_ in every environment variable, so a test never sets one the app no longer reads", () => {
@@ -74,6 +83,11 @@ describe("the names not changed here", () => {
     expect(read("src/help/articles/import.md")).toContain("**Installed in InfoPanel**");
     expect(read("src/components/studio/first-run/steps.tsx")).toContain("InfoPanel or Rust Panel reads HWiNFO");
   });
+
+  it("are what Sidegrid finds an InfoPanel Studio install by, to take its place", () => {
+    expect(read("src-tauri/src/paths.rs")).toContain('OLD_IDENTIFIER: &str = "dev.f3nn3x.infopanel-studio"');
+    expect(read("src-tauri/windows/hooks.nsh")).toContain('!define OLD_EXE "infopanel-studio.exe"');
+  });
 });
 
 describe("How Windows knows it", () => {
@@ -93,8 +107,9 @@ describe("How Windows knows it", () => {
 });
 
 describe("What it saves and exports", () => {
-  it("carries the new name", () => {
+  it("carries the new name, and reads what an older version wrote", () => {
     expect(PROFILE_FILE_TYPE).toBe("sidegrid-profile");
+    expect(isProfileFileType("infopanel-studio-profile")).toBe(true);
     expect(read("src/components/studio/config-file.ts")).toContain('EXPORT_NAME = "sidegrid-config.json"');
     expect(read("src-tauri/crates/sidegrid-server/src/lib.rs")).toContain('APP_ID: &str = "sidegrid"');
   });

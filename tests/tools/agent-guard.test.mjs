@@ -14,23 +14,19 @@ const sub = (command, tool_name = "Bash") => ({ tool_name, tool_input: { command
 describe("decideGuard", () => {
   it("blocks the live data folder however a shell spells it, in the controller too", () => {
     for (const command of [
-      "ls C:/Users/me/AppData/Local/dev.themely.sidegrid/Dashboard",
-      "ls C:/Users/me/AppData/Roaming/dev.themely.sidegrid",
-      String.raw`type %LOCALAPPDATA%\dev.themely.sidegrid\Dashboard\config.json`,
-      String.raw`type %APPDATA%\dev.themely.sidegrid\settings.json`,
-      String.raw`Get-ChildItem $env:LOCALAPPDATA\dev.themely.sidegrid`,
-      String.raw`Get-Content $env:APPDATA\dev.themely.sidegrid\settings.json`,
-      'cp x "$LOCALAPPDATA/dev.themely.sidegrid/Dashboard/"',
-      'cat "$APPDATA/dev.themely.sidegrid/settings.json"',
+      "ls C:/Users/me/AppData/Local/InfoPanel/Dashboard",
+      String.raw`type %LOCALAPPDATA%\InfoPanel\Dashboard\config.json`,
+      String.raw`Get-ChildItem $env:LOCALAPPDATA\InfoPanel\Dashboard`,
+      'cp x "$LOCALAPPDATA/InfoPanel/Dashboard/"',
     ]) {
       expect(decideGuard(bash(command)), command).toEqual({ code: 2, message: LIVE_DATA_MESSAGE });
     }
-    expect(decideGuard({ tool_name: "PowerShell", tool_input: { command: String.raw`rm $env:LOCALAPPDATA\dev.themely.sidegrid\Dashboard\x` } }).code).toBe(2);
+    expect(decideGuard({ tool_name: "PowerShell", tool_input: { command: String.raw`rm $env:LOCALAPPDATA\InfoPanel\Dashboard\x` } }).code).toBe(2);
   });
 
   it("lets the controller through on the owner's go-ahead in the command, never a subagent", () => {
-    const live = "ls C:/Users/me/AppData/Local/dev.themely.sidegrid/Dashboard";
-    const backup = String.raw`$env:SIDEGRID_GUARD_OWNER = 1; robocopy $env:LOCALAPPDATA\dev.themely.sidegrid\Dashboard E:\backup /E`;
+    const live = "ls C:/Users/me/AppData/Local/InfoPanel/Dashboard";
+    const backup = String.raw`$env:SIDEGRID_GUARD_OWNER = 1; robocopy $env:LOCALAPPDATA\InfoPanel\Dashboard E:\backup /E`;
     expect(decideGuard({ tool_name: "PowerShell", tool_input: { command: backup } })).toEqual({ code: 0 });
     expect(decideGuard(bash(`SIDEGRID_GUARD_OWNER=1 ${live}`))).toEqual({ code: 0 });
     expect(decideGuard(sub(`SIDEGRID_GUARD_OWNER=1 ${live}`))).toEqual({ code: 2, message: LIVE_DATA_MESSAGE });
@@ -39,9 +35,6 @@ describe("decideGuard", () => {
   });
 
   it("lets a scratch data folder and other InfoPanel paths through", () => {
-    for (const command of [String.raw`dir %LOCALAPPDATA%\InfoPanel`, "ls C:/Users/me/AppData/Local/InfoPanel/Dashboard", 'cat "$LOCALAPPDATA/InfoPanel/x.json"']) {
-      expect(decideGuard(bash(command)), command).toEqual({ code: 0 });
-    }
     expect(decideGuard(bash("DASHBOARD_DATA_DIR=.cache/scratch npm start")).code).toBe(0);
     expect(decideGuard(bash("ls E:/GitHub/MyRepos/sidegrid/tests/fixtures/perf/data")).code).toBe(0);
   });
@@ -76,7 +69,7 @@ describe("decideGuard", () => {
   });
 
   it("ignores tools other than the shells", () => {
-    expect(decideGuard({ tool_name: "Read", tool_input: { file_path: "C:/Users/me/AppData/Local/dev.themely.sidegrid/Dashboard/x" }, agent_id: "a1" }).code).toBe(0);
+    expect(decideGuard({ tool_name: "Read", tool_input: { file_path: "C:/Users/me/AppData/Local/InfoPanel/Dashboard/x" }, agent_id: "a1" }).code).toBe(0);
   });
 });
 

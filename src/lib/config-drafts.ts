@@ -2,10 +2,13 @@ import { storageCopy } from "@/lib/canvas-store";
 import { editsOf, type MissedSettings, type SettingsChange, type UnansweredSave } from "@/lib/dashboard-server";
 import type { DashboardConfig } from "@/lib/layout";
 import { canonical, withSettingsPatch } from "@/lib/settings-patch";
+import { moveOldKeys } from "@/lib/stored-names";
 
 // localStorage is scoped to the server origin. Never share a key between
 // windows, even duplicated tabs (which start with cloned sessionStorage).
 const prefix = "sidegrid:draft:v1:";
+
+moveOldKeys(); // what an older version stored under its old name
 
 export interface Draft {
   key: string;

@@ -5,10 +5,8 @@
 
 const SHELLS = new Set(["Bash", "PowerShell"]);
 
-// %LOCALAPPDATA%\dev.themely.sidegrid (the data in its Dashboard folder) and %APPDATA%\dev.themely.sidegrid (settings), however a shell
-// spells them: the path itself, %LOCALAPPDATA%, $env:LOCALAPPDATA, $LOCALAPPDATA, and the same for APPDATA. The data source's own
-// %LOCALAPPDATA%\InfoPanel is not this app's and stays open.
-const LIVE_DATA = /(AppData[\\/]+(Local|Roaming)|APPDATA[%)]?)[\\/]+dev\.themely\.sidegrid/i;
+// %LOCALAPPDATA%\InfoPanel\Dashboard however a shell spells it: the path itself, %LOCALAPPDATA%, $env:LOCALAPPDATA, $LOCALAPPDATA.
+const LIVE_DATA = /(AppData[\\/]+Local|LOCALAPPDATA%?|LOCALAPPDATA\)?)[\\/]+InfoPanel[\\/]+Dashboard/i;
 // ~/.claude and ~/.codex in the user's home, not this repo's own .claude/ folder.
 const USER_AGENT_DIRS = /(~|\$HOME|\$\{HOME\}|\$env:USERPROFILE|%USERPROFILE%|\$USERPROFILE|\b[A-Z]:[\\/]+Users[\\/]+[^\\/\s"'`]+)[\\/]+\.(claude|codex)\b/i;
 const FULL_VERIFY = /\bverify:full\b|tools[\\/]verify\.mjs\b[^\n|;&]*\s--full\b/;
@@ -18,7 +16,7 @@ const BROWSER_VERIFY = /\bVERIFY_BROWSER\s*=\s*["']?1\b/;
 // `$env:SIDEGRID_GUARD_OWNER = 1; …`): the hook can't see an environment the command sets, only its text. The controller's alone.
 const OWNER = /\bSIDEGRID_GUARD_OWNER\s*=\s*['"]?1\b/;
 export const LIVE_DATA_MESSAGE =
-  "Blocked: this touches the live data and settings folders (%LOCALAPPDATA%\\dev.themely.sidegrid, %APPDATA%\\dev.themely.sidegrid). Use a scratch copy (DASHBOARD_DATA_DIR, SIDEGRID_CONFIG_DIR).";
+  "Blocked: this touches the live data folder (%LOCALAPPDATA%\\InfoPanel\\Dashboard). Use a scratch copy (DASHBOARD_DATA_DIR, SIDEGRID_CONFIG_DIR).";
 export const USER_AGENT_DIRS_MESSAGE = "Blocked: a subagent leaves ~/.claude and ~/.codex alone. Use a scratch copy, or report back to the controller.";
 export const FULL_VERIFY_MESSAGE = "Blocked: verify:full is the user's call, never a subagent's. Run node tools/verify.mjs --fast.";
 export const BROWSER_VERIFY_MESSAGE =

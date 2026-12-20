@@ -1,4 +1,4 @@
-<!-- Mirrored from themely.dev's repository, _docs/contracts/sidegrid-package-api.md at 2dcaa604 (chore/sidegrid-repository). Themely owns this
+<!-- Mirrored from themely.dev's repository, _docs/contracts/infopanel-package-api.md at b79439b2 (feat/sidegrid-client). Themely owns this
      document: change it there, then copy it here. The package format it refers to is this repository's docs/package-format.md. -->
 
 # Themely ↔ Sidegrid: the package API contract
@@ -111,7 +111,7 @@ Trusted comments are informational. Verify the bytes, never the comment.
 - `tests/fixtures/packages/catalog.json` with its `.minisig`.
 
 They live in Themely's `lib/packages/signing.test.ts`. Ed25519 is deterministic: Themely's signer,
-given the seed and id of Sidegrid's Rust test signer (`testing::Signer::new(n)`: 32 and 8 bytes
+given the seed and id of InfoPanel's Rust test signer (`testing::Signer::new(n)`: 32 and 8 bytes
 of `n`), writes the same `.minisig` text.
 
 ## Keys and rotation
@@ -579,7 +579,7 @@ format change was needed. What the app still needs to do:
    (`/catalog/{sequence}.json.minisig`), or keep the last good catalog.
 7. **Phase 3.** `theme.json` support in `tools/packs/themely-check.mjs` and a self-contained
    checker build, so Themely's production server can run theme content checks without an
-   Sidegrid checkout.
+   InfoPanel checkout.
 
 ## Changing this contract
 

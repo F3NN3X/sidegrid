@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Canvas } from "@/qa/engine";
+import { moveOldKeys } from "@/lib/stored-names";
 
 /**
  * The stage's zoom, one per canvas: Fit (the largest zoom at which everything drawn fits the stage) or a fixed one (1 is the frames' own px).
@@ -9,6 +10,7 @@ export type ZoomMode = "fit" | number;
 
 export const ZOOM_KEY = "sidegrid.qa.zoom.v1";
 
+moveOldKeys(); // what an older version stored under its old name
 /** The zooms − and + step through. */
 export const ZOOM_STEPS: readonly number[] = [0.1, 0.15, 0.2, 0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4];
 /** Where a canvas opens: a Screen's page is wider than the stage and the Surfaces' page rail 1500 px tall, so they open fitted; Sizes and Free at their own px. */

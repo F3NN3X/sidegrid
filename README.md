@@ -31,7 +31,7 @@ Help is built into the app, under Help on the rail.
 
 1. Download `Sidegrid_<version>_x64-setup.exe` from the [latest release](https://github.com/F3NN3X/sidegrid/releases) and run it.
 2. It installs for your user only, so it needs no admin rights. The installer is unsigned, so Windows SmartScreen warns on the first run.
-3. Start it from the Start menu. The first time it opens with no saved dashboard, a short setup walks you through connecting the Data API and making a first screen.
+3. Start it from the Start menu. Installed over InfoPanel Studio, it takes its place and keeps your screens and settings. The first time it opens with no saved dashboard, a short setup walks you through connecting the Data API and making a first screen.
 
 After that the app checks for updates by itself. Settings > Updates lets you pick the channel (stable or beta), turn the check off or download in the background. Settings > Changelog lists the last 10 releases.
 

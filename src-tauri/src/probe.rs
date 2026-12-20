@@ -8,6 +8,8 @@ pub const HEALTH_PATH: &str = "/api/health";
 pub const PROBE_TIMEOUT: Duration = Duration::from_millis(1500);
 /// The app id servers answer with on /api/health.
 pub const DASHBOARD_APP: &str = "sidegrid";
+/// The id a server older than the Sidegrid name answers with: still its own server.
+const OLD_DASHBOARD_APP: &str = "infopanel-dashboard";
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -28,7 +30,7 @@ pub fn classify_probe(result: &Result<Response, HttpError>) -> Probe {
         Ok(r) if r.status == 200 => {
             let body: Option<serde_json::Value> = serde_json::from_str(&r.body).ok();
             match body {
-                Some(v) if matches!(v.get("app").and_then(|a| a.as_str()), Some(DASHBOARD_APP)) => {
+                Some(v) if matches!(v.get("app").and_then(|a| a.as_str()), Some(DASHBOARD_APP | OLD_DASHBOARD_APP)) => {
                     Probe::Dashboard { version: v.get("version").and_then(|a| a.as_str()).map(str::to_owned) }
                 }
                 _ => Probe::Other { detail: "it answered, but not as a Sidegrid server".into() },
@@ -141,6 +143,12 @@ mod tests {
     fn health_body_is_a_dashboard() {
         let r = ok(200, r#"{"app":"sidegrid","version":"1.0.0","configVersion":4}"#);
         assert_eq!(classify_probe(&r), Probe::Dashboard { version: Some("1.0.0".into()) });
+    }
+
+    #[test]
+    fn a_server_older_than_the_name_is_a_dashboard_too() {
+        let r = ok(200, r#"{"app":"infopanel-dashboard","version":"1.4.0-beta.7","configVersion":4}"#);
+        assert_eq!(classify_probe(&r), Probe::Dashboard { version: Some("1.4.0-beta.7".into()) });
     }
 
     #[test]

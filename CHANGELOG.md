@@ -8,8 +8,6 @@ version as its notes, so move **Unreleased** under a new `## [X.Y.Z] - YYYY-MM-D
 
 ### Changed
 
-- **Sidegrid no longer looks for InfoPanel Studio.** It doesn't take over an InfoPanel Studio install or move the settings,
-  screens, stored values and agent hooks it left; install Sidegrid fresh or move them by hand.
 - **Sidegrid's repository is F3NN3X/sidegrid.** It was F3NN3X/InfoPanel.Studio; GitHub sends the old address there, so an installed
   copy still finds its updates. The widget and theme package repositories are F3NN3X/sidegrid-plugins and F3NN3X/sidegrid-themes.
 - **InfoPanel Studio is now Sidegrid, by Themely.** The app, the tray, Help and Settings have the new name and icon, and the editor is

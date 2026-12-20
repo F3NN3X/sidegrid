@@ -3,6 +3,34 @@
 use std::path::{Path, PathBuf};
 
 pub const IDENTIFIER: &str = sidegrid_server::env::APP_ID;
+/// The identifier before Sidegrid: its folders move to this one's at the first start (`moves`).
+pub const OLD_IDENTIFIER: &str = "dev.f3nn3x.infopanel-studio";
+/// What the WebView2 profile does without when it moves: the browser's caches and crash reports, most of its size.
+const WEBVIEW_CACHES: &[&str] =
+    &["EBWebView/Default/Cache", "EBWebView/Default/Code Cache", "EBWebView/Default/GPUCache", "EBWebView/Crashpad"];
+
+/// A folder to move (sidegrid_server::folder_move): from, to, and what stays behind.
+pub type Move = (PathBuf, PathBuf, &'static [&'static str]);
+
+/// The folders an install from before Sidegrid left, with where each goes, in the order they move (the local folder before the
+/// data folder that goes inside it). `var` reads the environment: a folder a variable points elsewhere is a test run's own,
+/// and none of it moves.
+pub fn moves(var: impl Fn(&str) -> Option<String>) -> Vec<Move> {
+    let var = |name: &str| var(name).filter(|v| !v.is_empty()).map(PathBuf::from);
+    let mut found = Vec::new();
+    if var("SIDEGRID_CONFIG_DIR").is_none() {
+        if let Some(roaming) = var("APPDATA") {
+            found.push((roaming.join(OLD_IDENTIFIER), roaming.join(IDENTIFIER), &[][..]));
+        }
+        if let Some(local) = var("LOCALAPPDATA") {
+            found.push((local.join(OLD_IDENTIFIER), local.join(IDENTIFIER), WEBVIEW_CACHES));
+        }
+    }
+    if let (None, None, Some(local)) = (var("DASHBOARD_DATA_DIR"), var("SIDEGRID_DATA_DIR"), var("LOCALAPPDATA")) {
+        found.push((local.join("InfoPanel").join("Dashboard"), local.join(IDENTIFIER).join("Dashboard"), &[][..]));
+    }
+    found
+}
 
 #[derive(Debug, Clone)]
 pub struct Paths {
@@ -127,5 +155,35 @@ mod tests {
         assert_eq!(p.changelog(), Path::new("r/CHANGELOG.md"));
         let test_run = Paths { data_dir: Some("d".into()), ..p };
         assert_eq!(test_run.server_data_dir(), Path::new("d"));
+    }
+
+    fn env(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> {
+        let pairs: Vec<(String, String)> = pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        move |name| pairs.iter().find(|(k, _)| k == name).map(|(_, v)| v.clone())
+    }
+
+    #[test]
+    fn moves_the_old_settings_local_and_data_folders_local_before_data() {
+        let found = moves(env(&[("APPDATA", "R"), ("LOCALAPPDATA", "L")]));
+        let paths: Vec<(PathBuf, PathBuf)> = found.iter().map(|(from, to, _)| (from.clone(), to.clone())).collect();
+        let expected: Vec<(PathBuf, PathBuf)> = vec![
+            ("R/dev.f3nn3x.infopanel-studio".into(), "R/dev.themely.sidegrid".into()),
+            ("L/dev.f3nn3x.infopanel-studio".into(), "L/dev.themely.sidegrid".into()),
+            (Path::new("L").join("InfoPanel").join("Dashboard"), Path::new("L/dev.themely.sidegrid").join("Dashboard")),
+        ];
+        assert_eq!(paths, expected);
+        assert!(found[1].2.contains(&"EBWebView/Default/Cache"), "the browser's cache stays behind");
+        assert!(found[0].2.is_empty() && found[2].2.is_empty());
+    }
+
+    #[test]
+    fn a_test_runs_folders_never_move() {
+        let found = moves(env(&[("APPDATA", "R"), ("LOCALAPPDATA", "L"), ("SIDEGRID_CONFIG_DIR", "c"), ("DASHBOARD_DATA_DIR", "d")]));
+        assert!(found.is_empty(), "{found:?}");
+        let found = moves(env(&[("LOCALAPPDATA", "L"), ("SIDEGRID_DATA_DIR", "d")]));
+        assert_eq!(found.len(), 1, "only the local folder: {found:?}");
+        assert_eq!(found[0].1, Path::new("L/dev.themely.sidegrid"));
+        let found = moves(env(&[("APPDATA", ""), ("LOCALAPPDATA", "L"), ("SIDEGRID_CONFIG_DIR", "c")]));
+        assert_eq!(found.len(), 1, "the data folder alone: {found:?}");
     }
 }
