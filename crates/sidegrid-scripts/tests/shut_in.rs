@@ -1,6 +1,6 @@
 //! A script from a stranger breaks every limit it can, and the next call still works.
 use serde_json::{Value, json};
-use sidegrid_scripts::{Extras, Helper, Limits, Script, Trouble};
+use sidegrid_scripts::{Extras, Helper, Limits, Script, Shut, Trouble};
 use std::time::{Duration, Instant};
 
 const SOURCE: &str = r#"
@@ -171,4 +171,32 @@ fn a_script_is_told_only_the_kind_of_a_failed_ask() {
         !said.contains("secret") && said.contains("refused"),
         "{said}"
     );
+}
+
+/// What the helper cannot reach, found by asking it to try, on a file in the user's own folder. Which part it cannot stop
+/// depends on how far it could be shut in here: the test says what it found.
+#[test]
+fn the_helper_cannot_reach_the_users_files() {
+    let home = std::env::var_os("USERPROFILE")
+        .or_else(|| std::env::var_os("HOME"))
+        .expect("a user folder");
+    let file =
+        std::path::Path::new(&home).join(format!("sidegrid-probe-{}.txt", std::process::id()));
+    std::fs::write(&file, "mine").expect("a file in the user's folder");
+    let mut script = script();
+    let found = script.probe(&file);
+    let shut = script.shut();
+    let _ = std::fs::remove_file(&file);
+    let _ = std::fs::remove_file(format!("{}.written", file.display()));
+    let found = found.expect("the helper answers");
+    println!("shut in as {shut:?}: {found}");
+    // Whatever way it is shut in, it writes nothing in the user's folder.
+    assert_eq!(found["write"], false, "{shut:?} {found}");
+    match shut {
+        Some(Shut::LowIntegrity) => {} // reading is what this level cannot stop
+        _ => assert_eq!(found["read"], false, "{shut:?} {found}"),
+    }
+    if shut == Some(Shut::AppContainer) {
+        assert_eq!(found["net"], false, "{found}");
+    }
 }

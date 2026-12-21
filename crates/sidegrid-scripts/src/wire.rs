@@ -13,11 +13,12 @@ pub fn clean(text: &str) -> String {
         .filter_map(|c| match c {
             '\n' | '\t' => Some(' '),
             c if c.is_control() => None,
-            '\u{61c}'
-            | '\u{200e}'
-            | '\u{200f}'
-            | '\u{202a}'..='\u{202e}'
-            | '\u{2066}'..='\u{2069}' => None,
+            '\u{ad}'
+            | '\u{61c}'
+            | '\u{200b}'..='\u{200f}'
+            | '\u{2028}'..='\u{202e}'
+            | '\u{2066}'..='\u{2069}'
+            | '\u{feff}' => None,
             c => Some(c),
         })
         .collect()
@@ -67,7 +68,10 @@ pub fn read(from: &mut impl BufRead) -> io::Result<Option<Json>> {
             break;
         }
     }
-    serde_json::from_slice(&line)
+    // Counted as it is parsed, so a message with more parts than anyone sends fails before it is all built, whoever wrote it.
+    let text = std::str::from_utf8(&line)
+        .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))?;
+    crate::engine::counted(text)
         .map(Some)
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))
 }

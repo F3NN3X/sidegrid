@@ -151,9 +151,17 @@ pub fn check_package_with(root: &Path, extra: &[(&str, Value)], setup: &Setup) -
 }
 
 /// What a package may do, worked out from its files and from what the checker resolves in them.
-pub fn access(root: &Path, setup: &Setup) -> Vec<Access> {
+///
+/// A package with errors in it has no list that can be trusted, as what the checker could not read, it could not count. So
+/// then what comes back is what it found, and a caller can't take an empty list for "asks for nothing".
+pub fn access(root: &Path, setup: &Setup) -> Result<Vec<Access>, Vec<Finding>> {
     let setup = setup.clone().answers(false);
-    check_package(root, &setup).access
+    let report = check_package(root, &setup);
+    if report.errors() > 0 {
+        let errors = report.findings.into_iter();
+        return Err(errors.filter(|f| f.level == Level::Error).collect());
+    }
+    Ok(report.access)
 }
 
 /// The values and commands of a plugin as a source: each name has the plugin's in front, which no name a person writes has.

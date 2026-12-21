@@ -100,6 +100,12 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
         "Its own code",
         "Runs its own code, shut in. It reaches nothing but what is listed here.".into(),
     );
+    let connections: Vec<&Value> = plugin
+        .get("connections")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .collect();
     let pictures = plugin
         .get("pictures")
         .and_then(Value::as_array)
@@ -119,9 +125,12 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
             .and_then(Value::as_str)
             .unwrap_or(id);
         let auth = connection.get("auth");
+        // What the user fills in is part of what a connection can do with it: a secret that becomes text, and is then put in a
+        // path, would show in logs. So each field's id and type is in the hash.
+        let fields = fields_of(connection);
         match connection.get("address").and_then(Value::as_str) {
             Some("yours") => {
-                let hash = short_hash(&json!([title, auth]));
+                let hash = short_hash(&json!([id, title, auth, fields]));
                 let signs = if auth.is_some() {
                     ", and signs in with what you give it"
                 } else {
@@ -135,15 +144,17 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
             }
             Some(address) => {
                 let host = host_of(address);
+                // The connection's id is in it: with two connections to swap, a saved key would go to the other host.
+                let hash = short_hash(&json!([id, address, auth, fields]));
                 if auth.is_some() {
                     add(
-                        format!("signin:{host}#{}", short_hash(&json!([title, auth]))),
+                        format!("signin:{id}@{host}#{hash}"),
                         &host,
                         format!("Connects to {host} and signs in there with what you give it."),
                     );
                 } else {
                     add(
-                        format!("host:{host}"),
+                        format!("host:{id}@{host}#{hash}"),
                         &host,
                         format!("Connects to {host}."),
                     );
@@ -181,8 +192,20 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
     {
         let title = command.get("title").and_then(Value::as_str).unwrap_or(name);
         let send = command.get("send").cloned().unwrap_or(Value::Null);
+        let connection = command
+            .get("connection")
+            .and_then(Value::as_str)
+            .or_else(|| match connections.as_slice() {
+                [only] => only.get("id").and_then(Value::as_str),
+                _ => None,
+            })
+            .and_then(|id| {
+                connections
+                    .iter()
+                    .find(|c| c.get("id").and_then(Value::as_str) == Some(id))
+            });
         let hash = short_hash(&json!([
-            command.get("connection"),
+            connection.map(|c| (c.get("id"), c.get("address"))),
             send.get("method"),
             send.get("path"),
             send.get("body"),
@@ -190,6 +213,11 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
             command.get("confirm"),
             title,
         ]));
+        let body = if send.get("body").is_some() {
+            " (sends a body)"
+        } else {
+            ""
+        };
         let method = send
             .get("method")
             .and_then(Value::as_str)
@@ -198,9 +226,25 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
         add(
             format!("command:{name}#{hash}"),
             title,
-            format!("Can do this when you touch it: {title} ({method} {path})."),
+            format!("{method} {path}{body}, when you touch \"{title}\"."),
         );
     }
+}
+
+/// Each field's id and type, as the user is asked for them.
+fn fields_of(connection: &Value) -> Vec<(Option<&str>, Option<&str>)> {
+    connection
+        .get("fields")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .map(|f| {
+            (
+                f.get("id").and_then(Value::as_str),
+                f.get("type").and_then(Value::as_str),
+            )
+        })
+        .collect()
 }
 
 fn host_of(address: &str) -> String {

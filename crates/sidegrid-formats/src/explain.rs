@@ -38,7 +38,12 @@ const NAMES: [&str; 9] = [
 
 /// Characters that turn text round, so what is read is not what is there.
 fn turns_text(c: char) -> bool {
-    matches!(c, '\u{61c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+    matches!(c, '\u{ad}'
+            | '\u{61c}'
+            | '\u{200b}'..='\u{200f}'
+            | '\u{2028}'..='\u{202e}'
+            | '\u{2066}'..='\u{2069}'
+            | '\u{feff}')
 }
 
 /// Every string of the file, held to this: no control characters and no text-direction characters. Titles and the like are

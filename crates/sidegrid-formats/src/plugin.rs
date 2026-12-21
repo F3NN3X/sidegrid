@@ -34,8 +34,11 @@ pub fn path_problem(path: &str) -> Option<&'static str> {
         Some("starts with a . or a {: start it with a name")
     } else if path.contains('\\') {
         Some("has a backslash")
-    } else if path.split(['/', '?', '#']).any(|part| part == "..") {
-        Some("has a .. part, which leaves the connection's address")
+    } else if path
+        .split(['/', '?', '#'])
+        .any(|part| part == ".." || part == ".")
+    {
+        Some("has a . or .. part, which leaves the connection's address")
     } else if ["%2e", "%2f", "%5c"]
         .iter()
         .any(|code| lower.contains(code))
@@ -52,11 +55,16 @@ pub fn public_problem(address: &str) -> Option<String> {
         return Some(format!("\"{address}\" is not an address"));
     };
     let name = match url.host() {
-        Some(Host::Domain(name)) => name.to_ascii_lowercase(),
+        // A name may end in a dot, and then it is the same name.
+        Some(Host::Domain(name)) => name.trim_end_matches('.').to_ascii_lowercase(),
         Some(_) => return Some("an address of numbers is not a public name".into()),
         None => return Some(format!("\"{address}\" has no name")),
     };
-    if name == "localhost" || name.ends_with(".localhost") || name.ends_with(".local") {
+    let private = ["localhost", "local", "lan", "internal", "home.arpa", "box"];
+    if private
+        .iter()
+        .any(|p| name == *p || name.ends_with(&format!(".{p}")))
+    {
         Some(format!(
             "\"{name}\" is on this computer or on a network of the user's own"
         ))
@@ -303,6 +311,7 @@ fn auth_fits(auth: &Value, fields: &Fields<'_>, at: &str, sink: &mut Sink) {
             field(password, "secret", "basic[1]", sink);
         }
     }
+    let mut secret_used = false;
     for way in ["headers", "query"] {
         for (name, value) in auth
             .get(way)
@@ -331,6 +340,7 @@ fn auth_fits(auth: &Value, fields: &Fields<'_>, at: &str, sink: &mut Sink) {
                 );
             }
             for field in value.as_str().map(braces).unwrap_or_default() {
+                secret_used |= fields.get(field) == Some(&"secret");
                 if !fields.contains_key(field) {
                     sink.error(
                         Rule::Names,
@@ -341,6 +351,14 @@ fn auth_fits(auth: &Value, fields: &Fields<'_>, at: &str, sink: &mut Sink) {
                 }
             }
         }
+    }
+    if (auth.get("headers").is_some() || auth.get("query").is_some()) && !secret_used {
+        sink.error(
+            Rule::Meaning,
+            at,
+            "this sign-in uses no secret field, so it signs in with nothing the user keeps sealed",
+            "put a field of type \"secret\" in braces in a header or the query",
+        );
     }
 }
 

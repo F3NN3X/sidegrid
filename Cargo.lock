@@ -2969,6 +2969,7 @@ dependencies = [
  "rquickjs",
  "serde",
  "serde_json",
+ "sidegrid-scripts",
  "windows-sys 0.61.2",
 ]
 

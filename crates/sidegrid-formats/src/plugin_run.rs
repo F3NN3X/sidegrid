@@ -3,12 +3,14 @@ use crate::explain::join;
 use crate::finding::{Level, Rule, Sink};
 use crate::names::nearest;
 use crate::package::{entries, read_json};
+use crate::path::fill_path;
 use crate::widget::safe;
 use serde_json::{Map, Value};
 use sidegrid_scripts::{Extras, Helper, Limits, Script, Trouble};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
+use url::Url;
 
 const SCRIPT: &str = "plugin/plugin.js";
 const LARGEST_SCRIPT: u64 = 1024 * 1024;
@@ -35,7 +37,7 @@ pub fn run(root: &Path, doc: &Value, helper: &Helper) -> Vec<Sink> {
         );
         sinks.push(sink);
     }
-    let mut returned = BTreeSet::new();
+    let mut returned = BTreeMap::new();
     let mut ran = false;
     for (file, path) in answers {
         let mut sink = Sink::new(file);
@@ -57,9 +59,20 @@ pub fn run(root: &Path, doc: &Value, helper: &Helper) -> Vec<Sink> {
     }
     if ran {
         let mut sink = Sink::new("plugin/plugin.json");
+        for (name, filled) in &returned {
+            if !filled {
+                sink.add(
+                    Level::Note,
+                    Rule::Complete,
+                    &join("values", name),
+                    format!("\"{name}\" is empty in every saved answer"),
+                    "add an answer that has it, or check the function",
+                );
+            }
+        }
         for name in declared(doc)
             .keys()
-            .filter(|n| !returned.contains(n.as_str()))
+            .filter(|n| !returned.contains_key(n.as_str()))
         {
             sink.warning(
                 Rule::Complete,
@@ -191,7 +204,7 @@ struct Trial<'a> {
     script_sink: &'a mut Sink,
     sink: &'a mut Sink,
     /// The declared names something returned.
-    returned: &'a mut BTreeSet<String>,
+    returned: &'a mut BTreeMap<String, bool>,
 }
 
 impl Trial<'_> {
@@ -235,12 +248,12 @@ impl Trial<'_> {
         let doc = self.doc;
         for name in self.order(named) {
             let ask = &doc["asks"][name.as_str()];
+            let before = missing.len();
             let got = self.get(ask, &fields, &answers, &mut missing);
             let extras = Extras {
                 last: last.clone(),
                 fields: fields.clone(),
             };
-            let before = missing.len();
             let mut asker = |what: &str, params: &Value| {
                 let path = ask
                     .get("then")
@@ -265,7 +278,11 @@ impl Trial<'_> {
                         );
                     }
                     self.fit(&name, &outcome.value);
-                    last.insert(name, outcome.value);
+                    // What `last` holds is the answer as the server sent it, not what the function made of it. An ask whose
+                    // answer is missing has none.
+                    if missing.len() == before {
+                        last.insert(name, got);
+                    }
                 }
                 // What the answers lack is said already, where it is.
                 Err(_) if missing.len() > before => {}
@@ -403,7 +420,11 @@ impl Trial<'_> {
             let at = join(ask, name);
             match found {
                 Some((pattern, def)) => {
-                    self.returned.insert((*pattern).clone());
+                    let filled = !matches!(got, Value::Null)
+                        && got.as_str().is_none_or(|t| !t.is_empty())
+                        && got.as_array().is_none_or(|a| !a.is_empty())
+                        && got.as_object().is_none_or(|o| !o.is_empty());
+                    *self.returned.entry((*pattern).clone()).or_insert(false) |= filled;
                     Fit {
                         sink: self.script_sink,
                     }
@@ -432,51 +453,10 @@ fn pattern_fits(pattern: &str, name: &str) -> bool {
     p.len() == n.len() && p.iter().zip(&n).all(|(p, n)| *p == "*" || p == n)
 }
 
-/// What a text with names in braces comes to, with those names taken from `from`. Done in one pass over the template, so
-/// what is filled in is never read as a template itself, and each part is written so it stays one part of the path.
+/// A path as the checker fills it in: under an address nobody will ever have.
 fn fill(template: &str, from: &Value) -> Result<String, String> {
-    let mut text = String::new();
-    let mut rest = template;
-    while let Some(open) = rest.find('{') {
-        text.push_str(&rest[..open]);
-        let Some(close) = rest[open..].find('}') else {
-            return Err(format!("\"{template}\" has a {{ that is never closed"));
-        };
-        let name = &rest[open + 1..open + close];
-        let part = match from.get(name) {
-            Some(Value::String(s)) => s.clone(),
-            Some(Value::Number(n)) => n.to_string(),
-            Some(Value::Bool(b)) => b.to_string(),
-            _ => {
-                return Err(format!(
-                    "\"{template}\" needs {{{name}}}, and there is none"
-                ));
-            }
-        };
-        text.push_str(&encode(&part));
-        rest = &rest[open + close + 1..];
-    }
-    text.push_str(rest);
-    Ok(text)
-}
-
-/// One part of a path with what could end it, or change where it goes, written as %-codes.
-fn encode(part: &str) -> String {
-    if part == "." || part == ".." {
-        return part.replace('.', "%2E");
-    }
-    let mut out = String::new();
-    for c in part.chars() {
-        if matches!(c, '/' | '?' | '#' | '%' | '@' | '\\') || c.is_control() {
-            let mut bytes = [0; 4];
-            for byte in c.encode_utf8(&mut bytes).bytes() {
-                out.push_str(&format!("%{byte:02X}"));
-            }
-        } else {
-            out.push(c);
-        }
-    }
-    out
+    let base = Url::parse("https://base.invalid/api/").map_err(|e| e.to_string())?;
+    fill_path(template, from, &base)
 }
 
 /// The saved answer for a path, or the path noted as one the answers lack.

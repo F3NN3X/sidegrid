@@ -25,6 +25,21 @@ impl Check<'_> {
                 "Web pages you choose".into(),
                 "Shows web pages you choose.".into(),
             );
+            self.web_set(text, at);
+            return;
+        }
+        // A setting that has a page by default or by a preset shows that page, or one that can't be told.
+        if slots(text).ok().is_some_and(|found| {
+            matches!(found.as_slice(), [Slot::Value { name, format: None }]
+                if text == format!("{{{name}}}") && name.starts_with("set."))
+        }) {
+            self.web_set(text, at);
+            if !self
+                .set_values
+                .contains_key(text.trim_matches(['{', '}']).trim_start_matches("set."))
+            {
+                self.reach_any();
+            }
             return;
         }
         let before = &text[..open];
@@ -53,6 +68,22 @@ impl Check<'_> {
             return;
         }
         self.reach_any();
+    }
+
+    /// The pages a setting is set to by its default and by presets.
+    fn web_set(&mut self, text: &str, at: &str) {
+        let id = text.trim_matches(['{', '}']).trim_start_matches("set.");
+        for value in self.set_values.get(id).cloned().unwrap_or_default() {
+            if value.starts_with("https://") {
+                if let Some(host) = self.written_host(&value, at) {
+                    self.reach_host(&host);
+                }
+            } else if value.contains("://") {
+                self.not_https(at);
+            } else {
+                self.reach_any();
+            }
+        }
     }
 
     fn written_host(&mut self, text: &str, at: &str) -> Option<String> {

@@ -389,7 +389,7 @@ fn parse_result(text: String, function: &str) -> Result<(Outcome, Json), Trouble
 
 /// Parses text made by the script, counting its parts and its depth as it goes, so a result with too many fails
 /// before it is all built.
-fn counted(text: &str) -> Result<Json, Trouble> {
+pub(crate) fn counted(text: &str) -> Result<Json, Trouble> {
     let parts = Cell::new(0usize);
     let mut reader = serde_json::Deserializer::from_str(text);
     let value = Counted {

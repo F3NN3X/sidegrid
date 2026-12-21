@@ -186,7 +186,11 @@ impl Report {
         if !self.access.is_empty() {
             text.push_str("What the package may do:\n");
             for a in &self.access {
-                text.push_str(&format!("  {}  {}\n", a.id, a.detail));
+                text.push_str(&format!(
+                    "  {}  {}\n",
+                    sidegrid_scripts::clean(&a.id),
+                    sidegrid_scripts::clean(&a.detail)
+                ));
             }
             text.push('\n');
         }

@@ -5,7 +5,6 @@
 // handle of a child the caller still owns, and every result is checked.
 
 use std::io;
-use std::process::Child;
 
 #[cfg(windows)]
 pub struct Job(windows_sys::Win32::Foundation::HANDLE);
@@ -55,12 +54,11 @@ impl Job {
         Ok(job)
     }
 
-    /// Puts the child in the job.
-    pub fn hold(&self, child: &Child) -> io::Result<()> {
-        use std::os::windows::io::AsRawHandle;
+    /// Puts the process in the job.
+    pub fn hold(&self, process: std::os::windows::io::RawHandle) -> io::Result<()> {
         use windows_sys::Win32::System::JobObjects::AssignProcessToJobObject;
-        // SAFETY: both handles are open: the job's own, and the child's, which `child` keeps open while it is borrowed.
-        let assigned = unsafe { AssignProcessToJobObject(self.0, child.as_raw_handle()) };
+        // SAFETY: both handles are open: the job's own, and the process's, which the caller keeps open through the call.
+        let assigned = unsafe { AssignProcessToJobObject(self.0, process) };
         if assigned == 0 {
             return Err(io::Error::last_os_error());
         }
@@ -85,7 +83,7 @@ impl Job {
         Ok(Self)
     }
 
-    pub fn hold(&self, _child: &Child) -> io::Result<()> {
+    pub fn hold(&self, _child: &std::process::Child) -> io::Result<()> {
         Ok(())
     }
 }

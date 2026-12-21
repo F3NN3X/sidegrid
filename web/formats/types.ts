@@ -668,7 +668,7 @@ export interface Art {
   art: ValueName;
 }
 /**
- * What is asked together, and how often. plugin.js has a function with the same name that turns the answers into values.
+ * What is asked together, and how often. plugin.js has a function with the same name that turns the answers into values. It gets the answers by the names in get, and in its second argument `last`: the raw answers of the asks that came before, as the server sent them, by ask name and then answer name (last.storage.volumes). An ask whose answer is missing is not in last.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "Ask".

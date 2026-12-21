@@ -18,6 +18,14 @@ pub fn serve() -> ExitCode {
             Ok(None) => return ExitCode::SUCCESS,
             Err(_) => return ExitCode::from(2),
         };
+        #[cfg(feature = "probe")]
+        if let Some(probe) = message.get("probe") {
+            let reply = json!({ "probed": probe::tried(probe) });
+            if wire::write(&mut output, &reply).is_err() {
+                return ExitCode::from(2);
+            }
+            continue;
+        }
         let reply = if let Some(load) = message.get("load") {
             match load_script(load) {
                 Ok(loaded) => {
@@ -121,4 +129,22 @@ fn run_call(
     Ok(json!({ "done": {
         "value": outcome.value, "log": outcome.log, "earlier": earlier, "notes": engine.notes(),
     } }))
+}
+
+/// What the helper can reach, by trying. Only in a build made for the test that wants to know.
+#[cfg(feature = "probe")]
+mod probe {
+    use serde_json::{Value as Json, json};
+    use std::net::{SocketAddr, TcpStream};
+    use std::time::Duration;
+
+    pub fn tried(what: &Json) -> Json {
+        let path = what["path"].as_str().unwrap_or_default();
+        let net: SocketAddr = "1.1.1.1:443".parse().expect("an address");
+        json!({
+            "read": std::fs::read(path).is_ok(),
+            "write": std::fs::write(format!("{path}.written"), b"x").is_ok(),
+            "net": TcpStream::connect_timeout(&net, Duration::from_millis(1500)).is_ok(),
+        })
+    }
 }

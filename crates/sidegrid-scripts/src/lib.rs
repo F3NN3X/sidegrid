@@ -1,18 +1,29 @@
 #![deny(unsafe_code)]
-//! Runs a script from a stranger shut in, so it reaches nothing of the host and can neither crash nor hang it.
+//! Runs a script from a stranger in a helper process, shut in, so that what it does can only reach as far as the limits below say.
 //!
-//! The script runs in a helper process. Inside it, [`engine`] is QuickJS with its limits: memory, stack, running time, no
-//! files, no network, no code made from text. Those hold where QuickJS checks them, which is every step of the script's own
-//! code but not the inside of QuickJS's built-in functions: a long `concat`, a huge `BigInt` or a deep chain of bound
-//! functions can hang or crash the process that runs them. So the host never runs a script itself. [`Script`] starts the helper,
-//! talks to it, and kills it at a deadline of its own; on Windows the helper is also in a job object that caps its memory,
-//! ends it with the host and lets it start nothing.
+//! Inside the helper, [`engine`] is QuickJS with its own limits: memory, stack, running time, no files, no network, no code
+//! made from text. Those hold where QuickJS looks at them, which is every step of the script's own code but not the inside of
+//! its built-in functions: a long `concat`, a huge `BigInt` or a deep chain of bound functions can hang or crash the process
+//! that runs them. So the host never runs a script itself: [`Script`] starts the helper, talks to it, and ends it at a
+//! deadline of its own. The helper's messages are counted as they are read and held to the limits again, because the helper
+//! is the one that runs the script.
+//!
+//! What the process itself is held to, on Windows: a job (memory of the whole process, no other process, ends with the host),
+//! an empty environment, a folder of its own, a list of the handles it may inherit that is its two pipes, and the first of
+//! these that will run it, which [`Script::shut`] tells: an AppContainer with no capabilities (no files of the user's, no
+//! network); a restricted low-integrity token with restricting SIDs (reads and writes only what Everyone and Users may, which
+//! excludes the user's own files; no privileges; but the network is not stopped on purpose); or a low-integrity token alone
+//! (writes nothing a normal program owns, but READS the user's files and has their network). The first needs the program to
+//! be readable by "all application packages", as under Program Files; the second needs it readable by Users. Elsewhere the
+//! helper has the job-less deadline only, and nothing of this.
 mod engine;
 mod job;
+mod launch;
 mod outside;
 mod serve;
 mod wire;
 
+pub use launch::Shut;
 pub use outside::{Helper, Script};
 pub use serve::serve;
 pub use wire::clean;

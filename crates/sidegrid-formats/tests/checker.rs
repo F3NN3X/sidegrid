@@ -111,7 +111,7 @@ fn ids(list: &[sidegrid_formats::Access]) -> Vec<String> {
 /// What the fixture package may do.
 #[test]
 fn a_package_may_do_what_its_files_say() {
-    let now = access(&everything(), &setup());
+    let now = check_package_with(&everything(), &lab(), &setup().answers(false)).access;
     assert_eq!(
         ids(&now),
         [
@@ -123,7 +123,11 @@ fn a_package_may_do_what_its_files_say() {
             "pictures:api.example.com",
             "script",
             "server:box",
-            "signin:api.example.com",
+            "signin:cloud@api.example.com",
+            "use:lab.level",
+            "use:lab.mute",
+            "use:lab.press",
+            "use:lab.reset",
             "web:example.com",
         ]
     );
@@ -252,6 +256,28 @@ fn what_a_widget_reaches_is_found_however_it_is_written() {
         let ids: Vec<String> = report.access.iter().map(|a| a.id.clone()).collect();
         (ids, report.to_text())
     };
+    // A preset that sets the setting a page comes from is a page it can show.
+    {
+        let mut doc = original(Widget);
+        edit(&mut doc, "/view", Some(json!({ "web": "{set.addr}" })));
+        edit(
+            &mut doc,
+            "/settings",
+            Some(json!([{ "type": "text", "id": "addr", "title": "Address", "default": "" }])),
+        );
+        edit(
+            &mut doc,
+            "/presets",
+            Some(
+                json!([{ "id": "p", "title": "P", "set": { "addr": "https://preset.example/x" } }]),
+            ),
+        );
+        let dir = package(601, Widget, &doc.to_string());
+        let report = check_package_with(&dir, &lab(), &setup());
+        let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
+        let found: Vec<&str> = report.access.iter().map(|a| a.id.as_str()).collect();
+        assert!(found.contains(&"web:preset.example"), "{found:?}");
+    }
     for (text, wanted) in [
         ("https://example.com/page", "web:example.com"),
         ("https://example.com/{set.site}", "web:example.com"),
@@ -300,7 +326,7 @@ fn plugin_access(
         edit(&mut doc, pointer, to);
     }
     fs::write(&path, doc.to_string()).expect("changed");
-    let found = access(&dir, &setup());
+    let found = access(&dir, &setup()).expect("a package with no errors");
     let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
     found
 }
@@ -329,8 +355,28 @@ fn an_update_that_changes_what_something_does_asks_again() {
                 Some(json!("Token {key}")),
             )],
         ),
+        // The id of a connection is in what it reaches, so swapping two cannot send a key to the other host.
         (
-            "signin:api2",
+            "signin:other@",
+            vec![
+                ("/connections/1/id", Some(json!("other"))),
+                ("/asks/account/connection", Some(json!("other"))),
+                ("/commands/refresh/connection", Some(json!("other"))),
+            ],
+        ),
+        // So are the fields: a new one asks again.
+        (
+            "signin:cloud@",
+            vec![(
+                "/connections/1/fields",
+                Some(json!([
+                    { "type": "secret", "id": "token", "title": "Token" },
+                    { "type": "text", "id": "extra", "title": "Extra" },
+                ])),
+            )],
+        ),
+        (
+            "signin:cloud@api2",
             vec![(
                 "/connections/1/address",
                 Some(json!("https://api2.example.com")),
@@ -1266,6 +1312,28 @@ fn a_plugin_that_does_not_fit_itself_is_told_so() {
         ),
         slip(
             "plugin/plugin.json",
+            vec![(
+                "/connections/1/address",
+                Some(json!("https://nas.home.arpa.")),
+            )],
+            "connections[1].address",
+            "network of the user's own",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/connections/0/fields/1/type", Some(json!("text")))],
+            "connections[0].auth",
+            "no secret field",
+        ),
+        rewrite(
+            "plugin/plugin.js",
+            "return last.status ? found : { ...found };",
+            "found.probe = last.status.overview.name; return found;",
+            "slow.probe",
+            "does not declare",
+        ),
+        slip(
+            "plugin/plugin.json",
             vec![("/hosts", Some(json!(["https://203.0.113.5"])))],
             "hosts[0]",
             "not a public name",
@@ -1334,6 +1402,27 @@ fn a_plugin_that_does_not_fit_itself_is_told_so() {
             case.text,
             report.to_text()
         );
+    }
+}
+
+/// What is filled into a path never leaves the place under the connection's address.
+#[test]
+fn a_filled_path_stays_under_the_address() {
+    let base = url::Url::parse("https://box.example/api/").expect("an address");
+    let fill = |template: &str, from: Value| sidegrid_formats::fill_path(template, &from, &base);
+    assert_eq!(
+        fill("nodes/{a}/x", json!({ "a": "pve 1/2" })),
+        Ok("nodes/pve%201%2F2/x".to_string())
+    );
+    for (template, from) in [
+        ("nodes/{a}", json!({ "a": ".." })),
+        ("nodes/{a}", json!({ "a": "%2E%2E" })),
+        ("nodes/{a}", json!({ "a": "%252E%252E" })),
+        ("nodes/{a}{b}", json!({ "a": ".", "b": "." })),
+        ("nodes/.{a}", json!({ "a": "." })),
+        ("nodes/{a}", json!({})),
+    ] {
+        assert!(fill(template, from.clone()).is_err(), "{template} {from}");
     }
 }
 

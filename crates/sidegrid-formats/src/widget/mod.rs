@@ -45,6 +45,7 @@ pub fn check(
         reach: used,
         empty_text: HashSet::new(),
         choices: HashMap::new(),
+        set_values: HashMap::new(),
         source_missing,
         several: doc.get("several") == Some(&Value::Bool(true)),
         own_plugin: plugin && named.is_none(),
@@ -115,6 +116,8 @@ struct Check<'a> {
     empty_text: HashSet<String>,
     /// The values of each choice setting that has its options written out.
     choices: HashMap<String, Vec<String>>,
+    /// What a text setting is set to by its default and by each preset, which a page it shows can come from.
+    set_values: HashMap<String, Vec<String>>,
     several: bool,
     /// `this.` is the package's plugin.
     own_plugin: bool,
@@ -148,6 +151,16 @@ impl Check<'_> {
             let Some(id) = setting.get("id").and_then(Value::as_str) else {
                 continue;
             };
+            if let Some(text) = setting
+                .get("default")
+                .and_then(Value::as_str)
+                .filter(|t| !t.is_empty())
+            {
+                self.set_values
+                    .entry(id.to_string())
+                    .or_default()
+                    .push(text.to_string());
+            }
             if setting.get("type").and_then(Value::as_str) == Some("text")
                 && setting
                     .get("default")
@@ -180,6 +193,26 @@ impl Check<'_> {
                     .unwrap_or_default()
                     .to_string(),
             ));
+        }
+        for preset in doc
+            .get("presets")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            for (id, value) in preset
+                .get("set")
+                .and_then(Value::as_object)
+                .into_iter()
+                .flatten()
+            {
+                if let Some(text) = value.as_str().filter(|t| !t.is_empty()) {
+                    self.set_values
+                        .entry(id.clone())
+                        .or_default()
+                        .push(text.to_string());
+                }
+            }
         }
         for (id, start) in doc
             .get("my")
