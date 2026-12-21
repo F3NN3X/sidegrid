@@ -3,12 +3,10 @@
 //! Only what is a known part of a package, spelled exactly, comes in. Everything about an entry that the archive says is held
 //! to what is found when it is unpacked, or is not believed at all.
 use super::entry::{folded, problem};
-use super::{LARGEST_FILE, MOST_BYTES, MOST_FILES, MOST_RATIO};
+use super::{Limits, PACKAGE};
 use crate::finding::{Level, Report, Rule, Sink};
 use crate::known::Known;
-use crate::package::{
-    DEEPEST, Folder, MOST_FOLDERS, Setup, belongs, belongs_folder, check_with, is_link,
-};
+use crate::package::{Folder, Setup, check_with, is_link};
 use std::collections::{BTreeSet, HashMap};
 use std::fs::{self, File};
 use std::io::{Cursor, Read, Seek, SeekFrom, Write};
@@ -215,11 +213,7 @@ fn checked(
         Ok(scratch) => scratch,
         Err(why) => return refused(vec![(why, String::new())]),
     };
-    let opened = match opened(file) {
-        Ok(opened) => opened,
-        Err(problems) => return refused(problems),
-    };
-    let root = match unpack(opened.0, opened.1, &scratch.path) {
+    let root = match unpack(file, &scratch.path, &PACKAGE) {
         Ok(root) => root,
         Err(problems) => return refused(problems),
     };
@@ -241,8 +235,21 @@ fn checked(
     (report, unpacked)
 }
 
-/// The file, opened only when it is no larger than a package may be.
-fn opened(file: &Path) -> Result<(File, u64), Vec<Why>> {
+/// The one folder of the archive, unpacked under `into`. When it cannot be, or should not be, each reason comes with what to do
+/// about it, and what was unpacked so far is still there.
+pub fn unpack(file: &Path, into: &Path, limits: &Limits) -> Result<PathBuf, Vec<Why>> {
+    let (file, size) = opened(file, limits)?;
+    unpack_from(file, size, into, limits)
+}
+
+/// Whether the archive could be unpacked, by everything that is looked at before that is begun.
+pub fn check_archive(file: &Path, limits: &Limits) -> Result<(), Vec<Why>> {
+    let (file, size) = opened(file, limits)?;
+    looked_at(file, size, limits).map(|_| ())
+}
+
+/// The file, opened only when it is no larger than it may be.
+fn opened(file: &Path, limits: &Limits) -> Result<(File, u64), Vec<Why>> {
     let size = fs::metadata(file)
         .map_err(|e| {
             vec![why(
@@ -251,13 +258,14 @@ fn opened(file: &Path) -> Result<(File, u64), Vec<Why>> {
             )]
         })?
         .len();
-    if size > LARGEST_FILE {
+    if size > limits.file {
         return Err(vec![why(
             format!(
-                "the file is larger than {} MB, which is the most a package is",
-                LARGEST_FILE / (1024 * 1024)
+                "the file is larger than {} MB, which is the most a {} is",
+                limits.file / (1024 * 1024),
+                limits.what
             ),
-            "a package is not this large",
+            format!("a {} is not this large", limits.what),
         )]);
     }
     let opened =
@@ -268,17 +276,22 @@ fn opened(file: &Path) -> Result<(File, u64), Vec<Why>> {
 /// The bytes of a finished package, read as they would be read from a file, and checked as the package is checked: nothing is
 /// written but a folder that is removed. What is wrong with it, if anything.
 pub(super) fn verify(bytes: &[u8], setup: &Setup) -> Result<(), Vec<Why>> {
-    if bytes.len() as u64 > LARGEST_FILE {
+    if bytes.len() as u64 > PACKAGE.file {
         return Err(vec![why(
             format!(
                 "the package is larger than {} MB, which is the most a package is",
-                LARGEST_FILE / (1024 * 1024)
+                PACKAGE.file / (1024 * 1024)
             ),
             "leave out what is not needed",
         )]);
     }
     let scratch = Scratch::new().map_err(|e| vec![why(e, "")])?;
-    let root = unpack(Cursor::new(bytes), bytes.len() as u64, &scratch.path)?;
+    let root = unpack_from(
+        Cursor::new(bytes),
+        bytes.len() as u64,
+        &scratch.path,
+        &PACKAGE,
+    )?;
     let setup = setup.clone().folder(Folder::Package);
     let report = check_with(&root, &[], &[], &setup);
     let errors: Vec<Why> = report
@@ -304,7 +317,11 @@ struct Record {
 
 /// The end record, read from the end of the file before anything else: how many entries it says there are, and that nothing
 /// lies after it.
-fn end_record<R: Read + Seek>(reader: &mut R, size: u64) -> Result<Record, Vec<Why>> {
+fn end_record<R: Read + Seek>(
+    reader: &mut R,
+    size: u64,
+    limits: &Limits,
+) -> Result<Record, Vec<Why>> {
     const SIGNATURE: [u8; 4] = [b'P', b'K', 5, 6];
     let wrong = |e: std::io::Error| vec![why(format!("the file cannot be read: {e}"), "")];
     let take = size.min(22 + 65_535);
@@ -332,9 +349,12 @@ fn end_record<R: Read + Seek>(reader: &mut R, size: u64) -> Result<Record, Vec<W
         )]);
     }
     let entries = u16::from_le_bytes([tail[at + 10], tail[at + 11]]) as usize;
-    if entries > MOST_FILES {
+    if entries > limits.files {
         return Err(vec![why(
-            format!("the file holds {entries} entries, and {MOST_FILES} is the most"),
+            format!(
+                "the file holds {entries} entries, and {} is the most",
+                limits.files
+            ),
             "a package is not made of this many files",
         )]);
     }
@@ -344,7 +364,7 @@ fn end_record<R: Read + Seek>(reader: &mut R, size: u64) -> Result<Record, Vec<W
     let (directory, directory_size) = (long(at + 16), long(at + 12));
     if directory == u32::MAX || directory_size == u32::MAX || entries == usize::from(u16::MAX) {
         return Err(vec![why(
-            "the file is a zip64 file, which a package never is",
+            format!("the file is a zip64 file, which a {} never is", limits.what),
             "pack the package again with sidegrid pack",
         )]);
     }
@@ -437,9 +457,13 @@ fn layout<R: Read + Seek>(reader: &mut R, record: &Record) -> Result<(), Vec<Why
     Ok(())
 }
 
-/// The folder of the package, unpacked under `into`.
-fn unpack<R: Read + Seek>(mut reader: R, size: u64, into: &Path) -> Result<PathBuf, Vec<Why>> {
-    let record = end_record(&mut reader, size)?;
+/// The archive once nothing that can be told before it is unpacked is wrong with it, and the one folder it holds.
+fn looked_at<R: Read + Seek>(
+    mut reader: R,
+    size: u64,
+    limits: &Limits,
+) -> Result<(ZipArchive<R>, String), Vec<Why>> {
+    let record = end_record(&mut reader, size, limits)?;
     layout(&mut reader, &record)?;
     let mut archive = ZipArchive::new(reader).map_err(|e| {
         vec![why(
@@ -459,24 +483,36 @@ fn unpack<R: Read + Seek>(mut reader: R, size: u64, into: &Path) -> Result<PathB
             "a name is in a package once",
         )]);
     }
-    if archive.len() > MOST_FILES || archive.len() != record.entries {
+    if archive.len() > limits.files || archive.len() != record.entries {
         return Err(vec![why(
             format!(
-                "the file says it holds {} entries, and has {}: {MOST_FILES} is the most",
+                "the file says it holds {} entries, and has {}: {} is the most",
                 record.entries,
-                archive.len()
+                archive.len(),
+                limits.files
             ),
             "pack the package again with sidegrid pack",
         )]);
     }
-    let top = names(&mut archive)?;
+    let top = names(&mut archive, limits)?;
     archive.validate_header_consistency().map_err(|e| {
         vec![why(
             format!("what the entries say about themselves does not fit: {e}"),
             "pack the package again with sidegrid pack",
         )]
     })?;
-    let limit = MOST_BYTES.min(size.max(1).saturating_mul(MOST_RATIO));
+    Ok((archive, top))
+}
+
+/// The one folder of the archive, unpacked under `into`.
+fn unpack_from<R: Read + Seek>(
+    reader: R,
+    size: u64,
+    into: &Path,
+    limits: &Limits,
+) -> Result<PathBuf, Vec<Why>> {
+    let (mut archive, top) = looked_at(reader, size, limits)?;
+    let limit = limits.bytes.min(size.max(1).saturating_mul(limits.ratio));
     let mut total = 0u64;
     for index in 0..archive.len() {
         let mut entry = archive
@@ -507,7 +543,7 @@ fn unpack<R: Read + Seek>(mut reader: R, size: u64, into: &Path) -> Result<PathB
             }
             total += read as u64;
             if total > limit {
-                return Err(vec![too_much(size)]);
+                return Err(vec![too_much(size, limits)]);
             }
             out.write_all(&buffer[..read])
                 .map_err(|e| vec![why(format!("cannot unpack {name}: {e}"), "")])?;
@@ -516,11 +552,13 @@ fn unpack<R: Read + Seek>(mut reader: R, size: u64, into: &Path) -> Result<PathB
     Ok(into.join(top))
 }
 
-fn too_much(size: u64) -> Why {
+fn too_much(size: u64, limits: &Limits) -> Why {
     why(
         format!(
-            "the package unpacks to more than {} MB, or to more than {MOST_RATIO} times the size of this file ({size} bytes)",
-            MOST_BYTES / (1024 * 1024)
+            "the {} unpacks to more than {} MB, or to more than {} times the size of this file ({size} bytes)",
+            limits.what,
+            limits.bytes / (1024 * 1024),
+            limits.ratio
         ),
         "a package this much bigger than its file is not one that can be trusted",
     )
@@ -553,7 +591,7 @@ fn kind_problem(entry: &zip::read::ZipFile<'_, impl Read>, folder: bool) -> Opti
 }
 
 /// The names of the entries, all of them, before anything is unpacked. Gives the one folder they are all in.
-fn names<R: Read + Seek>(archive: &mut ZipArchive<R>) -> Result<String, Vec<Why>> {
+fn names<R: Read + Seek>(archive: &mut ZipArchive<R>, limits: &Limits) -> Result<String, Vec<Why>> {
     let (mut problems, mut spelled) = (Vec::new(), HashMap::<String, (String, bool)>::new());
     let mut folders = BTreeSet::new();
     let mut top: Option<String> = None;
@@ -606,20 +644,23 @@ fn names<R: Read + Seek>(archive: &mut ZipArchive<R>) -> Result<String, Vec<Why>
         }
         let rest = &parts[1..];
         let known = if folder {
-            belongs_folder(rest)
+            (limits.belongs_folder)(rest)
         } else {
-            belongs(rest)
+            (limits.belongs)(rest)
         };
         if !known {
             problems.push(why(
-                format!("\"{shown}\" is not a part of a package, spelled as the format spells it"),
+                format!(
+                    "\"{shown}\" is not a part of a {}, spelled as the format spells it",
+                    limits.what
+                ),
                 "pack the package again with sidegrid pack: it leaves out what does not belong",
             ));
         }
         let below = rest.len() - usize::from(!folder);
-        if below > DEEPEST {
+        if below > limits.deepest {
             problems.push(why(
-                format!("\"{shown}\" is in folders deeper than {DEEPEST}"),
+                format!("\"{shown}\" is in folders deeper than {}", limits.deepest),
                 pack_again,
             ));
         }
@@ -644,13 +685,22 @@ fn names<R: Read + Seek>(archive: &mut ZipArchive<R>) -> Result<String, Vec<Why>
             }
         }
     }
-    if folders.len() > MOST_FOLDERS {
+    if folders.len() > limits.folders {
         problems.push(why(
             format!(
-                "the file holds {} folders, and {MOST_FOLDERS} is the most",
-                folders.len()
+                "the file holds {} folders, and {} is the most",
+                folders.len(),
+                limits.folders
             ),
             "a package is not made of this many folders",
+        ));
+    }
+    if let (Some(wanted), Some(found)) = (limits.top, &top)
+        && wanted != found
+    {
+        problems.push(why(
+            format!("its folder is called \"{found}\", and it has to be \"{wanted}\""),
+            "",
         ));
     }
     if !problems.is_empty() {

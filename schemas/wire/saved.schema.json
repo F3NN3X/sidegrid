@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireSaved",
+  "description": "The answer to a write that was done.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "string",
+      "description": "The version the document has now. The next write says it was made from this one."
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "finding.schema.json"
+      },
+      "description": "What the checker says about it that is no error."
+    },
+    "copy": {
+      "type": "string",
+      "description": "The document was changed by hand while it was saved: where that text is now, in the data folder. Left out when it was not."
+    }
+  },
+  "required": [
+    "version",
+    "findings"
+  ],
+  "additionalProperties": false
+}

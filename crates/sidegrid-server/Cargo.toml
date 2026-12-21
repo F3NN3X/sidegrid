@@ -1,0 +1,29 @@
+[package]
+name = "sidegrid-server"
+version = "2.0.0-alpha.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "sidegrid_server"
+
+[[bin]]
+name = "sidegrid-server"
+path = "src/main.rs"
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+getrandom = "0.4"
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["service", "tokio"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+sidegrid-formats = { path = "../sidegrid-formats" }
+tokio = { version = "1", features = ["net", "rt-multi-thread", "signal", "sync", "time"] }
+url = "2"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_NetworkManagement_IpHelper", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[lints]
+workspace = true

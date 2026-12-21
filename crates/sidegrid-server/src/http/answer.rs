@@ -1,0 +1,167 @@
+//! What the server says: JSON, and one shape for everything that is refused or goes wrong.
+use crate::store::{Refused, TOLD};
+use axum::http::{HeaderValue, StatusCode, header};
+use axum::response::{IntoResponse, Response};
+use serde::Serialize;
+use sidegrid_formats::types::{WireError, WireFinding, WireFindingLevel, WireProblem};
+use sidegrid_formats::{Finding, Level};
+use std::num::NonZeroU64;
+
+pub type Answer = Result<Response, Wrong>;
+
+/// A refusal or a failure: a code that stays the same, and a sentence for a person.
+#[derive(Debug)]
+pub struct Wrong {
+    pub status: StatusCode,
+    code: &'static str,
+    say: String,
+    version: Option<String>,
+    findings: Vec<Finding>,
+    left: Vec<String>,
+}
+
+impl Wrong {
+    pub fn new(status: StatusCode, code: &'static str, say: impl Into<String>) -> Self {
+        Self {
+            status,
+            code,
+            say: say.into(),
+            version: None,
+            findings: Vec::new(),
+            left: Vec::new(),
+        }
+    }
+
+    pub fn missing() -> Self {
+        Self::new(StatusCode::NOT_FOUND, "missing", "There is nothing here.")
+    }
+
+    pub fn failed() -> Self {
+        Self::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "failed",
+            "Something went wrong in the server. Its log says what.",
+        )
+    }
+
+    /// For an answer that came from the router and not from us.
+    pub fn of(status: StatusCode) -> Self {
+        match status {
+            StatusCode::NOT_FOUND => Self::missing(),
+            StatusCode::METHOD_NOT_ALLOWED => {
+                Self::new(status, "method", "This cannot be done with this address.")
+            }
+            s if s.is_server_error() => Self::failed(),
+            _ => Self::new(status, "request", "The request is not written right."),
+        }
+    }
+}
+
+impl From<Refused> for Wrong {
+    fn from(refused: Refused) -> Self {
+        use StatusCode as Is;
+        let (status, code, say) = match &refused {
+            Refused::Missing => return Self::missing(),
+            Refused::Name => (
+                Is::BAD_REQUEST,
+                "name",
+                "A name is small letters, digits and dashes, at most 48.",
+            ),
+            Refused::Stale(_) => (
+                Is::CONFLICT,
+                "stale",
+                "It was changed somewhere else in the meantime.",
+            ),
+            Refused::Wrong(_) => (
+                Is::UNPROCESSABLE_ENTITY,
+                "wrong",
+                "It has mistakes in it, so it was not saved.",
+            ),
+            Refused::Unusable(why) => (Is::UNPROCESSABLE_ENTITY, "unusable", why.as_str()),
+            Refused::Broken(why, _) => (Is::UNPROCESSABLE_ENTITY, "broken", why.as_str()),
+            Refused::LeavesOut(_) => (
+                Is::CONFLICT,
+                "leaves-out",
+                "This backup doesn't have everything. What it has takes the place of what is there now.",
+            ),
+            Refused::Link => (
+                Is::CONFLICT,
+                "link",
+                "A link leads to this file, and Sidegrid follows no links in its data folder.",
+            ),
+            Refused::Busy => (
+                Is::SERVICE_UNAVAILABLE,
+                "busy",
+                "Another program holds the file, or it cannot be written to. Try again in a moment.",
+            ),
+            Refused::ReadOnly => (
+                Is::SERVICE_UNAVAILABLE,
+                "read-only",
+                "The data folder can only be read, so nothing can be saved. Look at what Windows allows for it.",
+            ),
+            Refused::Full => (Is::INSUFFICIENT_STORAGE, "full", "The disk is full."),
+            Refused::Halfway => (
+                Is::SERVICE_UNAVAILABLE,
+                "halfway",
+                "A backup is being put back, and that goes on as soon as no other program holds its files.",
+            ),
+            Refused::Failed(why) => {
+                crate::log::say(&format!("a file could not be read or written: {why}"));
+                (Is::INTERNAL_SERVER_ERROR, "failed", why.as_str())
+            }
+        };
+        let mut wrong = Self::new(status, code, say);
+        match refused {
+            Refused::Stale(version) => wrong.version = version,
+            Refused::Broken(_, version) => wrong.version = Some(version),
+            Refused::LeavesOut(left) => wrong.left = left,
+            Refused::Wrong(findings) => wrong.findings = findings,
+            _ => {}
+        }
+        wrong
+    }
+}
+
+impl IntoResponse for Wrong {
+    fn into_response(self) -> Response {
+        let error = WireProblem {
+            code: self.code.to_string(),
+            say: self.say,
+            version: self.version,
+            findings: findings(self.findings),
+            more: NonZeroU64::new(self.left.len().saturating_sub(TOLD) as u64),
+            left: self.left.into_iter().take(TOLD).collect(),
+        };
+        json(self.status, &WireError { error })
+    }
+}
+
+/// What the checker says, as it goes to a page. Which file it is, the page knows.
+pub fn findings(all: Vec<Finding>) -> Vec<WireFinding> {
+    let one = |f: Finding| WireFinding {
+        level: match f.level {
+            Level::Error => WireFindingLevel::Error,
+            Level::Warning => WireFindingLevel::Warning,
+            Level::Note => WireFindingLevel::Note,
+        },
+        at: f.at,
+        problem: f.problem,
+        fix: f.fix,
+    };
+    all.into_iter().map(one).collect()
+}
+
+pub fn json(status: StatusCode, body: &impl Serialize) -> Response {
+    match serde_json::to_vec(body) {
+        Ok(body) => raw_json(status, body),
+        Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    }
+}
+
+/// JSON that is written already.
+pub fn raw_json(status: StatusCode, body: Vec<u8>) -> Response {
+    let mut answer = (status, body).into_response();
+    let kind = HeaderValue::from_static("application/json; charset=utf-8");
+    answer.headers_mut().insert(header::CONTENT_TYPE, kind);
+    answer
+}

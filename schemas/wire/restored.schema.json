@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireRestored",
+  "description": "The answer to a backup that was put back.",
+  "type": "object",
+  "properties": {
+    "before": {
+      "type": "string",
+      "description": "Where everything is that it replaced, in the data folder."
+    },
+    "backup": {
+      "type": "string",
+      "description": "The backup that was made of it first."
+    }
+  },
+  "required": [
+    "before",
+    "backup"
+  ],
+  "additionalProperties": false
+}

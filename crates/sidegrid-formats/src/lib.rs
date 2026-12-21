@@ -4,6 +4,7 @@ pub mod access;
 pub mod bundle;
 mod changes;
 pub mod contrast;
+mod document;
 pub mod drawing;
 mod dups;
 mod effect;
@@ -28,13 +29,15 @@ pub mod used;
 mod widget;
 
 pub use access::{Access, asks_again};
+pub use document::{Place, check_document};
 pub use finding::{Finding, Level, Report, Rule};
 pub use known::Known;
 pub use pack::{
-    EXTENSION, Packed, Refused, Unpacked, check_file, check_unpacked, check_unpacked_in, pack,
+    EXTENSION, Limits, Packed, Refused, Unpacked, check_archive, check_file, check_unpacked,
+    check_unpacked_in, name_problem, pack, unpack,
 };
-pub use package::{Folder, Setup, access, check_package, check_package_with, check_with};
+pub use package::{Folder, Setup, access, belongs, check_package, check_package_with, check_with};
 pub use path::fill_path;
 pub use scaffold::{Kind, create};
 pub use sidegrid_scripts::Helper;
-pub use state::check_state;
+pub use state::{check_state, hide_secrets, keep_secrets};

@@ -42,7 +42,7 @@ const SECRET: [&str; 12] = [
 
 /// How sure a name is.
 #[derive(Debug, PartialEq, Eq)]
-pub(super) enum Sign {
+pub(crate) enum Sign {
     Secret,
     Maybe,
     No,
@@ -50,7 +50,7 @@ pub(super) enum Sign {
 
 /// Whether the name is one that holds a secret, or may. The last part says what a thing is: `user-pwd` is a password, and
 /// `token-limit` is a limit.
-pub(super) fn sign(name: &str) -> Sign {
+pub(crate) fn sign(name: &str) -> Sign {
     let parts = parts(name);
     let last = |back: usize| parts.iter().rev().nth(back).map(String::as_str);
     let is_secret = |part: Option<&str>| part.is_some_and(|p| SECRET.contains(&p));

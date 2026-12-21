@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireDraft",
+  "description": "Work that is not saved yet.",
+  "type": "object",
+  "properties": {
+    "from": {
+      "type": "string",
+      "description": "The version it was made from. Left out for something new."
+    },
+    "doc": {
+      "type": "object",
+      "description": "The document as it is now, finished or not."
+    }
+  },
+  "required": [
+    "doc"
+  ],
+  "additionalProperties": false
+}

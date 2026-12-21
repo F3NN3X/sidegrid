@@ -6,7 +6,7 @@ const LONGEST: usize = 200;
 
 /// Why this name, as the archive gives it, cannot be a file of a package. A name is the bytes of the archive and nothing more:
 /// it is not read as a path until it has passed.
-pub(super) fn problem(raw: &[u8]) -> Option<String> {
+pub fn problem(raw: &[u8]) -> Option<String> {
     let Ok(name) = std::str::from_utf8(raw) else {
         return Some("its name is not text in UTF-8".to_string());
     };

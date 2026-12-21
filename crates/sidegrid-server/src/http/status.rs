@@ -1,0 +1,44 @@
+//! `/api/status`: that the server runs, and which version. How it is doing is only told to the app and the studio.
+use super::Shared;
+use super::answer::{Answer, json};
+use super::table::{Who, may};
+use axum::extract::{ConnectInfo, State};
+use axum::http::{HeaderMap, StatusCode};
+use sidegrid_formats::types::{WireAside, WireCopy, WireData, WireStatus};
+use std::net::SocketAddr;
+use std::sync::Arc;
+
+pub async fn status(
+    State(shared): State<Arc<Shared>>,
+    ConnectInfo(from): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+) -> Answer {
+    let mut status = WireStatus {
+        version: env!("CARGO_PKG_VERSION").to_string(),
+        started: None,
+        data: None,
+    };
+    if may(Who::ThisPc, from.ip(), &headers, &shared.token).is_ok() {
+        status.started = Some(shared.started.clone());
+        let data = shared.files(|store| {
+            let told = |a: crate::store::Aside| WireAside {
+                file: a.file,
+                why: a.why,
+                now: a.now,
+            };
+            let copy = |c: crate::store::Copy| WireCopy {
+                file: c.file,
+                now: c.now,
+            };
+            Ok(WireData {
+                copies: store.copies().into_iter().map(copy).collect(),
+                state: store.state(),
+                folder: store.root().display().to_string(),
+                notes: store.notes(),
+                aside: store.aside().into_iter().map(told).collect(),
+            })
+        });
+        status.data = Some(data.await?);
+    }
+    Ok(json(StatusCode::OK, &status))
+}

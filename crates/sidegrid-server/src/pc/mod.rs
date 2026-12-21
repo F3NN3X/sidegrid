@@ -1,0 +1,17 @@
+//! What only Windows can say or do: a file for one user, who has a port, a process, the end of the session.
+#![allow(unsafe_code)]
+// The one place this crate calls Windows itself. Every handle and block of memory is made and let go in the same file, and
+// every result is checked.
+pub mod file;
+pub mod port;
+pub mod private_file;
+pub mod process;
+pub mod session;
+
+use std::ffi::OsStr;
+use std::os::windows::ffi::OsStrExt;
+
+/// Text as Windows takes it, with a zero at the end.
+fn wide(text: impl AsRef<OsStr>) -> Vec<u16> {
+    text.as_ref().encode_wide().chain([0]).collect()
+}

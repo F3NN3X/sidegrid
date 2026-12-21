@@ -99,7 +99,7 @@ fn kind_of(folder: &str) -> Option<&'static Kind> {
 /// Whether a file at this place, given by the names from the package's folder down and spelled exactly, is part of a package.
 /// What is not (`dev/`, hidden files, a file with an extension its folder doesn't take, anything the format has no place for)
 /// is not packed, and an archive that has it is refused.
-pub(crate) fn belongs(parts: &[&str]) -> bool {
+pub fn belongs(parts: &[&str]) -> bool {
     if parts.iter().any(|p| p.starts_with('.')) {
         return false;
     }

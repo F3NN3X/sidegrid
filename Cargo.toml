@@ -1,5 +1,5 @@
 [workspace]
-members = ["desktop", "crates/sidegrid-formats", "crates/sidegrid-scripts", "crates/sidegrid-sources"]
+members = ["desktop", "crates/sidegrid-formats", "crates/sidegrid-scripts", "crates/sidegrid-server", "crates/sidegrid-sources"]
 resolver = "3"
 
 [workspace.lints.rust]
