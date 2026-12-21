@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Blocks",
+  "description": "A value's past as blocks, each in the colour of its level.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    },
+    {
+      "$ref": "../element-reading.schema.json"
+    }
+  ],
+  "properties": {
+    "blocks": {
+      "$ref": "../value-name.schema.json"
+    },
+    "minutes": {
+      "$ref": "../minutes.schema.json",
+      "description": "How far back. 30 when left out."
+    },
+    "count": {
+      "type": "integer",
+      "description": "How many blocks. 40 when left out.",
+      "minimum": 5,
+      "maximum": 120
+    }
+  },
+  "required": [
+    "blocks"
+  ],
+  "unevaluatedProperties": false
+}

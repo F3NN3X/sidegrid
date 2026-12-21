@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "title": "Chat",
+  "about": "The messages of your stream chat.",
+  "values": {
+    "chat": {
+      "label": "Chat messages",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "text": {
+          "type": "text"
+        },
+        "tint": {
+          "type": "color"
+        },
+        "at": {
+          "type": "time"
+        }
+      },
+      "private": true
+    },
+    "chat.channel": {
+      "label": "Chat channel",
+      "type": "text",
+      "private": true
+    }
+  }
+}

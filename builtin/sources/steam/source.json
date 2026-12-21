@@ -1,0 +1,192 @@
+{
+  "format": 1,
+  "title": "Steam",
+  "about": "Your Steam profile, friends, current game, achievements and library.",
+  "values": {
+    "steam.name": {
+      "label": "Steam name",
+      "type": "text"
+    },
+    "steam.picture": {
+      "label": "Steam picture",
+      "type": "picture"
+    },
+    "steam.level": {
+      "label": "Steam level",
+      "format": "int"
+    },
+    "steam.state": {
+      "label": "Steam status",
+      "type": "word",
+      "states": {
+        "Online": "ok",
+        "In game": "on",
+        "In-Game": "on",
+        "Away": "warning",
+        "Snooze": "off",
+        "Busy": "danger",
+        "Offline": "off"
+      }
+    },
+    "steam.friends": {
+      "label": "Steam friends",
+      "type": "list",
+      "key": "name",
+      "fields": {
+        "name": {
+          "type": "text"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "Online": "ok",
+            "In game": "on",
+            "In-Game": "on",
+            "Away": "warning",
+            "Snooze": "off",
+            "Busy": "danger",
+            "Offline": "off"
+          }
+        },
+        "game": {
+          "type": "text"
+        },
+        "seen": {
+          "type": "text"
+        }
+      }
+    },
+    "steam.online": {
+      "label": "Friends online",
+      "format": "int"
+    },
+    "steam.total": {
+      "label": "Friends in all",
+      "format": "int"
+    },
+    "steam.playing": {
+      "label": "Friends in a game",
+      "format": "int"
+    },
+    "steam.game": {
+      "label": "Current game",
+      "type": "text"
+    },
+    "steam.status": {
+      "label": "Game status",
+      "type": "text"
+    },
+    "steam.session": {
+      "label": "Time in this session",
+      "type": "text"
+    },
+    "steam.played": {
+      "label": "Time in this game",
+      "unit": "s",
+      "format": "hours"
+    },
+    "steam.average": {
+      "label": "Average session",
+      "type": "text"
+    },
+    "steam.banner": {
+      "label": "Game banner",
+      "type": "picture"
+    },
+    "steam.logo": {
+      "label": "Game logo",
+      "type": "picture"
+    },
+    "steam.poster": {
+      "label": "Game poster",
+      "type": "picture"
+    },
+    "steam.icon": {
+      "label": "Game icon",
+      "type": "picture"
+    },
+    "steam.unlocked": {
+      "label": "Achievements unlocked",
+      "format": "int"
+    },
+    "steam.all": {
+      "label": "Achievements in the game",
+      "format": "int"
+    },
+    "steam.achievements": {
+      "label": "Achievements done",
+      "unit": "%",
+      "min": 0,
+      "max": 100
+    },
+    "steam.latest": {
+      "label": "Latest achievement",
+      "type": "text"
+    },
+    "steam.latest.picture": {
+      "label": "Latest achievement picture",
+      "type": "picture"
+    },
+    "steam.today": {
+      "label": "Played today",
+      "unit": "s",
+      "format": "hours"
+    },
+    "steam.most": {
+      "label": "Most played lately",
+      "type": "text"
+    },
+    "steam.news": {
+      "label": "Game news",
+      "type": "list",
+      "key": "title",
+      "fields": {
+        "game": {
+          "type": "text"
+        },
+        "title": {
+          "type": "text"
+        },
+        "date": {
+          "type": "text"
+        }
+      }
+    },
+    "steam.recent": {
+      "label": "Recent games",
+      "type": "list",
+      "key": "name",
+      "fields": {
+        "name": {
+          "type": "text"
+        },
+        "two": {
+          "unit": "s",
+          "format": "hours"
+        },
+        "all": {
+          "unit": "s",
+          "format": "hours"
+        }
+      }
+    },
+    "steam.recent.time": {
+      "label": "Played in two weeks",
+      "unit": "s",
+      "format": "hours"
+    },
+    "steam.recent.sessions": {
+      "label": "Games in two weeks",
+      "format": "int"
+    },
+    "steam.games": {
+      "label": "Games owned",
+      "format": "int"
+    },
+    "steam.lifetime": {
+      "label": "Played in all",
+      "unit": "s",
+      "format": "hours"
+    }
+  }
+}

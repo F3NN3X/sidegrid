@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "title": "Values",
+  "about": "Several values side by side, one tile each.",
+  "icon": "memory",
+  "settings": [
+    {
+      "type": "values",
+      "id": "values",
+      "title": "Values",
+      "default": [
+        "cpu.temp",
+        "gpu.temp",
+        "mem.load",
+        "net.down"
+      ]
+    },
+    {
+      "type": "number",
+      "id": "columns",
+      "title": "In a row",
+      "min": 1,
+      "max": 8,
+      "default": 4
+    }
+  ],
+  "view": {
+    "repeat": "set.values",
+    "columns": "set.columns",
+    "fill": true,
+    "gap": 8,
+    "grow": 1,
+    "as": {
+      "col": [
+        {
+          "text": "{item:label}",
+          "style": "label"
+        },
+        {
+          "number": "{item}",
+          "size": "L"
+        }
+      ],
+      "box": "tile",
+      "justify": "center",
+      "gap": 2
+    }
+  }
+}

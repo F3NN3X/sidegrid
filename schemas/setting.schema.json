@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Setting",
+  "description": "Something the user can choose for a widget. Read it as set. and its id.",
+  "oneOf": [
+    {
+      "$ref": "settings/switch.schema.json"
+    },
+    {
+      "$ref": "settings/number.schema.json"
+    },
+    {
+      "$ref": "settings/choice.schema.json"
+    },
+    {
+      "$ref": "settings/text.schema.json"
+    },
+    {
+      "$ref": "settings/time.schema.json"
+    },
+    {
+      "$ref": "settings/value.schema.json"
+    },
+    {
+      "$ref": "settings/values.schema.json"
+    },
+    {
+      "$ref": "settings/icon.schema.json"
+    },
+    {
+      "$ref": "settings/picture.schema.json"
+    },
+    {
+      "$ref": "settings/action.schema.json"
+    },
+    {
+      "$ref": "settings/list.schema.json"
+    }
+  ]
+}

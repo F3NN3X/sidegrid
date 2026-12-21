@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ListSetting",
+  "description": "A list the user fills in, such as keys.",
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "list"
+    },
+    "id": {
+      "$ref": "../id.schema.json"
+    },
+    "title": {
+      "type": "string",
+      "description": "The name people see.",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "hint": {
+      "type": "string",
+      "description": "A sentence more.",
+      "maxLength": 200
+    },
+    "if": {
+      "$ref": "../condition.schema.json",
+      "description": "Only shown while this holds."
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "$ref": "../list-field.schema.json"
+      },
+      "description": "What each item has.",
+      "minItems": 1,
+      "maxItems": 12
+    },
+    "max": {
+      "type": "integer",
+      "description": "At most this many.",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "default": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  },
+  "required": [
+    "type",
+    "id",
+    "title",
+    "fields",
+    "default"
+  ],
+  "additionalProperties": false
+}

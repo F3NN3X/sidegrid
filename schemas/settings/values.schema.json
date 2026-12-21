@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ValuesSetting",
+  "description": "Several values the user picks.",
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "values"
+    },
+    "id": {
+      "$ref": "../id.schema.json"
+    },
+    "title": {
+      "type": "string",
+      "description": "The name people see.",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "hint": {
+      "type": "string",
+      "description": "A sentence more.",
+      "maxLength": 200
+    },
+    "if": {
+      "$ref": "../condition.schema.json",
+      "description": "Only shown while this holds."
+    },
+    "default": {
+      "type": "array",
+      "items": {
+        "$ref": "../value-name.schema.json"
+      }
+    },
+    "max": {
+      "type": "integer",
+      "description": "At most this many.",
+      "minimum": 1,
+      "maximum": 60
+    }
+  },
+  "required": [
+    "type",
+    "id",
+    "title",
+    "default"
+  ],
+  "additionalProperties": false
+}

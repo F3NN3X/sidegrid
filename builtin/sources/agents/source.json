@@ -1,0 +1,173 @@
+{
+  "format": 1,
+  "title": "Coding agents",
+  "about": "Claude and Codex: sessions, limits and tokens.",
+  "values": {
+    "agents.sessions": {
+      "label": "Coding agents",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "agent": {
+          "type": "text"
+        },
+        "model": {
+          "type": "text"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "working": "on",
+            "waiting": "warning",
+            "done": "ok",
+            "error": "danger",
+            "idle": "off"
+          },
+          "map": {
+            "working": "Working",
+            "waiting": "Needs you",
+            "done": "Done",
+            "error": "Error",
+            "idle": "Idle"
+          }
+        },
+        "since": {
+          "type": "time",
+          "format": "ago"
+        },
+        "context": {
+          "unit": "%"
+        },
+        "cost": {
+          "unit": "usd"
+        }
+      },
+      "private": true
+    },
+    "agents.limits": {
+      "label": "Agent limits",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "agent": {
+          "type": "text"
+        },
+        "name": {
+          "type": "text"
+        },
+        "used": {
+          "unit": "%",
+          "min": 0,
+          "max": 100,
+          "levels": {
+            "lit": 75,
+            "warning": 90,
+            "danger": 100
+          }
+        },
+        "resets": {
+          "type": "time",
+          "format": "until"
+        }
+      },
+      "private": true
+    },
+    "agents.claude.limits": {
+      "label": "Claude limits",
+      "type": "list",
+      "key": "name",
+      "fields": {
+        "name": {
+          "type": "text"
+        },
+        "used": {
+          "unit": "%",
+          "min": 0,
+          "max": 100,
+          "levels": {
+            "lit": 75,
+            "warning": 90,
+            "danger": 100
+          }
+        },
+        "resets": {
+          "type": "time",
+          "format": "until"
+        }
+      },
+      "private": true
+    },
+    "agents.claude.today": {
+      "label": "Claude tokens today",
+      "format": "compact",
+      "private": true
+    },
+    "agents.claude.week": {
+      "label": "Claude tokens this week",
+      "format": "compact",
+      "private": true
+    },
+    "agents.claude.days": {
+      "label": "Claude tokens by day",
+      "type": "list",
+      "key": "day",
+      "fields": {
+        "day": {
+          "type": "time",
+          "format": "date"
+        },
+        "tokens": {
+          "format": "compact"
+        }
+      },
+      "private": true
+    },
+    "agents.claude.models": {
+      "label": "Claude tokens by model",
+      "type": "list",
+      "key": "name",
+      "fields": {
+        "name": {
+          "type": "text"
+        },
+        "tokens": {
+          "format": "compact"
+        },
+        "share": {
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        }
+      },
+      "private": true
+    },
+    "agents.claude.projects": {
+      "label": "Claude tokens by project",
+      "type": "list",
+      "key": "name",
+      "fields": {
+        "name": {
+          "type": "text"
+        },
+        "tokens": {
+          "format": "compact"
+        },
+        "share": {
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        }
+      },
+      "private": true
+    }
+  }
+}

@@ -32,6 +32,13 @@
     "box": {
       "const": "tile",
       "description": "A surface of its own."
+    },
+    "tint": {
+      "$ref": "value-name.schema.json",
+      "description": "A colour from the data for the tile, such as a team's."
+    },
+    "backdrop": {
+      "$ref": "backdrop.schema.json"
     }
   }
 }

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Web",
+  "description": "A web page in a closed frame. Only https, or an address on your network that you have added yourself.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    }
+  ],
+  "properties": {
+    "web": {
+      "$ref": "../template.schema.json"
+    }
+  },
+  "required": [
+    "web"
+  ],
+  "unevaluatedProperties": false
+}

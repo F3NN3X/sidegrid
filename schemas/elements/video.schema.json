@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Video",
+  "description": "A camera or a clip. It starts without sound.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    }
+  ],
+  "properties": {
+    "video": {
+      "$ref": "../value-name.schema.json"
+    },
+    "still": {
+      "$ref": "../value-name.schema.json",
+      "description": "A picture until it plays."
+    },
+    "sound": {
+      "type": "boolean",
+      "description": "A touch turns the sound on."
+    },
+    "fit": {
+      "type": "string",
+      "enum": [
+        "contain",
+        "cover"
+      ],
+      "description": "contain shows all of it, cover fills the space."
+    }
+  },
+  "required": [
+    "video"
+  ],
+  "unevaluatedProperties": false
+}

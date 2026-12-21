@@ -9,6 +9,9 @@
     },
     {
       "$ref": "../element-box.schema.json"
+    },
+    {
+      "$ref": "../element-touch.schema.json"
     }
   ],
   "properties": {

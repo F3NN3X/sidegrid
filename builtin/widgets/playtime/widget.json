@@ -1,0 +1,73 @@
+{
+  "format": 1,
+  "title": "Last two weeks",
+  "about": "The games you played in the last two weeks, and how much of the time each one took.",
+  "icon": "clock",
+  "needs": "steam.recent",
+  "idle": "Nothing played in the last two weeks",
+  "view": {
+    "col": [
+      {
+        "row": [
+          {
+            "stat": "steam.recent.time",
+            "label": "Last two weeks",
+            "size": "L",
+            "over": true,
+            "grow": 1
+          },
+          {
+            "stat": "steam.recent.sessions",
+            "label": "Games",
+            "size": "L",
+            "over": true,
+            "grow": 1
+          }
+        ],
+        "gap": 24
+      },
+      {
+        "share": "steam.recent",
+        "by": "two",
+        "size": "M"
+      },
+      {
+        "table": "steam.recent",
+        "grow": 1,
+        "columns": [
+          {
+            "cell": {
+              "swatch": "n"
+            }
+          },
+          {
+            "cell": {
+              "text": "{item.name}"
+            },
+            "fill": 1
+          },
+          {
+            "cell": {
+              "text": "{item.two}"
+            },
+            "align": "end"
+          },
+          {
+            "cell": {
+              "text": "{item.all} in all",
+              "style": "label"
+            },
+            "align": "end"
+          }
+        ]
+      },
+      {
+        "text": "{steam.games} games, {steam.lifetime} in all",
+        "style": "label",
+        "id": "total",
+        "optional": "Total",
+        "drop": 1
+      }
+    ]
+  }
+}

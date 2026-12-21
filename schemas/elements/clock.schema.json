@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Clock",
+  "description": "A clock face with hands.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    }
+  ],
+  "properties": {
+    "clock": {
+      "$ref": "../value-name.schema.json",
+      "description": "A time, such as now."
+    },
+    "seconds": {
+      "$ref": "../switch-or-name.schema.json",
+      "description": "Shows a hand for the seconds."
+    },
+    "zone": {
+      "$ref": "../template.schema.json",
+      "description": "Another time zone, such as Europe/Oslo."
+    }
+  },
+  "required": [
+    "clock"
+  ],
+  "unevaluatedProperties": false
+}

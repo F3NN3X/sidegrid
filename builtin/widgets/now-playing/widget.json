@@ -1,0 +1,543 @@
+{
+  "format": 1,
+  "title": "Now playing",
+  "about": "The track, its cover and how far it is, with keys. Four looks.",
+  "icon": "music",
+  "needs": "media.title",
+  "idle": "Nothing is playing",
+  "backdrop": {
+    "image": "media.cover",
+    "if": {
+      "value": "set.look",
+      "is": "cover"
+    }
+  },
+  "settings": [
+    {
+      "type": "choice",
+      "id": "look",
+      "title": "Look",
+      "default": "card",
+      "options": [
+        {
+          "value": "card",
+          "title": "Card"
+        },
+        {
+          "value": "record",
+          "title": "Record"
+        },
+        {
+          "value": "cover",
+          "title": "Over the cover"
+        },
+        {
+          "value": "sound",
+          "title": "Sound"
+        }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "progress",
+      "title": "Progress",
+      "default": "bar",
+      "options": [
+        {
+          "value": "bar",
+          "title": "Bar"
+        },
+        {
+          "value": "sound",
+          "title": "Sound"
+        },
+        {
+          "value": "none",
+          "title": "None"
+        }
+      ]
+    },
+    {
+      "type": "switch",
+      "id": "keys",
+      "title": "Keys",
+      "default": true
+    }
+  ],
+  "presets": [
+    {
+      "id": "record",
+      "title": "Record",
+      "set": {
+        "look": "record"
+      }
+    },
+    {
+      "id": "cover",
+      "title": "Over the cover",
+      "set": {
+        "look": "cover"
+      }
+    },
+    {
+      "id": "sound",
+      "title": "Sound",
+      "set": {
+        "look": "sound"
+      }
+    }
+  ],
+  "pick": [
+    {
+      "if": {
+        "value": "set.look",
+        "is": "record"
+      },
+      "use": "record"
+    },
+    {
+      "if": {
+        "value": "set.look",
+        "is": "cover"
+      },
+      "use": "cover"
+    },
+    {
+      "if": {
+        "value": "set.look",
+        "is": "sound"
+      },
+      "use": "sound"
+    }
+  ],
+  "view": {
+    "row": [
+      {
+        "image": "media.cover",
+        "letters": "{media.title}",
+        "style": "cover",
+        "ratio": "1/1",
+        "id": "cover",
+        "optional": "Cover",
+        "drop": 6
+      },
+      {
+        "col": [
+          {
+            "text": "{media.title}",
+            "style": "title",
+            "size": "L",
+            "lines": 2
+          },
+          {
+            "text": "{media.artist}",
+            "style": "label",
+            "size": "M",
+            "if": "media.artist",
+            "id": "artist",
+            "optional": "Artist"
+          },
+          {
+            "text": "{media.album}",
+            "style": "label",
+            "if": "media.album",
+            "id": "album",
+            "optional": "Album",
+            "drop": 4
+          },
+          {
+            "bar": "media.position",
+            "size": "S",
+            "do": "media.seek",
+            "if": {
+              "all": [
+                "media.length",
+                {
+                  "value": "set.progress",
+                  "is": "bar"
+                }
+              ]
+            },
+            "drop": 2
+          },
+          {
+            "spectrum": "audio.spectrum",
+            "if": {
+              "value": "set.progress",
+              "is": "sound"
+            },
+            "drop": 2
+          },
+          {
+            "row": [
+              {
+                "text": "{media.position}",
+                "style": "label",
+                "grow": 1
+              },
+              {
+                "text": "{media.length}",
+                "style": "label"
+              }
+            ],
+            "if": "media.length",
+            "id": "times",
+            "optional": "Times",
+            "drop": 5
+          },
+          {
+            "row": [
+              {
+                "button": "",
+                "icon": "prev",
+                "tap": {
+                  "do": "media.back"
+                }
+              },
+              {
+                "button": "",
+                "icon": "pause",
+                "tap": {
+                  "do": "media.play"
+                },
+                "if": "media.playing"
+              },
+              {
+                "button": "",
+                "icon": "play",
+                "tap": {
+                  "do": "media.play"
+                },
+                "if": "!media.playing"
+              },
+              {
+                "button": "",
+                "icon": "next",
+                "tap": {
+                  "do": "media.next"
+                }
+              }
+            ],
+            "gap": 10,
+            "justify": "center",
+            "if": "set.keys",
+            "drop": 3
+          }
+        ],
+        "justify": "center",
+        "grow": 1,
+        "gap": 6
+      }
+    ],
+    "gap": 16
+  },
+  "layouts": {
+    "record": {
+      "row": [
+        {
+          "image": "media.cover",
+          "letters": "{media.title}",
+          "style": "disc",
+          "ratio": "1/1",
+          "spin": "media.playing",
+          "id": "cover",
+          "optional": "Cover",
+          "drop": 6
+        },
+        {
+          "col": [
+            {
+              "text": "{media.title}",
+              "style": "title",
+              "size": "L",
+              "lines": 2
+            },
+            {
+              "text": "{media.artist}",
+              "style": "label",
+              "size": "M",
+              "if": "media.artist",
+              "id": "artist",
+              "optional": "Artist"
+            },
+            {
+              "text": "{media.album}",
+              "style": "label",
+              "if": "media.album",
+              "id": "album",
+              "optional": "Album",
+              "drop": 4
+            },
+            {
+              "bar": "media.position",
+              "size": "S",
+              "do": "media.seek",
+              "if": {
+                "all": [
+                  "media.length",
+                  {
+                    "value": "set.progress",
+                    "is": "bar"
+                  }
+                ]
+              },
+              "drop": 2
+            },
+            {
+              "spectrum": "audio.spectrum",
+              "if": {
+                "value": "set.progress",
+                "is": "sound"
+              },
+              "drop": 2
+            },
+            {
+              "row": [
+                {
+                  "text": "{media.position}",
+                  "style": "label",
+                  "grow": 1
+                },
+                {
+                  "text": "{media.length}",
+                  "style": "label"
+                }
+              ],
+              "if": "media.length",
+              "id": "times",
+              "optional": "Times",
+              "drop": 5
+            },
+            {
+              "row": [
+                {
+                  "button": "",
+                  "icon": "prev",
+                  "tap": {
+                    "do": "media.back"
+                  }
+                },
+                {
+                  "button": "",
+                  "icon": "pause",
+                  "tap": {
+                    "do": "media.play"
+                  },
+                  "if": "media.playing"
+                },
+                {
+                  "button": "",
+                  "icon": "play",
+                  "tap": {
+                    "do": "media.play"
+                  },
+                  "if": "!media.playing"
+                },
+                {
+                  "button": "",
+                  "icon": "next",
+                  "tap": {
+                    "do": "media.next"
+                  }
+                }
+              ],
+              "gap": 10,
+              "justify": "center",
+              "if": "set.keys",
+              "drop": 3
+            }
+          ],
+          "justify": "center",
+          "grow": 1,
+          "gap": 6
+        }
+      ],
+      "gap": 16
+    },
+    "cover": {
+      "col": [
+        {
+          "text": "{media.title}",
+          "style": "title",
+          "size": "L",
+          "lines": 2
+        },
+        {
+          "text": "{media.artist}",
+          "style": "label",
+          "size": "M",
+          "if": "media.artist",
+          "id": "artist",
+          "optional": "Artist"
+        },
+        {
+          "text": "{media.album}",
+          "style": "label",
+          "if": "media.album",
+          "id": "album",
+          "optional": "Album",
+          "drop": 4
+        },
+        {
+          "bar": "media.position",
+          "size": "S",
+          "do": "media.seek",
+          "if": {
+            "all": [
+              "media.length",
+              {
+                "value": "set.progress",
+                "is": "bar"
+              }
+            ]
+          },
+          "drop": 2
+        },
+        {
+          "spectrum": "audio.spectrum",
+          "if": {
+            "value": "set.progress",
+            "is": "sound"
+          },
+          "drop": 2
+        },
+        {
+          "row": [
+            {
+              "text": "{media.position}",
+              "style": "label",
+              "grow": 1
+            },
+            {
+              "text": "{media.length}",
+              "style": "label"
+            }
+          ],
+          "if": "media.length",
+          "id": "times",
+          "optional": "Times",
+          "drop": 5
+        },
+        {
+          "row": [
+            {
+              "button": "",
+              "icon": "prev",
+              "tap": {
+                "do": "media.back"
+              }
+            },
+            {
+              "button": "",
+              "icon": "pause",
+              "tap": {
+                "do": "media.play"
+              },
+              "if": "media.playing"
+            },
+            {
+              "button": "",
+              "icon": "play",
+              "tap": {
+                "do": "media.play"
+              },
+              "if": "!media.playing"
+            },
+            {
+              "button": "",
+              "icon": "next",
+              "tap": {
+                "do": "media.next"
+              }
+            }
+          ],
+          "gap": 10,
+          "justify": "center",
+          "if": "set.keys",
+          "drop": 3
+        }
+      ],
+      "justify": "end",
+      "gap": 6
+    },
+    "sound": {
+      "col": [
+        {
+          "row": [
+            {
+              "col": [
+                {
+                  "text": "{media.title}",
+                  "style": "title",
+                  "size": "L",
+                  "lines": 2
+                },
+                {
+                  "text": "{media.artist}",
+                  "style": "label",
+                  "size": "M",
+                  "if": "media.artist",
+                  "id": "artist",
+                  "optional": "Artist"
+                },
+                {
+                  "text": "{media.album}",
+                  "style": "label",
+                  "if": "media.album",
+                  "id": "album",
+                  "optional": "Album",
+                  "drop": 4
+                }
+              ],
+              "grow": 1
+            },
+            {
+              "row": [
+                {
+                  "button": "",
+                  "icon": "prev",
+                  "tap": {
+                    "do": "media.back"
+                  }
+                },
+                {
+                  "button": "",
+                  "icon": "pause",
+                  "tap": {
+                    "do": "media.play"
+                  },
+                  "if": "media.playing"
+                },
+                {
+                  "button": "",
+                  "icon": "play",
+                  "tap": {
+                    "do": "media.play"
+                  },
+                  "if": "!media.playing"
+                },
+                {
+                  "button": "",
+                  "icon": "next",
+                  "tap": {
+                    "do": "media.next"
+                  }
+                }
+              ],
+              "gap": 10,
+              "justify": "center",
+              "if": "set.keys",
+              "drop": 3
+            }
+          ],
+          "gap": 12
+        },
+        {
+          "spectrum": "audio.spectrum",
+          "grow": 1
+        }
+      ],
+      "gap": 8
+    }
+  }
+}

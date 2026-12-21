@@ -1,0 +1,207 @@
+{
+  "format": 1,
+  "title": "Sound",
+  "about": "Sound outputs, microphones and apps with a volume, and how loud it is.",
+  "values": {
+    "audio.spectrum": {
+      "label": "Sound by pitch",
+      "type": "series"
+    },
+    "audio.device": {
+      "label": "Output in use",
+      "type": "text"
+    },
+    "audio.outputs": {
+      "label": "Sound outputs",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "kind": {
+          "type": "text"
+        },
+        "level": {
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        },
+        "muted": {
+          "type": "bool"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "ok": "ok",
+            "info": "info",
+            "warning": "warning",
+            "danger": "danger",
+            "on": "on",
+            "off": "off"
+          }
+        }
+      }
+    },
+    "audio.inputs": {
+      "label": "Microphones",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "kind": {
+          "type": "text"
+        },
+        "level": {
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        },
+        "muted": {
+          "type": "bool"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "ok": "ok",
+            "info": "info",
+            "warning": "warning",
+            "danger": "danger",
+            "on": "on",
+            "off": "off"
+          }
+        }
+      }
+    },
+    "audio.apps": {
+      "label": "Apps with sound",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "kind": {
+          "type": "text"
+        },
+        "level": {
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        },
+        "muted": {
+          "type": "bool"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "ok": "ok",
+            "info": "info",
+            "warning": "warning",
+            "danger": "danger",
+            "on": "on",
+            "off": "off"
+          }
+        }
+      }
+    },
+    "audio.channels": {
+      "label": "Everything with a volume",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "kind": {
+          "type": "text"
+        },
+        "level": {
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        },
+        "muted": {
+          "type": "bool"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "ok": "ok",
+            "info": "info",
+            "warning": "warning",
+            "danger": "danger",
+            "on": "on",
+            "off": "off"
+          }
+        }
+      }
+    },
+    "audio.devices": {
+      "label": "Sound levels",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "meter": {
+          "type": "meter"
+        },
+        "peak": {
+          "unit": "dB",
+          "format": "1"
+        },
+        "level": {
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        }
+      }
+    }
+  },
+  "commands": {
+    "audio.level": {
+      "title": "Set a volume",
+      "with": {
+        "channel": "text",
+        "value": "number"
+      }
+    },
+    "audio.mute": {
+      "title": "Mute or unmute",
+      "with": {
+        "channel": "text"
+      }
+    },
+    "audio.solo": {
+      "title": "Mute everything else",
+      "with": {
+        "channel": "text"
+      }
+    },
+    "audio.use": {
+      "title": "Use this output",
+      "with": {
+        "channel": "text"
+      }
+    }
+  }
+}

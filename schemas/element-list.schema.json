@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ElementList",
+  "description": "How a list is chosen from, and what happens when it's too long.",
+  "type": "object",
+  "properties": {
+    "where": {
+      "$ref": "condition.schema.json",
+      "description": "Only the items this holds for."
+    },
+    "sort": {
+      "type": "string",
+      "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp.",
+      "pattern": "^-?item\\.\\S+$",
+      "maxLength": 200
+    },
+    "limit": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        {
+          "$ref": "value-name.schema.json"
+        }
+      ],
+      "description": "At most this many."
+    },
+    "overflow": {
+      "type": "string",
+      "enum": [
+        "more",
+        "turn",
+        "scroll",
+        "cut"
+      ],
+      "description": "What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. A card can choose another. more when left out."
+    },
+    "every": {
+      "type": "number",
+      "description": "With turn: seconds until the next ones.",
+      "minimum": 3,
+      "maximum": 120
+    },
+    "empty": {
+      "$ref": "template.schema.json",
+      "description": "What to say when the list is empty."
+    }
+  }
+}

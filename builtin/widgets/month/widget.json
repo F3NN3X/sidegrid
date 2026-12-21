@@ -1,0 +1,101 @@
+{
+  "format": 1,
+  "title": "Calendar",
+  "about": "Today's date and the days of this month, with the week number.",
+  "icon": "calendar",
+  "view": {
+    "col": [
+      {
+        "row": [
+          {
+            "col": [
+              {
+                "text": "{now:weekday}",
+                "style": "title",
+                "size": "M"
+              },
+              {
+                "text": "{calendar.month}, week {calendar.week}",
+                "style": "label"
+              }
+            ],
+            "grow": 1,
+            "gap": 2
+          },
+          {
+            "number": "now",
+            "format": "daynumber",
+            "size": "L"
+          }
+        ]
+      },
+      {
+        "row": [
+          {
+            "text": "M",
+            "style": "label",
+            "grow": 1,
+            "align": "center"
+          },
+          {
+            "text": "T",
+            "style": "label",
+            "grow": 1,
+            "align": "center"
+          },
+          {
+            "text": "W",
+            "style": "label",
+            "grow": 1,
+            "align": "center"
+          },
+          {
+            "text": "T",
+            "style": "label",
+            "grow": 1,
+            "align": "center"
+          },
+          {
+            "text": "F",
+            "style": "label",
+            "grow": 1,
+            "align": "center"
+          },
+          {
+            "text": "S",
+            "style": "label",
+            "grow": 1,
+            "align": "center"
+          },
+          {
+            "text": "S",
+            "style": "label",
+            "grow": 1,
+            "align": "center"
+          }
+        ],
+        "gap": 4
+      },
+      {
+        "repeat": "calendar.days",
+        "columns": 7,
+        "fill": true,
+        "gap": 4,
+        "grow": 1,
+        "as": {
+          "col": [
+            {
+              "text": "{item.n}",
+              "state": "item.state",
+              "align": "center"
+            }
+          ],
+          "box": "tile",
+          "state": "item.state",
+          "justify": "center"
+        }
+      }
+    ],
+    "gap": 6
+  }
+}

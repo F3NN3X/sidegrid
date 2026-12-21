@@ -1,0 +1,61 @@
+{
+  "format": 1,
+  "title": "Appointments",
+  "about": "What is in your calendar today.",
+  "values": {
+    "calendar.events": {
+      "label": "Appointments",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "title": {
+          "type": "text"
+        },
+        "place": {
+          "type": "text"
+        },
+        "start": {
+          "type": "time",
+          "format": "clock"
+        },
+        "end": {
+          "type": "time",
+          "format": "clock"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "ok": "ok",
+            "info": "info",
+            "warning": "warning",
+            "danger": "danger",
+            "on": "on",
+            "off": "off"
+          }
+        }
+      },
+      "private": true
+    },
+    "calendar.next": {
+      "label": "Next appointment",
+      "type": "text",
+      "private": true
+    },
+    "calendar.next.at": {
+      "label": "Time to the next appointment",
+      "type": "time",
+      "format": "until",
+      "private": true
+    },
+    "calendar.next.near": {
+      "label": "How near the next appointment is",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "private": true
+    }
+  }
+}

@@ -1,0 +1,266 @@
+{
+  "format": 1,
+  "title": "Coding agents",
+  "about": "Claude and Codex: what each session does, the limits and the tokens used.",
+  "icon": "scene",
+  "needs": {
+    "any": [
+      "agents.sessions",
+      "agents.claude.limits"
+    ]
+  },
+  "idle": "No agent has been used",
+  "pick": [
+    {
+      "below": {
+        "height": 260
+      },
+      "use": "low"
+    }
+  ],
+  "view": {
+    "row": [
+      {
+        "col": [
+          {
+            "heading": "Claude",
+            "icon": "scene",
+            "note": "{agents.claude.today} tokens today"
+          },
+          {
+            "repeat": "agents.claude.limits",
+            "across": true,
+            "grow": 2,
+            "as": {
+              "row": [
+                {
+                  "gauge": "item.used",
+                  "label": "{item.name}",
+                  "grow": 1
+                },
+                {
+                  "col": [
+                    {
+                      "text": "{item.name}",
+                      "style": "title",
+                      "size": "M"
+                    },
+                    {
+                      "text": "Resets in {item.resets}",
+                      "style": "label"
+                    },
+                    {
+                      "text": "at {item.resets:clock}",
+                      "style": "label",
+                      "drop": 2
+                    }
+                  ],
+                  "justify": "center",
+                  "grow": 1,
+                  "gap": 4
+                }
+              ],
+              "gap": 16
+            },
+            "id": "limits",
+            "optional": "Limits"
+          },
+          {
+            "table": "agents.sessions",
+            "grow": 2,
+            "state": {
+              "current": {
+                "value": "item.state",
+                "is": "working"
+              }
+            },
+            "columns": [
+              {
+                "cell": {
+                  "lamp": "item.state"
+                }
+              },
+              {
+                "cell": {
+                  "text": "{item.name}"
+                },
+                "fill": 1
+              },
+              {
+                "cell": {
+                  "text": "{item.state}",
+                  "state": "item.state"
+                }
+              },
+              {
+                "cell": {
+                  "text": "{item.context}",
+                  "style": "label"
+                },
+                "align": "end",
+                "drop": 2
+              },
+              {
+                "cell": {
+                  "text": "{item.cost}",
+                  "style": "label"
+                },
+                "align": "end",
+                "drop": 1
+              }
+            ]
+          }
+        ],
+        "grow": 3
+      },
+      {
+        "col": [
+          {
+            "heading": "Five weeks"
+          },
+          {
+            "heat": "agents.claude.days",
+            "of": "tokens",
+            "max": "auto",
+            "rows": 7,
+            "square": true,
+            "grow": 3
+          },
+          {
+            "stat": "agents.claude.week",
+            "label": "This week"
+          },
+          {
+            "share": "agents.claude.models",
+            "by": "share"
+          },
+          {
+            "repeat": "agents.claude.models",
+            "limit": 3,
+            "as": {
+              "row": [
+                {
+                  "swatch": "n"
+                },
+                {
+                  "text": "{item.name}",
+                  "grow": 1
+                },
+                {
+                  "text": "{item.share}",
+                  "style": "label"
+                }
+              ],
+              "gap": 8
+            },
+            "id": "models",
+            "optional": "Models",
+            "drop": 1
+          }
+        ],
+        "grow": 2
+      }
+    ],
+    "gap": 28
+  },
+  "layouts": {
+    "low": {
+      "row": [
+        {
+          "col": [
+            {
+              "row": [
+                {
+                  "text": "Claude",
+                  "style": "title",
+                  "grow": 1
+                },
+                {
+                  "text": "{agents.claude.today} tokens today",
+                  "style": "label",
+                  "id": "tokens",
+                  "optional": "Tokens",
+                  "drop": 2
+                }
+              ]
+            },
+            {
+              "repeat": "agents.claude.limits",
+              "as": {
+                "col": [
+                  {
+                    "row": [
+                      {
+                        "text": "{item.name}",
+                        "style": "label"
+                      },
+                      {
+                        "text": "resets in {item.resets}",
+                        "style": "label",
+                        "grow": 1
+                      },
+                      {
+                        "number": "item.used",
+                        "size": "S"
+                      }
+                    ],
+                    "gap": 8
+                  },
+                  {
+                    "bar": "item.used",
+                    "size": "S"
+                  }
+                ],
+                "gap": 4
+              }
+            },
+            {
+              "table": "agents.sessions",
+              "grow": 1,
+              "columns": [
+                {
+                  "cell": {
+                    "lamp": "item.state"
+                  }
+                },
+                {
+                  "cell": {
+                    "text": "{item.name}"
+                  },
+                  "fill": 1
+                },
+                {
+                  "cell": {
+                    "text": "{item.state}",
+                    "state": "item.state"
+                  }
+                },
+                {
+                  "cell": {
+                    "text": "{item.cost}",
+                    "style": "label"
+                  },
+                  "align": "end",
+                  "drop": 1
+                }
+              ]
+            }
+          ],
+          "grow": 3
+        },
+        {
+          "heat": "agents.claude.days",
+          "of": "tokens",
+          "max": "auto",
+          "rows": 7,
+          "square": true,
+          "grow": 1,
+          "id": "days",
+          "optional": "Days",
+          "drop": 3
+        }
+      ],
+      "gap": 18
+    }
+  }
+}

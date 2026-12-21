@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Timeline",
+  "description": "Things that last, on a time scale with a line for now. Those that overlap get a lane each.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    }
+  ],
+  "properties": {
+    "timeline": {
+      "$ref": "../value-name.schema.json",
+      "description": "A list."
+    },
+    "at": {
+      "$ref": "../id.schema.json",
+      "description": "The field with the start."
+    },
+    "to": {
+      "$ref": "../id.schema.json",
+      "description": "The field with the end."
+    },
+    "lane": {
+      "$ref": "../id.schema.json",
+      "description": "A field that names the lane."
+    },
+    "span": {
+      "anyOf": [
+        {
+          "const": "day"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -168,
+            "maximum": 168
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      ],
+      "description": "The whole day, or hours before and after now, such as [-1, 8]."
+    },
+    "as": {
+      "$ref": "../element.schema.json",
+      "description": "What stands in each block."
+    },
+    "empty": {
+      "$ref": "../template.schema.json",
+      "description": "What to say when there's nothing in it."
+    }
+  },
+  "required": [
+    "timeline",
+    "at",
+    "to"
+  ],
+  "unevaluatedProperties": false
+}

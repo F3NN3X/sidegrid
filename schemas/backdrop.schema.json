@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Backdrop",
+  "description": "A picture from the data, behind the content. The app keeps the text on it readable.",
+  "type": "object",
+  "properties": {
+    "image": {
+      "$ref": "value-name.schema.json"
+    },
+    "video": {
+      "$ref": "value-name.schema.json"
+    },
+    "if": {
+      "$ref": "condition.schema.json",
+      "description": "Only while this holds."
+    },
+    "drift": {
+      "type": "boolean",
+      "description": "Moves slowly. Stands still when the user wants less movement."
+    }
+  },
+  "additionalProperties": false,
+  "minProperties": 1
+}

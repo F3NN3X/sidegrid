@@ -1,0 +1,560 @@
+//! Elements: each kind of element holds a name, and the name has to be of a kind the element can show.
+use super::Check;
+use super::info::{Info, Kind};
+use super::resolve::Frame;
+use crate::explain::join;
+use crate::finding::Rule;
+use crate::levels;
+use serde_json::{Map, Value};
+
+type Object = Map<String, Value>;
+
+const ELEMENTS: [&str; 33] = [
+    "col", "row", "heading", "text", "number", "stat", "symbol", "lamp", "gauge", "rings", "bar",
+    "range", "meter", "spectrum", "trend", "chart", "heat", "blocks", "share", "swatch", "repeat",
+    "table", "timeline", "clock", "image", "video", "art", "web", "button", "fader", "toggle",
+    "divider", "draw",
+];
+/// Elements whose first word is the name of a value.
+const NAMED: [&str; 20] = [
+    "number", "stat", "lamp", "gauge", "bar", "meter", "spectrum", "chart", "heat", "share",
+    "swatch", "repeat", "table", "timeline", "clock", "image", "video", "art", "fader", "toggle",
+];
+const LISTS: [&str; 6] = ["repeat", "table", "timeline", "chart", "heat", "share"];
+const TIMES: [Kind; 1] = [Kind::Time];
+const NUMBERS: [Kind; 1] = [Kind::Number];
+
+impl Check<'_> {
+    pub(super) fn element(&mut self, element: &Value, at: &str) {
+        let Some(object) = element.as_object() else {
+            return;
+        };
+        let Some(kind) = ELEMENTS.iter().copied().find(|k| object.contains_key(*k)) else {
+            return;
+        };
+        for key in ["col", "row"] {
+            for (i, child) in object
+                .get(key)
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .enumerate()
+            {
+                self.element(child, &format!("{}[{i}]", join(at, key)));
+            }
+        }
+        self.holds(kind, object, at);
+        self.templates(object, &["note", "label", "icon", "letters", "zone"], at);
+        for (i, text) in object
+            .get("names")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .enumerate()
+        {
+            self.template(text, &format!("{}[{i}]", join(at, "names")));
+        }
+        for key in ["min", "max"] {
+            if let Some(bound) = object.get(key) {
+                self.bound(bound, &join(at, key));
+            }
+        }
+        if let Some(levels) = object.get("levels") {
+            levels::check(levels, &join(at, "levels"), self.sink);
+        }
+        if let Some(Value::String(name)) = object.get("minutes") {
+            self.name(name, &join(at, "minutes"));
+        }
+        if let Some(condition) = object.get("if") {
+            self.condition(condition, &join(at, "if"));
+        }
+        if matches!(kind, "bar" | "fader" | "toggle") {
+            self.sends(object, at);
+        }
+        if !LISTS.contains(&kind) {
+            self.state(object, at);
+        }
+        if kind != "table" {
+            for key in ["tap", "hold"] {
+                if let Some(action) = object.get(key) {
+                    self.action(action, &join(at, key));
+                }
+            }
+        }
+        self.box_things(kind, object, at);
+        self.of_kind(
+            object,
+            "tint",
+            &[Kind::Color],
+            "tints with a color",
+            "tile",
+            at,
+        );
+        if let Some(backdrop) = object.get("backdrop") {
+            self.backdrop(backdrop, &join(at, "backdrop"));
+        }
+        self.identity(object, at);
+    }
+
+    /// What the one thing the element is about has to be.
+    fn holds(&mut self, kind: &str, object: &Object, at: &str) {
+        let here = join(at, kind);
+        let text = object.get(kind).and_then(Value::as_str);
+        let named = text.filter(|_| NAMED.contains(&kind));
+        let info = named.and_then(|n| self.name(n, &here)).zip(named);
+        let wants = |wanted: &[Kind], phrase: &str, s: &mut Self| {
+            if let Some((i, n)) = &info {
+                s.require(i, wanted, phrase, kind, n, &here);
+            }
+        };
+        match kind {
+            "heading" | "text" | "button" | "web" => {
+                if let Some(text) = text {
+                    self.template(text, &here);
+                }
+            }
+            "symbol" => {
+                if let Some(text) = text.filter(|t| t.contains('{')) {
+                    self.template(text, &here);
+                }
+                self.of_kind(
+                    object,
+                    "spin",
+                    &[Kind::Number, Kind::Bool],
+                    "turns by a number or a switch",
+                    kind,
+                    at,
+                );
+            }
+            "image" => {
+                wants(&[Kind::Picture], "shows a picture", self);
+                self.of_kind(
+                    object,
+                    "spin",
+                    &[Kind::Number, Kind::Bool],
+                    "turns by a number or a switch",
+                    kind,
+                    at,
+                );
+            }
+            "gauge" | "bar" => {
+                wants(&NUMBERS, "shows a number", self);
+                if let Some((i, n)) = &info {
+                    let one = [(i.clone(), n.to_string())];
+                    self.needs_top(object, &one, kind, &here);
+                }
+            }
+            "fader" => wants(&NUMBERS, "moves a number", self),
+            "toggle" => wants(&[Kind::Bool], "switches true or false", self),
+            "meter" => wants(&[Kind::Meter], "shows a meter", self),
+            "spectrum" => wants(&[Kind::Series], "shows a series", self),
+            "video" => {
+                wants(
+                    &[Kind::Video, Kind::Picture],
+                    "plays a video or shows a picture",
+                    self,
+                );
+                self.of_kind(
+                    object,
+                    "still",
+                    &[Kind::Picture],
+                    "shows a picture",
+                    kind,
+                    at,
+                );
+            }
+            "clock" => {
+                wants(&TIMES, "shows a time", self);
+                let bool = [Kind::Bool];
+                self.of_kind(object, "seconds", &bool, "switches true or false", kind, at);
+            }
+            "trend" | "blocks" => self.history(kind, object, &here),
+            "rings" | "range" => {
+                self.several_numbers(kind, object, at);
+                if let Some(middle) = object.get("middle") {
+                    self.element(middle, &join(at, "middle"));
+                }
+            }
+            "repeat" | "table" | "timeline" | "chart" | "heat" | "share" => {
+                if let Some((list, n)) = &info
+                    && self.require(list, &[Kind::List], "goes over a list", kind, n, &here)
+                {
+                    self.list(kind, object, list, at);
+                }
+            }
+            "draw" => self.draw(object, at),
+            _ => {}
+        }
+    }
+
+    /// A field that names a value, which has to be of a kind.
+    fn of_kind(
+        &mut self,
+        object: &Object,
+        key: &str,
+        wanted: &[Kind],
+        phrase: &str,
+        el: &str,
+        at: &str,
+    ) {
+        if let Some(name) = object.get(key).and_then(Value::as_str) {
+            let here = join(at, key);
+            if let Some(info) = self.name(name, &here) {
+                self.require(&info, wanted, phrase, el, name, &here);
+            }
+        }
+    }
+
+    /// Says so when a value is not of a kind an element can use. Gives whether it is.
+    pub(super) fn require(
+        &mut self,
+        info: &Info,
+        wanted: &[Kind],
+        phrase: &str,
+        el: &str,
+        name: &str,
+        at: &str,
+    ) -> bool {
+        let fits = info.is(wanted);
+        if !fits {
+            let article = if el.starts_with(['a', 'e', 'i', 'o', 'u']) {
+                "an"
+            } else {
+                "a"
+            };
+            self.sink.error(
+                Rule::Meaning,
+                at,
+                format!(
+                    "{article} {el} {phrase}, and \"{name}\" is of type {}",
+                    info.kind.word()
+                ),
+                format!(
+                    "use a value of type {}",
+                    wanted
+                        .iter()
+                        .map(|k| k.word())
+                        .collect::<Vec<_>>()
+                        .join(" or ")
+                ),
+            );
+        }
+        fits
+    }
+
+    /// A gauge, a bar or a ring needs something to be a share of.
+    fn needs_top(&mut self, object: &Object, values: &[(Info, String)], kind: &str, at: &str) {
+        let numbers: Vec<&(Info, String)> = values.iter().filter(|(i, _)| i.is(&NUMBERS)).collect();
+        let top =
+            object.contains_key("max") || numbers.iter().any(|(i, _)| i.top || i.kind == Kind::Any);
+        if !top && let Some((_, name)) = numbers.first() {
+            self.sink.error(
+                Rule::Meaning,
+                at,
+                format!("a {kind} needs a top, and \"{name}\" has none"),
+                "add \"max\" to the element, or to the value in its source",
+            );
+        }
+    }
+
+    /// Rings and the two ends of a range: several numbers.
+    fn several_numbers(&mut self, kind: &str, object: &Object, at: &str) {
+        let mut found: Vec<(Info, String)> = Vec::new();
+        for key in [kind, "of"] {
+            if key == "of" && kind != "range" {
+                continue;
+            }
+            for (i, name) in object
+                .get(key)
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .enumerate()
+            {
+                let here = format!("{}[{i}]", join(at, key));
+                if let Some(info) = self.name(name, &here)
+                    && self.require(&info, &NUMBERS, "shows numbers", kind, name, &here)
+                {
+                    found.push((info, name.to_string()));
+                }
+            }
+        }
+        if kind == "rings" {
+            self.needs_top(object, &found, kind, &join(at, kind));
+        }
+    }
+
+    /// A trend and blocks draw readings that were kept.
+    fn history(&mut self, kind: &str, object: &Object, here: &str) {
+        let names: Vec<(String, String)> = match object.get(kind) {
+            Some(Value::String(name)) => vec![(name.clone(), here.to_string())],
+            Some(Value::Array(names)) => names
+                .iter()
+                .filter_map(Value::as_str)
+                .enumerate()
+                .map(|(i, n)| (n.to_string(), format!("{here}[{i}]")))
+                .collect(),
+            _ => Vec::new(),
+        };
+        for (name, at) in names {
+            let Some(info) = self.name(&name, &at) else {
+                continue;
+            };
+            let series = kind == "trend" && info.kind == Kind::Series;
+            if !info.history && info.kind != Kind::Any && !series {
+                let article = if kind == "trend" { "a trend" } else { "blocks" };
+                self.sink.error(
+                    Rule::Meaning,
+                    &at,
+                    format!(
+                        "{article} needs a value that keeps its history, and \"{name}\" doesn't"
+                    ),
+                    "add \"history\": true to the value in its source",
+                );
+            }
+        }
+    }
+
+    /// What goes with a list: fields of its items, and for some of them what shows each item.
+    fn list(&mut self, kind: &str, object: &Object, list: &Info, at: &str) {
+        let field = |s: &mut Self, key: &str, wanted: Option<&[Kind]>| {
+            s.field(list, object, key, wanted, kind, at)
+        };
+        match kind {
+            "chart" => {
+                field(self, "at", Some(&TIMES));
+                for (i, name) in object
+                    .get("of")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .enumerate()
+                {
+                    self.field_named(
+                        list,
+                        name,
+                        Some(&NUMBERS),
+                        kind,
+                        &format!("{}[{i}]", join(at, "of")),
+                    );
+                }
+                field(self, "bars", Some(&NUMBERS));
+                field(self, "icons", None);
+                field(self, "shade", Some(&[Kind::Bool]));
+            }
+            "heat" => field(self, "of", Some(&NUMBERS)),
+            "share" => field(self, "by", Some(&NUMBERS)),
+            "timeline" => {
+                field(self, "at", Some(&TIMES));
+                field(self, "to", Some(&TIMES));
+                field(self, "lane", None);
+            }
+            _ => {}
+        }
+        let frame = Frame::of(list);
+        if let Some(Value::String(limit)) = object.get("limit") {
+            self.name(limit, &join(at, "limit"));
+        }
+        if let Some(Value::String(columns)) = object.get("columns").filter(|_| kind == "repeat")
+            && columns != "auto"
+        {
+            self.name(columns, &join(at, "columns"));
+        }
+        if let Some(text) = object.get("empty").and_then(Value::as_str) {
+            self.template(text, &join(at, "empty"));
+        }
+        self.frames.push(frame);
+        if let Some(condition) = object.get("where") {
+            self.condition(condition, &join(at, "where"));
+        }
+        if let Some(sort) = object.get("sort").and_then(Value::as_str) {
+            self.name(sort.strip_prefix('-').unwrap_or(sort), &join(at, "sort"));
+        }
+        self.state(object, at);
+        if let Some(tap) = object.get("tap").filter(|_| kind == "table") {
+            self.action(tap, &join(at, "tap"));
+        }
+        if let Some(each) = object.get("as") {
+            self.element(each, &join(at, "as"));
+        }
+        for (i, column) in object
+            .get("columns")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .enumerate()
+        {
+            let here = format!("{}[{i}]", join(at, "columns"));
+            if let Some(head) = column.get("head").and_then(Value::as_str) {
+                self.template(head, &join(&here, "head"));
+            }
+            if let Some(cell) = column.get("cell") {
+                self.element(cell, &join(&here, "cell"));
+            }
+        }
+        self.frames.pop();
+    }
+
+    /// A field of a list's items that an element names, as at, to, lane or by.
+    fn field(
+        &mut self,
+        list: &Info,
+        object: &Object,
+        key: &str,
+        wanted: Option<&[Kind]>,
+        el: &str,
+        at: &str,
+    ) {
+        if let Some(name) = object.get(key).and_then(Value::as_str) {
+            self.field_named(list, name, wanted, el, &join(at, key));
+        }
+    }
+
+    fn field_named(
+        &mut self,
+        list: &Info,
+        name: &str,
+        wanted: Option<&[Kind]>,
+        el: &str,
+        at: &str,
+    ) {
+        if list.fields.is_none() {
+            return;
+        }
+        match list.field(name) {
+            None => {
+                let fields: Vec<&str> = list.field_names().collect();
+                self.sink.error(
+                    Rule::Names,
+                    at,
+                    format!("the items of this list have no \"{name}\""),
+                    Self::fix_for(name, &fields),
+                );
+            }
+            Some(info) => {
+                if let Some(wanted) = wanted
+                    && !info.is(wanted)
+                {
+                    self.sink.error(
+                        Rule::Meaning,
+                        at,
+                        format!(
+                            "a {el} needs \"{name}\" to be of type {}, and it is of type {}",
+                            wanted[0].word(),
+                            info.kind.word()
+                        ),
+                        "use another field",
+                    );
+                }
+            }
+        }
+    }
+
+    fn draw(&mut self, object: &Object, at: &str) {
+        let here = join(at, "draw");
+        let Some(name) = object.get("draw").and_then(Value::as_str) else {
+            return;
+        };
+        if !self.script {
+            self.sink.error(
+                Rule::Meaning,
+                &here,
+                "a drawing comes from a script, and this widget has none",
+                "add \"script\": \"view.js\" and the drawing under \"draws\"",
+            );
+        } else if !self.draws.iter().any(|d| d == name) {
+            let draws: Vec<&str> = self.draws.iter().map(String::as_str).collect();
+            self.sink.error(
+                Rule::Names,
+                &here,
+                format!("\"{name}\" is not in \"draws\""),
+                Self::fix_for(name, &draws),
+            );
+        }
+    }
+
+    /// A touch, a tint or a backdrop needs a tile to be on.
+    fn box_things(&mut self, kind: &str, object: &Object, at: &str) {
+        if !matches!(kind, "col" | "row") || object.contains_key("box") {
+            return;
+        }
+        for (key, what) in [
+            ("tap", "touched"),
+            ("hold", "touched"),
+            ("tint", "tinted"),
+            ("backdrop", "given a backdrop"),
+        ] {
+            if object.contains_key(key) {
+                self.sink.error(
+                    Rule::Meaning,
+                    at,
+                    format!("something that can be {what} needs \"box\": \"tile\", for now"),
+                    "add \"box\": \"tile\"",
+                );
+                break;
+            }
+        }
+    }
+
+    /// Ids and optional names: each of them once in an arrangement.
+    fn identity(&mut self, object: &Object, at: &str) {
+        if object.contains_key("optional") && !object.contains_key("id") {
+            self.sink.error(
+                Rule::Complete,
+                &join(at, "optional"),
+                "\"optional\" needs an \"id\", so a card can remember whether it's hidden",
+                "add an \"id\"",
+            );
+        }
+        for (key, noun) in [("id", "id"), ("optional", "name")] {
+            let Some(word) = object.get(key).and_then(Value::as_str) else {
+                continue;
+            };
+            let used = if key == "id" {
+                &mut self.ids
+            } else {
+                &mut self.optional
+            };
+            match used.get(word) {
+                Some(first) => {
+                    let problem =
+                        format!("\"{word}\" is used twice in this arrangement, first at {first}");
+                    let fix = format!("give each element its own {noun}");
+                    self.sink.error(Rule::Names, &join(at, key), problem, fix);
+                }
+                None => {
+                    used.insert(word.to_string(), at.to_string());
+                }
+            }
+        }
+    }
+
+    /// A picture from the data behind the content.
+    pub(super) fn backdrop(&mut self, backdrop: &Value, at: &str) {
+        let Some(object) = backdrop.as_object() else {
+            return;
+        };
+        self.of_kind(
+            object,
+            "image",
+            &[Kind::Picture],
+            "shows a picture",
+            "backdrop",
+            at,
+        );
+        self.of_kind(
+            object,
+            "video",
+            &[Kind::Video, Kind::Picture],
+            "plays a video or shows a picture",
+            "backdrop",
+            at,
+        );
+        if let Some(condition) = object.get("if") {
+            self.condition(condition, &join(at, "if"));
+        }
+    }
+}

@@ -1,0 +1,45 @@
+{
+  "format": 1,
+  "title": "Wave Link levels",
+  "about": "How loud each Wave Link channel is, live.",
+  "icon": "volume",
+  "needs": "wavelink.connected",
+  "idle": "Wave Link isn't running",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "hide",
+      "title": "Leave out",
+      "from": "wavelink.channels",
+      "default": ""
+    }
+  ],
+  "view": {
+    "repeat": "wavelink.channels",
+    "across": true,
+    "grow": 1,
+    "gap": 12,
+    "where": {
+      "value": "item.key",
+      "not": "{set.hide}"
+    },
+    "as": {
+      "col": [
+        {
+          "text": "{item.name}"
+        },
+        {
+          "text": "{item.db}",
+          "style": "label",
+          "drop": 1
+        },
+        {
+          "meter": "item.meter",
+          "grow": 1
+        }
+      ],
+      "align": "center",
+      "gap": 4
+    }
+  }
+}

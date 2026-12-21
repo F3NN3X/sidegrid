@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Meter",
+  "description": "How loud something is, left and right, live.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    }
+  ],
+  "properties": {
+    "meter": {
+      "$ref": "../value-name.schema.json"
+    },
+    "upright": {
+      "type": "boolean",
+      "description": "Stands instead of lies."
+    }
+  },
+  "required": [
+    "meter"
+  ],
+  "unevaluatedProperties": false
+}

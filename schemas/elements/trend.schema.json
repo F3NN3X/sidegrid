@@ -29,16 +29,7 @@
       "description": "One value, or up to six."
     },
     "minutes": {
-      "anyOf": [
-        {
-          "type": "number",
-          "minimum": 1,
-          "maximum": 43200
-        },
-        {
-          "$ref": "../value-name.schema.json"
-        }
-      ],
+      "$ref": "../minutes.schema.json",
       "description": "How far back. 5 when left out."
     },
     "names": {
@@ -52,6 +43,22 @@
     "axis": {
       "type": "boolean",
       "description": "Shows the scale."
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "$ref": "../series-role.schema.json"
+      },
+      "description": "The colour of each line, in the same order.",
+      "maxItems": 6
+    },
+    "scale": {
+      "type": "string",
+      "enum": [
+        "even",
+        "log"
+      ],
+      "description": "log when small and large values have to show together."
     }
   },
   "required": [

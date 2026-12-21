@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TimeSetting",
+  "description": "A date and a time.",
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "time"
+    },
+    "id": {
+      "$ref": "../id.schema.json"
+    },
+    "title": {
+      "type": "string",
+      "description": "The name people see.",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "hint": {
+      "type": "string",
+      "description": "A sentence more.",
+      "maxLength": 200
+    },
+    "if": {
+      "$ref": "../condition.schema.json",
+      "description": "Only shown while this holds."
+    },
+    "default": {
+      "type": "string",
+      "description": "Such as 2027-01-01T00:00, in this PC's time, or empty.",
+      "pattern": "^(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2})?$"
+    }
+  },
+  "required": [
+    "type",
+    "id",
+    "title",
+    "default"
+  ],
+  "additionalProperties": false
+}

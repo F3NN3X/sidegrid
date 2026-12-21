@@ -9,6 +9,9 @@
     },
     {
       "$ref": "../element-reading.schema.json"
+    },
+    {
+      "$ref": "../element-command.schema.json"
     }
   ],
   "properties": {
@@ -18,6 +21,10 @@
     "upright": {
       "type": "boolean",
       "description": "Stands instead of lies."
+    },
+    "wave": {
+      "type": "boolean",
+      "description": "Drawn as a wave of sound, for the place in a track."
     }
   },
   "required": [

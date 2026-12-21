@@ -1,0 +1,180 @@
+//! What a name stands for, as far as the checker needs to know: its kind, whether it keeps readings, and what a list holds.
+use serde_json::Value;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Number,
+    Text,
+    Word,
+    Bool,
+    Time,
+    List,
+    Series,
+    Picture,
+    Video,
+    Color,
+    Meter,
+    Id,
+    Action,
+    /// Whatever a person picks: it passes every check, as the program cannot know.
+    Any,
+}
+
+impl Kind {
+    fn of(word: &str) -> Self {
+        match word {
+            "text" => Self::Text,
+            "word" => Self::Word,
+            "bool" => Self::Bool,
+            "time" => Self::Time,
+            "list" => Self::List,
+            "series" => Self::Series,
+            "picture" => Self::Picture,
+            "video" => Self::Video,
+            "color" => Self::Color,
+            "meter" => Self::Meter,
+            "id" => Self::Id,
+            _ => Self::Number,
+        }
+    }
+
+    /// As the formats call it.
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Number => "number",
+            Self::Text => "text",
+            Self::Word => "word",
+            Self::Bool => "bool",
+            Self::Time => "time",
+            Self::List => "list",
+            Self::Series => "series",
+            Self::Picture => "picture",
+            Self::Video => "video",
+            Self::Color => "color",
+            Self::Meter => "meter",
+            Self::Id => "id",
+            Self::Action => "action",
+            Self::Any => "anything",
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Info {
+    pub kind: Kind,
+    pub history: bool,
+    pub top: bool,
+    /// For a list: what each item has. None for a list of picked values or words.
+    pub fields: Option<Vec<(String, Info)>>,
+}
+
+impl Info {
+    pub fn new(kind: Kind) -> Self {
+        Self {
+            kind,
+            history: false,
+            top: false,
+            fields: None,
+        }
+    }
+
+    pub fn any() -> Self {
+        Self::new(Kind::Any)
+    }
+
+    /// From a value of a source.
+    pub fn of(def: &Value) -> Self {
+        let kind = Kind::of(def.get("type").and_then(Value::as_str).unwrap_or("number"));
+        let fields = def.get("fields").and_then(Value::as_object).map(|fields| {
+            fields
+                .iter()
+                .map(|(name, field)| (name.clone(), Self::of(field)))
+                .collect()
+        });
+        Self {
+            kind,
+            history: def.get("history") == Some(&Value::Bool(true)),
+            top: def.get("max").is_some(),
+            fields: if kind == Kind::List {
+                fields.or(Some(Vec::new()))
+            } else {
+                None
+            },
+        }
+    }
+
+    /// From a setting, as `set.` and its id reads it.
+    pub fn of_setting(setting: &Value) -> Self {
+        let flag = |key: &str| setting.get(key) == Some(&Value::Bool(true));
+        match setting
+            .get("type")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+        {
+            "switch" => Self::new(Kind::Bool),
+            "number" => Self {
+                top: setting.get("max").is_some(),
+                ..Self::new(Kind::Number)
+            },
+            "choice" if flag("many") => Self::new(Kind::List),
+            "choice" | "text" | "icon" => Self::new(Kind::Text),
+            "time" => Self::new(Kind::Time),
+            "values" => Self::new(Kind::List),
+            "picture" => Self::new(Kind::Picture),
+            "action" => Self::new(Kind::Action),
+            "list" => Self {
+                fields: Some(
+                    setting
+                        .get("fields")
+                        .and_then(Value::as_array)
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|f| {
+                            Some((f.get("id")?.as_str()?.to_string(), Self::of_setting(f)))
+                        })
+                        .collect(),
+                ),
+                ..Self::new(Kind::List)
+            },
+            _ => Self::any(),
+        }
+    }
+
+    /// From a value `my` starts as.
+    pub fn of_memory(start: &Value) -> Self {
+        Self::new(match start {
+            Value::Bool(_) => Kind::Bool,
+            Value::Number(_) => Kind::Number,
+            _ => Kind::Text,
+        })
+    }
+
+    /// A list of things with these fields, as `pages` and `connections` are.
+    pub fn list_of(fields: &[(&str, Kind)]) -> Self {
+        Self {
+            fields: Some(
+                fields
+                    .iter()
+                    .map(|(name, kind)| (name.to_string(), Self::new(*kind)))
+                    .collect(),
+            ),
+            ..Self::new(Kind::List)
+        }
+    }
+
+    pub fn is(&self, wanted: &[Kind]) -> bool {
+        self.kind == Kind::Any || wanted.contains(&self.kind)
+    }
+
+    pub fn field(&self, name: &str) -> Option<&Info> {
+        self.fields
+            .as_ref()?
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, i)| i)
+    }
+
+    pub fn field_names(&self) -> impl Iterator<Item = &str> {
+        self.fields.iter().flatten().map(|(n, _)| n.as_str())
+    }
+}

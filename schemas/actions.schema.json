@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Actions",
-  "description": "One action, or several that follow each other.",
+  "description": "One action, several that follow each other, or the name of a setting or field that holds them.",
   "anyOf": [
     {
       "$ref": "action.schema.json"
@@ -13,6 +13,10 @@
       },
       "minItems": 1,
       "maxItems": 8
+    },
+    {
+      "$ref": "value-name.schema.json",
+      "description": "A setting of type action, or an item field that holds one, such as item.do."
     }
   ]
 }

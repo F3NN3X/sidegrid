@@ -30,12 +30,23 @@
       },
       "description": "Every value, by name.",
       "maxProperties": 2000
+    },
+    "commands": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^(\\*|[a-z0-9][a-z0-9-]*)(\\.(\\*|[a-z0-9][a-z0-9-]*))*$"
+      },
+      "additionalProperties": {
+        "$ref": "command.schema.json"
+      },
+      "maxProperties": 200,
+      "description": "Every command, by name."
     }
   },
   "required": [
     "format",
-    "title",
-    "values"
+    "title"
   ],
   "additionalProperties": false
 }

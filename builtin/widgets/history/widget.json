@@ -1,0 +1,182 @@
+{
+  "format": 1,
+  "title": "History",
+  "about": "A graph of one value. Touch a tile to see another.",
+  "icon": "cpu",
+  "my": {
+    "of": "cpu.load"
+  },
+  "settings": [
+    {
+      "type": "choice",
+      "id": "minutes",
+      "title": "Minutes",
+      "default": 5,
+      "options": [
+        {
+          "value": 5,
+          "title": "5 minutes"
+        },
+        {
+          "value": 15,
+          "title": "15 minutes"
+        },
+        {
+          "value": 30,
+          "title": "30 minutes"
+        }
+      ]
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "row": [
+          {
+            "text": "Last {set.minutes} minutes",
+            "style": "title",
+            "size": "M",
+            "grow": 1
+          },
+          {
+            "number": "{my.of}",
+            "size": "XL"
+          }
+        ]
+      },
+      {
+        "trend": "{my.of}",
+        "minutes": "set.minutes",
+        "axis": true,
+        "grow": 1
+      },
+      {
+        "row": [
+          {
+            "col": [
+              {
+                "text": "Processor",
+                "align": "center"
+              }
+            ],
+            "box": "tile",
+            "grow": 1,
+            "justify": "center",
+            "state": {
+              "current": {
+                "value": "my.of",
+                "is": "cpu.load"
+              }
+            },
+            "tap": {
+              "set": {
+                "of": "cpu.load"
+              }
+            },
+            "id": "cpu",
+            "optional": "Processor"
+          },
+          {
+            "col": [
+              {
+                "text": "Processor temp",
+                "align": "center"
+              }
+            ],
+            "box": "tile",
+            "grow": 1,
+            "justify": "center",
+            "state": {
+              "current": {
+                "value": "my.of",
+                "is": "cpu.temp"
+              }
+            },
+            "tap": {
+              "set": {
+                "of": "cpu.temp"
+              }
+            },
+            "id": "cpu-temp",
+            "optional": "Processor temp"
+          },
+          {
+            "col": [
+              {
+                "text": "Graphics",
+                "align": "center"
+              }
+            ],
+            "box": "tile",
+            "grow": 1,
+            "justify": "center",
+            "state": {
+              "current": {
+                "value": "my.of",
+                "is": "gpu.load"
+              }
+            },
+            "tap": {
+              "set": {
+                "of": "gpu.load"
+              }
+            },
+            "id": "gpu",
+            "optional": "Graphics"
+          },
+          {
+            "col": [
+              {
+                "text": "Graphics temp",
+                "align": "center"
+              }
+            ],
+            "box": "tile",
+            "grow": 1,
+            "justify": "center",
+            "state": {
+              "current": {
+                "value": "my.of",
+                "is": "gpu.temp"
+              }
+            },
+            "tap": {
+              "set": {
+                "of": "gpu.temp"
+              }
+            },
+            "id": "gpu-temp",
+            "optional": "Graphics temp",
+            "drop": 1
+          },
+          {
+            "col": [
+              {
+                "text": "Memory",
+                "align": "center"
+              }
+            ],
+            "box": "tile",
+            "grow": 1,
+            "justify": "center",
+            "state": {
+              "current": {
+                "value": "my.of",
+                "is": "mem.load"
+              }
+            },
+            "tap": {
+              "set": {
+                "of": "mem.load"
+              }
+            },
+            "id": "memory",
+            "optional": "Memory",
+            "drop": 1
+          }
+        ],
+        "gap": 8
+      }
+    ]
+  }
+}

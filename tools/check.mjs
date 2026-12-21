@@ -1,27 +1,49 @@
-// The one check, here and on GitHub: generated formats, types, lint, tests, build, a short browser run, the desktop app
-// and the built-in packages.
-// Runs every step also after one failed, prints a summary, and exits 1 when anything failed.
-import { spawnSync } from "node:child_process";
+// The one check, here and on GitHub: types, lint, tests, build, a short browser run, the desktop app and the built-in packages.
+// The web and the Rust steps don't need each other, so the two rows run side by side. Every step runs also after one
+// failed. Prints a summary, and exits 1 when anything failed.
+import { spawn } from "node:child_process";
 
-const STEPS = [
-  ["formats", "node tools/formats.mjs --check"],
-  ["types", "npx tsc"],
-  ["lint", "npx biome ci --error-on-warnings"],
-  ["tests", "npx vitest run --passWithNoTests --dir web --reporter=dot"],
-  ["build", "npm run build --silent"],
-  ["browser", "npx playwright test"],
-  ["rust format", "cargo fmt --all --check"],
-  ["rust lint", "cargo clippy --workspace --all-targets --locked --quiet -- -D warnings"],
-  ["rust tests", "cargo test --workspace --locked --quiet"],
-  ["packages", "cargo run -q --locked -p sidegrid-formats --bin sidegrid -- check builtin --strict"],
+const ROWS = [
+  [
+    ["formats", "node tools/formats.mjs --check"],
+    ["types", "npx tsc"],
+    ["lint", "npx biome ci --error-on-warnings"],
+    ["tests", "npx vitest run --passWithNoTests --dir web --reporter=dot"],
+    ["build", "npm run build --silent"],
+    ["browser", "npx playwright test"],
+  ],
+  [
+    ["rust format", "cargo fmt --all --check"],
+    ["rust lint", "cargo clippy --workspace --all-targets --locked --quiet -- -D warnings"],
+    ["rust tests", "cargo test --workspace --locked --quiet"],
+    ["packages", "cargo run -q --locked -p sidegrid-formats --bin sidegrid -- check builtin --strict"],
+  ],
 ];
 
-const results = STEPS.map(([name, command]) => {
-  console.log(`\n== ${name}: ${command}`);
-  const start = Date.now();
-  const { status } = spawnSync(command, { shell: true, stdio: "inherit" });
-  return { name, ok: status === 0, seconds: ((Date.now() - start) / 1000).toFixed(1) };
-});
+/** Runs one step and prints its output in one piece, so the two rows don't mix. */
+function run([name, command]) {
+  return new Promise((done) => {
+    const start = Date.now();
+    const output = [];
+    const child = spawn(command, { shell: true, stdio: ["ignore", "pipe", "pipe"] });
+    child.stdout.on("data", (part) => output.push(part));
+    child.stderr.on("data", (part) => output.push(part));
+    const finish = (ok, note = "") => {
+      console.log(`\n== ${name}: ${command}\n${Buffer.concat(output)}${note}`);
+      done({ name, ok, seconds: ((Date.now() - start) / 1000).toFixed(1) });
+    };
+    child.on("error", (error) => finish(false, error.message));
+    child.on("close", (code) => finish(code === 0));
+  });
+}
+
+async function row(steps) {
+  const results = [];
+  for (const step of steps) results.push(await run(step));
+  return results;
+}
+
+const results = (await Promise.all(ROWS.map(row))).flat();
 
 console.log("\nsummary");
 for (const { name, ok, seconds } of results)

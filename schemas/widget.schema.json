@@ -34,15 +34,226 @@
       "$ref": "template.schema.json",
       "description": "What to do about it."
     },
+    "source": {
+      "$ref": "id.schema.json",
+      "description": "A source of Sidegrid's own that can have several places, such as weather. Its values are then read as this."
+    },
+    "several": {
+      "type": "boolean",
+      "description": "The card can show several connections at once. Lists are joined."
+    },
+    "backdrop": {
+      "$ref": "backdrop.schema.json"
+    },
+    "settings": {
+      "type": "array",
+      "items": {
+        "$ref": "setting.schema.json"
+      },
+      "description": "What the user can choose.",
+      "maxItems": 60
+    },
+    "presets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "id.schema.json"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "set": {
+            "type": "object",
+            "description": "Settings and their values."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "set"
+        ],
+        "additionalProperties": false,
+        "title": "Preset"
+      },
+      "description": "Ready-made choices of settings.",
+      "maxItems": 24
+    },
+    "my": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "id.schema.json"
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean"
+        ]
+      },
+      "maxProperties": 20,
+      "description": "The widget's own memory, with what it starts as. Read it as my. and its name."
+    },
+    "rest": {
+      "type": "number",
+      "description": "Seconds without a touch before my goes back to the start.",
+      "minimum": 5,
+      "maximum": 3600
+    },
     "view": {
-      "$ref": "element.schema.json"
+      "$ref": "element.schema.json",
+      "description": "What the widget shows."
+    },
+    "layouts": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "id.schema.json"
+      },
+      "additionalProperties": {
+        "$ref": "element.schema.json"
+      },
+      "maxProperties": 12,
+      "description": "Other arrangements, by name. pick or a theme chooses them."
+    },
+    "pick": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "below": {
+            "type": "object",
+            "properties": {
+              "width": {
+                "type": "number",
+                "description": "In px.",
+                "minimum": 1
+              },
+              "height": {
+                "type": "number",
+                "description": "In px.",
+                "minimum": 1
+              }
+            },
+            "additionalProperties": false,
+            "title": "CardSize",
+            "minProperties": 1,
+            "description": "For cards smaller than this."
+          },
+          "if": {
+            "$ref": "condition.schema.json",
+            "description": "Only about settings: a value that changes would make the layout jump."
+          },
+          "use": {
+            "$ref": "id.schema.json",
+            "description": "A name from layouts, or view."
+          }
+        },
+        "required": [
+          "use"
+        ],
+        "additionalProperties": false,
+        "title": "Pick",
+        "minProperties": 2
+      },
+      "description": "Which arrangement to use. The first that fits counts, otherwise view.",
+      "maxItems": 24
+    },
+    "details": {
+      "type": "object",
+      "properties": {
+        "of": {
+          "type": "string",
+          "description": "What remembers which one is open, such as my.open.",
+          "pattern": "^my\\.[a-z0-9-]+$"
+        },
+        "from": {
+          "$ref": "value-name.schema.json",
+          "description": "The list it is one of."
+        },
+        "title": {
+          "$ref": "template.schema.json",
+          "description": "The title. The app adds the button that closes it."
+        },
+        "view": {
+          "$ref": "element.schema.json",
+          "description": "What is shown about it. item is the one that's open."
+        },
+        "opens": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "id.schema.json"
+              },
+              "title": {
+                "type": "string",
+                "description": "The name people see, to switch it off.",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "when": {
+                "$ref": "condition.schema.json",
+                "description": "Opens each item this starts to hold for."
+              },
+              "for": {
+                "type": "number",
+                "description": "Seconds it stays open. 20 when left out.",
+                "minimum": 5,
+                "maximum": 120
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "when"
+            ],
+            "additionalProperties": false,
+            "title": "Opening"
+          },
+          "description": "Rules that open one by themselves.",
+          "maxItems": 8
+        }
+      },
+      "required": [
+        "of",
+        "from",
+        "title",
+        "view"
+      ],
+      "additionalProperties": false,
+      "title": "Details",
+      "description": "More about one item of a list. The app decides whether it opens in the card or over the page."
+    },
+    "script": {
+      "const": "view.js",
+      "description": "The view comes from this script instead."
+    },
+    "reads": {
+      "type": "array",
+      "items": {
+        "$ref": "value-name.schema.json"
+      },
+      "description": "With a script: every value it reads.",
+      "minItems": 1,
+      "maxItems": 60
+    },
+    "draws": {
+      "type": "array",
+      "items": {
+        "$ref": "id.schema.json"
+      },
+      "description": "With a script: the drawings it makes, for the element draw.",
+      "maxItems": 12
     }
   },
   "required": [
     "format",
     "title",
-    "icon",
-    "view"
+    "icon"
   ],
   "additionalProperties": false
 }

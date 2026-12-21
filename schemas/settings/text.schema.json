@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TextSetting",
+  "description": "Text.",
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "text"
+    },
+    "id": {
+      "$ref": "../id.schema.json"
+    },
+    "title": {
+      "type": "string",
+      "description": "The name people see.",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "hint": {
+      "type": "string",
+      "description": "A sentence more.",
+      "maxLength": 200
+    },
+    "if": {
+      "$ref": "../condition.schema.json",
+      "description": "Only shown while this holds."
+    },
+    "default": {
+      "type": "string"
+    },
+    "max": {
+      "type": "integer",
+      "description": "At most this many letters.",
+      "minimum": 1,
+      "maximum": 2000
+    }
+  },
+  "required": [
+    "type",
+    "id",
+    "title",
+    "default"
+  ],
+  "additionalProperties": false
+}

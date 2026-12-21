@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Draw",
+  "description": "Something the widget's script draws. Only in a widget with a script.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    }
+  ],
+  "properties": {
+    "draw": {
+      "$ref": "../id.schema.json",
+      "description": "A name from draws."
+    }
+  },
+  "required": [
+    "draw"
+  ],
+  "unevaluatedProperties": false
+}

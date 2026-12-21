@@ -1,0 +1,258 @@
+{
+  "format": 1,
+  "title": "Forecast",
+  "about": "The weather now and for the coming days, with the hours and a graph on a larger card.",
+  "icon": "weather",
+  "source": "weather",
+  "needs": "this.temp",
+  "idle": "Waiting for the weather",
+  "settings": [
+    {
+      "type": "number",
+      "id": "days",
+      "title": "Days",
+      "min": 3,
+      "max": 7,
+      "default": 7
+    }
+  ],
+  "pick": [
+    {
+      "below": {
+        "width": 700
+      },
+      "use": "narrow"
+    }
+  ],
+  "view": {
+    "row": [
+      {
+        "col": [
+          {
+            "heading": "{this.place}",
+            "icon": "weather",
+            "note": "{this.text}"
+          },
+          {
+            "row": [
+              {
+                "art": "this.kind",
+                "size": "XL"
+              },
+              {
+                "number": "this.temp",
+                "size": "XXL",
+                "grow": 1
+              }
+            ],
+            "grow": 1,
+            "gap": 18
+          },
+          {
+            "stat": "this.feels",
+            "label": "Feels like",
+            "id": "feels",
+            "optional": "Feels like",
+            "drop": 3
+          },
+          {
+            "stat": "this.wind",
+            "label": "Wind",
+            "id": "wind",
+            "optional": "Wind",
+            "drop": 2
+          },
+          {
+            "stat": "this.humidity",
+            "label": "Humidity",
+            "id": "humidity",
+            "optional": "Humidity",
+            "drop": 2
+          },
+          {
+            "stat": "this.rain",
+            "label": "Rain today",
+            "id": "rain",
+            "optional": "Rain today",
+            "drop": 3
+          }
+        ],
+        "grow": 1
+      },
+      {
+        "col": [
+          {
+            "heading": "Next 24 hours"
+          },
+          {
+            "trend": "this.temps",
+            "min": "auto",
+            "max": "auto",
+            "axis": false,
+            "grow": 2,
+            "id": "graph",
+            "optional": "Graph",
+            "drop": 2
+          },
+          {
+            "repeat": "this.hours",
+            "across": true,
+            "limit": 8,
+            "as": {
+              "col": [
+                {
+                  "text": "{item.time}",
+                  "style": "label"
+                },
+                {
+                  "art": "item.kind",
+                  "size": "S"
+                },
+                {
+                  "text": "{item.temp}"
+                }
+              ],
+              "align": "center",
+              "gap": 3
+            },
+            "grow": 1,
+            "id": "hours",
+            "optional": "Hours",
+            "drop": 1
+          },
+          {
+            "table": "this.days",
+            "limit": "set.days",
+            "grow": 3,
+            "columns": [
+              {
+                "cell": {
+                  "text": "{item.date:weekday}"
+                }
+              },
+              {
+                "cell": {
+                  "art": "item.kind"
+                }
+              },
+              {
+                "cell": {
+                  "text": "{item.low}",
+                  "style": "label"
+                },
+                "align": "end"
+              },
+              {
+                "cell": {
+                  "range": [
+                    "item.low",
+                    "item.high"
+                  ],
+                  "of": [
+                    "this.low",
+                    "this.high"
+                  ]
+                },
+                "fill": 1
+              },
+              {
+                "cell": {
+                  "text": "{item.high}"
+                },
+                "align": "end"
+              },
+              {
+                "cell": {
+                  "text": "{item.rain}",
+                  "style": "label"
+                },
+                "align": "end",
+                "drop": 1
+              }
+            ]
+          }
+        ],
+        "grow": 2
+      }
+    ],
+    "gap": 28
+  },
+  "layouts": {
+    "narrow": {
+      "col": [
+        {
+          "row": [
+            {
+              "art": "this.kind",
+              "size": "L"
+            },
+            {
+              "number": "this.temp",
+              "size": "XL",
+              "grow": 1
+            },
+            {
+              "col": [
+                {
+                  "stat": "this.wind",
+                  "label": "Wind",
+                  "id": "wind",
+                  "optional": "Wind",
+                  "drop": 3
+                },
+                {
+                  "stat": "this.humidity",
+                  "label": "Humidity",
+                  "id": "humidity",
+                  "optional": "Humidity",
+                  "drop": 3
+                }
+              ],
+              "grow": 1,
+              "justify": "center",
+              "gap": 4
+            }
+          ],
+          "gap": 14
+        },
+        {
+          "text": "{this.text} in {this.place}. Feels like {this.feels}",
+          "style": "label",
+          "id": "summary",
+          "optional": "Summary",
+          "drop": 2
+        },
+        {
+          "repeat": "this.days",
+          "across": true,
+          "limit": "set.days",
+          "grow": 1,
+          "as": {
+            "col": [
+              {
+                "text": "{item.date}",
+                "style": "label"
+              },
+              {
+                "art": "item.kind",
+                "size": "M"
+              },
+              {
+                "text": "{item.high}"
+              },
+              {
+                "text": "{item.low}",
+                "style": "label",
+                "drop": 1
+              }
+            ],
+            "align": "center",
+            "justify": "center",
+            "gap": 4
+          }
+        }
+      ],
+      "gap": 6
+    }
+  }
+}

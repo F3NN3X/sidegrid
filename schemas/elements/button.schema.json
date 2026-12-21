@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Button",
+  "description": "A key for touch.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    },
+    {
+      "$ref": "../element-touch.schema.json"
+    }
+  ],
+  "properties": {
+    "button": {
+      "$ref": "../template.schema.json",
+      "description": "The text on it. Empty when it only has an icon."
+    },
+    "icon": {
+      "$ref": "../icon.schema.json"
+    }
+  },
+  "required": [
+    "button",
+    "tap"
+  ],
+  "unevaluatedProperties": false
+}

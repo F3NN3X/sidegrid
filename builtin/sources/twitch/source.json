@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "title": "Twitch",
+  "about": "Whether your Twitch channel is live, and how many watch.",
+  "values": {
+    "twitch.channel": {
+      "label": "Twitch channel",
+      "type": "text"
+    },
+    "twitch.live": {
+      "label": "Live on Twitch",
+      "type": "bool"
+    },
+    "twitch.viewers": {
+      "label": "Twitch viewers",
+      "format": "int"
+    }
+  }
+}

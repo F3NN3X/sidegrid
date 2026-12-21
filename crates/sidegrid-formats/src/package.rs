@@ -62,6 +62,11 @@ const SOURCES: Kind = Kind {
 
 /// Everything wrong with the package in this folder. Never fails: a folder it can't read is a finding too.
 pub fn check_package(root: &Path) -> Report {
+    check_package_with(root, &[])
+}
+
+/// The same, with more sources than Sidegrid brings, each named as its folder is: a package under test has no others.
+pub fn check_package_with(root: &Path, extra: &[(&str, Value)]) -> Report {
     let name = folder_name(root);
     let kind = match name.as_str() {
         "builtin" => Root::Builtin,
@@ -75,6 +80,7 @@ pub fn check_package(root: &Path) -> Report {
     };
     let mut run = Run {
         root,
+        extra,
         findings: Vec::new(),
     };
     run.package(kind, &name);
@@ -130,6 +136,7 @@ fn entries(dir: &Path) -> Result<Vec<Entry>, String> {
 
 struct Run<'a> {
     root: &'a Path,
+    extra: &'a [(&'a str, Value)],
     findings: Vec<Finding>,
 }
 
@@ -234,16 +241,24 @@ impl Run<'_> {
         // Checking builtin itself, its own sources are the catalog; anywhere else it is the ones built into the binary.
         let own;
         let catalog = if kind == Root::Builtin {
+            let found = self.items(&top, &SOURCES, &mut |_, doc, sink| source::check(doc, sink));
+            own = Catalog::from_sources(found.iter().map(|(id, doc)| (id.as_str(), doc)));
+            &own
+        } else if self.extra.is_empty() {
+            embedded_catalog()
+        } else {
+            let more = self.extra.iter().map(|(id, doc)| (*id, doc));
             own = Catalog::from_sources(
-                &self.items(&top, &SOURCES, &mut |_, doc, sink| source::check(doc, sink)),
+                embedded_sources()
+                    .iter()
+                    .map(|(id, doc)| (id.as_str(), doc))
+                    .chain(more),
             );
             &own
-        } else {
-            embedded_catalog()
         };
         let scope = Scope::new(catalog);
-        self.items(&top, &WIDGETS, &mut |_, doc, sink| {
-            widget::check(doc, &scope, sink)
+        self.items(&top, &WIDGETS, &mut |dir, doc, sink| {
+            widget::check(doc, dir, &scope, sink)
         });
         self.items(&top, &THEMES, &mut |dir, doc, sink| {
             theme::check(doc, dir, credited, sink)
@@ -272,7 +287,7 @@ impl Run<'_> {
         top: &[Entry],
         kind: &Kind,
         check: &mut dyn FnMut(&Path, &Value, &mut Sink),
-    ) -> Vec<Value> {
+    ) -> Vec<(String, Value)> {
         let mut kept = Vec::new();
         let Some(folder) = top
             .iter()
@@ -330,7 +345,7 @@ impl Run<'_> {
                         if !sink.capped {
                             check(&item.path, &doc, &mut sink);
                         }
-                        kept.push(doc);
+                        kept.push((item.name.clone(), doc));
                     }
                     self.take(sink);
                 }
@@ -487,13 +502,23 @@ fn read_json(path: &Path, sink: &mut Sink) -> Option<Value> {
     }
 }
 
+fn embedded_sources() -> &'static [(String, Value)] {
+    static SOURCES: OnceLock<Vec<(String, Value)>> = OnceLock::new();
+    SOURCES.get_or_init(|| {
+        embedded::BUILTIN_SOURCES
+            .iter()
+            .filter_map(|(id, text)| Some((id.to_string(), serde_json::from_str(text).ok()?)))
+            .collect()
+    })
+}
+
 fn embedded_catalog() -> &'static Catalog {
     static CATALOG: OnceLock<Catalog> = OnceLock::new();
     CATALOG.get_or_init(|| {
-        let parsed: Vec<Value> = embedded::BUILTIN_SOURCES
-            .iter()
-            .filter_map(|s| serde_json::from_str(s).ok())
-            .collect();
-        Catalog::from_sources(&parsed)
+        Catalog::from_sources(
+            embedded_sources()
+                .iter()
+                .map(|(id, doc)| (id.as_str(), doc)),
+        )
     })
 }
