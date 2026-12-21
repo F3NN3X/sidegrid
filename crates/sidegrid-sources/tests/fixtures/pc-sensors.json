@@ -1,0 +1,477 @@
+{
+  "timestamp": 1766300000000,
+  "sensors": {
+    "system.cpu.load": {
+      "value": 37,
+      "unit": "%",
+      "name": "CPU Load",
+      "source": "infopanel"
+    },
+    "system.ram.load": {
+      "value": 39,
+      "unit": "%",
+      "name": "RAM Load",
+      "source": "infopanel"
+    },
+    "system.bridge.status": {
+      "text": "ok",
+      "unit": "",
+      "name": "Bridge Status",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_cpu_total": {
+      "value": 37,
+      "unit": "%",
+      "name": "Acme Core 8 CPU Total",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_cpu_core_max": {
+      "value": 90,
+      "unit": "%",
+      "name": "Acme Core 8 CPU Core Max",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_cpu_core__1": {
+      "value": 10,
+      "unit": "%",
+      "name": "Acme Core 8 CPU Core #1",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_core__1": {
+      "value": 4001,
+      "unit": "MHz",
+      "name": "Acme Core 8 Core #1",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_core__1_factor": {
+      "value": 40,
+      "unit": "1",
+      "name": "Acme Core 8 Core #1 (Factor)",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_cpu_core__2": {
+      "value": 20,
+      "unit": "%",
+      "name": "Acme Core 8 CPU Core #2",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_core__2": {
+      "value": 4002,
+      "unit": "MHz",
+      "name": "Acme Core 8 Core #2",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_core__2_factor": {
+      "value": 40,
+      "unit": "1",
+      "name": "Acme Core 8 Core #2 (Factor)",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_cpu_core__3": {
+      "value": 30,
+      "unit": "%",
+      "name": "Acme Core 8 CPU Core #3",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_core__3": {
+      "value": 4003,
+      "unit": "MHz",
+      "name": "Acme Core 8 Core #3",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_core__3_factor": {
+      "value": 40,
+      "unit": "1",
+      "name": "Acme Core 8 Core #3 (Factor)",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_cpu_core__4": {
+      "value": 40,
+      "unit": "%",
+      "name": "Acme Core 8 CPU Core #4",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_core__4": {
+      "value": 4004,
+      "unit": "MHz",
+      "name": "Acme Core 8 Core #4",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_core__4_factor": {
+      "value": 40,
+      "unit": "1",
+      "name": "Acme Core 8 Core #4 (Factor)",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_core__tctl_tdie": {
+      "value": 55,
+      "unit": "°C",
+      "name": "Acme Core 8 Core (Tctl/Tdie)",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_package": {
+      "value": 65,
+      "unit": "W",
+      "name": "Acme Core 8 Package",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_cores__average": {
+      "value": 4100,
+      "unit": "MHz",
+      "name": "Acme Core 8 Cores (Average)",
+      "source": "infopanel"
+    },
+    "libre.intel_uhd_graphics_770_gpu_core_load": {
+      "value": 90,
+      "unit": "%",
+      "name": "Intel(R) UHD Graphics 770 GPU Core",
+      "source": "infopanel"
+    },
+    "libre.acme_graphics_x1_gpu_core_load": {
+      "value": 61,
+      "unit": "%",
+      "name": "Acme Graphics X1 GPU Core",
+      "source": "infopanel"
+    },
+    "libre.acme_graphics_x1_gpu_core": {
+      "value": 64,
+      "unit": "°C",
+      "name": "Acme Graphics X1 GPU Core",
+      "source": "infopanel"
+    },
+    "libre.acme_graphics_x1_gpu_package": {
+      "value": 210,
+      "unit": "W",
+      "name": "Acme Graphics X1 GPU Package",
+      "source": "infopanel"
+    },
+    "libre.acme_graphics_x1_gpu_core_clock": {
+      "value": 2400,
+      "unit": "MHz",
+      "name": "Acme Graphics X1 GPU Core Clock",
+      "source": "infopanel"
+    },
+    "libre.acme_graphics_x1_gpu_fan_1": {
+      "value": 1200,
+      "unit": "RPM",
+      "name": "Acme Graphics X1 GPU Fan 1",
+      "source": "infopanel"
+    },
+    "libre.acme_graphics_x1_gpu_fan_1_control": {
+      "value": 40,
+      "unit": "%",
+      "name": "Acme Graphics X1 GPU Fan 1 Control",
+      "source": "infopanel"
+    },
+    "libre.acme_graphics_x1_gpu_fan_2": {
+      "value": 1300,
+      "unit": "RPM",
+      "name": "Acme Graphics X1 GPU Fan 2",
+      "source": "infopanel"
+    },
+    "libre.acme_graphics_x1_gpu_memory": {
+      "value": 25,
+      "unit": "%",
+      "name": "Acme Graphics X1 GPU Memory",
+      "source": "infopanel"
+    },
+    "libre.acme_graphics_x1_gpu_memory_total": {
+      "value": 8192,
+      "unit": "",
+      "name": "Acme Graphics X1 GPU Memory Total",
+      "source": "infopanel"
+    },
+    "libre.acme_graphics_x1_gpu_memory_used": {
+      "value": 2048,
+      "unit": "",
+      "name": "Acme Graphics X1 GPU Memory Used",
+      "source": "infopanel"
+    },
+    "libre.acme_graphics_x1_gpu_memory_free": {
+      "value": 6144,
+      "unit": "",
+      "name": "Acme Graphics X1 GPU Memory Free",
+      "source": "infopanel"
+    },
+    "libre.total_memory_memory": {
+      "value": 39.06,
+      "unit": "%",
+      "name": "Total Memory Memory",
+      "source": "infopanel"
+    },
+    "libre.total_memory_memory_used": {
+      "value": 12.5,
+      "unit": "GB",
+      "name": "Total Memory Memory Used",
+      "source": "infopanel"
+    },
+    "libre.total_memory_memory_available": {
+      "value": 19.5,
+      "unit": "GB",
+      "name": "Total Memory Memory Available",
+      "source": "infopanel"
+    },
+    "libre.virtual_memory_memory": {
+      "value": 20,
+      "unit": "%",
+      "name": "Virtual Memory Memory",
+      "source": "infopanel"
+    },
+    "libre.virtual_memory_memory_used": {
+      "value": 10,
+      "unit": "GB",
+      "name": "Virtual Memory Memory Used",
+      "source": "infopanel"
+    },
+    "libre.virtual_memory_memory_available": {
+      "value": 40,
+      "unit": "GB",
+      "name": "Virtual Memory Memory Available",
+      "source": "infopanel"
+    },
+    "libre.ethernet_download_speed": {
+      "value": 125000,
+      "unit": "KB/s",
+      "name": "Ethernet Download Speed",
+      "source": "infopanel"
+    },
+    "libre.ethernet_upload_speed": {
+      "value": 25000,
+      "unit": "KB/s",
+      "name": "Ethernet Upload Speed",
+      "source": "infopanel"
+    },
+    "libre.ethernet_data_downloaded": {
+      "value": 3.5,
+      "unit": "GB",
+      "name": "Ethernet Data Downloaded",
+      "source": "infopanel"
+    },
+    "libre.ethernet_data_uploaded": {
+      "value": 1.25,
+      "unit": "GB",
+      "name": "Ethernet Data Uploaded",
+      "source": "infopanel"
+    },
+    "libre.wifi_data_downloaded": {
+      "value": 1,
+      "unit": "GB",
+      "name": "Wi-Fi Data Downloaded",
+      "source": "infopanel"
+    },
+    "libre.wifi_data_uploaded": {
+      "value": 0.5,
+      "unit": "GB",
+      "name": "Wi-Fi Data Uploaded",
+      "source": "infopanel"
+    },
+    "libre.vethernet_default_switch_download_speed": {
+      "value": 999999,
+      "unit": "KB/s",
+      "name": "vEthernet (Default Switch) Download Speed",
+      "source": "infopanel"
+    },
+    "libre.vethernet_default_switch_data_downloaded": {
+      "value": 100,
+      "unit": "GB",
+      "name": "vEthernet (Default Switch) Data Downloaded",
+      "source": "infopanel"
+    },
+    "libre.wifi_download_speed": {
+      "value": 0,
+      "unit": "KB/s",
+      "name": "Wi-Fi Download Speed",
+      "source": "infopanel"
+    },
+    "libre.wifi_upload_speed": {
+      "value": 0,
+      "unit": "KB/s",
+      "name": "Wi-Fi Upload Speed",
+      "source": "infopanel"
+    },
+    "libre.acme_disk_used_space": {
+      "value": 40,
+      "unit": "%",
+      "name": "Acme Disk Used Space",
+      "source": "infopanel"
+    },
+    "libre.acme_disk_free_space": {
+      "value": 600,
+      "unit": "GB",
+      "name": "Acme Disk Free Space",
+      "source": "infopanel"
+    },
+    "libre.acme_disk_total_space": {
+      "value": 1000,
+      "unit": "GB",
+      "name": "Acme Disk Total Space",
+      "source": "infopanel"
+    },
+    "libre.acme_disk_read_rate": {
+      "value": 5000,
+      "unit": "KB/s",
+      "name": "Acme Disk Read Rate",
+      "source": "infopanel"
+    },
+    "libre.acme_disk_write_rate": {
+      "value": 2000,
+      "unit": "KB/s",
+      "name": "Acme Disk Write Rate",
+      "source": "infopanel"
+    },
+    "libre.acme_disk_total_activity": {
+      "value": 8,
+      "unit": "%",
+      "name": "Acme Disk Total Activity",
+      "source": "infopanel"
+    },
+    "libre.acme_disk_temperature": {
+      "value": 38,
+      "unit": "°C",
+      "name": "Acme Disk Temperature",
+      "source": "infopanel"
+    },
+    "libre.acme_disk_life": {
+      "value": 97,
+      "unit": "%",
+      "name": "Acme Disk Life",
+      "source": "infopanel"
+    },
+    "libre.acme_disk_power_on_hours": {
+      "value": 147151,
+      "unit": "1",
+      "name": "Acme Disk Power On Hours",
+      "source": "infopanel"
+    },
+    "libre.acme_disk__2_used_space": {
+      "value": 40,
+      "unit": "%",
+      "name": "Acme Disk Used Space",
+      "source": "infopanel"
+    },
+    "libre.acme_disk__2_free_space": {
+      "value": 600,
+      "unit": "GB",
+      "name": "Acme Disk Free Space",
+      "source": "infopanel"
+    },
+    "libre.acme_disk__2_total_space": {
+      "value": 1000,
+      "unit": "GB",
+      "name": "Acme Disk Total Space",
+      "source": "infopanel"
+    },
+    "libre.acme_disk__2_read_rate": {
+      "value": 5000,
+      "unit": "KB/s",
+      "name": "Acme Disk Read Rate",
+      "source": "infopanel"
+    },
+    "libre.acme_disk__2_write_rate": {
+      "value": 2000,
+      "unit": "KB/s",
+      "name": "Acme Disk Write Rate",
+      "source": "infopanel"
+    },
+    "libre.acme_disk__2_total_activity": {
+      "value": 8,
+      "unit": "%",
+      "name": "Acme Disk Total Activity",
+      "source": "infopanel"
+    },
+    "libre.acme_disk__2_temperature": {
+      "value": 38,
+      "unit": "°C",
+      "name": "Acme Disk Temperature",
+      "source": "infopanel"
+    },
+    "libre.acme_disk__2_life": {
+      "value": 97,
+      "unit": "%",
+      "name": "Acme Disk Life",
+      "source": "infopanel"
+    },
+    "libre.acme_disk__2_power_on_hours": {
+      "value": 147151,
+      "unit": "1",
+      "name": "Acme Disk Power On Hours",
+      "source": "infopanel"
+    },
+    "libre.acme_board_fan__1": {
+      "value": 900,
+      "unit": "RPM",
+      "name": "Acme Board Fan #1",
+      "source": "infopanel"
+    },
+    "libre.acme_board_fan__1_control": {
+      "value": 35,
+      "unit": "%",
+      "name": "Acme Board Fan #1 Control",
+      "source": "infopanel"
+    },
+    "libre.acme_board_light": {
+      "value": 300,
+      "unit": "lux",
+      "name": "Acme Board Light",
+      "source": "infopanel"
+    },
+    "libre.acme_board_noise": {
+      "value": 31,
+      "unit": "dB",
+      "name": "Acme Board Noise",
+      "source": "infopanel"
+    },
+    "libre.acme_board_latency": {
+      "value": 12,
+      "unit": "ms",
+      "name": "Acme Board Latency",
+      "source": "infopanel"
+    },
+    "plugins.Acme.FPS.fps.fps": {
+      "value": 0,
+      "unit": "FPS",
+      "name": "FPS",
+      "source": "infopanel"
+    },
+    "plugins.Acme.FPS.fps.frametime": {
+      "value": 0,
+      "unit": "ms",
+      "name": "Frame Time",
+      "source": "infopanel"
+    },
+    "plugins.Acme.FPS.fps.refresh-rate": {
+      "value": 144,
+      "unit": "Hz",
+      "name": "Display Refresh Rate",
+      "source": "infopanel"
+    },
+    "plugins.Acme.FPS.fps.window-title": {
+      "text": "-",
+      "unit": "",
+      "name": "Window Title",
+      "source": "infopanel"
+    },
+    "plugins.Acme.FPS.fps.gpu-limit": {
+      "text": "-",
+      "unit": "",
+      "name": "GPU Limit",
+      "source": "infopanel"
+    },
+    "plugins.Acme.FPS.fps.frametime-history": {
+      "unit": "",
+      "name": "Frame Time History",
+      "source": "infopanel",
+      "table": {
+        "columns": [
+          "ms"
+        ],
+        "rows": [
+          [
+            "16.6"
+          ]
+        ]
+      }
+    }
+  },
+  "sources": {}
+}

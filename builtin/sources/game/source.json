@@ -2,6 +2,7 @@
   "format": 1,
   "title": "Game",
   "about": "The game being played: frame rate, frame times and what holds it back.",
+  "keep": 12,
   "values": {
     "game.running": {
       "label": "A game is running",

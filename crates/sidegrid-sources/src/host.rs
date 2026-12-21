@@ -1,0 +1,153 @@
+//! What a source is given to work with, and what it gives back. The server fills in [`Host`]; the crate knows nothing of it.
+use crate::declared::Declared;
+use crate::reading::{Command, Described, Kind, Reading, State, Stop};
+use serde_json::Value;
+use std::collections::{HashMap, HashSet};
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tokio::sync::{mpsc, watch};
+
+/// The server's side. None of these may wait: a source must never be held up by another.
+pub trait Host: Send + Sync + 'static {
+    /// Readings of values the source declares. A reading that is repeated still counts: it says the value is current.
+    fn publish(&self, source: &str, readings: Vec<Reading>);
+    /// Everything the source published last is as current as it was: its ages start over, and nothing goes out.
+    fn fresh(&self, source: &str);
+    /// What the source's made-up names are. Called again only when they change.
+    fn describe(&self, source: &str, values: Vec<Described>);
+    fn state(&self, source: &str, state: State);
+    /// A setting of the app by its path, such as `network.data.address`.
+    fn setting(&self, path: &str) -> Option<Value>;
+    fn log(&self, source: &str, line: &str);
+}
+
+pub type Run<'a> = Pin<Box<dyn Future<Output = Result<(), Stop>> + Send + 'a>>;
+
+/// Something that publishes values.
+pub trait Source: Send + Sync + 'static {
+    /// What it is called in the server's list and its log.
+    fn id(&self) -> &'static str;
+    /// The built-in source.json files that declare what it publishes.
+    fn declares(&self) -> &'static [&'static str];
+    /// Reads until it is asked to stop (`Ok`) or cannot go on (`Err`). It is started again after either.
+    fn run<'a>(&'a self, context: &'a Context) -> Run<'a>;
+}
+
+/// A source's way to the server, for as long as it runs.
+pub struct Context {
+    source: &'static str,
+    host: Arc<dyn Host>,
+    declared: Declared,
+    stop: watch::Receiver<bool>,
+    commands: tokio::sync::Mutex<mpsc::Receiver<Command>>,
+    made: Mutex<HashMap<String, Kind>>,
+    dropped: Mutex<HashSet<String>>,
+}
+
+impl Context {
+    pub(crate) fn new(
+        source: &dyn Source,
+        host: Arc<dyn Host>,
+        stop: watch::Receiver<bool>,
+        commands: mpsc::Receiver<Command>,
+    ) -> Self {
+        Self {
+            source: source.id(),
+            host,
+            declared: Declared::builtin(source.declares()),
+            stop,
+            commands: tokio::sync::Mutex::new(commands),
+            made: Mutex::default(),
+            dropped: Mutex::default(),
+        }
+    }
+
+    /// Hands readings over. One whose name is not declared, or that is not what it is declared to be, is dropped and logged once.
+    pub fn publish(&self, readings: Vec<Reading>) {
+        let kept: Vec<Reading> = {
+            let made = lock(&self.made);
+            readings
+                .into_iter()
+                .filter(|r| {
+                    match self
+                        .declared
+                        .check(&r.name, &r.value, made.get(&r.name).copied())
+                    {
+                        Ok(()) => true,
+                        Err(why) => {
+                            self.drop_once(&r.name, &why);
+                            false
+                        }
+                    }
+                })
+                .collect()
+        };
+        if !kept.is_empty() {
+            self.host.publish(self.source, kept);
+        }
+    }
+
+    fn drop_once(&self, name: &str, why: &str) {
+        if lock(&self.dropped).insert(name.to_string()) {
+            self.log(&format!("{name} is dropped: {why}"));
+        }
+    }
+
+    /// Says what the made-up names are, before readings of them are published.
+    pub fn describe(&self, values: Vec<Described>) {
+        let mut made = lock(&self.made);
+        made.clear();
+        made.extend(values.iter().map(|v| (v.name.clone(), v.kind)));
+        drop(made);
+        self.host.describe(self.source, values);
+    }
+
+    /// Says that what was published last is still so.
+    pub fn fresh(&self) {
+        self.host.fresh(self.source);
+    }
+
+    pub fn state(&self, state: State) {
+        self.host.state(self.source, state);
+    }
+
+    pub fn setting(&self, path: &str) -> Option<Value> {
+        self.host.setting(path)
+    }
+
+    pub fn log(&self, line: &str) {
+        self.host.log(self.source, line);
+    }
+
+    /// The next thing somebody asked it to do; none when nobody can any more.
+    pub async fn command(&self) -> Option<Command> {
+        self.commands.lock().await.recv().await
+    }
+
+    pub fn stopping(&self) -> bool {
+        *self.stop.borrow()
+    }
+
+    /// Waits. False when it was asked to stop first, and the source should end.
+    pub async fn pause(&self, time: Duration) -> bool {
+        let mut stop = self.stop.clone();
+        tokio::select! {
+            () = tokio::time::sleep(time) => true,
+            _ = stop.wait_for(|stopped| *stopped) => false,
+        }
+    }
+
+    pub(crate) async fn stopped(&self) {
+        let mut stop = self.stop.clone();
+        let _ = stop.wait_for(|stopped| *stopped).await;
+    }
+}
+
+/// A lock that a panicking source cannot make unusable for the others.
+fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}

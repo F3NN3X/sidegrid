@@ -94,6 +94,7 @@ source.json: the values and commands of something Sidegrid itself reads. The sam
 | `format` | `1` | The version of the format. | yes |
 | `title` | text | The name people see. | yes |
 | `about` | text | What it brings. | no |
+| `keep` | number (1 to 604800) | Seconds until a reading of this source is too old to show, and its values are empty. Left out: a reading never gets old. | no |
 | `values` | object of [Value](#value), by name | Every value, by name. | no |
 | `commands` | object of [Command](#command), by name | Every command, by name. | no |
 | `places` | [Places](#places) | For a source that can be read for several places, such as the weather. weather.temp is the first place's, weather.\<place>.temp another's, and a widget with this source reads its card's place as this.temp. | no |
@@ -363,6 +364,14 @@ What the sensors of this PC say: processor, graphics card, memory, drives, netwo
 | `programs.threads` | Threads | number |
 | `display.hz` | Refresh rate | number, Hz |
 | `display.size` | Resolution | text |
+
+### Sensors
+
+Every reading of the sensor API, by the source and name it has there. Each says what it is when it is read.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `sensors.*.*` | A reading of the sensor API | number |
 
 ### Services
 

@@ -20,6 +20,12 @@
       "description": "What it brings.",
       "maxLength": 300
     },
+    "keep": {
+      "type": "number",
+      "description": "Seconds until a reading of this source is too old to show, and its values are empty. Left out: a reading never gets old.",
+      "minimum": 1,
+      "maximum": 604800
+    },
     "values": {
       "type": "object",
       "propertyNames": {
