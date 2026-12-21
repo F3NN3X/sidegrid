@@ -1,0 +1,7 @@
+<svg viewBox="0 0 200 200">
+<g fill="none" stroke-linecap="round" stroke-width="9">
+<path data-loop="stream 3" stroke="my-cloud" stroke-dasharray="240" d="M24 84H120a20 20 0 1 0-20-20"/>
+<path data-loop="stream 4" stroke="my-rain" stroke-dasharray="240" d="M24 116H150a20 20 0 1 1-20 20"/>
+<path data-loop="stream 5" stroke="my-cloud-deep" stroke-dasharray="240" d="M24 148H90"/>
+</g>
+</svg>

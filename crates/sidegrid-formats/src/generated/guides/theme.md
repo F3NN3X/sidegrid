@@ -104,7 +104,7 @@ theme.json: how everything looks. Only four colours are needed: screen, card, te
 - `styles` (object of Style, by name): By part, or part:state, or part:state:state. A state only says what differs.
 - `background` (Background): —
 - `icons` (IconStyle): —
-- `elements` (ElementStyles): —
+- `elements` (ElementStyles): Ready-made choices for the elements a theme doesn't draw itself.
 - `layouts` (object of Id, by name): Picks an arrangement a widget offers.
 - `motion` (Motion): —
 - `effects` (Effects): —
@@ -306,7 +306,7 @@ How text looks. The app decides how large it is.
 - `case` (`upper`, `lower` or `normal`): —
 - `spacing` (number (-0.2 to 2) or `{option}`): Between the letters, in em.
 - `slant` (`true` or `false`): Leaning.
-- `scale` (number (0.8 to 1.3) or `{option}`): Its size against the other texts, 0.8 to 1.3.
+- `scale` (number (0.4 to 1.3) or `{option}`): Its size against the other texts, 0.4 to 1.3. Under 0.8 only for decimals and units.
 - `fill` (Fill): What a surface is filled with.
 - `outline` (Outline): —
 - `shadow` (Shadows): One, or several with the top one first.
@@ -343,6 +343,8 @@ It is one of:
 - `width` (number (0.5 to 4)): The width of the lines.
 
 ## ElementStyles
+
+Ready-made choices for the elements a theme doesn't draw itself.
 
 - `heading` (HeadingStyle): —
 - `gauge` (GaugeStyle): —

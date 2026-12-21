@@ -2,7 +2,11 @@
 //! The formats of Sidegrid, and the checker that holds a package folder against them.
 pub mod access;
 pub mod bundle;
+mod changes;
+pub mod contrast;
+pub mod drawing;
 mod dups;
+mod effect;
 pub mod explain;
 pub mod finding;
 pub mod known;
@@ -18,6 +22,7 @@ mod screen;
 mod source;
 mod state;
 pub mod theme;
+mod theme_files;
 pub mod types;
 pub mod used;
 mod widget;

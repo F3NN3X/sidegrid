@@ -516,3 +516,59 @@ fn a_notice_goes_in_and_a_needed_hidden_file_is_never_left_out() {
         assert!(!again.exists());
     }
 }
+
+/// An SVG of a package is packed as it is written clean: the comments an editor left are not in the archive, and the same
+/// folder still gives the same bytes. The package's own icon and an SVG in a widget's files are checked like any picture.
+#[test]
+fn svgs_are_packed_clean_and_checked_wherever_they_lie() {
+    let scratch = Scratch::new();
+    let folder = create(Kind::Plugin, "acme.pic", &scratch.0).expect("a new plugin");
+    fs::create_dir_all(folder.join("widgets/one/files")).expect("a widget");
+    fs::copy(
+        create(Kind::Widget, "acme.other", &scratch.0)
+            .expect("a new widget")
+            .join("widgets/other/widget.json"),
+        folder.join("widgets/one/widget.json"),
+    )
+    .expect("a widget file");
+    let drawn = "<?xml version=\"1.0\"?>\n<!-- made in an editor -->\n<svg viewBox=\"0 0 10 10\" width=\"48mm\"><title>a\nb</title><path d=\"M0 0L5 5\" stroke=\"#112233\"/></svg>\n";
+    fs::write(folder.join("widgets/one/files/a.svg"), drawn).expect("a picture");
+    fs::write(folder.join("icon.svg"), drawn).expect("an icon");
+    let (one, two) = (
+        scratch.0.join("one.sidegrid"),
+        scratch.0.join("two.sidegrid"),
+    );
+    pack(&folder, Some(&one), &setup()).expect("packed");
+    pack(&folder, Some(&two), &setup()).expect("packed again");
+    assert_eq!(fs::read(&one).expect("one"), fs::read(&two).expect("two"));
+    let mut archive = ZipArchive::new(fs::File::open(&one).expect("the file")).expect("a zip");
+    for name in ["acme.pic/icon.svg", "acme.pic/widgets/one/files/a.svg"] {
+        let mut text = String::new();
+        archive
+            .by_name(name)
+            .expect("the entry")
+            .read_to_string(&mut text)
+            .expect("its text");
+        assert!(
+            !text.contains("made in an editor") && !text.contains("48mm"),
+            "{name}: {text}"
+        );
+        assert!(text.contains("<path"), "{name}: {text}");
+    }
+
+    fs::write(
+        folder.join("icon.svg"),
+        "<svg viewBox=\"0 0 10 10\"><script/></svg>",
+    )
+    .expect("a bad icon");
+    let report = check_package(&folder, &setup());
+    assert!(report.errors() > 0, "{}", report.to_text());
+    fs::write(folder.join("icon.svg"), drawn).expect("the icon again");
+    fs::write(
+        folder.join("widgets/one/files/a.svg"),
+        "<svg viewBox=\"0 0 10 10\"><script/></svg>",
+    )
+    .expect("a bad picture");
+    let report = check_package(&folder, &setup());
+    assert!(report.errors() > 0, "{}", report.to_text());
+}

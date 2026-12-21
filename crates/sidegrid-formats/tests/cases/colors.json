@@ -1,0 +1,512 @@
+[
+  {
+    "name": "dark, only the four",
+    "colors": {
+      "screen": "#0f1115",
+      "card": "#181b21",
+      "text": "#f2f4f7",
+      "accent": "#5aa9ff"
+    },
+    "readOn": {
+      "background": "#f4f0e0",
+      "need": 3,
+      "expect": {
+        "text": "#88898a",
+        "title": "#88898a",
+        "label": "#87888b",
+        "ok": "#29965a",
+        "warning": "#a37e27",
+        "danger": "#e05e53",
+        "info": "#4887cc",
+        "dim": "#84868b"
+      }
+    },
+    "expect": {
+      "colors": {
+        "screen": "#0f1115",
+        "card": "#181b21",
+        "text": "#f2f4f7",
+        "accent": "#5aa9ff",
+        "title": "#f2f4f7",
+        "label": "#b1b3b7",
+        "line": "#44464c",
+        "lit": "#5aa9ff",
+        "on": "#5aa9ff",
+        "dim": "#909297",
+        "off": "#595c61",
+        "track": "#37393f",
+        "info": "#5aa9ff",
+        "shadow": "#000000",
+        "ok": "#3ddc84",
+        "warning": "#ffc53d",
+        "danger": "#ff6b5e",
+        "ink": "#111111",
+        "series-1": "#5aa9ff",
+        "series-2": "#875aff",
+        "series-3": "#5affd9",
+        "series-4": "#ff5ac5",
+        "series-5": "#ffb05a",
+        "series-6": "#72ff5a"
+      },
+      "nudges": []
+    }
+  },
+  {
+    "name": "light, only the four",
+    "colors": {
+      "screen": "#e9ebef",
+      "card": "#ffffff",
+      "text": "#15181d",
+      "accent": "#1f6fd6"
+    },
+    "readOn": {
+      "background": "#202830",
+      "need": 4.5,
+      "expect": {
+        "text": "#8f9093",
+        "title": "#8f9093",
+        "label": "#8f9194",
+        "lit": "#5592e0",
+        "accent": "#5592e0",
+        "ok": "#5c9f7a",
+        "warning": "#ae8847",
+        "danger": "#ce746f",
+        "info": "#5592e0"
+      }
+    },
+    "expect": {
+      "colors": {
+        "screen": "#e9ebef",
+        "card": "#ffffff",
+        "text": "#15181d",
+        "accent": "#1f6fd6",
+        "title": "#15181d",
+        "label": "#5b5d61",
+        "line": "#d0d1d2",
+        "lit": "#1f6fd6",
+        "on": "#1f6fd6",
+        "dim": "#7e8083",
+        "off": "#b9babb",
+        "track": "#dedfdf",
+        "info": "#1f6fd6",
+        "shadow": "#000000",
+        "ok": "#1d7a46",
+        "warning": "#8f5a00",
+        "danger": "#b3261e",
+        "ink": "#ffffff",
+        "series-1": "#1f6fd6",
+        "series-2": "#581fd6",
+        "series-3": "#1fd6b4",
+        "series-4": "#d61f8d",
+        "series-5": "#d6861f",
+        "series-6": "#32d61f"
+      },
+      "nudges": []
+    }
+  },
+  {
+    "name": "names, mixes and a colour of its own",
+    "colors": {
+      "screen": "#101214",
+      "card": "#1a1d21",
+      "text": "#f0f2f5",
+      "accent": "#5aa9ff",
+      "title": "accent",
+      "label": {
+        "from": "text",
+        "toward": "card",
+        "by": 50
+      },
+      "my-brass": "#b5a642",
+      "my-dark-brass": {
+        "from": "my-brass",
+        "toward": "screen",
+        "by": 50
+      },
+      "on": "my-brass",
+      "ink": "#ffffff"
+    },
+    "expect": {
+      "colors": {
+        "screen": "#101214",
+        "card": "#1a1d21",
+        "text": "#f0f2f5",
+        "accent": "#5aa9ff",
+        "title": "#5aa9ff",
+        "label": "#85888b",
+        "my-brass": "#b5a642",
+        "my-dark-brass": "#635c2b",
+        "on": "#b5a642",
+        "ink": "#ffffff",
+        "line": "#45484b",
+        "lit": "#5aa9ff",
+        "dim": "#909296",
+        "off": "#5a5d61",
+        "track": "#383b3f",
+        "info": "#5aa9ff",
+        "shadow": "#000000",
+        "ok": "#3ddc84",
+        "warning": "#ffc53d",
+        "danger": "#ff6b5e",
+        "series-1": "#5aa9ff",
+        "series-2": "#875aff",
+        "series-3": "#5affd9",
+        "series-4": "#ff5ac5",
+        "series-5": "#ffb05a",
+        "series-6": "#72ff5a"
+      },
+      "nudges": []
+    }
+  },
+  {
+    "name": "text that has to move on a dark card",
+    "colors": {
+      "screen": "#222222",
+      "card": "#2a2a2a",
+      "text": "#777777",
+      "accent": "#444444"
+    },
+    "expect": {
+      "colors": {
+        "screen": "#222222",
+        "card": "#2a2a2a",
+        "text": "#777777",
+        "accent": "#444444",
+        "title": "#777777",
+        "label": "#606060",
+        "line": "#393939",
+        "lit": "#444444",
+        "on": "#444444",
+        "dim": "#545454",
+        "off": "#414141",
+        "track": "#353535",
+        "info": "#444444",
+        "shadow": "#000000",
+        "ok": "#3ddc84",
+        "warning": "#ffc53d",
+        "danger": "#ff6b5e",
+        "ink": "#ffffff",
+        "series-1": "#444444",
+        "series-2": "#444444",
+        "series-3": "#444444",
+        "series-4": "#444444",
+        "series-5": "#444444",
+        "series-6": "#444444"
+      },
+      "nudges": [
+        {
+          "role": "text",
+          "was": "#777777",
+          "now": "#929292",
+          "had": 3.21
+        },
+        {
+          "role": "title",
+          "was": "#777777",
+          "now": "#929292",
+          "had": 3.21
+        },
+        {
+          "role": "label",
+          "was": "#606060",
+          "now": "#939393",
+          "had": 2.28
+        },
+        {
+          "role": "lit",
+          "was": "#444444",
+          "now": "#969696",
+          "had": 1.47
+        },
+        {
+          "role": "accent",
+          "was": "#444444",
+          "now": "#969696",
+          "had": 1.47
+        },
+        {
+          "role": "info",
+          "was": "#444444",
+          "now": "#969696",
+          "had": 1.47
+        },
+        {
+          "role": "dim",
+          "was": "#545454",
+          "now": "#767676",
+          "had": 1.9
+        }
+      ]
+    }
+  },
+  {
+    "name": "text that has to move on a light card",
+    "colors": {
+      "screen": "#eeeeee",
+      "card": "#f4f4f4",
+      "text": "#999999",
+      "accent": "#aaaaaa",
+      "warning": "#ffc53d",
+      "danger": "#ff6b5e"
+    },
+    "expect": {
+      "colors": {
+        "screen": "#eeeeee",
+        "card": "#f4f4f4",
+        "text": "#999999",
+        "accent": "#aaaaaa",
+        "warning": "#ffc53d",
+        "danger": "#ff6b5e",
+        "title": "#999999",
+        "label": "#b4b4b4",
+        "line": "#e2e2e2",
+        "lit": "#aaaaaa",
+        "on": "#aaaaaa",
+        "dim": "#c2c2c2",
+        "off": "#d9d9d9",
+        "track": "#e7e7e7",
+        "info": "#aaaaaa",
+        "shadow": "#000000",
+        "ok": "#1d7a46",
+        "ink": "#111111",
+        "series-1": "#aaaaaa",
+        "series-2": "#aaaaaa",
+        "series-3": "#aaaaaa",
+        "series-4": "#aaaaaa",
+        "series-5": "#aaaaaa",
+        "series-6": "#aaaaaa"
+      },
+      "nudges": [
+        {
+          "role": "text",
+          "was": "#999999",
+          "now": "#6e6e6e",
+          "had": 2.59
+        },
+        {
+          "role": "title",
+          "was": "#999999",
+          "now": "#6e6e6e",
+          "had": 2.59
+        },
+        {
+          "role": "label",
+          "was": "#b4b4b4",
+          "now": "#6c6c6c",
+          "had": 1.89
+        },
+        {
+          "role": "lit",
+          "was": "#aaaaaa",
+          "now": "#6d6d6d",
+          "had": 2.11
+        },
+        {
+          "role": "accent",
+          "was": "#aaaaaa",
+          "now": "#6d6d6d",
+          "had": 2.11
+        },
+        {
+          "role": "warning",
+          "was": "#ffc53d",
+          "now": "#856620",
+          "had": 1.43
+        },
+        {
+          "role": "danger",
+          "was": "#ff6b5e",
+          "now": "#b84d44",
+          "had": 2.54
+        },
+        {
+          "role": "info",
+          "was": "#aaaaaa",
+          "now": "#6d6d6d",
+          "had": 2.11
+        },
+        {
+          "role": "dim",
+          "was": "#c2c2c2",
+          "now": "#8c8c8c",
+          "had": 1.62
+        }
+      ]
+    }
+  },
+  {
+    "name": "a card in the middle of the scale",
+    "colors": {
+      "screen": "#606060",
+      "card": "#808080",
+      "text": "#a0a0a0",
+      "accent": "#c0c0c0"
+    },
+    "expect": {
+      "colors": {
+        "screen": "#606060",
+        "card": "#808080",
+        "text": "#a0a0a0",
+        "accent": "#c0c0c0",
+        "title": "#a0a0a0",
+        "label": "#969696",
+        "line": "#868686",
+        "lit": "#c0c0c0",
+        "on": "#c0c0c0",
+        "dim": "#929292",
+        "off": "#8a8a8a",
+        "track": "#848484",
+        "info": "#c0c0c0",
+        "shadow": "#000000",
+        "ok": "#3ddc84",
+        "warning": "#ffc53d",
+        "danger": "#ff6b5e",
+        "ink": "#111111",
+        "series-1": "#c0c0c0",
+        "series-2": "#c0c0c0",
+        "series-3": "#c0c0c0",
+        "series-4": "#c0c0c0",
+        "series-5": "#c0c0c0",
+        "series-6": "#c0c0c0"
+      },
+      "nudges": [
+        {
+          "role": "text",
+          "was": "#a0a0a0",
+          "now": "#ffffff",
+          "had": 1.51
+        },
+        {
+          "role": "title",
+          "was": "#a0a0a0",
+          "now": "#ffffff",
+          "had": 1.51
+        },
+        {
+          "role": "label",
+          "was": "#969696",
+          "now": "#ffffff",
+          "had": 1.34
+        },
+        {
+          "role": "lit",
+          "was": "#c0c0c0",
+          "now": "#ffffff",
+          "had": 2.17
+        },
+        {
+          "role": "accent",
+          "was": "#c0c0c0",
+          "now": "#ffffff",
+          "had": 2.17
+        },
+        {
+          "role": "ok",
+          "was": "#3ddc84",
+          "now": "#ffffff",
+          "had": 2.21
+        },
+        {
+          "role": "warning",
+          "was": "#ffc53d",
+          "now": "#ffffff",
+          "had": 2.5
+        },
+        {
+          "role": "danger",
+          "was": "#ff6b5e",
+          "now": "#ffffff",
+          "had": 1.41
+        },
+        {
+          "role": "info",
+          "was": "#c0c0c0",
+          "now": "#ffffff",
+          "had": 2.17
+        },
+        {
+          "role": "dim",
+          "was": "#929292",
+          "now": "#e5e5e5",
+          "had": 1.27
+        }
+      ]
+    }
+  },
+  {
+    "name": "a red accent, and the hues turned from it",
+    "colors": {
+      "screen": "#140a0a",
+      "card": "#201212",
+      "text": "#fbeaea",
+      "accent": "#ff3b3b"
+    },
+    "expect": {
+      "colors": {
+        "screen": "#140a0a",
+        "card": "#201212",
+        "text": "#fbeaea",
+        "accent": "#ff3b3b",
+        "title": "#fbeaea",
+        "label": "#b9a9a9",
+        "line": "#4c3d3d",
+        "lit": "#ff3b3b",
+        "on": "#ff3b3b",
+        "dim": "#988989",
+        "off": "#625353",
+        "track": "#3f3030",
+        "info": "#ff3b3b",
+        "shadow": "#000000",
+        "ok": "#3ddc84",
+        "warning": "#ffc53d",
+        "danger": "#ff6b5e",
+        "ink": "#ffffff",
+        "series-1": "#ff3b3b",
+        "series-2": "#ffce3b",
+        "series-3": "#ff3bce",
+        "series-4": "#5cff3b",
+        "series-5": "#3bffff",
+        "series-6": "#7c3bff"
+      },
+      "nudges": []
+    }
+  },
+  {
+    "name": "a grey accent turns into greys",
+    "colors": {
+      "screen": "#101010",
+      "card": "#181818",
+      "text": "#eeeeee",
+      "accent": "#8a8a8a"
+    },
+    "expect": {
+      "colors": {
+        "screen": "#101010",
+        "card": "#181818",
+        "text": "#eeeeee",
+        "accent": "#8a8a8a",
+        "title": "#eeeeee",
+        "label": "#aeaeae",
+        "line": "#434343",
+        "lit": "#8a8a8a",
+        "on": "#8a8a8a",
+        "dim": "#8e8e8e",
+        "off": "#585858",
+        "track": "#363636",
+        "info": "#8a8a8a",
+        "shadow": "#000000",
+        "ok": "#3ddc84",
+        "warning": "#ffc53d",
+        "danger": "#ff6b5e",
+        "ink": "#ffffff",
+        "series-1": "#8a8a8a",
+        "series-2": "#8a8a8a",
+        "series-3": "#8a8a8a",
+        "series-4": "#8a8a8a",
+        "series-5": "#8a8a8a",
+        "series-6": "#8a8a8a"
+      },
+      "nudges": []
+    }
+  }
+]

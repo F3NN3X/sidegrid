@@ -7,6 +7,7 @@
 //! Every call starts in a new engine, so what one call does to its own globals is gone at the next. Only `notes` is kept
 //! between calls, and is bounded.
 use crate::{Asker, Extras, LARGEST_JSON, Limits, MOST_ASKS, MOST_NOTES, Outcome, Trouble, clean};
+use rquickjs::loader::{BuiltinLoader, BuiltinResolver};
 use rquickjs::{Context, Ctx, Error, Function, Module, Object, Promise, Runtime, Value};
 use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
 use serde_json::{Map, Number, Value as Json};
@@ -36,19 +37,27 @@ const MOST_READINGS: usize = 10_000;
 #[derive(Debug)]
 pub struct Engine {
     source: String,
+    /// Other modules the script may import, by name.
+    modules: Vec<(String, String)>,
     limits: Limits,
     notes: Json,
     exports: Vec<(String, bool)>,
 }
 
 impl Engine {
-    /// Reads an ES module. It is run once for that, so a top level that fails is found at once.
-    pub fn load(source: &str, limits: Limits) -> Result<Self, Trouble> {
-        if source.len() > LARGEST_SOURCE {
+    /// Reads an ES module, and others it may import by their names and nothing else. It is run once for that, so a top level that
+    /// fails is found at once.
+    pub fn load(
+        source: &str,
+        modules: &[(String, String)],
+        limits: Limits,
+    ) -> Result<Self, Trouble> {
+        if source.len() > LARGEST_SOURCE || modules.iter().any(|(_, s)| s.len() > LARGEST_SOURCE) {
             return Err(Trouble::Value("the script is larger than 256 KB".into()));
         }
         let mut script = Self {
             source: source.to_string(),
+            modules: modules.to_vec(),
             limits,
             notes: Json::Object(Map::new()),
             exports: Vec::new(),
@@ -121,6 +130,15 @@ impl Engine {
                 }
                 over
             })));
+        }
+        if !self.modules.is_empty() {
+            let mut resolver = BuiltinResolver::default();
+            let mut loader = BuiltinLoader::default();
+            for (name, source) in &self.modules {
+                resolver = resolver.with_module(name.as_str());
+                loader = loader.with_module(name.as_str(), source.as_str());
+            }
+            runtime.set_loader(resolver, loader);
         }
         let context = Context::full(&runtime).map_err(|e| thrown(e.to_string()))?;
         let result = context.with(|ctx| {
@@ -230,9 +248,9 @@ fn describe(thrown: &Value<'_>) -> (String, Option<u32>) {
         Some(name) => format!("{name}: {message}"),
         None => message,
     };
-    let marker = format!("{FILE}:");
+    // The first frame is where it was thrown, in whichever module that is.
     let line = text("stack").and_then(|stack| {
-        let after = stack.split(&marker).nth(1)?;
+        let after = stack.split(".js:").nth(1)?;
         after
             .split(|c: char| !c.is_ascii_digit())
             .next()?

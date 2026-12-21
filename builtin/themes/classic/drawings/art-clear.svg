@@ -1,0 +1,7 @@
+<svg viewBox="0 0 200 200">
+<g data-loop="spin 40" data-at="100 100" stroke="my-sun" stroke-width="9" stroke-linecap="round">
+<path d="M100 22V38M100 162V178M22 100H38M162 100H178M45 45 56 56M144 144 155 155M155 45 144 56M56 144 45 155"/>
+</g>
+<circle cx="100" cy="100" r="40" fill="my-sun"/>
+<circle cx="100" cy="100" r="40" fill="none" stroke="my-sun-deep" stroke-width="4" opacity=".5"/>
+</svg>

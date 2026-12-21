@@ -41,8 +41,8 @@
           { "pattern": "hatch", "color": "line/20", "size": 8, "width": 1 },
           { "pattern": "dots", "color": "line/20", "size": "{depth}", "width": "{depth}" },
           { "image": "paper.png", "size": "cover", "alpha": 0.5 },
-          { "image": "paper.png", "size": 64, "alpha": "{depth}" },
-          { "drawing": "frame", "size": "{depth}", "alpha": "{depth}" }
+          { "image": "paper.png", "size": 64, "alpha": "{fade}" },
+          { "drawing": "frame", "size": "{tile}", "alpha": "{fade}" }
         ],
         "line": { "color": "line", "width": 2, "style": "dashed", "sides": ["top", "bottom"] },
         "corners": ["round 12", "cut 8", "squircle {depth}", "notch 50% 25%"],
@@ -101,8 +101,8 @@
     "note": {
       "text": {
         "font": "mono",
-        "weight": "{depth}",
-        "scale": "{depth}",
+        "weight": "{weight}",
+        "scale": "{grow}",
         "spacing": "{depth}",
         "fill": null,
         "shadow": [{ "color": "screen" }, { "color": "line", "x": 1 }],
@@ -114,13 +114,15 @@
     "number:warning": { "box": { "fill": null, "line": null, "shadow": null, "glow": null } },
     "bar-fill": { "box": { "fill": "level", "corners": "{depth}" } },
     "row:current:odd": { "box": { "fill": "accent/18" } },
-    "tile": { "box": { "line": "accent/{depth}" } }
+    "tile": { "box": { "line": "accent/{depth}" } },
+    "decimals": { "text": { "scale": 0.5 } },
+    "unit": { "text": { "scale": 0.6 } }
   },
   "background": { "fill": ["screen", { "drawing": "frame", "size": 64, "alpha": 0.2 }, "card/80"], "drawing": ["dial", "frame"] },
   "icons": { "width": 1.5 },
   "elements": {
     "heading": { "number": true, "rule": false, "icon": true },
-    "gauge": { "style": "ring", "vary": ["dial", "frame"] },
+    "gauge": { "style": "ring", "vary": ["dial", "knob"] },
     "bar": { "style": "cells" },
     "trend": { "style": "steps", "width": 2, "fill": 30, "grid": "dashed", "lead": "dot", "color": "accent", "pitch": 8 },
     "fader": { "style": "plain" },
@@ -130,7 +132,7 @@
     "avatar": { "ratio": 1.5 },
     "spectrum": { "style": "mirror", "width": 10, "gap": 2, "color": "accent", "off": "line", "peak": true }
   },
-  "layouts": { "cpu": "wide" },
+  "layouts": { "forecast": "narrow" },
   "motion": {
     "arrival": { "style": "stamp", "ms": 300, "stagger": 40 },
     "titles": "decode",
@@ -140,7 +142,7 @@
   },
   "effects": {
     "scanlines": { "strength": 0.2, "every": 3, "size": 1 },
-    "vignette": { "strength": "{depth}", "every": "{depth}", "size": "{depth}" },
+    "vignette": { "strength": "{fade}", "every": "{depth}", "size": "{depth}" },
     "grain": { "strength": 0.1 },
     "glitch": { "strength": 0.1 },
     "flicker": { "strength": 0.1 },
@@ -148,6 +150,10 @@
   },
   "options": [
     { "id": "depth", "title": "Depth", "default": 2, "choices": [{ "value": 1, "title": "Flat" }, { "value": 2, "title": "Deep" }] },
-    { "id": "tone", "title": "Tone", "default": "warm" }
+    { "id": "tone", "title": "Tone", "default": "warm" },
+    { "id": "fade", "title": "Fade", "default": 0.5, "choices": [{ "value": 0.5, "title": "Half" }, { "value": 1, "title": "Full" }] },
+    { "id": "tile", "title": "Tile", "default": 8, "choices": [{ "value": 8, "title": "Small" }, { "value": 16, "title": "Large" }] },
+    { "id": "weight", "title": "Weight", "default": 400, "choices": [{ "value": 400, "title": "Regular" }, { "value": 700, "title": "Bold" }] },
+    { "id": "grow", "title": "Size", "default": 1, "choices": [{ "value": 1, "title": "Plain" }, { "value": 1.2, "title": "Larger" }] }
   ]
 }

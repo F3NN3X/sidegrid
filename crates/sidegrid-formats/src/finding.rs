@@ -27,6 +27,16 @@ pub enum Rule {
     Complete,
     /// Work of others without its credit.
     Credit,
+    /// Text that is too hard to read.
+    Readable,
+    /// More than three large changes of light a second.
+    Flash,
+    /// Something that has to be seen is out of sight.
+    Visible,
+    /// Too much drawn at once, or too large to be fast.
+    Fast,
+    /// A script that broke or ran too long, and is stopped.
+    Stop,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -41,7 +51,8 @@ pub struct Finding {
     pub fix: String,
 }
 
-/// More findings than this in one file are not worth listing.
+/// More errors, and more warnings and notes together, than this in one file are not worth listing. Errors are still counted:
+/// one more says how many were left out, so a file with an error never passes.
 const MOST_FINDINGS: usize = 200;
 /// A name longer than this is cut short where it is shown.
 const LONGEST_NAME: usize = 60;
@@ -52,7 +63,11 @@ pub struct Sink {
     pub findings: Vec<Finding>,
     /// A size the schema caps was broken, so what's inside is not worth checking further.
     pub capped: bool,
-    full: bool,
+    /// Errors found, listed or not, and the other findings.
+    errors: usize,
+    others: usize,
+    /// Where the line that says how many errors are left out lies.
+    summary: Option<usize>,
 }
 
 /// Names a person wrote can be any length, and a message must not be.
@@ -81,7 +96,9 @@ impl Sink {
             file: file.into(),
             findings: Vec::new(),
             capped: false,
-            full: false,
+            errors: 0,
+            others: 0,
+            summary: None,
         }
     }
 
@@ -93,20 +110,42 @@ impl Sink {
         problem: impl Into<String>,
         fix: impl Into<String>,
     ) {
-        if self.full {
-            return;
-        }
-        if self.findings.len() == MOST_FINDINGS {
-            self.full = true;
-            self.findings.push(Finding {
-                rule: Rule::Format,
-                level: Level::Note,
-                file: self.file.clone(),
-                at: String::new(),
-                problem: "… and more".to_string(),
-                fix: String::new(),
-            });
-            return;
+        if level == Level::Error {
+            self.errors += 1;
+            if self.errors > MOST_FINDINGS {
+                let left = self.errors - MOST_FINDINGS;
+                let problem = format!("... and {left} more errors, which are not listed");
+                match self.summary {
+                    Some(at) => self.findings[at].problem = problem,
+                    None => {
+                        self.summary = Some(self.findings.len());
+                        self.findings.push(Finding {
+                            rule: Rule::Format,
+                            level: Level::Error,
+                            file: self.file.clone(),
+                            at: String::new(),
+                            problem,
+                            fix: "fix the first ones and check again".to_string(),
+                        });
+                    }
+                }
+                return;
+            }
+        } else {
+            self.others += 1;
+            if self.others > MOST_FINDINGS {
+                if self.others == MOST_FINDINGS + 1 {
+                    self.findings.push(Finding {
+                        rule: Rule::Format,
+                        level: Level::Note,
+                        file: self.file.clone(),
+                        at: String::new(),
+                        problem: "... and more warnings and notes".to_string(),
+                        fix: String::new(),
+                    });
+                }
+                return;
+            }
         }
         self.findings.push(Finding {
             rule,
@@ -116,6 +155,16 @@ impl Sink {
             problem: short(&problem.into()),
             fix: short(&fix.into()),
         });
+    }
+
+    /// Whether so many errors are found that going on with this file is not worth it.
+    pub fn stopped(&self) -> bool {
+        self.errors > MOST_FINDINGS
+    }
+
+    /// The errors found, listed or not.
+    pub fn errors(&self) -> usize {
+        self.errors
     }
 
     pub fn error(

@@ -159,7 +159,7 @@ export type PartName = string;
  */
 export type AnyIcon = IconName | Picture | Letters;
 /**
- * A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value.
+ * A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value, with a file's ending after it if you like: {media.cover}.png.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "Picture".
@@ -4001,6 +4001,105 @@ export interface ElementReading {
   unit?: Unit;
 }
 /**
+ * Ready-made choices for the elements a theme doesn't draw itself.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ElementStyles".
+ */
+export interface ElementStyles {
+  heading?: HeadingStyle;
+  gauge?: GaugeStyle;
+  bar?: BarStyle;
+  trend?: TrendStyle;
+  fader?: FaderStyle;
+  toggle?: ToggleStyle;
+  number?: NumberStyle;
+  lamp?: LampStyle;
+  avatar?: AvatarStyle;
+  spectrum?: SpectrumStyle;
+}
+export interface HeadingStyle {
+  /**
+   * 01, 02 … in front of each title.
+   */
+  number?: boolean;
+  /**
+   * A line after the title.
+   */
+  rule?: boolean;
+  icon?: boolean;
+}
+export interface GaugeStyle {
+  style?: "arc" | "ring" | "hex";
+  /**
+   * Several of your drawings, dealt out.
+   *
+   * @minItems 2
+   * @maxItems 6
+   */
+  vary?:
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string];
+}
+export interface BarStyle {
+  style?: "solid" | "cells";
+}
+export interface TrendStyle {
+  style?: "area" | "line" | "steps" | "bars" | "dots" | "hand" | "segments";
+  width?: number;
+  /**
+   * How strong, 0 to 100.
+   */
+  fill?: number;
+  grid?: "none" | "lines" | "dashed";
+  lead?: "none" | "dot" | "square";
+  color?: Color;
+  /**
+   * For segments: px a step.
+   */
+  pitch?: number;
+}
+export interface FaderStyle {
+  style?: "plain";
+}
+export interface ToggleStyle {
+  style?: "switch";
+}
+export interface NumberStyle {
+  /**
+   * Every digit in a box of its own, that turns over.
+   */
+  cells?: boolean;
+  /**
+   * Unlit digits behind it, as on an LCD.
+   */
+  ghost?: boolean;
+}
+export interface LampStyle {
+  /**
+   * When it pulses.
+   */
+  pulse?: ("ok" | "on" | "warning" | "danger")[];
+  seconds?: number;
+}
+export interface AvatarStyle {
+  /**
+   * Width over height.
+   */
+  ratio?: number;
+}
+export interface SpectrumStyle {
+  style?: "bars" | "segments" | "dots" | "line" | "mirror";
+  width?: number;
+  gap?: number;
+  color?: Color;
+  off?: Color;
+  peak?: boolean;
+}
+/**
  * What a finger does. What can be touched needs "box": "tile".
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -5865,7 +5964,7 @@ export interface TextStyle {
    */
   slant?: boolean;
   /**
-   * Its size against the other texts, 0.8 to 1.3.
+   * Its size against the other texts, 0.4 to 1.3. Under 0.8 only for decimals and units.
    */
   scale?: number | string;
   fill?: Fill;
@@ -6045,99 +6144,6 @@ export interface IconStyle {
    */
   width?: number;
 }
-export interface ElementStyles {
-  heading?: HeadingStyle;
-  gauge?: GaugeStyle;
-  bar?: BarStyle;
-  trend?: TrendStyle;
-  fader?: FaderStyle;
-  toggle?: ToggleStyle;
-  number?: NumberStyle;
-  lamp?: LampStyle;
-  avatar?: AvatarStyle;
-  spectrum?: SpectrumStyle;
-}
-export interface HeadingStyle {
-  /**
-   * 01, 02 … in front of each title.
-   */
-  number?: boolean;
-  /**
-   * A line after the title.
-   */
-  rule?: boolean;
-  icon?: boolean;
-}
-export interface GaugeStyle {
-  style?: "arc" | "ring" | "hex";
-  /**
-   * Several of your drawings, dealt out.
-   *
-   * @minItems 2
-   * @maxItems 6
-   */
-  vary?:
-    | [string, string]
-    | [string, string, string]
-    | [string, string, string, string]
-    | [string, string, string, string, string]
-    | [string, string, string, string, string, string];
-}
-export interface BarStyle {
-  style?: "solid" | "cells";
-}
-export interface TrendStyle {
-  style?: "area" | "line" | "steps" | "bars" | "dots" | "hand" | "segments";
-  width?: number;
-  /**
-   * How strong, 0 to 100.
-   */
-  fill?: number;
-  grid?: "none" | "lines" | "dashed";
-  lead?: "none" | "dot" | "square";
-  color?: Color;
-  /**
-   * For segments: px a step.
-   */
-  pitch?: number;
-}
-export interface FaderStyle {
-  style?: "plain";
-}
-export interface ToggleStyle {
-  style?: "switch";
-}
-export interface NumberStyle {
-  /**
-   * Every digit in a box of its own, that turns over.
-   */
-  cells?: boolean;
-  /**
-   * Unlit digits behind it, as on an LCD.
-   */
-  ghost?: boolean;
-}
-export interface LampStyle {
-  /**
-   * When it pulses.
-   */
-  pulse?: ("ok" | "on" | "warning" | "danger")[];
-  seconds?: number;
-}
-export interface AvatarStyle {
-  /**
-   * Width over height.
-   */
-  ratio?: number;
-}
-export interface SpectrumStyle {
-  style?: "bars" | "segments" | "dots" | "line" | "mirror";
-  width?: number;
-  gap?: number;
-  color?: Color;
-  off?: Color;
-  peak?: boolean;
-}
 export interface Motion {
   arrival?: Arrival;
   titles?: "decode" | "none";
@@ -6281,6 +6287,194 @@ export interface Option {
 export interface Choice {
   value: string | number;
   title: string;
+}
+/**
+ * What the user changed in a theme. Kept apart, so the theme can be updated. A change that uses something the theme no longer has waits, and is shown.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ThemeChanges".
+ */
+export interface ThemeChanges {
+  /**
+   * The version of the format.
+   */
+  format: 1;
+  theme: PartName;
+  /**
+   * The theme's version when they were made.
+   */
+  version?: string;
+  /**
+   * By palette. The empty name is the theme's standard one.
+   */
+  colors?: {
+    [k: string]: Colors;
+  };
+  /**
+   * Added to the theme's boxes of the same name.
+   */
+  boxes?: {
+    [k: string]: Box;
+  };
+  /**
+   * Added to the theme's styles, by part and state.
+   */
+  styles?: {
+    [k: string]: Style;
+  };
+  elements?: ElementStyles;
+  /**
+   * A font of the user's own for all text: a name from the library.
+   */
+  font?: string;
+  effects?: EffectChanges;
+  /**
+   * Ornaments that aren't shown.
+   *
+   * @maxItems 100
+   *
+   * Items: An ornament: its part and its name, such as card/caption.
+   */
+  hide?: string[];
+}
+export interface EffectChanges {
+  /**
+   * Effects that are switched off, by name.
+   */
+  off?:
+    | "all"
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string, string, string, string]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ];
 }
 /**
  * widget.json: which values to show and how they belong together. No colours, no sizes in pixels.

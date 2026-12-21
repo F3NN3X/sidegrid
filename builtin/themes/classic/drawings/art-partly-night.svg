@@ -1,0 +1,5 @@
+<svg viewBox="0 0 200 200">
+<path d="M98 18A48 48 0 1 0 134 90 38 38 0 0 1 98 18Z" fill="my-moon"/>
+<g fill="my-moon" data-loop="pulse 3" data-at="160 40"><path d="M160 28 163 37 172 40 163 43 160 52 157 43 148 40 157 37Z"/></g>
+<g transform="translate(14 28)" data-loop="bob 6"><path d="M60 124a28 28 0 0 1 4-56 40 40 0 0 1 76 8 24 24 0 0 1 2 48Z" fill="my-cloud-deep" stroke="card" stroke-width="6" stroke-linejoin="round" paint-order="stroke"/></g>
+</svg>

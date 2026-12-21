@@ -5,7 +5,15 @@
     "screen": "#0f1115",
     "card": "#181b21",
     "text": "#f2f4f7",
-    "accent": "#5aa9ff"
+    "accent": "#5aa9ff",
+    "my-sun": "#f5b84a",
+    "my-sun-deep": "#d98a1c",
+    "my-moon": "#dbe4f5",
+    "my-moon-deep": "#9fb0cf",
+    "my-cloud": "#a4b1c6",
+    "my-cloud-deep": "#6f7e96",
+    "my-rain": "#5aa9ff",
+    "my-ice": "#cfe6ff"
   },
   "palettes": [
     {
@@ -15,7 +23,15 @@
         "screen": "#e9ebef",
         "card": "#ffffff",
         "text": "#15181d",
-        "accent": "#1f6fd6"
+        "accent": "#1f6fd6",
+        "my-sun": "#f0a21c",
+        "my-sun-deep": "#c27300",
+        "my-moon": "#8497c0",
+        "my-moon-deep": "#5b6e99",
+        "my-cloud": "#b4c0d2",
+        "my-cloud-deep": "#8896ae",
+        "my-rain": "#1f6fd6",
+        "my-ice": "#7db4ee"
       }
     }
   ],

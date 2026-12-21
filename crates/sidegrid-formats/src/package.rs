@@ -1,12 +1,13 @@
 //! Walks a package folder: what is in it, where, and what each file says.
 use crate::access::Access;
+use crate::bundle;
 use crate::explain;
 use crate::finding::{Finding, Level, Report, Rule, Sink};
 use crate::known::Known;
 use crate::names::{Catalog, PLUGIN, Scope, device, is_id, reserved};
 use crate::screen::{self, Around};
 use crate::used::Used;
-use crate::{plugin, plugin_run, source, theme, widget};
+use crate::{changes, plugin, plugin_run, source, theme, theme_files, widget};
 use serde_json::Value;
 use sidegrid_scripts::Helper;
 use std::collections::BTreeSet;
@@ -24,6 +25,8 @@ const LARGEST_FILE: u64 = 4 * 1024 * 1024;
 pub(crate) const DEEPEST: usize = 8;
 /// A package has no more folders than this.
 pub(crate) const MOST_FOLDERS: usize = 500;
+/// A file larger than this is an error, whatever it is.
+const LARGEST_ANY: u64 = 20_000_000;
 
 const TOP_FILES: [&str; 5] = [
     "sidegrid.json",
@@ -300,6 +303,7 @@ pub(crate) fn folder_name(root: &Path) -> String {
         .unwrap_or_default()
 }
 
+#[derive(Clone)]
 pub(crate) struct Entry {
     pub name: String,
     pub path: PathBuf,
@@ -454,7 +458,8 @@ impl Run<'_> {
             let known = if entry.folder {
                 TOP_FOLDERS.contains(&entry.name.as_str())
                     || entry.name == "dev"
-                    || (kind == Root::Builtin && entry.name == "sources")
+                    || (kind == Root::Builtin && matches!(entry.name.as_str(), "sources" | "icons"))
+                    || (kind == Root::Mine && entry.name == "changes")
             } else {
                 TOP_FILES.contains(&entry.name.as_str())
                     || is_notice(&entry.name)
@@ -519,19 +524,6 @@ impl Run<'_> {
             &own
         };
         let scope = Scope::new(catalog);
-        let mut used = Used::default();
-        let mut scripts = false;
-        self.items(&top, &WIDGETS, &mut |dir, doc, sink| {
-            scripts |= doc.get("script").is_some();
-            widget::check(doc, dir, &scope, plugin_source.is_some(), &mut used, sink)
-        });
-        self.items(&top, &THEMES, &mut |dir, doc, sink| {
-            scripts |= doc
-                .pointer("/effects/own")
-                .and_then(Value::as_array)
-                .is_some_and(|own| !own.is_empty());
-            theme::check(doc, dir, credited, sink)
-        });
         // What a screen may name: the package itself, Sidegrid, and the packages given.
         let own_id = match kind {
             Root::Builtin => "sidegrid",
@@ -543,11 +535,39 @@ impl Run<'_> {
         if kind != Root::Builtin {
             packages.push(embedded_known());
         }
+        let widgets = packages.clone();
         let others = self
             .given
             .iter()
             .filter(|k| k.id != own_id && k.id != "sidegrid");
         packages.extend(others);
+        let mut used = Used::default();
+        let mut scripts = false;
+        self.items(&top, &WIDGETS, &mut |dir, doc, sink| {
+            scripts |= doc.get("script").is_some();
+            widget::check(doc, dir, &scope, plugin_source.is_some(), &mut used, sink)
+        });
+        let themes = self.items(&top, &THEMES, &mut |dir, doc, sink| {
+            scripts |= doc
+                .pointer("/effects/own")
+                .and_then(Value::as_array)
+                .is_some_and(|own| !own.is_empty());
+            theme::check(doc, dir, credited, &widgets, sink)
+        });
+        for (theme, doc) in &themes {
+            let dir = self.root.join("themes").join(theme);
+            let classic = kind == Root::Builtin && theme == "classic";
+            for sink in theme_files::check(self.root, &dir, doc, self.setup, classic) {
+                self.take(sink);
+            }
+        }
+        if kind == Root::Builtin {
+            self.icons(&top);
+        }
+        self.svg_pictures(&top);
+        if kind == Root::Mine {
+            self.changes(&top);
+        }
         let around = Around {
             packages,
             own: own_id,
@@ -662,6 +682,148 @@ impl Run<'_> {
         }
     }
 
+    /// The SVGs that are pictures but not part of a theme: the package's icon, and what lies in a widget's or a screen's `files/`.
+    fn svg_pictures(&mut self, top: &[Entry]) {
+        let mut found: Vec<Entry> = top
+            .iter()
+            .filter(|e| e.name == "icon.svg" && !e.folder && !e.link)
+            .cloned()
+            .collect();
+        for kind in [&WIDGETS, &SCREENS] {
+            let parts = top
+                .iter()
+                .find(|e| e.name == kind.folder && e.folder && !e.link)
+                .and_then(|e| entries(&e.path).ok())
+                .unwrap_or_default();
+            for part in parts.iter().filter(|p| p.folder && !p.link) {
+                files_svg(&part.path.join("files"), 0, &mut found);
+            }
+        }
+        for entry in found {
+            let mut sink = self.sink(&entry.path);
+            theme_files::picture(&entry, &mut sink);
+            self.take(sink);
+        }
+    }
+
+    /// The icons of Sidegrid itself: one for every name an icon has, drawn as an icon is, with the notice of the set they come from.
+    fn icons(&mut self, top: &[Entry]) {
+        let Some(folder) = top
+            .iter()
+            .find(|e| e.name == "icons" && e.folder && !e.link)
+        else {
+            return;
+        };
+        let named: Vec<&str> = bundle::definition("IconName")
+            .and_then(|d| d.get("enum"))
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect();
+        let no_colours = BTreeSet::new();
+        let mut have = BTreeSet::new();
+        for entry in entries(&folder.path)
+            .into_iter()
+            .flatten()
+            .filter(|e| !e.link)
+        {
+            let mut sink = self.sink(&entry.path);
+            if entry.name == "LICENSE.txt" && !entry.folder {
+            } else if entry.folder {
+                sink.warning(
+                    Rule::Inside,
+                    "",
+                    format!("\"{}\" is a folder, and icons/ holds files", entry.name),
+                    "remove it",
+                );
+            } else {
+                have.extend(entry.name.strip_suffix(".svg").map(str::to_string));
+                theme_files::icon(&entry, &named, &no_colours, &mut sink);
+            }
+            self.take(sink);
+        }
+        let mut sink = self.sink(&folder.path);
+        for name in named.iter().filter(|n| !have.contains(**n)) {
+            sink.error(
+                Rule::Complete,
+                "",
+                format!("there is no icon called \"{name}\""),
+                format!("add icons/{name}.svg"),
+            );
+        }
+        self.take(sink);
+    }
+
+    /// `changes/<package>/<theme>.json`: what the user changed in a theme. Against the theme too, when it is one of those given.
+    fn changes(&mut self, top: &[Entry]) {
+        let Some(folder) = top
+            .iter()
+            .find(|e| e.name == "changes" && e.folder && !e.link)
+        else {
+            return;
+        };
+        for package in entries(&folder.path)
+            .into_iter()
+            .flatten()
+            .filter(|e| !e.link)
+        {
+            let others = entries(&package.path).unwrap_or_default();
+            if !package.folder {
+                let mut sink = self.sink(&package.path);
+                sink.warning(
+                    Rule::Inside,
+                    "",
+                    format!("\"{}\" is not a package folder", package.name),
+                    "changes lie in changes/<package>/<theme>.json",
+                );
+                self.take(sink);
+                continue;
+            }
+            for file in others.into_iter().filter(|e| !e.link) {
+                let mut sink = self.sink(&file.path);
+                let theme = file.name.strip_suffix(".json").filter(|_| !file.folder);
+                let Some(theme) = theme else {
+                    sink.warning(
+                        Rule::Inside,
+                        "",
+                        format!("\"{}\" is not a theme's changes", file.name),
+                        "changes lie in changes/<package>/<theme>.json",
+                    );
+                    self.take(sink);
+                    continue;
+                };
+                if let Some(doc) = read_json(&file.path, &mut sink) {
+                    explain::check("ThemeChanges", &doc, &mut sink);
+                    if !sink.capped {
+                        changes::lies(&doc, &package.name, theme, &mut sink);
+                        let known = self
+                            .given
+                            .iter()
+                            .chain(std::iter::once(embedded_known()))
+                            .find(|k| k.id == package.name);
+                        if let Some(theme) = known.and_then(|k| k.themes.get(theme)) {
+                            changes::waits(&doc, theme, &mut sink);
+                        }
+                    }
+                }
+                self.take(sink);
+            }
+        }
+    }
+
+    /// A folder that could not be listed was not checked, and that is an error.
+    fn unreadable(&mut self, path: &Path, why: &str) {
+        let mut sink = self.sink(path);
+        sink.error(
+            Rule::Inside,
+            "",
+            format!("the folder cannot be read, so nothing in it was checked: {why}"),
+            "check that it can be opened",
+        );
+        self.take(sink);
+    }
+
     fn link(&mut self, entry: &Entry) {
         let mut sink = self.sink(&entry.path);
         sink.error(
@@ -690,8 +852,12 @@ impl Run<'_> {
         else {
             return kept;
         };
-        let Ok(items) = entries(&folder.path) else {
-            return kept;
+        let items = match entries(&folder.path) {
+            Ok(items) => items,
+            Err(why) => {
+                self.unreadable(&folder.path, &why);
+                return kept;
+            }
         };
         for item in items {
             if item.link {
@@ -712,8 +878,12 @@ impl Run<'_> {
             check_id(&item.name, &mut sink);
             self.take(sink);
 
-            let Ok(inside) = entries(&item.path) else {
-                continue;
+            let inside = match entries(&item.path) {
+                Ok(inside) => inside,
+                Err(why) => {
+                    self.unreadable(&item.path, &why);
+                    continue;
+                }
             };
             for other in inside.iter().filter(|e| e.name != kind.file) {
                 if !other.link && !kind.beside.contains(&other.name.as_str()) {
@@ -778,7 +948,13 @@ impl Run<'_> {
     /// What no part of a package may hold, at any depth: a link, a stylesheet, a folder that goes too deep, and what would not be
     /// packed: a hidden file, or a file its folder doesn't take.
     fn scan(&mut self, dir: &Path, parts: &mut Vec<String>) {
-        let Ok(found) = entries(dir) else { return };
+        let found = match entries(dir) {
+            Ok(found) => found,
+            Err(why) => {
+                self.unreadable(dir, &why);
+                return;
+            }
+        };
         let depth = parts.len();
         for entry in found {
             if depth == 0 && entry.name == "dev" {
@@ -799,6 +975,15 @@ impl Run<'_> {
                 parts.push(entry.name.clone());
                 self.scan(&entry.path, parts);
                 parts.pop();
+            } else if fs::metadata(&entry.path).is_ok_and(|m| m.len() > LARGEST_ANY) {
+                let mut sink = self.sink(&entry.path);
+                sink.error(
+                    Rule::Fast,
+                    "",
+                    "the file is larger than 20 MB",
+                    "make it smaller: a theme or widget should be quick to download and open",
+                );
+                self.take(sink);
             } else if entry.name.to_ascii_lowercase().ends_with(".css") {
                 let mut sink = self.sink(&entry.path);
                 sink.error(
@@ -838,6 +1023,24 @@ impl Run<'_> {
 }
 
 /// `LICENSE-<name>.txt`: the notice of work of others that the package holds.
+/// The `.svg` files in a folder and in the folders in it, not following links.
+fn files_svg(dir: &Path, depth: usize, into: &mut Vec<Entry>) {
+    if depth > DEEPEST {
+        return;
+    }
+    for entry in entries(dir)
+        .into_iter()
+        .flatten()
+        .filter(|e| !e.link && !e.hidden)
+    {
+        if entry.folder {
+            files_svg(&entry.path, depth + 1, into);
+        } else if entry.name.ends_with(".svg") {
+            into.push(entry);
+        }
+    }
+}
+
 fn is_notice(name: &str) -> bool {
     name.strip_prefix("LICENSE-")
         .and_then(|n| n.strip_suffix(".txt"))

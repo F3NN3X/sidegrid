@@ -177,7 +177,7 @@ An icon by name, a picture, or a few letters.
 | Form | What it is |
 | --- | --- |
 | [IconName](README.md#iconname) | The icons that come with Sidegrid. |
-| [Picture](README.md#picture) | A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value. |
+| [Picture](README.md#picture) | A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value, with a file's ending after it if you like: {media.cover}.png. |
 | [Letters](#letters) | An object with `letters`. |
 
 ## Letters
@@ -220,7 +220,7 @@ A widget on a page: where it lies, and what was chosen for it.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `picture` | [Picture](README.md#picture) | A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value. | yes |
+| `picture` | [Picture](README.md#picture) | A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value, with a file's ending after it if you like: {media.cover}.png. | yes |
 | `dim` | number (0 to 100) | How much darker, in per cent. | no |
 | `blur` | number (0 to 60) | In px. | no |
 

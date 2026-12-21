@@ -73,7 +73,18 @@ fn load_script(load: &Json) -> Result<Engine, Trouble> {
         time: Duration::from_millis(number("time")),
         ..Limits::default()
     };
-    Engine::load(source, limits)
+    let modules: Vec<(String, String)> = load["modules"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|m| {
+            Some((
+                m["name"].as_str()?.to_string(),
+                m["source"].as_str()?.to_string(),
+            ))
+        })
+        .collect();
+    Engine::load(source, &modules, limits)
 }
 
 fn run_call(
