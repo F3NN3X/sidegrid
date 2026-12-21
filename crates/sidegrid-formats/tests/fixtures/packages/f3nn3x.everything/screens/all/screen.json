@@ -1,0 +1,175 @@
+{
+  "format": 1,
+  "title": "Everything",
+  "about": "Uses every field of a screen, so they all read and write.",
+  "size": { "width": 1920, "height": 480 },
+  "grid": { "columns": 12, "rows": 6, "gap": 8, "pad": 12 },
+  "fit": "keep",
+  "theme": {
+    "use": "f3nn3x.everything/all",
+    "palette": "light",
+    "options": { "depth": 1, "tone": "cold" }
+  },
+  "background": {
+    "color": "screen",
+    "gradient": { "from": "#112233", "to": "card", "angle": 200 },
+    "picture": "files/desk.webp",
+    "fit": "contain",
+    "motion": "drift",
+    "speed": 0.5,
+    "dim": 30,
+    "blur": 4,
+    "tint": { "color": "accent", "by": 20 }
+  },
+  "cards": { "opacity": 90 },
+  "font": "Atkinson Hyperlegible",
+  "template": true,
+  "pages": [
+    {
+      "id": "main",
+      "title": "Main",
+      "icon": "files/desk.webp",
+      "theme": "sidegrid/classic",
+      "background": { "color": "#000000" },
+      "badge": { "value": "cpu.load", "above": 90 },
+      "cards": [
+        {
+          "id": "everything",
+          "widget": "f3nn3x.everything/all",
+          "at": [0, 0, 6, 6],
+          "connections": "all",
+          "settings": {
+            "big": false,
+            "rows": 3,
+            "league": "nba",
+            "days": ["tue"],
+            "pick": "x",
+            "label": "Hi",
+            "since": "2026-02-01T10:00",
+            "show": "cpu.temp",
+            "shown": ["cpu.load", "pkg.f3nn3x.everything.*.cpu"],
+            "badge": "cpu",
+            "photo": "files/desk.webp",
+            "go": { "page": "extra" },
+            "keys": [{ "title": "Next", "icon": "cpu", "do": { "page": "extra" } }]
+          },
+          "layout": "wide",
+          "title": "All of it",
+          "icon": { "letters": "EV" },
+          "colors": { "accent": "#aabbcc", "card": "screen" },
+          "surface": "plain",
+          "opacity": 80,
+          "backdrop": { "picture": "files/desk.webp", "dim": 20, "blur": 6 },
+          "scale": 1.1,
+          "values": {
+            "cpu.load": {
+              "label": "Busy",
+              "unit": "pc",
+              "times": 1,
+              "decimals": 1,
+              "min": 0,
+              "max": 100,
+              "levels": { "lit": 50, "warning": 80, "danger": 95 }
+            }
+          },
+          "hide": ["clock"],
+          "overflow": "turn",
+          "opens": { "hot": false },
+          "tap": { "page": "extra" },
+          "hold": [{ "screen": "f3nn3x.everything/all" }, { "page": "main" }],
+          "effects": false,
+          "locked": true
+        },
+        { "id": "spare", "widget": "sidegrid/cpu", "at": [0, 0, 3, 3], "off": true },
+        { "id": "glance", "widget": "sidegrid/glance", "at": [6, 0, 6, 3] },
+        { "id": "plugged", "widget": "f3nn3x.everything/plugged", "at": [6, 3, 6, 3] }
+      ]
+    },
+    {
+      "id": "extra",
+      "title": "Extra",
+      "icon": { "letters": "X" },
+      "theme": { "use": "sidegrid/classic", "palette": "light" },
+      "rail": false,
+      "pinned": false,
+      "cards": [
+        {
+          "id": "playing",
+          "widget": "sidegrid/now-playing",
+          "at": [0, 0, 4, 6],
+          "settings": { "look": "record", "progress": "none", "keys": false }
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "busy",
+      "when": {
+        "all": [
+          { "value": "pkg.f3nn3x.everything.*.cpu", "above": 90 },
+          { "any": ["game.running", "!media.playing"] }
+        ]
+      },
+      "page": "extra",
+      "for": 10
+    },
+    {
+      "id": "named",
+      "when": { "value": "media.app", "not": ["a", "b"], "has": "c" },
+      "page": "main",
+      "off": true
+    }
+  ],
+  "pinned": [
+    {
+      "id": "rail",
+      "name": "Pages",
+      "edge": "left",
+      "mode": "room",
+      "size": 80,
+      "inset": 0,
+      "rail": [
+        { "pages": true, "labels": true, "shape": "rounded", "plate": "card" },
+        { "space": true },
+        {
+          "id": "home-key",
+          "key": "home",
+          "icon": "home",
+          "labels": true,
+          "tint": true,
+          "tap": { "page": "main" },
+          "hold": [{ "page": "extra" }],
+          "badge": "game.running",
+          "shape": "circle",
+          "plate": "contrast"
+        },
+        {
+          "id": "cpu-chip",
+          "widget": "sidegrid/cpu",
+          "tap": { "page": "main" },
+          "colors": { "accent": "lit" }
+        }
+      ]
+    },
+    {
+      "id": "bar",
+      "name": "Bar",
+      "widget": "sidegrid/strip",
+      "edge": "top",
+      "mode": "float",
+      "size": 48,
+      "inset": 8,
+      "swipe": true,
+      "pages": ["main"]
+    },
+    {
+      "id": "note",
+      "widget": "sidegrid/history",
+      "at": [9, 0, 3, 2],
+      "pages": ["extra"],
+      "locked": true
+    },
+    { "id": "corner", "widget": "sidegrid/cpu", "at": [0, 4, 2, 2], "off": true }
+  ]
+}

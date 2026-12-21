@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RailItem",
+  "description": "One thing in the rail.",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "pages": {
+          "const": true,
+          "description": "All pages, in their own order. A new page gets its item by itself."
+        },
+        "labels": {
+          "type": "boolean",
+          "description": "Shows their names."
+        },
+        "shape": {
+          "type": "string",
+          "enum": [
+            "as-is",
+            "rounded",
+            "circle"
+          ],
+          "description": "Of the icon."
+        },
+        "plate": {
+          "type": "string",
+          "enum": [
+            "none",
+            "card",
+            "contrast"
+          ],
+          "description": "What lies behind the icon."
+        }
+      },
+      "required": [
+        "pages"
+      ],
+      "additionalProperties": false,
+      "title": "RailPages"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "space": {
+          "const": true,
+          "description": "Pushes what follows to the other end."
+        }
+      },
+      "required": [
+        "space"
+      ],
+      "additionalProperties": false,
+      "title": "RailSpace"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "id.schema.json"
+        },
+        "key": {
+          "type": "string",
+          "description": "The name of the key.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "icon": {
+          "$ref": "any-icon.schema.json"
+        },
+        "labels": {
+          "type": "boolean",
+          "description": "Shows its name."
+        },
+        "tint": {
+          "type": "boolean",
+          "description": "Drawn in the theme's colour."
+        },
+        "tap": {
+          "$ref": "actions.schema.json"
+        },
+        "hold": {
+          "$ref": "actions.schema.json"
+        },
+        "badge": {
+          "$ref": "condition.schema.json",
+          "description": "A mark on it while this holds."
+        },
+        "shape": {
+          "type": "string",
+          "enum": [
+            "as-is",
+            "rounded",
+            "circle"
+          ],
+          "description": "Of the icon."
+        },
+        "plate": {
+          "type": "string",
+          "enum": [
+            "none",
+            "card",
+            "contrast"
+          ],
+          "description": "What lies behind the icon."
+        }
+      },
+      "required": [
+        "id",
+        "key",
+        "icon",
+        "tap"
+      ],
+      "additionalProperties": false,
+      "title": "RailKey"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "id.schema.json",
+          "description": "What rules, alerts and the studio call this card."
+        },
+        "widget": {
+          "$ref": "part-name.schema.json",
+          "description": "Which widget."
+        },
+        "connection": {
+          "type": "string",
+          "description": "Which of your connections it shows. Never in a package: the app asks.",
+          "maxLength": 80
+        },
+        "connections": {
+          "anyOf": [
+            {
+              "const": "all"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "minItems": 1,
+              "maxItems": 40
+            }
+          ],
+          "description": "For a widget that can show several: which, or all."
+        },
+        "settings": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "id.schema.json"
+          },
+          "description": "The widget's settings, where they differ from its defaults."
+        },
+        "layout": {
+          "$ref": "id.schema.json",
+          "description": "One of the widget's arrangements, instead of the one it would pick."
+        },
+        "hide": {
+          "type": "array",
+          "items": {
+            "$ref": "id.schema.json"
+          },
+          "description": "Optional parts that aren't shown, by id."
+        },
+        "values": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "value-name.schema.json"
+          },
+          "additionalProperties": {
+            "$ref": "value-change.schema.json"
+          },
+          "description": "Changes to single values, by name."
+        },
+        "tap": {
+          "$ref": "actions.schema.json",
+          "description": "What a touch does, instead of what the widget says."
+        },
+        "hold": {
+          "$ref": "actions.schema.json",
+          "description": "What holding a finger on it does."
+        },
+        "colors": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "color-role.schema.json"
+          },
+          "additionalProperties": {
+            "$ref": "free-color.schema.json"
+          },
+          "description": "Colours for this card, by role."
+        }
+      },
+      "required": [
+        "id",
+        "widget"
+      ],
+      "additionalProperties": false,
+      "title": "RailWidget"
+    }
+  ]
+}

@@ -4,7 +4,7 @@ use super::info::{Info, Kind};
 use crate::bundle;
 use crate::explain::{join, suggest};
 use crate::finding::Rule;
-use crate::names::{Slot, list, nearest, slots};
+use crate::names::{Scope, Slot, list, nearest, slots};
 use serde_json::Value;
 
 /// More than this many options to fill into one name are not tried one by one.
@@ -185,6 +185,7 @@ impl Check<'_> {
                 }
             }
             "item" | "up" | "n" => self.in_list(first, rest),
+            "pkg" if self.scene.is_some() => self.plugin_value(name),
             "pages" | "connections" => {
                 if first == "connections" && !self.several {
                     return Err(Miss::Say("connections need \"several\": true".into()));
@@ -221,28 +222,8 @@ impl Check<'_> {
 
     /// A value of Sidegrid's sources: by its name, or one item of a list by its key and then a field.
     fn known(&self, name: &str) -> Result<Info, Miss> {
-        if let Some(def) = self.scope.resolve(name) {
-            return Ok(Info::of(def));
-        }
-        let parts: Vec<&str> = name.split('.').collect();
-        for cut in (1..parts.len().saturating_sub(1)).rev() {
-            if parts.len() - cut != 2 {
-                continue;
-            }
-            let list = parts[..cut].join(".");
-            if let Some(def) = self.scope.resolve(&list) {
-                let info = Info::of(def);
-                if info.kind == Kind::List {
-                    return match info.field(parts[cut + 1]) {
-                        Some(field) => Ok(field.clone()),
-                        None => Err(Miss::Near(
-                            info.field_names()
-                                .map(|f| format!("{list}.{}.{f}", parts[cut]))
-                                .collect(),
-                        )),
-                    };
-                }
-            }
+        if let Some(found) = find(self.scope, name) {
+            return found;
         }
         let this = name.starts_with("this.");
         if this && self.source_missing {
@@ -263,6 +244,47 @@ impl Check<'_> {
             self.scope.names().map(str::to_string).collect()
         };
         Err(Miss::Near(wanted))
+    }
+
+    /// A value of a package's plugin, as a screen reads it: `pkg.publisher.name.connection.path`.
+    fn plugin_value(&mut self, name: &str) -> Result<Info, Miss> {
+        let Some(scene) = self.scene else {
+            return Err(Miss::Silent);
+        };
+        let parts: Vec<&str> = name.splitn(5, '.').collect();
+        let [_, publisher, short, connection, path] = parts[..] else {
+            return Err(Miss::Say(
+                "a plugin's value is pkg.publisher.name.connection.path".into(),
+            ));
+        };
+        if scene.around.in_package && connection != "*" {
+            return Err(Miss::Say(
+                "a ready-made screen names no connection: write * where it would be".into(),
+            ));
+        }
+        let package = format!("{publisher}.{short}");
+        let Some(known) = scene.uses(&package) else {
+            return Ok(Info::any());
+        };
+        let Some(values) = &known.values else {
+            return Err(Miss::Say(
+                known
+                    .plugin_problem
+                    .clone()
+                    .unwrap_or_else(|| format!("{package} has no plugin")),
+            ));
+        };
+        let inner = Scope::new(values);
+        let prefix = format!("pkg.{package}.{connection}.");
+        match find(&inner, path) {
+            Some(Err(Miss::Near(wanted))) => Err(Miss::Near(
+                wanted.into_iter().map(|w| format!("{prefix}{w}")).collect(),
+            )),
+            Some(found) => found,
+            None => Err(Miss::Near(
+                inner.names().map(|n| format!("{prefix}{n}")).collect(),
+            )),
+        }
     }
 
     /// `item`, `up` and `n`: known only inside a list.
@@ -572,6 +594,34 @@ impl Check<'_> {
             _ => {}
         }
     }
+}
+
+/// What a name stands for in the values of a scope: the value itself, or a field of one item of a list.
+fn find(scope: &Scope<'_>, name: &str) -> Option<Result<Info, Miss>> {
+    if let Some(def) = scope.resolve(name) {
+        return Some(Ok(Info::of(def)));
+    }
+    let parts: Vec<&str> = name.split('.').collect();
+    for cut in (1..parts.len().saturating_sub(1)).rev() {
+        if parts.len() - cut != 2 {
+            continue;
+        }
+        let list = parts[..cut].join(".");
+        if let Some(def) = scope.resolve(&list) {
+            let info = Info::of(def);
+            if info.kind == Kind::List {
+                return Some(match info.field(parts[cut + 1]) {
+                    Some(field) => Ok(field.clone()),
+                    None => Err(Miss::Near(
+                        info.field_names()
+                            .map(|f| format!("{list}.{}.{f}", parts[cut]))
+                            .collect(),
+                    )),
+                });
+            }
+        }
+    }
+    None
 }
 
 /// The split of a name at the @ that starts a summary, outside any braces.

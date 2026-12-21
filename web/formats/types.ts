@@ -15,7 +15,7 @@ export type Action = OpenPage | ShowScreen | Remember | Command | MoreKeys;
  */
 export type Template = string;
 /**
- * The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open. A part can be filled in: this.games.{set.league}.
+ * The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open. A part can be filled in: this.games.{set.league}. In a screen, a plugin's value is pkg.publisher.name.connection.path, with your own connection's name; in a package's ready-made screen the connection is *, which stands for the one the app asks for when the screen is added.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "ValueName".
@@ -137,6 +137,20 @@ export type ConditionScalar = string | number | boolean;
  * via the `definition` "Bound".
  */
 export type Bound = number | "auto" | ValueName;
+/**
+ * An icon by name, a picture, or a few letters.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "AnyIcon".
+ */
+export type AnyIcon = IconName | Picture | Letters;
+/**
+ * A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Picture".
+ */
+export type Picture = string;
 /**
  * What a state means. current is the one that's chosen, or going on now. The theme decides how it looks.
  *
@@ -314,6 +328,20 @@ export type Shadows =
  */
 export type Glow = null | GlowStyle;
 /**
+ * Something in a package: sidegrid/cpu for what comes with Sidegrid, f3nn3x.proxmox/node for a package's, mine/desk-gauge for your own.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "PartName".
+ */
+export type PartName = string;
+/**
+ * A colour the user picks: a role of the theme, or #rrggbb.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "FreeColor".
+ */
+export type FreeColor = string;
+/**
  * The colour of a line in a graph.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -430,6 +458,13 @@ export type ListField =
   | PictureSetting
   | ActionSetting;
 /**
+ * A theme, with the palette and options chosen for it. Changes to a theme are kept apart, so they follow it to every screen.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ThemeChoice".
+ */
+export type ThemeChoice = PartName | ThemeWithOptions;
+/**
  * Everything a theme can style.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -496,6 +531,13 @@ export type PartState =
   | "current"
   | "odd"
   | "pressed";
+/**
+ * One thing in the rail.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "RailItem".
+ */
+export type RailItem = RailPages | RailSpace | RailKey | RailWidget;
 /**
  * Something the user can choose for a widget. Read it as set. and its id.
  *
@@ -630,6 +672,9 @@ export interface Answer {
    * Each path that is asked, with its answer. null when it isn't there.
    */
   answers: {};
+}
+export interface Letters {
+  letters: string;
 }
 /**
  * The theme's picture of the weather.
@@ -1253,6 +1298,129 @@ export interface Button {
   hold?: Actions;
   button: Template;
   icon?: Icon;
+}
+/**
+ * A widget on a page: where it lies, and what was chosen for it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Card".
+ */
+export interface Card {
+  id: Id;
+  widget: PartName;
+  /**
+   * Column, row, columns, rows. The first column and row are 0.
+   *
+   * @minItems 4
+   * @maxItems 4
+   */
+  at: [number, number, number, number];
+  /**
+   * Which of your connections it shows. Never in a package: the app asks.
+   */
+  connection?: string;
+  /**
+   * For a widget that can show several: which, or all.
+   */
+  connections?: "all" | [string, ...string[]];
+  /**
+   * The widget's settings, where they differ from its defaults.
+   */
+  settings?: {};
+  layout?: Id;
+  /**
+   * Another title. Empty for none.
+   */
+  title?: string;
+  icon?: AnyIcon;
+  /**
+   * Colours for this card, by role.
+   */
+  colors?: {
+    [k: string]: FreeColor;
+  };
+  /**
+   * theme as the theme draws it, plain without its lines and ornaments, none without a surface.
+   */
+  surface?: "theme" | "plain" | "none";
+  /**
+   * How solid the card is, in per cent, within what the theme allows.
+   */
+  opacity?: number;
+  backdrop?: CardBackdrop;
+  /**
+   * A little larger or smaller than the app would make it.
+   */
+  scale?: number;
+  /**
+   * Changes to single values, by name.
+   */
+  values?: {
+    [k: string]: ValueChange;
+  };
+  /**
+   * Optional parts that aren't shown, by id.
+   */
+  hide?: Id[];
+  /**
+   * For lists with more than there's room for.
+   */
+  overflow?: "more" | "turn" | "scroll" | "cut";
+  /**
+   * The widget's own rules, by id: false switches one off.
+   */
+  opens?: {
+    [k: string]: boolean;
+  };
+  tap?: Actions;
+  hold?: Actions;
+  /**
+   * false: no effects on this card.
+   */
+  effects?: boolean;
+  /**
+   * Not shown, but kept.
+   */
+  off?: boolean;
+  /**
+   * Can't be moved in the studio by accident.
+   */
+  locked?: boolean;
+}
+export interface CardBackdrop {
+  picture: Picture;
+  /**
+   * How much darker, in per cent.
+   */
+  dim?: number;
+  /**
+   * In px.
+   */
+  blur?: number;
+}
+/**
+ * How one value is shown on one card, when it differs from what the value says itself.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ValueChange".
+ */
+export interface ValueChange {
+  /**
+   * Another name.
+   */
+  label?: string;
+  /**
+   * Another unit, as text.
+   */
+  unit?: string;
+  /**
+   * Multiplied by this first.
+   */
+  times?: number;
+  decimals?: number;
+  min?: number;
+  max?: number;
+  levels?: Levels;
 }
 /**
  * A graph of a list with times, such as a forecast or a price.
@@ -3735,6 +3903,316 @@ export interface Package {
   };
 }
 /**
+ * One page of a screen.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Page".
+ */
+export interface Page {
+  id: Id;
+  /**
+   * The name people see.
+   */
+  title: string;
+  icon?: AnyIcon;
+  theme?: ThemeChoice;
+  background?: ScreenBackground;
+  /**
+   * false: no item in the rail.
+   */
+  rail?: boolean;
+  badge?: Condition;
+  /**
+   * false: the pinned layer isn't shown on this page.
+   */
+  pinned?: boolean;
+  /**
+   * The widgets on it.
+   *
+   * @maxItems 80
+   */
+  cards: Card[];
+}
+export interface ThemeWithOptions {
+  use: PartName;
+  palette?: Id;
+  /**
+   * Its options and their values.
+   */
+  options?: {
+    [k: string]: string | number;
+  };
+}
+/**
+ * What lies behind the cards, over the theme's own background.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ScreenBackground".
+ */
+export interface ScreenBackground {
+  color?: FreeColor;
+  gradient?: BackgroundGradient;
+  picture?: Picture;
+  /**
+   * cover fills the display, contain shows all of it.
+   */
+  fit?: "cover" | "contain";
+  /**
+   * How a picture moves. Stands still when the user wants less movement.
+   */
+  motion?: "still" | "drift" | "zoom";
+  /**
+   * Of a video. 1 is as it was made.
+   */
+  speed?: number;
+  /**
+   * How much darker, in per cent.
+   */
+  dim?: number;
+  /**
+   * In px.
+   */
+  blur?: number;
+  tint?: Tint;
+}
+export interface BackgroundGradient {
+  from: FreeColor;
+  to: FreeColor;
+  /**
+   * In degrees. 180 is downwards.
+   */
+  angle?: number;
+}
+export interface Tint {
+  color: FreeColor;
+  /**
+   * How strong, in per cent.
+   */
+  by: number;
+}
+/**
+ * Something that stays while the pages change: on an edge, or in place on the grid.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Pinned".
+ */
+export interface Pinned {
+  id: Id;
+  widget?: PartName;
+  /**
+   * Which of your connections it shows. Never in a package: the app asks.
+   */
+  connection?: string;
+  /**
+   * For a widget that can show several: which, or all.
+   */
+  connections?: "all" | [string, ...string[]];
+  /**
+   * The widget's settings, where they differ from its defaults.
+   */
+  settings?: {};
+  layout?: Id;
+  /**
+   * Another title. Empty for none.
+   */
+  title?: string;
+  icon?: AnyIcon;
+  /**
+   * Colours for this card, by role.
+   */
+  colors?: {
+    [k: string]: FreeColor;
+  };
+  /**
+   * theme as the theme draws it, plain without its lines and ornaments, none without a surface.
+   */
+  surface?: "theme" | "plain" | "none";
+  /**
+   * How solid the card is, in per cent, within what the theme allows.
+   */
+  opacity?: number;
+  backdrop?: CardBackdrop1;
+  /**
+   * A little larger or smaller than the app would make it.
+   */
+  scale?: number;
+  /**
+   * Changes to single values, by name.
+   */
+  values?: {
+    [k: string]: ValueChange;
+  };
+  /**
+   * Optional parts that aren't shown, by id.
+   */
+  hide?: Id[];
+  /**
+   * For lists with more than there's room for.
+   */
+  overflow?: "more" | "turn" | "scroll" | "cut";
+  /**
+   * The widget's own rules, by id: false switches one off.
+   */
+  opens?: {
+    [k: string]: boolean;
+  };
+  tap?: Actions;
+  hold?: Actions;
+  /**
+   * false: no effects on this card.
+   */
+  effects?: boolean;
+  /**
+   * Not shown, but kept.
+   */
+  off?: boolean;
+  /**
+   * Can't be moved in the studio by accident.
+   */
+  locked?: boolean;
+  /**
+   * Instead of a widget: the page rail. It runs along its edge, or in place along its longer side.
+   *
+   * @minItems 1
+   * @maxItems 40
+   */
+  rail?: [RailItem, ...RailItem[]];
+  /**
+   * What the studio calls it.
+   */
+  name?: string;
+  /**
+   * Which edge. Several on one edge lie beside each other, the first outermost.
+   */
+  edge?: "left" | "right" | "top" | "bottom";
+  /**
+   * room (when left out) takes its place off the page, float lies over it.
+   */
+  mode?: "room" | "float";
+  /**
+   * Across the edge, in px.
+   */
+  size?: number;
+  /**
+   * The space to the edge, in px.
+   */
+  inset?: number;
+  /**
+   * With float: hidden until it's swiped in from its edge.
+   */
+  swipe?: boolean;
+  /**
+   * Instead of an edge: a place on the grid, which it keeps on its pages.
+   *
+   * @minItems 4
+   * @maxItems 4
+   */
+  at?: [number, number, number, number];
+  /**
+   * Only on these pages. Left out: on all.
+   *
+   * @minItems 1
+   */
+  pages?: [Id, ...Id[]];
+}
+export interface CardBackdrop1 {
+  picture: Picture;
+  /**
+   * How much darker, in per cent.
+   */
+  dim?: number;
+  /**
+   * In px.
+   */
+  blur?: number;
+}
+export interface RailPages {
+  /**
+   * All pages, in their own order. A new page gets its item by itself.
+   */
+  pages: true;
+  /**
+   * Shows their names.
+   */
+  labels?: boolean;
+  /**
+   * Of the icon.
+   */
+  shape?: "as-is" | "rounded" | "circle";
+  /**
+   * What lies behind the icon.
+   */
+  plate?: "none" | "card" | "contrast";
+}
+export interface RailSpace {
+  /**
+   * Pushes what follows to the other end.
+   */
+  space: true;
+}
+export interface RailKey {
+  id: Id;
+  /**
+   * The name of the key.
+   */
+  key: string;
+  icon: AnyIcon;
+  /**
+   * Shows its name.
+   */
+  labels?: boolean;
+  /**
+   * Drawn in the theme's colour.
+   */
+  tint?: boolean;
+  tap: Actions;
+  hold?: Actions;
+  badge?: Condition;
+  /**
+   * Of the icon.
+   */
+  shape?: "as-is" | "rounded" | "circle";
+  /**
+   * What lies behind the icon.
+   */
+  plate?: "none" | "card" | "contrast";
+}
+export interface RailWidget {
+  id: Id;
+  widget: PartName;
+  /**
+   * Which of your connections it shows. Never in a package: the app asks.
+   */
+  connection?: string;
+  /**
+   * For a widget that can show several: which, or all.
+   */
+  connections?: "all" | [string, ...string[]];
+  /**
+   * The widget's settings, where they differ from its defaults.
+   */
+  settings?: {};
+  layout?: Id;
+  /**
+   * Optional parts that aren't shown, by id.
+   */
+  hide?: Id[];
+  /**
+   * Changes to single values, by name.
+   */
+  values?: {
+    [k: string]: ValueChange;
+  };
+  tap?: Actions;
+  hold?: Actions;
+  /**
+   * Colours for this card, by role.
+   */
+  colors?: {
+    [k: string]: FreeColor;
+  };
+}
+/**
  * plugin.json: what a plugin asks for and which values it brings. Readable without running it. What it may do is worked out from this file, so it can't be left out.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -4161,6 +4639,112 @@ export interface SendRequest {
    * Sent as JSON. Names in braces are filled in.
    */
   body?: {};
+}
+/**
+ * When a page is shown by itself. The first rule in the list that holds wins.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Rule".
+ */
+export interface Rule {
+  id: Id;
+  when: Condition;
+  page: Id;
+  /**
+   * Seconds it has to hold first. 3 when left out.
+   */
+  for?: number;
+  /**
+   * Kept, but not used.
+   */
+  off?: boolean;
+}
+/**
+ * screen.json: a set of pages made for one shape of display.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Screen".
+ */
+export interface Screen {
+  /**
+   * The version of the format.
+   */
+  format: 1;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * What it's for, in a sentence.
+   */
+  about?: string;
+  size: ScreenSize;
+  grid: Grid;
+  /**
+   * On a display of another shape: fill stretches the cells, keep leaves empty edges. fill when left out.
+   */
+  fit?: "fill" | "keep";
+  theme: ThemeChoice;
+  background?: ScreenBackground;
+  cards?: AllCards;
+  /**
+   * A font of your own for all text: a name from your library.
+   */
+  font?: string;
+  /**
+   * Offered as a start for new screens.
+   */
+  template?: boolean;
+  /**
+   * The pages, in order.
+   *
+   * @minItems 1
+   * @maxItems 60
+   */
+  pages: [Page, ...Page[]];
+  /**
+   * Which page is shown by itself, and when. The first that holds wins.
+   *
+   * @maxItems 100
+   */
+  rules?: Rule[];
+  /**
+   * What stays while the pages change.
+   *
+   * @maxItems 40
+   */
+  pinned?: Pinned[];
+}
+/**
+ * The display it was made for.
+ */
+export interface ScreenSize {
+  /**
+   * In px.
+   */
+  width: number;
+  /**
+   * In px.
+   */
+  height: number;
+}
+export interface Grid {
+  columns: number;
+  rows: number;
+  /**
+   * Between the cards, in px.
+   */
+  gap?: number;
+  /**
+   * Round all of them, in px.
+   */
+  pad?: number;
+}
+export interface AllCards {
+  /**
+   * How solid all cards are, in per cent, within what the theme allows.
+   */
+  opacity?: number;
 }
 /**
  * source.json: the values and commands of something Sidegrid itself reads. The same shape a plugin uses.

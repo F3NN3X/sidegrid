@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Card",
+  "description": "A widget on a page: where it lies, and what was chosen for it.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "id.schema.json",
+      "description": "What rules, alerts and the studio call it. Once on the whole screen."
+    },
+    "widget": {
+      "$ref": "part-name.schema.json",
+      "description": "Which widget."
+    },
+    "at": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 96
+      },
+      "description": "Column, row, columns, rows. The first column and row are 0.",
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "connection": {
+      "type": "string",
+      "description": "Which of your connections it shows. Never in a package: the app asks.",
+      "maxLength": 80
+    },
+    "connections": {
+      "anyOf": [
+        {
+          "const": "all"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "minItems": 1,
+          "maxItems": 40
+        }
+      ],
+      "description": "For a widget that can show several: which, or all."
+    },
+    "settings": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "id.schema.json"
+      },
+      "description": "The widget's settings, where they differ from its defaults."
+    },
+    "layout": {
+      "$ref": "id.schema.json",
+      "description": "One of the widget's arrangements, instead of the one it would pick."
+    },
+    "title": {
+      "type": "string",
+      "description": "Another title. Empty for none.",
+      "maxLength": 80
+    },
+    "icon": {
+      "$ref": "any-icon.schema.json"
+    },
+    "colors": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "color-role.schema.json"
+      },
+      "additionalProperties": {
+        "$ref": "free-color.schema.json"
+      },
+      "description": "Colours for this card, by role."
+    },
+    "surface": {
+      "type": "string",
+      "enum": [
+        "theme",
+        "plain",
+        "none"
+      ],
+      "description": "theme as the theme draws it, plain without its lines and ornaments, none without a surface."
+    },
+    "opacity": {
+      "type": "number",
+      "description": "How solid the card is, in per cent, within what the theme allows.",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "backdrop": {
+      "type": "object",
+      "properties": {
+        "picture": {
+          "$ref": "picture.schema.json"
+        },
+        "dim": {
+          "type": "number",
+          "description": "How much darker, in per cent.",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "blur": {
+          "type": "number",
+          "description": "In px.",
+          "minimum": 0,
+          "maximum": 60
+        }
+      },
+      "required": [
+        "picture"
+      ],
+      "additionalProperties": false,
+      "title": "CardBackdrop"
+    },
+    "scale": {
+      "type": "number",
+      "description": "A little larger or smaller than the app would make it.",
+      "minimum": 0.7,
+      "maximum": 1.5
+    },
+    "values": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "value-name.schema.json"
+      },
+      "additionalProperties": {
+        "$ref": "value-change.schema.json"
+      },
+      "description": "Changes to single values, by name."
+    },
+    "hide": {
+      "type": "array",
+      "items": {
+        "$ref": "id.schema.json"
+      },
+      "description": "Optional parts that aren't shown, by id."
+    },
+    "overflow": {
+      "type": "string",
+      "enum": [
+        "more",
+        "turn",
+        "scroll",
+        "cut"
+      ],
+      "description": "For lists with more than there's room for."
+    },
+    "opens": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "id.schema.json"
+      },
+      "additionalProperties": {
+        "type": "boolean"
+      },
+      "description": "The widget's own rules, by id: false switches one off."
+    },
+    "tap": {
+      "$ref": "actions.schema.json",
+      "description": "What a touch does, instead of what the widget says."
+    },
+    "hold": {
+      "$ref": "actions.schema.json",
+      "description": "What holding a finger on it does."
+    },
+    "effects": {
+      "type": "boolean",
+      "description": "false: no effects on this card."
+    },
+    "off": {
+      "type": "boolean",
+      "description": "Not shown, but kept."
+    },
+    "locked": {
+      "type": "boolean",
+      "description": "Can't be moved in the studio by accident."
+    }
+  },
+  "required": [
+    "id",
+    "widget",
+    "at"
+  ],
+  "additionalProperties": false
+}

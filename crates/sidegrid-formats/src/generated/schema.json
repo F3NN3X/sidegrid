@@ -203,6 +203,33 @@
       ],
       "additionalProperties": false
     },
+    "AnyIcon": {
+      "title": "AnyIcon",
+      "description": "An icon by name, a picture, or a few letters.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/IconName"
+        },
+        {
+          "$ref": "#/$defs/Picture"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "letters": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 3
+            }
+          },
+          "required": [
+            "letters"
+          ],
+          "additionalProperties": false,
+          "title": "Letters"
+        }
+      ]
+    },
     "Art": {
       "title": "Art",
       "description": "The theme's picture of the weather.",
@@ -882,6 +909,192 @@
       "required": [
         "button",
         "tap"
+      ],
+      "additionalProperties": false
+    },
+    "Card": {
+      "title": "Card",
+      "description": "A widget on a page: where it lies, and what was chosen for it.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "What rules, alerts and the studio call it. Once on the whole screen."
+        },
+        "widget": {
+          "$ref": "#/$defs/PartName",
+          "description": "Which widget."
+        },
+        "at": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 96
+          },
+          "description": "Column, row, columns, rows. The first column and row are 0.",
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "connection": {
+          "type": "string",
+          "description": "Which of your connections it shows. Never in a package: the app asks.",
+          "maxLength": 80
+        },
+        "connections": {
+          "anyOf": [
+            {
+              "const": "all"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "minItems": 1,
+              "maxItems": 40
+            }
+          ],
+          "description": "For a widget that can show several: which, or all."
+        },
+        "settings": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Id"
+          },
+          "description": "The widget's settings, where they differ from its defaults."
+        },
+        "layout": {
+          "$ref": "#/$defs/Id",
+          "description": "One of the widget's arrangements, instead of the one it would pick."
+        },
+        "title": {
+          "type": "string",
+          "description": "Another title. Empty for none.",
+          "maxLength": 80
+        },
+        "icon": {
+          "$ref": "#/$defs/AnyIcon"
+        },
+        "colors": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/ColorRole"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/FreeColor"
+          },
+          "description": "Colours for this card, by role."
+        },
+        "surface": {
+          "type": "string",
+          "enum": [
+            "theme",
+            "plain",
+            "none"
+          ],
+          "description": "theme as the theme draws it, plain without its lines and ornaments, none without a surface."
+        },
+        "opacity": {
+          "type": "number",
+          "description": "How solid the card is, in per cent, within what the theme allows.",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "backdrop": {
+          "type": "object",
+          "properties": {
+            "picture": {
+              "$ref": "#/$defs/Picture"
+            },
+            "dim": {
+              "type": "number",
+              "description": "How much darker, in per cent.",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "blur": {
+              "type": "number",
+              "description": "In px.",
+              "minimum": 0,
+              "maximum": 60
+            }
+          },
+          "required": [
+            "picture"
+          ],
+          "additionalProperties": false,
+          "title": "CardBackdrop"
+        },
+        "scale": {
+          "type": "number",
+          "description": "A little larger or smaller than the app would make it.",
+          "minimum": 0.7,
+          "maximum": 1.5
+        },
+        "values": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/ValueName"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/ValueChange"
+          },
+          "description": "Changes to single values, by name."
+        },
+        "hide": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "description": "Optional parts that aren't shown, by id."
+        },
+        "overflow": {
+          "type": "string",
+          "enum": [
+            "more",
+            "turn",
+            "scroll",
+            "cut"
+          ],
+          "description": "For lists with more than there's room for."
+        },
+        "opens": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Id"
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "description": "The widget's own rules, by id: false switches one off."
+        },
+        "tap": {
+          "$ref": "#/$defs/Actions",
+          "description": "What a touch does, instead of what the widget says."
+        },
+        "hold": {
+          "$ref": "#/$defs/Actions",
+          "description": "What holding a finger on it does."
+        },
+        "effects": {
+          "type": "boolean",
+          "description": "false: no effects on this card."
+        },
+        "off": {
+          "type": "boolean",
+          "description": "Not shown, but kept."
+        },
+        "locked": {
+          "type": "boolean",
+          "description": "Can't be moved in the studio by accident."
+        }
+      },
+      "required": [
+        "id",
+        "widget",
+        "at"
       ],
       "additionalProperties": false
     },
@@ -2663,6 +2876,12 @@
         }
       ]
     },
+    "FreeColor": {
+      "title": "FreeColor",
+      "description": "A colour the user picks: a role of the theme, or #rrggbb.",
+      "type": "string",
+      "pattern": "^(#[0-9a-fA-F]{6}|[a-z][a-z0-9-]*)$"
+    },
     "Gauge": {
       "title": "Gauge",
       "description": "The theme's gauge. The value needs a top.",
@@ -4049,6 +4268,59 @@
       ],
       "additionalProperties": false
     },
+    "Page": {
+      "title": "Page",
+      "description": "One page of a screen.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "What rules, keys and the rail call it."
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "icon": {
+          "$ref": "#/$defs/AnyIcon"
+        },
+        "theme": {
+          "$ref": "#/$defs/ThemeChoice",
+          "description": "Another theme for this page. It also dresses the rail and the island."
+        },
+        "background": {
+          "$ref": "#/$defs/ScreenBackground"
+        },
+        "rail": {
+          "type": "boolean",
+          "description": "false: no item in the rail."
+        },
+        "badge": {
+          "$ref": "#/$defs/Condition",
+          "description": "A mark on its item in the rail while this holds."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "false: the pinned layer isn't shown on this page."
+        },
+        "cards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Card"
+          },
+          "description": "The widgets on it.",
+          "maxItems": 80
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "cards"
+      ],
+      "additionalProperties": false
+    },
     "Part": {
       "title": "Part",
       "description": "Everything a theme can style.",
@@ -4095,6 +4367,12 @@
         "island"
       ]
     },
+    "PartName": {
+      "title": "PartName",
+      "description": "Something in a package: sidegrid/cpu for what comes with Sidegrid, f3nn3x.proxmox/node for a package's, mine/desk-gauge for your own.",
+      "type": "string",
+      "pattern": "^(sidegrid|mine|[a-z0-9][a-z0-9-]{0,47}\\.[a-z0-9][a-z0-9-]{0,47})/[a-z0-9][a-z0-9-]{0,47}$"
+    },
     "PartState": {
       "title": "PartState",
       "description": "When a style counts. pressed is a finger on it right now.",
@@ -4115,6 +4393,13 @@
         "odd",
         "pressed"
       ]
+    },
+    "Picture": {
+      "title": "Picture",
+      "description": "A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value.",
+      "type": "string",
+      "maxLength": 500,
+      "pattern": "^(files/[^/\\\\:]+|mine/[^/\\\\:]+|https?://\\S+|\\{[^{}\\s]+\\})$"
     },
     "PictureSetting": {
       "title": "PictureSetting",
@@ -4147,6 +4432,246 @@
         "type",
         "id",
         "title"
+      ],
+      "additionalProperties": false
+    },
+    "Pinned": {
+      "title": "Pinned",
+      "description": "Something that stays while the pages change: on an edge, or in place on the grid.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "What rules, alerts and the studio call it. Once on the whole screen."
+        },
+        "widget": {
+          "$ref": "#/$defs/PartName",
+          "description": "Which widget."
+        },
+        "connection": {
+          "type": "string",
+          "description": "Which of your connections it shows. Never in a package: the app asks.",
+          "maxLength": 80
+        },
+        "connections": {
+          "anyOf": [
+            {
+              "const": "all"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "minItems": 1,
+              "maxItems": 40
+            }
+          ],
+          "description": "For a widget that can show several: which, or all."
+        },
+        "settings": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Id"
+          },
+          "description": "The widget's settings, where they differ from its defaults."
+        },
+        "layout": {
+          "$ref": "#/$defs/Id",
+          "description": "One of the widget's arrangements, instead of the one it would pick."
+        },
+        "title": {
+          "type": "string",
+          "description": "Another title. Empty for none.",
+          "maxLength": 80
+        },
+        "icon": {
+          "$ref": "#/$defs/AnyIcon"
+        },
+        "colors": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/ColorRole"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/FreeColor"
+          },
+          "description": "Colours for this card, by role."
+        },
+        "surface": {
+          "type": "string",
+          "enum": [
+            "theme",
+            "plain",
+            "none"
+          ],
+          "description": "theme as the theme draws it, plain without its lines and ornaments, none without a surface."
+        },
+        "opacity": {
+          "type": "number",
+          "description": "How solid the card is, in per cent, within what the theme allows.",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "backdrop": {
+          "type": "object",
+          "properties": {
+            "picture": {
+              "$ref": "#/$defs/Picture"
+            },
+            "dim": {
+              "type": "number",
+              "description": "How much darker, in per cent.",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "blur": {
+              "type": "number",
+              "description": "In px.",
+              "minimum": 0,
+              "maximum": 60
+            }
+          },
+          "required": [
+            "picture"
+          ],
+          "additionalProperties": false,
+          "title": "CardBackdrop"
+        },
+        "scale": {
+          "type": "number",
+          "description": "A little larger or smaller than the app would make it.",
+          "minimum": 0.7,
+          "maximum": 1.5
+        },
+        "values": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/ValueName"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/ValueChange"
+          },
+          "description": "Changes to single values, by name."
+        },
+        "hide": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "description": "Optional parts that aren't shown, by id."
+        },
+        "overflow": {
+          "type": "string",
+          "enum": [
+            "more",
+            "turn",
+            "scroll",
+            "cut"
+          ],
+          "description": "For lists with more than there's room for."
+        },
+        "opens": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Id"
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "description": "The widget's own rules, by id: false switches one off."
+        },
+        "tap": {
+          "$ref": "#/$defs/Actions",
+          "description": "What a touch does, instead of what the widget says."
+        },
+        "hold": {
+          "$ref": "#/$defs/Actions",
+          "description": "What holding a finger on it does."
+        },
+        "effects": {
+          "type": "boolean",
+          "description": "false: no effects on this card."
+        },
+        "off": {
+          "type": "boolean",
+          "description": "Not shown, but kept."
+        },
+        "locked": {
+          "type": "boolean",
+          "description": "Can't be moved in the studio by accident."
+        },
+        "rail": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RailItem"
+          },
+          "description": "Instead of a widget: the page rail. It runs along its edge, or in place along its longer side.",
+          "minItems": 1,
+          "maxItems": 40
+        },
+        "name": {
+          "type": "string",
+          "description": "What the studio calls it.",
+          "maxLength": 40
+        },
+        "edge": {
+          "type": "string",
+          "enum": [
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ],
+          "description": "Which edge. Several on one edge lie beside each other, the first outermost."
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "room",
+            "float"
+          ],
+          "description": "room (when left out) takes its place off the page, float lies over it."
+        },
+        "size": {
+          "type": "number",
+          "description": "Across the edge, in px.",
+          "minimum": 16,
+          "maximum": 800
+        },
+        "inset": {
+          "type": "number",
+          "description": "The space to the edge, in px.",
+          "minimum": 0,
+          "maximum": 96
+        },
+        "swipe": {
+          "type": "boolean",
+          "description": "With float: hidden until it's swiped in from its edge."
+        },
+        "at": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 96
+          },
+          "description": "Instead of an edge: a place on the grid, which it keeps on its pages.",
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "description": "Only on these pages. Left out: on all.",
+          "minItems": 1
+        }
+      },
+      "required": [
+        "id"
       ],
       "additionalProperties": false
     },
@@ -4350,6 +4875,210 @@
         "send"
       ],
       "additionalProperties": false
+    },
+    "RailItem": {
+      "title": "RailItem",
+      "description": "One thing in the rail.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "pages": {
+              "const": true,
+              "description": "All pages, in their own order. A new page gets its item by itself."
+            },
+            "labels": {
+              "type": "boolean",
+              "description": "Shows their names."
+            },
+            "shape": {
+              "type": "string",
+              "enum": [
+                "as-is",
+                "rounded",
+                "circle"
+              ],
+              "description": "Of the icon."
+            },
+            "plate": {
+              "type": "string",
+              "enum": [
+                "none",
+                "card",
+                "contrast"
+              ],
+              "description": "What lies behind the icon."
+            }
+          },
+          "required": [
+            "pages"
+          ],
+          "additionalProperties": false,
+          "title": "RailPages"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "space": {
+              "const": true,
+              "description": "Pushes what follows to the other end."
+            }
+          },
+          "required": [
+            "space"
+          ],
+          "additionalProperties": false,
+          "title": "RailSpace"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/Id"
+            },
+            "key": {
+              "type": "string",
+              "description": "The name of the key.",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "icon": {
+              "$ref": "#/$defs/AnyIcon"
+            },
+            "labels": {
+              "type": "boolean",
+              "description": "Shows its name."
+            },
+            "tint": {
+              "type": "boolean",
+              "description": "Drawn in the theme's colour."
+            },
+            "tap": {
+              "$ref": "#/$defs/Actions"
+            },
+            "hold": {
+              "$ref": "#/$defs/Actions"
+            },
+            "badge": {
+              "$ref": "#/$defs/Condition",
+              "description": "A mark on it while this holds."
+            },
+            "shape": {
+              "type": "string",
+              "enum": [
+                "as-is",
+                "rounded",
+                "circle"
+              ],
+              "description": "Of the icon."
+            },
+            "plate": {
+              "type": "string",
+              "enum": [
+                "none",
+                "card",
+                "contrast"
+              ],
+              "description": "What lies behind the icon."
+            }
+          },
+          "required": [
+            "id",
+            "key",
+            "icon",
+            "tap"
+          ],
+          "additionalProperties": false,
+          "title": "RailKey"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/Id",
+              "description": "What rules, alerts and the studio call this card."
+            },
+            "widget": {
+              "$ref": "#/$defs/PartName",
+              "description": "Which widget."
+            },
+            "connection": {
+              "type": "string",
+              "description": "Which of your connections it shows. Never in a package: the app asks.",
+              "maxLength": 80
+            },
+            "connections": {
+              "anyOf": [
+                {
+                  "const": "all"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "minItems": 1,
+                  "maxItems": 40
+                }
+              ],
+              "description": "For a widget that can show several: which, or all."
+            },
+            "settings": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/Id"
+              },
+              "description": "The widget's settings, where they differ from its defaults."
+            },
+            "layout": {
+              "$ref": "#/$defs/Id",
+              "description": "One of the widget's arrangements, instead of the one it would pick."
+            },
+            "hide": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "description": "Optional parts that aren't shown, by id."
+            },
+            "values": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/ValueName"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/ValueChange"
+              },
+              "description": "Changes to single values, by name."
+            },
+            "tap": {
+              "$ref": "#/$defs/Actions",
+              "description": "What a touch does, instead of what the widget says."
+            },
+            "hold": {
+              "$ref": "#/$defs/Actions",
+              "description": "What holding a finger on it does."
+            },
+            "colors": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/ColorRole"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/FreeColor"
+              },
+              "description": "Colours for this card, by role."
+            }
+          },
+          "required": [
+            "id",
+            "widget"
+          ],
+          "additionalProperties": false,
+          "title": "RailWidget"
+        }
+      ]
     },
     "Range": {
       "title": "Range",
@@ -4865,6 +5594,283 @@
         "row"
       ],
       "additionalProperties": false
+    },
+    "Rule": {
+      "title": "Rule",
+      "description": "When a page is shown by itself. The first rule in the list that holds wins.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "when": {
+          "$ref": "#/$defs/Condition"
+        },
+        "page": {
+          "$ref": "#/$defs/Id",
+          "description": "The page to show."
+        },
+        "for": {
+          "type": "number",
+          "description": "Seconds it has to hold first. 3 when left out.",
+          "minimum": 0,
+          "maximum": 3600
+        },
+        "off": {
+          "type": "boolean",
+          "description": "Kept, but not used."
+        }
+      },
+      "required": [
+        "id",
+        "when",
+        "page"
+      ],
+      "additionalProperties": false
+    },
+    "Screen": {
+      "title": "Screen",
+      "description": "screen.json: a set of pages made for one shape of display.",
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": 1,
+          "description": "The version of the format."
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "about": {
+          "type": "string",
+          "description": "What it's for, in a sentence.",
+          "maxLength": 300
+        },
+        "size": {
+          "type": "object",
+          "properties": {
+            "width": {
+              "type": "integer",
+              "description": "In px.",
+              "minimum": 100,
+              "maximum": 16384
+            },
+            "height": {
+              "type": "integer",
+              "description": "In px.",
+              "minimum": 100,
+              "maximum": 16384
+            }
+          },
+          "required": [
+            "width",
+            "height"
+          ],
+          "additionalProperties": false,
+          "title": "ScreenSize",
+          "description": "The display it was made for."
+        },
+        "grid": {
+          "type": "object",
+          "properties": {
+            "columns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 96
+            },
+            "rows": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 96
+            },
+            "gap": {
+              "type": "number",
+              "description": "Between the cards, in px.",
+              "minimum": 0,
+              "maximum": 60
+            },
+            "pad": {
+              "type": "number",
+              "description": "Round all of them, in px.",
+              "minimum": 0,
+              "maximum": 200
+            }
+          },
+          "required": [
+            "columns",
+            "rows"
+          ],
+          "additionalProperties": false,
+          "title": "Grid"
+        },
+        "fit": {
+          "type": "string",
+          "enum": [
+            "fill",
+            "keep"
+          ],
+          "description": "On a display of another shape: fill stretches the cells, keep leaves empty edges. fill when left out."
+        },
+        "theme": {
+          "$ref": "#/$defs/ThemeChoice"
+        },
+        "background": {
+          "$ref": "#/$defs/ScreenBackground"
+        },
+        "cards": {
+          "type": "object",
+          "properties": {
+            "opacity": {
+              "type": "number",
+              "description": "How solid all cards are, in per cent, within what the theme allows.",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false,
+          "title": "AllCards"
+        },
+        "font": {
+          "type": "string",
+          "description": "A font of your own for all text: a name from your library.",
+          "maxLength": 80
+        },
+        "template": {
+          "type": "boolean",
+          "description": "Offered as a start for new screens."
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Page"
+          },
+          "description": "The pages, in order.",
+          "minItems": 1,
+          "maxItems": 60
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Rule"
+          },
+          "description": "Which page is shown by itself, and when. The first that holds wins.",
+          "maxItems": 100
+        },
+        "pinned": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pinned"
+          },
+          "description": "What stays while the pages change.",
+          "maxItems": 40
+        }
+      },
+      "required": [
+        "format",
+        "title",
+        "size",
+        "grid",
+        "theme",
+        "pages"
+      ],
+      "additionalProperties": false
+    },
+    "ScreenBackground": {
+      "title": "ScreenBackground",
+      "description": "What lies behind the cards, over the theme's own background.",
+      "type": "object",
+      "properties": {
+        "color": {
+          "$ref": "#/$defs/FreeColor",
+          "description": "One colour."
+        },
+        "gradient": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "$ref": "#/$defs/FreeColor"
+            },
+            "to": {
+              "$ref": "#/$defs/FreeColor"
+            },
+            "angle": {
+              "type": "number",
+              "description": "In degrees. 180 is downwards.",
+              "minimum": 0,
+              "maximum": 360
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ],
+          "additionalProperties": false,
+          "title": "BackgroundGradient"
+        },
+        "picture": {
+          "$ref": "#/$defs/Picture",
+          "description": "A picture or a video."
+        },
+        "fit": {
+          "type": "string",
+          "enum": [
+            "cover",
+            "contain"
+          ],
+          "description": "cover fills the display, contain shows all of it."
+        },
+        "motion": {
+          "type": "string",
+          "enum": [
+            "still",
+            "drift",
+            "zoom"
+          ],
+          "description": "How a picture moves. Stands still when the user wants less movement."
+        },
+        "speed": {
+          "type": "number",
+          "description": "Of a video. 1 is as it was made.",
+          "minimum": 0.1,
+          "maximum": 2
+        },
+        "dim": {
+          "type": "number",
+          "description": "How much darker, in per cent.",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "blur": {
+          "type": "number",
+          "description": "In px.",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "tint": {
+          "type": "object",
+          "properties": {
+            "color": {
+              "$ref": "#/$defs/FreeColor"
+            },
+            "by": {
+              "type": "number",
+              "description": "How strong, in per cent.",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "color",
+            "by"
+          ],
+          "additionalProperties": false,
+          "title": "Tint"
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1
     },
     "SecretField": {
       "title": "SecretField",
@@ -6920,6 +7926,46 @@
       ],
       "additionalProperties": false
     },
+    "ThemeChoice": {
+      "title": "ThemeChoice",
+      "description": "A theme, with the palette and options chosen for it. Changes to a theme are kept apart, so they follow it to every screen.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PartName"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "use": {
+              "$ref": "#/$defs/PartName",
+              "description": "The theme."
+            },
+            "palette": {
+              "$ref": "#/$defs/Id",
+              "description": "One of its palettes."
+            },
+            "options": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/Id"
+              },
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              },
+              "description": "Its options and their values."
+            }
+          },
+          "required": [
+            "use"
+          ],
+          "additionalProperties": false,
+          "title": "ThemeWithOptions"
+        }
+      ]
+    },
     "TimeSetting": {
       "title": "TimeSetting",
       "description": "A date and a time.",
@@ -7473,6 +8519,43 @@
       },
       "additionalProperties": false
     },
+    "ValueChange": {
+      "title": "ValueChange",
+      "description": "How one value is shown on one card, when it differs from what the value says itself.",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "Another name.",
+          "maxLength": 60
+        },
+        "unit": {
+          "type": "string",
+          "description": "Another unit, as text.",
+          "maxLength": 12
+        },
+        "times": {
+          "type": "number",
+          "description": "Multiplied by this first."
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "levels": {
+          "$ref": "#/$defs/Levels"
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1
+    },
     "ValueFormat": {
       "title": "ValueFormat",
       "description": "How a value is written. Left out, the unit decides.",
@@ -7504,7 +8587,7 @@
     },
     "ValueName": {
       "title": "ValueName",
-      "description": "The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open. A part can be filled in: this.games.{set.league}.",
+      "description": "The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open. A part can be filled in: this.games.{set.league}. In a screen, a plugin's value is pkg.publisher.name.connection.path, with your own connection's name; in a package's ready-made screen the connection is *, which stands for the one the app asks for when the screen is added.",
       "type": "string",
       "minLength": 1,
       "maxLength": 200,

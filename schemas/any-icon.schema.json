@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AnyIcon",
+  "description": "An icon by name, a picture, or a few letters.",
+  "anyOf": [
+    {
+      "$ref": "icon-name.schema.json"
+    },
+    {
+      "$ref": "picture.schema.json"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "letters": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 3
+        }
+      },
+      "required": [
+        "letters"
+      ],
+      "additionalProperties": false,
+      "title": "Letters"
+    }
+  ]
+}

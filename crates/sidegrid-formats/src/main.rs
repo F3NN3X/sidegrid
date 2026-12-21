@@ -1,10 +1,10 @@
 #![forbid(unsafe_code)]
 //! The `sidegrid` command.
-use sidegrid_formats::{Helper, Setup, check_package};
+use sidegrid_formats::{Helper, Known, Setup, check_with};
 use std::path::Path;
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: sidegrid check <folder> [--json] [--strict]";
+const USAGE: &str = "usage: sidegrid check <folder> [--with <folder>...] [--json] [--strict]";
 
 /// What the command is started with when it is the helper that runs a plugin's script. Nobody types it.
 const SCRIPT_HELPER: &str = "--script-helper";
@@ -23,13 +23,17 @@ fn main() -> ExitCode {
 
 fn check(args: &[String]) -> ExitCode {
     let (mut folder, mut json, mut strict) = (None, false, false);
+    let mut with: Vec<&String> = Vec::new();
+    let mut giving = false;
     for arg in args {
         match arg.as_str() {
             "--json" => json = true,
             "--strict" => strict = true,
+            "--with" => giving = true,
             flag if flag.starts_with("--") => {
                 return cannot(&format!("no option called {flag}\n{USAGE}"));
             }
+            _ if giving => with.push(arg),
             _ if folder.is_none() => folder = Some(arg),
             _ => return cannot(&format!("one folder at a time\n{USAGE}")),
         }
@@ -37,6 +41,9 @@ fn check(args: &[String]) -> ExitCode {
     let Some(folder) = folder else {
         return cannot(USAGE);
     };
+    if giving && with.is_empty() {
+        return cannot(&format!("--with needs a folder\n{USAGE}"));
+    }
     if !Path::new(folder).is_dir() {
         return cannot(&format!("{folder} is not a folder"));
     }
@@ -48,9 +55,16 @@ fn check(args: &[String]) -> ExitCode {
             ));
         }
     };
+    let mut given = Vec::new();
+    for other in with {
+        if !Path::new(other).is_dir() {
+            return cannot(&format!("{other} is not a folder"));
+        }
+        given.extend(Known::load(Path::new(other)));
+    }
     let root = Path::new(folder);
     let setup = Setup::new(helper).folder_named(root);
-    let report = check_package(root, &setup);
+    let report = check_with(root, &[], &given, &setup);
     if json {
         match serde_json::to_string_pretty(&report) {
             Ok(text) => println!("{text}"),
