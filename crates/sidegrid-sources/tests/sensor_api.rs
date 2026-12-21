@@ -142,10 +142,9 @@ async fn the_source_says_so_when_the_api_goes() {
 #[tokio::test]
 async fn the_readings_are_back_soon_after_the_api_is() {
     let every = Duration::from_millis(40);
-    // Nobody is there yet: it is looked for until somebody is, without starting the source again.
+    // The port is held, and nothing answers at first: it is looked for until somebody does, without starting the source again.
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("a port");
     let at = listener.local_addr().expect("an address");
-    drop(listener);
     let host = Arc::new(
         Recorder::new().with_setting("network.data.address", json!(format!("http://{at}"))),
     );
@@ -155,13 +154,21 @@ async fn the_readings_are_back_soon_after_the_api_is() {
     );
     let last = || host.states().last().map(|(_, s)| s.clone());
     until("a stop", || matches!(last(), Some(State::Stopped { .. }))).await;
-    // One answer, one that is dropped, and then the same answer again.
-    let listener = TcpListener::bind(at).await.expect("the port again");
+    // One answer, one that is dropped, and then the same answer again. The connections that were given up while nothing answered
+    // wait first in the queue, and are skipped.
     let server = tokio::spawn(async move {
         let mut asked = 0;
         while let Ok((mut socket, _)) = listener.accept().await {
             let mut request = [0u8; 2048];
             let _ = socket.read(&mut request).await;
+            let mut more = [0u8; 1];
+            let given_up = matches!(
+                tokio::time::timeout(Duration::from_millis(10), socket.read(&mut more)).await,
+                Ok(Ok(0) | Err(_))
+            );
+            if given_up {
+                continue;
+            }
             asked += 1;
             if asked == 2 {
                 continue;

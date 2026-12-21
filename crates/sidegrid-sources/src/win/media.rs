@@ -1,0 +1,378 @@
+//! The WinRT side: the system's media session manager, read on one thread of its own, because a call there waits for the system.
+//! Every wait has a limit, so a player that never answers costs one read and not the thread. Nothing is written to the session
+//! but the four acts of the source.
+
+use crate::media::cover::{self, Change};
+use crate::media::{Act, Link, Machine, Track};
+use crate::reading::Stop;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Sender, channel};
+use std::sync::{Arc, mpsc};
+use std::time::{Duration, Instant};
+use tokio::sync::watch;
+use windows::Foundation::TypedEventHandler;
+use windows::Media::Control::{
+    GlobalSystemMediaTransportControlsSession as Session,
+    GlobalSystemMediaTransportControlsSessionManager as Manager,
+    GlobalSystemMediaTransportControlsSessionMediaProperties as Properties,
+};
+use windows::Storage::Streams::{DataReader, IInputStream};
+use windows::Win32::System::Com::CoIncrementMTAUsage;
+use windows::core::{Interface, RuntimeType};
+use windows_future::{AsyncOperationCompletedHandler, IAsyncOperation};
+
+/// How long a burst of events (a track change fires several) settles before the session is read.
+const SETTLE: Duration = Duration::from_millis(150);
+/// How often the loop looks at whether it is to stop, and at what is due without an event: a cover read again.
+const IDLE: Duration = Duration::from_secs(1);
+/// The longest one call to the system is waited for.
+const STALE: Duration = Duration::from_secs(2);
+const CALL_LIMIT: Duration = Duration::from_secs(3);
+/// The biggest cover read from the system.
+const COVER_LARGEST: u64 = 4 * 1024 * 1024;
+/// 100 ns ticks from 1601 (a WinRT DateTime) to 1970.
+const EPOCH_TICKS: i64 = 116_444_736_000_000_000;
+
+#[derive(Default)]
+pub struct System;
+
+enum Wake {
+    Changed,
+    Act(Act, Instant),
+}
+
+/// Stops the thread when the link goes.
+struct Guard {
+    stop: Arc<AtomicBool>,
+    wake: Sender<Wake>,
+}
+
+impl Drop for Guard {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        let _ = self.wake.send(Wake::Changed);
+    }
+}
+
+impl Machine for System {
+    fn open(&self) -> Result<Link, Stop> {
+        let (tracks, seen) = watch::channel(None);
+        let (wake, events) = channel();
+        let stop = Arc::new(AtomicBool::new(false));
+        let thread = {
+            let (wake, stop) = (wake.clone(), stop.clone());
+            std::thread::Builder::new()
+                .name("media-session".into())
+                .spawn(move || run(&tracks, &events, &wake, &stop))
+        };
+        thread.map_err(|e| Stop::new("thread", e.to_string()))?;
+        let send = {
+            let wake = wake.clone();
+            Box::new(move |act| {
+                let _ = wake.send(Wake::Act(act, Instant::now()));
+            })
+        };
+        Ok(Link {
+            tracks: seen,
+            send,
+            guard: Box::new(Guard { stop, wake }),
+        })
+    }
+}
+
+/// The handlers on the session being followed, taken off when it goes, and when one of them fails to be put on.
+struct Followed {
+    session: Session,
+    id: String,
+    tokens: Vec<i64>,
+}
+
+impl Followed {
+    fn new(session: Session, id: String, wake: &Sender<Wake>) -> windows::core::Result<Self> {
+        let mut followed = Self {
+            session,
+            id,
+            tokens: Vec::new(),
+        };
+        let first = followed.session.MediaPropertiesChanged(&waker(wake))?;
+        followed.tokens.push(first);
+        let second = followed.session.PlaybackInfoChanged(&waker(wake))?;
+        followed.tokens.push(second);
+        let third = followed.session.TimelinePropertiesChanged(&waker(wake))?;
+        followed.tokens.push(third);
+        Ok(followed)
+    }
+}
+
+impl Drop for Followed {
+    fn drop(&mut self) {
+        for (n, token) in self.tokens.iter().enumerate() {
+            let _ = match n {
+                0 => self.session.RemoveMediaPropertiesChanged(*token),
+                1 => self.session.RemovePlaybackInfoChanged(*token),
+                _ => self.session.RemoveTimelinePropertiesChanged(*token),
+            };
+        }
+    }
+}
+
+/// A handler that only wakes the loop: the event says something changed, the loop reads what.
+fn waker<S: RuntimeType + 'static, A: RuntimeType + 'static>(
+    wake: &Sender<Wake>,
+) -> TypedEventHandler<S, A> {
+    let wake = wake.clone();
+    TypedEventHandler::new(move |_, _| {
+        let _ = wake.send(Wake::Changed);
+        Ok(())
+    })
+}
+
+/// The result of `op`, or None when it fails or is not done in `limit` (it is then cancelled).
+fn wait<T: RuntimeType + 'static>(
+    op: windows::core::Result<IAsyncOperation<T>>,
+    limit: Duration,
+) -> Option<T> {
+    let op = op.ok()?;
+    let (done, finished) = channel::<()>();
+    op.SetCompleted(&AsyncOperationCompletedHandler::new(move |_, _| {
+        let _ = done.send(());
+        Ok(())
+    }))
+    .ok()?;
+    if finished.recv_timeout(limit).is_err() {
+        let _ = op.Cancel();
+        return None;
+    }
+    op.GetResults().ok()
+}
+
+fn text(value: windows::core::Result<windows::core::HSTRING>) -> String {
+    value.map(|h| h.to_string_lossy()).unwrap_or_default()
+}
+
+/// A player's name from its AppUserModelId: the part after `!` of a packaged app's, else the id without `.exe`.
+fn app_name(id: &str) -> String {
+    let id = id.rsplit_once('!').map_or(id, |(_, name)| name);
+    let id = id
+        .strip_suffix(".exe")
+        .or_else(|| id.strip_suffix(".EXE"))
+        .unwrap_or(id);
+    id.trim().to_string()
+}
+
+fn read_cover(props: &Properties) -> Option<Vec<u8>> {
+    let stream = wait(props.Thumbnail().ok()?.OpenReadAsync(), CALL_LIMIT)?;
+    let size = stream.Size().ok()?;
+    if size == 0 || size > COVER_LARGEST {
+        return None;
+    }
+    let input: IInputStream = stream.cast().ok()?;
+    let reader = DataReader::CreateDataReader(&input).ok()?;
+    let loaded = wait(reader.LoadAsync(size as u32), CALL_LIMIT)? as usize;
+    let mut bytes = vec![0u8; loaded];
+    reader.ReadBytes(&mut bytes).ok()?;
+    Some(bytes)
+}
+
+/// What the thread keeps between reads of the cover.
+#[derive(Default)]
+struct Covers {
+    track: cover::Track,
+    held: Option<Arc<Vec<u8>>>,
+    id: u64,
+}
+
+/// The session as it is now; None when the system could not say.
+fn read(session: &Session, id: &str, covers: &mut Covers) -> Option<Track> {
+    let props = wait(session.TryGetMediaPropertiesAsync(), CALL_LIMIT)?;
+    let (title, artist, album) = (
+        text(props.Title()),
+        text(props.Artist()),
+        text(props.AlbumTitle()),
+    );
+    let playing = session
+        .GetPlaybackInfo()
+        .and_then(|i| i.PlaybackStatus())
+        .is_ok_and(|s| s.0 == 4);
+    let timeline = session.GetTimelineProperties().ok();
+    let start = timeline
+        .as_ref()
+        .and_then(|t| t.StartTime().ok())
+        .map_or(0, |t| t.duration / 10_000);
+    let length = timeline
+        .as_ref()
+        .and_then(|t| t.EndTime().ok())
+        .map(|t| t.duration / 10_000 - start)
+        .filter(|d| *d > 0);
+    // A player that never stamps its timeline has no position to go on from: unknown.
+    let position = timeline.as_ref().and_then(|t| {
+        let reported = t.Position().ok()?.duration / 10_000 - start;
+        let updated = (t.LastUpdatedTime().ok()?.universal_time - EPOCH_TICKS) / 10_000;
+        let now = unix_ms();
+        let moved = if playing { (now - updated).max(0) } else { 0 };
+        (updated > 0).then(|| {
+            let at = (reported + moved).max(0);
+            length.map_or(at, |top| at.min(top))
+        })
+    });
+    let album_of = if album.is_empty() {
+        String::new()
+    } else {
+        let by = text(props.AlbumArtist());
+        format!(
+            "{id}\n{}\n{album}",
+            if by.is_empty() { &artist } else { &by }
+        )
+    };
+    let key = format!("{id}\n{title}\n{artist}\n{album}");
+    let held = covers.held.as_ref().map(|b| cover::hash(b));
+    match covers
+        .track
+        .step(&key, &album_of, held, || read_cover(&props))
+    {
+        Change::Keep => {}
+        Change::Set(bytes) => {
+            covers.id += 1;
+            covers.held = Some(Arc::new(bytes));
+        }
+        Change::Clear => {
+            covers.id += 1;
+            covers.held = None;
+        }
+    }
+    Some(Track {
+        key,
+        title,
+        artist,
+        album,
+        app: app_name(id),
+        playing,
+        length: length.map(|ms| ms as f64 / 1000.0),
+        position: position.map(|ms| ms as f64 / 1000.0),
+        cover: (
+            if covers.held.is_some() { covers.id } else { 0 },
+            covers.held.clone(),
+        ),
+    })
+}
+
+fn unix_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64)
+}
+
+/// Does what a person asked, on the session that is followed. The answer is not waited for.
+fn act(session: &Session, act: Act) {
+    match act {
+        Act::PlayPause => drop(session.TryTogglePlayPauseAsync()),
+        Act::Next => drop(session.TrySkipNextAsync()),
+        Act::Back => drop(session.TrySkipPreviousAsync()),
+        Act::Seek(seconds) => {
+            let start = session
+                .GetTimelineProperties()
+                .and_then(|t| t.StartTime())
+                .map_or(0, |t| t.duration);
+            drop(
+                session
+                    .TryChangePlaybackPositionAsync(start.saturating_add((seconds * 1e7) as i64)),
+            );
+        }
+    }
+}
+
+fn run(
+    tracks: &watch::Sender<Option<Track>>,
+    events: &mpsc::Receiver<Wake>,
+    wake: &Sender<Wake>,
+    stop: &AtomicBool,
+) {
+    // SAFETY: keeps the process's multithreaded COM apartment alive for good, once, so there is nothing to undo per thread.
+    static COM: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if !COM.get_or_init(|| unsafe { CoIncrementMTAUsage() }.is_ok()) {
+        return;
+    }
+    // The system's media controls can be slow to answer, or not up yet at sign-in: asked again after a growing wait.
+    let mut tries = 0u32;
+    let manager = loop {
+        if let Some(manager) = wait(Manager::RequestAsync(), CALL_LIMIT * 2) {
+            break manager;
+        }
+        let until = std::time::Instant::now()
+            + Duration::from_secs(5 << tries.min(4)).min(Duration::from_secs(60));
+        tries += 1;
+        while std::time::Instant::now() < until {
+            if stop.load(Ordering::SeqCst) {
+                return;
+            }
+            std::thread::sleep(IDLE);
+        }
+    };
+    let manager_token = manager.CurrentSessionChanged(&waker(wake)).ok();
+    let mut followed: Option<Followed> = None;
+    let mut covers = Covers::default();
+    let mut failed = false;
+    let mut acts = Vec::new();
+    let _ = wake.send(Wake::Changed);
+    while !stop.load(Ordering::SeqCst) {
+        match events.recv_timeout(IDLE) {
+            Ok(first) => {
+                std::thread::sleep(SETTLE);
+                // A command that waited longer than STALE is not carried out.
+                for wake in std::iter::once(first).chain(events.try_iter()) {
+                    if let Wake::Act(a, at) = wake
+                        && at.elapsed() <= STALE
+                    {
+                        acts.push(a);
+                    }
+                }
+            }
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                if !(failed || covers.track.pending()) {
+                    continue;
+                }
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => break,
+        }
+        let current = manager.GetCurrentSession().ok();
+        let present = current.is_some();
+        let current_id = current.as_ref().map(|s| text(s.SourceAppUserModelId()));
+        let same = followed
+            .as_ref()
+            .zip(current.as_ref())
+            .is_some_and(|(f, c)| f.session == *c && Some(&f.id) == current_id.as_ref());
+        if !same || failed {
+            // The old handlers go before the new ones come.
+            drop(followed.take());
+            followed = current
+                .zip(current_id)
+                .and_then(|(s, id)| Followed::new(s, id, wake).ok());
+        }
+        for a in acts.drain(..) {
+            if let Some(f) = &followed {
+                act(&f.session, a);
+            }
+        }
+        let read = followed
+            .as_ref()
+            .and_then(|f| read(&f.session, &f.id, &mut covers));
+        // A session that is there but cannot be followed or read keeps what was shown, and is tried again after a second.
+        failed = present && read.is_none();
+        if !present {
+            covers = Covers::default();
+        }
+        if !present || read.is_some() {
+            tracks.send_if_modified(|now| {
+                if *now == read {
+                    return false;
+                }
+                *now = read;
+                true
+            });
+        }
+    }
+    drop(followed);
+    if let Some(token) = manager_token {
+        let _ = manager.RemoveCurrentSessionChanged(token);
+    }
+}

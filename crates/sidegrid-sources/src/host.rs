@@ -21,7 +21,25 @@ pub trait Host: Send + Sync + 'static {
     /// A setting of the app by its path, such as `network.data.address`.
     fn setting(&self, path: &str) -> Option<Value>;
     fn log(&self, source: &str, line: &str);
+    /// Whether a page listens to a name under `pattern` now. What is costly and only seen, such as meters, is read only while it is.
+    fn wanted(&self, _source: &str, _pattern: &str) -> bool {
+        true
+    }
+    /// Hands over a picture (never more than [`PICTURE_LARGEST`], and `media_type` is what its first bytes say). The address that
+    /// comes back is what is published as the value; the server keeps the last picture of each name.
+    fn picture(
+        &self,
+        _source: &str,
+        _name: &str,
+        _bytes: Vec<u8>,
+        _media_type: &str,
+    ) -> Option<String> {
+        None
+    }
 }
+
+/// The largest picture a source may hand over.
+pub const PICTURE_LARGEST: usize = 4 * 1024 * 1024;
 
 pub type Run<'a> = Pin<Box<dyn Future<Output = Result<(), Stop>> + Send + 'a>>;
 
@@ -121,6 +139,26 @@ impl Context {
         self.host.log(self.source, line);
     }
 
+    /// Whether a page listens to a name under `pattern`, such as `audio.devices`.
+    pub fn wanted(&self, pattern: &str) -> bool {
+        self.host.wanted(self.source, pattern)
+    }
+
+    /// Hands a picture over and gets the address to publish. Not a png, jpeg, webp or gif by its first bytes, or too large: None.
+    pub fn picture(&self, name: &str, bytes: Vec<u8>) -> Option<String> {
+        if bytes.len() > PICTURE_LARGEST {
+            self.log(&format!("{name}: the picture is too large"));
+            return None;
+        }
+        let Some(media_type) = media_type(&bytes) else {
+            self.log(&format!(
+                "{name}: the picture is not a png, jpeg, webp or gif"
+            ));
+            return None;
+        };
+        self.host.picture(self.source, name, bytes, media_type)
+    }
+
     /// The next thing somebody asked it to do; none when nobody can any more.
     pub async fn command(&self) -> Option<Command> {
         self.commands.lock().await.recv().await
@@ -142,6 +180,31 @@ impl Context {
     pub(crate) async fn stopped(&self) {
         let mut stop = self.stop.clone();
         let _ = stop.wait_for(|stopped| *stopped).await;
+    }
+}
+
+/// What a picture is by its first bytes, never by what it is called.
+fn media_type(bytes: &[u8]) -> Option<&'static str> {
+    match bytes {
+        [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, ..] => Some("image/png"),
+        [0xFF, 0xD8, 0xFF, ..] => Some("image/jpeg"),
+        [b'G', b'I', b'F', b'8', b'7' | b'9', b'a', ..] => Some("image/gif"),
+        [
+            b'R',
+            b'I',
+            b'F',
+            b'F',
+            _,
+            _,
+            _,
+            _,
+            b'W',
+            b'E',
+            b'B',
+            b'P',
+            ..,
+        ] => Some("image/webp"),
+        _ => None,
     }
 }
 

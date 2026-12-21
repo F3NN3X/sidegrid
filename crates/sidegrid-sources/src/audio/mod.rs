@@ -1,0 +1,377 @@
+//! This PC's sound: every output, microphone and app with a volume, as `audio.channels`, and how loud it is while a page looks.
+//! Windows is read on threads of its own (`win.rs`, `capture/`) and tells by Core Audio's notifications when something changes;
+//! this file turns that into values, and the commands into acts.
+mod solo;
+pub(crate) mod spectrum;
+
+use crate::host::{Context, Run, Source};
+use crate::reading::{Reading, State, Stop, finite};
+use crate::scale;
+use serde_json::{Value, json};
+use solo::Memories;
+use std::collections::HashMap;
+use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
+use tokio::sync::watch;
+use tokio::time::Instant;
+
+/// How often it looks at whether a page wants the meters, so that they start within about a quarter of a second.
+const WANTED_EVERY: Duration = Duration::from_millis(250);
+/// How long nobody has to want a measure before it is turned off, so that a page that comes and goes does not start and stop
+/// the capture each time.
+const LINGER: Duration = Duration::from_secs(2);
+/// How long what was asked for stands in for what Windows says, which comes later.
+const SETTLING: Duration = Duration::from_secs(1);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Kind {
+    Output,
+    Input,
+    App,
+}
+
+impl Kind {
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Output => "output",
+            Self::Input => "input",
+            Self::App => "app",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Channel {
+    /// Says which it is (`output:`, `input:` or `app:` and then Windows' own id, or the app's file), and stays the same over a
+    /// restart where Windows keeps its ids.
+    pub id: String,
+    pub name: String,
+    pub kind: Kind,
+    /// 0 to 100.
+    pub level: u8,
+    pub muted: bool,
+    /// The output that is in use: the one Windows plays on.
+    pub in_use: bool,
+}
+
+/// What is asked of Windows.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Act {
+    Level { id: String, level: u8 },
+    Mute { id: String, muted: bool },
+    Use { id: String },
+}
+
+/// What is measured, and so what is read: costly, and only seen while a page shows it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Measure {
+    pub meters: bool,
+    pub spectrum: bool,
+}
+
+/// How loud it is right now.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Levels {
+    /// Output and input ids with the left and right meter, each 0 to 1.
+    pub devices: Vec<(String, f64, f64)>,
+    /// 0 to 100 each, from low to high pitch.
+    pub bands: Vec<f64>,
+}
+
+pub struct Link {
+    /// None is no sound system.
+    pub channels: watch::Receiver<Option<Vec<Channel>>>,
+    pub levels: watch::Receiver<Levels>,
+    pub send: Box<dyn Fn(Act) + Send + Sync>,
+    pub measure: Box<dyn Fn(Measure) + Send + Sync>,
+    /// Kept for as long as the link is, and stops what runs behind it when it goes.
+    pub guard: Box<dyn Send + Sync>,
+}
+
+/// Where the sound comes from. Windows is the one that matters; a test has a made-up one.
+pub trait Machine: Send + Sync + 'static {
+    fn open(&self) -> Result<Link, Stop>;
+}
+
+#[cfg(windows)]
+pub type System = crate::win::audio::System;
+/// Where there is no Windows, there is no sound to read.
+#[cfg(not(windows))]
+#[derive(Default)]
+pub struct System;
+#[cfg(not(windows))]
+impl Machine for System {
+    fn open(&self) -> Result<Link, Stop> {
+        Err(Stop::new("unavailable", "There is no sound system here."))
+    }
+}
+
+pub struct Audio<M: Machine = System> {
+    machine: M,
+    /// A solo is kept here, so that it can be given back after the source started again.
+    solos: Mutex<Memories>,
+    /// The mutes that were asked for and when: until Windows says so, or a second has passed, they are what a channel is.
+    asked: Mutex<HashMap<String, (bool, Instant)>>,
+}
+
+impl Default for Audio {
+    fn default() -> Self {
+        Self::on(System::default())
+    }
+}
+
+impl<M: Machine> Audio<M> {
+    pub fn on(machine: M) -> Self {
+        Self {
+            machine,
+            solos: Mutex::default(),
+            asked: Mutex::default(),
+        }
+    }
+
+    fn solos(&self) -> MutexGuard<'_, Memories> {
+        self.solos.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The channels as they are with what was asked for and not yet heard from Windows.
+    fn effective(&self, channels: &[Channel]) -> Vec<Channel> {
+        let mut asked = self.asked.lock().unwrap_or_else(PoisonError::into_inner);
+        asked.retain(|id, (muted, at)| {
+            at.elapsed() < SETTLING && channels.iter().any(|c| &c.id == id && c.muted != *muted)
+        });
+        channels
+            .iter()
+            .map(|c| Channel {
+                muted: asked.get(&c.id).map_or(c.muted, |(muted, _)| *muted),
+                ..c.clone()
+            })
+            .collect()
+    }
+
+    fn remember(&self, acts: &[Act]) {
+        let mut asked = self.asked.lock().unwrap_or_else(PoisonError::into_inner);
+        for act in acts {
+            if let Act::Mute { id, muted } = act {
+                asked.insert(id.clone(), (*muted, Instant::now()));
+            }
+        }
+    }
+
+    /// What a command does: the acts, or why it does nothing. `channels` are as `effective` says.
+    fn acts(&self, name: &str, with: &Value, channels: &[Channel]) -> Result<Vec<Act>, String> {
+        let id = with
+            .get("channel")
+            .and_then(Value::as_str)
+            .ok_or("it needs the channel as text")?;
+        let id = id.to_string();
+        // A solo that is on can be turned off whether or not its channel is still there.
+        if name == "audio.solo" {
+            let acts = solo::press(channels, &id, &mut self.solos());
+            return if acts.is_empty() && !channels.iter().any(|c| c.id == id) {
+                Err("that channel is gone".into())
+            } else {
+                Ok(acts
+                    .into_iter()
+                    .map(|(id, muted)| Act::Mute { id, muted })
+                    .collect())
+            };
+        }
+        let channel = channels
+            .iter()
+            .find(|c| c.id == id)
+            .ok_or("that channel is gone")?;
+        match name {
+            "audio.level" => {
+                let value = with
+                    .get("value")
+                    .and_then(Value::as_f64)
+                    .filter(|v| v.is_finite())
+                    .ok_or("it needs a number as value")?;
+                let level = value.round().clamp(0.0, 100.0) as u8;
+                Ok(vec![Act::Level { id, level }])
+            }
+            "audio.mute" => Ok(vec![Act::Mute {
+                id,
+                muted: !channel.muted,
+            }]),
+            "audio.use" if channel.kind != Kind::App => Ok(vec![Act::Use { id }]),
+            "audio.use" => Err("an app cannot be the output in use".into()),
+            _ => Err("it is not a command of the sound source".into()),
+        }
+    }
+}
+
+impl<M: Machine> Source for Audio<M> {
+    fn id(&self) -> &'static str {
+        "audio"
+    }
+
+    fn declares(&self) -> &'static [&'static str] {
+        &["audio"]
+    }
+
+    fn run<'a>(&'a self, context: &'a Context) -> Run<'a> {
+        Box::pin(async move {
+            let mut link = self.machine.open()?;
+            let mut channels = link
+                .channels
+                .borrow_and_update()
+                .clone()
+                .unwrap_or_default();
+            let mut measuring = Measure::default();
+            let mut off_since = (None::<Instant>, None::<Instant>);
+            let mut wanted = tokio::time::interval(WANTED_EVERY);
+            context.publish(channel_readings(&channels));
+            context.state(State::Ok { note: None });
+            loop {
+                tokio::select! {
+                    changed = link.channels.changed() => {
+                        if changed.is_err() {
+                            return Err(Stop::new("gone", "The sound reader ended."));
+                        }
+                        channels = link.channels.borrow_and_update().clone().unwrap_or_default();
+                        context.publish(channel_readings(&channels));
+                        // An app that begins during a solo is silenced too, and given back with the rest.
+                        let joined = solo::joined(&self.effective(&channels), &mut self.solos());
+                        let acts: Vec<Act> = joined.into_iter().map(|(id, muted)| Act::Mute { id, muted }).collect();
+                        self.remember(&acts);
+                        acts.into_iter().for_each(&link.send);
+                    }
+                    changed = link.levels.changed() => {
+                        if changed.is_err() {
+                            return Err(Stop::new("gone", "The sound reader ended."));
+                        }
+                        let levels = link.levels.borrow_and_update().clone();
+                        context.publish(level_readings(&levels, &channels, measuring));
+                    }
+                    command = context.command() => match command {
+                        Some(command) => match self.acts(&command.name, &command.with, &self.effective(&channels)) {
+                            Ok(acts) => {
+                                self.remember(&acts);
+                                acts.into_iter().for_each(&link.send);
+                            }
+                            Err(why) => context.log(&format!("{}: {why}", command.name)),
+                        },
+                        None => return Ok(()),
+                    },
+                    _ = wanted.tick() => {
+                        let (meters, spectrum) = (context.wanted("audio.devices"), context.wanted("audio.spectrum"));
+                        let before = measuring;
+                        let (m, sp) = (
+                            linger(&mut measuring.meters, &mut off_since.0, meters),
+                            linger(&mut measuring.spectrum, &mut off_since.1, spectrum),
+                        );
+                        if measuring != before {
+                            (link.measure)(measuring);
+                        }
+                        // What goes off leaves nothing old behind for a page that looks later.
+                        if m == Some(false) || sp == Some(false) {
+                            context.publish(emptied(&channels, m == Some(false), sp == Some(false)));
+                        }
+                    }
+                    on = context.pause(Duration::from_secs(3600)) => {
+                        if !on {
+                            return Ok(());
+                        }
+                    }
+                }
+            }
+        })
+    }
+}
+
+/// Follows what is wanted: on at once, off after `LINGER`. Some(on) when it changed.
+fn linger(on: &mut bool, since: &mut Option<Instant>, wanted: bool) -> Option<bool> {
+    if wanted {
+        *since = None;
+        return (!std::mem::replace(on, true)).then_some(true);
+    }
+    if *on && since.get_or_insert_with(Instant::now).elapsed() >= LINGER {
+        *on = false;
+        *since = None;
+        return Some(false);
+    }
+    None
+}
+
+fn emptied(channels: &[Channel], meters: bool, spectrum: bool) -> Vec<Reading> {
+    let mut readings = Vec::new();
+    if meters {
+        readings.push(Reading::new(
+            "audio.devices",
+            channels
+                .iter()
+                .filter(|c| c.kind != Kind::App)
+                .map(|c| json!({ "id": c.id, "name": c.name, "level": c.level }))
+                .collect::<Vec<_>>(),
+        ));
+    }
+    if spectrum {
+        readings.push(Reading::new("audio.spectrum", Vec::<f64>::new()));
+    }
+    readings
+}
+
+fn row(c: &Channel) -> Value {
+    json!({
+        "id": c.id,
+        "name": c.name,
+        "kind": c.kind.word(),
+        "level": c.level,
+        "muted": c.muted,
+        "state": if c.muted { "off" } else { "on" },
+    })
+}
+
+fn channel_readings(channels: &[Channel]) -> Vec<Reading> {
+    let of = |kind: Option<Kind>| -> Vec<Value> {
+        channels
+            .iter()
+            .filter(|c| kind.is_none_or(|k| c.kind == k))
+            .map(row)
+            .collect()
+    };
+    let in_use = channels.iter().find(|c| c.in_use);
+    vec![
+        Reading::new("audio.channels", of(None)),
+        Reading::new("audio.outputs", of(Some(Kind::Output))),
+        Reading::new("audio.inputs", of(Some(Kind::Input))),
+        Reading::new("audio.apps", of(Some(Kind::App))),
+        in_use.map_or_else(
+            || Reading::empty("audio.device"),
+            |c| Reading::new("audio.device", c.name.as_str()),
+        ),
+    ]
+}
+
+fn level_readings(levels: &Levels, channels: &[Channel], measuring: Measure) -> Vec<Reading> {
+    let mut readings = Vec::new();
+    if measuring.meters {
+        let rows: Vec<Value> = channels
+            .iter()
+            .filter(|c| c.kind != Kind::App)
+            .map(|c| {
+                let (left, right) = levels
+                    .devices
+                    .iter()
+                    .find(|(id, ..)| *id == c.id)
+                    .map_or((0.0, 0.0), |(_, l, r)| (*l, *r));
+                json!({
+                    "id": c.id,
+                    "name": c.name,
+                    "level": c.level,
+                    "meter": { "left": finite(scale::round2(left * 100.0)), "right": finite(scale::round2(right * 100.0)) },
+                    "peak": scale::meter_db(left.max(right)).map_or(Value::Null, finite),
+                })
+            })
+            .collect();
+        readings.push(Reading::new("audio.devices", rows));
+    }
+    if measuring.spectrum {
+        readings.push(Reading::new("audio.spectrum", levels.bands.clone()));
+    }
+    readings
+}
+
+#[cfg(test)]
+mod tests;

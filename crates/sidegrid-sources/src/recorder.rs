@@ -3,6 +3,7 @@ use crate::host::Host;
 use crate::reading::{Described, Reading, State};
 use serde_json::Value;
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 #[derive(Default)]
@@ -14,17 +15,32 @@ struct Kept {
     states: Vec<(String, State)>,
     log: Vec<String>,
     fresh: usize,
+    /// The last picture of each name, with its media type, and how many were handed over.
+    pictures: BTreeMap<String, (String, Vec<u8>)>,
+    picture_count: usize,
 }
 
 #[derive(Default)]
 pub struct Recorder {
     kept: Mutex<Kept>,
     settings: BTreeMap<String, Value>,
+    /// Nothing is wanted when it is set.
+    unwanted: AtomicBool,
 }
 
 impl Recorder {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Says whether any page listens to anything: everything is wanted until this says it is not.
+    pub fn set_wanted(&self, wanted: bool) {
+        self.unwanted.store(!wanted, Ordering::SeqCst);
+    }
+
+    /// The last picture of a name: its media type and bytes.
+    pub fn picture_of(&self, name: &str) -> Option<(String, Vec<u8>)> {
+        self.kept().pictures.get(name).cloned()
     }
 
     pub fn with_setting(mut self, path: &str, value: Value) -> Self {
@@ -94,5 +110,23 @@ impl Host for Recorder {
 
     fn log(&self, source: &str, line: &str) {
         self.kept().log.push(format!("{source}: {line}"));
+    }
+
+    fn wanted(&self, _source: &str, _pattern: &str) -> bool {
+        !self.unwanted.load(Ordering::SeqCst)
+    }
+
+    fn picture(
+        &self,
+        _source: &str,
+        name: &str,
+        bytes: Vec<u8>,
+        media_type: &str,
+    ) -> Option<String> {
+        let mut kept = self.kept();
+        kept.picture_count += 1;
+        kept.pictures
+            .insert(name.to_string(), (media_type.to_string(), bytes));
+        Some(format!("/pictures/{name}?n={}", kept.picture_count))
     }
 }

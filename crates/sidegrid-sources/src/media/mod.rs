@@ -1,0 +1,253 @@
+//! What is playing, as Windows' media session says it. The session is read on a thread of its own (`win.rs`) and changes by
+//! Windows' events; what this file does is turn those changes into values, and the people's commands into acts.
+pub(crate) mod cover;
+
+use crate::host::{Context, Run, Source};
+use crate::reading::{Reading, State, Stop, finite};
+use serde_json::Value;
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::sync::watch;
+use tokio::time::Instant;
+
+/// A position that is this far from where the last one leads is a jump, and is published at once.
+const JUMP: f64 = 1.5;
+
+/// The current session at one moment.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Track {
+    /// Says which track it is: the same key is the same track.
+    pub key: String,
+    pub title: String,
+    pub artist: String,
+    pub album: String,
+    pub app: String,
+    pub playing: bool,
+    /// Seconds.
+    pub length: Option<f64>,
+    /// Seconds, as of when it was read.
+    pub position: Option<f64>,
+    /// The cover that goes with this track and which one it is: a new number is a new cover, 0 is none.
+    pub cover: (u64, Option<Arc<Vec<u8>>>),
+}
+
+/// What a person asked the session to do.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Act {
+    PlayPause,
+    Next,
+    Back,
+    Seek(f64),
+}
+
+/// A way to the session: what Windows gives, and what is asked of it.
+pub struct Link {
+    /// None is no session at all.
+    pub tracks: watch::Receiver<Option<Track>>,
+    pub send: Box<dyn Fn(Act) + Send + Sync>,
+    /// Kept for as long as the link is, and stops what runs behind it when it goes.
+    pub guard: Box<dyn Send + Sync>,
+}
+
+/// Where the session comes from. Windows is the one that matters; a test has a made-up one.
+pub trait Machine: Send + Sync + 'static {
+    fn open(&self) -> Result<Link, Stop>;
+}
+
+pub struct Media<M: Machine = System>(M);
+
+#[cfg(windows)]
+pub type System = crate::win::media::System;
+/// Where there is no Windows, there is no session.
+#[cfg(not(windows))]
+#[derive(Default)]
+pub struct System;
+#[cfg(not(windows))]
+impl Machine for System {
+    fn open(&self) -> Result<Link, Stop> {
+        Err(Stop::new("unavailable", "There is no media session here."))
+    }
+}
+
+impl Default for Media {
+    fn default() -> Self {
+        Self::on(System::default())
+    }
+}
+
+impl<M: Machine> Media<M> {
+    pub fn on(machine: M) -> Self {
+        Self(machine)
+    }
+}
+
+impl<M: Machine> Source for Media<M> {
+    fn id(&self) -> &'static str {
+        "media"
+    }
+
+    fn declares(&self) -> &'static [&'static str] {
+        &["media"]
+    }
+
+    fn run<'a>(&'a self, context: &'a Context) -> Run<'a> {
+        Box::pin(async move {
+            let mut link = self.0.open()?;
+            let mut shown = Shown::default();
+            shown.publish(context, link.tracks.borrow_and_update().clone());
+            context.state(State::Ok { note: None });
+            loop {
+                let tick = shown.next_tick();
+                tokio::select! {
+                    changed = link.tracks.changed() => {
+                        if changed.is_err() {
+                            return Err(Stop::new("gone", "The media session reader ended."));
+                        }
+                        let track = link.tracks.borrow_and_update().clone();
+                        shown.publish(context, track);
+                    }
+                    command = context.command() => match command {
+                        Some(command) => match act_of(&command.name, &command.with, shown.track.as_ref()) {
+                            Ok(act) => {
+                                (link.send)(act);
+                            }
+                            Err(why) => context.log(&format!("{}: {why}", command.name)),
+                        },
+                        None => return Ok(()),
+                    },
+                    on = context.pause(tick) => {
+                        if !on {
+                            return Ok(());
+                        }
+                        shown.tick(context);
+                    }
+                }
+            }
+        })
+    }
+}
+
+/// A command as an act. One with something wrong in it is why it is not.
+fn act_of(name: &str, with: &Value, track: Option<&Track>) -> Result<Act, String> {
+    match name {
+        "media.play" => Ok(Act::PlayPause),
+        "media.next" => Ok(Act::Next),
+        "media.back" => Ok(Act::Back),
+        "media.seek" => {
+            let to = with
+                .get("value")
+                .and_then(Value::as_f64)
+                .filter(|v| v.is_finite())
+                .ok_or("it needs a number of seconds as value")?;
+            let top = track.and_then(|t| t.length).unwrap_or(f64::MAX);
+            Ok(Act::Seek(to.clamp(0.0, top)))
+        }
+        _ => Err("it is not a command of the media source".into()),
+    }
+}
+
+/// What has been published, so that only what changed goes out again, and where the position is going.
+#[derive(Default)]
+struct Shown {
+    track: Option<Track>,
+    /// The position that was published last and when, while there is one.
+    anchor: Option<(Instant, f64)>,
+    cover: u64,
+}
+
+impl Shown {
+    fn position_now(&self) -> Option<f64> {
+        let (at, position) = self.anchor?;
+        let moving = self.track.as_ref().is_some_and(|t| t.playing);
+        let top = self.track.as_ref().and_then(|t| t.length);
+        let now = position
+            + if moving {
+                at.elapsed().as_secs_f64()
+            } else {
+                0.0
+            };
+        Some(top.map_or(now, |top| now.min(top)))
+    }
+
+    /// How long until the position is published again: a second after the last, while it moves.
+    fn next_tick(&self) -> Duration {
+        match (&self.track, self.anchor) {
+            (Some(track), Some((at, _))) if track.playing => {
+                Duration::from_secs(1).saturating_sub(at.elapsed())
+            }
+            _ => Duration::from_secs(3600),
+        }
+    }
+
+    fn tick(&mut self, context: &Context) {
+        if let Some(position) = self.position_now() {
+            self.anchor = Some((Instant::now(), position));
+            context.publish(vec![Reading::new("media.position", seconds(position))]);
+        }
+    }
+
+    fn publish(&mut self, context: &Context, next: Option<Track>) {
+        let mut readings = Vec::new();
+        let same = self
+            .track
+            .as_ref()
+            .zip(next.as_ref())
+            .is_some_and(|(a, b)| a.key == b.key && a.playing == b.playing);
+        let t = next.clone().unwrap_or_default();
+        readings.push(Reading::new("media.playing", t.playing));
+        for (name, text) in [
+            ("media.title", &t.title),
+            ("media.artist", &t.artist),
+            ("media.album", &t.album),
+            ("media.app", &t.app),
+        ] {
+            readings.push(match next {
+                Some(_) if !text.is_empty() => Reading::new(name, text.as_str()),
+                _ => Reading::empty(name),
+            });
+        }
+        readings.push(match t.length {
+            Some(length) => Reading::new("media.length", seconds(length)),
+            None => Reading::empty("media.length"),
+        });
+        if t.cover.0 != self.cover || next.is_none() {
+            self.cover = t.cover.0;
+            let address = t
+                .cover
+                .1
+                .as_ref()
+                .and_then(|bytes| context.picture("media.cover", bytes.to_vec()));
+            readings.push(match address {
+                Some(address) => Reading::new("media.cover", address),
+                None => Reading::empty("media.cover"),
+            });
+        }
+        // The position is published again when it jumped away from where the last one was leading, or the track or play changed.
+        let jumped = match (self.position_now(), t.position) {
+            (Some(led), Some(read)) => (read - led).abs() >= JUMP,
+            _ => true,
+        };
+        if !same || jumped {
+            match t.position {
+                Some(position) => {
+                    self.anchor = Some((Instant::now(), position));
+                    readings.push(Reading::new("media.position", seconds(position)));
+                }
+                None => {
+                    self.anchor = None;
+                    readings.push(Reading::empty("media.position"));
+                }
+            }
+        }
+        self.track = next;
+        context.publish(readings);
+    }
+}
+
+/// Seconds to a tenth.
+fn seconds(s: f64) -> Value {
+    finite((s * 10.0).round() / 10.0)
+}
+
+#[cfg(test)]
+mod tests;
