@@ -7,13 +7,14 @@ mod wire;
 use crate::host::{Context, Run, Source};
 use crate::reading::{Command, Reading, State, finite};
 use crate::scale;
+use crate::ticker::every;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::pin::Pin;
 use std::time::Duration;
 use tokio::sync::mpsc;
-use tokio::time::{Instant, interval, sleep_until};
+use tokio::time::{Instant, sleep_until};
 use wire::{Incoming, Row};
 
 /// Between looks for Wave Link while it is not there.
@@ -169,10 +170,10 @@ async fn session(context: &Context, mut connection: Connection) -> Ended {
     let mut unwanted_since: Option<Instant> = None;
     let mut due = Some(Instant::now());
     let (mut refresh, mut meter_tick, mut wanted, mut sweep) = (
-        interval(REFRESH),
-        interval(METER_EVERY),
-        interval(WANTED_EVERY),
-        interval(ANSWER / 3),
+        every(REFRESH),
+        every(METER_EVERY),
+        every(WANTED_EVERY),
+        every(ANSWER / 3),
     );
     refresh.tick().await;
     while tokio::time::timeout(Duration::ZERO, context.command())
@@ -202,8 +203,8 @@ async fn session(context: &Context, mut connection: Connection) -> Ended {
                         let rows = match &result {
                             Ok(value) if read == Read::Channels => wire::channels_of(value),
                             Ok(value) => wire::mixes_of(value),
-                            Err(why) => {
-                                context.log(&format!("Wave Link refused a read: {why}"));
+                            Err(_) => {
+                                context.log("Wave Link refused a read");
                                 None
                             }
                         };

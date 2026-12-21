@@ -63,6 +63,10 @@ async fn a_crash_is_stopped_and_started_again_and_what_is_not_declared_is_droppe
             .count(),
         2
     );
+    // The lines say what kind it was, never the value, and not the name that came.
+    let log = host.log().join("\n");
+    assert!(!log.contains("not a number") && !log.contains("clock.nothing"));
+    assert!(log.contains("clock.week is dropped: it is declared as number, and this is text"));
 }
 
 #[tokio::test(start_paused = true)]

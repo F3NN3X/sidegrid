@@ -1,0 +1,317 @@
+//! What only Windows knows about this PC: how long it has been on, its network cards, its main display, and the programs that use
+//! the most. The calls are made on threads that may wait (`win/system.rs`), and what they say is turned into values here.
+mod programs;
+#[cfg(test)]
+mod tests;
+
+use crate::blocking::Calls;
+use crate::host::{Context, Run, Source};
+use crate::reading::{Reading, State};
+use crate::ticker::every;
+use programs::Sampler;
+use serde_json::{Value, json};
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::time::Instant;
+
+/// Every name this source publishes. No other source publishes one of them.
+pub const NAMES: [&str; 7] = [
+    "pc.uptime",
+    "net.cards",
+    "programs",
+    "programs.count",
+    "programs.threads",
+    "display.size",
+    "display.hz",
+];
+
+/// The uptime is published this often: the server lets a value go empty that is not published again within 12 s.
+const UPTIME_EVERY: Duration = Duration::from_secs(5);
+/// The cards and the display are looked at, and published again from what was read last, this often while a page wants them.
+const NETWORK_EVERY: Duration = Duration::from_secs(3);
+/// What was read last is still said for this long when a look fails; then it is empty.
+const LAST_GOOD: Duration = Duration::from_secs(60);
+const PROGRAMS_EVERY: Duration = Duration::from_secs(2);
+const COUNTS_EVERY: Duration = Duration::from_secs(5);
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Card {
+    pub name: String,
+    pub up: bool,
+    /// Bits a second.
+    pub speed: Option<u64>,
+    pub ip4: Option<String>,
+    pub ip6: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Display {
+    pub width: u32,
+    pub height: u32,
+    pub hz: Option<f64>,
+}
+
+/// One process, as one look at all of them says.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Process {
+    pub pid: u32,
+    /// When it began: a process id that comes again is another process.
+    pub create: u64,
+    /// The file's name, as Windows lists it.
+    pub image: String,
+    /// Processor time used so far, in 100 ns.
+    pub cpu: u64,
+    /// The memory that only this process holds.
+    pub memory: u64,
+    pub threads: u32,
+}
+
+/// What Windows is asked. Each call may take a while, and is made where it can wait.
+pub trait Pc: Send + Sync + 'static {
+    /// Seconds since the PC started, counting the time it slept.
+    fn uptime(&self) -> Option<f64>;
+    /// The cards that a person would call one; None when the call failed.
+    fn cards(&self) -> Option<Vec<Card>>;
+    fn display(&self) -> Option<Display>;
+    /// Every process, in one call.
+    fn processes(&self) -> Option<Vec<Process>>;
+    /// What a program is called, and where its file is when that is known, by one of its processes.
+    fn identify(&self, process: &Process) -> (String, Option<String>);
+    /// How many processors the PC has, in all its groups.
+    fn cores(&self) -> f64 {
+        std::thread::available_parallelism().map_or(1.0, |n| n.get() as f64)
+    }
+}
+
+#[cfg(windows)]
+pub type System = crate::win::system::System;
+/// Where there is no Windows, nothing of this is known.
+#[cfg(not(windows))]
+#[derive(Default)]
+pub struct System;
+#[cfg(not(windows))]
+impl Pc for System {
+    fn uptime(&self) -> Option<f64> {
+        None
+    }
+    fn cards(&self) -> Option<Vec<Card>> {
+        None
+    }
+    fn display(&self) -> Option<Display> {
+        None
+    }
+    fn processes(&self) -> Option<Vec<Process>> {
+        None
+    }
+    fn identify(&self, process: &Process) -> (String, Option<String>) {
+        (process.image.clone(), None)
+    }
+}
+
+pub struct Machine<P: Pc = System> {
+    pc: Arc<P>,
+    calls: Calls,
+}
+
+impl Default for Machine {
+    fn default() -> Self {
+        Self::on(System::default())
+    }
+}
+
+impl<P: Pc> Machine<P> {
+    pub fn on(pc: P) -> Self {
+        Self {
+            pc: Arc::new(pc),
+            calls: Calls::default(),
+        }
+    }
+
+    /// A call into Windows where it may wait; None when it did not come back, or one before it has not.
+    async fn ask<T: Send + 'static>(
+        &self,
+        call: impl FnOnce(&P) -> T + Send + 'static,
+    ) -> Option<T> {
+        self.calls.ask(&self.pc, call).await
+    }
+}
+
+impl<P: Pc> Source for Machine<P> {
+    fn id(&self) -> &'static str {
+        "windows"
+    }
+
+    fn declares(&self) -> &'static [&'static str] {
+        &["pc"]
+    }
+
+    fn run<'a>(&'a self, context: &'a Context) -> Run<'a> {
+        Box::pin(async move {
+            let (mut uptime, mut network, mut programs) = (
+                every(UPTIME_EVERY),
+                every(NETWORK_EVERY),
+                every(PROGRAMS_EVERY),
+            );
+            let mut sampler = Sampler::default();
+            // What was read last, and when.
+            let mut cards: Option<(Vec<Card>, Instant)> = None;
+            let mut display: Option<(Display, Instant)> = None;
+            let mut counts: Option<Instant> = None;
+            let mut listed = false;
+            // Whether a call is out that has not come back: said as `waiting`.
+            let mut waiting = false;
+            context.state(State::Ok { note: None });
+            loop {
+                let mut call_ok = true;
+                tokio::select! {
+                    _ = uptime.tick() => {
+                        // It cannot wait, and so is not asked where it may.
+                        let seconds = self.pc.uptime();
+                        context.publish(vec![seconds.map_or_else(|| Reading::empty("pc.uptime"), |s| Reading::number("pc.uptime", s.floor()))]);
+                    }
+                    _ = network.tick() => {
+                        // Each name is asked for whole, and only what is wanted is read and published.
+                        let (want_cards, want_size, want_hz) = (context.wanted("net.cards"), context.wanted("display.size"), context.wanted("display.hz"));
+                        let want_display = want_size || want_hz;
+                        if !want_cards {
+                            cards = None;
+                        }
+                        if !want_display {
+                            display = None;
+                        }
+                        if want_cards || want_display {
+                            // A look that did not come back, or failed, leaves what was read last.
+                            let asked = self
+                                .ask(move |pc| (want_cards.then(|| pc.cards()).flatten(), want_display.then(|| pc.display()).flatten()))
+                                .await;
+                            call_ok = asked.is_some();
+                            let (read_cards, read_display) = asked.unwrap_or_default();
+                            let at = Instant::now();
+                            cards = read_cards.map(|c| (c, at)).or(cards);
+                            display = read_display.map(|d| (d, at)).or(display);
+                            let current = |at: Instant| at.elapsed() < LAST_GOOD;
+                            let mut readings = network_readings(
+                                cards.as_ref().filter(|(_, at)| current(*at)).map(|(c, _)| c.as_slice()),
+                                display.as_ref().filter(|(_, at)| current(*at)).map(|(d, _)| d),
+                            );
+                            readings.retain(|r| match r.name.as_str() {
+                                "net.cards" => want_cards,
+                                "display.size" => want_size,
+                                _ => want_hz,
+                            });
+                            context.publish(readings);
+                        }
+                    }
+                    _ = programs.tick() => {
+                        // Each name is asked for whole: a page that shows only `programs.count` wants that and not the list, which
+                        // costs the names of the programs, so then the processes are only counted.
+                        let (want_rows, want_count, want_threads) = (context.wanted("programs"), context.wanted("programs.count"), context.wanted("programs.threads"));
+                        if !(want_rows || want_count || want_threads) {
+                            sampler = Sampler::default();
+                            if std::mem::take(&mut listed) {
+                                context.publish(vec![
+                                    Reading::new("programs", Vec::<Value>::new()),
+                                    Reading::empty("programs.count"),
+                                    Reading::empty("programs.threads"),
+                                ]);
+                            }
+                            continue;
+                        }
+                        // The look, and the names it asks for, are made where they may wait.
+                        let mut taken = std::mem::take(&mut sampler);
+                        let made = self
+                            .ask(move |pc| {
+                                let list = pc.processes()?;
+                                Some(if want_rows {
+                                    let look = taken.look(Instant::now(), PROGRAMS_EVERY.as_secs_f64(), &list, pc.cores(), |p| pc.identify(p));
+                                    (Some(look.rows), look.processes, look.threads, taken)
+                                } else {
+                                    (None, list.len(), list.iter().map(|p| u64::from(p.threads)).sum(), Sampler::default())
+                                })
+                            })
+                            .await;
+                        call_ok = made.is_some();
+                        let Some((rows, processes, threads, back)) = made.flatten() else {
+                            set_waiting(context, &mut waiting, !call_ok);
+                            continue;
+                        };
+                        sampler = back;
+                        listed = true;
+                        let mut readings = Vec::new();
+                        if let Some(rows) = rows {
+                            readings.push(Reading::new("programs", rows.iter().map(row).collect::<Vec<Value>>()));
+                        }
+                        if (want_count || want_threads) && counts.is_none_or(|at| at.elapsed() >= COUNTS_EVERY) {
+                            counts = Some(Instant::now());
+                            if want_count {
+                                readings.push(Reading::new("programs.count", processes));
+                            }
+                            if want_threads {
+                                readings.push(Reading::new("programs.threads", threads));
+                            }
+                        }
+                        context.publish(readings);
+                    }
+                    on = context.pause(Duration::from_secs(3600)) => {
+                        if !on {
+                            return Ok(());
+                        }
+                    }
+                }
+                set_waiting(context, &mut waiting, !call_ok);
+            }
+        })
+    }
+}
+
+/// Says `waiting` when a call into Windows did not come back, and `ok` when they do again.
+fn set_waiting(context: &Context, waiting: &mut bool, now: bool) {
+    if now != *waiting {
+        *waiting = now;
+        context.state(if now {
+            State::Waiting
+        } else {
+            State::Ok { note: None }
+        });
+    }
+}
+
+fn row(r: &programs::Row) -> Value {
+    json!({
+        "name": r.name,
+        "cpu": r.cpu.map_or(Value::Null, |c| crate::finite((c * 10.0).round() / 10.0)),
+        "memory": r.memory,
+        "count": r.count,
+    })
+}
+
+fn network_readings(cards: Option<&[Card]>, display: Option<&Display>) -> Vec<Reading> {
+    let rows: Option<Vec<Value>> = cards.map(|cards| {
+        cards
+            .iter()
+            .map(|c| {
+                json!({
+                    "name": c.name,
+                    "state": if c.up { "Up" } else { "Disconnected" },
+                    "speed": c.speed,
+                    "ip4": c.ip4,
+                    "ip6": c.ip6,
+                })
+            })
+            .collect()
+    });
+    vec![
+        rows.map_or_else(
+            || Reading::empty("net.cards"),
+            |rows| Reading::new("net.cards", rows),
+        ),
+        display.map_or_else(
+            || Reading::empty("display.size"),
+            |d| Reading::new("display.size", format!("{}x{}", d.width, d.height)),
+        ),
+        display.and_then(|d| d.hz).map_or_else(
+            || Reading::empty("display.hz"),
+            |hz| Reading::number("display.hz", (hz * 100.0).round() / 100.0),
+        ),
+    ]
+}

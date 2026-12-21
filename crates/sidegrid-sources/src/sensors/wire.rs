@@ -38,7 +38,8 @@ fn graphics_memory(key: &str) -> bool {
 }
 
 pub fn parse(body: &[u8]) -> Result<Answer, String> {
-    let json: Value = serde_json::from_slice(body).map_err(|e| e.to_string())?;
+    let json: Value = serde_json::from_slice(body)
+        .map_err(|e| format!("it is not JSON at line {} column {}", e.line(), e.column()))?;
     let sensors = json
         .get("sensors")
         .and_then(Value::as_object)

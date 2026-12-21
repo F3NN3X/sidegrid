@@ -89,3 +89,14 @@ pub struct Command {
     pub name: String,
     pub with: Value,
 }
+
+/// A notification of Windows, handed over as it came.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Notice {
+    pub id: String,
+    pub app: String,
+    pub title: String,
+    pub text: String,
+    /// Milliseconds since 1970.
+    pub at: i64,
+}

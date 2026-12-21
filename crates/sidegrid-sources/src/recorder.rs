@@ -1,6 +1,6 @@
 //! A [`Host`] that keeps what it is given, for tests and for trying the sources without the server.
 use crate::host::Host;
-use crate::reading::{Described, Reading, State};
+use crate::reading::{Described, Notice, Reading, State};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -18,6 +18,8 @@ struct Kept {
     /// The last picture of each name, with its media type, and how many were handed over.
     pictures: BTreeMap<String, (String, Vec<u8>)>,
     picture_count: usize,
+    notices: Vec<Notice>,
+    notices_gone: Vec<String>,
 }
 
 #[derive(Default)]
@@ -76,6 +78,12 @@ impl Recorder {
         self.kept().fresh
     }
 
+    /// The notices handed over, and the ids of those that went.
+    pub fn notices(&self) -> (Vec<Notice>, Vec<String>) {
+        let kept = self.kept();
+        (kept.notices.clone(), kept.notices_gone.clone())
+    }
+
     pub fn log(&self) -> Vec<String> {
         self.kept().log.clone()
     }
@@ -128,5 +136,13 @@ impl Host for Recorder {
         kept.pictures
             .insert(name.to_string(), (media_type.to_string(), bytes));
         Some(format!("/pictures/{name}?n={}", kept.picture_count))
+    }
+
+    fn notice(&self, _source: &str, notice: Notice) {
+        self.kept().notices.push(notice);
+    }
+
+    fn notice_gone(&self, _source: &str, id: &str) {
+        self.kept().notices_gone.push(id.to_string());
     }
 }

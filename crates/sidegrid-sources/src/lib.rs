@@ -6,15 +6,19 @@
 //! knows nothing of the server: what it needs is a [`Host`], which the server fills in. A reading that is not what its
 //! source.json declares is dropped and logged once. Not known is a null reading, never 0.
 mod audio;
+mod blocking;
 mod clock;
 mod declared;
 mod host;
+mod machine;
 mod media;
+mod notices;
 mod reading;
 mod recorder;
 mod run;
 mod scale;
 mod sensors;
+mod ticker;
 mod timer;
 mod wavelink;
 #[cfg(windows)]
@@ -24,8 +28,10 @@ pub use audio::Audio;
 pub use clock::Clock;
 pub use declared::Declared;
 pub use host::{Context, Host, Run, Source};
+pub use machine::{Machine, NAMES as WINDOWS_NAMES};
 pub use media::Media;
-pub use reading::{Command, Described, Kind, Reading, State, Stop, finite};
+pub use notices::Notices;
+pub use reading::{Command, Described, Kind, Notice, Reading, State, Stop, finite};
 pub use recorder::Recorder;
 pub use run::{Running, start};
 pub use sensors::SensorApi;
@@ -40,7 +46,9 @@ pub fn all() -> Vec<Arc<dyn Source>> {
         Arc::new(Clock),
         Arc::new(SensorApi::default()),
         Arc::new(Audio::default()),
+        Arc::new(Machine::default()),
         Arc::new(Media::default()),
+        Arc::new(Notices::default()),
         Arc::new(TimerSource::default()),
         Arc::new(WaveLink::default()),
     ]

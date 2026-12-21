@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use std::ffi::c_void;
 use std::path::Path;
 use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
-use windows::Win32::Foundation::{CloseHandle, S_OK};
+use windows::Win32::Foundation::S_OK;
 use windows::Win32::Media::Audio::Endpoints::{IAudioEndpointVolume, IAudioEndpointVolumeCallback};
 use windows::Win32::Media::Audio::{
     AudioSessionStateExpired, DEVICE_STATE_ACTIVE, EDataFlow, IAudioSessionControl,
@@ -15,9 +15,6 @@ use windows::Win32::Media::Audio::{
 };
 use windows::Win32::System::Com::StructuredStorage::PropVariantToStringAlloc;
 use windows::Win32::System::Com::{CLSCTX_ALL, CoTaskMemFree, STGM_READ};
-use windows::Win32::System::Threading::{
-    OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
-};
 use windows::core::{Interface, PCWSTR, PWSTR};
 
 /// The id Windows gives the session for its own sounds, which belongs to no process.
@@ -95,24 +92,6 @@ struct Session {
     volume: ISimpleAudioVolume,
 }
 
-fn exe_path_of(pid: u32) -> Option<String> {
-    // SAFETY: the handle is closed before returning; the buffer is as long as the length that is passed.
-    unsafe {
-        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
-        let mut buffer = [0u16; 1024];
-        let mut len = buffer.len() as u32;
-        let queried = QueryFullProcessImageNameW(
-            process,
-            PROCESS_NAME_WIN32,
-            PWSTR(buffer.as_mut_ptr()),
-            &mut len,
-        );
-        let _ = CloseHandle(process);
-        queried.ok()?;
-        Some(String::from_utf16_lossy(&buffer[..len as usize]))
-    }
-}
-
 /// `Discord` for `discord.exe`.
 fn stem_of(exe: &str) -> String {
     let stem = exe.strip_suffix(".exe").unwrap_or(exe);
@@ -161,7 +140,7 @@ fn sessions(manager: &IAudioSessionManager2) -> Option<Vec<Session>> {
                     if pid == std::process::id() {
                         return None;
                     }
-                    let path = exe_path_of(pid)?;
+                    let path = super::names::path_of(pid)?;
                     let exe = Path::new(&path)
                         .file_name()?
                         .to_string_lossy()
@@ -171,11 +150,10 @@ fn sessions(manager: &IAudioSessionManager2) -> Option<Vec<Session>> {
                         .ok()
                         .map(take_string)
                         .unwrap_or_default();
-                    let name = if display.is_empty() || display.starts_with('@') {
-                        stem_of(&exe)
-                    } else {
-                        display
-                    };
+                    // The file's description first, as 1.x names an app, then the name the session gave itself, then the file's.
+                    let name = super::names::description(&path)
+                        .or_else(|| Some(display).filter(|d| !d.is_empty() && !d.starts_with('@')))
+                        .unwrap_or_else(|| stem_of(&exe));
                     Some(Session {
                         exe,
                         name,

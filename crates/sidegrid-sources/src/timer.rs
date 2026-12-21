@@ -135,7 +135,7 @@ impl TimerSource {
             },
             "timer.pause" => timer.pause(now),
             "timer.stop" => timer.stop(),
-            other => context.log(&format!("{other} is not a command of the timer")),
+            _ => context.log("that is not a command of the timer"),
         }
     }
 }

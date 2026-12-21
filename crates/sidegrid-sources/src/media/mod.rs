@@ -45,6 +45,8 @@ pub struct Link {
     /// None is no session at all.
     pub tracks: watch::Receiver<Option<Track>>,
     pub send: Box<dyn Fn(Act) + Send + Sync>,
+    /// Whether a call into Windows has hung for a while.
+    pub hung: Box<dyn Fn() -> bool + Send + Sync>,
     /// Kept for as long as the link is, and stops what runs behind it when it goes.
     pub guard: Box<dyn Send + Sync>,
 }
@@ -96,6 +98,8 @@ impl<M: Machine> Source for Media<M> {
             let mut shown = Shown::default();
             shown.publish(context, link.tracks.borrow_and_update().clone());
             context.state(State::Ok { note: None });
+            let mut alive = crate::ticker::every(Duration::from_secs(1));
+            let mut waiting = false;
             loop {
                 let tick = shown.next_tick();
                 tokio::select! {
@@ -105,6 +109,14 @@ impl<M: Machine> Source for Media<M> {
                         }
                         let track = link.tracks.borrow_and_update().clone();
                         shown.publish(context, track);
+                    }
+                    _ = alive.tick() => {
+                        // A call that hangs makes the source say so, and ok when it is back.
+                        let hung = (link.hung)();
+                        if hung != waiting {
+                            waiting = hung;
+                            context.state(if hung { State::Waiting } else { State::Ok { note: None } });
+                        }
                     }
                     command = context.command() => match command {
                         Some(command) => match act_of(&command.name, &command.with, shown.track.as_ref()) {

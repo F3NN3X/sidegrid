@@ -89,7 +89,13 @@ async fn a_made_up_pc_is_read_and_held_to_its_declarations() {
     // 0 frames a second is "not measured".
     assert_eq!(v["game.running"], json!(false));
     assert_eq!(v["game.fps"], json!(null));
-    assert_eq!(v["display.hz"], json!(144));
+    // No name is published by two sources: the sensor API leaves every name of the Windows source to it, the refresh rate too.
+    assert!(
+        sidegrid_sources::WINDOWS_NAMES
+            .iter()
+            .all(|name| !v.contains_key(*name)),
+        "the sensor API publishes a name that the Windows source has"
+    );
 
     // Every reading is described, and a unit nobody knows stays beside the number, and is listed.
     let described = host.described();

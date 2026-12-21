@@ -43,6 +43,7 @@ async fn a_made_up_machine_is_read_commanded_and_measured_only_while_wanted() {
         levels: heard,
         send: Box::new(move |act| acts.send(act).unwrap()),
         measure: Box::new(move |on| measures.send(on).unwrap()),
+        hung: Box::new(|| false),
         guard: Box::new(()),
     };
     let host = Arc::new(Recorder::new());
@@ -161,6 +162,7 @@ async fn a_solo_pressed_twice_at_once_gives_back_what_was_and_follows_the_apps_t
         levels: heard,
         send: Box::new(move |act| acts.send(act).unwrap()),
         measure: Box::new(|_| {}),
+        hung: Box::new(|| false),
         guard: Box::new(()),
     };
     let host = Arc::new(Recorder::new());
