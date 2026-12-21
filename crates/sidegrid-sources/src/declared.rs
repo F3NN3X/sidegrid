@@ -4,10 +4,14 @@ use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
 /// The source.json of every source that is written here. `app` comes with the server.
-const BUILTIN: [(&str, &str); 8] = [
+const BUILTIN: [(&str, &str); 11] = [
     (
         "audio",
         include_str!("../../../builtin/sources/audio/source.json"),
+    ),
+    (
+        "calendar",
+        include_str!("../../../builtin/sources/calendar/source.json"),
     ),
     (
         "clock",
@@ -20,6 +24,10 @@ const BUILTIN: [(&str, &str); 8] = [
     (
         "media",
         include_str!("../../../builtin/sources/media/source.json"),
+    ),
+    (
+        "obs",
+        include_str!("../../../builtin/sources/obs/source.json"),
     ),
     (
         "pc",
@@ -36,6 +44,10 @@ const BUILTIN: [(&str, &str); 8] = [
     (
         "wavelink",
         include_str!("../../../builtin/sources/wavelink/source.json"),
+    ),
+    (
+        "weather",
+        include_str!("../../../builtin/sources/weather/source.json"),
     ),
 ];
 
@@ -65,15 +77,23 @@ impl Declared {
             return;
         };
         let keep = source.get("keep").and_then(Value::as_f64);
+        let places = source.get("places").is_some();
         for (name, def) in source
             .get("values")
             .and_then(Value::as_object)
             .into_iter()
             .flatten()
         {
-            self.values.insert(name.clone(), def.clone());
-            if let Some(keep) = keep {
-                self.keep.insert(name.clone(), keep);
+            // A source with places has every value for each place too: `weather.temp` is also `weather.<place>.temp`.
+            let also = places
+                .then(|| name.split_once('.'))
+                .flatten()
+                .map(|(source, rest)| format!("{source}.*.{rest}"));
+            for name in std::iter::once(name.clone()).chain(also) {
+                self.values.insert(name.clone(), def.clone());
+                if let Some(keep) = keep {
+                    self.keep.insert(name, keep);
+                }
             }
         }
     }

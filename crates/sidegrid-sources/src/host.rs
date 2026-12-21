@@ -1,4 +1,5 @@
 //! What a source is given to work with, and what it gives back. The server fills in [`Host`]; the crate knows nothing of it.
+use crate::connection::Connection;
 use crate::declared::Declared;
 use crate::reading::{Command, Described, Kind, Notice, Reading, State, Stop};
 use serde_json::Value;
@@ -40,6 +41,15 @@ pub trait Host: Send + Sync + 'static {
     fn notice(&self, _source: &str, _notice: Notice) {}
     /// A notification that was handed over has gone.
     fn notice_gone(&self, _source: &str, _id: &str) {}
+    /// The connections saved for this source (`for` is its id), secrets opened. None until somebody makes one.
+    fn connections(&self, _source: &str) -> Vec<Connection> {
+        Vec::new()
+    }
+    /// A number that goes up whenever a connection or a setting changes, so that a source that waits can look again. The default
+    /// never says so.
+    fn changed(&self) -> watch::Receiver<u64> {
+        watch::channel(0).1
+    }
 }
 
 /// The largest picture a source may hand over.
@@ -64,6 +74,7 @@ pub struct Context {
     declared: Declared,
     stop: watch::Receiver<bool>,
     commands: tokio::sync::Mutex<mpsc::Receiver<Command>>,
+    changes: tokio::sync::Mutex<watch::Receiver<u64>>,
     made: Mutex<HashMap<String, Kind>>,
     dropped: Mutex<HashSet<String>>,
 }
@@ -77,6 +88,7 @@ impl Context {
     ) -> Self {
         Self {
             source: source.id(),
+            changes: tokio::sync::Mutex::new(host.changed()),
             host,
             declared: Declared::builtin(source.declares()),
             stop,
@@ -174,6 +186,18 @@ impl Context {
             return None;
         };
         self.host.picture(self.source, name, bytes, media_type)
+    }
+
+    /// The connections saved for this source.
+    pub fn connections(&self) -> Vec<Connection> {
+        self.host.connections(self.source)
+    }
+
+    /// Waits until a connection or a setting has changed since the last time this came back. Never, where the host does not say.
+    pub async fn changed(&self) {
+        if self.changes.lock().await.changed().await.is_err() {
+            std::future::pending::<()>().await;
+        }
     }
 
     /// The next thing somebody asked it to do; none when nobody can any more.
