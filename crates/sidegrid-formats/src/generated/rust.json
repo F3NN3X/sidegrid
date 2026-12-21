@@ -324,7 +324,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 500,
-            "pattern": "^[^\\s/\\\\:][^\\s\\\\]*$"
+            "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$"
           },
           "maxProperties": 20,
           "description": "What the function may ask afterwards, such as once for each server: nodes/{node}/status."
@@ -2243,8 +2243,8 @@
         },
         "sort": {
           "type": "string",
-          "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp.",
-          "pattern": "^-?item\\.\\S+$",
+          "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order.",
+          "pattern": "^(-?item\\.\\S+|set\\.[a-z0-9][a-z0-9-]*)$",
           "maxLength": 200
         },
         "limit": {
@@ -4189,7 +4189,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 500,
-            "pattern": "^[^\\s/\\\\:][^\\s\\\\]*$"
+            "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$"
           },
           "description": "Pictures and streams that need the sign-in: paths under the connection. The app fetches them.",
           "maxItems": 20
@@ -4326,7 +4326,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 500,
-              "pattern": "^[^\\s/\\\\:][^\\s\\\\]*$"
+              "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$"
             },
             "body": {
               "type": "object",
@@ -4514,8 +4514,8 @@
         },
         "sort": {
           "type": "string",
-          "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp.",
-          "pattern": "^-?item\\.\\S+$",
+          "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order.",
+          "pattern": "^(-?item\\.\\S+|set\\.[a-z0-9][a-z0-9-]*)$",
           "maxLength": 200
         },
         "limit": {
@@ -4610,7 +4610,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 500,
-          "pattern": "^[^\\s/\\\\:][^\\s\\\\]*$"
+          "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$"
         },
         {
           "type": "object",
@@ -4619,7 +4619,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 500,
-              "pattern": "^[^\\s/\\\\:][^\\s\\\\]*$"
+              "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$"
             },
             "optional": {
               "type": "boolean",
@@ -5724,8 +5724,8 @@
         },
         "sort": {
           "type": "string",
-          "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp.",
-          "pattern": "^-?item\\.\\S+$",
+          "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order.",
+          "pattern": "^(-?item\\.\\S+|set\\.[a-z0-9][a-z0-9-]*)$",
           "maxLength": 200
         },
         "limit": {

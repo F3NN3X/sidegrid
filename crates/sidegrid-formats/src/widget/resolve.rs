@@ -82,7 +82,21 @@ impl Check<'_> {
             self.summary_history(&info, name, summary, at);
         }
         self.joined(&info, name, at);
+        self.record(name);
         Some(info)
+    }
+
+    /// Notes a value that was read, for the access list.
+    fn record(&mut self, name: &str) {
+        let parts: Vec<&str> = name.split('.').collect();
+        let mut found = self.scope.entry(name);
+        // One item of a list by its key and then a field: the list is what was read.
+        if found.is_none() && parts.len() > 2 {
+            found = self.scope.entry(&parts[..parts.len() - 2].join("."));
+        }
+        if let Some(found) = found {
+            self.reach.value(found);
+        }
     }
 
     /// A value of the plugin is one for each connection. A card that shows several says how they are joined, or draws one for each.
@@ -382,9 +396,17 @@ impl Check<'_> {
         let mut result = None;
         for name in &names {
             let found = if name.contains('*') {
-                self.scope.declared(name).then(Info::any)
+                let matching = self.scope.matching(name);
+                for one in &matching {
+                    self.reach.value(*one);
+                }
+                (!matching.is_empty()).then(Info::any)
             } else {
-                self.lookup(name).ok()
+                let found = self.lookup(name).ok();
+                if found.is_some() {
+                    self.record(name);
+                }
+                found
             };
             if let Some(info) = &found {
                 self.summary_history(info, name, summary, at);

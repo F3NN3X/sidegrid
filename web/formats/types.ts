@@ -2302,7 +2302,7 @@ export interface Repeat {
       };
   where?: Condition;
   /**
-   * The field to sort by, such as item.name. A minus in front turns it round: -item.temp.
+   * The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order.
    */
   sort?: string;
   /**
@@ -2373,7 +2373,7 @@ export interface Table {
       };
   where?: Condition;
   /**
-   * The field to sort by, such as item.name. A minus in front turns it round: -item.temp.
+   * The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order.
    */
   sort?: string;
   /**
@@ -3365,7 +3365,7 @@ export interface ElementCommon {
 export interface ElementList {
   where?: Condition;
   /**
-   * The field to sort by, such as item.name. A minus in front turns it round: -item.temp.
+   * The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order.
    */
   sort?: string;
   /**

@@ -12,8 +12,10 @@ mod plugin_run;
 mod source;
 pub mod theme;
 pub mod types;
+pub mod used;
 mod widget;
 
-pub use access::{Access, access, asks_again};
+pub use access::{Access, asks_again};
 pub use finding::{Finding, Level, Report, Rule};
-pub use package::{check_package, check_package_with};
+pub use package::{Folder, Setup, access, check_package, check_package_with};
+pub use sidegrid_scripts::Helper;

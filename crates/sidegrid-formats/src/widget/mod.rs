@@ -5,10 +5,12 @@ mod elements;
 mod info;
 mod resolve;
 mod settings;
+mod web;
 
 use crate::explain::join;
 use crate::finding::{Rule, Sink};
 use crate::names::{PLUGIN, Scope, nearest};
+use crate::used::Used;
 use info::Info;
 use resolve::Frame;
 use serde_json::Value;
@@ -16,7 +18,14 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 /// `plugin`: the package has a plugin, whose values a widget without a `source` reads as `this.`.
-pub fn check(doc: &Value, dir: &Path, scope: &Scope<'_>, plugin: bool, sink: &mut Sink) {
+pub fn check(
+    doc: &Value,
+    dir: &Path,
+    scope: &Scope<'_>,
+    plugin: bool,
+    used: &mut Used,
+    sink: &mut Sink,
+) {
     let named = doc.get("source").and_then(Value::as_str);
     let source = named.or(plugin.then_some(PLUGIN));
     if let Some(id) = named.filter(|id| !scope.has_source(id)) {
@@ -33,6 +42,9 @@ pub fn check(doc: &Value, dir: &Path, scope: &Scope<'_>, plugin: bool, sink: &mu
     let mut check = Check {
         scope: &scope,
         sink,
+        reach: used,
+        empty_text: HashSet::new(),
+        choices: HashMap::new(),
         source_missing,
         several: doc.get("several") == Some(&Value::Bool(true)),
         own_plugin: plugin && named.is_none(),
@@ -98,6 +110,11 @@ fn strings(value: Option<&Value>) -> Vec<String> {
 struct Check<'a> {
     scope: &'a Scope<'a>,
     sink: &'a mut Sink,
+    reach: &'a mut Used,
+    /// The text settings that start empty, which is how a web address is left to the user.
+    empty_text: HashSet<String>,
+    /// The values of each choice setting that has its options written out.
+    choices: HashMap<String, Vec<String>>,
     several: bool,
     /// `this.` is the package's plugin.
     own_plugin: bool,
@@ -131,6 +148,23 @@ impl Check<'_> {
             let Some(id) = setting.get("id").and_then(Value::as_str) else {
                 continue;
             };
+            if setting.get("type").and_then(Value::as_str) == Some("text")
+                && setting
+                    .get("default")
+                    .and_then(Value::as_str)
+                    .is_none_or(str::is_empty)
+            {
+                self.empty_text.insert(id.to_string());
+            }
+            if let Some(all) = setting.get("options").and_then(Value::as_array) {
+                self.choices.insert(
+                    id.to_string(),
+                    all.iter()
+                        .filter_map(|o| o.get("value"))
+                        .map(plain)
+                        .collect(),
+                );
+            }
             let options = setting.get("options").and_then(Value::as_array).map(|all| {
                 all.iter()
                     .filter_map(|o| o.get("value"))

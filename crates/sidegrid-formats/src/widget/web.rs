@@ -1,0 +1,112 @@
+//! The web element: which pages it can show, as far as its file says.
+use super::Check;
+use crate::finding::Rule;
+use crate::names::{Slot, slots};
+use url::Url;
+
+impl Check<'_> {
+    /// A page written out names its host. A page the user types is theirs. Anything else, such as a host filled in from a
+    /// setting, could be any page.
+    pub(super) fn web(&mut self, text: &str, at: &str) {
+        let Some(open) = text.find('{') else {
+            if let Some(host) = self.written_host(text, at) {
+                self.reach_host(&host);
+            }
+            return;
+        };
+        let whole_setting = slots(text).ok().is_some_and(|found| {
+            matches!(found.as_slice(), [Slot::Value { name, format: None }]
+                if text == format!("{{{name}}}")
+                    && name.strip_prefix("set.").is_some_and(|id| self.empty_text.contains(id)))
+        });
+        if whole_setting {
+            self.reach.web(
+                "web:yours".into(),
+                "Web pages you choose".into(),
+                "Shows web pages you choose.".into(),
+            );
+            return;
+        }
+        let before = &text[..open];
+        if before.contains("://") && !before.starts_with("https://") {
+            self.not_https(at);
+            return;
+        }
+        // The host is written out when something ends it before the first brace.
+        let rest = before.strip_prefix("https://");
+        if let Some(rest) = rest.filter(|r| r.contains(['/', '?', '#']))
+            && let Some(host) = self.written_host(
+                &format!(
+                    "https://{}",
+                    rest.split(['/', '?', '#']).next().unwrap_or_default()
+                ),
+                at,
+            )
+        {
+            self.reach_host(&host);
+            return;
+        }
+        if let Some(rest) = rest
+            && rest.contains('@')
+        {
+            self.name_before_at(at);
+            return;
+        }
+        self.reach_any();
+    }
+
+    fn written_host(&mut self, text: &str, at: &str) -> Option<String> {
+        let Ok(url) = Url::parse(text) else {
+            self.sink.error(
+                Rule::Meaning,
+                at,
+                format!("\"{text}\" is not an address"),
+                "write it as https://example.com/page",
+            );
+            return None;
+        };
+        if url.scheme() != "https" {
+            self.not_https(at);
+            return None;
+        }
+        if !url.username().is_empty() || url.password().is_some() || text.contains('@') {
+            self.name_before_at(at);
+            return None;
+        }
+        url.host_str().map(str::to_string)
+    }
+
+    fn not_https(&mut self, at: &str) {
+        self.sink.error(
+            Rule::Meaning,
+            at,
+            "a web page is shown only over https",
+            "start the address with https://",
+        );
+    }
+
+    fn name_before_at(&mut self, at: &str) {
+        self.sink.error(
+            Rule::Meaning,
+            at,
+            "the address has a name in front of an @, which hides which page it really is",
+            "write the address without a name and an @",
+        );
+    }
+
+    fn reach_host(&mut self, host: &str) {
+        self.reach.web(
+            format!("web:{host}"),
+            host.to_string(),
+            format!("Shows web pages from {host}."),
+        );
+    }
+
+    fn reach_any(&mut self) {
+        self.reach.web(
+            "web:any".into(),
+            "Any web page".into(),
+            "Can show any web page.".into(),
+        );
+    }
+}

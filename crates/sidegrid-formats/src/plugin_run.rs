@@ -3,10 +3,9 @@ use crate::explain::join;
 use crate::finding::{Level, Rule, Sink};
 use crate::names::nearest;
 use crate::package::{entries, read_json};
-use crate::plugin::braces;
 use crate::widget::safe;
 use serde_json::{Map, Value};
-use sidegrid_scripts::{Extras, Limits, Script, Trouble};
+use sidegrid_scripts::{Extras, Helper, Limits, Script, Trouble};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
@@ -18,10 +17,10 @@ const EARLIEST: f64 = 946_684_800_000.0;
 const LATEST: f64 = 4_102_444_800_000.0;
 
 /// The script, then the answers. Gives a sink for each file that has something to say.
-pub fn run(root: &Path, doc: &Value) -> Vec<Sink> {
+pub fn run(root: &Path, doc: &Value, helper: &Helper) -> Vec<Sink> {
     let mut script_sink = Sink::new(SCRIPT);
     let mut sinks = Vec::new();
-    let Some(mut script) = read_script(root, doc, &mut script_sink) else {
+    let Some(mut script) = read_script(root, doc, helper, &mut script_sink) else {
         return vec![script_sink];
     };
     let answers = answer_files(root);
@@ -76,7 +75,7 @@ pub fn run(root: &Path, doc: &Value) -> Vec<Sink> {
 }
 
 /// plugin.js read, loaded, and held to the asks: one exported function for each, and nothing else.
-fn read_script(root: &Path, doc: &Value, sink: &mut Sink) -> Option<Script> {
+fn read_script(root: &Path, doc: &Value, helper: &Helper, sink: &mut Sink) -> Option<Script> {
     let path = root.join(SCRIPT);
     let Ok(meta) = fs::metadata(&path) else {
         sink.error(
@@ -108,7 +107,7 @@ fn read_script(root: &Path, doc: &Value, sink: &mut Sink) -> Option<Script> {
             return None;
         }
     };
-    let script = match Script::load(&text, Limits::default()) {
+    let script = match Script::load(&text, Limits::default(), helper) {
         Ok(script) => script,
         Err(why) => {
             sink.error(
@@ -433,10 +432,17 @@ fn pattern_fits(pattern: &str, name: &str) -> bool {
     p.len() == n.len() && p.iter().zip(&n).all(|(p, n)| *p == "*" || p == n)
 }
 
-/// What a text with names in braces comes to, with those names taken from `from`.
+/// What a text with names in braces comes to, with those names taken from `from`. Done in one pass over the template, so
+/// what is filled in is never read as a template itself, and each part is written so it stays one part of the path.
 fn fill(template: &str, from: &Value) -> Result<String, String> {
-    let mut text = template.to_string();
-    for name in braces(template) {
+    let mut text = String::new();
+    let mut rest = template;
+    while let Some(open) = rest.find('{') {
+        text.push_str(&rest[..open]);
+        let Some(close) = rest[open..].find('}') else {
+            return Err(format!("\"{template}\" has a {{ that is never closed"));
+        };
+        let name = &rest[open + 1..open + close];
         let part = match from.get(name) {
             Some(Value::String(s)) => s.clone(),
             Some(Value::Number(n)) => n.to_string(),
@@ -447,9 +453,30 @@ fn fill(template: &str, from: &Value) -> Result<String, String> {
                 ));
             }
         };
-        text = text.replace(&format!("{{{name}}}"), &part);
+        text.push_str(&encode(&part));
+        rest = &rest[open + close + 1..];
     }
+    text.push_str(rest);
     Ok(text)
+}
+
+/// One part of a path with what could end it, or change where it goes, written as %-codes.
+fn encode(part: &str) -> String {
+    if part == "." || part == ".." {
+        return part.replace('.', "%2E");
+    }
+    let mut out = String::new();
+    for c in part.chars() {
+        if matches!(c, '/' | '?' | '#' | '%' | '@' | '\\') || c.is_control() {
+            let mut bytes = [0; 4];
+            for byte in c.encode_utf8(&mut bytes).bytes() {
+                out.push_str(&format!("%{byte:02X}"));
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
 }
 
 /// The saved answer for a path, or the path noted as one the answers lack.

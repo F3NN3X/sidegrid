@@ -6,6 +6,68 @@ use crate::names::nearest;
 use crate::source;
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
+use url::{Host, Url};
+
+/// Headers that say who is being talked to, or how: a sign-in can't change them.
+const FORBIDDEN_HEADERS: [&str; 5] = [
+    "host",
+    "content-length",
+    "transfer-encoding",
+    "connection",
+    "cookie",
+];
+
+/// What is wrong with a path under a connection, or none. A path is only ever a place under the connection's own address, so
+/// nothing in it may say another place, or hide where it goes.
+pub fn path_problem(path: &str) -> Option<&'static str> {
+    let lower = path.to_ascii_lowercase();
+    let scheme = path.split_once(':').is_some_and(|(s, _)| {
+        s.starts_with(|c: char| c.is_ascii_alphabetic()) && !s.contains(['/', '?', '#'])
+    });
+    if scheme {
+        Some("starts with a scheme: a path stays under the connection's own address")
+    } else if path.starts_with('/') || path.contains("//") {
+        Some("has a // or starts with a /: it would not stay under the connection's address")
+    } else if path.contains('@') {
+        Some("has an @, which can send it to another host")
+    } else if path.starts_with(['.', '{']) {
+        Some("starts with a . or a {: start it with a name")
+    } else if path.contains('\\') {
+        Some("has a backslash")
+    } else if path.split(['/', '?', '#']).any(|part| part == "..") {
+        Some("has a .. part, which leaves the connection's address")
+    } else if ["%2e", "%2f", "%5c"]
+        .iter()
+        .any(|code| lower.contains(code))
+    {
+        Some("hides a . / or backslash behind a %: write it out")
+    } else {
+        None
+    }
+}
+
+/// What is wrong with the address of a server on the internet, or none: it has to be a public name over https.
+pub fn public_problem(address: &str) -> Option<String> {
+    let Ok(url) = Url::parse(address) else {
+        return Some(format!("\"{address}\" is not an address"));
+    };
+    let name = match url.host() {
+        Some(Host::Domain(name)) => name.to_ascii_lowercase(),
+        Some(_) => return Some("an address of numbers is not a public name".into()),
+        None => return Some(format!("\"{address}\" has no name")),
+    };
+    if name == "localhost" || name.ends_with(".localhost") || name.ends_with(".local") {
+        Some(format!(
+            "\"{name}\" is on this computer or on a network of the user's own"
+        ))
+    } else if !name.contains('.') {
+        Some(format!("\"{name}\" has no dot: it is not a public name"))
+    } else if url.port().is_some_and(|p| p != 443) {
+        Some("only port 443 is used for a fixed address".into())
+    } else {
+        None
+    }
+}
 
 pub fn check(doc: &Value, known: &dyn Fn(&str) -> bool, sink: &mut Sink) {
     source::check(doc, sink);
@@ -16,8 +78,63 @@ pub fn check(doc: &Value, known: &dyn Fn(&str) -> bool, sink: &mut Sink) {
         .map(Vec::as_slice)
         .unwrap_or_default();
     let kinds = Kinds::of(connections, sink);
+    for (i, address) in doc
+        .get("hosts")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .enumerate()
+    {
+        if let Some(why) = public_problem(address) {
+            sink.error(
+                Rule::Meaning,
+                &format!("hosts[{i}]"),
+                why,
+                "name a server on the internet, over https, on the usual port",
+            );
+        }
+    }
+    let every: Vec<Fields<'_>> = connections.iter().map(|c| kinds.fields_of(c)).collect();
+    for (i, path) in doc
+        .get("pictures")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .enumerate()
+    {
+        let at = format!("pictures[{i}]");
+        path_fits(path, &at, sink);
+        for name in braces(path) {
+            let all: Vec<&&str> = every.iter().filter_map(|f| f.get(name)).collect();
+            if all.contains(&&"secret") {
+                secret_in_path(name, &at, sink);
+            } else if all.is_empty() {
+                sink.error(
+                    Rule::Names,
+                    &at,
+                    format!("{{{name}}} is not a field of any connection"),
+                    "name a field the user fills in",
+                );
+            }
+        }
+    }
     for (i, connection) in connections.iter().enumerate() {
         let at = format!("connections[{i}]");
+        if let Some(address) = connection
+            .get("address")
+            .and_then(Value::as_str)
+            .filter(|a| *a != "yours")
+            && let Some(why) = public_problem(address)
+        {
+            sink.error(
+                Rule::Meaning,
+                &join(&at, "address"),
+                why,
+                "a fixed address is a server on the internet; for one on the user's own network use \"yours\"",
+            );
+        }
         if connection.get("address").and_then(Value::as_str) == Some("yours")
             && connection.get("example").is_none()
         {
@@ -194,6 +311,25 @@ fn auth_fits(auth: &Value, fields: &Fields<'_>, at: &str, sink: &mut Sink) {
             .flatten()
         {
             let here = join(&join(at, way), name);
+            if way == "headers" && FORBIDDEN_HEADERS.contains(&name.to_ascii_lowercase().as_str()) {
+                sink.error(
+                    Rule::Meaning,
+                    &here,
+                    format!("a sign-in can't set the header \"{name}\""),
+                    "use Authorization, or a header of your own such as X-Api-Key",
+                );
+            }
+            if value
+                .as_str()
+                .is_some_and(|v| v.chars().any(char::is_control))
+            {
+                sink.error(
+                    Rule::Meaning,
+                    &here,
+                    "a header or a query holds no line break or other control character",
+                    "write it on one line",
+                );
+            }
             for field in value.as_str().map(braces).unwrap_or_default() {
                 if !fields.contains_key(field) {
                     sink.error(
@@ -206,6 +342,26 @@ fn auth_fits(auth: &Value, fields: &Fields<'_>, at: &str, sink: &mut Sink) {
             }
         }
     }
+}
+
+fn path_fits(path: &str, at: &str, sink: &mut Sink) {
+    if let Some(why) = path_problem(path) {
+        sink.error(
+            Rule::Meaning,
+            at,
+            format!("\"{path}\" {why}"),
+            "write a path such as api/nodes",
+        );
+    }
+}
+
+fn secret_in_path(name: &str, at: &str, sink: &mut Sink) {
+    sink.error(
+        Rule::Meaning,
+        at,
+        format!("\"{name}\" is a secret, and a secret is only for signing in"),
+        "sign in with \"auth\" instead",
+    );
 }
 
 fn near_field(name: &str, fields: &Fields<'_>) -> String {
@@ -243,12 +399,7 @@ fn filled(text: &str, fields: &Fields<'_>, given: &BTreeSet<&str>, at: &str, sin
             continue;
         }
         match fields.get(name) {
-            Some(&"secret") => sink.error(
-                Rule::Meaning,
-                at,
-                format!("\"{name}\" is a secret, and a secret is only for signing in"),
-                "sign in with \"auth\" instead",
-            ),
+            Some(&"secret") => secret_in_path(name, at, sink),
             Some(_) => {}
             None => sink.error(
                 Rule::Names,
@@ -300,13 +451,25 @@ fn ask(
                 .as_str()
                 .or_else(|| request.get("path").and_then(Value::as_str));
             if let Some(path) = path {
-                filled(
-                    path,
-                    fields,
-                    &BTreeSet::new(),
-                    &format!("{at}.get.{key}"),
-                    sink,
-                );
+                let here = format!("{at}.get.{key}");
+                path_fits(path, &here, sink);
+                filled(path, fields, &BTreeSet::new(), &here, sink);
+            }
+        }
+    }
+    // What the function fills in is its own, but a secret is no more welcome in these paths than in the others.
+    for (key, path) in ask
+        .get("then")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .filter_map(|(k, v)| Some((k, v.as_str()?)))
+    {
+        let here = format!("{at}.then.{key}");
+        path_fits(path, &here, sink);
+        for name in braces(path) {
+            if fields.as_ref().and_then(|f| f.get(name)) == Some(&"secret") {
+                secret_in_path(name, &here, sink);
             }
         }
     }
@@ -391,6 +554,18 @@ fn command(
     }
     if let Some(body) = send.get("body") {
         strings(body, &mut texts, &join(&at, "send.body"));
+    }
+    if let Some(path) = send.get("path").and_then(Value::as_str) {
+        path_fits(path, &join(&at, "send.path"), sink);
+    }
+    // A name the command is given that is also a field would let a widget pick what the user filled in.
+    for name in given.iter().filter(|g| fields.contains_key(*g)) {
+        sink.error(
+            Rule::Names,
+            &join(&join(&at, "with"), name),
+            format!("\"{name}\" is also a field of the connection"),
+            "give it another name",
+        );
     }
     for (here, text) in texts {
         filled(text, &fields, &given, &here, sink);

@@ -10,8 +10,8 @@
     },
     "sort": {
       "type": "string",
-      "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp.",
-      "pattern": "^-?item\\.\\S+$",
+      "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order.",
+      "pattern": "^(-?item\\.\\S+|set\\.[a-z0-9][a-z0-9-]*)$",
       "maxLength": 200
     },
     "limit": {

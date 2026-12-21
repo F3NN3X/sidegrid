@@ -1,11 +1,11 @@
-//! What a package may do, worked out from its files. Nothing is declared, so nothing can be hidden or forgotten.
-use crate::names::{Slot, slots};
-use crate::package::{embedded_catalog, embedded_sources, entries};
+//! What a package may do, worked out from what the checker resolved in its files. Nothing is declared, so nothing can be hidden or
+//! forgotten, and an id carries what it means: when what a thing does changes, its id changes, and it is asked about again.
+use crate::used::Used;
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs;
-use std::path::Path;
+use url::Url;
 
 /// One thing a package may do. The id is the same every time the same thing is found.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -17,81 +17,6 @@ pub struct Access {
     pub detail: String,
 }
 
-/// Everything the package in this folder may do, sorted by id.
-pub fn access(root: &Path) -> Vec<Access> {
-    let mut found = BTreeMap::new();
-    let mut add = |id: String, title: String, detail: String| {
-        found
-            .entry(id.clone())
-            .or_insert(Access { id, title, detail });
-    };
-    let manifest = read(&root.join("sidegrid.json"));
-    for id in manifest
-        .pointer("/needs/packages")
-        .and_then(Value::as_object)
-        .into_iter()
-        .flatten()
-        .map(|(id, _)| id)
-    {
-        add(
-            format!("package:{id}"),
-            id.clone(),
-            format!("Uses the package {id}."),
-        );
-    }
-    if let Some(plugin) = read_if(&root.join("plugin/plugin.json")) {
-        plugin_access(&plugin, &mut add);
-    }
-    let mut uses: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    for item in items(root, "widgets") {
-        let Some(widget) = read_if(&item.join("widget.json")) else {
-            continue;
-        };
-        if widget.get("script").is_some() {
-            add(
-                "script".into(),
-                "Its own script".into(),
-                "Draws with its own script, shut in.".into(),
-            );
-        }
-        let source = widget.get("source").and_then(Value::as_str);
-        let mut strings = Vec::new();
-        collect(&widget, &mut strings, &mut |key, value| {
-            web(key, value, &mut add)
-        });
-        for text in &strings {
-            private(text, source, &mut add);
-            if let Some(command) = text.strip_prefix("do:") {
-                use_of(command, &mut uses);
-            }
-        }
-    }
-    for item in items(root, "themes") {
-        let own = read_if(&item.join("theme.json")).and_then(|t| {
-            t.pointer("/effects/own")
-                .and_then(Value::as_array)
-                .map(|a| !a.is_empty())
-        });
-        if own == Some(true) {
-            add(
-                "script".into(),
-                "Its own script".into(),
-                "Draws with its own script, shut in.".into(),
-            );
-        }
-    }
-    for (source, commands) in uses {
-        let title = source_title(&source);
-        let titles: Vec<&str> = commands.iter().map(String::as_str).collect();
-        add(
-            format!("use:{source}"),
-            title.clone(),
-            format!("Can use {title}: {}.", titles.join(", ")),
-        );
-    }
-    found.into_values().collect()
-}
-
 /// The entries of `now` whose id is new: what the user has to be asked about again after an update.
 pub fn asks_again(before: &[Access], now: &[Access]) -> Vec<Access> {
     let known: BTreeSet<&str> = before.iter().map(|a| a.id.as_str()).collect();
@@ -101,12 +26,84 @@ pub fn asks_again(before: &[Access], now: &[Access]) -> Vec<Access> {
         .collect()
 }
 
-fn plugin_access(plugin: &Value, add: &mut impl FnMut(String, String, String)) {
+/// Twelve letters that change when what they stand for changes. SHA-256, so nobody can make two meanings share them.
+fn short_hash(what: &Value) -> String {
+    Sha256::digest(what.to_string().as_bytes())
+        .iter()
+        .take(6)
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+/// The list for a package: its manifest, its plugin file when it has one, what its widgets were found to reach, and whether
+/// a widget or a theme brings a script.
+pub(crate) fn list(
+    manifest: &Value,
+    plugin: Option<&Value>,
+    used: &Used,
+    scripts: bool,
+) -> Vec<Access> {
+    let mut found: BTreeMap<String, Access> = BTreeMap::new();
+    let mut add = |id: String, title: &str, detail: String| {
+        found.entry(id.clone()).or_insert(Access {
+            id,
+            title: title.to_string(),
+            detail,
+        });
+    };
+    for id in manifest
+        .pointer("/needs/packages")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .map(|(id, _)| id)
+    {
+        add(
+            format!("package:{id}"),
+            id,
+            format!("Uses the package {id}."),
+        );
+    }
+    if let Some(plugin) = plugin {
+        of_plugin(plugin, &mut add);
+    }
+    if scripts {
+        add(
+            "script".into(),
+            "Its own script",
+            "Draws with its own script, shut in.".into(),
+        );
+    }
+    for (command, (source, title)) in &used.commands {
+        add(
+            format!("use:{command}"),
+            title,
+            format!("Can do this with {source}: {title}."),
+        );
+    }
+    for (value, label) in &used.private {
+        add(
+            format!("private:{value}"),
+            label,
+            format!("Can show: {label}."),
+        );
+    }
+    for (id, (title, detail)) in &used.webs {
+        add(id.clone(), title, detail.clone());
+    }
+    found.into_values().collect()
+}
+
+fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
     add(
         "code".into(),
-        "Its own code".into(),
+        "Its own code",
         "Runs its own code, shut in. It reaches nothing but what is listed here.".into(),
     );
+    let pictures = plugin
+        .get("pictures")
+        .and_then(Value::as_array)
+        .is_some_and(|p| !p.is_empty());
     for connection in plugin
         .get("connections")
         .and_then(Value::as_array)
@@ -121,13 +118,44 @@ fn plugin_access(plugin: &Value, add: &mut impl FnMut(String, String, String)) {
             .get("title")
             .and_then(Value::as_str)
             .unwrap_or(id);
+        let auth = connection.get("auth");
         match connection.get("address").and_then(Value::as_str) {
-            Some("yours") => add(
-                format!("server:{id}"),
-                title.to_string(),
-                format!("Connects to the {title} you add, and signs in with what you give it."),
-            ),
-            Some(address) => host(address, add),
+            Some("yours") => {
+                let hash = short_hash(&json!([title, auth]));
+                let signs = if auth.is_some() {
+                    ", and signs in with what you give it"
+                } else {
+                    ""
+                };
+                add(
+                    format!("server:{id}#{hash}"),
+                    title,
+                    format!("Connects to the {title} you add{signs}."),
+                );
+            }
+            Some(address) => {
+                let host = host_of(address);
+                if auth.is_some() {
+                    add(
+                        format!("signin:{host}#{}", short_hash(&json!([title, auth]))),
+                        &host,
+                        format!("Connects to {host} and signs in there with what you give it."),
+                    );
+                } else {
+                    add(
+                        format!("host:{host}"),
+                        &host,
+                        format!("Connects to {host}."),
+                    );
+                }
+                if pictures {
+                    add(
+                        format!("pictures:{host}"),
+                        &host,
+                        format!("Shows pictures from {host}."),
+                    );
+                }
+            }
             None => {}
         }
     }
@@ -138,7 +166,12 @@ fn plugin_access(plugin: &Value, add: &mut impl FnMut(String, String, String)) {
         .flatten()
         .filter_map(Value::as_str)
     {
-        host(address, add);
+        let host = host_of(address);
+        add(
+            format!("host:{host}"),
+            &host,
+            format!("Connects to {host}."),
+        );
     }
     for (name, command) in plugin
         .get("commands")
@@ -147,141 +180,32 @@ fn plugin_access(plugin: &Value, add: &mut impl FnMut(String, String, String)) {
         .flatten()
     {
         let title = command.get("title").and_then(Value::as_str).unwrap_or(name);
+        let send = command.get("send").cloned().unwrap_or(Value::Null);
+        let hash = short_hash(&json!([
+            command.get("connection"),
+            send.get("method"),
+            send.get("path"),
+            send.get("body"),
+            command.get("with"),
+            command.get("confirm"),
+            title,
+        ]));
+        let method = send
+            .get("method")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        let path = send.get("path").and_then(Value::as_str).unwrap_or_default();
         add(
-            format!("command:{name}"),
-            title.to_string(),
-            format!("Can do this when you touch it: {title}."),
+            format!("command:{name}#{hash}"),
+            title,
+            format!("Can do this when you touch it: {title} ({method} {path})."),
         );
     }
 }
 
-fn host(address: &str, add: &mut impl FnMut(String, String, String)) {
-    let host = address.trim_start_matches("https://");
-    add(
-        format!("host:{host}"),
-        host.to_string(),
-        format!("Connects to {host}."),
-    );
-}
-
-/// The `web` element: pages from one host, or whatever the user chooses.
-fn web(key: &str, value: &str, add: &mut impl FnMut(String, String, String)) {
-    if key != "web" {
-        return;
-    }
-    let host = value
-        .strip_prefix("https://")
-        .map(|rest| rest.split(['/', '?', '#']).next().unwrap_or_default())
-        .filter(|h| !h.is_empty() && !h.contains(['{', '}']));
-    match host {
-        Some(host) => add(
-            format!("web:{host}"),
-            host.to_string(),
-            format!("Shows web pages from {host}."),
-        ),
-        None => add(
-            "web".into(),
-            "Web pages".into(),
-            "Shows web pages you choose.".into(),
-        ),
-    }
-}
-
-/// A value that asks before a widget from a package may show it.
-fn private(text: &str, source: Option<&str>, add: &mut impl FnMut(String, String, String)) {
-    if text.starts_with("do:") {
-        return;
-    }
-    let mut names: Vec<String> = vec![text.to_string()];
-    if text.contains('{')
-        && let Ok(found) = slots(text)
-    {
-        for slot in found {
-            match slot {
-                Slot::Value { name, .. } => names.push(name),
-                Slot::Of(a, b) => names.extend([a, b]),
-            }
-        }
-    }
-    let catalog = embedded_catalog();
-    for name in names {
-        let name = name.split('@').next().unwrap_or_default();
-        let found = match (name.strip_prefix("this."), source) {
-            (Some(rest), Some(source)) => catalog
-                .value_of(&format!("{source}.{rest}"), Some(source))
-                .or_else(|| catalog.value_of(rest, Some(source))),
-            (Some(_), None) => None,
-            (None, _) => catalog.value_of(name, None),
-        };
-        if let Some((owner, def)) = found
-            && def.get("private") == Some(&Value::Bool(true))
-        {
-            let title = source_title(owner);
-            add(
-                format!("private:{owner}"),
-                title.clone(),
-                format!("Shows your {}.", title.to_lowercase()),
-            );
-        }
-    }
-}
-
-/// A command of Sidegrid's own: its source, and its title.
-fn use_of(command: &str, uses: &mut BTreeMap<String, BTreeSet<String>>) {
-    if let Some((source, def)) = embedded_catalog().command_of(command) {
-        let title = def.get("title").and_then(Value::as_str).unwrap_or(command);
-        uses.entry(source.to_string())
-            .or_default()
-            .insert(title.to_string());
-    }
-}
-
-fn source_title(source: &str) -> String {
-    embedded_sources()
-        .iter()
-        .find(|(id, _)| id == source)
-        .and_then(|(_, doc)| doc.get("title").and_then(Value::as_str))
-        .unwrap_or(source)
-        .to_string()
-}
-
-/// Every string of a document. A string under `do` is given with `do:` in front, and `on_string` is told each key.
-fn collect(value: &Value, strings: &mut Vec<String>, on_string: &mut dyn FnMut(&str, &str)) {
-    match value {
-        Value::Array(items) => items.iter().for_each(|v| collect(v, strings, on_string)),
-        Value::Object(map) => {
-            for (key, item) in map {
-                match item {
-                    Value::String(text) => {
-                        on_string(key, text);
-                        strings.push(if key == "do" {
-                            format!("do:{text}")
-                        } else {
-                            text.clone()
-                        });
-                    }
-                    _ => collect(item, strings, on_string),
-                }
-            }
-        }
-        _ => {}
-    }
-}
-
-fn items(root: &Path, folder: &str) -> Vec<std::path::PathBuf> {
-    entries(&root.join(folder))
-        .into_iter()
-        .flatten()
-        .filter(|e| e.folder && !e.link)
-        .map(|e| e.path)
-        .collect()
-}
-
-fn read_if(path: &Path) -> Option<Value> {
-    let text = fs::read_to_string(path).ok()?;
-    serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()
-}
-
-fn read(path: &Path) -> Value {
-    read_if(path).unwrap_or(Value::Null)
+fn host_of(address: &str) -> String {
+    Url::parse(address)
+        .ok()
+        .and_then(|u| u.host_str().map(str::to_string))
+        .unwrap_or_else(|| address.trim_start_matches("https://").to_string())
 }

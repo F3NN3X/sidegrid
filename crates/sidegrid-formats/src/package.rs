@@ -1,9 +1,12 @@
 //! Walks a package folder: what is in it, where, and what each file says.
+use crate::access::Access;
 use crate::explain;
 use crate::finding::{Finding, Level, Report, Rule, Sink};
 use crate::names::{Catalog, PLUGIN, Scope, device, is_id, reserved};
+use crate::used::Used;
 use crate::{plugin, plugin_run, source, theme, widget};
 use serde_json::Value;
+use sidegrid_scripts::Helper;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -60,18 +63,70 @@ const SOURCES: Kind = Kind {
     beside: &[],
 };
 
+/// Which folder this is, as the caller says. A folder is the user's own, or Sidegrid's, only when the caller says so: its name
+/// is what anyone can choose, so it says nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Folder {
+    /// A package someone else made.
+    Package,
+    /// The user's own: no access list, as nothing in it came from anyone else.
+    Mine,
+    /// Sidegrid's own files.
+    Builtin,
+}
+
+/// What the caller decides about a check.
+#[derive(Debug, Clone)]
+pub struct Setup {
+    /// How a plugin's script is run: in a helper process, which the caller says how to start.
+    pub helper: Helper,
+    pub folder: Folder,
+    /// Whether a plugin's script is run on its saved answers. Off, only what can be read from the files is checked.
+    pub answers: bool,
+}
+
+impl Setup {
+    pub fn new(helper: Helper) -> Self {
+        Self {
+            helper,
+            folder: Folder::Package,
+            answers: true,
+        }
+    }
+
+    pub fn folder(mut self, folder: Folder) -> Self {
+        self.folder = folder;
+        self
+    }
+
+    pub fn answers(mut self, answers: bool) -> Self {
+        self.answers = answers;
+        self
+    }
+
+    /// The folder the way the command line decides it: by the folder's own name.
+    pub fn folder_named(self, root: &Path) -> Self {
+        let folder = match folder_name(root).as_str() {
+            "builtin" => Folder::Builtin,
+            "mine" => Folder::Mine,
+            _ => Folder::Package,
+        };
+        self.folder(folder)
+    }
+}
+
 /// Everything wrong with the package in this folder. Never fails: a folder it can't read is a finding too.
-pub fn check_package(root: &Path) -> Report {
-    check_package_with(root, &[])
+pub fn check_package(root: &Path, setup: &Setup) -> Report {
+    check_package_with(root, &[], setup)
 }
 
 /// The same, with more sources than Sidegrid brings, each named as its folder is: a package under test has no others.
-pub fn check_package_with(root: &Path, extra: &[(&str, Value)]) -> Report {
+pub fn check_package_with(root: &Path, extra: &[(&str, Value)], setup: &Setup) -> Report {
     let name = folder_name(root);
-    let kind = match name.as_str() {
-        "builtin" => Root::Builtin,
-        "mine" => Root::Mine,
-        _ => Root::Package,
+    let kind = match setup.folder {
+        Folder::Builtin => Root::Builtin,
+        Folder::Mine => Root::Mine,
+        Folder::Package => Root::Package,
     };
     let package = match kind {
         Root::Builtin => "sidegrid".to_string(),
@@ -81,18 +136,24 @@ pub fn check_package_with(root: &Path, extra: &[(&str, Value)]) -> Report {
     let mut run = Run {
         root,
         extra,
+        setup,
         findings: Vec::new(),
+        plugin_doc: None,
+        manifest: Value::Null,
+        access: Vec::new(),
     };
     run.package(kind, &name);
     Report {
         package,
         findings: run.findings,
-        access: if kind == Root::Package {
-            crate::access::access(root)
-        } else {
-            Vec::new()
-        },
+        access: run.access,
     }
+}
+
+/// What a package may do, worked out from its files and from what the checker resolves in them.
+pub fn access(root: &Path, setup: &Setup) -> Vec<Access> {
+    let setup = setup.clone().answers(false);
+    check_package(root, &setup).access
 }
 
 /// The values and commands of a plugin as a source: each name has the plugin's in front, which no name a person writes has.
@@ -156,7 +217,11 @@ pub(crate) fn entries(dir: &Path) -> Result<Vec<Entry>, String> {
 struct Run<'a> {
     root: &'a Path,
     extra: &'a [(&'a str, Value)],
+    setup: &'a Setup,
     findings: Vec<Finding>,
+    plugin_doc: Option<Value>,
+    manifest: Value,
+    access: Vec<Access>,
 }
 
 impl Run<'_> {
@@ -221,6 +286,7 @@ impl Run<'_> {
                             .and_then(Value::as_array)
                             .is_some_and(|c| !c.is_empty()),
                     );
+                    self.manifest = doc;
                 }
                 self.take(sink);
             }
@@ -285,12 +351,23 @@ impl Run<'_> {
             &own
         };
         let scope = Scope::new(catalog);
+        let mut used = Used::default();
+        let mut scripts = false;
         self.items(&top, &WIDGETS, &mut |dir, doc, sink| {
-            widget::check(doc, dir, &scope, plugin_source.is_some(), sink)
+            scripts |= doc.get("script").is_some();
+            widget::check(doc, dir, &scope, plugin_source.is_some(), &mut used, sink)
         });
         self.items(&top, &THEMES, &mut |dir, doc, sink| {
+            scripts |= doc
+                .pointer("/effects/own")
+                .and_then(Value::as_array)
+                .is_some_and(|own| !own.is_empty());
             theme::check(doc, dir, credited, sink)
         });
+        if kind == Root::Package {
+            self.access =
+                crate::access::list(&self.manifest, self.plugin_doc.as_ref(), &used, scripts);
+        }
 
         self.scan(self.root, 0);
     }
@@ -340,11 +417,12 @@ impl Run<'_> {
         }
         let valid = brought.is_some() && sink.findings.iter().all(|f| f.level != Level::Error);
         self.take(sink);
-        if let (Some(doc), true) = (&doc, valid) {
-            for sink in plugin_run::run(self.root, doc) {
+        if let (Some(doc), true, true) = (&doc, valid, self.setup.answers) {
+            for sink in plugin_run::run(self.root, doc, &self.setup.helper) {
                 self.take(sink);
             }
         }
+        self.plugin_doc = doc;
         brought
     }
 

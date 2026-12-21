@@ -59,7 +59,8 @@ pub struct Sink {
 fn short(text: &str) -> String {
     let mut shown = String::with_capacity(text.len().min(512));
     let mut run = 0usize;
-    for c in text.chars() {
+    // What is printed never holds a control character or one that turns text round: a package wrote some of it.
+    for c in sidegrid_scripts::clean(text).chars() {
         if matches!(c, ' ' | '"' | '.' | '[' | ']') {
             run = 0;
         } else {

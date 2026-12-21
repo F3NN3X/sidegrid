@@ -2956,8 +2956,10 @@ dependencies = [
  "regress 0.10.5",
  "serde",
  "serde_json",
+ "sha2",
  "sidegrid-scripts",
  "typify",
+ "url",
 ]
 
 [[package]]
@@ -2965,7 +2967,9 @@ name = "sidegrid-scripts"
 version = "2.0.0-alpha.0"
 dependencies = [
  "rquickjs",
+ "serde",
  "serde_json",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

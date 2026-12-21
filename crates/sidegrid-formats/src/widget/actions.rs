@@ -10,18 +10,21 @@ impl Check<'_> {
     pub(super) fn action(&mut self, action: &Value, at: &str) {
         match action {
             Value::String(name) => {
-                if let Some(info) = self.name(name, at)
-                    && !info.is(&[Kind::Action])
-                {
-                    self.sink.error(
-                        Rule::Meaning,
-                        at,
-                        format!(
-                            "\"{name}\" is of type {}, and a touch does an action",
-                            info.kind.word()
-                        ),
-                        "use a setting of type action, or a field that holds one",
-                    );
+                if let Some(info) = self.name(name, at) {
+                    // Only what the user set up as an action: a value, a field of a value or whatever a person picks could
+                    // be made to hold a command nobody read in this file.
+                    let own = name.starts_with("set.") || name.starts_with("item.");
+                    if info.kind != Kind::Action || !own {
+                        self.sink.error(
+                            Rule::Meaning,
+                            at,
+                            format!(
+                                "\"{name}\" is of type {}, and a touch does an action",
+                                info.kind.word()
+                            ),
+                            "use a setting of type action (set.<id>), or a field of a list setting that holds one (item.<field>)",
+                        );
+                    }
                 }
             }
             Value::Array(steps) => {
@@ -172,6 +175,9 @@ impl Check<'_> {
             );
             return;
         };
+        if let Some(found) = self.scope.command_entry(name) {
+            self.reach.command(found, &self.scope.source_title(found.0));
+        }
         let needs = def.get("with").and_then(Value::as_object);
         let known: Vec<&str> = needs
             .into_iter()
