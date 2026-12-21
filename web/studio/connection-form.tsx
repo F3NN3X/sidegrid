@@ -311,7 +311,7 @@ export function ConnectionForm(props: {
         </button>
       )}{" "}
       {wasIn && kind.signIn === "browser" && "To use another account, remove this connection first."}{" "}
-      {!hasTokens && (
+      {!hasTokens && !kind.decks && (
         <button type="button" disabled={busy} onClick={(event) => attempt(event.currentTarget.form)}>
           Try
         </button>

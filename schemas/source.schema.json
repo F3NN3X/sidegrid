@@ -127,6 +127,10 @@
           "type": "boolean",
           "description": "There is never more than one."
         },
+        "decks": {
+          "type": "boolean",
+          "description": "It has virtual decks, which are added one by one, and Sidegrid makes the key for them itself. Only Sidegrid's own source has this."
+        },
         "fields": {
           "type": "array",
           "items": {

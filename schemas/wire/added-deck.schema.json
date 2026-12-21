@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireAddedDeck",
+  "description": "The answer to POST /api/decks.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "It stays the same when the deck gets another name. deck.<id>.keys are its keys."
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false
+}

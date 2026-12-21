@@ -8,6 +8,7 @@ import type {
   WireSignIn,
 } from "../formats/types.ts";
 import { ConnectionForm } from "./connection-form.tsx";
+import { Decks } from "./decks.tsx";
 import { ask, onServer, whyNot } from "./server.ts";
 import type { Begun } from "./sign-in.tsx";
 
@@ -129,6 +130,7 @@ export function Connections() {
                   <>
                     Remove {connection.title}?{" "}
                     {connection.for === "steam" && "What it has kept of what you played goes too. "}
+                    {kindOf(connection.for)?.decks && "Its decks stay in the Stream Deck app. "}
                     <button type="button" disabled={removing} onClick={() => remove(connection.id)}>
                       {removing ? "Removing…" : "Remove"}
                     </button>{" "}
@@ -162,6 +164,11 @@ export function Connections() {
           ))}
         </tbody>
       </table>
+      {known.connections
+        .filter((connection) => kindOf(connection.for)?.decks)
+        .map((connection) => (
+          <Decks key={connection.id} connection={connection} onChange={look} />
+        ))}
       {kind && (!open?.id || saved) && (
         <ConnectionForm
           // Another form when signing in begins or ends: what is saved is another one then too.

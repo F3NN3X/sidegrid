@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireDeck",
+  "description": "The body of POST /api/decks and PUT /api/decks/{id}: a virtual deck in the Stream Deck app. What is left out stays as it is.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "What it is called in the app too. No two decks have the same. A new one without a name is Sidegrid 1, Sidegrid 2 and so on."
+    },
+    "columns": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8,
+      "description": "How many keys are side by side. 5 for a new one."
+    },
+    "rows": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8,
+      "description": "How many rows of keys. 3 for a new one."
+    }
+  },
+  "additionalProperties": false
+}

@@ -50,7 +50,7 @@ fn typed(body: &[u8]) -> Result<Typed, Wrong> {
 }
 
 /// Runs something that reads or writes the files where it holds up no other request.
-async fn files<T: Send + 'static>(
+pub(super) async fn files<T: Send + 'static>(
     shared: Arc<Shared>,
     work: impl FnOnce(&Saved) -> Result<T, Not> + Send + 'static,
 ) -> Result<T, Wrong> {

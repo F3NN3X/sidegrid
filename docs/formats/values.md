@@ -133,6 +133,7 @@ For a source that has to be told where something is, or how to get in, such as O
 | `example` | text | What an address looks like. | no |
 | `default` | a web address starting with `http://` or `https://` | The address that is filled in already. | no |
 | `one` | `true` or `false` | There is never more than one. | no |
+| `decks` | `true` or `false` | It has virtual decks, which are added one by one, and Sidegrid makes the key for them itself. Only Sidegrid's own source has this. | no |
 | `fields` | list of [ConnectionField](plugin.md#connectionfield) | What else the user fills in. | no |
 | `setup` | list of text | How to get the key or turn it on, step by step. | no |
 
@@ -250,19 +251,22 @@ The time, how far the day, week and year are, and the parts of this month.
 
 ### Stream Deck
 
-The keys of a connected Stream Deck.
+Virtual decks in the Stream Deck app: the keys you put on them there, to see and press on a screen.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
-| `deck.name` | Stream Deck name | text |
-| `deck.columns` | Stream Deck columns | number |
-| `deck.page` | Stream Deck page | number |
-| `deck.pages` | Stream Deck pages | number |
-| `deck.keys` | Stream Deck keys | list of items with id, title, picture |
+| `deck.connected` | A Stream Deck is ready | bool |
+| `deck.decks` | Stream Decks | list of items with id, name, columns, rows, state |
+| `deck.*.name` | Stream Deck name | text |
+| `deck.*.columns` | Stream Deck columns | number |
+| `deck.*.page` | Stream Deck page | number |
+| `deck.*.pages` | Stream Deck pages | number |
+| `deck.*.keys` | Stream Deck keys | list of items with id, title, picture |
 
 | Command | What it does | Needs |
 | --- | --- | --- |
-| `deck.press` | Press a key | key (text) |
+| `deck.press` | Press a key | deck (text), key (text) |
+| `deck.page` | Show another page of a deck | deck (text), to (text) |
 
 ### Game
 

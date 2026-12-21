@@ -3,10 +3,19 @@
   "title": "Stream Deck",
   "about": "The keys of your Stream Deck, to press from the screen.",
   "icon": "scene",
-  "needs": "deck.keys",
-  "idle": "No Stream Deck is connected",
+  "needs": "deck.{set.deck}.keys",
+  "idle": "This deck is not there now",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "deck",
+      "title": "Deck",
+      "from": "deck.decks",
+      "default": "sidegrid-1"
+    }
+  ],
   "view": {
-    "repeat": "deck.keys",
+    "repeat": "deck.{set.deck}.keys",
     "fill": true,
     "gap": 10,
     "grow": 1,
@@ -23,10 +32,11 @@
       "tap": {
         "do": "deck.press",
         "with": {
+          "deck": "{set.deck}",
           "key": "{item.id}"
         }
       }
     },
-    "across": "deck.columns"
+    "across": "deck.{set.deck}.columns"
   }
 }

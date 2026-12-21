@@ -31,6 +31,9 @@ pub(super) fn check(doc: &Value, root: &Path, sink: &mut Sink) {
 /// What a found place has besides what is typed: where it is.
 const PLACE: [&str; 3] = ["latitude", "longitude", "timezone"];
 
+/// The virtual decks of a connection that has them, and those that were forgotten.
+const DECKS: [&str; 2] = ["decks", "gone"];
+
 /// What a connection belongs to declares: its fields, and which of them are secrets.
 #[derive(Default)]
 struct Declared {
@@ -56,10 +59,12 @@ impl Declared {
     /// Of a source of Sidegrid's own. One that has no connections declares nothing.
     fn by(source: &Value) -> Option<Self> {
         if let Some(connection) = source.get("connection") {
-            return Some(Self {
-                link: text(connection, "address") == "link",
-                ..Self::of(items(connection.get("fields")))
-            });
+            let mut own = Self::of(items(connection.get("fields")));
+            if connection.get("decks") == Some(&Value::Bool(true)) {
+                own.fields.extend(DECKS.map(str::to_string));
+            }
+            own.link = text(connection, "address") == "link";
+            return Some(own);
         }
         let mut place = Self::of(items(source.get("places")?.get("fields")));
         place.fields.extend(PLACE.map(str::to_string));

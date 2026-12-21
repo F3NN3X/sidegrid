@@ -1,25 +1,75 @@
 {
   "format": 1,
   "title": "Stream Deck",
-  "about": "The keys of a connected Stream Deck.",
+  "about": "Virtual decks in the Stream Deck app: the keys you put on them there, to see and press on a screen.",
+  "connection": {
+    "title": "Stream Deck",
+    "about": "Adds decks of its own to the Stream Deck app on this PC. You put the keys on them there.",
+    "one": true,
+    "decks": true,
+    "setup": [
+      "Start the Stream Deck app, and save this.",
+      "Add a deck here.",
+      "The Stream Deck app asks whether to trust Sidegrid. Say yes when it shows the same code as here.",
+      "In the Stream Deck app, choose the new deck and put keys on it."
+    ]
+  },
   "values": {
-    "deck.name": {
+    "deck.connected": {
+      "label": "A Stream Deck is ready",
+      "type": "bool"
+    },
+    "deck.decks": {
+      "label": "Stream Decks",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "columns": {
+          "format": "int"
+        },
+        "rows": {
+          "format": "int"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "ready": "ok",
+            "waiting": "info",
+            "away": "off",
+            "wrong": "danger"
+          },
+          "map": {
+            "ready": "Ready",
+            "waiting": "Waiting",
+            "away": "The Stream Deck app isn't running",
+            "wrong": "Doesn't work"
+          }
+        }
+      }
+    },
+    "deck.*.name": {
       "label": "Stream Deck name",
       "type": "text"
     },
-    "deck.columns": {
+    "deck.*.columns": {
       "label": "Stream Deck columns",
       "format": "int"
     },
-    "deck.page": {
+    "deck.*.page": {
       "label": "Stream Deck page",
       "format": "int"
     },
-    "deck.pages": {
+    "deck.*.pages": {
       "label": "Stream Deck pages",
       "format": "int"
     },
-    "deck.keys": {
+    "deck.*.keys": {
       "label": "Stream Deck keys",
       "type": "list",
       "key": "id",
@@ -40,7 +90,27 @@
     "deck.press": {
       "title": "Press a key",
       "with": {
-        "key": "text"
+        "deck": {
+          "type": "text",
+          "about": "The deck, by its id."
+        },
+        "key": {
+          "type": "text",
+          "about": "The key's place: 0 is the first, and they go on row by row."
+        }
+      }
+    },
+    "deck.page": {
+      "title": "Show another page of a deck",
+      "with": {
+        "deck": {
+          "type": "text",
+          "about": "The deck, by its id."
+        },
+        "to": {
+          "type": "text",
+          "about": "next, previous, or the number of the page."
+        }
       }
     }
   }

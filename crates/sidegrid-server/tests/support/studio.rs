@@ -20,6 +20,11 @@ pub struct Studio {
 impl Studio {
     /// The test program itself is the server then: see `the_server_with_a_stand_in` in each.
     pub fn start(name: &str, stand_in: SocketAddr, sources: &str) -> Self {
+        Self::with(name, stand_in, sources, &[])
+    }
+
+    /// The same, with more in its environment.
+    pub fn with(name: &str, stand_in: SocketAddr, sources: &str, more: &[(&str, &str)]) -> Self {
         let root = std::env::temp_dir().join(format!("sidegrid-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let mut command = Command::new(std::env::current_exe().expect("this program"));
@@ -29,6 +34,7 @@ impl Studio {
             .env("SIDEGRID_DATA_DIR", &root)
             .env("SIDEGRID_PORT", "0")
             .env("SIDEGRID_SOURCES", sources)
+            .envs(more.iter().copied())
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());

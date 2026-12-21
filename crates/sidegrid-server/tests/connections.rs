@@ -39,7 +39,9 @@ fn from_add_to_values_without_a_restart_and_no_key_is_seen_again() {
     let kinds: Vec<_> = kinds.kinds.iter().map(|k| k.for_.as_str()).collect();
     assert_eq!(
         kinds,
-        ["calendar", "obs", "steam", "twitch", "weather", "youtube"]
+        [
+            "calendar", "deck", "obs", "steam", "twitch", "weather", "youtube"
+        ]
     );
     assert_eq!(count("/"), 0, "nothing goes out before somebody asks");
 

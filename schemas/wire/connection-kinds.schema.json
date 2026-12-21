@@ -53,6 +53,10 @@
             "type": "boolean",
             "description": "There is never more than one."
           },
+          "decks": {
+            "type": "boolean",
+            "description": "It has virtual decks, in fields.decks, which are changed with /api/decks. Nobody types its key: Sidegrid makes it. Saving it again has the app asked again."
+          },
           "fields": {
             "type": "array",
             "items": {

@@ -10,6 +10,8 @@ name = "sidegrid_sources"
 [features]
 # For the tests of the server: everything that would go out goes to a stand-in on this PC. Never in what is shipped.
 stand-in = []
+# The stand-in for the Stream Deck app as a program. On its own, so the tests never build it while a browser test runs it.
+stand-in-program = ["stand-in"]
 
 [dependencies]
 # Only the plain http that the sensor API speaks; rustls is there for the sources that reach outside, with the ring provider
@@ -28,20 +30,33 @@ sha2 = "0.11"
 time = { version = "0.3", default-features = false, features = ["std", "local-offset"] }
 tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
 # Wave Link's local connection: a plain websocket on this PC, so no TLS.
-futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect"] }
+# The Stream Deck app's virtual decks: its messages are protobuf (prost, Apache-2.0), boxed as libsodium does (crypto_box, Apache-2.0 or
+# MIT, with curve25519-dalek below it, BSD-3-Clause; blake2 for the code it shows, MIT or Apache-2.0; getrandom, MIT or Apache-2.0). A
+# key's picture comes as LZ4 (lz4_flex, MIT) and goes out as a PNG (png, MIT or Apache-2.0).
+prost = { version = "0.14", default-features = false, features = ["derive", "std"] }
+crypto_box = { version = "0.9", default-features = false, features = ["alloc", "salsa20"] }
+blake2 = "0.11"
+getrandom = "0.4"
+lz4_flex = { version = "0.14", default-features = false, features = ["safe-decode", "std"] }
+png = "0.18"
 # Twitch's chat is a websocket with TLS: the same rustls and the same list of Windows' that reqwest uses.
 rustls-platform-verifier = "0.7"
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
 
 # Core Audio and the system's media session, as 1.x reads them. windows-core is there because the `implement` macro names it.
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.101", features = ["Foundation", "Media_Control", "Storage_Streams", "Win32_Devices_FunctionDiscovery", "Win32_Foundation", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Threading", "Win32_System_Variant", "Win32_UI_Shell_PropertiesSystem", "Wdk_System_SystemInformation", "Win32_Graphics_Gdi", "Win32_Devices_Display", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_Storage_FileSystem", "Win32_System_SystemInformation", "ApplicationModel", "Foundation_Collections", "UI_Notifications", "UI_Notifications_Management", "Data_Xml_Dom"] }
+windows = { version = "0.101", features = ["Foundation", "Media_Control", "Storage_Streams", "Win32_Devices_FunctionDiscovery", "Win32_Foundation", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Threading", "Win32_System_Variant", "Win32_UI_Shell_PropertiesSystem", "Wdk_System_SystemInformation", "Win32_Graphics_Gdi", "Win32_Devices_Display", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_Storage_FileSystem", "Win32_System_SystemInformation", "Win32_System_Registry", "ApplicationModel", "Foundation_Collections", "UI_Notifications", "UI_Notifications_Management", "Data_Xml_Dom"] }
 windows-core = "0.101"
 windows-future = "0.101"
 
 [dev-dependencies]
 tokio = { version = "1", features = ["io-util", "net", "rt-multi-thread", "test-util"] }
+
+[[example]]
+name = "stream-deck"
+required-features = ["stand-in-program"]
 
 [lints]
 workspace = true
