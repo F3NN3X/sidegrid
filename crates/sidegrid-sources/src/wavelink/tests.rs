@@ -1,0 +1,231 @@
+//! Wave Link against a stand-in connection with made-up messages.
+use super::*;
+use crate::{Command, Recorder, start};
+use std::sync::{Arc, Mutex};
+
+struct Made(Mutex<Vec<Connection>>);
+
+impl Connector for Made {
+    fn connect(
+        &self,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<Connection>, String>> + Send + '_>> {
+        Box::pin(async move {
+            let mut waiting = self.0.lock().unwrap();
+            Ok((!waiting.is_empty()).then(|| waiting.remove(0)))
+        })
+    }
+}
+
+/// Wave Link's side of the connection.
+struct Far {
+    to_source: mpsc::Sender<String>,
+    from_source: mpsc::Receiver<String>,
+}
+
+impl Far {
+    async fn next(&mut self) -> Value {
+        let frame = tokio::time::timeout(Duration::from_secs(1), self.from_source.recv())
+            .await
+            .expect("a frame in time")
+            .expect("the connection is open");
+        serde_json::from_str(&frame).unwrap()
+    }
+
+    /// Answers the two reads, as a made-up Wave Link.
+    async fn answer_reads(&mut self) {
+        for _ in 0..2 {
+            let frame = self.next().await;
+            let result = match frame["method"].as_str().unwrap() {
+                "getChannels" => json!({ "channels": [
+                    { "id": "c1", "name": "Channel one", "level": 0.5, "isMuted": false, "apps": [{ "id": "a", "name": "App One" }, { "id": "b", "name": "App Two" }] },
+                    { "id": "c2", "name": "Channel two", "level": 1.0, "isMuted": true },
+                    { "name": "No id" }
+                ] }),
+                "getMixes" => {
+                    json!({ "mixes": [{ "id": "m1", "name": "Mix one", "level": 0.1, "isMuted": false }] })
+                }
+                other => panic!("{other}"),
+            };
+            let answer = json!({ "jsonrpc": "2.0", "id": frame["id"], "result": result });
+            self.to_source.send(answer.to_string()).await.unwrap();
+        }
+    }
+}
+
+async fn settle(milliseconds: u64) {
+    tokio::time::sleep(Duration::from_millis(milliseconds)).await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn channels_and_mixes_are_read_leveled_and_metered_only_while_wanted() {
+    let (to_source, incoming) = mpsc::channel(64);
+    let (outgoing, from_source) = mpsc::channel(64);
+    let mut far = Far {
+        to_source,
+        from_source,
+    };
+    let connection = Connection {
+        incoming,
+        outgoing,
+        guard: Box::new(()),
+    };
+    let (to_second, incoming) = mpsc::channel(64);
+    let (outgoing, from_second) = mpsc::channel(64);
+    let second = Connection {
+        incoming,
+        outgoing,
+        guard: Box::new(()),
+    };
+    let host = Arc::new(Recorder::new());
+    host.set_wanted(false);
+    let running = start(
+        Arc::new(WaveLink::on(Made(Mutex::new(vec![connection, second])))),
+        host.clone(),
+    );
+    far.answer_reads().await;
+    settle(300).await;
+
+    let values = host.values();
+    assert_eq!(values["wavelink.connected"], json!(true));
+    let channels = values["wavelink.channels"].as_array().unwrap();
+    assert_eq!(channels.len(), 2);
+    assert_eq!(channels[0]["level"], json!(50));
+    assert_eq!(channels[0]["db"], json!(-13.12));
+    assert_eq!(channels[0]["apps"], json!("App One, App Two"));
+    assert_eq!(channels[1]["muted"], json!(true));
+    assert_eq!(values["wavelink.mixes"][0]["db"], json!(-34.8));
+    // Nobody looks: no meters are asked for, and a meter frame says nothing.
+    let meters = json!({ "jsonrpc": "2.0", "method": "levelMeterChanged", "params": { "channels": [{ "id": "c1", "levelLeftPercentage": 0.5, "levelRightPercentage": 1.0 }] } });
+    far.to_source.send(meters.to_string()).await.unwrap();
+    settle(100).await;
+    assert_eq!(host.values()["wavelink.channels"][0]["meter"], Value::Null);
+    assert!(far.from_source.try_recv().is_err());
+
+    host.set_wanted(true);
+    settle(300).await;
+    let ask = far.next().await;
+    assert_eq!(ask["method"], json!("setSubscription"));
+    assert_eq!(ask["params"]["levelMeterChanged"]["id"], json!("m1"));
+    far.to_source.send(meters.to_string()).await.unwrap();
+    settle(100).await;
+    assert_eq!(
+        host.values()["wavelink.channels"][0]["meter"],
+        json!({ "left": 50, "right": 100 })
+    );
+
+    for (channel, value) in [
+        ("c1", json!(30.4)),
+        ("m1", json!(250)),
+        ("gone", json!(1)),
+        ("c2", json!("loud")),
+    ] {
+        running.command(Command {
+            name: "wavelink.level".into(),
+            with: json!({ "channel": channel, "value": value }),
+        });
+    }
+    let (first, second) = (far.next().await, far.next().await);
+    assert_eq!(
+        (first["method"].as_str(), first["params"].clone()),
+        (Some("setChannel"), json!({ "id": "c1", "level": 0.3 }))
+    );
+    assert_eq!(
+        (second["method"].as_str(), second["params"].clone()),
+        (Some("setMix"), json!({ "id": "m1", "level": 1.0 }))
+    );
+    let log = host.log().join("\n");
+    assert!(log.contains("that channel is gone") && log.contains("it needs a number as value"));
+
+    // A change is read again, once, however many notifications come.
+    for _ in 0..3 {
+        far.to_source
+            .send(json!({ "jsonrpc": "2.0", "method": "channelChanged", "params": {} }).to_string())
+            .await
+            .unwrap();
+    }
+    far.answer_reads().await;
+    // A meter that moved says nothing of the others: they keep what they were, and go quiet after a second.
+    let one = json!({ "jsonrpc": "2.0", "method": "levelMeterChanged", "params": { "channels": [{ "id": "c2", "levelLeftPercentage": 0.25, "levelRightPercentage": 0.25 }] } });
+    far.to_source.send(one.to_string()).await.unwrap();
+    settle(100).await;
+    let channels = host.values()["wavelink.channels"].clone();
+    assert_eq!(channels[0]["meter"], json!({ "left": 50, "right": 100 }));
+    assert_eq!(channels[1]["meter"], json!({ "left": 25, "right": 25 }));
+    // A steady meter stays where it is while the connection is there: Wave Link does not send it again.
+    settle(3000).await;
+    assert_eq!(
+        host.values()["wavelink.channels"][0]["meter"],
+        json!({ "left": 50, "right": 100 })
+    );
+    // Off for a while, what was read then is too old when the meters go on again.
+    host.set_wanted(false);
+    settle(2500).await;
+    assert_eq!(host.values()["wavelink.channels"][0]["meter"], Value::Null);
+    host.set_wanted(true);
+    settle(400).await;
+    assert_eq!(
+        host.values()["wavelink.channels"][0]["meter"],
+        json!({ "left": 0, "right": 0 })
+    );
+
+    // A read that is refused leaves the rows that there were.
+    far.to_source
+        .send(json!({ "jsonrpc": "2.0", "method": "channelChanged", "params": {} }).to_string())
+        .await
+        .unwrap();
+    for _ in 0..2 {
+        let mut frame = far.next().await;
+        // The meters were turned on again meanwhile, and ask for the mix's.
+        while frame["method"] == json!("setSubscription") {
+            frame = far.next().await;
+        }
+        let answer = if frame["method"] == json!("getChannels") {
+            json!({ "jsonrpc": "2.0", "id": frame["id"], "error": { "message": "no" } })
+        } else {
+            json!({ "jsonrpc": "2.0", "id": frame["id"], "result": { "mixes": [{ "id": "m1", "name": "Mix one", "level": 0.1 }] } })
+        };
+        far.to_source.send(answer.to_string()).await.unwrap();
+    }
+    settle(100).await;
+    assert_eq!(
+        host.values()["wavelink.channels"].as_array().unwrap().len(),
+        2
+    );
+    // Wave Link says nothing of a mute here, so none is published.
+    assert_eq!(host.values()["wavelink.mixes"][0]["muted"], Value::Null);
+
+    // The connection is lost and the lists are emptied, and it is found again.
+    drop(far);
+    settle(100).await;
+    assert_eq!(host.values()["wavelink.connected"], json!(false));
+    let mut again = Far {
+        to_source: to_second,
+        from_source: from_second,
+    };
+    settle(5100).await;
+    again.answer_reads().await;
+    settle(100).await;
+    assert_eq!(host.values()["wavelink.connected"], json!(true));
+    assert_eq!(
+        host.values()["wavelink.channels"].as_array().unwrap().len(),
+        2
+    );
+    running.stop().await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn wave_link_not_running_is_ok_and_not_connected() {
+    let host = Arc::new(Recorder::new());
+    let running = start(
+        Arc::new(WaveLink::on(Made(Mutex::new(Vec::new())))),
+        host.clone(),
+    );
+    settle(100).await;
+    assert_eq!(host.values()["wavelink.connected"], json!(false));
+    assert_eq!(host.values()["wavelink.channels"], json!([]));
+    assert!(matches!(
+        host.states().last(),
+        Some((_, State::Ok { note: None }))
+    ));
+    running.stop().await;
+}

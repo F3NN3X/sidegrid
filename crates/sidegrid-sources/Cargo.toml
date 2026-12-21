@@ -12,10 +12,20 @@ name = "sidegrid_sources"
 # (no C build), installed once in sensors/mod.rs.
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # The local time of this PC, for the clock.
 time = { version = "0.3", default-features = false, features = ["std", "local-offset"] }
 tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
+# Wave Link's local connection: a plain websocket on this PC, so no TLS.
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect"] }
+
+# Core Audio and the system's media session, as 1.x reads them. windows-core is there because the `implement` macro names it.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.101", features = ["Foundation", "Media_Control", "Storage_Streams", "Win32_Devices_FunctionDiscovery", "Win32_Foundation", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Threading", "Win32_System_Variant", "Win32_UI_Shell_PropertiesSystem"] }
+windows-core = "0.101"
+windows-future = "0.101"
 
 [dev-dependencies]
 tokio = { version = "1", features = ["io-util", "net", "rt-multi-thread", "test-util"] }
