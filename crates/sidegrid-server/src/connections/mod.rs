@@ -4,17 +4,23 @@
 //! A change writes the secrets first and the connection after it. A stop in between leaves a key that is held to another address than
 //! the connection has, or none: it doesn't open, and is asked for again. So neither file can send a key where it wasn't meant to go.
 mod change;
+mod flow;
 pub mod kinds;
 mod one;
 mod sealed;
+mod sign_in;
 #[cfg(test)]
 mod tests;
+mod tokens;
 mod typed;
 mod win;
 
+pub use sign_in::{BACK, DONE};
+pub use tokens::{LAST_TOKEN, Leaving};
 pub use typed::Typed;
 
 use crate::store::{Doc, Kind, Refused, SECRETS, Store};
+use flow::Flow;
 use one::One;
 use sealed::Sealed;
 use serde_json::{Value, json};
@@ -23,6 +29,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::SystemTime;
+use tokens::Signed;
 use tokio::sync::watch;
 
 const FILES: [&str; 2] = ["state/connections.json", SECRETS];
@@ -41,6 +48,8 @@ pub enum Not {
     Most,
     /// What was typed can't be used: why, and none of what it was.
     Typed(String),
+    /// A service that was to be signed in to doesn't answer as it should: why.
+    Service(String),
     Files(Refused),
 }
 
@@ -63,6 +72,10 @@ pub struct Saved {
     said: Mutex<HashMap<(String, String), State>>,
     /// How often each one was saved since the start, by its id.
     saves: Mutex<HashMap<String, u64>>,
+    /// The tokens of those that were signed in to.
+    signed: Signed,
+    /// The sign-in that somebody is at.
+    flow: Mutex<Flow>,
     /// The connections' file is there and can't be used. What was read before goes on.
     unreadable: AtomicBool,
     /// Goes up when a connection is another one, and when the settings are.
@@ -94,6 +107,8 @@ impl Saved {
             known: Mutex::default(),
             said: Mutex::default(),
             saves: Mutex::default(),
+            signed: Signed::default(),
+            flow: Mutex::default(),
             unreadable: AtomicBool::default(),
             changes: watch::Sender::default(),
         };
@@ -110,6 +125,24 @@ impl Saved {
         let known = Arc::clone(&lock(&self.known));
         let own = known.iter().filter(|c| c.belongs == source);
         own.filter_map(|c| c.ready.clone()).collect()
+    }
+
+    /// What a connection belongs to.
+    pub fn source_of(&self, id: &str) -> Option<String> {
+        let known = Arc::clone(&lock(&self.known));
+        known.iter().find(|c| c.id == id).map(|c| c.belongs.clone())
+    }
+
+    /// Whether there is one of this source, also one that is off.
+    pub fn has(&self, source: &str) -> bool {
+        lock(&self.known).iter().any(|c| c.belongs == source)
+    }
+
+    /// What was typed in this field of every connection of a source.
+    pub fn typed_in(&self, source: &str, field: &str) -> Vec<String> {
+        let known = Arc::clone(&lock(&self.known));
+        let own = known.iter().filter(|c| c.belongs == source);
+        own.map(|c| c.field(field)).collect()
     }
 
     /// How a source says one of its connections is doing. One that is gone or can't be used is not spoken of any more.
@@ -139,7 +172,8 @@ impl Saved {
         let stopped = |of: &str| source(of).filter(|s| matches!(s, State::Stopped { .. }));
         let one = |c: &One| {
             let own = said.get(&(c.belongs.clone(), c.id.clone())).cloned();
-            c.told(own.or_else(|| stopped(&c.belongs)))
+            let doing = lock(&self.flow).of(&c.id);
+            c.told(own.or_else(|| stopped(&c.belongs)), doing)
         };
         let mut told = json!({ "connections": known.iter().map(one).collect::<Vec<_>>() });
         if self.unreadable.load(Ordering::Relaxed) {
@@ -158,6 +192,7 @@ impl Saved {
     /// Reads the files again when they are others: by hand, or out of a backup. While they can't be read, all stays as it was.
     pub fn look(&self) {
         let mut read = lock(&self.files);
+        self.write_late(&mut read);
         if read.is_none_or(|read| read != self.stamp()) {
             let _ = self.read(&mut read);
         }
@@ -172,7 +207,10 @@ impl Saved {
         // A key whose connection isn't in the file stays, sealed for its address: the file can be missing for a moment, put aside, or an
         // older one from a backup. Only removing a connection takes its key.
         let sealed = Sealed::read(&self.store)?;
-        let mut all: Vec<_> = all.iter().map(|c| One::open(c, &sealed)).collect();
+        self.signed.read(&all, &sealed);
+        let is_in = |c: &Value| self.signed.is_in(c["id"].as_str().unwrap_or_default());
+        let open = |c: &Value| One::open(c, &sealed, is_in(c));
+        let mut all: Vec<_> = all.iter().map(open).collect();
         let saves = lock(&self.saves).clone();
         for one in &mut all {
             if let Some(ready) = &mut one.ready {

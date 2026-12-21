@@ -128,7 +128,8 @@ For a source that has to be told where something is, or how to get in, such as O
 | --- | --- | --- | --- |
 | `title` | text | What it is, such as OBS. | yes |
 | `about` | text | A sentence more. | no |
-| `address` | `yours` or `link` | yours: the user types where it is. link: a private link, which is a key itself. It is kept sealed, and only its host is shown. | yes |
+| `address` | `yours` or `link` | yours: the user types where it is. link: a private link, which is a key itself. It is kept sealed, and only its host is shown. | no |
+| `signIn` | `code`, `browser` or `account` | It is signed in to on the service's own page, and only Sidegrid's own sources have this. code: a code is typed in there. browser: its page sends the browser back. account: the page only says who the user is, and the field account can be filled in instead. | no |
 | `example` | text | What an address looks like. | no |
 | `default` | a web address starting with `http://` or `https://` | The address that is filled in already. | no |
 | `one` | `true` or `false` | There is never more than one. | no |
@@ -503,5 +504,6 @@ Whether your YouTube stream is live, and how many watch.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
+| `youtube.channel` | YouTube channel | text |
 | `youtube.live` | Live on YouTube | bool |
 | `youtube.viewers` | YouTube viewers | number |

@@ -34,4 +34,33 @@ impl Fail {
         };
         what.to_string()
     }
+
+    /// How the service answered, when it did.
+    fn code(&self) -> Option<&str> {
+        match self {
+            Self::Error(why) => why.strip_prefix("HTTP "),
+            Self::Wait(left) if left.asked => Some("429"),
+            _ => None,
+        }
+    }
+
+    /// The same of a service, whose address nobody typed, for who pressed a button. Nothing is asked again by itself then.
+    pub fn once(&self, service: &str) -> String {
+        match self.code() {
+            Some("429" | "503") => format!("{service} asks to wait. Try again later."),
+            Some(code) => format!("{service} answers with an error ({code}). Try again later."),
+            None => format!("{service} can't be reached. Try again."),
+        }
+    }
+
+    /// The same of a service that is asked again and again.
+    pub fn of(&self, service: &str) -> String {
+        match self.code() {
+            Some("429" | "503") => format!("{service} asks to wait. It is asked again later."),
+            Some(code) => {
+                format!("{service} answers with an error ({code}). It is asked again later.")
+            }
+            None => format!("{service} can't be reached. It is asked again by itself."),
+        }
+    }
 }

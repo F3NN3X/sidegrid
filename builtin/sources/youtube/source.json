@@ -1,8 +1,42 @@
 {
   "format": 1,
+  "keep": 300,
   "title": "YouTube",
   "about": "Whether your YouTube stream is live, and how many watch.",
+  "connection": {
+    "title": "YouTube",
+    "about": "Whether you are live, how many watch, and your chat. Sidegrid only reads, but what you allow is reading your whole YouTube account. You can take it back at myaccount.google.com/connections.",
+    "signIn": "browser",
+    "one": true,
+    "fields": [
+      {
+        "type": "text",
+        "id": "client",
+        "title": "Client ID",
+        "required": true,
+        "hint": "It ends in apps.googleusercontent.com."
+      },
+      {
+        "type": "secret",
+        "id": "secret",
+        "title": "Client secret",
+        "required": true
+      }
+    ],
+    "setup": [
+      "YouTube gives each Google project 10,000 units a day, so you make one of your own. Open console.cloud.google.com and create a project.",
+      "Turn on YouTube Data API v3 for it.",
+      "Open Google Auth Platform, press Get started, and choose External under Audience.",
+      "Under Audience, press Publish app, so that it says In production. While it says Testing, Google signs you out every 7 days.",
+      "Under Clients, create a client of the type Desktop app. Copy its client ID and its client secret to here at once: Google shows the secret only then.",
+      "When you sign in, Google says that it hasn't verified this app. That is right for a client of your own: press Advanced, then go on to it."
+    ]
+  },
   "values": {
+    "youtube.channel": {
+      "label": "YouTube channel",
+      "type": "text"
+    },
     "youtube.live": {
       "label": "Live on YouTube",
       "type": "bool"

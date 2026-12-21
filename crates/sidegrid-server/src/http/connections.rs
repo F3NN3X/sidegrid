@@ -1,13 +1,18 @@
 //! `/api/connections`: what Sidegrid is connected to, for the studio. A key goes in here and never comes out again.
 use super::answer::{Answer, Wrong, json};
+use super::table::is_this_pc;
 use super::{Shared, asked, said};
-use crate::connections::{Not, Saved, Typed, kinds as all_kinds};
+use crate::connections::{DONE as PAGE, Not, Saved, Typed, kinds as all_kinds};
 use axum::body::Bytes;
-use axum::extract::{Path, State};
-use axum::http::{StatusCode, Uri};
-use axum::response::IntoResponse;
+use axum::extract::{ConnectInfo, Path, State};
+use axum::http::{StatusCode, Uri, header};
+use axum::response::{Html, IntoResponse};
 use serde_json::{Value, json as value};
-use sidegrid_formats::types::{WireAddedConnection, WireConnectionOff, WirePlace, WirePlaces};
+use sidegrid_formats::types::{
+    WireAddedConnection, WireConnectionOff, WirePlace, WirePlaces, WireRemovedConnection,
+};
+use sidegrid_sources::accounts::not_revoked;
+use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::time::timeout;
@@ -17,6 +22,7 @@ type App = State<Arc<Shared>>;
 /// How long whoever tries something or searches waits at most.
 const PATIENCE: Duration = Duration::from_secs(25);
 const LATE: &str = "It didn't answer in time.";
+const DONE: &str = "You can close this page and go back to Sidegrid.";
 
 impl From<Not> for Wrong {
     fn from(why: Not) -> Self {
@@ -33,6 +39,7 @@ impl From<Not> for Wrong {
                 no(StatusCode::CONFLICT, "most", say)
             }
             Not::Typed(say) => no(StatusCode::UNPROCESSABLE_ENTITY, "typed", &say),
+            Not::Service(say) => no(StatusCode::BAD_GATEWAY, "service", &say),
         }
     }
 }
@@ -78,14 +85,74 @@ pub async fn change(State(shared): App, Path(id): Path<String>, body: Bytes) -> 
 }
 
 pub async fn remove(State(shared): App, Path(id): Path<String>) -> Answer {
-    files(shared, move |saved| saved.remove(&id)).await?;
-    Ok(StatusCode::NO_CONTENT.into_response())
+    let source = shared.values.saved.source_of(&id).unwrap_or_default();
+    let values = Arc::clone(&shared.values);
+    let done = tokio::task::spawn_blocking(move || values.disconnect(&id)).await;
+    // It is gone here. Whether it is at the service takes a moment more, and that goes on when nobody waits for it.
+    let is_over = match done.map_err(|_| Wrong::failed())?? {
+        Some(leaving) => leaving.await.unwrap_or(false),
+        None => true,
+    };
+    if is_over {
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    }
+    let say = not_revoked(&source).to_string();
+    Ok(json(StatusCode::OK, &WireRemovedConnection { say }))
 }
 
 pub async fn off(State(shared): App, Path(id): Path<String>, body: Bytes) -> Answer {
     let WireConnectionOff { off } = said(&body)?;
     files(shared, move |saved| saved.turn_off(&id, off)).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+/// Starts signing in to what this connects to, and says what the user has to do on the service's page.
+pub async fn sign_in(State(shared): App, Path(id): Path<String>) -> Answer {
+    let saved = Arc::clone(&shared.values.saved);
+    let to_do = saved.sign_in(&id, shared.port).await?;
+    Ok(json(StatusCode::OK, &to_do))
+}
+
+/// What there is to do for one that is on.
+pub async fn to_do(State(shared): App, Path(id): Path<String>) -> Answer {
+    Ok(json(StatusCode::OK, &shared.values.saved.to_do(&id)?))
+}
+
+/// The browser comes back from a service's page. Anybody can open this address, so it does nothing but for the answer that is waited
+/// for. Then it is sent on, so that what came with it isn't in its history.
+pub async fn back(
+    State(shared): App,
+    ConnectInfo(from): ConnectInfo<SocketAddr>,
+    uri: Uri,
+) -> Answer {
+    if !is_this_pc(from.ip()) {
+        return Err(Wrong::missing());
+    }
+    let query = uri.query().unwrap_or_default().as_bytes();
+    let answer = url::form_urlencoded::parse(query).into_owned().collect();
+    let saved = Arc::clone(&shared.values.saved);
+    let done = Arc::clone(&saved).came_back(answer).await;
+    saved.tell_browser(done);
+    Ok((StatusCode::SEE_OTHER, [(header::LOCATION, PAGE)]).into_response())
+}
+
+/// How it went. The page says nothing of the account.
+pub async fn done(State(shared): App, ConnectInfo(from): ConnectInfo<SocketAddr>) -> Answer {
+    if !is_this_pc(from.ip()) {
+        return Err(Wrong::missing());
+    }
+    let (status, title, say) = match shared.values.saved.told_browser() {
+        None => (StatusCode::OK, "Sidegrid", DONE.to_string()),
+        Some(Ok(())) => (StatusCode::OK, "You are signed in", DONE.to_string()),
+        Some(Err(why)) => (StatusCode::BAD_REQUEST, "The sign-in didn't work", why),
+    };
+    // Each of these is a sentence of our own: nothing of what came is in it.
+    let page = format!(
+        "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"color-scheme\" content=\"light dark\">\
+         <title>Sidegrid</title><body style=\"font:16px system-ui;margin:15vh auto;max-width:28rem;padding:0 1rem\">\
+         <h1 style=\"font-size:1.4rem\">{title}</h1><p>{say}</p></body></html>"
+    );
+    Ok((status, Html(page)).into_response())
 }
 
 /// Asks once with what was typed, and saves nothing.

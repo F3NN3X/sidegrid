@@ -5947,7 +5947,11 @@ export interface SourceConnection {
   /**
    * yours: the user types where it is. link: a private link, which is a key itself. It is kept sealed, and only its host is shown.
    */
-  address: "yours" | "link";
+  address?: "yours" | "link";
+  /**
+   * It is signed in to on the service's own page, and only Sidegrid's own sources have this. code: a code is typed in there. browser: its page sends the browser back. account: the page only says who the user is, and the field account can be filled in instead.
+   */
+  signIn?: "code" | "browser" | "account";
   /**
    * What an address looks like.
    */
@@ -7076,6 +7080,10 @@ export interface WireConnectionKind {
    */
   address?: "yours" | "link";
   /**
+   * It is signed in to with POST /api/connections/{id}/sign-in. code: a code is typed in on the service's page. browser: its page sends the browser back. account: the page only says who the user is, and the field account can be filled in instead.
+   */
+  signIn?: "code" | "browser" | "account";
+  /**
    * What an address looks like.
    */
   example?: string;
@@ -7144,13 +7152,17 @@ export interface WireConnection {
     [k: string]: unknown;
   };
   /**
-   * The secrets it has, by the ids of their fields.
+   * The secrets it has, by the ids of their fields, and what a sign-in gave.
    */
   secrets: string[];
   /**
-   * ok: it is read. waiting: nothing is known yet. off: the user turned it off. key: something has to be entered again. wrong: it doesn't work now.
+   * ok: it is read. waiting: nothing is known yet. off: the user turned it off. key: something has to be entered again. out: nobody is signed in, or not any more. wrong: it doesn't work now.
    */
-  state: "ok" | "waiting" | "off" | "key" | "wrong";
+  state: "ok" | "waiting" | "off" | "key" | "out" | "wrong";
+  /**
+   * Somebody is signing in on the service's page now.
+   */
+  signIn?: true;
   /**
    * Why, in a sentence.
    */
@@ -7873,6 +7885,18 @@ export interface WireRemote {
   since: string;
 }
 /**
+ * The answer to DELETE /api/connections/{id} when there is something left for the user to do. Without that it has no body. It is gone here either way.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireRemovedConnection".
+ */
+export interface WireRemovedConnection {
+  /**
+   * What, in a sentence.
+   */
+  say: string;
+}
+/**
  * The answer to a backup that was put back.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -7931,6 +7955,26 @@ export interface WireSeenAlert {
    * This time of the alert.
    */
   id: string;
+}
+/**
+ * The answer to POST /api/connections/{id}/sign-in, and to GET while that is on: what the user has to do now. GET /api/connections says when it is done.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSignIn".
+ */
+export interface WireSignIn {
+  /**
+   * The service's page to open in a browser.
+   */
+  page: string;
+  /**
+   * What to type in there. Left out: nothing.
+   */
+  code?: string;
+  /**
+   * What to do, in a sentence.
+   */
+  say: string;
 }
 /**
  * How the server is doing.

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireRemovedConnection",
+  "description": "The answer to DELETE /api/connections/{id} when there is something left for the user to do. Without that it has no body. It is gone here either way.",
+  "type": "object",
+  "properties": {
+    "say": {
+      "type": "string",
+      "description": "What, in a sentence."
+    }
+  },
+  "required": [
+    "say"
+  ],
+  "additionalProperties": false
+}

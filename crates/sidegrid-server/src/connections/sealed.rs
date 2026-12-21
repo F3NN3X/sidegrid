@@ -92,13 +92,19 @@ impl Sealed {
         String::from_utf8(open).ok().map(Secret::new)
     }
 
-    /// What a connection has, still sealed.
-    pub fn of(&self, connection: &str) -> impl Iterator<Item = &str> {
+    /// What a connection has, still sealed: each field with what is in it.
+    pub fn of(&self, connection: &str) -> impl Iterator<Item = (&str, &str)> {
         let own = self
             .secrets
             .iter()
             .filter(move |e| e.connection == connection);
-        own.map(|e| e.sealed.as_str())
+        own.map(|e| (e.field.as_str(), e.sealed.as_str()))
+    }
+
+    /// Takes away these fields of a connection.
+    pub fn drop(&mut self, connection: &str, fields: &[&str]) {
+        self.secrets
+            .retain(|e| e.connection != connection || !fields.contains(&e.field.as_str()));
     }
 
     /// Takes away what a connection has, but for these fields.

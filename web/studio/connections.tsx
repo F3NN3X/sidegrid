@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import type { WireConnection, WireConnectionKind, WireConnectionKinds, WireConnections } from "../formats/types.ts";
+import type {
+  WireConnection,
+  WireConnectionKind,
+  WireConnectionKinds,
+  WireConnections,
+  WireRemovedConnection,
+  WireSignIn,
+} from "../formats/types.ts";
 import { ConnectionForm } from "./connection-form.tsx";
 import { ask, onServer, whyNot } from "./server.ts";
+import type { Begun } from "./sign-in.tsx";
 
 const EVERY = 2000;
 const WORDS: Record<WireConnection["state"], string> = {
@@ -9,8 +17,20 @@ const WORDS: Record<WireConnection["state"], string> = {
   waiting: "Waiting",
   off: "Off",
   key: "Enter the key again.",
+  out: "Sign in.",
   wrong: "Doesn't work",
 };
+
+/** The form that is open. */
+interface Open {
+  /** None: it is a new one. */
+  id?: string;
+  for: string;
+  /** What came of signing in, and how often that was started from here. */
+  toDo?: WireSignIn;
+  said?: string;
+  begun?: number;
+}
 
 interface Known {
   /** What is wrong with all of them. */
@@ -28,10 +48,10 @@ async function read(): Promise<Known> {
 /** What Sidegrid is connected to, and what can be: accounts, apps and places in one list. */
 export function Connections() {
   const [known, setKnown] = useState<Known>();
-  /** The id of the one that is open, or what a new one is for. */
-  const [open, setOpen] = useState<{ id?: string; for: string }>();
+  const [open, setOpen] = useState<Open>();
   /** The id of the one that goes when the user says yes. */
   const [leaving, setLeaving] = useState<string>();
+  const [removing, setRemoving] = useState(false);
   const [said, setSaid] = useState("");
 
   const look = useCallback(async () => {
@@ -63,14 +83,25 @@ export function Connections() {
     void look();
   };
 
+  const signIn = async ({ id, toDo, said }: Begun) => {
+    // First what is saved now: the form begins with that.
+    await look();
+    setOpen((now) => now && { id, for: now.for, toDo, said, begun: (now.begun ?? 0) + 1 });
+  };
+
   const remove = async (id: string) => {
     setSaid("");
+    // Signing out at the service can take some seconds.
+    setRemoving(true);
     try {
       const answer = await ask(`/api/connections/${id}`, { method: "DELETE" });
       if (!answer.ok) setSaid(await whyNot(answer));
+      // It is gone here, and there is something left to do at the service.
+      else if (answer.status === 200) setSaid(((await answer.json()) as WireRemovedConnection).say);
     } catch {
       setSaid("The server doesn't answer.");
     }
+    setRemoving(false);
     setLeaving(undefined);
     await look();
   };
@@ -97,10 +128,11 @@ export function Connections() {
                 {leaving === connection.id ? (
                   <>
                     Remove {connection.title}?{" "}
-                    <button type="button" onClick={() => remove(connection.id)}>
-                      Remove
+                    {connection.for === "steam" && "What it has kept of what you played goes too. "}
+                    <button type="button" disabled={removing} onClick={() => remove(connection.id)}>
+                      {removing ? "Removing…" : "Remove"}
                     </button>{" "}
-                    <button type="button" onClick={() => setLeaving(undefined)}>
+                    <button type="button" disabled={removing} onClick={() => setLeaving(undefined)}>
                       Keep
                     </button>
                   </>
@@ -132,12 +164,16 @@ export function Connections() {
       </table>
       {kind && (!open?.id || saved) && (
         <ConnectionForm
-          key={open?.id ?? `new ${kind.for}`}
+          // Another form when signing in begins or ends: what is saved is another one then too.
+          key={`${open?.id ?? "new"} ${kind.for} ${open?.begun} ${saved?.signIn}`}
           kind={kind}
           saved={saved}
           onDone={done}
           onChange={look}
           onRemove={() => setLeaving(open?.id)}
+          onSignIn={signIn}
+          toDo={open?.toDo}
+          wasSaid={open?.said}
         />
       )}
     </section>

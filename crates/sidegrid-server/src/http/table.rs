@@ -4,6 +4,7 @@ use super::{
     Shared, alerts, backups, connections, control, copies, display, drafts, files, history, live,
     own, pages, pair, status, values,
 };
+use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
 use crate::displays::{Caller, Displays};
 use axum::Router;
@@ -84,6 +85,7 @@ const REMOTE: &str = "/api/remotes/{id}";
 const CONNECTIONS: &str = "/api/connections";
 const CONNECTION: &str = "/api/connections/{id}";
 const CONNECTION_OFF: &str = "/api/connections/{id}/off";
+const SIGN_IN: &str = "/api/connections/{id}/sign-in";
 const KINDS: &str = "/api/connection-kinds";
 const TRY: &str = "/api/connection-try";
 const ALERT_TEST: &str = "/api/alerts/{id}/test";
@@ -125,6 +127,10 @@ pub fn table() -> Vec<Route> {
         route(Method::PUT, CONNECTION, ThisPc, connections::change),
         route(Method::DELETE, CONNECTION, ThisPc, connections::remove),
         route(Method::PUT, CONNECTION_OFF, ThisPc, connections::off),
+        route(Method::POST, SIGN_IN, ThisPc, connections::sign_in),
+        route(Method::GET, SIGN_IN, ThisPc, connections::to_do),
+        route(Method::GET, BACK, Anyone, connections::back),
+        route(Method::GET, DONE, Anyone, connections::done),
         route(Method::GET, KINDS, ThisPc, connections::kinds),
         route(Method::POST, TRY, ThisPc, connections::attempt),
         route(Method::GET, "/api/places", ThisPc, connections::places),

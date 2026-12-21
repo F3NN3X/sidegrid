@@ -5,10 +5,12 @@ import type {
   WireConnectionKind,
   WirePlace,
   WirePlaces,
+  WireSignIn,
   WireTried,
   WireTypedConnection,
 } from "../formats/types.ts";
 import { ask, send, whyNot } from "./server.ts";
+import { type Begun, signIn, ToDo, useToDo } from "./sign-in.tsx";
 
 /** What sealing does, and what it doesn't. */
 const KEPT = "Kept encrypted for your Windows user. Other programs you run could still open it.";
@@ -180,9 +182,16 @@ export function ConnectionForm(props: {
   /** It is another one now, and the form stays. */
   onChange: () => void;
   onRemove: () => void;
+  /** Signing in was started: it is saved, and the form is to be another one. */
+  onSignIn: (begun: Begun) => void;
+  /** What the user has to do on the service's page now. */
+  toDo?: WireSignIn;
+  /** Why signing in couldn't be started. */
+  wasSaid?: string;
 }) {
-  const { kind, saved, onDone, onChange, onRemove } = props;
-  const [said, setSaid] = useState("");
+  const { kind, saved, onDone, onChange, onRemove, onSignIn, wasSaid } = props;
+  const toDo = useToDo(saved, props.toDo);
+  const [said, setSaid] = useState(wasSaid ?? "");
   /** What it does now. */
   const [doing, setDoing] = useState<"trying" | "other">();
   const busy = doing !== undefined;
@@ -198,6 +207,10 @@ export function ConnectionForm(props: {
   const [place, setPlace] = useState(kind.place && saved ? (saved.fields as unknown as Place) : undefined);
   const own = `/api/connections/${saved?.id}`;
   const isLink = kind.address === "link";
+  /** Without signing in there is nothing to save or to try. */
+  const hasTokens = kind.signIn === "code" || kind.signIn === "browser";
+  /** Somebody signed in before. */
+  const wasIn = hasTokens && saved?.secrets.includes("access");
 
   /** Does one thing at a time, and says what came of it. An answer that comes when the form is closed does nothing. */
   const act = async (what: "trying" | "other", asked: Promise<Response>, then?: () => void) => {
@@ -223,7 +236,18 @@ export function ConnectionForm(props: {
     event.preventDefault();
     const body = read(event.currentTarget, kind, place, saved);
     if (saved) body.version = version;
+    const button = (event.nativeEvent as SubmitEvent).submitter;
+    if (button?.getAttribute("name") === "sign-in") return void begin(body);
     void act("other", saved ? send("PUT", own, body) : send("POST", "/api/connections", body), onDone);
+  };
+  const begin = async (body: WireTypedConnection) => {
+    setDoing("other");
+    setSaid("");
+    const begun = await signIn(saved?.id, body).catch(() => GONE);
+    if (!isOpen.current) return;
+    if (typeof begun !== "string") return onSignIn(begun);
+    setDoing(undefined);
+    setSaid(begun);
   };
   const attempt = (form: HTMLFormElement | null) => {
     if (!form) return;
@@ -276,12 +300,22 @@ export function ConnectionForm(props: {
       {kind.fields.map((field) =>
         kind.place && field.id === "place" ? null : <Field key={field.id} field={field} saved={saved} />,
       )}
-      <button type="submit" disabled={busy}>
-        Save
-      </button>{" "}
-      <button type="button" disabled={busy} onClick={(event) => attempt(event.currentTarget.form)}>
-        Try
-      </button>{" "}
+      {(!hasTokens || saved) && (
+        <button type="submit" disabled={busy}>
+          Save
+        </button>
+      )}{" "}
+      {kind.signIn && (
+        <button type="submit" name="sign-in" disabled={busy}>
+          {wasIn ? "Sign in again" : "Sign in"}
+        </button>
+      )}{" "}
+      {wasIn && kind.signIn === "browser" && "To use another account, remove this connection first."}{" "}
+      {!hasTokens && (
+        <button type="button" disabled={busy} onClick={(event) => attempt(event.currentTarget.form)}>
+          Try
+        </button>
+      )}{" "}
       {saved && (
         <>
           <button
@@ -299,6 +333,7 @@ export function ConnectionForm(props: {
       <button type="button" onClick={onDone}>
         Close
       </button>
+      {toDo && <ToDo toDo={toDo} />}
       {doing === "trying" && <p role="status">Trying…</p>}
       {said && <p role="alert">{said}</p>}
       {!busy && saved && saved.version !== version && (

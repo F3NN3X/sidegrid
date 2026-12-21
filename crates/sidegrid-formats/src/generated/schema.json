@@ -7734,6 +7734,15 @@
               ],
               "description": "yours: the user types where it is. link: a private link, which is a key itself. It is kept sealed, and only its host is shown."
             },
+            "signIn": {
+              "type": "string",
+              "enum": [
+                "code",
+                "browser",
+                "account"
+              ],
+              "description": "It is signed in to on the service's own page, and only Sidegrid's own sources have this. code: a code is typed in there. browser: its page sends the browser back. account: the page only says who the user is, and the field account can be filled in instead."
+            },
             "example": {
               "type": "string",
               "description": "What an address looks like.",
@@ -7769,8 +7778,7 @@
             }
           },
           "required": [
-            "title",
-            "address"
+            "title"
           ],
           "additionalProperties": false
         }
@@ -10862,6 +10870,15 @@
                 ],
                 "description": "yours: the user types where it is. link: a private link, which is a secret itself. Left out: it has none."
               },
+              "signIn": {
+                "type": "string",
+                "enum": [
+                  "code",
+                  "browser",
+                  "account"
+                ],
+                "description": "It is signed in to with POST /api/connections/{id}/sign-in. code: a code is typed in on the service's page. browser: its page sends the browser back. account: the page only says who the user is, and the field account can be filled in instead."
+              },
               "example": {
                 "type": "string",
                 "description": "What an address looks like."
@@ -10960,7 +10977,7 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "The secrets it has, by the ids of their fields."
+                "description": "The secrets it has, by the ids of their fields, and what a sign-in gave."
               },
               "state": {
                 "type": "string",
@@ -10969,9 +10986,14 @@
                   "waiting",
                   "off",
                   "key",
+                  "out",
                   "wrong"
                 ],
-                "description": "ok: it is read. waiting: nothing is known yet. off: the user turned it off. key: something has to be entered again. wrong: it doesn't work now."
+                "description": "ok: it is read. waiting: nothing is known yet. off: the user turned it off. key: something has to be entered again. out: nobody is signed in, or not any more. wrong: it doesn't work now."
+              },
+              "signIn": {
+                "const": true,
+                "description": "Somebody is signing in on the service's page now."
               },
               "say": {
                 "type": "string",
@@ -12126,6 +12148,21 @@
       ],
       "additionalProperties": false
     },
+    "WireRemovedConnection": {
+      "title": "WireRemovedConnection",
+      "description": "The answer to DELETE /api/connections/{id} when there is something left for the user to do. Without that it has no body. It is gone here either way.",
+      "type": "object",
+      "properties": {
+        "say": {
+          "type": "string",
+          "description": "What, in a sentence."
+        }
+      },
+      "required": [
+        "say"
+      ],
+      "additionalProperties": false
+    },
     "WireRestored": {
       "title": "WireRestored",
       "description": "The answer to a backup that was put back.",
@@ -12201,6 +12238,30 @@
       },
       "required": [
         "id"
+      ],
+      "additionalProperties": false
+    },
+    "WireSignIn": {
+      "title": "WireSignIn",
+      "description": "The answer to POST /api/connections/{id}/sign-in, and to GET while that is on: what the user has to do now. GET /api/connections says when it is done.",
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "string",
+          "description": "The service's page to open in a browser."
+        },
+        "code": {
+          "type": "string",
+          "description": "What to type in there. Left out: nothing."
+        },
+        "say": {
+          "type": "string",
+          "description": "What to do, in a sentence."
+        }
+      },
+      "required": [
+        "page",
+        "say"
       ],
       "additionalProperties": false
     },

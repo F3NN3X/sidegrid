@@ -27,7 +27,7 @@ pub const STATE: [&str; 4] = [
     "state/alerts.json",
 ];
 const CONNECTIONS: &str = STATE[2];
-/// What the app writes in `state/` for itself: nobody misses it in a backup.
+/// What the app writes in `state/` for itself: nobody misses it in a backup. So is what a source keeps, which goes with its connection.
 const OWN: [&str; 10] = [
     "run.json",
     // A key belongs to this PC, and what an alert said can be private.
@@ -41,6 +41,9 @@ const OWN: [&str; 10] = [
     "replacing",
     "last-good",
 ];
+
+/// How the file is called in which a source keeps something, with its id after it.
+pub const KEPT_BY_SOURCE: &str = "source-";
 
 /// Pictures and videos are in it, so it can be far larger than a package. It is still a plain zip, which ends below 4 GB and 65,535
 /// files: the one reader there is takes no other.
@@ -123,7 +126,9 @@ fn gather(
 ) -> io::Result<()> {
     for entry in disk::names(root, &root.join(name))? {
         let small = entry.to_lowercase();
-        let own = OWN.contains(&small.as_str()) || small.starts_with("history.db");
+        let own = OWN.contains(&small.as_str())
+            || small.starts_with("history.db")
+            || small.starts_with(KEPT_BY_SOURCE);
         // A save that goes on meanwhile has its new file there.
         if (name == "state" && own) || disk::is_new(&entry) {
             continue;

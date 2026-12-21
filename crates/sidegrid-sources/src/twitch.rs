@@ -1,0 +1,137 @@
+//! Whether a Twitch channel is live, and how many watch. Asked twice a minute, and only while a page shows it or the chat. The chat is a
+//! source of its own, with the same connection: it is told when the stream began.
+pub(crate) mod api;
+
+use crate::accounts::{Not, while_same};
+use crate::connection::Connection;
+use crate::host::{Context, Run, Source};
+use crate::reading::{Reading, State, Stop};
+use api::Channel;
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::sync::watch;
+
+const EVERY: Duration = Duration::from_secs(30);
+/// How often it is looked whether a page shows it.
+const LOOK: Duration = Duration::from_secs(1);
+/// What a connection says while no page shows it.
+pub(crate) const NOT_SHOWN: &str = "Signed in. It is read while a page shows it.";
+
+/// When the stream that is on began, in milliseconds since 1970. None: none is, or it isn't known.
+pub(crate) type Began = Arc<watch::Sender<Option<i64>>>;
+
+pub struct Twitch(Began);
+
+impl Twitch {
+    pub(crate) fn new(began: Began) -> Self {
+        Self(began)
+    }
+}
+
+impl Source for Twitch {
+    fn id(&self) -> &'static str {
+        "twitch"
+    }
+    fn declares(&self) -> &'static [&'static str] {
+        &["twitch"]
+    }
+    fn run<'a>(&'a self, context: &'a Context) -> Run<'a> {
+        Box::pin(serve(context, &self.0))
+    }
+}
+
+async fn serve(context: &Context, began: &Began) -> Result<(), Stop> {
+    loop {
+        let saved = [context.connections().into_iter().next()];
+        while_same(
+            context,
+            &["twitch"],
+            &saved,
+            run(context, began, saved[0].as_ref()),
+        )
+        .await;
+        if context.stopping() {
+            return Ok(());
+        }
+    }
+}
+
+fn publish(context: &Context, channel: Option<&str>, now: Option<&Channel>) {
+    let viewers = now.and_then(|now| now.viewers);
+    context.publish(vec![
+        Reading::new("twitch.channel", channel),
+        Reading::new("twitch.live", now.map(|now| now.live)),
+        // Empty while it isn't live: that nobody watches is something else.
+        Reading::new("twitch.viewers", viewers),
+    ]);
+}
+
+/// Waits until a page shows one of these, and says so of the connection while none does.
+pub(crate) async fn until_shown(context: &Context, id: &str, names: &[&str]) {
+    let is_shown = || names.iter().any(|name| context.wanted(name));
+    if is_shown() {
+        return;
+    }
+    let note = Some(NOT_SHOWN.to_string());
+    context.connection(id, State::Ok { note });
+    while !is_shown() {
+        tokio::time::sleep(LOOK).await;
+    }
+}
+
+/// Says that a connection is read, or why not.
+pub(crate) fn tell(context: &Context, id: &str, why: Option<&Not>) {
+    let state = match why {
+        None => State::Ok { note: None },
+        Some(Not::Said(say)) => State::Stopped {
+            code: "service".into(),
+            say: say.clone(),
+        },
+        // What was said before still holds, or the server says it.
+        Some(_) => return,
+    };
+    context.state(state.clone());
+    context.connection(id, state);
+}
+
+/// Reads for one connection, until it is another one.
+async fn run(context: &Context, began: &Began, saved: Option<&Connection>) {
+    began.send_replace(None);
+    publish(context, None, None);
+    context.state(State::Ok { note: None });
+    let Some(saved) = saved else {
+        return std::future::pending().await;
+    };
+    let mut channel = None;
+    loop {
+        until_shown(context, &saved.id, &["twitch.*", "chat", "chat.channel"]).await;
+        match look(context, saved, &mut channel).await {
+            Ok(now) => {
+                began.send_if_modified(|at| {
+                    let is_new = *at != now.began;
+                    *at = now.began;
+                    is_new
+                });
+                publish(context, channel.as_deref(), Some(&now));
+                tell(context, &saved.id, None);
+            }
+            Err(why) => tell(context, &saved.id, Some(&why)),
+        }
+        tokio::time::sleep(EVERY).await;
+    }
+}
+
+/// `name` is the channel, kept once it is known.
+async fn look(
+    context: &Context,
+    saved: &Connection,
+    name: &mut Option<String>,
+) -> Result<Channel, Not> {
+    if name.is_none() {
+        *name = Some(match api::chosen(context, saved).await? {
+            Some(chosen) => chosen,
+            None => api::own(context, &saved.id).await?,
+        });
+    }
+    api::channel(context, &saved.id, name.as_deref().unwrap_or_default()).await
+}

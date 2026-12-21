@@ -51,6 +51,7 @@ pub struct Shared {
     pub store: Arc<Store>,
     pub guard: Guard,
     pub token: String,
+    pub port: u16,
     pub started: String,
     pub app: Arc<App>,
     pub stop: Stop,

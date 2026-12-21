@@ -10,8 +10,8 @@ use std::time::Duration;
 
 const PROGRAM: &str = "sidegrid-server.exe";
 const ANSWER: Duration = Duration::from_secs(5);
-/// How long the server gets to stop by itself.
-pub const STOP: Duration = Duration::from_secs(5);
+/// How long the server gets to stop by itself. It can wait 10 s for a new token of a sign-in, which would be lost.
+pub const STOP: Duration = Duration::from_secs(15);
 /// An answer that didn't come this often in a row won't come.
 pub const MISSES: u32 = 3;
 /// How often one that turns the app away is asked again.

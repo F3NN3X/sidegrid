@@ -1,12 +1,14 @@
 //! Adding, changing and removing a connection, and what of it is kept when it is changed.
-use super::kinds::{self, Address};
+use super::kinds::{self, Address, SignIn, place};
 use super::one::{listed, opened, version};
 use super::sealed::{For, Sealed};
+use super::tokens::{Leaving, TOKENS};
 use super::typed::{Good, origin};
 use super::{Not, Saved, Stamp, Typed, doc, lock, plainly};
 use crate::displays::new_id;
 use crate::store::{Refused, SECRETS};
 use serde_json::{Value, json};
+use sidegrid_sources::accounts::google::CLIENT;
 use sidegrid_sources::{Connection, Secret};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -15,20 +17,23 @@ const MOST: usize = 300;
 const LONGEST_TITLE: usize = 60;
 
 /// The secrets before and after a change.
-struct Keys {
+pub(super) struct Keys {
+    /// As the file has them.
     old: Sealed,
-    new: Sealed,
+    pub new: Sealed,
 }
 
 impl Saved {
-    fn keys(&self) -> Result<Keys, Refused> {
+    pub(super) fn keys(&self) -> Result<Keys, Refused> {
         let old = Sealed::read(&self.store)?;
-        let new = old.clone();
+        let mut new = old.clone();
+        // Whatever is written next has them in it, so an old token never comes back.
+        self.signed.put_late(&mut new)?;
         Ok(Keys { old, new })
     }
 
     /// Writes the secrets, then the connections, and has the sources go on with them. For who holds `files`.
-    fn write(
+    pub(super) fn write(
         &self,
         read: &mut Option<Stamp>,
         id: &str,
@@ -52,6 +57,7 @@ impl Saved {
             }
             return Err(plainly(why));
         }
+        self.signed.written();
         *lock(&self.saves).entry(id.to_string()).or_default() += 1;
         // It is written, so what was before counts no more, also when it can't be read again right now.
         if self.read(read).is_err() {
@@ -125,7 +131,14 @@ impl Saved {
         // Those that were typed are put in again, and an empty one is gone. So is one the kind doesn't call a secret any more: it never
         // becomes a plain field.
         let mut names = listed(own);
-        names.retain(|name| kind.is_secret(name) && !good.secrets.contains_key(name));
+        names.retain(|name| kind.keeps(name) && !good.secrets.contains_key(name));
+        // Tokens are of the client they were given to. Another one can't use them.
+        let is_other = kind.sign_in == Some(SignIn::Browser)
+            && (own["fields"].get(CLIENT) != good.fields.get(CLIENT) || !good.secrets.is_empty());
+        if is_other {
+            names.retain(|name| !TOKENS.contains(&name.as_str()));
+        }
+        let gone = self.signed.of(id).filter(|_| is_other);
         let stay: Vec<&String> = names.iter().filter(|_| same).collect();
         keys.new.keep_only(id, &stay);
         names.extend(seal(&mut keys.new, kind.belongs, id, to, &good.secrets)?);
@@ -141,18 +154,29 @@ impl Saved {
                 fill(own, &good, &names);
             }
         };
-        Ok(self.write(&mut read, id, &keys, &change)?)
+        self.write(&mut read, id, &keys, &change)?;
+        lock(&self.flow).forget(id);
+        if let Some(gone) = gone {
+            self.revoke(kind.belongs, gone);
+        }
+        Ok(())
     }
 
-    /// Takes one away, with its secrets, and with the files that were put aside that can have them too.
-    pub fn remove(&self, id: &str) -> Result<(), Not> {
+    /// Takes one away, with its secrets, and with the files that were put aside that can have them too. Then its service is told that
+    /// the sign-in is over: it is gone here whether or not that can be reached, and what comes back says so.
+    pub fn remove(&self, id: &str) -> Result<Option<Leaving>, Not> {
         let mut read = lock(&self.files);
-        self.is_there(id)?;
+        let own = self.is_there(id)?;
         let mut keys = self.keys()?;
         keys.new.keep_only(id, &[]);
         let change = |all: &mut Vec<Value>| all.retain(|c| c["id"] != id);
+        let gone = self.signed.of(id);
         self.write(&mut read, id, &keys, &change)?;
-        Ok(self.store.drop_aside(SECRETS)?)
+        lock(&self.flow).forget(id);
+        let belongs = own["for"].as_str().unwrap_or_default();
+        let leaving = gone.and_then(|gone| self.revoke(belongs, gone));
+        self.store.drop_aside(SECRETS)?;
+        Ok(leaving)
     }
 
     /// Has one not be read for now, or again.
@@ -167,10 +191,9 @@ impl Saved {
         Ok(self.write(&mut read, id, &self.keys()?, &change)?)
     }
 
-    fn is_there(&self, id: &str) -> Result<(), Not> {
-        let all = self.stored()?;
-        all.iter().find(|c| c["id"] == id).ok_or(Not::Missing)?;
-        Ok(())
+    fn is_there(&self, id: &str) -> Result<Value, Not> {
+        let mut all = self.stored()?.into_iter();
+        all.find(|c| c["id"] == id).ok_or(Not::Missing)
     }
 
     /// What was typed as a connection to try, with the source it is for. What wasn't typed again is what is kept for the one it says it
@@ -187,16 +210,16 @@ impl Saved {
             let own = all.find(|c| c["id"] == id.as_str() && c["for"] == kind.belongs);
             let own = own.ok_or(Not::Missing)?;
             address = address.or_else(|| own["address"].as_str().map(str::to_string));
-            let to = address.as_deref().and_then(origin).unwrap_or_default();
-            let is_for = For {
-                belongs: kind.belongs,
-                connection: id,
-                origin: &to,
-            };
             let sealed = Sealed::read(&self.store)?;
             let mut names = listed(own);
             names.retain(|name| kind.is_secret(name) && !secrets.contains_key(name));
             for name in names {
+                let to = place(kind.belongs, &name, address.as_deref());
+                let is_for = For {
+                    belongs: kind.belongs,
+                    connection: id,
+                    origin: &to.unwrap_or_default(),
+                };
                 let kept = sealed.open(is_for, &name);
                 let kept = kept.ok_or_else(|| Not::Typed("Enter the key again.".into()))?;
                 secrets.insert(name, kept);
@@ -221,7 +244,7 @@ fn fill(connection: &mut Value, good: &Good, secrets: &[String]) {
     connection["secrets"] = secrets.into();
 }
 
-/// Seals those that were typed, for this address and no other. Gives their names, without the empty ones.
+/// Seals those that were typed, each for where it goes: this address, or the service's own. Gives their names, without the empty ones.
 fn seal(
     sealed: &mut Sealed,
     belongs: &str,
@@ -229,14 +252,14 @@ fn seal(
     to: Option<&str>,
     typed: &BTreeMap<String, Secret>,
 ) -> Result<Vec<String>, Not> {
-    let origin = to.and_then(origin);
     let mut names = Vec::new();
     for (name, secret) in typed.iter().filter(|(_, s)| !s.expose().is_empty()) {
         let no_address = || Not::Typed("A key needs the address it is for.".into());
+        let origin = place(belongs, name, to).ok_or_else(no_address)?;
         let is_for = For {
             belongs,
             connection,
-            origin: origin.as_deref().ok_or_else(no_address)?,
+            origin: &origin,
         };
         sealed.put(is_for, name, secret)?;
         names.push(name.clone());
