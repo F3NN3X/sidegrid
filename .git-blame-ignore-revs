@@ -1,4 +1,0 @@
-# Formatting-only commits, skipped by `git blame --ignore-revs-file` (and GitHub blame).
-
-# chore: cargo fmt the Rust workspace and check it
-161c994a41423481dd04f689d12463da6647793f

@@ -1,2 +1,0 @@
-# The migrations are embedded and checksummed by sqlx (db.rs): the same bytes on every OS.
-*.sql text eol=lf

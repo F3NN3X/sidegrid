@@ -1,43 +1,10 @@
 node_modules/
 dist/
-*.tsbuildinfo
+target/
+desktop/gen/
+test-results/
 *.log
+*.tsbuildinfo
 
-# IDE and OS artifacts
-.vs/
-.idea/
-.vscode/
-.DS_Store
-Thumbs.db
-
-# Claude Code agent worktrees, and this machine's own Claude settings
-.claude/worktrees/
-.claude/settings.local.json
-
-# Playwright MCP screenshots and snapshots
-.playwright-mcp/
-
-# Widget QA screenshots, and its images under npm run dev (src/qa/capture/images-dev.ts): the notes stay in the repo, their images don't
-src/qa/data/images/
-
-# Desktop app (Sidegrid) build outputs and the cached Node download
-src-tauri/target/
-src-tauri/gen/
-src-tauri/resources/
-# The settings window, built by vite.settings.config.ts (npm run desktop:settings)
-src-tauri/pages/app/
-.cache/
-
-# InfoPanel import lab: extracted sample exports (some are 18 MB)
-lab/infopanel/corpus/
-
-# InfoPanel import lab: font packs and this machine's font index (npm run lab:fonts)
-lab/infopanel/fonts/
-# InfoPanel import lab: the gauge library (gauge-library-plugin.ts)
-lab/infopanel/gauges/
-# InfoPanel import lab: stand-in asset store (asset-store-plugin.ts)
-lab/infopanel/asset-store/
-lab/infopanel/tools/*/bin/
-lab/infopanel/tools/*/obj/
-# sidegrid-package's command line: a global `bin/` ignore once kept it out of the repo
-!src-tauri/crates/sidegrid-package/src/bin/
+# Private planning notes. Never part of the repository
+_docs/

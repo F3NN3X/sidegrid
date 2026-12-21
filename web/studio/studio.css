@@ -1,0 +1,15 @@
+main {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  min-height: 100vh;
+}
+
+h1 {
+  margin: 0;
+  font-weight: 500;
+}
+
+p {
+  color: #a1a1aa;
+}
