@@ -1,0 +1,150 @@
+//! The values of the plugins. Each connection of one is a source of its own, that comes and goes while the server runs.
+use super::about::{fits, named};
+use super::held::{Held, Told};
+use super::{APP, Values, lock};
+use crate::connections::kinds::Plugins;
+use serde_json::{Map, Value, json};
+use sidegrid_formats::installed::Brought;
+use sidegrid_sources::{Reading, State};
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use std::sync::atomic::Ordering;
+use std::time::{Duration, Instant};
+
+/// A connection as a source: `pkg.publisher.name.connection`.
+pub fn source_id(package: &str, connection: &str) -> String {
+    format!("pkg.{package}.{connection}")
+}
+
+/// What is known of the plugins beside their values.
+#[derive(Default)]
+pub struct OfPlugins {
+    /// What the user calls each connection that is read, by the id of its source.
+    titles: BTreeMap<String, String>,
+    brought: BTreeMap<String, Arc<Brought>>,
+}
+
+impl OfPlugins {
+    pub fn title(&self, source: &str) -> Option<&str> {
+        self.titles.get(source).map(String::as_str)
+    }
+}
+
+/// An end of a scale that is another value of the plugin's, by the whole name of that.
+fn end(value: &Value, source: &str) -> Option<Value> {
+    let own = value.as_str()?.strip_prefix("this.")?;
+    Some(format!("{source}.{own}").into())
+}
+
+/// What a value is, as `WireValue` has it.
+fn told(source: &str, path: &str, def: &Value) -> Value {
+    let mut told = def.as_object().cloned().unwrap_or_default();
+    for key in ["min", "max"] {
+        if let Some(end) = told.get(key).and_then(|value| end(value, source)) {
+            told.insert(key.into(), end);
+        }
+    }
+    told.insert("id".into(), format!("{source}.{path}").into());
+    told.insert("source".into(), source.into());
+    told.entry("type").or_insert_with(|| "number".into());
+    told.entry("label").or_insert_with(|| path.into());
+    told.into()
+}
+
+impl Values {
+    /// From here on these are the plugins there are. False when their connections can't be read now, so this has to be said again.
+    pub fn brings(&self, plugins: &Plugins) -> bool {
+        let all = plugins.iter().map(|(id, brought)| (id, &brought.plugin));
+        self.about.brings(all);
+        lock(&self.of_plugins).brought = plugins.clone();
+        self.saved.brings(plugins.clone())
+    }
+
+    /// The plugins were looked at, so nobody waits for one that isn't there.
+    pub fn plugins_are_known(&self) {
+        self.knows_plugins.store(true, Ordering::Release);
+    }
+
+    /// A connection of a plugin is read from now on.
+    pub fn come(&self, source: &str, title: &str) {
+        let mut of_plugins = lock(&self.of_plugins);
+        of_plugins.titles.insert(source.into(), title.into());
+        drop(of_plugins);
+        self.change(|held, now| {
+            held.come(source, now);
+            self.again(held, Told::default(), now)
+        });
+    }
+
+    /// It is read no more, and its values are empty at once.
+    pub fn go(&self, source: &str) {
+        self.change(|held, now| {
+            let told = held.go(source);
+            self.again(held, told, now)
+        });
+        lock(&self.of_plugins).titles.remove(source);
+    }
+
+    /// The services as they are now, said together with what came before.
+    fn again(&self, held: &mut Held, told: Told, now: Instant) -> Told {
+        let services = self.services(held);
+        let mut all = held.publish(APP, services, now);
+        all.keep.extend(told.keep);
+        Told { slow: true, ..all }
+    }
+
+    pub fn publish_for(&self, source: &str, readings: Vec<Reading>, keep: Duration) {
+        self.change(|held, now| held.publish_for(source, readings, Some(keep), now));
+    }
+
+    /// Who reads this value of a plugin. While nobody knows yet which plugins there are, it is taken for one that will be.
+    pub(super) fn reader_of_plugin(&self, name: &str) -> Option<String> {
+        let source = named(name)?.source;
+        let is_known = self.knows_plugins.load(Ordering::Acquire);
+        let is_there = || self.look(|held, _, _| held.has_source(source));
+        (!is_known || is_there()).then(|| source.to_string())
+    }
+
+    /// The sources and the values of the plugins that are read now, as `WireValueList` has them. A name with a `*` stands for those
+    /// that came.
+    pub(super) fn list_of_plugins(&self) -> (Vec<Value>, Vec<Value>) {
+        // Let go of before anything is looked at: who holds the values asks for the titles.
+        let (titles, brings) = {
+            let of_plugins = lock(&self.of_plugins);
+            (of_plugins.titles.clone(), of_plugins.brought.clone())
+        };
+        let (mut sources, mut values) = (Vec::new(), Vec::new());
+        for (source, title) in &titles {
+            let package = named(&format!("{source}.")).map(|n| n.package.to_string());
+            let Some(brought) = package.and_then(|id| brings.get(&id)) else {
+                continue;
+            };
+            sources.push(json!({ "id": source, "title": title, "reader": source }));
+            let none = Map::new();
+            let all = brought.plugin["values"].as_object().unwrap_or(&none);
+            for (path, def) in all {
+                if !path.contains('*') {
+                    values.push(told(source, path, def));
+                    continue;
+                }
+                let made = self.look(|held, _, _| {
+                    let own = held.slots().iter().filter_map(|slot| {
+                        let own = slot.name.strip_prefix(source.as_str())?;
+                        own.strip_prefix('.').map(str::to_string)
+                    });
+                    let own = own.filter(|own| fits(path, own) && !all.contains_key(own));
+                    own.collect::<Vec<_>>()
+                });
+                values.extend(made.iter().map(|own| told(source, own, def)));
+            }
+        }
+        (sources, values)
+    }
+
+    /// How a connection of a plugin is doing: for the pages, and for the studio's list.
+    pub fn say_of_plugin(&self, belongs: &str, connection: &str, source: &str, state: State) {
+        use sidegrid_sources::Host;
+        self.saved.say(belongs, connection, state.clone());
+        self.state(source, state);
+    }
+}

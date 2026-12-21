@@ -72,7 +72,7 @@ impl Values {
     pub(super) fn write_kept(&self, source: &str, what: &Value) -> bool {
         let _one = lock(&self.keeping);
         // Its last connection went while this was on its way.
-        if kinds::of(source).is_some() && !self.saved.has(source) {
+        if kinds::own(source).is_some() && !self.saved.has(source) {
             return false;
         }
         let written = self

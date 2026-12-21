@@ -3,7 +3,7 @@
 use super::{Around, Scene, items, text};
 use crate::finding::Sink;
 use crate::installed::{self, Use};
-use crate::known::Known;
+use crate::known::{Known, OWN};
 use crate::limit;
 use crate::names::{PLUGIN, Scope};
 use crate::package::{embedded_catalog, embedded_known, embedded_screens, read_json};
@@ -265,8 +265,29 @@ impl Walk<'_> {
             self.gone.insert(name.to_string());
             return;
         };
-        widget::uses(found, card, None, self.scope, self.scene, &mut self.used);
+        match known.filter(|known| known.plugin.is_some()) {
+            Some(known) => self.of_plugin(card, known, found),
+            None => widget::uses(found, card, None, self.scope, self.scene, &mut self.used),
+        }
         self.widgets.insert(name.to_string(), found.clone());
+    }
+
+    /// What a card shows and does with the plugin of its widget's package: with the connections the card names, and no other.
+    fn of_plugin(&mut self, card: &Value, known: &Known, found: &Value) {
+        let mut used = Used::default();
+        let scope = Scope::new(known.shown());
+        widget::uses(found, card, Some(OWN), &scope, self.scene, &mut used);
+        let connections = connections(card);
+        let named = |name: &str| {
+            // The end of a scale is written as the widget would read it.
+            let own = name.strip_prefix(OWN).and_then(|n| n.strip_prefix('.'));
+            let Some(own) = own.or_else(|| name.strip_prefix("this.")) else {
+                return vec![name.to_string()];
+            };
+            let one = |connection: &&str| format!("pkg.{}.{connection}.{own}", known.id);
+            connections.iter().map(one).collect()
+        };
+        self.used.take_in(used, named);
     }
 
     /// What a card does, for the user to say yes to: with its settings, and all else it gives a widget that isn't the package's own.
@@ -345,6 +366,20 @@ impl Walk<'_> {
 pub(super) fn followed(picture: &str) -> impl Iterator<Item = &str> {
     let parts = picture.split('{').skip(1);
     parts.filter_map(|part| Some(part.split_once('}')?.0))
+}
+
+/// The connections a card shows: those it names, or a `*` for all of them, also later ones. None when it names none.
+fn connections(card: &Value) -> Vec<&str> {
+    let one = card.get("connection").and_then(Value::as_str);
+    let several = card.get("connections");
+    if several.and_then(Value::as_str) == Some("all") {
+        return vec!["*"];
+    }
+    let several = items(several).iter().filter_map(Value::as_str);
+    one.into_iter()
+        .chain(several)
+        .filter(|id| crate::names::is_id(id))
+        .collect()
 }
 
 fn is_shown(item: &Value) -> bool {

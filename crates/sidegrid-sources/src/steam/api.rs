@@ -80,16 +80,14 @@ impl Steam {
             url.query_pairs_mut().append_pair("key", self.key.expose());
         }
         let ask = Ask {
-            url,
             headers: &[],
-            form: None,
             pace: if self.by_person {
                 Pace::Person
             } else {
                 Pace::Waits
             },
             largest: LARGEST,
-            by: None,
+            ..Ask::of(url)
         };
         let net = Net::shared().map_err(|why| No::Not(Not::Said(why)))?;
         let said = net.service(&ask).await;

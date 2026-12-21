@@ -1,6 +1,6 @@
 //! What a display may see and do: what the screen it shows names, and nothing else. It is worked out when the screen is read, and every
 //! request and every message is held against it.
-use crate::values::about::fits;
+use crate::values::about::{fits, named};
 use crate::values::known::row_of;
 use crate::values::pattern::Pattern;
 use serde_json::{Map, Value};
@@ -45,6 +45,12 @@ impl May {
         self.names.contains(name) || self.open.iter().any(|open| fits(open, name))
     }
 
+    /// Whether it may know how a source is doing. A plugin's says what the user calls a server, so it has to show a value of it.
+    pub fn source(&self, id: &str) -> bool {
+        let is_of = |name: &String| named(name).is_some_and(|n| fits(n.source, id));
+        !id.starts_with("pkg.") || self.names.iter().chain(&self.open).any(is_of)
+    }
+
     /// Whether these can be asked for. Every name below one only when the screen has it like that.
     pub fn ask(&self, pattern: &Pattern) -> bool {
         match pattern {
@@ -74,7 +80,9 @@ impl May {
                 (Given::Any, Some(_)) => true,
                 (Given::This(wanted), Some(value)) => same(wanted, value),
             };
-            sent.command == command && sent.with.len() == with.len() && sent.with.iter().all(is_it)
+            fits(&sent.command, command)
+                && sent.with.len() == with.len()
+                && sent.with.iter().all(is_it)
         })
     }
 

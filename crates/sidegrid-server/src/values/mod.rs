@@ -8,6 +8,7 @@ pub mod known;
 pub mod message;
 pub mod pattern;
 mod pictures;
+pub mod plugins;
 mod rows;
 pub mod run;
 #[cfg(test)]
@@ -21,16 +22,18 @@ use crate::live::Connections;
 use crate::log;
 use crate::store::Store;
 use about::About;
-use held::{Held, Told};
+use held::{Held, Slot, Told};
 use message::Listener;
 use pattern::{Asked, Pattern};
 use pictures::{Picture, Pictures};
+use plugins::OfPlugins;
 use serde_json::{Value, json};
 use sidegrid_formats::embedded_sources;
 use sidegrid_sources::{
     Connection, Described, Host, Notice, Reading, Secret, Source, State, Token, Unread,
 };
 use std::collections::HashMap;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 use tokio::sync::{Mutex as Taken, mpsc, watch};
@@ -52,6 +55,9 @@ pub struct Values {
     about: Arc<About>,
     /// Every source that runs, with the source.json files it fills.
     readers: Vec<(&'static str, &'static [&'static str])>,
+    of_plugins: Mutex<OfPlugins>,
+    /// The plugins were looked at since the start.
+    knows_plugins: AtomicBool,
     described: Mutex<HashMap<String, Arc<Vec<Described>>>>,
     pictures: Pictures,
     settings: Mutex<Arc<Value>>,
@@ -90,6 +96,8 @@ impl Values {
             held: Mutex::new(Held::new(Arc::clone(&about), &ids, Instant::now())),
             about,
             readers,
+            of_plugins: Mutex::default(),
+            knows_plugins: AtomicBool::default(),
             described: Mutex::default(),
             pictures: Pictures::default(),
             settings: Mutex::default(),
@@ -179,18 +187,24 @@ impl Values {
     }
 
     /// How each source is doing.
-    pub fn states(&self) -> Vec<(&'static str, State)> {
-        self.look(|held, _, _| held.states(0).map(|(id, s)| (id, s.clone())).collect())
+    pub fn states(&self) -> Vec<(Arc<str>, State)> {
+        self.look(|held, _, _| {
+            let all = held.states(0);
+            all.map(|(id, s)| (Arc::clone(id), s.clone())).collect()
+        })
     }
 
     /// The source that runs here and reads this value.
-    pub fn reader_of(&self, name: &str) -> Option<&'static str> {
+    pub fn reader_of(&self, name: &str) -> Option<String> {
+        if name.starts_with("pkg.") {
+            return self.reader_of_plugin(name);
+        }
         let source = about::source_of(name)?;
         let found = self
             .readers
             .iter()
             .find(|(_, fills)| fills.contains(&source));
-        found.map(|(id, _)| *id)
+        found.map(|(id, _)| id.to_string())
     }
 
     /// The alerts that are open now, as a value of their own.
@@ -228,7 +242,14 @@ impl Values {
 
     /// What every value is, as `WireValueList`.
     pub fn list(&self) -> Value {
-        about::list(&self.readers, &lock(&self.described))
+        let mut list = about::list(&self.readers, &lock(&self.described));
+        let (sources, values) = self.list_of_plugins();
+        for (key, more) in [("sources", sources), ("values", values)] {
+            if let Some(all) = list[key].as_array_mut() {
+                all.extend(more);
+            }
+        }
+        list
     }
 
     pub fn has_history(&self, name: &str) -> bool {
@@ -237,7 +258,8 @@ impl Values {
 
     /// How long a reading of this name lasts.
     pub fn keep(&self, name: &str) -> Option<Duration> {
-        self.about.traits(name).keep
+        let known = || self.look(|held, _, _| held.find(name).and_then(Slot::keep));
+        self.about.traits(name).keep.or_else(known)
     }
 
     pub fn find_picture(&self, version: &str, may: impl Fn(&str) -> bool) -> Option<Arc<Picture>> {
@@ -246,8 +268,8 @@ impl Values {
 
     /// The sources as values of their own, so a widget can show which ones answer.
     fn services(&self, held: &Held) -> Vec<Reading> {
-        let sources = held.states(0).filter(|(id, _)| *id != APP);
-        let rows = sources.map(|(id, state)| service(id, self.title(id), state));
+        let sources = held.states(0).filter(|(id, _)| ***id != *APP);
+        let rows = sources.map(|(id, state)| service(id, &self.title(id), state));
         let rows: Vec<Value> = rows.collect();
         let answer = rows.iter().filter(|r| r["state"] == "ok").count();
         vec![
@@ -257,7 +279,10 @@ impl Values {
     }
 
     /// What people know a source by: a reader of several source.json files goes by the last.
-    fn title<'a>(&'a self, reader: &'a str) -> &'a str {
+    fn title(&self, reader: &str) -> String {
+        if let Some(title) = lock(&self.of_plugins).title(reader) {
+            return title.to_string();
+        }
         let fills = self.readers.iter().find(|(id, _)| *id == reader);
         let file = fills.and_then(|(_, fills)| fills.last()).unwrap_or(&reader);
         let mut all = embedded_sources().iter();
@@ -265,6 +290,7 @@ impl Values {
         found
             .and_then(|(_, source)| source["title"].as_str())
             .unwrap_or(reader)
+            .to_string()
     }
 }
 

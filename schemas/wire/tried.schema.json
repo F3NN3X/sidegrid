@@ -10,6 +10,11 @@
     "say": {
       "type": "string",
       "description": "What came of it, in a sentence."
+    },
+    "certificate": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "The fingerprint of the certificate the server shows, when that is why it isn't asked. The user can accept it."
     }
   },
   "required": [

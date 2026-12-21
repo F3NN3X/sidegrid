@@ -26,8 +26,9 @@ const MEMBER: usize = 2 * (size_of::<String>() + size_of::<Json>());
 /// What the allocator adds to a text.
 const TEXT: usize = 16;
 
-#[derive(Default)]
-struct Load {
+/// What was read so far. All that is read with one of these takes no more together than one message may.
+#[derive(Default, Clone)]
+pub struct Load {
     parts: Cell<usize>,
     held: Cell<usize>,
 }
@@ -56,41 +57,73 @@ impl Load {
     }
 }
 
+/// Counts all of it, unless it is too much or too deep.
+fn count(value: &Json, depth: usize, deepest: usize, load: &Load) -> bool {
+    load.part();
+    if depth > deepest || load.too_much() {
+        return false;
+    }
+    match value {
+        Json::String(text) => load.text(text.len()),
+        Json::Array(items) => {
+            if !items.is_empty() {
+                load.hold(LIST);
+            }
+            return items.iter().all(|i| count(i, depth + 1, deepest, load));
+        }
+        Json::Object(members) => {
+            return members.iter().enumerate().all(|(before, (name, item))| {
+                load.member(before, name.len());
+                count(item, depth + 1, deepest, load)
+            });
+        }
+        _ => {}
+    }
+    !load.too_much()
+}
+
 /// Whether the other side will read this: what it is told to hold counts the same way there.
 pub fn fits(value: &Json, around: usize) -> bool {
-    fn count(value: &Json, depth: usize, deepest: usize, load: &Load) -> bool {
-        load.part();
-        if depth > deepest || load.too_much() {
-            return false;
-        }
-        match value {
-            Json::String(text) => load.text(text.len()),
-            Json::Array(items) => {
-                if !items.is_empty() {
-                    load.hold(LIST);
-                }
-                return items.iter().all(|i| count(i, depth + 1, deepest, load));
-            }
-            Json::Object(members) => {
-                return members.iter().enumerate().all(|(before, (name, item))| {
-                    load.member(before, name.len());
-                    count(item, depth + 1, deepest, load)
-                });
-            }
-            _ => {}
-        }
-        !load.too_much()
-    }
     count(value, 0, DEEPEST + around, &Load::default())
+}
+
+/// How many bytes a value that a script made takes to hold.
+pub fn held(value: &Json) -> usize {
+    let load = Load::default();
+    if count(value, 0, DEEPEST, &load) {
+        load.held.get()
+    } else {
+        usize::MAX
+    }
 }
 
 /// Parses text made by the script, counting its parts, its depth and what it takes to hold as it goes, so a result with too much
 /// fails before it is all built. `around` is how many levels of the text are not the script's own.
 pub fn counted(text: &str, around: usize) -> Result<Json, Trouble> {
-    let load = Load::default();
+    parsed(text, around, &Load::default())
+}
+
+impl Load {
+    /// Parses text that somebody else made, such as a server's answer, together with what was read before it.
+    pub fn json(&self, text: &str) -> Result<Json, Trouble> {
+        parsed(text, 0, self)
+    }
+
+    /// Takes text as it is.
+    pub fn plain(&self, text: String) -> Result<Json, Trouble> {
+        self.part();
+        self.text(text.len());
+        if self.too_much() {
+            return Err(Trouble::Big);
+        }
+        Ok(text.into())
+    }
+}
+
+fn parsed(text: &str, around: usize, load: &Load) -> Result<Json, Trouble> {
     let mut reader = serde_json::Deserializer::from_str(text);
     let value = Counted {
-        load: &load,
+        load,
         depth: 0,
         deepest: DEEPEST + around,
     }
@@ -229,5 +262,11 @@ mod tests {
         assert!(fits(&value, 0));
         let many: Json = serde_json::from_str(&many).expect("JSON");
         assert!(!fits(&many, 0));
+        assert!(held(&value) > some.len() && held(&many) == usize::MAX);
+        // Several answers have one limit together.
+        let load = Load::default();
+        assert!(load.json(&some).is_ok());
+        assert_eq!(load.json(&some), Err(Trouble::Big));
+        assert_eq!(load.plain(String::new()), Err(Trouble::Big));
     }
 }

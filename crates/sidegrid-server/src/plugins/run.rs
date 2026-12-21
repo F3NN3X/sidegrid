@@ -1,0 +1,218 @@
+//! One ask of a plugin: what is listed under `get` is asked for, the script makes values of it, and may ask for what is listed under
+//! `then` on the way.
+use super::door::No;
+use super::one::One;
+use serde_json::{Map, Value};
+use sidegrid_scripts::{Extras, Helper, Limits, Load, Outcome, Script, Trouble};
+use sidegrid_sources::asking::Fail;
+use std::borrow::Cow;
+use std::cell::Cell;
+use std::time::Duration;
+use tokio::runtime::Handle;
+use tokio::time::timeout;
+
+/// All that an ask gets before the script runs has to be there in this time.
+const GETTING: Duration = Duration::from_secs(60);
+const MISTAKE: &str =
+    "The plugin made a mistake, so there is nothing of it now. Sidegrid's log says more.";
+
+const NOT_SHUT_IN: &str = "Its script can't be shut in on this PC now, so Sidegrid doesn't run it. Sidegrid's log says why.";
+
+/// Why an ask came to nothing.
+pub struct Wrong {
+    pub say: String,
+    pub code: &'static str,
+    /// The certificate that nobody accepted.
+    pub shows: Option<String>,
+    /// For the log, when it is the plugin's own mistake.
+    pub log: Option<String>,
+}
+
+impl Wrong {
+    fn asked(no: &No) -> Self {
+        let log = match no {
+            No::Path(why) => Some(why.clone()),
+            _ => None,
+        };
+        Self {
+            say: no.plain(),
+            code: if no.certificate().is_some() {
+                "certificate"
+            } else {
+                "asked"
+            },
+            shows: no.certificate().map(str::to_string),
+            log,
+        }
+    }
+
+    fn script(why: &Trouble) -> Self {
+        let (say, code) = match why {
+            Trouble::NotShutIn(_) => (NOT_SHUT_IN, "shut-in"),
+            _ => (MISTAKE, "script"),
+        };
+        Self {
+            say: say.into(),
+            code,
+            shows: None,
+            log: Some(why.to_string()),
+        }
+    }
+
+    /// Whether the server wasn't there, which costs little to find out again.
+    pub fn is_away(&self) -> bool {
+        !matches!(self.code, "script" | "shut-in")
+    }
+}
+
+/// The script of a connection, once it was read, and the way to ask for it.
+pub struct Runs<'a> {
+    pub one: &'a One,
+    pub helper: Helper,
+    pub net: Handle,
+    pub script: Option<Script>,
+    /// An answer was held back since this was looked at last, because it had a key in it.
+    pub repeats: Cell<bool>,
+}
+
+fn too_much(why: Trouble) -> No {
+    match why {
+        Trouble::Big => Fail::Error("the answer is too large".into()).into(),
+        _ => No::Form,
+    }
+}
+
+impl<'a> Runs<'a> {
+    pub fn new(one: &'a One, helper: Helper, net: Handle) -> Self {
+        Self {
+            one,
+            helper,
+            net,
+            script: None,
+            repeats: Cell::default(),
+        }
+    }
+
+    /// Asks for one path, unless the connection is over first. `load` is what was read before it and is still held.
+    async fn path(
+        &self,
+        template: &str,
+        from: &Map<String, Value>,
+        as_text: bool,
+        load: &Load,
+    ) -> Result<Value, No> {
+        let door = &self.one.door;
+        let url = door.url(template, from)?;
+        let bytes = tokio::select! {
+            () = self.one.ends() => return Err(No::Over),
+            bytes = door.send(url, None) => bytes?,
+        };
+        let read = self.read(&bytes, as_text, load);
+        if read == Err(No::Key) {
+            self.repeats.set(true);
+        }
+        read
+    }
+
+    /// What came back, when the script may have it.
+    fn read(&self, bytes: &[u8], as_text: bool, load: &Load) -> Result<Value, No> {
+        let keys = self.one.door.keys();
+        let text = String::from_utf8_lossy(bytes);
+        if keys.are_in(&text) {
+            return Err(No::Key);
+        }
+        if as_text {
+            return load.plain(text.into_owned()).map_err(too_much);
+        }
+        if matches!(text, Cow::Owned(_)) {
+            return Err(No::Form);
+        }
+        load.json(&text).map_err(too_much)
+    }
+
+    /// The answers of an ask, by the names plugin.json gives them. One that may be missing is null then.
+    async fn get(&self, ask: &Value, load: &Load) -> Result<Map<String, Value>, No> {
+        let mut got = Map::new();
+        for (name, request) in ask["get"].as_object().into_iter().flatten() {
+            let path = request.as_str().or_else(|| request["path"].as_str());
+            let as_text = request["as"] == "text";
+            let fields = &self.one.door.fields;
+            let path = path.unwrap_or_default();
+            let answer = self.path(path, fields, as_text, load).await;
+            let answer = match answer {
+                Err(no) if request["optional"] == true && no.is_only_this() => Value::Null,
+                answer => answer?,
+            };
+            got.insert(name.clone(), answer);
+        }
+        Ok(got)
+    }
+
+    /// The script, read when it isn't yet. It goes on with the notes of the last one.
+    fn script(&mut self) -> Result<&mut Script, Trouble> {
+        if self.script.is_none() {
+            let mut script =
+                Script::load(&self.one.brought.script, Limits::default(), &self.helper)?;
+            if let Some(notes) = self.one.notes() {
+                script.go_on_with(notes);
+            }
+            self.script = Some(script);
+        }
+        self.script
+            .as_mut()
+            .ok_or_else(|| Trouble::Missing("the script".into()))
+    }
+
+    /// Does one ask, and gives what the script made of it and what it was given. `last` is what came for the others.
+    pub fn ask(
+        &mut self,
+        name: &str,
+        last: &Map<String, Value>,
+    ) -> Result<(Outcome, Value), Wrong> {
+        let one = self.one;
+        let ask = &one.brought.plugin["asks"][name];
+        // Before anything is asked for: without the script nobody would read it.
+        self.script().map_err(|why| Wrong::script(&why))?;
+        let (net, load) = (self.net.clone(), Load::default());
+        let got = net.block_on(async { timeout(GETTING, self.get(ask, &load)).await });
+        let late = |_| No::Net(Fail::Error("it did not answer in time".into()));
+        let got = got.map_err(late).and_then(|got| got);
+        let got = Value::Object(got.map_err(|no| Wrong::asked(&no))?);
+        let extras = Extras {
+            last: last.clone(),
+            fields: one.door.fields.clone(),
+        };
+        let mut script = self.script.take();
+        let mut failed = None;
+        let mut asker = |what: &str, given: &Value| {
+            let refused = |why: String| Trouble::Refused(why);
+            let path = ask["then"][what].as_str();
+            let path = path.ok_or_else(|| refused(format!("\"{what}\" is not listed")))?;
+            let none = Map::new();
+            let given = given.as_object().unwrap_or(&none);
+            // Each of these is let go of before the next one, and what the ask began with isn't.
+            let load = load.clone();
+            let asked = self.path(path, given, false, &load);
+            net.block_on(asked).map_err(|no| {
+                let why = no.plain();
+                failed = Some(no);
+                refused(why)
+            })
+        };
+        let done = match script.as_mut() {
+            Some(script) => script.call(name, &got, &extras, &mut asker),
+            None => Err(Trouble::Missing(name.into())),
+        };
+        self.script = script;
+        // A script that has nothing because it got no answer is told of as that.
+        let done = done.map_err(|why| match failed.filter(|_| is_thrown(&why)) {
+            Some(no) => Wrong::asked(&no),
+            None => Wrong::script(&why),
+        });
+        Ok((done?, got))
+    }
+}
+
+fn is_thrown(why: &Trouble) -> bool {
+    matches!(why, Trouble::Thrown { .. })
+}

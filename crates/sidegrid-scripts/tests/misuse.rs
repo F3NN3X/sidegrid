@@ -36,12 +36,25 @@ fn ended(script: &mut Script) -> String {
 fn a_helper_that_does_not_read_is_ended_at_its_deadline() {
     let source = format!("export function a() {{}} // {}", "x".repeat(200_000));
     let started = Instant::now();
-    let result = Script::load(&source, limits(), &helper("deaf", &["--deaf"]));
+    let limits = Limits {
+        patience: Duration::from_secs(1),
+        ..limits()
+    };
+    let result = Script::load(&source, limits, &helper("deaf", &["--deaf"]));
     assert!(
         matches!(&result, Err(Trouble::Helper(why)) if why.contains("did not answer")),
         "{result:?}"
     );
     assert!(started.elapsed() < Duration::from_secs(5));
+}
+
+/// On a PC with too much to do a helper gets no processor for longer than its script may run. That is no mistake of the script.
+#[test]
+fn a_helper_that_gets_no_processor_is_waited_for() {
+    let mut script = Script::load(FINE, limits(), &helper("slow", &["--slow"])).expect("it loads");
+    let mut nothing = |_: &str, _: &Value| Ok(Value::Null);
+    let done = script.call("fine", &json!({}), &Extras::default(), &mut nothing);
+    assert_eq!(done.map(|o| o.value), Ok(json!(1)));
 }
 
 /// A helper that asks on and never reads the answers does not have them pile up here.

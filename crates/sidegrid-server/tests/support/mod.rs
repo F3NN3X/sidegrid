@@ -55,6 +55,8 @@ impl Server {
         let ready = &line[line.find('{').expect("found")..];
         let ready: Value = serde_json::from_str(ready).expect("JSON");
         assert_eq!(ready["pid"], child.id());
+        // It stays open: a test program that is the server says something after a minute, and ends when it can't.
+        child.stdout = Some(out.into_inner());
         let run = run_file::read(&root).expect("run.json");
         assert_eq!(ready["port"], run.port);
         Self {

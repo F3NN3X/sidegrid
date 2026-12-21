@@ -34,6 +34,11 @@ pub struct Connection {
     pub title: String,
     /// A secret, because an address can hold a key (a calendar's private link does).
     pub address: Option<Secret>,
+    /// How, to which host and which port its secrets may go. They were opened or typed for that, and whoever asks looks at it. None:
+    /// nobody said, which is so for all but the plugins'.
+    pub origin: Option<String>,
+    /// The fingerprint of the server's own certificate that was accepted.
+    pub certificate: Option<String>,
     /// What was filled in, without secrets.
     pub fields: Map<String, Value>,
     pub secrets: BTreeMap<String, Secret>,
@@ -47,6 +52,8 @@ impl Connection {
             id: id.into(),
             title: title.into(),
             address: None,
+            origin: None,
+            certificate: None,
             fields: Map::new(),
             secrets: BTreeMap::new(),
             saves: 0,

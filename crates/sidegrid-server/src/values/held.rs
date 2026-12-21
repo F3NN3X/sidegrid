@@ -1,5 +1,5 @@
 //! Every value there is, once: what it is now, when it was read, and in which version of the whole it last changed.
-use super::about::{About, Traits};
+use super::about::{About, Traits, named};
 use super::rows::Rows;
 use serde_json::Value;
 use sidegrid_sources::{Reading, State};
@@ -9,6 +9,10 @@ use std::time::{Duration, Instant};
 
 /// More names than any PC has. A source that makes up more is not followed.
 const MOST: usize = 20_000;
+/// So many of them the plugins can have, so there is always room for what Sidegrid reads itself. And so many one plugin, with all that is
+/// connected to it, so there is some for the others.
+const MOST_OF_PLUGINS: usize = 10_000;
+const MOST_OF_ONE: usize = 4_000;
 /// A value that is read all the time is told to be older than the message after this part of the time it lasts. Some are only read
 /// every five seconds of twelve.
 const LATE: f32 = 2.0 / 3.0;
@@ -42,7 +46,9 @@ pub struct Slot {
 }
 
 struct Source {
-    id: &'static str,
+    id: Arc<str>,
+    /// It was taken away. Its place stays, for when it comes back.
+    gone: bool,
     state: State,
     changed: u64,
     /// Since when it doesn't read.
@@ -68,6 +74,8 @@ pub struct Held {
     version: u64,
     /// Goes up when names gave their places back, and the others moved up.
     order: u64,
+    /// The version in which a source was taken away last.
+    left: u64,
     /// There was no room for a name.
     pub is_full: bool,
 }
@@ -121,6 +129,11 @@ impl Slot {
         true
     }
 
+    /// How long a reading of it lasts.
+    pub fn keep(&self) -> Option<Duration> {
+        self.traits.keep
+    }
+
     pub fn is_fast(&self) -> bool {
         self.traits.fast
     }
@@ -162,15 +175,22 @@ impl Slot {
     }
 }
 
-impl Held {
-    pub fn new(about: Arc<About>, sources: &[&'static str], now: Instant) -> Self {
-        let source = |id: &&'static str| Source {
-            id,
+impl Source {
+    fn new(id: &str, version: u64, now: Instant) -> Self {
+        Self {
+            id: id.into(),
+            gone: false,
             state: State::Waiting,
-            changed: 1,
+            changed: version,
             down: Some(now),
             last: Vec::new(),
-        };
+        }
+    }
+}
+
+impl Held {
+    pub fn new(about: Arc<About>, sources: &[&str], now: Instant) -> Self {
+        let source = |id: &&str| Source::new(id, 1, now);
         Self {
             about,
             slots: Vec::new(),
@@ -178,6 +198,7 @@ impl Held {
             sources: sources.iter().map(source).collect(),
             version: 1,
             order: 0,
+            left: 0,
             is_full: false,
         }
     }
@@ -202,22 +223,96 @@ impl Held {
 
     /// Whether a source is read now.
     pub fn is_ok(&self, source: &str) -> bool {
-        let found = self.sources.iter().find(|s| s.id == source);
+        let found = self.source(source).map(|at| &self.sources[at]);
         found.is_some_and(|s| matches!(s.state, State::Ok { .. }))
     }
 
     fn source(&self, id: &str) -> Option<usize> {
-        self.sources.iter().position(|s| s.id == id)
+        self.sources.iter().position(|s| *s.id == *id && !s.gone)
     }
 
-    fn slot(&mut self, name: &str, source: usize, now: Instant) -> Option<usize> {
+    /// Whether there is such a source now.
+    pub fn has_source(&self, id: &str) -> bool {
+        self.source(id).is_some()
+    }
+
+    /// The last version in which a source was taken away.
+    pub fn left(&self) -> u64 {
+        self.left
+    }
+
+    /// Takes in a source that is there from now on, with nothing read. What its values are can be different from the last time.
+    pub fn come(&mut self, id: &str, now: Instant) {
+        self.version += 1;
+        let new = Source::new(id, self.version, now);
+        let at = self.sources.iter().position(|s| *s.id == *id);
+        match at {
+            Some(at) => {
+                self.sources[at] = new;
+                for slot in self.slots.iter_mut().filter(|s| s.source == at) {
+                    slot.traits = self.about.traits(&slot.name);
+                }
+            }
+            None => self.sources.push(new),
+        }
+    }
+
+    /// Takes a source away. Its values are empty at once.
+    pub fn go(&mut self, id: &str) -> Told {
+        let mut told = Told::default();
+        let Some(at) = self.source(id) else {
+            return told;
+        };
+        let version = self.version + 1;
+        let own = self.slots.iter_mut().filter(|s| s.source == at);
+        for slot in own.filter(|s| !s.is_empty()) {
+            slot.put(Value::Null, version);
+            slot.late = None;
+            if slot.traits.history {
+                told.keep.push((Arc::clone(&slot.name), None));
+            }
+            told.fast |= slot.traits.fast;
+        }
+        let source = &mut self.sources[at];
+        (source.gone, source.last) = (true, Vec::new());
+        (self.version, self.left) = (version, version);
+        told.slow = true;
+        told
+    }
+
+    /// How many more names this source can have.
+    fn room(&self, source: usize) -> usize {
+        let left = MOST.saturating_sub(self.slots.len());
+        let id = format!("{}.", self.sources[source].id);
+        let Some(own) = named(&id) else {
+            return left;
+        };
+        let (mut of_plugins, mut of_one) = (0, 0);
+        for other in self.slots.iter().filter_map(|slot| named(&slot.name)) {
+            of_plugins += 1;
+            of_one += usize::from(other.package == own.package);
+        }
+        left.min(MOST_OF_PLUGINS.saturating_sub(of_plugins))
+            .min(MOST_OF_ONE.saturating_sub(of_one))
+    }
+
+    /// `room`: how many more names the source can have, once that is known. It is counted only for a new one.
+    fn slot(
+        &mut self,
+        name: &str,
+        source: usize,
+        now: Instant,
+        room: &mut Option<usize>,
+    ) -> Option<usize> {
         if let Some(at) = self.names.get(name) {
             return Some(*at);
         }
-        if self.slots.len() >= MOST {
+        let left = room.get_or_insert_with(|| self.room(source));
+        if *left == 0 {
             self.is_full = true;
             return None;
         }
+        *left -= 1;
         let name: Arc<str> = name.into();
         self.slots.push(Slot {
             traits: self.about.traits(&name),
@@ -233,20 +328,34 @@ impl Held {
     }
 
     pub fn publish(&mut self, source: &str, readings: Vec<Reading>, now: Instant) -> Told {
+        self.publish_for(source, readings, None, now)
+    }
+
+    /// The same of readings that last this long, when it isn't the source that says how long.
+    pub fn publish_for(
+        &mut self,
+        source: &str,
+        readings: Vec<Reading>,
+        keep: Option<Duration>,
+        now: Instant,
+    ) -> Told {
         let mut told = Told::default();
         let Some(source) = self.source(source) else {
             return told;
         };
         let version = self.version + 1;
         let mut last = Vec::with_capacity(readings.len());
+        let mut room = None;
         for reading in readings {
             let names = self.slots.len();
-            let Some(at) = self.slot(&reading.name, source, now) else {
+            let Some(at) = self.slot(&reading.name, source, now, &mut room) else {
                 continue;
             };
             last.push(at);
             let first = at == names;
             let slot = &mut self.slots[at];
+            slot.source = source;
+            slot.traits.keep = keep.or(slot.traits.keep);
             let mut new = slot.read_again(now, version) || first;
             if slot.traits.history {
                 told.keep
@@ -343,9 +452,11 @@ impl Held {
         told
     }
 
-    /// Has the names give their places back that nobody needs. `is_asked` says whether a page listens to one.
+    /// Has the names give their places back that nobody needs. `is_asked` says whether a page listens to one. Those of a source that was
+    /// taken away do so at once.
     pub fn let_go(&mut self, now: Instant, is_asked: impl Fn(&str) -> bool) {
-        let old = |s: &Slot| now.saturating_duration_since(s.read) >= UNUSED;
+        let is_gone = |s: &Slot| self.sources[s.source].gone;
+        let old = |s: &Slot| is_gone(s) || now.saturating_duration_since(s.read) >= UNUSED;
         let is_unused = |s: &Slot| s.is_empty() && old(s) && !is_asked(&s.name);
         let stay: Vec<bool> = self.slots.iter().map(|s| !is_unused(s)).collect();
         if stay.iter().all(|stays| *stays) {
@@ -370,8 +481,9 @@ impl Held {
     }
 
     /// The states of the sources that changed since a version, by id.
-    pub fn states(&self, seen: u64) -> impl Iterator<Item = (&'static str, &State)> {
-        let new = self.sources.iter().filter(move |s| s.changed > seen);
-        new.map(|s| (s.id, &s.state))
+    pub fn states(&self, seen: u64) -> impl Iterator<Item = (&Arc<str>, &State)> {
+        let all = self.sources.iter().filter(|s| !s.gone);
+        let new = all.filter(move |s| s.changed > seen);
+        new.map(|s| (&s.id, &s.state))
     }
 }

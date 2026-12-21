@@ -12,9 +12,12 @@
 //!   when the host says so; only a 429, a 503 and no connection at all hold the whole host, so one dead link stops no other.
 //!   What a person asks for doesn't wait for that, unless the host asked for the wait. It is at most one ask in 2 s per address.
 //!   Signing in and staying signed in have a [`Pace`] of their own.
+//! - The certificate of a server is held against Windows' list. One that a server on the user's own network signed itself is taken
+//!   only when the user accepted it, and then no other one. When its name leads anywhere else, too, none is.
 //! - `ETag` and `If-Modified-Since` are sent back, so that a host can say that nothing changed.
 //!
 //! What is asked for is never in what an error says: an address can hold a key.
+pub mod certificate;
 pub mod pace;
 mod plain;
 pub mod service;
@@ -110,6 +113,8 @@ pub enum Fail {
     Refused(&'static str),
     /// Asked, and it went wrong. The text says what, never where.
     Error(String),
+    /// Not asked: the server's certificate is not one that is known, or not the one that was accepted. This is its fingerprint.
+    Certificate(String),
 }
 
 impl std::fmt::Display for Fail {
@@ -120,6 +125,7 @@ impl std::fmt::Display for Fail {
             }
             Self::Refused(why) => f.write_str(why),
             Self::Error(why) => f.write_str(why),
+            Self::Certificate(_) => f.write_str("its certificate is not known"),
         }
     }
 }
@@ -168,6 +174,25 @@ struct Origin {
     held: Spot,
 }
 
+/// Who waits for whom, and what a failure is remembered under.
+struct Turn {
+    host: String,
+    address: String,
+    /// It waits for nobody else, and nobody for it. A wait that the host asked for counts all the same.
+    aside: bool,
+}
+
+impl Turn {
+    /// What everybody has in common who asks this host.
+    fn of(url: &Url) -> Self {
+        Self {
+            host: gate_key(url),
+            address: address_key(url),
+            aside: false,
+        }
+    }
+}
+
 /// What a failure holds back: this address, or the whole host; and how long the host asked for.
 #[derive(Clone, Copy, Default)]
 struct Held {
@@ -180,6 +205,16 @@ struct Held {
 /// The addresses that were looked up for a request, which is where the client is allowed to go.
 #[derive(Default)]
 struct Pinned(Mutex<HashMap<String, Vec<IpAddr>>>);
+
+impl Pinned {
+    /// From here on the name in this address leads there, and nowhere else.
+    fn pin(&self, url: &Url, ips: Vec<IpAddr>) {
+        if let Some(url::Host::Domain(name)) = url.host() {
+            let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            all.insert(name.to_ascii_lowercase(), ips);
+        }
+    }
+}
 
 impl Resolve for Pinned {
     fn resolve(&self, name: Name) -> Resolving {
@@ -201,6 +236,11 @@ pub struct Net {
     pinned: Arc<Pinned>,
     hosts: Mutex<HashMap<String, Origin>>,
     spots: Mutex<HashMap<String, Spot>>,
+    /// The clients for addresses that somebody typed, by how they are asked.
+    typed: Mutex<HashMap<String, Arc<certificate::Typed>>>,
+    /// What a test has a name lead to, one answer after the other. The last one stays.
+    #[cfg(test)]
+    names: Mutex<HashMap<String, Vec<Vec<IpAddr>>>>,
     /// Only a test turns the rules about http and this PC off, to reach a stand-in server on it.
     relaxed: bool,
     /// Where a test has everything go that isn't on this PC.
@@ -216,6 +256,18 @@ pub fn stand_in(at: SocketAddr) {
         Arc::new(net)
     });
     assert!(SHARED.set(net).is_ok(), "nothing was asked before");
+}
+
+/// What every client has in common.
+fn builder(pinned: &Arc<Pinned>) -> reqwest::ClientBuilder {
+    reqwest::Client::builder()
+        .user_agent(AGENT)
+        .timeout(TIMEOUT)
+        .connect_timeout(CONNECT)
+        .redirect(reqwest::redirect::Policy::none())
+        .no_proxy()
+        .pool_max_idle_per_host(0)
+        .dns_resolver(Arc::clone(pinned))
 }
 
 /// The crypto of rustls is chosen once for the process.
@@ -242,14 +294,7 @@ impl Net {
             let _ = rustls::crypto::ring::default_provider().install_default();
         });
         let pinned = Arc::new(Pinned::default());
-        let client = reqwest::Client::builder()
-            .user_agent(AGENT)
-            .timeout(TIMEOUT)
-            .connect_timeout(CONNECT)
-            .redirect(reqwest::redirect::Policy::none())
-            .no_proxy()
-            .pool_max_idle_per_host(0)
-            .dns_resolver(pinned.clone())
+        let client = builder(&pinned)
             .build()
             .map_err(|_| "the client for the internet could not be made".to_string())?;
         Ok(Self {
@@ -257,6 +302,9 @@ impl Net {
             pinned,
             hosts: Mutex::default(),
             spots: Mutex::default(),
+            typed: Mutex::default(),
+            #[cfg(test)]
+            names: Mutex::default(),
             relaxed,
             #[cfg(feature = "stand-in")]
             instead: None,
@@ -266,7 +314,7 @@ impl Net {
     /// The address that is really asked.
     fn target(&self, url: &Url) -> Url {
         #[cfg(feature = "stand-in")]
-        if let Some(at) = self.instead {
+        if let Some(at) = self.instead.filter(|_| !is_here(url)) {
             let mut url = url.clone();
             let _ = url.set_scheme("http");
             let _ = url.set_ip_host(at.ip());
@@ -313,24 +361,27 @@ impl Net {
     ) -> Result<Answer, Fail> {
         self.rule(url, reach)?;
         let sent = self.fetch(url, reach, accept, known, largest);
-        self.in_turn(url, pace, sent).await
+        self.in_turn(Turn::of(url), pace, sent).await
     }
 
     /// Asks once nobody else asks this host, unless a wait is on, and remembers how it went.
     async fn in_turn<T>(
         &self,
-        url: &Url,
+        Turn {
+            host,
+            address,
+            aside,
+        }: Turn,
         pace: Pace,
         sent: impl Future<Output = Result<T, (Fail, Held)>>,
     ) -> Result<T, Fail> {
-        let (host, address) = (gate_key(url), address_key(url));
         let by_person = pace == Pace::Person;
         if by_person {
             self.forget(&host, &address);
         }
         let gate = self.gate(&host, &address, pace)?;
         // One at a time to a host: a second caller waits here, and then finds out whether the first one failed.
-        let _one = gate.lock().await;
+        let _one = if aside { None } else { Some(gate.lock().await) };
         if by_person {
             self.forget(&host, &address);
         }
@@ -351,7 +402,7 @@ impl Net {
         let mut hosts = self.hosts.lock().unwrap_or_else(PoisonError::into_inner);
         let mut spots = self.spots.lock().unwrap_or_else(PoisonError::into_inner);
         match &sent {
-            Err((Fail::Wait(_) | Fail::Refused(_), _)) => {}
+            Err((Fail::Wait(_) | Fail::Refused(_) | Fail::Certificate(_), _)) => {}
             Ok(_) => {
                 spots.remove(&address);
                 if let Some(origin) = hosts.get_mut(&host) {
@@ -368,6 +419,8 @@ impl Net {
                 spot.failed(held.asked, longest);
                 spot.asked = !held.no_connection;
             }
+            // Who asks at its own pace waits for no address, so none is kept: a plugin can make up any number of them.
+            Err((Fail::Error(_), _)) if pace == Pace::Own => {}
             Err((Fail::Error(_), held)) => {
                 let now = Instant::now();
                 spots.retain(|_, spot| spot.not_before.is_none_or(|u| u + FORGET_AFTER > now));
@@ -508,16 +561,20 @@ impl Net {
     }
 
     /// Looks the host up, once, and checks every address that it has. Only these are what the connection can go to.
-    async fn allow(&self, url: &Url, reach: Reach) -> Result<Vec<IpAddr>, Fail> {
+    async fn allow(&self, url: &Url, reach: Reach) -> Result<(), Fail> {
+        let ips = self.allowed(url, reach).await?;
+        self.pinned.pin(url, ips);
+        Ok(())
+    }
+
+    /// The addresses of a host, when it may be asked. A client goes there once they are pinned for it.
+    async fn allowed(&self, url: &Url, reach: Reach) -> Result<Vec<IpAddr>, Fail> {
         let mut ips = match url.host() {
             Some(url::Host::Ipv4(ip)) => vec![IpAddr::V4(ip)],
             Some(url::Host::Ipv6(ip)) => vec![IpAddr::V6(ip)],
             Some(url::Host::Domain(name)) => {
                 let port = url.port_or_known_default().unwrap_or(443);
-                let found = tokio::net::lookup_host((name, port))
-                    .await
-                    .map_err(|_| Fail::Error("the name was not found".into()))?;
-                found.map(|a| a.ip()).collect()
+                self.look_up(name, port).await?
             }
             None => Vec::new(),
         };
@@ -530,14 +587,35 @@ impl Net {
                 return Err(Fail::Refused(OPEN));
             }
         }
-        if let Some(url::Host::Domain(name)) = url.host() {
-            self.pinned
-                .0
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .insert(name.to_ascii_lowercase(), ips.clone());
-        }
         Ok(ips)
+    }
+
+    /// Whether all of these are on the user's own network, where a server can have a certificate that nobody else vouches for.
+    fn is_own(&self, ips: &[IpAddr]) -> bool {
+        self.relaxed || ips.iter().all(|ip| is_own_network(*ip))
+    }
+
+    /// Of a server that has addresses on the user's own network and elsewhere, such as a NAS with one for the internet, only the near
+    /// ones are used.
+    fn nearest(&self, ips: &mut Vec<IpAddr>) {
+        if !self.relaxed && ips.iter().any(|ip| is_own_network(*ip)) {
+            ips.retain(|ip| is_own_network(*ip));
+        }
+    }
+
+    async fn look_up(&self, name: &str, port: u16) -> Result<Vec<IpAddr>, Fail> {
+        #[cfg(test)]
+        if let Some(all) = self.names.lock().expect("kept").get_mut(name) {
+            let is_last = all.len() == 1;
+            return Ok(if is_last {
+                all[0].clone()
+            } else {
+                all.remove(0)
+            });
+        }
+        let found = tokio::net::lookup_host((name, port)).await;
+        let found = found.map_err(|_| Fail::Error("the name was not found".into()))?;
+        Ok(found.map(|a| a.ip()).collect())
     }
 
     fn may_reach(&self, ip: IpAddr, reach: Reach) -> bool {
@@ -546,6 +624,12 @@ impl Net {
         }
         may_reach(ip, reach)
     }
+}
+
+/// Whether a test wrote the address of a server of its own.
+#[cfg(feature = "stand-in")]
+fn is_here(url: &Url) -> bool {
+    matches!(url.host(), Some(url::Host::Ipv4(ip)) if ip.is_loopback())
 }
 
 /// Only a name that cannot be looked up is an error here; the rest is a refusal.
@@ -666,7 +750,9 @@ fn is_metadata(ip: IpAddr) -> bool {
                 .unwrap_or(Ipv6Addr::UNSPECIFIED)
                 || v6
                     .to_ipv4_mapped()
+                    .or_else(|| translated(v6))
                     .or_else(|| nat64(v6))
+                    .or_else(|| six_to_four(v6))
                     .is_some_and(|v4| is_metadata(IpAddr::V4(v4)))
         }
     }
@@ -689,6 +775,12 @@ pub fn may_reach(ip: IpAddr, reach: Reach) -> bool {
             v6.is_unspecified()
                 || v6.is_loopback()
                 || (w[0] & 0xffc0) == 0xfe80
+                // What a site had for itself before `fc00::/7`.
+                || (w[0] & 0xffc0) == 0xfec0
+                // Teredo: where it leads is written in it so that no one sees it.
+                || (w[0] == 0x2001 && w[1] == 0)
+                // 6to4 leads to the IPv4 address in it, and to a private one of those it goes for nobody.
+                || six_to_four(v6).is_some_and(|v4| !may_reach(IpAddr::V4(v4), Reach::Public))
                 || w[0] >> 8 == 0xff
                 // ::a.b.c.d holds an IPv4 address.
                 || (w[..6].iter().all(|x| *x == 0) && w[6] != 0)
@@ -702,25 +794,51 @@ pub fn may_reach(ip: IpAddr, reach: Reach) -> bool {
     reach == Reach::Typed || !private(ip)
 }
 
-/// An address inside another (`::ffff:127.0.0.1`, `64:ff9b::7f00:1`) is judged as the one inside.
+/// An address inside another (`::ffff:127.0.0.1`, `::ffff:0:127.0.0.1`, `64:ff9b::7f00:1`) is judged as the one inside.
 fn inside(ip: IpAddr) -> IpAddr {
     match ip {
         IpAddr::V6(v6) => v6
             .to_ipv4_mapped()
+            .or_else(|| translated(v6))
             .or_else(|| nat64(v6))
             .map_or(ip, IpAddr::V4),
         v4 => v4,
     }
 }
 
+/// The IPv4 address that is written in these two parts.
+fn v4(high: u16, low: u16) -> Ipv4Addr {
+    Ipv4Addr::from(u32::from(high) << 16 | u32::from(low))
+}
+
 /// The IPv4 address inside one of the well-known NAT64 prefix (`64:ff9b::/96`).
 fn nat64(v6: Ipv6Addr) -> Option<Ipv4Addr> {
     let w = v6.segments();
-    (w[0] == 0x64 && w[1] == 0xff9b && w[2..6].iter().all(|x| *x == 0)).then(|| {
-        let [a, b] = w[6].to_be_bytes();
-        let [c, d] = w[7].to_be_bytes();
-        Ipv4Addr::new(a, b, c, d)
-    })
+    let is_one = w[0] == 0x64 && w[1] == 0xff9b && w[2..6].iter().all(|x| *x == 0);
+    is_one.then(|| v4(w[6], w[7]))
+}
+
+/// The one inside `::ffff:0:a.b.c.d`, which a translator has for it.
+fn translated(v6: Ipv6Addr) -> Option<Ipv4Addr> {
+    let w = v6.segments();
+    let is_one = w[..4].iter().all(|x| *x == 0) && w[4] == 0xffff && w[5] == 0;
+    is_one.then(|| v4(w[6], w[7]))
+}
+
+/// The one inside a 6to4 address (`2002::/16`).
+fn six_to_four(v6: Ipv6Addr) -> Option<Ipv4Addr> {
+    let w = v6.segments();
+    (w[0] == 0x2002).then(|| v4(w[1], w[2]))
+}
+
+/// Whether this is on the network the PC itself is in.
+fn is_own_network(ip: IpAddr) -> bool {
+    let ip = inside(ip);
+    let is_link_local = match ip {
+        IpAddr::V4(v4) => v4.is_link_local(),
+        IpAddr::V6(v6) => (v6.segments()[0] & 0xffc0) == 0xfe80,
+    };
+    is_link_local || private(ip)
 }
 
 /// A home or office network: private, shared (carrier-grade) and unique-local addresses.
@@ -734,5 +852,7 @@ fn private(ip: IpAddr) -> bool {
     }
 }
 
+#[cfg(test)]
+mod service_tests;
 #[cfg(test)]
 mod tests;

@@ -12,6 +12,22 @@ use std::time::{Duration, Instant};
 /// A script longer than this is not read.
 pub const LARGEST_SOURCE: usize = 256 * 1024;
 
+/// How often a helper that is late is looked at.
+const AGAIN: Duration = Duration::from_millis(50);
+
+/// When something was asked of the helper, and the processor time it had used by then.
+#[derive(Clone, Copy)]
+struct Began {
+    at: Instant,
+    used: Option<Duration>,
+}
+
+impl Began {
+    fn used_by(self, process: &Running) -> Option<Duration> {
+        Some(process.used()?.saturating_sub(self.used?))
+    }
+}
+
 /// A script that has been read and found to be a module. Its helper process is kept between calls, and started again when
 /// a call has ended it.
 pub struct Script {
@@ -100,9 +116,9 @@ impl Script {
     /// What the helper can do, by asking it to try. What it can be asked is in `serve`.
     #[cfg(feature = "probe")]
     pub fn probe(&mut self, what: &Json) -> Result<Json, Trouble> {
-        let started = Instant::now();
         let budget = self.limits.time + self.limits.margin + Duration::from_secs(10);
         self.look()?;
+        let started = self.begins();
         let answer = self.exchange(&json!({ "probe": what }), budget, started)?;
         self.rest();
         Ok(answer["probed"].clone())
@@ -111,6 +127,13 @@ impl Script {
     /// The notes as they are kept.
     pub fn notes(&self) -> &Json {
         &self.notes
+    }
+
+    /// Goes on with notes that were kept from an earlier script. What is no notes, or more than is kept, is none.
+    pub fn go_on_with(&mut self, notes: Json) {
+        if notes.is_object() && notes.to_string().len() <= MOST_NOTES {
+            self.notes = notes;
+        }
     }
 
     /// Runs one exported function. It may be async. `asker` answers what it asks for.
@@ -125,7 +148,7 @@ impl Script {
         if self.process.is_none() {
             self.start()?;
         }
-        let started = Instant::now();
+        let started = self.begins();
         let message = json!({ "call": {
             "function": function, "args": args, "last": extras.last, "fields": extras.fields, "notes": self.notes,
         } });
@@ -163,7 +186,7 @@ impl Script {
         let load = json!({ "load": { "source": self.source, "modules": modules, "limits": {
             "memory": self.limits.memory, "stack": self.limits.stack, "time": self.limits.time.as_millis() as u64,
         } } });
-        let started = Instant::now();
+        let started = self.begins();
         let answer = self.exchange(&load, self.limits.time + self.limits.margin, started)?;
         match answer.get("loaded") {
             Some(loaded) => {
@@ -191,12 +214,19 @@ impl Script {
         }
     }
 
+    fn begins(&self) -> Began {
+        Began {
+            at: Instant::now(),
+            used: self.process.as_ref().and_then(Running::used),
+        }
+    }
+
     /// One message sent, and the next one back, which has to come within `allowed`.
     fn exchange(
         &mut self,
         message: &Json,
         allowed: Duration,
-        started: Instant,
+        started: Began,
     ) -> Result<Json, Trouble> {
         self.send(message)?;
         self.receive(allowed, started)
@@ -215,43 +245,50 @@ impl Script {
     }
 
     /// The next message from the helper. When it takes longer than `allowed`, or longer than the call may take all told, the
-    /// helper is stopped.
-    fn receive(&mut self, allowed: Duration, started: Instant) -> Result<Json, Trouble> {
-        let all = self.limits.total;
-        let left = all.saturating_sub(started.elapsed());
-        let wait = allowed.min(left);
-        let Some(process) = self.process.as_ref() else {
-            return Err(not_running());
-        };
-        match process.messages.recv_timeout(wait) {
-            Ok(Ok(message)) => Ok(message),
-            Ok(Err(why)) => Err(self.ended(&why)),
-            Err(RecvTimeoutError::Disconnected) => Err(self.ended(ENDED)),
-            Err(RecvTimeoutError::Timeout) => {
-                self.process = None;
-                let which = if left <= allowed {
-                    format!(
+    /// helper is stopped. One that is late because it gets no processor is waited for a while.
+    fn receive(&mut self, allowed: Duration, began: Began) -> Result<Json, Trouble> {
+        let (all, asked) = (self.limits.total, Instant::now());
+        let mut wait = allowed;
+        let which = loop {
+            let left = all.saturating_sub(began.at.elapsed());
+            let Some(process) = self.process.as_ref() else {
+                return Err(not_running());
+            };
+            match process.messages.recv_timeout(wait.min(left)) {
+                Ok(Ok(message)) => return Ok(message),
+                Ok(Err(why)) => return Err(self.ended(&why)),
+                Err(RecvTimeoutError::Disconnected) => return Err(self.ended(ENDED)),
+                Err(RecvTimeoutError::Timeout) if left <= wait => {
+                    break format!(
                         "the call took longer than {} seconds all told",
                         all.as_secs()
-                    )
-                } else {
-                    format!(
-                        "the script did not answer within {} ms",
-                        (self.limits.time + self.limits.margin).as_millis()
-                    )
-                };
-                Err(Trouble::Helper(format!(
-                    "{which}, and its helper process was stopped"
-                )))
+                    );
+                }
+                Err(RecvTimeoutError::Timeout) => {}
             }
-        }
+            let most = self.limits.time + self.limits.margin;
+            let had_its_time = began.used_by(process).is_none_or(|used| used >= most);
+            if had_its_time || asked.elapsed() >= self.limits.patience {
+                let within = if had_its_time {
+                    most
+                } else {
+                    self.limits.patience
+                };
+                break format!("the script did not answer within {} ms", within.as_millis());
+            }
+            wait = AGAIN;
+        };
+        self.process = None;
+        Err(Trouble::Helper(format!(
+            "{which}, and its helper process was stopped"
+        )))
     }
 
     /// A call: sent, then every ask answered until the helper says it is done.
     fn converse(
         &mut self,
         message: &Json,
-        started: Instant,
+        started: Began,
         asker: &mut Asker<'_>,
     ) -> Result<(Outcome, Json), Trouble> {
         let budget = self.limits.time + self.limits.margin;

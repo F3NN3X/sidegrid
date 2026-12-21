@@ -3,6 +3,7 @@ use super::kinds::{Address, Kind, LINK};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 use sidegrid_sources::Secret;
+use sidegrid_sources::asking::is_fingerprint;
 use std::collections::BTreeMap;
 use url::Url;
 
@@ -21,6 +22,8 @@ pub struct Typed {
     pub version: Option<String>,
     title: Option<String>,
     address: Option<Secret>,
+    /// The fingerprint of the server's own certificate that is accepted.
+    certificate: Option<String>,
     #[serde(default)]
     fields: Map<String, Value>,
     #[serde(default)]
@@ -32,6 +35,7 @@ pub struct Good {
     pub title: Option<String>,
     /// What is written of the address. None: it has none, or a link wasn't typed again.
     pub address: Option<String>,
+    pub certificate: Option<String>,
     pub fields: Map<String, Value>,
     /// Those that were typed. An empty one is none any more.
     pub secrets: BTreeMap<String, Secret>,
@@ -123,9 +127,11 @@ impl Typed {
             return Err("There is a key for something that has none.".into());
         }
         let typed = self.address.filter(|a| !a.expose().trim().is_empty());
-        let address = match (kind.address, typed) {
-            (Address::None, None) | (Address::Link, None) => None,
-            (Address::None, Some(_)) => return Err("This has no address.".into()),
+        let address = match (&kind.address, typed) {
+            (Address::None | Address::Link | Address::Fixed(_), None) => None,
+            (Address::None | Address::Fixed(_), Some(_)) => {
+                return Err("This has no address.".into());
+            }
             (Address::Yours, None) => return Err("Fill in the address.".into()),
             (Address::Yours, Some(typed)) => Some(plain(typed.expose())?),
             (Address::Link, Some(typed)) => {
@@ -140,9 +146,19 @@ impl Typed {
         {
             return Err("The key is too long, or has a line break in it.".into());
         }
+        // Only by https is there one, and only to a server of the user's own.
+        let is_secure = kind.plugin && address.as_ref().is_some_and(|a| a.starts_with("https:"));
+        let certificate = self.certificate;
+        if certificate
+            .as_ref()
+            .is_some_and(|c| !(is_secure && is_fingerprint(c)))
+        {
+            return Err("This certificate can't be accepted.".into());
+        }
         Ok(Good {
             title,
             address,
+            certificate,
             fields: fields(kind, self.fields)?,
             secrets,
         })

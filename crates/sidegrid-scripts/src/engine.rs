@@ -7,6 +7,7 @@
 //! Every call starts in a new engine, so what one call does to its own globals is gone at the next. Only `notes` is kept
 //! between calls, and is bounded.
 use crate::count::counted;
+use crate::job::own_time;
 use crate::{
     Asker, Extras, LARGEST_JSON, LONGEST_NAME, Limits, MOST_ASKS, MOST_NOTES, Outcome, Trouble,
     clean,
@@ -117,13 +118,14 @@ impl Engine {
         let runtime = Runtime::new().map_err(|e| thrown(e.to_string()))?;
         runtime.set_memory_limit(limits.memory);
         runtime.set_max_stack_size(limits.stack);
-        let started = Instant::now();
+        let (started, had) = (Instant::now(), own_time());
         let wait = Waiting::default();
         wait.deadline.store(millis(limits.time), Ordering::SeqCst);
         {
             let (deadline, timed_out) = (Arc::clone(&wait.deadline), Arc::clone(&wait.timed_out));
             runtime.set_interrupt_handler(Some(Box::new(move || {
-                let over = millis(started.elapsed()) > deadline.load(Ordering::SeqCst);
+                let is_late = millis(started.elapsed()) > deadline.load(Ordering::SeqCst);
+                let over = is_late && used_since(had).is_none_or(|used| used > limits.time);
                 if over {
                     timed_out.store(true, Ordering::SeqCst);
                 }
@@ -150,6 +152,7 @@ impl Engine {
                 limits,
                 wait: &wait,
                 started,
+                had,
                 paused: Cell::new(Duration::ZERO),
             };
             work(ctx.clone(), &run)
@@ -175,15 +178,23 @@ struct Run<'js, 'w> {
     limits: Limits,
     wait: &'w Waiting,
     started: Instant,
+    /// The processor time this thread had used by then.
+    had: Option<Duration>,
     /// The time the host spent answering asks.
     paused: Cell<Duration>,
 }
 
 impl Run<'_, '_> {
-    /// The time the script itself has run.
+    /// The time the script itself has run: by the clock, or by the processor when that gave it less.
     fn spent(&self) -> Duration {
-        self.started.elapsed().saturating_sub(self.paused.get())
+        let spent = self.started.elapsed().saturating_sub(self.paused.get());
+        used_since(self.had).map_or(spent, |used| used.min(spent))
     }
+}
+
+/// The processor time this thread has used since it had used `had`.
+fn used_since(had: Option<Duration>) -> Option<Duration> {
+    Some(own_time()?.saturating_sub(had?))
 }
 
 fn millis(time: Duration) -> u64 {

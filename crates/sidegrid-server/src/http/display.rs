@@ -225,7 +225,13 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
             return Err(Wrong::new(StatusCode::FORBIDDEN, "off", say));
         }
     }
-    let source = check(&command, &with, asked.confirmed == Some(true))?;
+    let confirmed = asked.confirmed == Some(true);
+    if command.starts_with("pkg.") {
+        // Who touched it hears how it went, so this waits for the server.
+        shared.plugins.command(&command, with, confirmed).await?;
+        return Ok(StatusCode::ACCEPTED.into_response());
+    }
+    let source = check(&command, &with, confirmed)?;
     if let Some((finger, by)) = finger {
         with.insert("finger".into(), finger.into());
         with.insert("by".into(), by.into());
@@ -264,6 +270,7 @@ impl From<NotDone> for Wrong {
         let (status, code, say) = match why {
             NotDone::Unknown => return Self::missing(),
             NotDone::Wrong(say) => return Self::new(Is::UNPROCESSABLE_ENTITY, "with", say),
+            NotDone::Failed(say) => return Self::new(Is::BAD_GATEWAY, "failed", say),
             NotDone::Confirm(how) if how == "twice" => (
                 Is::PRECONDITION_REQUIRED,
                 "twice",

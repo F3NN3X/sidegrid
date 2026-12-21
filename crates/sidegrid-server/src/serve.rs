@@ -9,6 +9,7 @@ use crate::listen::{Listeners, listen};
 use crate::logic::{Logic, Parts};
 use crate::packages::Packages;
 use crate::pc::{process::Process, session};
+use crate::plugins::Plugins;
 use crate::run_file::{self, Run};
 use crate::stop::Stop;
 use crate::store::Store;
@@ -118,14 +119,20 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
     values.saved.runs_in(runtime.handle().clone());
     let saved = Arc::clone(&values.saved);
     let _ = tokens.set(Arc::clone(&saved));
+    let plugins = Plugins::start(Arc::clone(&store), Arc::clone(&values))
+        .map_err(|e| cannot(format!("the plugins cannot start: {e}")))?;
+    let _ = packages.saved.set(Arc::clone(&values.saved));
+    let _ = packages.plugins.set(Arc::clone(&plugins));
     let displays = Displays::new(Arc::clone(&store), Arc::clone(&values));
     let sources = Sources::start(sources, &values)
         .map_err(|e| cannot(format!("the sources cannot start: {e}")))?;
     // Beside the last requests, not after them.
     let (last, waits) = (stop.clone(), runtime.handle().clone());
+    let last_of_plugins = Arc::clone(&plugins);
     let sources = std::thread::spawn(move || {
         waits.block_on(last.wait());
         let began = Instant::now();
+        last_of_plugins.stop();
         sources.stop();
         began
     });
@@ -143,6 +150,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         displays: Arc::new(displays),
         logic: Arc::new(Logic::default()),
         packages,
+        plugins,
         pc: std::env::var("COMPUTERNAME").unwrap_or_default(),
     });
     say_ready(&run, written.is_ok());

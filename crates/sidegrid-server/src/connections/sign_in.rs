@@ -45,7 +45,7 @@ impl Saved {
     pub async fn sign_in(self: Arc<Self>, id: &str, port: u16) -> Result<WireSignIn, Not> {
         let known = Arc::clone(&lock(&self.known));
         let one = known.iter().find(|c| c.id == id).ok_or(Not::Missing)?;
-        let kind = kinds::of(&one.belongs).ok_or(Not::Missing)?;
+        let kind = kinds::own(&one.belongs).ok_or(Not::Missing)?;
         let no_need = || Not::Typed("There is nothing to sign in to here.".into());
         let how = kind.sign_in.ok_or_else(no_need)?;
         let own = one.own.clone();

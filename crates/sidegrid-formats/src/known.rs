@@ -21,7 +21,13 @@ pub struct Known {
     pub(crate) plugin: Option<Value>,
     /// Sidegrid's values and commands with those of the plugin, once somebody asked for them.
     pub(crate) whole: OnceLock<Catalog>,
+    /// The same with the plugin's under [`OWN`].
+    pub(crate) shown: OnceLock<Catalog>,
 }
+
+/// What a plugin is called while a card is looked at that shows its values. Which of its connections they are of is only said by the
+/// card. No name of a value has a space in it, so nothing else goes by this.
+pub(crate) const OWN: &str = "own plugin";
 
 impl Known {
     /// From a folder, under the id given.
@@ -55,6 +61,7 @@ impl Known {
             plugin_problem,
             plugin,
             whole: OnceLock::new(),
+            shown: OnceLock::new(),
         }
     }
 
@@ -65,18 +72,24 @@ impl Known {
 
     /// Everything a widget of this package can name: what is Sidegrid's, and what its own plugin brings.
     pub(crate) fn whole(&self) -> &Catalog {
-        self.whole.get_or_init(|| {
-            let source = self.source();
-            let own = self.plugin.as_ref().map(|plugin| {
-                let mut own = as_source(plugin, &source);
-                own["title"] = self.id.clone().into();
-                own
-            });
-            let ours = embedded_sources()
-                .iter()
-                .map(|(id, doc)| (id.as_str(), doc));
-            Catalog::from_sources(ours.chain(own.iter().map(|own| (source.as_str(), own))))
-        })
+        self.whole.get_or_init(|| self.with_ours(&self.source()))
+    }
+
+    /// The same for a card that a display shows.
+    pub(crate) fn shown(&self) -> &Catalog {
+        self.shown.get_or_init(|| self.with_ours(OWN))
+    }
+
+    fn with_ours(&self, source: &str) -> Catalog {
+        let own = self.plugin.as_ref().map(|plugin| {
+            let mut own = as_source(plugin, source);
+            own["title"] = self.id.clone().into();
+            own
+        });
+        let ours = embedded_sources()
+            .iter()
+            .map(|(id, doc)| (id.as_str(), doc));
+        Catalog::from_sources(ours.chain(own.iter().map(|own| (source, own))))
     }
 
     /// The packages that are installed in the data folder `root` and still are what the user said yes to. Whatever else lies there is

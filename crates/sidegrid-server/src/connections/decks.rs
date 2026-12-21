@@ -43,7 +43,8 @@ pub(super) fn keep_decks(own: &Value, sealed: &Sealed, good: &mut Good) -> Resul
         }
     }
     let text = |key: &str| own[key].as_str().unwrap_or_default();
-    let origin = kinds::place(text("for"), KEY, None).unwrap_or_default();
+    let origin = kinds::own(text("for")).and_then(|kind| kind.place(KEY, None));
+    let origin = origin.unwrap_or_default();
     let is_for = For {
         belongs: text("for"),
         connection: text("id"),
@@ -161,7 +162,7 @@ impl Saved {
         let mut read = lock(&self.files);
         let all = self.stored()?;
         let has_decks = |c: &&Value| {
-            let kind = c["for"].as_str().and_then(kinds::of);
+            let kind = c["for"].as_str().and_then(kinds::own);
             kind.is_some_and(|kind| kind.decks)
         };
         let own = all.iter().find(has_decks).ok_or(Not::Missing)?;

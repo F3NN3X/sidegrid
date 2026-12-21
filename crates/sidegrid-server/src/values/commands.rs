@@ -25,6 +25,8 @@ pub enum NotDone {
     Confirm(String),
     /// Its source doesn't read now, or has too much to do.
     Stopped,
+    /// It was sent, and came to nothing: why.
+    Failed(String),
 }
 
 /// A command that is declared: the source that declares it, and how.
@@ -44,6 +46,16 @@ pub fn check(
     confirmed: bool,
 ) -> Result<&'static str, NotDone> {
     let (source, def) = declared(command).ok_or(NotDone::Unknown)?;
+    check_with(def, command, with, confirmed).map(|()| source)
+}
+
+/// The same for one that is declared like this.
+pub fn check_with(
+    def: &Value,
+    command: &str,
+    with: &Map<String, Value>,
+    confirmed: bool,
+) -> Result<(), NotDone> {
     let empty = Map::new();
     let needs = def.get("with").and_then(Value::as_object).unwrap_or(&empty);
     let wrong = |why: String| Err(NotDone::Wrong(why));
@@ -70,7 +82,7 @@ pub fn check(
     }
     match def.get("confirm").and_then(Value::as_str) {
         Some(how) if !confirmed => Err(NotDone::Confirm(how.to_string())),
-        _ => Ok(source),
+        _ => Ok(()),
     }
 }
 

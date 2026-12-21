@@ -2,7 +2,7 @@
 use super::answer::{Answer, Wrong, json};
 use super::table::is_this_pc;
 use super::{Shared, asked, said};
-use crate::connections::{DONE as PAGE, Not, Saved, Typed, kinds as all_kinds};
+use crate::connections::{DONE as PAGE, Not, Saved, Typed};
 use axum::body::Bytes;
 use axum::extract::{ConnectInfo, Path, State};
 use axum::http::{StatusCode, Uri, header};
@@ -11,6 +11,7 @@ use serde_json::{Value, json as value};
 use sidegrid_formats::types::{
     WireAddedConnection, WireConnectionOff, WirePlace, WirePlaces, WireRemovedConnection,
 };
+use sidegrid_sources::Connection;
 use sidegrid_sources::accounts::not_revoked;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -61,14 +62,15 @@ pub(super) async fn files<T: Send + 'static>(
 pub async fn all(State(shared): App) -> Answer {
     let states = shared.values.states();
     let state = |source: &str| {
-        let own = states.iter().find(|(id, _)| *id == source);
+        let own = states.iter().find(|(id, _)| **id == *source);
         own.map(|(_, state)| state.clone())
     };
     Ok(json(StatusCode::OK, &shared.values.saved.told(state)))
 }
 
-pub async fn kinds() -> Answer {
-    let kinds: Vec<_> = all_kinds::all().map(|kind| kind.told()).collect();
+pub async fn kinds(State(shared): App) -> Answer {
+    let kinds = shared.values.saved.kinds();
+    let kinds: Vec<_> = kinds.all().map(|kind| kind.told()).collect();
     Ok(json(StatusCode::OK, &value!({ "kinds": kinds })))
 }
 
@@ -87,7 +89,16 @@ pub async fn change(State(shared): App, Path(id): Path<String>, body: Bytes) -> 
 pub async fn remove(State(shared): App, Path(id): Path<String>) -> Answer {
     let source = shared.values.saved.source_of(&id).unwrap_or_default();
     let values = Arc::clone(&shared.values);
-    let done = tokio::task::spawn_blocking(move || values.disconnect(&id)).await;
+    let (plugins, belongs) = (Arc::clone(&shared.plugins), source.clone());
+    let done = tokio::task::spawn_blocking(move || {
+        let done = values.disconnect(&id);
+        // Also when something else of it couldn't be taken away.
+        if belongs.contains('/') && values.saved.source_of(&id).is_none() {
+            plugins.forget(&belongs, &id);
+        }
+        done
+    });
+    let done = done.await;
     // It is gone here. Whether it is at the service takes a moment more, and that goes on when nobody waits for it.
     let is_over = match done.map_err(|_| Wrong::failed())?? {
         Some(leaving) => leaving.await.unwrap_or(false),
@@ -158,12 +169,37 @@ pub async fn done(State(shared): App, ConnectInfo(from): ConnectInfo<SocketAddr>
 /// Asks once with what was typed, and saves nothing.
 pub async fn attempt(State(shared): App, body: Bytes) -> Answer {
     let typed = typed(&body)?;
-    let (source, connection) = files(shared, move |saved| saved.typed(typed)).await?;
+    let saved = typed.id.clone();
+    let own = Arc::clone(&shared);
+    let (source, connection) = files(own, move |saved| saved.typed(typed)).await?;
+    if source.contains('/') {
+        return attempt_plugin(&shared, source, connection, saved).await;
+    }
     let done = timeout(PATIENCE, sidegrid_sources::attempt(&source, &connection)).await;
     let done = done.unwrap_or_else(|_| Err(LATE.into()));
     let ok = done.is_ok();
     let say = done.err().unwrap_or_else(|| "It works.".into());
     Ok(json(StatusCode::OK, &value!({ "ok": ok, "say": say })))
+}
+
+async fn attempt_plugin(
+    shared: &Arc<Shared>,
+    belongs: String,
+    connection: Connection,
+    saved: Option<String>,
+) -> Answer {
+    let plugins = Arc::clone(&shared.plugins);
+    let done = tokio::task::spawn_blocking(move || {
+        plugins.attempt(&belongs, connection, saved.as_deref())
+    });
+    let mut told = value!({ "ok": true, "say": "It works." });
+    if let Err((say, shows)) = done.await.map_err(|_| Wrong::failed())? {
+        told = value!({ "ok": false, "say": say });
+        if let Some(shows) = shows {
+            told["certificate"] = shows.into();
+        }
+    }
+    Ok(json(StatusCode::OK, &told))
 }
 
 /// The places with a name. It goes out only here, when somebody searches.

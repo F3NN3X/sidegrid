@@ -48,6 +48,7 @@ mod pause;
 mod serve;
 mod wire;
 
+pub use count::{Load, held};
 pub use helper::Helper;
 #[cfg(all(windows, feature = "probe"))]
 pub use launch::probe;
@@ -79,11 +80,14 @@ pub struct Limits {
     pub memory: usize,
     /// Bytes of stack.
     pub stack: usize,
-    /// How long one call may run, not counting the time the host spends answering its asks.
+    /// How long one call may run, not counting the time the host spends answering its asks. On Windows it is over when the script has
+    /// also had that much of a processor: on a PC with too much to do, a script that waits for its turn did nothing wrong.
     pub time: Duration,
     /// How much longer the helper has before it is killed: the engine stops a script at its time, and this is for what it
     /// cannot stop.
     pub margin: Duration,
+    /// How long a helper that gets no processor is waited for. One that hangs without using any is ended by this too.
+    pub patience: Duration,
     /// How long one call may take all told, asks included.
     pub total: Duration,
     /// Bytes of memory the whole helper process may use. Windows only.
@@ -97,6 +101,7 @@ impl Default for Limits {
             stack: 256 * 1024,
             time: Duration::from_millis(500),
             margin: Duration::from_millis(500),
+            patience: Duration::from_secs(10),
             total: Duration::from_secs(60),
             process_memory: 128 * 1024 * 1024,
         }
@@ -128,6 +133,8 @@ pub enum Trouble {
     Refused(String),
     /// The helper process was stopped, or ended, and said why in plain words.
     Helper(String),
+    /// The helper couldn't be started shut in, so nothing of the script was run: why.
+    NotShutIn(String),
 }
 
 impl Trouble {
@@ -144,7 +151,7 @@ impl Trouble {
             Self::Big => "big",
             Self::Asks => "asks",
             Self::Refused(_) => "refused",
-            Self::Helper(_) => "helper",
+            Self::Helper(_) | Self::NotShutIn(_) => "helper",
         }
     }
 }
@@ -173,6 +180,10 @@ impl fmt::Display for Trouble {
             } => f.write_str(message),
             Self::Missing(name) => write!(f, "the script has no function called {name}"),
             Self::Value(why) | Self::Refused(why) | Self::Helper(why) => f.write_str(why),
+            Self::NotShutIn(why) => write!(
+                f,
+                "the script was not run, because its helper process could not be started shut in: {why}"
+            ),
             Self::Notes(bytes) => write!(
                 f,
                 "the notes are {bytes} bytes, and at most {MOST_NOTES} are kept"

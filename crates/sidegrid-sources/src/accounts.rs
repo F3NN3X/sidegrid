@@ -9,7 +9,7 @@ pub mod twitch;
 use crate::connection::{Connection, Secret};
 use crate::deck;
 use crate::host::Context;
-use crate::net::service::{Ask, Said};
+use crate::net::service::{Ask, Said, Sent};
 use crate::net::{Fail, Net, Pace};
 use serde_json::Value;
 use std::future::Future;
@@ -135,13 +135,14 @@ fn tokens(answer: &Value, old: Option<&Secret>) -> Option<Tokens> {
 /// sent and not waited for can cost the sign-in.
 async fn send(service: &str, url: &str, form: &[(&str, &str)], pace: Pace) -> Result<Said, String> {
     let net = Net::shared()?;
+    let url = Url::parse(url).map_err(|_| "This address can't be used.")?;
     let ask = Ask {
-        url: Url::parse(url).map_err(|_| "This address can't be used.")?,
         headers: &[("Accept", "application/json")],
-        form: Some(form),
+        sent: Some(Sent::Form(form)),
         pace,
         largest: LARGEST,
         by: Some(Instant::now() + LONGEST / 2),
+        ..Ask::of(url)
     };
     let said = timeout(LONGEST, net.service(&ask)).await;
     let said = said.unwrap_or_else(|_| Err(Fail::Error("it did not answer in time".into())));

@@ -10893,6 +10893,14 @@
                 ],
                 "description": "yours: the user types where it is. link: a private link, which is a secret itself. Left out: it has none."
               },
+              "to": {
+                "type": "string",
+                "description": "The address it has already, such as https://finnhub.io. What is filled in goes there, and nowhere else."
+              },
+              "help": {
+                "type": "string",
+                "description": "A page that explains more."
+              },
               "signIn": {
                 "type": "string",
                 "enum": [
@@ -11017,6 +11025,16 @@
                   "wrong"
                 ],
                 "description": "ok: it is read. waiting: nothing is known yet. off: the user turned it off. key: something has to be entered again. out: nobody is signed in, or not any more. wrong: it doesn't work now."
+              },
+              "certificate": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$",
+                "description": "The fingerprint of the server's own certificate that the user accepted. No other one is taken."
+              },
+              "shows": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$",
+                "description": "The fingerprint of the certificate the server shows now, when it isn't asked because of that. The user can accept it."
               },
               "signIn": {
                 "const": true,
@@ -12806,6 +12824,11 @@
         "say": {
           "type": "string",
           "description": "What came of it, in a sentence."
+        },
+        "certificate": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "The fingerprint of the certificate the server shows, when that is why it isn't asked. The user can accept it."
         }
       },
       "required": [
@@ -12840,6 +12863,11 @@
           "type": "string",
           "description": "Where it is. A link that is left out stays as it was.",
           "maxLength": 2000
+        },
+        "certificate": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "The fingerprint of the server's own certificate that the user accepts. Left out: the one that was accepted before stays, as long as the address does."
         },
         "fields": {
           "type": "object",

@@ -1,6 +1,6 @@
 //! Adding, changing and removing a connection, and what of it is kept when it is changed.
 use super::decks::{keep_decks, new_key};
-use super::kinds::{self, Address, SignIn, place};
+use super::kinds::{Address, Kind, SignIn};
 use super::one::{listed, opened, version};
 use super::sealed::{For, Sealed};
 use super::tokens::{Leaving, TOKENS};
@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use sidegrid_sources::accounts::google::CLIENT;
 use sidegrid_sources::deck::KEY;
 use sidegrid_sources::{Connection, Secret};
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -23,6 +24,14 @@ pub(super) struct Keys {
     /// As the file has them.
     old: Sealed,
     pub new: Sealed,
+}
+
+/// What was connected to a package that goes. No `Debug`: a field can be private.
+pub struct Taken {
+    ids: Vec<String>,
+    connections: RefCell<Vec<Value>>,
+    /// Every key there was, sealed.
+    keys: Sealed,
 }
 
 impl Saved {
@@ -82,7 +91,7 @@ impl Saved {
 
     /// Adds one, and gives its id.
     pub fn add(&self, typed: Typed) -> Result<String, Not> {
-        let kind = kinds::of(&typed.belongs).ok_or(Not::Missing)?;
+        let kind = self.kinds().of(&typed.belongs).ok_or(Not::Missing)?;
         let mut good = typed.check(&kind).map_err(Not::Typed)?;
         if kind.decks {
             good.secrets.insert(KEY.into(), new_key()?);
@@ -101,14 +110,14 @@ impl Saved {
         }
         let mut read = lock(&self.files);
         let all = self.stored()?;
-        if kind.one && all.iter().any(|c| c["for"] == kind.belongs) {
+        if kind.one && all.iter().any(|c| c["for"] == kind.belongs.as_str()) {
             return Err(Not::One);
         }
         if all.len() >= MOST {
             return Err(Not::Most);
         }
         let place = good.fields.get("place").and_then(Value::as_str);
-        let title = good.title.as_deref().or(place).unwrap_or(kind.title);
+        let title = good.title.as_deref().or(place).unwrap_or(&kind.title);
         let title: String = title.chars().take(LONGEST_TITLE).collect();
         let mut keys = self.keys()?;
         // Also by one that isn't in the file right now, but still has its key: it can come back.
@@ -116,9 +125,9 @@ impl Saved {
             let is_there = all.iter().any(|c| c["id"] == id);
             is_there || kind.is_value(id) || keys.old.of(id).next().is_some()
         };
-        let id = new_id(&title, kind.belongs, is_taken);
+        let id = new_id(&title, kind.short(), is_taken);
         let to = good.address.as_deref();
-        let names = seal(&mut keys.new, kind.belongs, &id, to, &good.secrets)?;
+        let names = seal(&mut keys.new, &kind, &id, to, &good.secrets)?;
         let mut added = json!({ "id": id, "title": title, "for": kind.belongs });
         fill(&mut added, &good, &names);
         self.write(&mut read, &id, &keys, &|all| all.push(added.clone()))?;
@@ -130,7 +139,8 @@ impl Saved {
         let mut read = lock(&self.files);
         let all = self.stored()?;
         let own = all.iter().find(|c| c["id"] == id).ok_or(Not::Missing)?;
-        let kind = kinds::of(&typed.belongs).filter(|kind| own["for"] == kind.belongs);
+        let kind = self.kinds().of(&typed.belongs);
+        let kind = kind.filter(|kind| own["for"] == kind.belongs.as_str());
         let kind = kind.ok_or(Not::Missing)?;
         let mut keys = self.keys()?;
         if typed
@@ -160,7 +170,7 @@ impl Saved {
         let gone = self.signed.of(id).filter(|_| is_other);
         let stay: Vec<&String> = names.iter().filter(|_| same).collect();
         keys.new.keep_only(id, &stay);
-        names.extend(seal(&mut keys.new, kind.belongs, id, to, &good.secrets)?);
+        names.extend(seal(&mut keys.new, &kind, id, to, &good.secrets)?);
         let change = |all: &mut Vec<Value>| {
             for own in all.iter_mut().filter(|c| c["id"] == id) {
                 if let Some(title) = &good.title {
@@ -176,7 +186,7 @@ impl Saved {
         self.write(&mut read, id, &keys, &change)?;
         lock(&self.flow).forget(id);
         if let Some(gone) = gone {
-            self.revoke(kind.belongs, gone);
+            self.revoke(&kind.belongs, gone);
         }
         Ok(())
     }
@@ -196,6 +206,63 @@ impl Saved {
         let leaving = gone.and_then(|gone| self.revoke(belongs, gone));
         self.store.drop_aside(SECRETS)?;
         Ok(leaving)
+    }
+
+    /// Takes away all that is connected to a package, with its keys. It can be put back, when the package couldn't go after all.
+    pub fn take_of(&self, package: &str) -> Result<Taken, Not> {
+        let mut read = lock(&self.files);
+        let is_its = |c: &Value| {
+            let belongs = c["for"].as_str().and_then(|b| b.split_once('/'));
+            belongs.is_some_and(|(own, _)| own == package)
+        };
+        let all = self.stored()?;
+        let ids = all.iter().filter(|c| is_its(c));
+        let ids = ids.filter_map(|c| c["id"].as_str().map(str::to_string));
+        let ids: Vec<String> = ids.collect();
+        let mut keys = self.keys()?;
+        let taken = Taken {
+            ids: ids.clone(),
+            connections: RefCell::default(),
+            keys: keys.old.clone(),
+        };
+        if ids.is_empty() {
+            return Ok(taken);
+        }
+        ids.iter().for_each(|id| keys.new.keep_only(id, &[]));
+        let change = |all: &mut Vec<Value>| {
+            let (own, others) = std::mem::take(all).into_iter().partition(is_its);
+            (*all, *taken.connections.borrow_mut()) = (others, own);
+        };
+        self.write(&mut read, &ids[0], &keys, &change)?;
+        if read.is_none() {
+            // They can't be read again right now, and none of these is there any more.
+            let known = Arc::clone(&lock(&self.known));
+            let stay = known.iter().filter(|c| !ids.contains(&c.id));
+            self.put(stay.cloned().collect());
+        }
+        Ok(taken)
+    }
+
+    /// Puts it back.
+    pub fn put_back(&self, taken: &Taken) -> Result<(), Not> {
+        let Some(first) = taken.ids.first() else {
+            return Ok(());
+        };
+        let mut read = lock(&self.files);
+        let mut keys = self.keys()?;
+        taken
+            .ids
+            .iter()
+            .for_each(|id| keys.new.take_from(&taken.keys, id));
+        let change = |all: &mut Vec<Value>| all.extend(taken.connections.borrow().iter().cloned());
+        Ok(self.write(&mut read, first, &keys, &change)?)
+    }
+
+    /// It is gone for good: also what was put aside and can have its keys.
+    pub fn let_go_of(&self, taken: &Taken) {
+        if !taken.ids.is_empty() {
+            let _ = self.store.drop_aside(SECRETS);
+        }
     }
 
     /// Has one not be read for now, or again.
@@ -218,24 +285,30 @@ impl Saved {
     /// What was typed as a connection to try, with the source it is for. What wasn't typed again is what is kept for the one it says it
     /// is, when that may go to this address.
     pub fn typed(&self, typed: Typed) -> Result<(String, Connection), Not> {
-        let kind = kinds::of(&typed.belongs).ok_or(Not::Missing)?;
+        let kind = self.kinds().of(&typed.belongs).ok_or(Not::Missing)?;
         let id = typed.id.clone();
         let good = typed.check(&kind).map_err(Not::Typed)?;
         let (mut address, mut secrets) = (good.address, good.secrets);
+        let mut certificate = good.certificate;
         if let Some(id) = &id {
             let _files = lock(&self.files);
             let all = self.stored()?;
             let mut all = all.iter();
-            let own = all.find(|c| c["id"] == id.as_str() && c["for"] == kind.belongs);
+            let own = all.find(|c| c["id"] == id.as_str() && c["for"] == kind.belongs.as_str());
             let own = own.ok_or(Not::Missing)?;
-            address = address.or_else(|| own["address"].as_str().map(str::to_string));
+            let was = own["address"].as_str();
+            address = address.or_else(|| was.map(str::to_string));
+            if was.and_then(origin) == address.as_deref().and_then(origin) {
+                let accepted = own["certificate"].as_str().map(str::to_string);
+                certificate = certificate.or(accepted);
+            }
             let sealed = Sealed::read(&self.store)?;
             let mut names = listed(own);
             names.retain(|name| kind.is_secret(name) && !secrets.contains_key(name));
             for name in names {
-                let to = place(kind.belongs, &name, address.as_deref());
+                let to = kind.place(&name, address.as_deref());
                 let is_for = For {
-                    belongs: kind.belongs,
+                    belongs: &kind.belongs,
                     connection: id,
                     origin: &to.unwrap_or_default(),
                 };
@@ -249,8 +322,9 @@ impl Saved {
             return Err(Not::Typed("Enter the key or the link.".into()));
         }
         let to = address.as_deref();
-        let ready = opened("try", kind.title, to, good.fields, secrets);
-        Ok((kind.belongs.to_string(), ready))
+        let mut ready = opened("try", &kind.title, to, certificate, good.fields, secrets);
+        ready.origin = kind.origin(to);
+        Ok((kind.belongs, ready))
     }
 }
 
@@ -259,6 +333,9 @@ fn fill(connection: &mut Value, good: &Good, secrets: &[String]) {
     if let Some(address) = &good.address {
         connection["address"] = address.as_str().into();
     }
+    if let Some(certificate) = &good.certificate {
+        connection["certificate"] = certificate.as_str().into();
+    }
     connection["fields"] = good.fields.clone().into();
     connection["secrets"] = secrets.into();
 }
@@ -266,7 +343,7 @@ fn fill(connection: &mut Value, good: &Good, secrets: &[String]) {
 /// Seals those that were typed, each for where it goes: this address, or the service's own. Gives their names, without the empty ones.
 fn seal(
     sealed: &mut Sealed,
-    belongs: &str,
+    kind: &Kind,
     connection: &str,
     to: Option<&str>,
     typed: &BTreeMap<String, Secret>,
@@ -274,9 +351,9 @@ fn seal(
     let mut names = Vec::new();
     for (name, secret) in typed.iter().filter(|(_, s)| !s.expose().is_empty()) {
         let no_address = || Not::Typed("A key needs the address it is for.".into());
-        let origin = place(belongs, name, to).ok_or_else(no_address)?;
+        let origin = kind.place(name, to).ok_or_else(no_address)?;
         let is_for = For {
-            belongs,
+            belongs: &kind.belongs,
             connection,
             origin: &origin,
         };

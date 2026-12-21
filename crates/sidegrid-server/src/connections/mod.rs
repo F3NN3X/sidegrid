@@ -16,25 +16,30 @@ mod tokens;
 mod typed;
 mod win;
 
+pub use change::Taken;
 pub use decks::Change;
 pub use sign_in::{BACK, DONE};
 pub use tokens::{LAST_TOKEN, Leaving};
-pub use typed::Typed;
+pub use typed::{Typed, origin};
 
-use crate::store::{Doc, Kind, Refused, SECRETS, Store};
+use crate::log;
+use crate::store::{Doc, Kind, Refused, SECRETS, Store, disk};
 use flow::Flow;
+use kinds::{Kinds, Plugins};
 use one::One;
 use sealed::Sealed;
 use serde_json::{Value, json};
 use sidegrid_sources::{Connection, State};
 use std::collections::HashMap;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::SystemTime;
 use tokens::Signed;
 use tokio::sync::watch;
 
-const FILES: [&str; 2] = ["state/connections.json", SECRETS];
+const FILE: &str = "state/connections.json";
+const FILES: [&str; 2] = [FILE, SECRETS];
 /// Said wherever they are asked for or changed. What is wrong with the file is not: that is a parser's.
 const UNREADABLE: &str = "Your connections can't be read. The file is kept as it is.";
 /// What a source stops with when it broke. What it said of its connections before that counts no more.
@@ -74,6 +79,10 @@ pub struct Saved {
     said: Mutex<HashMap<(String, String), State>>,
     /// How often each one was saved since the start, by its id.
     saves: Mutex<HashMap<String, u64>>,
+    /// What the plugins that are installed can be connected to.
+    kinds: Mutex<Kinds>,
+    /// The certificate that a server shows and that nobody accepted, by the connection's id.
+    shows: Mutex<HashMap<String, String>>,
     /// The tokens of those that were signed in to.
     signed: Signed,
     /// The sign-in that somebody is at.
@@ -100,6 +109,20 @@ fn doc() -> Doc {
     Doc::new(Kind::Connections, None).expect("there is one")
 }
 
+/// Whether anything is connected to this package, by the file as it is now. For who holds the files already.
+pub fn is_connected(root: &Path, package: &str) -> Result<bool, Refused> {
+    let found = disk::read(root, &root.join(FILE)).map_err(|e| disk::refused(&e))?;
+    let Some(found) = found else {
+        return Ok(false);
+    };
+    let found = found.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&found);
+    let doc: Value =
+        serde_json::from_slice(found).map_err(|_| Refused::Unusable(UNREADABLE.into()))?;
+    let all = doc["connections"].as_array().into_iter().flatten();
+    let mut all = all.filter_map(|c| c["for"].as_str()?.split_once('/'));
+    Ok(all.any(|(own, _)| own == package))
+}
+
 impl Saved {
     /// Reads the files. It can wait for the disk.
     pub fn new(store: Arc<Store>) -> Self {
@@ -109,6 +132,8 @@ impl Saved {
             known: Mutex::default(),
             said: Mutex::default(),
             saves: Mutex::default(),
+            kinds: Mutex::default(),
+            shows: Mutex::default(),
             signed: Signed::default(),
             flow: Mutex::default(),
             unreadable: AtomicBool::default(),
@@ -116,6 +141,55 @@ impl Saved {
         };
         saved.look();
         saved
+    }
+
+    /// What can be connected now.
+    pub fn kinds(&self) -> Kinds {
+        lock(&self.kinds).clone()
+    }
+
+    /// From here on these are the plugins that can be connected. What belongs to one is looked at again. False when that can't be done
+    /// now: nobody is given a connection of a plugin that is another one until it could be. It was opened for what the last one said, and
+    /// this one can lead somewhere else.
+    pub fn brings(&self, plugins: Plugins) -> bool {
+        let mut read = lock(&self.files);
+        let new = Kinds(Arc::new(plugins));
+        let old = std::mem::replace(&mut *lock(&self.kinds), new.clone());
+        if self.read(&mut read).is_ok() {
+            return true;
+        }
+        if old.0 != new.0 {
+            log::say("the connections can't be read again for the plugins yet");
+        }
+        let is_same = |c: &One| {
+            let package = c.belongs.split_once('/').map(|(package, _)| package);
+            package.is_none_or(|package| old.0.get(package) == new.0.get(package))
+        };
+        let known = Arc::clone(&lock(&self.known));
+        let all = known.iter().cloned();
+        self.put(
+            all.map(|c| if is_same(&c) { c } else { c.closed() })
+                .collect(),
+        );
+        false
+    }
+
+    /// The certificate the server of a connection shows, when it isn't asked because of that. None: that is over.
+    pub fn shows(&self, id: &str, fingerprint: Option<String>) {
+        let known = lock(&self.known);
+        let mut shows = lock(&self.shows);
+        match fingerprint.filter(|_| known.iter().any(|c| c.id == id)) {
+            Some(fingerprint) => _ = shows.insert(id.to_string(), fingerprint),
+            None => _ = shows.remove(id),
+        }
+    }
+
+    /// Those that belong to a plugin and can be used now, each with its kind.
+    pub fn of_plugins(&self) -> Vec<(String, Connection)> {
+        let known = Arc::clone(&lock(&self.known));
+        let own = known.iter().filter(|c| c.belongs.contains('/'));
+        own.filter_map(|c| Some((c.belongs.clone(), c.ready.clone()?)))
+            .collect()
     }
 
     pub fn changed(&self) {
@@ -171,11 +245,12 @@ impl Saved {
     pub fn told(&self, source: impl Fn(&str) -> Option<State>) -> Value {
         let known = Arc::clone(&lock(&self.known));
         let said = lock(&self.said).clone();
+        let shows = lock(&self.shows).clone();
         let stopped = |of: &str| source(of).filter(|s| matches!(s, State::Stopped { .. }));
         let one = |c: &One| {
             let own = said.get(&(c.belongs.clone(), c.id.clone())).cloned();
             let doing = lock(&self.flow).of(&c.id);
-            c.told(own.or_else(|| stopped(&c.belongs)), doing)
+            c.told(own.or_else(|| stopped(&c.belongs)), doing, shows.get(&c.id))
         };
         let mut told = json!({ "connections": known.iter().map(one).collect::<Vec<_>>() });
         if self.unreadable.load(Ordering::Relaxed) {
@@ -210,8 +285,9 @@ impl Saved {
         // older one from a backup. Only removing a connection takes its key.
         let sealed = Sealed::read(&self.store)?;
         self.signed.read(&all, &sealed);
+        let kinds = self.kinds();
         let is_in = |c: &Value| self.signed.is_in(c["id"].as_str().unwrap_or_default());
-        let open = |c: &Value| One::open(c, &sealed, is_in(c));
+        let open = |c: &Value| One::open(c, &sealed, is_in(c), &kinds);
         let mut all: Vec<_> = all.iter().map(open).collect();
         let saves = lock(&self.saves).clone();
         for one in &mut all {
@@ -258,6 +334,7 @@ impl Saved {
             old.find(|c| c.id == id) == new.find(|c| c.id == id)
         };
         lock(&self.said).retain(|(_, id), _| is_same(id));
+        lock(&self.shows).retain(|id, _| is_same(id));
         *known = Arc::new(all);
         drop(known);
         self.changed();

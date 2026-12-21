@@ -4,6 +4,9 @@ use super::{Fail, OPEN};
 /// For a wait the host asked for. How long is not said: it is kept, and would be wrong a second later.
 const ASKED_TO_WAIT: &str = "The server asks to wait. Try again later.";
 
+/// Of a server that isn't on the user's own network.
+pub(super) const NOT_VALID: &str = "its certificate is not valid";
+
 impl Fail {
     pub fn plain(&self) -> String {
         let what = match self {
@@ -12,6 +15,9 @@ impl Fail {
             Self::Refused(why) if *why == OPEN => OPEN,
             Self::Refused(_) => {
                 "Sidegrid doesn't go to this address: it is this PC itself, or one that leads nowhere."
+            }
+            Self::Certificate(_) => {
+                "It has a certificate that nobody else vouches for. Look at its fingerprint, and accept it if it is your server's."
             }
             Self::Error(why) => match why.strip_prefix("HTTP ").unwrap_or(why) {
                 "401" | "403" => "It doesn't let Sidegrid in: the key or the link isn't right.",
@@ -22,10 +28,14 @@ impl Fail {
                     "It can't be reached. Look at the address and the network."
                 }
                 "it did not answer in time" => "It didn't answer in time.",
-                "it redirects to another host, or away from https" => {
+                "it redirects to another host, or away from https"
+                | "it redirects to another host" => {
                     "It sends Sidegrid on to another address. Use that one."
                 }
                 "the answer is too large" => "What it answers is too large.",
+                NOT_VALID => {
+                    "Its certificate isn't valid, so Sidegrid doesn't ask it: somebody could be in between."
+                }
                 code if code.parse::<u16>().is_ok() => {
                     return format!("It answers with an error ({code}).");
                 }

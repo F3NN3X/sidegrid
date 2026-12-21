@@ -11,17 +11,19 @@ mod tests;
 mod version;
 
 pub use list::for_backup;
+pub use swap::notes_in;
 
+use crate::connections::{self, Saved};
 use crate::log;
+use crate::plugins::Plugins;
 use crate::store::{Refused, Store, disk};
 use list::{BROKEN, from_backup, sentences};
 use offer::{Ask, Offer};
 use serde_json::{Value, json};
 use sidegrid_formats::installed::{self, List, Record};
 use sidegrid_formats::names::is_package;
-use sidegrid_formats::{Finding, clear_unpacked};
-use std::path::Path;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use sidegrid_formats::{Finding, Unpacked, clear_unpacked};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Duration;
 use swap::{Change, PACKAGES, PATIENCE, change};
 
@@ -83,15 +85,14 @@ fn unfit(list: &List, id: &str, own: &Record) -> Option<String> {
 pub struct Packages {
     store: Arc<Store>,
     offers: Mutex<Vec<Offer>>,
+    /// What runs of them, once the server is so far.
+    pub plugins: OnceLock<Arc<Plugins>>,
+    /// What the user connected.
+    pub saved: OnceLock<Arc<Saved>>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-/// Whether there is something at this place, and be it a link that leads nowhere.
-fn is_there(path: &Path) -> bool {
-    !disk::is_missing(path)
 }
 
 impl Packages {
@@ -100,6 +101,8 @@ impl Packages {
         let packages = Arc::new(Self {
             store,
             offers: Mutex::default(),
+            plugins: OnceLock::new(),
+            saved: OnceLock::new(),
         });
         let store = &packages.store;
         installed::look_again(store.root(), None);
@@ -122,7 +125,50 @@ impl Packages {
         if !packages.is_empty() {
             swap::clear(&self.store);
             packages.iter().for_each(|id| self.look_again(id));
+            self.look_soon();
         }
+    }
+
+    fn look_soon(&self) {
+        if let Some(plugins) = self.plugins.get() {
+            plugins.look_soon();
+        }
+    }
+
+    /// Changes a package while nothing of it runs.
+    fn change(&self, new: &Change, package: Option<&Unpacked>) -> Result<(), Refused> {
+        if let Some(plugins) = self.plugins.get() {
+            plugins.pause(&new.id, !new.data);
+        }
+        let done = self.change_with_connections(new, package);
+        installed::look_again(self.store.root(), Some(&new.id));
+        if let Some(plugins) = self.plugins.get() {
+            plugins.go_on(&new.id);
+        }
+        done
+    }
+
+    /// When what a package kept goes, so does what is connected to it, with the keys. That goes first, so nobody else's package can
+    /// ever have them, and it is put back when the package can't be changed after all.
+    fn change_with_connections(
+        &self,
+        new: &Change,
+        package: Option<&Unpacked>,
+    ) -> Result<(), Refused> {
+        let Some(saved) = self.saved.get().filter(|_| new.data) else {
+            return change(&self.store, new, package);
+        };
+        let taken = saved.take_of(&new.id).map_err(|why| match why {
+            connections::Not::Files(why) => why,
+            _ => Refused::Failed("its connections can't be taken away".into()),
+        })?;
+        let done = change(&self.store, new, package);
+        if done.is_ok() {
+            saved.let_go_of(&taken);
+        } else if saved.put_back(&taken).is_err() {
+            log::say(&format!("the connections of {} can't be put back", new.id));
+        }
+        done
     }
 
     /// Its folder was moved, so whether it is what was installed is found out again.
@@ -207,7 +253,7 @@ impl Packages {
             let say = "The package was changed after it was checked. Choose it again.";
             return Err(Not::Say(say.into()));
         }
-        if let Err(why) = change(&self.store, &offer.change, Some(&offer.package)) {
+        if let Err(why) = self.change(&offer.change, Some(&offer.package)) {
             self.look_again(&offer.change.id);
             // What was busy or full can be free in a moment. Another version there is another question.
             if offer.package.path().is_dir() && !matches!(why, Refused::Stale(_)) {
@@ -249,9 +295,10 @@ impl Packages {
             before,
             new: None,
             data,
+            kept: None,
             others: Default::default(),
         };
-        let done = change(&self.store, &gone, None);
+        let done = self.change(&gone, None);
         done.map_err(|why| held(&title, "removed", why))?;
         self.done(&gone);
         Ok(())
@@ -260,6 +307,7 @@ impl Packages {
     /// Puts a list aside that can't be read, and starts with an empty one. The packages stay where they are.
     pub fn start_over(&self) -> Result<(), Not> {
         self.store.alone(|_| list::start_over(&self.store))?;
+        self.look_soon();
         Ok(())
     }
 
@@ -314,10 +362,11 @@ impl Packages {
         }
         let list = list.unwrap_or_default();
         let told = self.store.within(|root| {
+            let keeps = |id: &str| offer::keeps(root, id).unwrap_or(false);
             let one = |(id, own): (&String, &Record)| {
                 let mut told = json!({
                     "id": id, "title": own.title, "version": own.version, "author": own.author, "state": "ok",
-                    "kept": is_there(&swap::data(root, id)),
+                    "kept": keeps(id),
                     "may": sentences(&own.agreed),
                 });
                 let folder = root.join(PACKAGES).join(id);
@@ -333,7 +382,7 @@ impl Packages {
             let other = |id: &String| {
                 json!({
                     "id": id, "title": id, "version": "", "author": "", "state": "unknown", "say": UNKNOWN,
-                    "kept": is_there(&swap::data(root, id)), "may": [],
+                    "kept": keeps(id), "may": [],
                 })
             };
             let mut all: Vec<Value> = list.packages.iter().map(one).collect();

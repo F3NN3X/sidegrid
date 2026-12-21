@@ -90,7 +90,11 @@ pub fn trouble_to_wire(trouble: &Trouble) -> Json {
             json!({ "kind": kind, "n": n })
         }
         Trouble::Thrown { message, line } => json!({ "kind": kind, "text": message, "line": line }),
-        Trouble::Missing(t) | Trouble::Value(t) | Trouble::Refused(t) | Trouble::Helper(t) => {
+        Trouble::Missing(t)
+        | Trouble::Value(t)
+        | Trouble::Refused(t)
+        | Trouble::Helper(t)
+        | Trouble::NotShutIn(t) => {
             json!({ "kind": kind, "text": t })
         }
         Trouble::Big | Trouble::Asks => json!({ "kind": kind }),

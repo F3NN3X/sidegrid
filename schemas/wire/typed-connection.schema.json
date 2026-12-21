@@ -26,6 +26,11 @@
       "description": "Where it is. A link that is left out stays as it was.",
       "maxLength": 2000
     },
+    "certificate": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "The fingerprint of the server's own certificate that the user accepts. Left out: the one that was accepted before stays, as long as the address does."
+    },
     "fields": {
       "type": "object",
       "description": "All that is filled in, without secrets.",

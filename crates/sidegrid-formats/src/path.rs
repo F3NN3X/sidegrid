@@ -76,7 +76,8 @@ fn dots(part: &str) -> bool {
     true
 }
 
-fn percent_decode(text: &str) -> String {
+/// Text with the codes in it (`%2F`) read, once.
+pub fn percent_decode(text: &str) -> String {
     let bytes = text.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;

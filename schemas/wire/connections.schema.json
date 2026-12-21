@@ -52,6 +52,16 @@
             ],
             "description": "ok: it is read. waiting: nothing is known yet. off: the user turned it off. key: something has to be entered again. out: nobody is signed in, or not any more. wrong: it doesn't work now."
           },
+          "certificate": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "description": "The fingerprint of the server's own certificate that the user accepted. No other one is taken."
+          },
+          "shows": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "description": "The fingerprint of the certificate the server shows now, when it isn't asked because of that. The user can accept it."
+          },
           "signIn": {
             "const": true,
             "description": "Somebody is signing in on the service's page now."

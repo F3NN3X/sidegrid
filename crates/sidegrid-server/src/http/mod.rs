@@ -20,6 +20,7 @@ mod pages;
 mod pair;
 mod patient;
 mod places;
+mod plugin_picture;
 mod status;
 pub mod table;
 mod values;
@@ -31,6 +32,7 @@ use crate::history::History;
 use crate::listen::Listeners;
 use crate::logic::Logic;
 use crate::packages::Packages;
+use crate::plugins::Plugins;
 use crate::stop::Stop;
 use crate::store::{Refused, Store};
 use crate::values::Values;
@@ -64,6 +66,7 @@ pub struct Shared {
     pub displays: Arc<Displays>,
     pub logic: Arc<Logic>,
     pub packages: Arc<Packages>,
+    pub plugins: Arc<Plugins>,
     /// What Windows calls this PC.
     pub pc: String,
 }

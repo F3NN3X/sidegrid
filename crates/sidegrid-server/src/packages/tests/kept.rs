@@ -85,3 +85,44 @@ fn what_one_kept_is_no_gift_to_the_next_of_its_name() {
     let nobodys = json!({ "title": "", "author": "", "delete": true });
     assert_eq!(told["kept"], nobodys);
 }
+
+/// The question was asked before there was anything to keep, so it never said whose that is.
+#[test]
+fn an_older_question_gives_nobody_what_was_kept_since() {
+    let scratch = Scratch::new("kept-since");
+    let packages = scratch.open();
+    let offered = |author: &str| {
+        let told = packages.offer(&by(&scratch, author, "1.0.0"));
+        let told = told.expect("a package");
+        assert!(told.get("kept").is_none());
+        told["offer"].as_str().expect("a name").to_string()
+    };
+    let old = [offered("Somebody"), offered("Somebody")];
+    packages
+        .install(&offered("Acme"), true, None)
+        .expect("installed");
+    packages.remove(ID, false).expect("removed");
+    let is_stale = |done: Result<(), Not>| matches!(done, Err(Not::Files(Refused::Stale(None))));
+    // What is connected to it, and what its plugin noted.
+    let connections = scratch.data().join("state/connections.json");
+    let one = json!({ "format": 1, "connections": [{ "id": "home", "title": "Home", "for": format!("{ID}/box") }] });
+    fs::create_dir_all(scratch.data().join("state")).expect("made");
+    fs::write(&connections, one.to_string()).expect("written");
+    assert!(is_stale(packages.install(&old[0], true, None)));
+    fs::remove_file(&connections).expect("gone");
+    let kept = swap::data(&scratch.data(), ID);
+    fs::create_dir_all(&kept).expect("made");
+    assert!(is_stale(packages.install(&old[1], true, None)));
+    assert_eq!(scratch.version(), None);
+
+    // While nobody can say what there is, nobody else's goes in.
+    fs::remove_dir(&kept).expect("gone");
+    let new = offered("Somebody");
+    fs::write(&connections, one.to_string()).expect("written");
+    let mut open = fs::File::options();
+    let held = open.read(true).share_mode(0).open(&connections);
+    let done = packages.install(&new, true, None);
+    assert!(matches!(done, Err(Not::Held(_))), "{done:?}");
+    drop(held.expect("held"));
+    assert_eq!(scratch.version(), None);
+}

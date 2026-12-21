@@ -87,11 +87,7 @@ impl Helper {
 
     /// Starts one, shut in, and waits until it says it is ready. Nothing of a script is in it until then.
     pub(crate) fn start(&self, memory: usize) -> Result<Running, Trouble> {
-        self.start_shut_in(memory).map_err(|why| {
-            Trouble::Helper(format!(
-                "the script was not run, because its helper process could not be started shut in: {why}"
-            ))
-        })
+        self.start_shut_in(memory).map_err(Trouble::NotShutIn)
     }
 
     fn start_shut_in(&self, memory: usize) -> Result<Running, String> {
@@ -191,6 +187,11 @@ impl Running {
         self.writer
             .send(line)
             .map_err(|_| "ended before it could be told what to do")
+    }
+
+    /// The processor time it has used since it was started. None where that can't be told: only the clock counts then.
+    pub fn used(&self) -> Option<Duration> {
+        self.job.time_used().ok().filter(|_| cfg!(windows))
     }
 
     /// The helper is done with what it was asked: from now on it should use no processor time.

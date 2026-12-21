@@ -1261,6 +1261,7 @@ pub(crate) fn embedded_known() -> &'static Known {
             plugin_problem: None,
             plugin: None,
             whole: OnceLock::new(),
+            shown: OnceLock::new(),
         }
     })
 }

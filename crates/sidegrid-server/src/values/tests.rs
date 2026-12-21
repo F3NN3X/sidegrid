@@ -375,7 +375,7 @@ fn a_source_that_hangs_holds_up_no_end() {
     let (values, root) = server("hangs");
     let running = run::Sources::start(vec![Arc::new(Hangs)], &values).expect("started");
     let hangs =
-        || values.look(|held, _, _| held.states(0).any(|(id, s)| id == "timer" && *s == ok()));
+        || values.look(|held, _, _| held.states(0).any(|(id, s)| **id == *"timer" && *s == ok()));
     let began = Instant::now();
     while !hangs() {
         assert!(began.elapsed() < Duration::from_secs(10), "it runs");
@@ -444,4 +444,27 @@ fn a_name_that_nobody_needs_makes_room() {
     held.fresh("sensor-api", hour);
     let news = json(page.next(&held, false, AT, hour).values().expect("news"));
     assert_eq!(news["set"], json!({ "sensors.a.b7": null }));
+}
+
+#[test]
+fn a_plugin_leaves_room_for_the_others_and_for_what_is_read_here() {
+    let (mut held, now) = held();
+    let mut fill = |source: &str, n: usize| {
+        held.come(source, now);
+        let names = (0..n).map(|n| Reading::new(format!("{source}.{n}"), 1));
+        held.publish_for(source, names.collect(), None, now);
+        let own = held.slots().iter().filter(|s| s.name.starts_with(source));
+        own.count()
+    };
+    assert_eq!(fill("pkg.acme.one.a", 3000), 3000);
+    assert_eq!(fill("pkg.acme.one.b", 3000), 1000, "it is one plugin");
+    let others = ["two", "three", "four"].map(|id| fill(&format!("pkg.acme.{id}.a"), 9000));
+    assert_eq!(others, [4000, 2000, 0]);
+    let own = (0..9000).map(|n| Reading::new(format!("sensors.{n}"), 1));
+    held.publish("sensor-api", own.collect(), now);
+    assert_eq!(held.slots().len(), 19_000);
+    // What is taken away makes room again.
+    held.go("pkg.acme.two.a");
+    held.let_go(now, |_| false);
+    assert_eq!(held.slots().len(), 15_000);
 }

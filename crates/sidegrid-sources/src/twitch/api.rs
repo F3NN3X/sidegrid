@@ -60,12 +60,10 @@ async fn get(token: Secret, path: &str, query: Option<(&str, &str)>) -> Result<V
     }
     let bearer = format!("Bearer {}", token.expose());
     let ask = Ask {
-        url,
         headers: &[("Authorization", bearer.as_str()), ("Client-Id", CLIENT)],
-        form: None,
         pace: Pace::Waits,
         largest: LARGEST,
-        by: None,
+        ..Ask::of(url)
     };
     let said = Net::shared().map_err(Not::Said)?.service(&ask).await;
     let said = said.map_err(|fail| why(&fail))?;

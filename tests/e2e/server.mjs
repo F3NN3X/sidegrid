@@ -8,6 +8,7 @@ import { join } from "node:path";
  * environment.
  */
 export function ownServer(sources, more = {}) {
+  // Not the scripts' helper too: the Rust tests run beside this, and use one that is built with more in it.
   execFileSync("cargo", ["build", "--quiet", "--locked", "-p", "sidegrid-server"], { stdio: "inherit" });
   const folder = mkdtempSync(join(tmpdir(), "sidegrid-e2e-"));
   mkdirSync(join(folder, "state"));
