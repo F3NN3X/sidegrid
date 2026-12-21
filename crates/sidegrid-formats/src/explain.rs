@@ -95,7 +95,17 @@ pub fn check(title: &str, document: &Value, sink: &mut Sink) {
     };
     for error in validator.iter_errors(document) {
         sink.capped |= breaks_cap(&error);
+        let before = sink.errors();
         explain(&error, sink);
+        // Whatever the schema has against the file is an error, however it is worded.
+        if sink.errors() == before {
+            sink.error(
+                Rule::Format,
+                &readable(error.instance_path()),
+                error.to_string(),
+                "",
+            );
+        }
     }
 }
 

@@ -94,7 +94,7 @@ The words: `normal`, `big`, `dial`, `icon`, `ok`, `info`, `warning`, `danger`, `
 
 ### Picture
 
-A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value.
+A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value, with a file's ending after it if you like: {media.cover}.png.
 
 ### SeriesRole
 

@@ -3077,6 +3077,243 @@
         }
       }
     },
+    "ElementStyles": {
+      "title": "ElementStyles",
+      "description": "Ready-made choices for the elements a theme doesn't draw itself.",
+      "type": "object",
+      "properties": {
+        "heading": {
+          "type": "object",
+          "properties": {
+            "number": {
+              "type": "boolean",
+              "description": "01, 02 … in front of each title."
+            },
+            "rule": {
+              "type": "boolean",
+              "description": "A line after the title."
+            },
+            "icon": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "title": "HeadingStyle"
+        },
+        "gauge": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": [
+                "arc",
+                "ring",
+                "hex"
+              ]
+            },
+            "vary": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_{}-]{1,48}$"
+              },
+              "description": "Several of your drawings, dealt out.",
+              "minItems": 2,
+              "maxItems": 6
+            }
+          },
+          "additionalProperties": false,
+          "title": "GaugeStyle"
+        },
+        "bar": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": [
+                "solid",
+                "cells"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "title": "BarStyle"
+        },
+        "trend": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": [
+                "area",
+                "line",
+                "steps",
+                "bars",
+                "dots",
+                "hand",
+                "segments"
+              ]
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 8
+            },
+            "fill": {
+              "type": "number",
+              "description": "How strong, 0 to 100.",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "grid": {
+              "type": "string",
+              "enum": [
+                "none",
+                "lines",
+                "dashed"
+              ]
+            },
+            "lead": {
+              "type": "string",
+              "enum": [
+                "none",
+                "dot",
+                "square"
+              ]
+            },
+            "color": {
+              "$ref": "#/$defs/Color",
+              "description": "While nothing is wrong."
+            },
+            "pitch": {
+              "type": "number",
+              "description": "For segments: px a step.",
+              "minimum": 2,
+              "maximum": 40
+            }
+          },
+          "additionalProperties": false,
+          "title": "TrendStyle"
+        },
+        "fader": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": [
+                "plain"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "title": "FaderStyle"
+        },
+        "toggle": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": [
+                "switch"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "title": "ToggleStyle"
+        },
+        "number": {
+          "type": "object",
+          "properties": {
+            "cells": {
+              "type": "boolean",
+              "description": "Every digit in a box of its own, that turns over."
+            },
+            "ghost": {
+              "type": "boolean",
+              "description": "Unlit digits behind it, as on an LCD."
+            }
+          },
+          "additionalProperties": false,
+          "title": "NumberStyle"
+        },
+        "lamp": {
+          "type": "object",
+          "properties": {
+            "pulse": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "on",
+                  "warning",
+                  "danger"
+                ]
+              },
+              "description": "When it pulses.",
+              "uniqueItems": true
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 10
+            }
+          },
+          "additionalProperties": false,
+          "title": "LampStyle"
+        },
+        "avatar": {
+          "type": "object",
+          "properties": {
+            "ratio": {
+              "type": "number",
+              "description": "Width over height.",
+              "minimum": 0.5,
+              "maximum": 2
+            }
+          },
+          "additionalProperties": false,
+          "title": "AvatarStyle"
+        },
+        "spectrum": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": [
+                "bars",
+                "segments",
+                "dots",
+                "line",
+                "mirror"
+              ]
+            },
+            "width": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "gap": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 30
+            },
+            "color": {
+              "$ref": "#/$defs/Color"
+            },
+            "off": {
+              "$ref": "#/$defs/Color"
+            },
+            "peak": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "title": "SpectrumStyle"
+        }
+      },
+      "additionalProperties": false
+    },
     "ElementTouch": {
       "title": "ElementTouch",
       "description": "What a finger does. What can be touched needs \"box\": \"tile\".",
@@ -3287,7 +3524,9 @@
             "radial": {
               "type": "string",
               "description": "A round one, and where: circle at 30% 20%.",
-              "maxLength": 60
+              "maxLength": 60,
+              "pattern": "^(circle|ellipse)?( (closest-side|closest-corner|farthest-side|farthest-corner))?( at ((left|right|top|bottom|center|(-?[0-9]{1,4}(\\.[0-9]{1,3})?(px|%)?|\\{[a-z0-9-]+\\}))|(left|right|center|(-?[0-9]{1,4}(\\.[0-9]{1,3})?(px|%)?|\\{[a-z0-9-]+\\})) (top|bottom|center|(-?[0-9]{1,4}(\\.[0-9]{1,3})?(px|%)?|\\{[a-z0-9-]+\\}))|(top|bottom) (left|right|center)))?$",
+              "minLength": 1
             }
           },
           "required": [
@@ -3352,7 +3591,8 @@
           "properties": {
             "image": {
               "type": "string",
-              "description": "A file in images/."
+              "description": "A file in images/.",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._{}-]{0,79}$"
             },
             "size": {
               "anyOf": [
@@ -3397,7 +3637,8 @@
           "properties": {
             "drawing": {
               "type": "string",
-              "description": "One of your drawings, as a tile."
+              "description": "One of your drawings, as a tile.",
+              "pattern": "^[A-Za-z0-9_{}-]{1,48}$"
             },
             "size": {
               "anyOf": [
@@ -4936,7 +5177,8 @@
         },
         "drawing": {
           "type": "string",
-          "description": "One of your drawings."
+          "description": "One of your drawings.",
+          "pattern": "^[A-Za-z0-9_{}-]{1,48}$"
         },
         "text": {
           "type": "string",
@@ -4945,7 +5187,8 @@
         },
         "font": {
           "type": "string",
-          "description": "A name from fonts, or mono."
+          "description": "A name from fonts, or mono.",
+          "pattern": "^[A-Za-z0-9_{}-]{1,48}$"
         },
         "size": {
           "anyOf": [
@@ -5246,10 +5489,10 @@
     },
     "Picture": {
       "title": "Picture",
-      "description": "A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value.",
+      "description": "A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value, with a file's ending after it if you like: {media.cover}.png.",
       "type": "string",
       "maxLength": 500,
-      "pattern": "^(files/[^/\\\\:]+|mine/[^/\\\\:]+|https?://\\S+|\\{[^{}\\s]+\\})$"
+      "pattern": "^(files/[^/\\\\:]+|mine/[^/\\\\:]+|https?://\\S+|[^/\\\\:\\s{}]*\\{[^{}\\s]+\\}[^/\\\\:\\s{}]*)$"
     },
     "PictureSetting": {
       "title": "PictureSetting",
@@ -8228,7 +8471,8 @@
       "properties": {
         "font": {
           "type": "string",
-          "description": "A name from fonts, or mono."
+          "description": "A name from fonts, or mono.",
+          "pattern": "^[A-Za-z0-9_{}-]{1,48}$"
         },
         "weight": {
           "anyOf": [
@@ -8274,7 +8518,7 @@
           "anyOf": [
             {
               "type": "number",
-              "minimum": 0.8,
+              "minimum": 0.4,
               "maximum": 1.3
             },
             {
@@ -8282,7 +8526,7 @@
               "pattern": "^\\{[a-z0-9-]+\\}$"
             }
           ],
-          "description": "Its size against the other texts, 0.8 to 1.3."
+          "description": "Its size against the other texts, 0.4 to 1.3. Under 0.8 only for decimals and units."
         },
         "fill": {
           "$ref": "#/$defs/Fill"
@@ -8379,7 +8623,8 @@
                   "type": [
                     "string",
                     "number"
-                  ]
+                  ],
+                  "maxLength": 80
                 },
                 "description": "Values for options, so a palette can change a drawing too."
               }
@@ -8404,7 +8649,8 @@
               },
               "file": {
                 "type": "string",
-                "description": "A woff2 in fonts/."
+                "description": "A woff2 in fonts/.",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._{}-]{0,79}$"
               },
               "weight": {
                 "type": "string",
@@ -8454,12 +8700,14 @@
             "drawing": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_{}-]{1,48}$"
                 },
                 {
                   "type": "array",
                   "items": {
-                    "type": "string"
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_{}-]{1,48}$"
                   },
                   "minItems": 1,
                   "maxItems": 4
@@ -8484,239 +8732,7 @@
           "title": "IconStyle"
         },
         "elements": {
-          "type": "object",
-          "properties": {
-            "heading": {
-              "type": "object",
-              "properties": {
-                "number": {
-                  "type": "boolean",
-                  "description": "01, 02 … in front of each title."
-                },
-                "rule": {
-                  "type": "boolean",
-                  "description": "A line after the title."
-                },
-                "icon": {
-                  "type": "boolean"
-                }
-              },
-              "additionalProperties": false,
-              "title": "HeadingStyle"
-            },
-            "gauge": {
-              "type": "object",
-              "properties": {
-                "style": {
-                  "type": "string",
-                  "enum": [
-                    "arc",
-                    "ring",
-                    "hex"
-                  ]
-                },
-                "vary": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  },
-                  "description": "Several of your drawings, dealt out.",
-                  "minItems": 2,
-                  "maxItems": 6
-                }
-              },
-              "additionalProperties": false,
-              "title": "GaugeStyle"
-            },
-            "bar": {
-              "type": "object",
-              "properties": {
-                "style": {
-                  "type": "string",
-                  "enum": [
-                    "solid",
-                    "cells"
-                  ]
-                }
-              },
-              "additionalProperties": false,
-              "title": "BarStyle"
-            },
-            "trend": {
-              "type": "object",
-              "properties": {
-                "style": {
-                  "type": "string",
-                  "enum": [
-                    "area",
-                    "line",
-                    "steps",
-                    "bars",
-                    "dots",
-                    "hand",
-                    "segments"
-                  ]
-                },
-                "width": {
-                  "type": "number",
-                  "minimum": 0.5,
-                  "maximum": 8
-                },
-                "fill": {
-                  "type": "number",
-                  "description": "How strong, 0 to 100.",
-                  "minimum": 0,
-                  "maximum": 100
-                },
-                "grid": {
-                  "type": "string",
-                  "enum": [
-                    "none",
-                    "lines",
-                    "dashed"
-                  ]
-                },
-                "lead": {
-                  "type": "string",
-                  "enum": [
-                    "none",
-                    "dot",
-                    "square"
-                  ]
-                },
-                "color": {
-                  "$ref": "#/$defs/Color",
-                  "description": "While nothing is wrong."
-                },
-                "pitch": {
-                  "type": "number",
-                  "description": "For segments: px a step.",
-                  "minimum": 2,
-                  "maximum": 40
-                }
-              },
-              "additionalProperties": false,
-              "title": "TrendStyle"
-            },
-            "fader": {
-              "type": "object",
-              "properties": {
-                "style": {
-                  "type": "string",
-                  "enum": [
-                    "plain"
-                  ]
-                }
-              },
-              "additionalProperties": false,
-              "title": "FaderStyle"
-            },
-            "toggle": {
-              "type": "object",
-              "properties": {
-                "style": {
-                  "type": "string",
-                  "enum": [
-                    "switch"
-                  ]
-                }
-              },
-              "additionalProperties": false,
-              "title": "ToggleStyle"
-            },
-            "number": {
-              "type": "object",
-              "properties": {
-                "cells": {
-                  "type": "boolean",
-                  "description": "Every digit in a box of its own, that turns over."
-                },
-                "ghost": {
-                  "type": "boolean",
-                  "description": "Unlit digits behind it, as on an LCD."
-                }
-              },
-              "additionalProperties": false,
-              "title": "NumberStyle"
-            },
-            "lamp": {
-              "type": "object",
-              "properties": {
-                "pulse": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "enum": [
-                      "ok",
-                      "on",
-                      "warning",
-                      "danger"
-                    ]
-                  },
-                  "description": "When it pulses.",
-                  "uniqueItems": true
-                },
-                "seconds": {
-                  "type": "number",
-                  "minimum": 1,
-                  "maximum": 10
-                }
-              },
-              "additionalProperties": false,
-              "title": "LampStyle"
-            },
-            "avatar": {
-              "type": "object",
-              "properties": {
-                "ratio": {
-                  "type": "number",
-                  "description": "Width over height.",
-                  "minimum": 0.5,
-                  "maximum": 2
-                }
-              },
-              "additionalProperties": false,
-              "title": "AvatarStyle"
-            },
-            "spectrum": {
-              "type": "object",
-              "properties": {
-                "style": {
-                  "type": "string",
-                  "enum": [
-                    "bars",
-                    "segments",
-                    "dots",
-                    "line",
-                    "mirror"
-                  ]
-                },
-                "width": {
-                  "type": "number",
-                  "minimum": 1,
-                  "maximum": 60
-                },
-                "gap": {
-                  "type": "number",
-                  "minimum": 0,
-                  "maximum": 30
-                },
-                "color": {
-                  "$ref": "#/$defs/Color"
-                },
-                "off": {
-                  "$ref": "#/$defs/Color"
-                },
-                "peak": {
-                  "type": "boolean"
-                }
-              },
-              "additionalProperties": false,
-              "title": "SpectrumStyle"
-            }
-          },
-          "additionalProperties": false,
-          "title": "ElementStyles"
+          "$ref": "#/$defs/ElementStyles"
         },
         "layouts": {
           "type": "object",
@@ -9079,7 +9095,8 @@
                   },
                   "file": {
                     "type": "string",
-                    "description": "A script in effects/."
+                    "description": "A script in effects/.",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._{}-]{0,79}$"
                   },
                   "layer": {
                     "type": "string",
@@ -9128,7 +9145,8 @@
                 "type": [
                   "string",
                   "number"
-                ]
+                ],
+                "maxLength": 80
               },
               "choices": {
                 "type": "array",
@@ -9139,7 +9157,8 @@
                       "type": [
                         "string",
                         "number"
-                      ]
+                      ],
+                      "maxLength": 80
                     },
                     "title": {
                       "type": "string",
@@ -9175,6 +9194,106 @@
         "format",
         "title",
         "colors"
+      ],
+      "additionalProperties": false
+    },
+    "ThemeChanges": {
+      "title": "ThemeChanges",
+      "description": "What the user changed in a theme. Kept apart, so the theme can be updated. A change that uses something the theme no longer has waits, and is shown.",
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": 1,
+          "description": "The version of the format."
+        },
+        "theme": {
+          "$ref": "#/$defs/PartName",
+          "description": "The theme they belong to."
+        },
+        "version": {
+          "type": "string",
+          "description": "The theme's version when they were made."
+        },
+        "colors": {
+          "type": "object",
+          "propertyNames": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Id"
+              },
+              {
+                "const": ""
+              }
+            ]
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/Colors"
+          },
+          "description": "By palette. The empty name is the theme's standard one."
+        },
+        "boxes": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/Box"
+          },
+          "description": "Added to the theme's boxes of the same name."
+        },
+        "styles": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Style"
+          },
+          "description": "Added to the theme's styles, by part and state."
+        },
+        "elements": {
+          "$ref": "#/$defs/ElementStyles",
+          "description": "Added to the theme's own choices."
+        },
+        "font": {
+          "type": "string",
+          "description": "A font of the user's own for all text: a name from the library.",
+          "maxLength": 80
+        },
+        "effects": {
+          "type": "object",
+          "properties": {
+            "off": {
+              "anyOf": [
+                {
+                  "const": "all"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "maxItems": 20
+                }
+              ],
+              "description": "Effects that are switched off, by name."
+            }
+          },
+          "additionalProperties": false,
+          "title": "EffectChanges"
+        },
+        "hide": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "An ornament: its part and its name, such as card/caption.",
+            "pattern": "^[a-z-]+(:[a-z]+){0,2}/[a-z0-9-]+$"
+          },
+          "description": "Ornaments that aren't shown.",
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "format",
+        "theme"
       ],
       "additionalProperties": false
     },

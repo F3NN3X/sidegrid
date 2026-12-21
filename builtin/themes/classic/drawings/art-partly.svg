@@ -1,0 +1,7 @@
+<svg viewBox="0 0 200 200">
+<g data-loop="spin 40" data-at="76 76" stroke="my-sun" stroke-width="8" stroke-linecap="round">
+<path d="M76 16V28M16 76H28M33 33 42 42M119 33 110 42M33 119 42 110"/>
+</g>
+<circle cx="76" cy="76" r="30" fill="my-sun"/>
+<g transform="translate(14 28)" data-loop="bob 6"><path d="M60 124a28 28 0 0 1 4-56 40 40 0 0 1 76 8 24 24 0 0 1 2 48Z" fill="my-cloud" stroke="card" stroke-width="6" stroke-linejoin="round" paint-order="stroke"/></g>
+</svg>

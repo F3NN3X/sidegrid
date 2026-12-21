@@ -67,7 +67,9 @@
         "radial": {
           "type": "string",
           "description": "A round one, and where: circle at 30% 20%.",
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "^(circle|ellipse)?( (closest-side|closest-corner|farthest-side|farthest-corner))?( at ((left|right|top|bottom|center|(-?[0-9]{1,4}(\\.[0-9]{1,3})?(px|%)?|\\{[a-z0-9-]+\\}))|(left|right|center|(-?[0-9]{1,4}(\\.[0-9]{1,3})?(px|%)?|\\{[a-z0-9-]+\\})) (top|bottom|center|(-?[0-9]{1,4}(\\.[0-9]{1,3})?(px|%)?|\\{[a-z0-9-]+\\}))|(top|bottom) (left|right|center)))?$",
+          "minLength": 1
         }
       },
       "required": [
@@ -132,7 +134,8 @@
       "properties": {
         "image": {
           "type": "string",
-          "description": "A file in images/."
+          "description": "A file in images/.",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._{}-]{0,79}$"
         },
         "size": {
           "anyOf": [
@@ -177,7 +180,8 @@
       "properties": {
         "drawing": {
           "type": "string",
-          "description": "One of your drawings, as a tile."
+          "description": "One of your drawings, as a tile.",
+          "pattern": "^[A-Za-z0-9_{}-]{1,48}$"
         },
         "size": {
           "anyOf": [

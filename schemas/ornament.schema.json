@@ -103,7 +103,8 @@
     },
     "drawing": {
       "type": "string",
-      "description": "One of your drawings."
+      "description": "One of your drawings.",
+      "pattern": "^[A-Za-z0-9_{}-]{1,48}$"
     },
     "text": {
       "type": "string",
@@ -112,7 +113,8 @@
     },
     "font": {
       "type": "string",
-      "description": "A name from fonts, or mono."
+      "description": "A name from fonts, or mono.",
+      "pattern": "^[A-Za-z0-9_{}-]{1,48}$"
     },
     "size": {
       "anyOf": [

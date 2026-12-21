@@ -1,0 +1,238 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ElementStyles",
+  "description": "Ready-made choices for the elements a theme doesn't draw itself.",
+  "type": "object",
+  "properties": {
+    "heading": {
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "boolean",
+          "description": "01, 02 … in front of each title."
+        },
+        "rule": {
+          "type": "boolean",
+          "description": "A line after the title."
+        },
+        "icon": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "title": "HeadingStyle"
+    },
+    "gauge": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "type": "string",
+          "enum": [
+            "arc",
+            "ring",
+            "hex"
+          ]
+        },
+        "vary": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_{}-]{1,48}$"
+          },
+          "description": "Several of your drawings, dealt out.",
+          "minItems": 2,
+          "maxItems": 6
+        }
+      },
+      "additionalProperties": false,
+      "title": "GaugeStyle"
+    },
+    "bar": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "type": "string",
+          "enum": [
+            "solid",
+            "cells"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "title": "BarStyle"
+    },
+    "trend": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "type": "string",
+          "enum": [
+            "area",
+            "line",
+            "steps",
+            "bars",
+            "dots",
+            "hand",
+            "segments"
+          ]
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 8
+        },
+        "fill": {
+          "type": "number",
+          "description": "How strong, 0 to 100.",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "grid": {
+          "type": "string",
+          "enum": [
+            "none",
+            "lines",
+            "dashed"
+          ]
+        },
+        "lead": {
+          "type": "string",
+          "enum": [
+            "none",
+            "dot",
+            "square"
+          ]
+        },
+        "color": {
+          "$ref": "color.schema.json",
+          "description": "While nothing is wrong."
+        },
+        "pitch": {
+          "type": "number",
+          "description": "For segments: px a step.",
+          "minimum": 2,
+          "maximum": 40
+        }
+      },
+      "additionalProperties": false,
+      "title": "TrendStyle"
+    },
+    "fader": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "type": "string",
+          "enum": [
+            "plain"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "title": "FaderStyle"
+    },
+    "toggle": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "type": "string",
+          "enum": [
+            "switch"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "title": "ToggleStyle"
+    },
+    "number": {
+      "type": "object",
+      "properties": {
+        "cells": {
+          "type": "boolean",
+          "description": "Every digit in a box of its own, that turns over."
+        },
+        "ghost": {
+          "type": "boolean",
+          "description": "Unlit digits behind it, as on an LCD."
+        }
+      },
+      "additionalProperties": false,
+      "title": "NumberStyle"
+    },
+    "lamp": {
+      "type": "object",
+      "properties": {
+        "pulse": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "on",
+              "warning",
+              "danger"
+            ]
+          },
+          "description": "When it pulses.",
+          "uniqueItems": true
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10
+        }
+      },
+      "additionalProperties": false,
+      "title": "LampStyle"
+    },
+    "avatar": {
+      "type": "object",
+      "properties": {
+        "ratio": {
+          "type": "number",
+          "description": "Width over height.",
+          "minimum": 0.5,
+          "maximum": 2
+        }
+      },
+      "additionalProperties": false,
+      "title": "AvatarStyle"
+    },
+    "spectrum": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "type": "string",
+          "enum": [
+            "bars",
+            "segments",
+            "dots",
+            "line",
+            "mirror"
+          ]
+        },
+        "width": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "gap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 30
+        },
+        "color": {
+          "$ref": "color.schema.json"
+        },
+        "off": {
+          "$ref": "color.schema.json"
+        },
+        "peak": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "title": "SpectrumStyle"
+    }
+  },
+  "additionalProperties": false
+}

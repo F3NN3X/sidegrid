@@ -43,6 +43,7 @@ impl Helper {
 pub struct Script {
     helper: Helper,
     source: String,
+    modules: Vec<(String, String)>,
     limits: Limits,
     notes: Json,
     exports: Vec<(String, bool)>,
@@ -77,12 +78,26 @@ impl Drop for Process {
 impl Script {
     /// Reads an ES module in a helper. It is run once for that, so a top level that fails is found at once.
     pub fn load(source: &str, limits: Limits, helper: &Helper) -> Result<Self, Trouble> {
-        if source.len() > LARGEST_SOURCE {
+        Self::load_with(source, &[], limits, helper)
+    }
+
+    /// The same, with other modules the script may import by their names, and nothing else.
+    pub fn load_with(
+        source: &str,
+        modules: &[(&str, &str)],
+        limits: Limits,
+        helper: &Helper,
+    ) -> Result<Self, Trouble> {
+        if source.len() > LARGEST_SOURCE || modules.iter().any(|(_, s)| s.len() > LARGEST_SOURCE) {
             return Err(Trouble::Value("the script is larger than 256 KB".into()));
         }
         let mut script = Self {
             helper: helper.clone(),
             source: source.to_string(),
+            modules: modules
+                .iter()
+                .map(|(n, s)| (n.to_string(), s.to_string()))
+                .collect(),
             limits,
             notes: Json::Object(Map::new()),
             exports: Vec::new(),
@@ -208,7 +223,12 @@ impl Script {
             shut,
             _job: job,
         });
-        let load = json!({ "load": { "source": self.source, "limits": {
+        let modules: Vec<Json> = self
+            .modules
+            .iter()
+            .map(|(name, source)| json!({ "name": name, "source": source }))
+            .collect();
+        let load = json!({ "load": { "source": self.source, "modules": modules, "limits": {
             "memory": self.limits.memory, "stack": self.limits.stack, "time": self.limits.time.as_millis() as u64,
         } } });
         let started = Instant::now();

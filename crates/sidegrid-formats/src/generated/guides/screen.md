@@ -173,7 +173,7 @@ One page of a screen.
 An icon by name, a picture, or a few letters.
 
 - IconName. The icons that come with Sidegrid.
-- Picture. A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value.
+- Picture. A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value, with a file's ending after it if you like: {media.cover}.png.
 - Letters. An object with `letters`.
 
 ## Letters
@@ -244,7 +244,7 @@ A widget on a page: where it lies, and what was chosen for it.
 
 ## CardBackdrop
 
-- `picture` (Picture, needed): A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value.
+- `picture` (Picture, needed): A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value, with a file's ending after it if you like: {media.cover}.png.
 - `dim` (number (0 to 100)): How much darker, in per cent.
 - `blur` (number (0 to 60)): In px.
 
@@ -505,7 +505,7 @@ Something in a package: sidegrid/cpu for what comes with Sidegrid, f3nn3x.proxmo
 
 ### Picture
 
-A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value.
+A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value, with a file's ending after it if you like: {media.cover}.png.
 
 ### Template
 

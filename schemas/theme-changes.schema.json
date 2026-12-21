@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ThemeChanges",
+  "description": "What the user changed in a theme. Kept apart, so the theme can be updated. A change that uses something the theme no longer has waits, and is shown.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "The version of the format."
+    },
+    "theme": {
+      "$ref": "part-name.schema.json",
+      "description": "The theme they belong to."
+    },
+    "version": {
+      "type": "string",
+      "description": "The theme's version when they were made."
+    },
+    "colors": {
+      "type": "object",
+      "propertyNames": {
+        "anyOf": [
+          {
+            "$ref": "id.schema.json"
+          },
+          {
+            "const": ""
+          }
+        ]
+      },
+      "additionalProperties": {
+        "$ref": "colors.schema.json"
+      },
+      "description": "By palette. The empty name is the theme's standard one."
+    },
+    "boxes": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "id.schema.json"
+      },
+      "additionalProperties": {
+        "$ref": "box.schema.json"
+      },
+      "description": "Added to the theme's boxes of the same name."
+    },
+    "styles": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "style.schema.json"
+      },
+      "description": "Added to the theme's styles, by part and state."
+    },
+    "elements": {
+      "$ref": "element-styles.schema.json",
+      "description": "Added to the theme's own choices."
+    },
+    "font": {
+      "type": "string",
+      "description": "A font of the user's own for all text: a name from the library.",
+      "maxLength": 80
+    },
+    "effects": {
+      "type": "object",
+      "properties": {
+        "off": {
+          "anyOf": [
+            {
+              "const": "all"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "maxItems": 20
+            }
+          ],
+          "description": "Effects that are switched off, by name."
+        }
+      },
+      "additionalProperties": false,
+      "title": "EffectChanges"
+    },
+    "hide": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "description": "An ornament: its part and its name, such as card/caption.",
+        "pattern": "^[a-z-]+(:[a-z]+){0,2}/[a-z0-9-]+$"
+      },
+      "description": "Ornaments that aren't shown.",
+      "maxItems": 100
+    }
+  },
+  "required": [
+    "format",
+    "theme"
+  ],
+  "additionalProperties": false
+}

@@ -1,8 +1,8 @@
 //! The checker against the built-in files, and against the mistakes it exists to catch.
 use serde_json::{Value, json};
 use sidegrid_formats::{
-    Folder, Helper, Setup, access, asks_again, check_package, check_package_with, check_state,
-    types,
+    Folder, Helper, Known, Setup, access, asks_again, check_package, check_package_with,
+    check_state, check_with, contrast, drawing::Kind, types,
 };
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -1572,7 +1572,7 @@ fn long_chains_and_long_words_finish_quickly() {
     });
     // Past the schema's size caps, so the walk itself is what is being tried.
     let mut sink = Sink::new("theme.json");
-    sidegrid_formats::theme::check(&doc, Path::new("."), None, &mut sink);
+    sidegrid_formats::theme::check(&doc, Path::new("."), None, &[], &mut sink);
     assert!(sink.findings.len() <= 201);
     assert!(
         sink.findings
@@ -2026,6 +2026,276 @@ fn the_state_files_are_clean_and_what_they_get_wrong_is_found() {
     }
 }
 
+/// The colours of a theme as the page works them out: the same cases as `web` runs, made by the page's own rules.
+#[test]
+fn colours_are_worked_out_as_the_page_does() {
+    let cases = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/cases/colors.json"));
+    for case in cases.as_array().expect("a list of cases") {
+        let name = &case["name"];
+        let raw = case["colors"].as_object().expect("colors");
+        let resolved = contrast::resolve(raw).expect("a theme with its four colours");
+        assert_eq!(json!(resolved.colors), case["expect"]["colors"], "{name}");
+        let nudges: Vec<Value> = resolved
+            .nudges
+            .iter()
+            .map(|n| json!({ "role": n.role, "was": n.was, "now": n.now, "had": n.had }))
+            .collect();
+        assert_eq!(json!(nudges), case["expect"]["nudges"], "{name}");
+        if let Some(on) = case.get("readOn") {
+            let moved = contrast::read_on(
+                &resolved.colors,
+                on["background"].as_str().expect("a background"),
+                on["need"].as_f64().expect("a need"),
+            );
+            assert_eq!(
+                json!(moved),
+                on["expect"],
+                "{name}: read on {}",
+                on["background"]
+            );
+        }
+    }
+}
+
+/// One file of the fixture theme, written over, and what the finding about it says.
+struct Fault {
+    file: &'static str,
+    text: String,
+    says: &'static str,
+}
+
+fn fault(file: &'static str, text: impl Into<String>, says: &'static str) -> Fault {
+    Fault {
+        file,
+        text: text.into(),
+        says,
+    }
+}
+
+/// Drawings, effects and files that hold what they must not, hostile ones too. Each is the fixture with one file replaced.
+#[test]
+fn drawings_effects_and_files_that_break_the_rules_are_found() {
+    let svg = |body: &str| format!(r#"<svg viewBox="0 0 10 10">{body}</svg>"#);
+    let effect = |body: &str| format!("export default fx => {{\n  {body}\n}};\n");
+    let dial = fs::read_to_string(everything().join("themes/all/drawings/dial.svg")).expect("dial");
+    let fixture_theme =
+        fs::read_to_string(everything().join("themes/all/theme.json")).expect("the theme");
+    let faults = vec![
+        fault(
+            "drawings/frame.svg",
+            r#"<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY a "x"><!ENTITY b "&a;&a;&a;&a;">]><svg viewBox="0 0 10 10">&b;</svg>"#,
+            "no DTD",
+        ),
+        fault(
+            "drawings/frame.svg",
+            svg("<script>alert(1)</script>"),
+            "<script> is not allowed",
+        ),
+        fault(
+            "drawings/frame.svg",
+            r#"<svg viewBox="0 0 1000000000 1000000000"/>"#,
+            "larger than 20000",
+        ),
+        fault(
+            "drawings/frame.svg",
+            svg(&format!("{}{}", "<g>".repeat(200), "</g>".repeat(200))),
+            "deep",
+        ),
+        fault(
+            "drawings/frame.svg",
+            svg(r#"<path d="M0 0" fill="url(https://example.com/x)"/>"#),
+            "is not url(#id)",
+        ),
+        fault(
+            "drawings/frame.svg",
+            svg(&"<g/>".repeat(6000)),
+            "more than 5000 elements",
+        ),
+        fault(
+            "drawings/frame.svg",
+            svg(r##"<rect width="4" height="4" fill="#ff0000"/>"##),
+            "written out",
+        ),
+        fault(
+            "drawings/dial.svg",
+            dial.replace(r#"data-show="danger""#, r#"data-show="dangr""#),
+            "not a state",
+        ),
+        fault(
+            "drawings/dial.svg",
+            dial.replace("data-slot=\"number\"", "data-slot=\"label\""),
+            "no slot for the number",
+        ),
+        fault(
+            "effects/rain.js",
+            effect("fx.frame(() => {\n    nothing.here();\n  });"),
+            "nothing is not defined (line 3)",
+        ),
+        fault(
+            "effects/rain.js",
+            effect(
+                "fx.frame((t, dt, g) => { if (Math.floor(t / 33) % 2) g.rect(0, 0, 1280, 720, { fill: \"text\" }); });",
+            ),
+            "turns between light and dark",
+        ),
+        fault(
+            "effects/rain.js",
+            effect("Object.prototype.toJSON = () => 'x';"),
+            "stopped",
+        ),
+        fault(
+            "effects/rain.js",
+            effect(
+                "fx.frame((t, dt, g) => { for (let i = 0; i < 200; i++) g.circle(i, 5, 2, { fill: \"accent\" }); });",
+            ),
+            "200 things are drawn at once",
+        ),
+        fault("drawings/frame.svg", svg("<!-- <script> -->"), "comment"),
+        fault(
+            "drawings/frame.svg",
+            r#"<?xml-stylesheet href="x.css"?><svg viewBox="0 0 10 10"/>"#,
+            "processing instruction",
+        ),
+        fault("drawings/frame.svg", svg("<![CDATA[x]]>"), "CDATA"),
+        fault(
+            "drawings/frame.svg",
+            r#"<svg:svg xmlns:svg="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><svg:rect/></svg:svg>"#,
+            "prefix",
+        ),
+        fault(
+            "drawings/frame.svg",
+            svg(r#"<path d="M0 0" mask="url(#nope)"/>"#),
+            "no id \"nope\"",
+        ),
+        fault(
+            "drawings/frame.svg",
+            svg(r#"<mask id="m"><rect width="4" height="4" mask="url(#m)"/></mask>"#),
+            "no mask inside",
+        ),
+        fault(
+            "drawings/frame.svg",
+            svg(r#"<path d="M0 0L5 5" stroke="line" stroke-dasharray="0.1 0.1"/>"#),
+            "lengths of at least",
+        ),
+        fault(
+            "drawings/frame.svg",
+            svg(r#"<path d="M0 0L5 5" fill="red"/>"#),
+            "is a named colour, and it is #ff0000",
+        ),
+        fault("drawings/extra.SVG", svg(""), "in small letters"),
+        fault(
+            "drawings/frame.svg",
+            svg(&format!(
+                "<mask id=\"m\">{}</mask>{}",
+                "<rect width=\"1\" height=\"1\"/>".repeat(4000),
+                "<rect width=\"9\" height=\"9\" fill=\"accent\" mask=\"url(#m)\"/>".repeat(6)
+            )),
+            "clip paths and patterns draw",
+        ),
+        fault(
+            "drawings/frame.svg",
+            svg(&format!(
+                "<clipPath id=\"c\"><path d=\"M0 0{}\"/></clipPath>{}",
+                "L1 1".repeat(15_000),
+                "<rect width=\"9\" height=\"9\" fill=\"accent\" clip-path=\"url(#c)\"/>"
+                    .repeat(1_200)
+            )),
+            "clip paths and patterns draw",
+        ),
+        fault(
+            "drawings/frame.svg",
+            svg(&format!(
+                "<pattern id=\"p\" width=\"2\" height=\"2\" patternUnits=\"userSpaceOnUse\">{}</pattern>{}",
+                "<circle r=\"0.1\" fill=\"accent\"/>".repeat(4_000),
+                "<rect width=\"9\" height=\"9\" fill=\"url(#p)\"/>".repeat(900)
+            )),
+            "clip paths and patterns draw",
+        ),
+        fault(
+            "drawings/frame.svg",
+            svg(
+                &r#"<line x2="9" stroke="line" stroke-dasharray="0.5" pathLength="100000"/>"#
+                    .repeat(230),
+            ),
+            "pathLength beside a dash",
+        ),
+        fault(
+            "drawings/frame.svg",
+            svg(
+                r#"<rect width="100%" height="100%" stroke="line" stroke-dasharray="0.5"/>"#
+                    .repeat(800)
+                    .as_str(),
+            ),
+            "dashed lines make",
+        ),
+        fault(
+            "drawings/frame.svg",
+            svg(r#"<path d="M0 0H100000" stroke="line" stroke-dasharray="1"/>"#),
+            "dashed lines make",
+        ),
+        fault(
+            "drawings/frame.svg",
+            svg(&r#"<g onclick="x"/>"#.repeat(300)),
+            "more errors, which are not listed",
+        ),
+        fault("drawings/frame.svg", svg("<svg/>"), "inside the drawing"),
+        fault(
+            "drawings/frame.svg",
+            svg("<title><g/></title>"),
+            "holds text only",
+        ),
+        fault(
+            "drawings/frame.svg",
+            svg(r#"<path d="M0 0" fill="my-UPPER"/>"#),
+            "not a name of your own",
+        ),
+        fault(
+            "drawings/frame.svg",
+            r#"<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 1 1"><g inkscape:label="x"/></svg>"#,
+            "save it as Plain SVG",
+        ),
+        fault(
+            "drawings/dial.svg",
+            dial.replace("pulse 2", "pulse 0.2"),
+            "at least 1",
+        ),
+        fault(
+            "theme.json",
+            fixture_theme.replace("\"paper.png\"", "\"Paper.png\""),
+            "by exactly that name",
+        ),
+        // An effect that changes the built-ins still gets what it did said.
+        fault(
+            "effects/rain.js",
+            effect(
+                "Math.max = () => 0; Array.prototype.push = () => 0; JSON.stringify = () => '{}'; String.prototype.slice = () => ''; Set.prototype.add = () => 0;\n  fx.frame((t, dt, g) => { if (Math.floor(t / 33) % 2) g.rect(0, 0, 1280, 720, { fill: \"text\" }); });",
+            ),
+            "turns between light and dark",
+        ),
+        fault("fonts/body.woff2", "this is not a font", "not a woff2"),
+        fault("images/paper.png", "this is not a picture", "is not one"),
+    ];
+    for (n, case) in faults.iter().enumerate() {
+        let root = std::env::temp_dir().join(format!("sidegrid-faults-{}-{n}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let dir = root.join("f3nn3x.everything");
+        copy_all(&everything(), &dir);
+        fs::write(dir.join("themes/all").join(case.file), &case.text).expect("the replaced file");
+        let report = check_package_with(&dir, &lab(), &setup());
+        let _ = fs::remove_dir_all(&root);
+        let file = format!("themes/all/{}", case.file);
+        assert!(
+            report
+                .findings
+                .iter()
+                .any(|f| f.file == file && f.problem.contains(case.says)),
+            "case {n}: expected a finding in {file} saying {:?}, got:\n{}",
+            case.says,
+            report.to_text()
+        );
+    }
+}
+
 /// A key written twice in one object is not read: another reader might take the other one.
 #[test]
 fn a_key_written_twice_is_an_error() {
@@ -2046,5 +2316,265 @@ fn a_key_written_twice_is_an_error() {
             .any(|f| f.at == "look" && f.problem.contains("\"zoom\" is written twice")),
         "{}",
         report.to_text()
+    );
+}
+
+/// What the user changed in a theme is held to its format, and what the theme no longer has makes it wait.
+#[test]
+fn changes_that_no_longer_fit_wait_instead_of_failing() {
+    let root = std::env::temp_dir().join(format!("sidegrid-changes-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let mine = root.join("mine");
+    let folder = mine.join("changes/f3nn3x.everything");
+    fs::create_dir_all(&folder).expect("scratch folder");
+    let write = |theme: &str, doc: Value| {
+        fs::write(folder.join(format!("{theme}.json")), doc.to_string()).expect("a changes file");
+    };
+    write(
+        "all",
+        json!({
+            "format": 1,
+            "theme": "f3nn3x.everything/all",
+            "colors": { "": { "my-brass": "#ccaa44", "my-gone": "#ffffff" }, "midnight": { "accent": "#00aa88" } },
+            "boxes": { "paper": { "corners": 4 }, "vanished": { "corners": 2 } },
+            "hide": ["card/corner", "card/gone"],
+        }),
+    );
+    write(
+        "broken",
+        json!({ "format": 1, "theme": "f3nn3x.everything/broken", "font": 3 }),
+    );
+    let given = Known::load(&everything());
+    let setup = setup().folder(Folder::Mine);
+    let report = sidegrid_formats::check_with(&mine, &[], &given, &setup);
+    let text = report.to_text();
+    for waits in [
+        "no colour called \"my-gone\"",
+        "no palette called \"midnight\"",
+        "no box called \"vanished\"",
+        "no ornament called \"card/gone\"",
+    ] {
+        assert!(text.contains(waits), "{waits}:\n{text}");
+    }
+    assert!(
+        !text.contains("\"my-brass\"") && !text.contains("card/corner"),
+        "{text}"
+    );
+    assert_eq!(report.errors(), 1, "{text}");
+    assert!(
+        text.contains("changes/f3nn3x.everything/broken.json"),
+        "{text}"
+    );
+    // Without the theme to look at, nothing waits.
+    let alone = check_with(&mine, &[], &[], &setup);
+    assert!(!alone.to_text().contains("waits"), "{}", alone.to_text());
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// The file as a plain SVG: comments, editors' leftovers and ids nothing uses are gone, and the rest is written again the same.
+#[test]
+fn a_drawing_is_written_clean_and_stays_the_same() {
+    let messy = r##"<?xml version="1.0"?>
+<!-- made by an editor -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" version="1.1" viewBox="0 0 10 10" role="img" aria-label="x" id="top">
+  <defs><linearGradient id="a"><stop offset="0" stop-color="accent"/><stop offset="1" stop-color="my-sun"/></linearGradient></defs>
+  <path id="p" data-name="Layer 1" d="M0 0L5 5" fill="url('#a')" stroke="none"/>
+  <title>A "line" &amp; more</title>
+</svg>"##;
+    let once = sidegrid_formats::drawing::clean(messy, Kind::Other).expect("a drawing that reads");
+    assert_eq!(
+        once,
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><defs><linearGradient id="a"><stop offset="0" stop-color="accent"/><stop offset="1" stop-color="my-sun"/></linearGradient></defs><path d="M0 0L5 5" fill="url(#a)" stroke="none"/><title>A "line" &amp; more</title></svg>"#
+    );
+    assert_eq!(
+        sidegrid_formats::drawing::clean(&once, Kind::Other).as_deref(),
+        Ok(once.as_str())
+    );
+    assert!(
+        sidegrid_formats::drawing::clean(r#"<svg viewBox="0 0 1 1"><script/></svg>"#, Kind::Other)
+            .is_err()
+    );
+}
+
+/// The worst a theme can hand over is still checked at once: a full drawing, and colours that are mixes of mixes.
+#[test]
+fn a_full_drawing_and_a_deep_chain_of_colours_are_checked_quickly() {
+    let rects = r#"<rect x="1" y="2" width="3" height="4" fill="accent"/>"#.repeat(4_000);
+    let svg = format!(r#"<svg viewBox="0 0 100 100">{rects}</svg>"#);
+    let started = std::time::Instant::now();
+    let mut sink = sidegrid_formats::finding::Sink::new("big.svg");
+    let all = std::collections::BTreeSet::from(["accent".to_string()]);
+    sidegrid_formats::drawing::check(&svg, Kind::Other, &all, &mut sink);
+    assert!(
+        started.elapsed() < std::time::Duration::from_secs(1),
+        "{:?}",
+        started.elapsed()
+    );
+
+    let mut theme = original(File::Theme);
+    let mut colors = serde_json::Map::new();
+    colors.insert("my-c0".into(), json!("#336699"));
+    for i in 1..40 {
+        colors.insert(
+            format!("my-c{i}"),
+            json!({ "from": format!("my-c{}", i - 1), "toward": format!("my-c{}", i - 1), "by": 50 }),
+        );
+    }
+    let all = theme["colors"].as_object_mut().expect("colors");
+    all.extend(colors);
+    let started = std::time::Instant::now();
+    let dir = package(500, File::Theme, &theme.to_string());
+    let report = check_package(&dir, &setup());
+    let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
+    assert!(
+        started.elapsed() < std::time::Duration::from_secs(1),
+        "{:?}",
+        started.elapsed()
+    );
+    assert!(
+        report.to_text().contains("more than 24 steps deep"),
+        "{}",
+        report.to_text()
+    );
+}
+
+/// An effect may be written any way the engine's loader reads as a default export.
+#[test]
+fn an_effect_may_export_its_function_any_way_a_module_can() {
+    let forms = [
+        "\u{feff}export default fx => {};",
+        "const f = fx => {};\nexport { f as default };",
+        "  export default function again(fx) { if (!fx) again(fx); }",
+        "// export default 1\n/* export default 2 */\nexport default fx => {};",
+        "class X {}\nX.prototype.toString = () => 'x';\nexport default fx => { fx.cards.sort(); fx.cards.length = 0; fx.frame(() => {}); };",
+    ];
+    for (n, form) in forms.iter().enumerate() {
+        let root = std::env::temp_dir().join(format!("sidegrid-forms-{}-{n}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let dir = root.join("f3nn3x.everything");
+        copy_all(&everything(), &dir);
+        fs::write(dir.join("themes/all/effects/rain.js"), form).expect("an effect");
+        let report = check_package_with(&dir, &lab(), &setup());
+        let _ = fs::remove_dir_all(&root);
+        assert_eq!(report.errors(), 0, "form {n}:\n{}", report.to_text());
+    }
+}
+
+/// Whatever is written clean reads again as the same file, for everything Sidegrid brings and for what editors write.
+#[test]
+fn what_is_written_clean_is_the_same_when_written_again() {
+    let mut files: Vec<(String, Kind)> = Vec::new();
+    let classic = builtin().join("themes/classic/drawings");
+    for entry in fs::read_dir(&classic).expect("drawings").flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        let kind = Kind::of(name.trim_end_matches(".svg"), &Default::default());
+        files.push((fs::read_to_string(entry.path()).expect("a drawing"), kind));
+    }
+    for entry in fs::read_dir(builtin().join("icons"))
+        .expect("icons")
+        .flatten()
+    {
+        if entry.path().extension().is_some_and(|e| e == "svg") {
+            files.push((
+                fs::read_to_string(entry.path()).expect("an icon"),
+                Kind::Icon,
+            ));
+        }
+    }
+    files.push((
+        "<svg viewBox=\"0 0 4 4\" x=\"3\" y=\"2\" width=\"40px\" baseProfile=\"full\"><title>a\nb\tc</title><path d=\" M 0 0 L 4 4 \" fill=\"url(&quot;#g&quot;)\" stroke=\"accent\" id=\"x\"/><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"#fff\"/></linearGradient></svg>"
+            .to_string(),
+        Kind::Other,
+    ));
+    for (n, (text, kind)) in files.iter().enumerate() {
+        let once = sidegrid_formats::drawing::clean(text, *kind)
+            .unwrap_or_else(|f| panic!("file {n} does not clean: {f:?}"));
+        assert_eq!(
+            sidegrid_formats::drawing::clean(&once, *kind).as_deref(),
+            Ok(once.as_str()),
+            "file {n}"
+        );
+    }
+}
+
+/// A theme whose options have more values in use than can be tried is told so, and never passes.
+#[test]
+fn too_many_option_values_to_try_is_an_error() {
+    let mut theme = original(File::Theme);
+    let ids: Vec<String> = (b'a'..=b'p').map(|c| (c as char).to_string()).collect();
+    theme["options"] = json!(
+        ids.iter()
+            .map(|id| json!({
+                "id": id, "title": id, "default": "1",
+                "choices": (1..=12).map(|n| json!({ "value": n.to_string(), "title": n.to_string() })).collect::<Vec<_>>()
+            }))
+            .collect::<Vec<_>>()
+    );
+    theme["palettes"] = json!(
+        (0..3)
+            .map(|p| json!({
+                "id": format!("p{p}"), "title": "P",
+                "values": ids.iter().map(|id| (id.clone(), json!(format!("x{p}")))).collect::<serde_json::Map<_, _>>()
+            }))
+            .collect::<Vec<_>>()
+    );
+    theme["about"] = json!(ids.iter().map(|id| format!("{{{id}}}")).collect::<String>());
+    let dir = package(600, File::Theme, &theme.to_string());
+    let report = check_package(&dir, &setup());
+    let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
+    assert!(
+        report.to_text().contains("values to try"),
+        "{}",
+        report.to_text()
+    );
+    assert!(report.errors() > 0);
+}
+
+/// 24,000 attributes on one element are refused before they are read, and quickly.
+#[test]
+fn a_great_many_bad_attributes_on_one_element_are_stopped_early() {
+    let attributes: String = (0..24_000).map(|i| format!(" a{i:x}=\"\"")).collect();
+    let svg = format!(r#"<svg viewBox="0 0 10 10"><g{attributes}/></svg>"#);
+    let started = std::time::Instant::now();
+    let mut sink = sidegrid_formats::finding::Sink::new("many.svg");
+    sidegrid_formats::drawing::check(&svg, Kind::Other, &Default::default(), &mut sink);
+    assert!(
+        started.elapsed() < std::time::Duration::from_secs(2),
+        "{:?}",
+        started.elapsed()
+    );
+    assert!(
+        sink.findings
+            .iter()
+            .any(|f| f.problem.contains("more than 200 attributes")),
+        "{:?}",
+        sink.findings.first()
+    );
+}
+
+/// The size an editor gave the page is left out in any unit, and a gradient that only a mask uses holds lights, not colours.
+#[test]
+fn page_units_and_mask_gradients_are_fine() {
+    let svg = r##"<svg viewBox="0 0 10 10" width="48mm" height="2in"><defs><linearGradient id="g"><stop offset="0" stop-color="white"/><stop offset="1" stop-color="#808080"/></linearGradient><mask id="m"><rect width="10" height="10" fill="url(#g)"/></mask></defs><rect width="9" height="9" fill="accent" mask="url(#m)"/></svg>"##;
+    let once =
+        sidegrid_formats::drawing::clean(svg, Kind::Other).unwrap_or_else(|f| panic!("{f:?}"));
+    assert!(!once.contains("width=\"48mm\""), "{once}");
+    // A mark that only the picture's root has is left out where it is not, with whatever it says.
+    let left = sidegrid_formats::drawing::clean(
+        r#"<svg viewBox="0 0 10 10"><g data-sides="zigzag"/></svg>"#,
+        Kind::Other,
+    )
+    .unwrap_or_else(|f| panic!("{f:?}"));
+    assert!(!left.contains("data-sides"), "{left}");
+    // Used by a shape outside the mask too, its white is a colour there.
+    let used_elsewhere = svg.replace(
+        "<rect width=\"9\" height=\"9\" fill=\"accent\" mask",
+        "<rect width=\"9\" height=\"9\" fill=\"url(#g)\" mask",
+    );
+    let err = sidegrid_formats::drawing::clean(&used_elsewhere, Kind::Other)
+        .expect_err("white is a colour outside a mask");
+    assert!(
+        err.iter().any(|f| f.problem.contains("named colour")),
+        "{err:?}"
     );
 }

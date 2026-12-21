@@ -1,5 +1,6 @@
 //! Packing a folder: the same files give the same bytes on every PC.
 use super::{EXTENSION, LARGEST_FILE, MOST_BYTES, MOST_FILES, read};
+use crate::drawing;
 use crate::finding::{Report, Sink};
 use crate::package::{
     Folder, MOST_FOLDERS, Setup, belongs, belongs_folder, check_package, entries, folder_name,
@@ -200,7 +201,11 @@ fn write_all(id: &str, files: &[(String, PathBuf)]) -> Result<(Vec<u8>, u64), St
     let mut total = 0u64;
     let wrong = |e: ZipError| format!("cannot write the archive: {e}");
     for (name, path) in files {
-        let bytes = fs::read(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+        let mut bytes =
+            fs::read(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+        if let Some(kind) = svg_kind(name, path) {
+            bytes = clean_svg(name, &bytes, kind)?;
+        }
         total += bytes.len() as u64;
         if total > MOST_BYTES {
             return Err(format!(
@@ -217,4 +222,38 @@ fn write_all(id: &str, files: &[(String, PathBuf)]) -> Result<(Vec<u8>, u64), St
     }
     let done = writer.finish().map_err(wrong)?;
     Ok((done.into_inner(), total))
+}
+
+/// What kind of picture a file of the package is, when it is an SVG: those are packed as `drawing::clean` writes them.
+fn svg_kind(name: &str, path: &Path) -> Option<drawing::Kind> {
+    if !name.ends_with(".svg") {
+        return None;
+    }
+    let parts: Vec<&str> = name.split('/').collect();
+    match parts.as_slice() {
+        ["themes", _, "drawings", file] => {
+            let stem = file.strip_suffix(".svg").unwrap_or(file);
+            let theme = path.parent()?.parent()?.join("theme.json");
+            let gauges = fs::read_to_string(theme)
+                .ok()
+                .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+                .map(|doc| crate::theme::drawings_named(&doc).1)
+                .unwrap_or_default();
+            Some(drawing::Kind::of(stem, &gauges))
+        }
+        ["themes", _, "icons", _] | ["icons", _] => Some(drawing::Kind::Icon),
+        _ => Some(drawing::Kind::Picture),
+    }
+}
+
+/// The clean copy of a drawing, an icon or an SVG picture.
+fn clean_svg(name: &str, bytes: &[u8], kind: drawing::Kind) -> Result<Vec<u8>, String> {
+    let text = std::str::from_utf8(bytes).map_err(|_| format!("{name} is not UTF-8"))?;
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    drawing::clean(text, kind)
+        .map(String::into_bytes)
+        .map_err(|found| {
+            let said: Vec<String> = found.iter().map(|f| f.problem.clone()).collect();
+            format!("{name} cannot be written clean: {}", said.join("; "))
+        })
 }

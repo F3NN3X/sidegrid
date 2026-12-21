@@ -1,0 +1,7 @@
+<svg viewBox="0 0 200 200">
+<path d="M60 110a28 28 0 0 1 4-56 40 40 0 0 1 76 8 24 24 0 0 1 2 48Z" fill="my-cloud-deep"/>
+<g stroke="my-rain" stroke-width="8" stroke-linecap="round" data-loop="bob 1.8">
+<path d="M76 130 70 150M130 130 124 150M102 164 96 184"/>
+</g>
+<g fill="my-ice" data-loop="bob 3"><circle cx="102" cy="138" r="7"/><circle cx="76" cy="170" r="7"/><circle cx="132" cy="170" r="7"/></g>
+</svg>

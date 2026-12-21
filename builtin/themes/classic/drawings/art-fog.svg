@@ -1,0 +1,8 @@
+<svg viewBox="0 0 200 200">
+<path d="M60 100a26 26 0 0 1 4-52 38 38 0 0 1 72 7 22 22 0 0 1 2 45Z" fill="my-cloud"/>
+<g stroke="my-cloud-deep" stroke-width="9" stroke-linecap="round">
+<path data-loop="sway 6" d="M34 124H134"/>
+<path data-loop="sway 8" d="M64 148H166"/>
+<path data-loop="sway 7" d="M44 172H120"/>
+</g>
+</svg>

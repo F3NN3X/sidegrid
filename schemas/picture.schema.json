@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Picture",
-  "description": "A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value.",
+  "description": "A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value, with a file's ending after it if you like: {media.cover}.png.",
   "type": "string",
   "maxLength": 500,
-  "pattern": "^(files/[^/\\\\:]+|mine/[^/\\\\:]+|https?://\\S+|\\{[^{}\\s]+\\})$"
+  "pattern": "^(files/[^/\\\\:]+|mine/[^/\\\\:]+|https?://\\S+|[^/\\\\:\\s{}]*\\{[^{}\\s]+\\}[^/\\\\:\\s{}]*)$"
 }

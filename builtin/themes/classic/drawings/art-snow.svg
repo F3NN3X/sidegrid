@@ -1,0 +1,10 @@
+<svg viewBox="0 0 200 200">
+<path d="M60 110a28 28 0 0 1 4-56 40 40 0 0 1 76 8 24 24 0 0 1 2 48Z" fill="my-cloud"/>
+<g stroke="my-ice" stroke-width="6" stroke-linecap="round" data-loop="bob 3">
+<path d="M72 132V152M63 137 81 147M63 147 81 137"/>
+<path d="M104 142V162M95 147 113 157M95 157 113 147"/>
+<path d="M136 132V152M127 137 145 147M127 147 145 137"/>
+<path d="M88 168V184M81 172 95 180M81 180 95 172"/>
+<path d="M120 170V186M113 174 127 182M113 182 127 174"/>
+</g>
+</svg>

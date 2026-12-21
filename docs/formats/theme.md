@@ -13,7 +13,20 @@ The colours of Classic and two of its styles.
   "format": 1,
   "title": "Classic",
   "about": "Calm and clear. What other themes leave out comes from here.",
-  "colors": { "screen": "#0f1115", "card": "#181b21", "text": "#f2f4f7", "accent": "#5aa9ff" },
+  "colors": {
+    "screen": "#0f1115",
+    "card": "#181b21",
+    "text": "#f2f4f7",
+    "accent": "#5aa9ff",
+    "my-sun": "#f5b84a",
+    "my-sun-deep": "#d98a1c",
+    "my-moon": "#dbe4f5",
+    "my-moon-deep": "#9fb0cf",
+    "my-cloud": "#a4b1c6",
+    "my-cloud-deep": "#6f7e96",
+    "my-rain": "#5aa9ff",
+    "my-ice": "#cfe6ff"
+  },
   "styles": {
     "card": { "box": { "fill": "card", "corners": 12, "line": "line/60", "pad": 14 } },
     "title": { "text": { "fill": "title", "weight": 600 } }
@@ -42,7 +55,7 @@ theme.json: how everything looks. Only four colours are needed: screen, card, te
 | `styles` | object of [Style](#style), by name | By part, or part:state, or part:state:state. A state only says what differs. | no |
 | `background` | [Background](#background) | — | no |
 | `icons` | [IconStyle](#iconstyle) | — | no |
-| `elements` | [ElementStyles](#elementstyles) | — | no |
+| `elements` | [ElementStyles](#elementstyles) | Ready-made choices for the elements a theme doesn't draw itself. | no |
 | `layouts` | object of [Id](README.md#id), by name | Picks an arrangement a widget offers. | no |
 | `motion` | [Motion](#motion) | — | no |
 | `effects` | [Effects](#effects) | — | no |
@@ -276,7 +289,7 @@ How text looks. The app decides how large it is.
 | `case` | `upper`, `lower` or `normal` | — | no |
 | `spacing` | number (-0.2 to 2) or `{option}` | Between the letters, in em. | no |
 | `slant` | `true` or `false` | Leaning. | no |
-| `scale` | number (0.8 to 1.3) or `{option}` | Its size against the other texts, 0.8 to 1.3. | no |
+| `scale` | number (0.4 to 1.3) or `{option}` | Its size against the other texts, 0.4 to 1.3. Under 0.8 only for decimals and units. | no |
 | `fill` | [Fill](#fill) | What a surface is filled with. | no |
 | `outline` | [Outline](#outline) | — | no |
 | `shadow` | [Shadows](#shadows) | One, or several with the top one first. | no |
@@ -321,6 +334,8 @@ It is one of:
 | `width` | number (0.5 to 4) | The width of the lines. | no |
 
 ## ElementStyles
+
+Ready-made choices for the elements a theme doesn't draw itself.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |

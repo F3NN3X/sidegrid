@@ -1,0 +1,7 @@
+<svg viewBox="0 0 200 200">
+<path d="M118 30A72 72 0 1 0 172 124 56 56 0 0 1 118 30Z" fill="my-moon"/>
+<circle cx="96" cy="112" r="9" fill="my-moon-deep" opacity=".55"/>
+<circle cx="120" cy="140" r="6" fill="my-moon-deep" opacity=".55"/>
+<g fill="my-moon" data-loop="pulse 3" data-at="160 60"><path d="M160 44 164 56 176 60 164 64 160 76 156 64 144 60 156 56Z"/></g>
+<g fill="my-moon" data-loop="pulse 4" data-at="170 108"><path d="M170 98 172 106 180 108 172 110 170 118 168 110 160 108 168 106Z"/></g>
+</svg>
