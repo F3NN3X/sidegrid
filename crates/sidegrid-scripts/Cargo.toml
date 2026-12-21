@@ -13,11 +13,12 @@ serde = "1"
 serde_json = "1"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Isolation", "Win32_Storage_FileSystem", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Threading"] }
+sha2 = "0.11"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Isolation", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Registry", "Win32_System_Threading"] }
 
 [features]
 # Only for the test that shows what the helper cannot reach: a helper that can be asked to try is never shipped.
-probe = []
+probe = ["windows-sys/Wdk_Foundation", "windows-sys/Wdk_System_Registry", "windows-sys/Win32_System_Diagnostics_Debug", "windows-sys/Win32_System_Kernel", "windows-sys/Win32_System_LibraryLoader", "windows-sys/Win32_System_Memory"]
 
 [dev-dependencies]
 sidegrid-scripts = { path = ".", features = ["probe"] }

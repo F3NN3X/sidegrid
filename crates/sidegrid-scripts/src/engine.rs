@@ -6,14 +6,16 @@
 //!
 //! Every call starts in a new engine, so what one call does to its own globals is gone at the next. Only `notes` is kept
 //! between calls, and is bounded.
-use crate::{Asker, Extras, LARGEST_JSON, Limits, MOST_ASKS, MOST_NOTES, Outcome, Trouble, clean};
+use crate::count::counted;
+use crate::{
+    Asker, Extras, LARGEST_JSON, LONGEST_NAME, Limits, MOST_ASKS, MOST_NOTES, Outcome, Trouble,
+    clean,
+};
 use rquickjs::loader::{BuiltinLoader, BuiltinResolver};
 use rquickjs::{Context, Ctx, Error, Function, Module, Object, Promise, Runtime, Value};
-use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
-use serde_json::{Map, Number, Value as Json};
+use serde_json::{Map, Value as Json};
 use std::cell::Cell;
 use std::collections::BTreeMap;
-use std::fmt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
@@ -23,9 +25,6 @@ const PRELUDE: &str = include_str!("prelude.js");
 const FILE: &str = "plugin.js";
 /// A script longer than this is not read.
 pub const LARGEST_SOURCE: usize = 256 * 1024;
-/// A result, or the params of an ask, has no more parts than this, and goes no deeper than DEEPEST.
-const MOST_PARTS: usize = 500_000;
-const DEEPEST: usize = 64;
 /// At most this many asks wait for an answer at once.
 const MOST_WAITING: usize = 64;
 const MOST_LINES: usize = 200;
@@ -298,7 +297,7 @@ fn converse<'js>(
                 if waiting.len() > LARGEST_JSON {
                     return Err(Trouble::Big);
                 }
-                let asks = match counted(&waiting)? {
+                let asks = match counted(&waiting, 0)? {
                     Json::Array(asks) if asks.len() <= MOST_WAITING => asks,
                     Json::Array(_) => return Err(Trouble::Asks),
                     _ => Vec::new(),
@@ -319,7 +318,7 @@ fn converse<'js>(
                     if params.len() > LARGEST_JSON {
                         return Err(Trouble::Big);
                     }
-                    let params = counted(params)?;
+                    let params = counted(params, 0)?;
                     // The host's time is not the script's.
                     let before = Instant::now();
                     let reply = asker(name, &params);
@@ -347,7 +346,7 @@ fn parse_result(text: String, function: &str) -> Result<(Outcome, Json), Trouble
     if text.len() > LARGEST_JSON {
         return Err(Trouble::Big);
     }
-    let mut result = counted(&text)?;
+    let mut result = counted(&text, 1)?;
     if result.get("missing").is_some() {
         return Err(Trouble::Missing(function.to_string()));
     }
@@ -381,7 +380,8 @@ fn parse_result(text: String, function: &str) -> Result<(Outcome, Json), Trouble
             .take(MOST_READINGS)
             .filter_map(|r| Some((r.get(0)?.as_f64()?, r.get(1)?.as_f64()?)))
             .filter(|(t, v)| t.is_finite() && v.is_finite());
-        earlier.insert(name.clone(), pairs.collect());
+        let name = clean(name).chars().take(LONGEST_NAME).collect();
+        earlier.insert(name, pairs.collect());
     }
     let notes = result
         .get_mut("notes")
@@ -403,113 +403,4 @@ fn parse_result(text: String, function: &str) -> Result<(Outcome, Json), Trouble
         },
         notes,
     ))
-}
-
-/// Parses text made by the script, counting its parts and its depth as it goes, so a result with too many fails
-/// before it is all built.
-pub(crate) fn counted(text: &str) -> Result<Json, Trouble> {
-    let parts = Cell::new(0usize);
-    let mut reader = serde_json::Deserializer::from_str(text);
-    let value = Counted {
-        parts: &parts,
-        depth: 0,
-    }
-    .deserialize(&mut reader)
-    .map_err(|e| {
-        if parts.get() > MOST_PARTS {
-            Trouble::Big
-        } else {
-            Trouble::Value(clean(&e.to_string()))
-        }
-    })?;
-    reader
-        .end()
-        .map_err(|e| Trouble::Value(clean(&e.to_string())))?;
-    Ok(value)
-}
-
-struct Counted<'a> {
-    parts: &'a Cell<usize>,
-    depth: usize,
-}
-
-impl Counted<'_> {
-    fn one<E: de::Error>(&self) -> Result<(), E> {
-        self.parts.set(self.parts.get() + 1);
-        if self.parts.get() > MOST_PARTS || self.depth > DEEPEST {
-            return Err(E::custom("too many parts, or too deep"));
-        }
-        Ok(())
-    }
-}
-
-impl<'de> DeserializeSeed<'de> for Counted<'_> {
-    type Value = Json;
-
-    fn deserialize<D: de::Deserializer<'de>>(self, deserializer: D) -> Result<Json, D::Error> {
-        deserializer.deserialize_any(self)
-    }
-}
-
-impl<'de> Visitor<'de> for Counted<'_> {
-    type Value = Json;
-
-    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("JSON")
-    }
-
-    fn visit_bool<E: de::Error>(self, v: bool) -> Result<Json, E> {
-        self.one::<E>()?;
-        Ok(Json::Bool(v))
-    }
-
-    fn visit_i64<E: de::Error>(self, v: i64) -> Result<Json, E> {
-        self.one::<E>()?;
-        Ok(Json::Number(v.into()))
-    }
-
-    fn visit_u64<E: de::Error>(self, v: u64) -> Result<Json, E> {
-        self.one::<E>()?;
-        Ok(Json::Number(v.into()))
-    }
-
-    fn visit_f64<E: de::Error>(self, v: f64) -> Result<Json, E> {
-        self.one::<E>()?;
-        Ok(Number::from_f64(v).map_or(Json::Null, Json::Number))
-    }
-
-    fn visit_str<E: de::Error>(self, v: &str) -> Result<Json, E> {
-        self.one::<E>()?;
-        Ok(Json::String(v.to_string()))
-    }
-
-    fn visit_unit<E: de::Error>(self) -> Result<Json, E> {
-        self.one::<E>()?;
-        Ok(Json::Null)
-    }
-
-    fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Json, A::Error> {
-        self.one()?;
-        let mut items = Vec::new();
-        while let Some(item) = seq.next_element_seed(Counted {
-            parts: self.parts,
-            depth: self.depth + 1,
-        })? {
-            items.push(item);
-        }
-        Ok(Json::Array(items))
-    }
-
-    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Json, A::Error> {
-        self.one()?;
-        let mut members = Map::new();
-        while let Some(key) = map.next_key::<String>()? {
-            let item = map.next_value_seed(Counted {
-                parts: self.parts,
-                depth: self.depth + 1,
-            })?;
-            members.insert(key, item);
-        }
-        Ok(Json::Object(members))
-    }
 }

@@ -1,6 +1,8 @@
 //! A script from a stranger breaks every limit it can, and the next call still works.
+mod common;
+
 use serde_json::{Value, json};
-use sidegrid_scripts::{Extras, Helper, Limits, Script, Shut, Trouble};
+use sidegrid_scripts::{Extras, Helper, Limits, Script, Trouble};
 use std::time::{Duration, Instant};
 
 const SOURCE: &str = r#"
@@ -31,13 +33,15 @@ export async function refused(args, { ask }) {
   try { await ask("x", {}); } catch (e) { return { said: e.message }; }
 }
 export function nan() { return { load: 0 / 0 }; }
+export async function passes(args, { ask, last }) {
+  const asked = await ask("same", args);
+  if (JSON.stringify(asked) !== JSON.stringify(last.a)) throw new Error("they differ");
+  return args;
+}
 "#;
 
 fn helper() -> Helper {
-    Helper::new(
-        env!("CARGO_BIN_EXE_sidegrid-script-helper"),
-        Vec::<String>::new(),
-    )
+    common::helper("shut in", &[])
 }
 
 fn limits() -> Limits {
@@ -173,30 +177,30 @@ fn a_script_is_told_only_the_kind_of_a_failed_ask() {
     );
 }
 
-/// What the helper cannot reach, found by asking it to try, on a file in the user's own folder. Which part it cannot stop
-/// depends on how far it could be shut in here: the test says what it found.
+/// A value may be 64 levels deep wherever a script meets it. What the messages put around it does not count.
 #[test]
-fn the_helper_cannot_reach_the_users_files() {
-    let home = std::env::var_os("USERPROFILE")
-        .or_else(|| std::env::var_os("HOME"))
-        .expect("a user folder");
-    let file =
-        std::path::Path::new(&home).join(format!("sidegrid-probe-{}.txt", std::process::id()));
-    std::fs::write(&file, "mine").expect("a file in the user's folder");
-    let mut script = script();
-    let found = script.probe(&file);
-    let shut = script.shut();
-    let _ = std::fs::remove_file(&file);
-    let _ = std::fs::remove_file(format!("{}.written", file.display()));
-    let found = found.expect("the helper answers");
-    println!("shut in as {shut:?}: {found}");
-    // Whatever way it is shut in, it writes nothing in the user's folder.
-    assert_eq!(found["write"], false, "{shut:?} {found}");
-    match shut {
-        Some(Shut::LowIntegrity) => {} // reading is what this level cannot stop
-        _ => assert_eq!(found["read"], false, "{shut:?} {found}"),
-    }
-    if shut == Some(Shut::AppContainer) {
-        assert_eq!(found["net"], false, "{found}");
-    }
+fn the_messages_own_levels_do_not_count_as_depth() {
+    // QuickJS goes this deep by calling itself, and in a debug build each of those calls takes much more stack.
+    let limits = Limits {
+        stack: 512 * 1024,
+        ..limits()
+    };
+    let mut script = Script::load(SOURCE, limits, &helper()).expect("the script loads");
+    // An object, 63 lists in it, and a number: 64 levels under the first.
+    let deep = |lists: usize| {
+        let text = format!("{{\"a\":{}1{}}}", "[".repeat(lists), "]".repeat(lists));
+        serde_json::from_str::<Value>(&text).expect("JSON")
+    };
+    let value = deep(63);
+    let extras = Extras {
+        last: [("a".to_string(), value.clone())].into_iter().collect(),
+        ..Extras::default()
+    };
+    let mut same = |_: &str, params: &Value| Ok(params.clone());
+    let outcome = script.call("passes", &value, &extras, &mut same);
+    assert_eq!(outcome.map(|o| o.value), Ok(value));
+    let made =
+        "export const a = () => { let v = 1; for (let i = 0; i < 70; i++) v = [v]; return v; };";
+    let mut too_deep = Script::load(made, limits, &helper()).expect("it loads");
+    assert!(matches!(run(&mut too_deep, "a"), Err(Trouble::Value(_))));
 }
