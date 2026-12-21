@@ -56,6 +56,31 @@ function Field({ field, saved }: { field: ConnectionField; saved?: WireConnectio
   );
 }
 
+/** A server at home signs its own certificate. The user can take that one, once the server says the same fingerprint. */
+function Certificate({ shown, before }: { shown: string; before?: string }) {
+  return (
+    <fieldset>
+      <legend>
+        {before
+          ? "This server shows another certificate than the one you accepted."
+          : "This server shows a certificate that nobody vouches for."}
+      </legend>
+      <p>
+        That is usual for a server at home. Its SHA-256 fingerprint is <code>{fingerprint(shown)}</code>
+      </p>
+      <p>Compare it with what the server itself says. If it isn't the same, somebody else may be answering.</p>
+      <label>
+        <input type="checkbox" name="certificate" value={shown} /> It is the same. Accept this certificate, and no
+        other.
+      </label>
+    </fieldset>
+  );
+}
+
+/** As servers and browsers write it. */
+const fingerprint = (certificate: string) =>
+  (certificate.replace("sha256:", "").toUpperCase().match(/../g) ?? []).join(":");
+
 /** What a field holds, as the server takes it. */
 function heldBy(field: ConnectionField, typed: FormData): unknown {
   const text = String(typed.get(`field:${field.id}`) ?? "").trim();
@@ -75,6 +100,7 @@ function read(form: HTMLFormElement, kind: WireConnectionKind, place: Place | un
   const typed = new FormData(form);
   const text = (name: string) => String(typed.get(name) ?? "").trim() || undefined;
   const body: WireTypedConnection = { for: kind.for, title: text("title"), address: text("address") };
+  body.certificate = text("certificate");
   body.fields = { ...place };
   body.secrets = {};
   if (saved) body.id = saved.id;
@@ -192,6 +218,9 @@ export function ConnectionForm(props: {
   const { kind, saved, onDone, onChange, onRemove, onSignIn, wasSaid } = props;
   const toDo = useToDo(saved, props.toDo);
   const [said, setSaid] = useState(wasSaid ?? "");
+  /** The certificate that the server showed when it was tried. It stays asked about: the answer goes along when this is saved. */
+  const [tried, setTried] = useState<string>();
+  const shown = tried ?? saved?.shows;
   /** What it does now. */
   const [doing, setDoing] = useState<"trying" | "other">();
   const busy = doing !== undefined;
@@ -222,7 +251,11 @@ export function ConnectionForm(props: {
       const answer = await asked;
       isDone = answer.ok;
       if (!isDone) say = await whyNot(answer);
-      else if (what === "trying") say = ((await answer.json()) as WireTried).say;
+      else if (what === "trying") {
+        const came = (await answer.json()) as WireTried;
+        say = came.say;
+        if (came.certificate && isOpen.current) setTried(came.certificate);
+      }
     } catch {
       say = GONE;
     }
@@ -265,6 +298,14 @@ export function ConnectionForm(props: {
           ))}
         </ol>
       )}
+      {kind.help && (
+        <p>
+          <a href={kind.help} target="_blank" rel="noreferrer">
+            Read more
+          </a>
+        </p>
+      )}
+      {kind.to && <p>What you fill in is sent to {kind.to}, and nowhere else.</p>}
       {kind.place ? (
         <Search now={place?.place} onChoose={setPlace} />
       ) : (
@@ -300,6 +341,7 @@ export function ConnectionForm(props: {
       {kind.fields.map((field) =>
         kind.place && field.id === "place" ? null : <Field key={field.id} field={field} saved={saved} />,
       )}
+      {shown && <Certificate key={shown} shown={shown} before={saved?.certificate} />}
       {(!hasTokens || saved) && (
         <button type="submit" disabled={busy}>
           Save

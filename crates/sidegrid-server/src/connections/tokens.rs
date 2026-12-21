@@ -136,7 +136,7 @@ impl Signed {
         let mut now = HashMap::new();
         for own in all {
             let (id, belongs) = (text(own, "id"), text(own, "for"));
-            if !kinds::of(&belongs).is_some_and(|kind| kind.has_tokens()) {
+            if !kinds::own(&belongs).is_some_and(|kind| kind.has_tokens()) {
                 continue;
             }
             let tokens = match late.get(&id) {

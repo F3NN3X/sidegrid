@@ -7097,6 +7097,14 @@ export interface WireConnectionKind {
    */
   address?: "yours" | "link";
   /**
+   * The address it has already, such as https://finnhub.io. What is filled in goes there, and nowhere else.
+   */
+  to?: string;
+  /**
+   * A page that explains more.
+   */
+  help?: string;
+  /**
    * It is signed in to with POST /api/connections/{id}/sign-in. code: a code is typed in on the service's page. browser: its page sends the browser back. account: the page only says who the user is, and the field account can be filled in instead.
    */
   signIn?: "code" | "browser" | "account";
@@ -7180,6 +7188,14 @@ export interface WireConnection {
    * ok: it is read. waiting: nothing is known yet. off: the user turned it off. key: something has to be entered again. out: nobody is signed in, or not any more. wrong: it doesn't work now.
    */
   state: "ok" | "waiting" | "off" | "key" | "out" | "wrong";
+  /**
+   * The fingerprint of the server's own certificate that the user accepted. No other one is taken.
+   */
+  certificate?: string;
+  /**
+   * The fingerprint of the certificate the server shows now, when it isn't asked because of that. The user can accept it.
+   */
+  shows?: string;
   /**
    * Somebody is signing in on the service's page now.
    */
@@ -8298,6 +8314,10 @@ export interface WireTried {
    * What came of it, in a sentence.
    */
   say: string;
+  /**
+   * The fingerprint of the certificate the server shows, when that is why it isn't asked. The user can accept it.
+   */
+  certificate?: string;
 }
 /**
  * The body of POST /api/connections, PUT /api/connections/{id} and POST /api/connection-try: what was typed.
@@ -8323,6 +8343,10 @@ export interface WireTypedConnection {
    * Where it is. A link that is left out stays as it was.
    */
   address?: string;
+  /**
+   * The fingerprint of the server's own certificate that the user accepts. Left out: the one that was accepted before stays, as long as the address does.
+   */
+  certificate?: string;
   /**
    * All that is filled in, without secrets.
    */

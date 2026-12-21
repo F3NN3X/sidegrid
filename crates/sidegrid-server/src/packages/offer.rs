@@ -4,6 +4,7 @@ use super::needed::{self, New, Other};
 use super::swap::{Change, PACKAGES, data, whose};
 use super::{Not, version};
 use crate::clock;
+use crate::connections::is_connected;
 use crate::displays::keys;
 use crate::store::{Refused, Store, disk};
 use serde_json::{Value, json};
@@ -180,16 +181,17 @@ pub fn look(store: &Store, bytes: &[u8], changed: Option<&str>) -> Result<(Offer
             "version": before.version, "author": before.author, "older": is_older(&new, before),
         });
     }
-    let kept = kept(store.root(), &list, &id, &new);
-    let data = kept.as_ref().map(|kept| kept.author != new.author);
+    let kept = store.within(|root| kept(root, &list, &id, &new))?;
+    let goes = kept.as_ref().map(|kept| kept.author != new.author);
     if let Some(kept) = &kept {
-        told["kept"] = json!({ "title": kept.title, "author": kept.author, "delete": data });
+        told["kept"] = json!({ "title": kept.title, "author": kept.author, "delete": goes });
     }
     let change = Change {
         before: before.cloned(),
         id,
         new: Some(new),
         data: false,
+        kept,
         others: changes,
     };
     let offer = Offer {
@@ -197,7 +199,7 @@ pub fn look(store: &Store, bytes: &[u8], changed: Option<&str>) -> Result<(Offer
         ask,
         package,
         change,
-        data,
+        data: goes,
     };
     Ok((offer, told))
 }
@@ -226,19 +228,24 @@ fn is_no_other(new: &Record) -> Result<(), Not> {
     Err(Not::Say(say))
 }
 
+/// Whether anything is kept of a package beside its folder: what its plugin noted, or what is connected to it.
+pub fn keeps(root: &Path, id: &str) -> Result<bool, Refused> {
+    Ok(!disk::is_missing(&data(root, id)) || is_connected(root, id)?)
+}
+
 /// Whose the things are that a package of this name kept, when they aren't the own ones of a newer version. Without names nobody knows.
-fn kept(root: &Path, list: &List, id: &str, new: &Record) -> Option<Kept> {
+/// None: there are none. An error: nobody can say now, so nothing by another author may go in.
+pub fn kept(root: &Path, list: &List, id: &str, new: &Record) -> Result<Option<Kept>, Refused> {
     let before = list.packages.get(id).filter(|before| before.was_here());
-    if before.is_some_and(|before| before.author == new.author) || disk::is_missing(&data(root, id))
-    {
-        return None;
+    if before.is_some_and(|before| before.author == new.author) || !keeps(root, id)? {
+        return Ok(None);
     }
     let nobody = || Kept {
         title: String::new(),
         author: String::new(),
     };
     let known = before.map(whose).or_else(|| list.kept.get(id).cloned());
-    Some(known.unwrap_or_else(nobody))
+    Ok(Some(known.unwrap_or_else(nobody)))
 }
 
 fn has_code(record: &Record) -> bool {

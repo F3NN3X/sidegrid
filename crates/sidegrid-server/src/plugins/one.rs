@@ -1,0 +1,189 @@
+//! One connection of a plugin while it is read. Once it is over, nothing of it comes through any more: not a value, not a note, not a
+//! word of how it is doing. So an old script can't speak for the new one, however long it still runs.
+use super::door::Door;
+use super::pictures::Links;
+use crate::log;
+use crate::packages::notes_in;
+use crate::store::Store;
+use crate::values::Values;
+use crate::values::plugins::source_id;
+use serde_json::Value;
+use sidegrid_formats::installed::Brought;
+use sidegrid_sources::{Connection, Reading, State};
+use std::collections::BTreeSet;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
+use tokio::sync::{Notify, watch};
+
+/// Notes are written at most this often: a script can change them at every call.
+const WRITTEN: Duration = Duration::from_secs(60);
+
+pub fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// What says that a connection is still the same one. When any of it is another, a new script takes the place of the old one.
+#[derive(Clone, PartialEq)]
+pub struct Same {
+    /// What the package's folder was.
+    pub folder: String,
+    /// The package and its kind of connection.
+    pub belongs: String,
+    pub connection: Connection,
+}
+
+struct Alive {
+    is_on: bool,
+    /// The notes that aren't written yet.
+    notes: Option<Value>,
+    written: Option<Instant>,
+    /// What was said last, with the certificate that was shown.
+    said: Option<(State, Option<String>)>,
+}
+
+/// No `Debug`: there are keys in it.
+pub struct One {
+    pub same: Same,
+    pub package: String,
+    /// The id of its source among the values.
+    pub source: String,
+    pub brought: Arc<Brought>,
+    /// What plugin.json says of this kind of connection.
+    pub kind: Value,
+    pub door: Door,
+    pub links: Links,
+    alive: Mutex<Alive>,
+    pub over: watch::Sender<bool>,
+    /// The asks to do again at once.
+    again: Mutex<BTreeSet<String>>,
+    pub hurry: Notify,
+    values: Arc<Values>,
+    store: Arc<Store>,
+}
+
+/// Where a connection's notes are, from `state` down.
+pub fn notes_of(package: &str, connection: &str) -> String {
+    format!("{}/notes-{connection}.json", notes_in(package))
+}
+
+impl One {
+    pub fn new(
+        same: Same,
+        brought: Arc<Brought>,
+        kind: Value,
+        door: Door,
+        (values, store): (Arc<Values>, Arc<Store>),
+    ) -> Self {
+        let package = same.belongs.split('/').next().unwrap_or_default();
+        Self {
+            package: package.to_string(),
+            source: source_id(package, &same.connection.id),
+            same,
+            brought,
+            kind,
+            door,
+            links: Links::default(),
+            alive: Mutex::new(Alive {
+                is_on: true,
+                notes: None,
+                written: None,
+                said: None,
+            }),
+            over: watch::Sender::new(false),
+            again: Mutex::default(),
+            hurry: Notify::new(),
+            values,
+            store,
+        }
+    }
+
+    pub fn id(&self) -> &str {
+        &self.same.connection.id
+    }
+
+    pub fn is_over(&self) -> bool {
+        *self.over.borrow()
+    }
+
+    /// Waits until it is.
+    pub async fn ends(&self) {
+        let mut over = self.over.subscribe();
+        let _ = over.wait_for(|is_over| *is_over).await;
+    }
+
+    pub fn log(&self, line: &str) {
+        let title = &self.same.connection.title;
+        let line = sidegrid_scripts::clean(line);
+        let line: String = line.chars().take(300).collect();
+        log::say(&format!("{} ({title}): {line}", self.package));
+    }
+
+    pub fn publish(&self, readings: Vec<Reading>, keep: Duration) {
+        let alive = lock(&self.alive);
+        if alive.is_on {
+            self.values.publish_for(&self.source, readings, keep);
+        }
+    }
+
+    /// How it is doing, when that is another way than before. `shows`: a certificate that nobody accepted.
+    pub fn say(&self, state: State, shows: Option<&str>) {
+        let mut alive = lock(&self.alive);
+        let said = (state.clone(), shows.map(str::to_string));
+        if alive.is_on && alive.said.as_ref() != Some(&said) {
+            let id = self.id();
+            self.values.saved.shows(id, said.1.clone());
+            alive.said = Some(said);
+            self.values
+                .say_of_plugin(&self.same.belongs, id, &self.source, state);
+        }
+    }
+
+    /// What the script noted the last time, when it can be read.
+    pub fn notes(&self) -> Option<Value> {
+        let found = self.store.own_file(&notes_of(&self.package, self.id()));
+        serde_json::from_slice(&found.ok()??).ok()
+    }
+
+    /// Keeps the notes, on the disk now or in a while.
+    pub fn note(&self, notes: &Value) {
+        let mut alive = lock(&self.alive);
+        if !alive.is_on {
+            return;
+        }
+        alive.notes = Some(notes.clone());
+        if alive.written.is_none_or(|at| at.elapsed() >= WRITTEN) {
+            alive.written = Some(Instant::now());
+            self.write(alive.notes.take());
+        }
+    }
+
+    fn write(&self, notes: Option<Value>) {
+        let Some(notes) = notes else { return };
+        let file = notes_of(&self.package, self.id());
+        let written = self
+            .store
+            .write_own_file(&file, notes.to_string().as_bytes());
+        if written.is_err() {
+            self.log("its notes can't be written");
+        }
+    }
+
+    /// Ends it. When this comes back it says nothing any more, and `keeps` its notes or not. Its thread ends a moment later.
+    pub fn end(&self, keeps: bool) {
+        let mut alive = lock(&self.alive);
+        alive.is_on = false;
+        let notes = alive.notes.take().filter(|_| keeps);
+        self.write(notes);
+        self.over.send_replace(true);
+    }
+
+    /// Has an ask be done again right away.
+    pub fn do_again(&self, ask: &str) {
+        lock(&self.again).insert(ask.to_string());
+        self.hurry.notify_one();
+    }
+
+    pub fn take_again(&self) -> BTreeSet<String> {
+        std::mem::take(&mut lock(&self.again))
+    }
+}

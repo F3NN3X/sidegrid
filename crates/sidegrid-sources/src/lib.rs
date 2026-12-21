@@ -49,6 +49,13 @@ pub use host::{Context, Host, Run, Source, Token, Unread};
 pub use machine::{Machine, NAMES as WINDOWS_NAMES};
 pub use media::Media;
 pub use net::Net;
+/// What somebody else than a source of ours asks for goes out by the same rules.
+pub mod asking {
+    pub use crate::host::{PICTURE_LARGEST, media_type};
+    pub use crate::net::certificate::is_fingerprint;
+    pub use crate::net::service::{Ask, Said, Sent, Stream, basic};
+    pub use crate::net::{Fail, Pace, Reach};
+}
 #[cfg(feature = "stand-in")]
 pub use net::stand_in;
 pub use notices::Notices;

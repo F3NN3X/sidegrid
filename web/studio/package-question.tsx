@@ -80,7 +80,8 @@ export function PackageQuestion({ offer, busy, onYes, onNo }: Props) {
           <legend>
             {kept.title
               ? `There is data here from ${kept.title} by ${kept.author}.`
-              : "There is data here from an earlier package."}
+              : "There is data here from an earlier package."}{" "}
+            Its connections and their keys are part of that.
           </legend>
           <label>
             <input type="radio" name="kept" checked={remove === true} onChange={() => setRemove(true)} /> Delete it

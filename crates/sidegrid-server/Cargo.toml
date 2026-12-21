@@ -24,6 +24,7 @@ serde_json = "1"
 sha2 = "0.11"
 sidegrid-formats = { path = "../sidegrid-formats" }
 sidegrid-logic = { path = "../sidegrid-logic" }
+sidegrid-scripts = { path = "../sidegrid-scripts" }
 sidegrid-sources = { path = "../sidegrid-sources" }
 tokio = { version = "1", features = ["net", "macros", "rt-multi-thread", "signal", "sync", "time"] }
 url = "2"
@@ -31,6 +32,8 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphic
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [dev-dependencies]
+# In the place of a server with a certificate of its own.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 # Everything the sources ask for goes to a stand-in on this PC, in tests only.
 sidegrid-sources = { path = "../sidegrid-sources", features = ["stand-in"] }
 tokio = { version = "1", features = ["macros", "test-util"] }

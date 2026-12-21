@@ -216,7 +216,7 @@ export function Packages() {
                     {own.kept && (
                       <label>
                         <input type="checkbox" checked={data} onChange={(event) => setData(event.target.checked)} />{" "}
-                        Also remove what it kept
+                        Also remove what it kept, and its connections with their keys
                       </label>
                     )}{" "}
                     <button type="button" onClick={() => remove(own.id)} disabled={busy !== ""}>

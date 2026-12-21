@@ -145,3 +145,26 @@ impl Job {
         Ok(Duration::ZERO)
     }
 }
+
+/// The processor time this thread has used, for a script to be timed by. None where that isn't looked at.
+#[cfg(windows)]
+pub fn own_time() -> Option<Duration> {
+    use windows_sys::Win32::Foundation::FILETIME;
+    use windows_sys::Win32::System::Threading::{GetCurrentThread, GetThreadTimes};
+    let mut times = [FILETIME::default(); 4];
+    let [made, ended, kernel, user] = &mut times;
+    // SAFETY: the handle is this thread's own and needs no closing, and each pointer is to a time that lives through the call.
+    if unsafe { GetThreadTimes(GetCurrentThread(), made, ended, kernel, user) } == 0 {
+        return None;
+    }
+    // In steps of 100 ns.
+    let steps = |t: &FILETIME| (u64::from(t.dwHighDateTime) << 32) | u64::from(t.dwLowDateTime);
+    let all = steps(kernel).saturating_add(steps(user));
+    Some(Duration::from_nanos(all.saturating_mul(100)))
+}
+
+/// The processor time this thread has used, for a script to be timed by. None where that isn't looked at.
+#[cfg(not(windows))]
+pub fn own_time() -> Option<Duration> {
+    None
+}

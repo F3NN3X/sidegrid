@@ -9,9 +9,12 @@ fn told(argument: &str) -> bool {
     std::env::args_os().any(|a| a == argument)
 }
 
-/// `--deaf` makes a helper that is ready and then never reads; `--greedy` one that asks on as soon as an answer has begun, and
+/// `--slow` makes a helper that begins late, as on a PC with too much to do; `--deaf` one that never reads; `--greedy` one that asks on as soon as an answer has begun, and
 /// never reads more than its beginning.
 pub fn misbehave_if_told(input: &mut impl BufRead, output: &mut impl Write) {
+    if told("--slow") {
+        std::thread::sleep(Duration::from_millis(1500));
+    }
     while told("--deaf") {
         std::thread::park();
     }

@@ -44,7 +44,7 @@ impl Net {
     async fn open(&self, url: &Url) -> Result<Socket, Fail> {
         let failed = || Fail::Error("it could not be reached".into());
         let mut url = self.target(url);
-        let ips = self.allow(&url, Reach::Public).await?;
+        let ips = self.allowed(&url, Reach::Public).await?;
         let port = url.port_or_known_default().unwrap_or(443);
         let all: Vec<_> = ips.iter().map(|ip| SocketAddr::new(*ip, port)).collect();
         let tcp = TcpStream::connect(&all[..]).await.map_err(|_| failed())?;

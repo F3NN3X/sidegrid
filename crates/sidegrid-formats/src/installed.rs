@@ -1,9 +1,10 @@
 //! Which packages are installed in a data folder: the list of them, and whether each one still is what the user said yes to.
 use crate::access::Access;
 use crate::names::is_package;
-use crate::pack::digest;
+use crate::pack::{digest, digest_with};
 use crate::package::is_link;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::ErrorKind;
@@ -211,6 +212,56 @@ fn of(root: &Path, list: &List, id: &str) -> Use {
         looked.folders.insert(id.to_string(), found);
     }
     if is_it { Use::Yes } else { Use::Changed }
+}
+
+const PLUGIN: &str = "plugin/plugin.json";
+const SCRIPT: &str = "plugin/plugin.js";
+
+/// What a package's plugin is, as the user said yes to it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Brought {
+    /// What the package's folder was when it was checked: another one when any of its files is.
+    pub folder: String,
+    pub plugin: Value,
+    pub script: String,
+}
+
+/// The packages on the list that were installed here, with what the folder of each has to be.
+pub fn all(root: &Path) -> Result<BTreeMap<String, String>, Use> {
+    let list = list(root)?;
+    let here = list.packages.iter().filter(|(_, own)| own.was_here());
+    Ok(here
+        .map(|(id, own)| (id.clone(), own.folder.clone()))
+        .collect())
+}
+
+/// The plugin of a package, from the very bytes that are held against what was installed: nothing is read again after that, so nothing
+/// else can be run. None when the package has no plugin.
+pub fn plugin(root: &Path, id: &str) -> Result<Option<Brought>, Use> {
+    let list = list(root)?;
+    let own = list.packages.get(id).filter(|own| own.was_here());
+    let own = own.ok_or(Use::Missing)?;
+    let folder = root.join("packages").join(id);
+    if !is_dir(&folder) {
+        return Err(Use::Missing);
+    }
+    let mut kept = BTreeMap::from([(PLUGIN, None), (SCRIPT, None)]);
+    let now = digest_with(&folder, &mut kept);
+    let now = now.map_err(|why| if why.link { Use::Changed } else { Use::Later })?;
+    if now != own.folder {
+        return Err(Use::Changed);
+    }
+    let mut text = |name| String::from_utf8(kept.remove(name)??).ok();
+    let (plugin, script) = (text(PLUGIN), text(SCRIPT));
+    let read = |(plugin, script): (String, String)| {
+        let plugin = serde_json::from_str(plugin.trim_start_matches('\u{feff}')).ok()?;
+        Some(Brought {
+            folder: now,
+            plugin,
+            script,
+        })
+    };
+    Ok(plugin.zip(script).and_then(read))
 }
 
 /// Whether it was found to be changed. Nothing is looked at for this.

@@ -23,6 +23,9 @@ pub async fn list(State(shared): App, Extension(caller): Extension<Caller>) -> A
         && let Some(values) = list["values"].as_array_mut()
     {
         values.retain(|value| value["id"].as_str().is_some_and(|id| may.value(id)));
+        if let Some(sources) = list["sources"].as_array_mut() {
+            sources.retain(|source| source["id"].as_str().is_some_and(|id| may.source(id)));
+        }
     }
     Ok(json(StatusCode::OK, &list))
 }

@@ -6,6 +6,7 @@
 //! can't even be put back, its mark stays, and stops nobody but its own package.
 use super::list;
 use super::needed::{Changes, needing};
+use super::offer::kept;
 use crate::clock;
 use crate::log;
 use crate::store::{Refused, Store, disk};
@@ -23,6 +24,8 @@ pub const PACKAGES: &str = "packages";
 /// What goes on, by the id of the package. It lies with the list, where no package can be.
 pub const MARKS: &str = "packages/.sidegrid/changing.json";
 const DATA: &str = "state/plugins";
+/// The same from `state` down.
+const NOTES: &str = "plugins";
 /// How the name begins of a folder that was moved out of the way. No package can be called this.
 const OLD: &str = "sidegrid-old-";
 /// How long another program may hold a folder: a virus scanner looks into one that was just unpacked.
@@ -40,6 +43,8 @@ pub struct Change {
     pub new: Option<Record>,
     /// What a plugin of this name kept goes too.
     pub data: bool,
+    /// Whose that is, as the user was told.
+    pub kept: Option<Kept>,
     /// The packages that need this one, when it is put in.
     pub others: Changes,
 }
@@ -58,6 +63,11 @@ pub type Marks = BTreeMap<String, Mark>;
 /// Where a plugin keeps its own things.
 pub fn data(root: &Path, id: &str) -> PathBuf {
     root.join(DATA).join(id)
+}
+
+/// The same for the server's own files, which are all in `state`.
+pub fn notes_in(id: &str) -> String {
+    format!("{NOTES}/{id}")
 }
 
 /// Whose the things are that a package with this record kept.
@@ -129,7 +139,7 @@ fn once(store: &Store, change: &Change, package: Option<&Unpacked>) -> Result<()
         settle(root, &list, id, mark).map_err(|e| disk::refused(&e))?;
         marks.remove(id);
     }
-    if !is_what_was_asked(&list, change) {
+    if !is_what_was_asked(root, &list, change)? {
         return Err(Refused::Stale(None));
     }
     let (folder, data) = (root.join(PACKAGES).join(id), data(root, id));
@@ -173,20 +183,23 @@ fn once(store: &Store, change: &Change, package: Option<&Unpacked>) -> Result<()
     did
 }
 
-/// Whether the list still says what it said when the user was asked: of the package itself, of those it needs, and of those that need it.
-fn is_what_was_asked(list: &List, change: &Change) -> bool {
+/// Whether all is still as it was when the user was asked: the package itself, those it needs, those that need it, and what an earlier one
+/// of its name kept. That can have come since, and then the question never said that somebody else gets it.
+fn is_what_was_asked(root: &Path, list: &List, change: &Change) -> Result<bool, Refused> {
     let id = &change.id;
     let Some(new) = &change.new else {
-        return list.packages.get(id) == change.before.as_ref();
+        return Ok(list.packages.get(id) == change.before.as_ref());
     };
     let is_there = |(id, folder): (&String, &String)| {
         let own = list.packages.get(id);
         own.is_some_and(|own| own.folder == *folder)
     };
     let others = change.others.iter().map(|(id, (was, _))| (id, was));
-    list.packages.get(id) == change.before.as_ref()
+    let is_same = list.packages.get(id) == change.before.as_ref()
         && new.with.iter().all(is_there)
-        && needing(list, id).eq(others)
+        && needing(list, id).eq(others);
+    // When all of it goes, it doesn't matter what it is.
+    Ok(is_same && (change.data || kept(root, list, id, new)? == change.kept))
 }
 
 fn go(

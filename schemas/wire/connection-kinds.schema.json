@@ -28,6 +28,14 @@
             ],
             "description": "yours: the user types where it is. link: a private link, which is a secret itself. Left out: it has none."
           },
+          "to": {
+            "type": "string",
+            "description": "The address it has already, such as https://finnhub.io. What is filled in goes there, and nowhere else."
+          },
+          "help": {
+            "type": "string",
+            "description": "A page that explains more."
+          },
           "signIn": {
             "type": "string",
             "enum": [

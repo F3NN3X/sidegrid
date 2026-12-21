@@ -13,6 +13,7 @@ pub mod log;
 pub mod logic;
 pub mod packages;
 pub mod pc;
+pub mod plugins;
 pub mod run_file;
 pub mod serve;
 pub mod stop;

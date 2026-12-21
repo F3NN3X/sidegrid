@@ -4,12 +4,21 @@ use super::support::{PATIENCE, Server, told};
 use serde_json::Value;
 use sidegrid_formats::types::{WireConnections, WireTried};
 use std::net::SocketAddr;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 pub const STAND_IN: &str = "SIDEGRID_TEST_STAND_IN";
+
+/// The program that runs the plugins' scripts. It is built with everything else, somewhere above this program.
+fn helper() -> PathBuf {
+    let own = std::env::current_exe().expect("this program");
+    let name = format!("sidegrid-script-helper{}", std::env::consts::EXE_SUFFIX);
+    let mut all = own.ancestors().map(|folder| folder.join(&name));
+    let found = all.find(|path| path.is_file());
+    found.expect("the helper, which `cargo build --workspace` builds")
+}
 
 /// The studio, with all it was ever told.
 pub struct Studio {
@@ -34,6 +43,7 @@ impl Studio {
             .env("SIDEGRID_DATA_DIR", &root)
             .env("SIDEGRID_PORT", "0")
             .env("SIDEGRID_SOURCES", sources)
+            .env("SIDEGRID_SCRIPT_HELPER", helper())
             .envs(more.iter().copied())
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
@@ -75,7 +85,7 @@ impl Studio {
     pub fn attempt(&self, connection: &Value) -> (bool, String) {
         let (status, said) = self.ask("POST", "/api/connection-try", connection);
         assert_eq!(status, 200, "{said}");
-        let WireTried { ok, say } = serde_json::from_value(said).expect("as the schema has it");
+        let WireTried { ok, say, .. } = serde_json::from_value(said).expect("as the schema has it");
         (ok, say)
     }
 
@@ -97,13 +107,29 @@ impl Studio {
         });
     }
 
+    /// Ends the server as the app does, so its helpers leave nothing here. How long that took.
+    pub fn stops(&self) -> Duration {
+        let began = Instant::now();
+        assert_eq!(self.ask("POST", "/api/stop", &Value::Null).0, 202);
+        self.wait("it ends", || {
+            let run = self.server.root.join("state/run.json");
+            (!run.exists()).then_some(())
+        });
+        began.elapsed()
+    }
+
     pub fn wait<T>(&self, what: &str, look: impl Fn() -> Option<T>) -> T {
         let began = Instant::now();
         loop {
             if let Some(found) = look() {
                 return found;
             }
-            assert!(began.elapsed() < PATIENCE, "{what}");
+            if began.elapsed() >= PATIENCE {
+                let logs = std::fs::read_dir(self.server.root.join("logs"));
+                let logs = logs.into_iter().flatten().flatten();
+                let logs = logs.filter_map(|log| std::fs::read_to_string(log.path()).ok());
+                panic!("{what}\n{}", logs.collect::<String>());
+            }
             std::thread::sleep(Duration::from_millis(20));
         }
     }

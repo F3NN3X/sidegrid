@@ -44,7 +44,7 @@ pub struct News {
     pub at: u64,
     full: bool,
     values: Vec<New>,
-    states: Vec<(&'static str, State)>,
+    states: Vec<(Arc<str>, State)>,
     all_states: bool,
 }
 
@@ -104,7 +104,7 @@ impl News {
         let states = self.states.drain(..);
         let sources: Map<_, _> = states.map(|(id, s)| (id.to_string(), told(s))).collect();
         let mut message = self.message(self.all_states);
-        let has_some = !sources.is_empty();
+        let has_some = !sources.is_empty() || self.all_states;
         message.insert("sources".into(), sources.into());
         has_some.then(|| message.into())
     }
@@ -180,8 +180,14 @@ impl Listener {
             heard.seen = held.version();
         }
         if !fast {
-            let new = held.states(self.states);
-            news.states = new.map(|(id, state)| (id, state.clone())).collect();
+            // Who has one that is gone hears again of all there are.
+            news.all_states |= held.left() > self.states;
+            let seen = if news.all_states { 0 } else { self.states };
+            let new = held.states(seen);
+            let new = new.filter(|(id, _)| self.may.as_ref().is_none_or(|may| may.source(id)));
+            news.states = new
+                .map(|(id, state)| (Arc::clone(id), state.clone()))
+                .collect();
             self.states = held.version();
         }
         news

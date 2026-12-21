@@ -1,9 +1,10 @@
-//! What every value is: from the built-in source.json files, and from what a source finds out while it runs.
+//! What every value is: from the built-in source.json files, from the plugin.json of the packages that are installed, and from what a
+//! source finds out while it runs.
 use serde_json::{Map, Value, json};
 use sidegrid_formats::embedded_sources;
 use sidegrid_sources::{Described, Kind};
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
 /// What the server has to know of a value to keep it.
@@ -41,11 +42,59 @@ fn traits(def: &Value, keep: Option<Duration>) -> Traits {
     }
 }
 
+/// The values of one that brings some, by the names it gives them.
+#[derive(Default)]
+struct Declared {
+    names: HashMap<String, Traits>,
+    /// Names with `*` for a part of them.
+    patterns: Vec<(String, Traits)>,
+}
+
+impl Declared {
+    fn add(&mut self, values: &Value, keep: Option<Duration>) {
+        for (name, def) in values.as_object().into_iter().flatten() {
+            let traits = traits(def, keep);
+            if name.contains('*') {
+                self.patterns.push((name.clone(), traits));
+            } else {
+                self.names.insert(name.clone(), traits);
+            }
+        }
+    }
+
+    fn traits(&self, name: &str) -> Traits {
+        let pattern = || self.patterns.iter().find(|(p, _)| fits(p, name));
+        let own = self.names.get(name);
+        let own = own.or_else(|| pattern().map(|(_, traits)| traits));
+        own.cloned().unwrap_or_default()
+    }
+}
+
 /// Everything that is declared.
 pub struct About {
-    names: HashMap<&'static str, Traits>,
-    /// Names with `*` for a part of them.
-    patterns: Vec<(&'static str, Traits)>,
+    own: Declared,
+    /// By the id of the package.
+    plugins: RwLock<HashMap<String, Arc<Declared>>>,
+}
+
+/// The name of a plugin's value, apart: `pkg.publisher.name.connection.path`.
+pub struct Named<'a> {
+    pub package: &'a str,
+    pub connection: &'a str,
+    /// The source it is of: all but the path.
+    pub source: &'a str,
+    pub path: &'a str,
+}
+
+pub fn named(name: &str) -> Option<Named<'_>> {
+    let mut dots = name.match_indices('.').map(|(at, _)| at);
+    let (first, _, third, fourth) = (dots.next()?, dots.next()?, dots.next()?, dots.next()?);
+    (&name[..first] == "pkg").then(|| Named {
+        package: &name[first + 1..third],
+        connection: &name[third + 1..fourth],
+        source: &name[..fourth],
+        path: &name[fourth + 1..],
+    })
 }
 
 /// Whether a name fits one in which `*` stands for one part.
@@ -75,32 +124,38 @@ pub fn source_of(name: &str) -> Option<&'static str> {
 
 impl Default for About {
     fn default() -> Self {
-        let (mut names, mut patterns) = (HashMap::new(), Vec::new());
+        let mut own = Declared::default();
         for (_, source) in embedded_sources() {
             let keep = source["keep"].as_f64().map(Duration::from_secs_f64);
-            for (name, def) in source["values"].as_object().into_iter().flatten() {
-                let traits = traits(def, keep);
-                if name.contains('*') {
-                    patterns.push((name.as_str(), traits));
-                } else {
-                    names.insert(name.as_str(), traits);
-                }
-            }
+            own.add(&source["values"], keep);
         }
-        Self { names, patterns }
+        Self {
+            own,
+            plugins: RwLock::default(),
+        }
     }
 }
 
 impl About {
     pub fn traits(&self, name: &str) -> Traits {
-        let own = self.names.get(name);
-        let own = own.or_else(|| {
-            self.patterns
-                .iter()
-                .find(|(p, _)| fits(p, name))
-                .map(|(_, t)| t)
-        });
-        own.cloned().unwrap_or_default()
+        let Some(named) = named(name) else {
+            return self.own.traits(name);
+        };
+        let plugins = self.plugins.read();
+        let plugins = plugins.unwrap_or_else(PoisonError::into_inner);
+        let own = plugins.get(named.package);
+        own.map(|own| own.traits(named.path)).unwrap_or_default()
+    }
+
+    /// From here on these are the plugins: each package with its plugin.json.
+    pub fn brings<'a>(&self, all: impl Iterator<Item = (&'a String, &'a Value)>) {
+        let one = |(package, plugin): (&String, &Value)| {
+            let mut own = Declared::default();
+            own.add(&plugin["values"], None);
+            (package.clone(), Arc::new(own))
+        };
+        let mut plugins = self.plugins.write().unwrap_or_else(PoisonError::into_inner);
+        *plugins = all.map(one).collect();
     }
 
     pub fn has_history(&self, name: &str) -> bool {

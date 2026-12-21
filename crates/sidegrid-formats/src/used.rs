@@ -55,6 +55,26 @@ pub enum Given {
 }
 
 impl Used {
+    /// Takes in what was noted apart, each value and command under the names that `named` gives it.
+    pub(crate) fn take_in(&mut self, own: Self, named: impl Fn(&str) -> Vec<String>) {
+        for (key, label) in own.private {
+            let all = named(&key).into_iter();
+            self.private.extend(all.map(|name| (name, label.clone())));
+        }
+        self.names.extend(own.names.iter().flat_map(|n| named(n)));
+        for sent in own.sent {
+            let all = named(&sent.command).into_iter();
+            self.sent.extend(all.map(|command| Sent {
+                command,
+                with: sent.with.clone(),
+            }));
+        }
+        self.commands.extend(own.commands);
+        self.webs.extend(own.webs);
+        self.screens.extend(own.screens);
+        self.typed.extend(own.typed);
+    }
+
     /// A value that was read.
     pub fn value(&mut self, (_, key, def): Found<'_>) {
         if def.get("private") != Some(&Value::Bool(true)) {

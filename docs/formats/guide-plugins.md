@@ -70,6 +70,7 @@ A widget in the same package then reads the values as `this.cpu`, `this.name` an
 ## How it fits together
 
 - The app signs in and asks, from `connections` and `asks`. The plugin's code never sees a key, and reaches nothing but what `plugin.json` lists.
+- An answer that repeats the key isn't given to the code, for example when a server sends back the headers it was asked with, and the connection says so. The app looks for the key as it was sent: as it is, in the codes of an address, and in the sign-in of a name with a password. It can't find every form a server could write it in, so don't ask for a page that shows keys. A key shorter than 8 characters is only looked for in that sign-in.
 - The function named like an ask gets the answers by the names in `get`. A second argument has more: the `fields` the user filled in, the `last` answers of earlier asks, `ask` for a question that depends on an answer (listed under `then`), and `notes` to remember things between calls.
 - It returns an object with the names of `values`. What is not known is `null`, never 0 and never "N/A".
 - A list value declares every field of its items and names the one that names an item with `key`.
@@ -85,6 +86,7 @@ A widget in the same package then reads the values as `this.cpu`, `this.name` an
 - A value is worked out once, here. Widgets only choose and arrange.
 - Ask as little and as seldom as the values need: `every` is in seconds, and `limit` holds the rest back.
 - Ask for no address you don't need: `hosts` lists what pictures and clips come from.
+- Bring only what is shown. One connection has room for 2,000 names and 16 MB of values, counted as they lie in memory, which is a few megabytes of JSON. All connections of one plugin together have 4,000 names. A path is at most 8 KB long. What is over is left out, and the connection or Sidegrid's log says so.
 - Never put a key in a file. A secret is a `secret` field and is used only for signing in.
 
 ## Common mistakes

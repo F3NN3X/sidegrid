@@ -41,7 +41,7 @@ pub use pack::{
 pub use package::{
     Folder, Setup, access, belongs, check_package, check_package_with, check_with, embedded_sources,
 };
-pub use path::fill_path;
+pub use path::{fill_path, percent_decode};
 pub use scaffold::{Kind, create};
 pub use sidegrid_scripts::Helper;
 pub use state::{check_state, hide_secrets, keep_secrets};

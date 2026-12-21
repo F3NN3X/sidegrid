@@ -5,6 +5,7 @@ use crate::values::known::Known;
 use serde_json::Value;
 use sidegrid_sources::State;
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// It is not waited for longer than this.
@@ -15,9 +16,9 @@ const QUIET: Duration = Duration::from_secs(2);
 pub struct Start {
     until: Instant,
     /// Since when each source reads.
-    reads: HashMap<&'static str, Instant>,
+    reads: HashMap<Arc<str>, Instant>,
     /// Those that said that they are off or can't.
-    cannot: HashSet<&'static str>,
+    cannot: HashSet<Arc<str>>,
 }
 
 impl Start {
@@ -41,9 +42,9 @@ impl Start {
         let names = known.names().iter();
         let silent = names.filter(|name| known.get(name).is_none_or(Value::is_null));
         let sources = silent.filter_map(|name| values.reader_of(name));
-        let sources = sources.filter(|id| !self.cannot.contains(id));
+        let sources = sources.filter(|id| !self.cannot.contains(id.as_str()));
         let until = sources.map(|id| {
-            let reads = self.reads.get(id).map(|since| *since + QUIET);
+            let reads = self.reads.get(id.as_str()).map(|since| *since + QUIET);
             reads.map_or(self.until, |until| until.min(self.until))
         });
         until.filter(|until| *until > at).min()

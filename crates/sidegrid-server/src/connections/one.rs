@@ -1,6 +1,6 @@
 //! A saved connection, as its file has it and with its secrets opened: what the studio is told of it, and what its source is given.
 use super::flow::Doing;
-use super::kinds::{self, Address, LINK, SignIn, place};
+use super::kinds::{self, Address, Kinds, LINK, SignIn};
 use super::sealed::{For, Sealed};
 use super::tokens::TOKENS;
 use crate::store::disk;
@@ -32,6 +32,7 @@ pub struct One {
     pub belongs: String,
     title: String,
     address: Option<String>,
+    certificate: Option<String>,
     fields: Map<String, Value>,
     secrets: Vec<String>,
     off: bool,
@@ -80,12 +81,14 @@ pub fn opened(
     id: &str,
     title: &str,
     address: Option<&str>,
+    certificate: Option<String>,
     fields: Map<String, Value>,
     mut secrets: BTreeMap<String, Secret>,
 ) -> Connection {
     let link = secrets.remove(LINK);
     let mut ready = Connection::new(id, title);
     ready.address = link.or_else(|| address.map(Secret::new));
+    ready.certificate = certificate;
     ready.fields = fields;
     ready.secrets = secrets;
     ready
@@ -94,12 +97,13 @@ pub fn opened(
 impl One {
     /// `saved` is the connection as the store gives it: with what may be a secret taken out. That is never used, whoever wrote it.
     /// `is_in`: it has tokens.
-    pub fn open(saved: &Value, sealed: &Sealed, is_in: bool) -> Self {
+    pub fn open(saved: &Value, sealed: &Sealed, is_in: bool, kinds: &Kinds) -> Self {
         let mut one = Self {
             id: text(saved, "id"),
             belongs: text(saved, "for"),
             title: text(saved, "title"),
             address: saved["address"].as_str().map(str::to_string),
+            certificate: saved["certificate"].as_str().map(str::to_string),
             fields: saved["fields"].as_object().cloned().unwrap_or_default(),
             secrets: listed(saved),
             off: saved["off"] == true,
@@ -109,11 +113,14 @@ impl One {
             ready: None,
         };
         one.fields.retain(|_, value| !value.is_object());
-        match one.secrets(sealed) {
+        match one.secrets(sealed, kinds) {
             Err(lacks) => one.lacks = Some(lacks),
             Ok(secrets) => {
                 let (address, fields) = (one.address.as_deref(), one.fields.clone());
-                one.own = Some(opened(&one.id, &one.title, address, fields, secrets));
+                let certificate = one.certificate.clone();
+                let mut own = opened(&one.id, &one.title, address, certificate, fields, secrets);
+                own.origin = kinds.of(&one.belongs).and_then(|kind| kind.origin(address));
+                one.own = Some(own);
                 one.lacks = one.lacks_sign_in(is_in);
             }
         }
@@ -123,6 +130,15 @@ impl One {
         one
     }
 
+    /// It stays as it is, and nobody is given it until it was opened again.
+    pub fn closed(self) -> Self {
+        Self {
+            own: None,
+            ready: None,
+            ..self
+        }
+    }
+
     /// What was typed in a field that is a text.
     pub fn field(&self, name: &str) -> String {
         let text = self.fields.get(name).and_then(Value::as_str);
@@ -130,7 +146,7 @@ impl One {
     }
 
     fn lacks_sign_in(&self, is_in: bool) -> Option<Lacks> {
-        let kind = kinds::of(&self.belongs)?;
+        let kind = kinds::own(&self.belongs)?;
         let was_in = || self.secrets.iter().any(|s| TOKENS.contains(&s.as_str()));
         match kind.sign_in? {
             SignIn::Account => (!self.fields.contains_key(ACCOUNT)).then_some(Lacks::Account),
@@ -141,8 +157,8 @@ impl One {
     }
 
     /// What was typed, opened.
-    fn secrets(&self, sealed: &Sealed) -> Result<BTreeMap<String, Secret>, Lacks> {
-        let kind = kinds::of(&self.belongs).ok_or(Lacks::Kind)?;
+    fn secrets(&self, sealed: &Sealed, kinds: &Kinds) -> Result<BTreeMap<String, Secret>, Lacks> {
+        let kind = kinds.of(&self.belongs).ok_or(Lacks::Kind)?;
         if kind.address == Address::Yours && self.address.is_none() {
             return Err(Lacks::Address);
         }
@@ -153,7 +169,7 @@ impl One {
             return Err(Lacks::Key);
         }
         let open = |name: &String| {
-            let origin = place(&self.belongs, name, self.address.as_deref());
+            let origin = kind.place(name, self.address.as_deref());
             let is_for = For {
                 belongs: &self.belongs,
                 connection: &self.id,
@@ -164,12 +180,20 @@ impl One {
         };
         let typed = self.secrets.iter();
         let typed = typed.filter(|name| !(kind.has_tokens() && TOKENS.contains(&name.as_str())));
+        // What a plugin doesn't call a secret any more is still none of its business.
+        let typed = typed.filter(|name| !kind.plugin || kind.is_secret(name));
         typed.map(open).collect()
     }
 
-    /// As `WireConnection` has it. `state` is what its source said of it last, and `doing` how signing in goes.
-    pub fn told(&self, state: Option<State>, doing: Option<Doing>) -> Value {
-        let kind = kinds::of(&self.belongs);
+    /// As `WireConnection` has it. `state` is what its source said of it last, and `doing` how signing in goes. `shows`: the
+    /// fingerprint of a certificate that nobody accepted yet.
+    pub fn told(
+        &self,
+        state: Option<State>,
+        doing: Option<Doing>,
+        shows: Option<&String>,
+    ) -> Value {
+        let kind = kinds::own(&self.belongs);
         let is_link = kind.as_ref().is_some_and(|k| k.address == Address::Link);
         let is_made = kind.is_some_and(|k| k.decks);
         let (state, say) = match (self.lacks, state) {
@@ -215,6 +239,12 @@ impl One {
         }
         if let Some(address) = &self.address {
             told["address"] = address.as_str().into();
+        }
+        if let Some(certificate) = &self.certificate {
+            told["certificate"] = certificate.as_str().into();
+        }
+        if let Some(shows) = shows {
+            told["shows"] = shows.as_str().into();
         }
         if doing == Some(Doing::Waits) {
             told["signIn"] = true.into();

@@ -113,6 +113,13 @@ impl Sealed {
             .retain(|e| e.connection != connection || fields.contains(&&e.field));
     }
 
+    /// Takes over what a connection had in another file.
+    pub fn take_from(&mut self, other: &Self, connection: &str) {
+        self.keep_only(connection, &[]);
+        let own = other.secrets.iter().filter(|e| e.connection == connection);
+        self.secrets.extend(own.cloned());
+    }
+
     /// Puts one in the place of what the connection had for this field.
     pub fn put(&mut self, is_for: For, field: &str, secret: &Secret) -> Result<(), Refused> {
         let sealed = win::seal(secret.expose().as_bytes(), is_for.text(field).as_bytes());

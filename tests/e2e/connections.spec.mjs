@@ -129,3 +129,34 @@ test("signing in shows where to go, and waits for it", async ({ page }) => {
   await form.getByRole("button", { name: "Sign in" }).click();
   await expect(link).toBeVisible();
 });
+
+test("a server's own certificate is only accepted by hand", async ({ page }) => {
+  const shown = `sha256:${"0a".repeat(32)}`;
+  const kind = { for: "acme.box/box", title: "Box", address: "yours", example: "https://box.example", fields: [] };
+  await page.route("**/api/connection-kinds", (route) => route.fulfill({ json: { kinds: [kind] } }));
+  const sent = [];
+  await page.route("**/api/connection-try", (route) => {
+    sent.push(route.request().postDataJSON().certificate);
+    const is = sent.at(-1) === shown;
+    return route.fulfill({ json: is ? { ok: true, say: "It works." } : { ok: false, say: "No.", certificate: shown } });
+  });
+  await page.route("**/api/connections", (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    sent.push(route.request().postDataJSON().certificate);
+    return route.fulfill({ status: 201, json: { id: "box" } });
+  });
+  await page.goto(server.studio());
+  await giveToken(page, token);
+  await page.getByRole("row", { name: "Box" }).getByRole("button", { name: "Add" }).click();
+  const form = page.getByRole("form", { name: "Box" });
+  await form.getByLabel("Address").fill("https://box.example");
+  await form.getByRole("button", { name: "Try" }).click();
+  await expect(form).toContainText("0A:0A:0A");
+  await expect(form.getByRole("checkbox")).not.toBeChecked();
+  await form.getByRole("checkbox").check();
+  await form.getByRole("button", { name: "Try" }).click();
+  await expect(form.getByRole("alert")).toContainText("It works.");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form).toBeHidden();
+  expect(sent).toEqual([undefined, shown, shown]);
+});

@@ -1,24 +1,82 @@
 //! What a service with an account is asked, with a key in the address, a header or a form. Such a request follows no redirect, so
 //! what is in it goes nowhere else. An answer of 400 to 499 is no failure here: who asked knows what it means.
-use super::{Fail, Held, Left, Net, Pace, Reach, asked_to_wait, not_allowed, not_sent, read};
-use reqwest::header::HeaderValue;
+use super::plain::NOT_VALID;
+use super::{Fail, Held, Left, Net, Pace, Reach, Turn, asked_to_wait, not_allowed, not_sent, read};
+use base64::Engine;
+use base64::prelude::BASE64_STANDARD;
+use reqwest::header::{HeaderName, HeaderValue};
 use serde_json::Value;
 use std::time::Duration;
 use tokio::time::Instant;
 use url::Url;
 use url::form_urlencoded::Serializer;
 
+/// The longest somebody can look at one stream before it is opened again.
+const STREAM: Duration = Duration::from_secs(6 * 3600);
+
+/// What is sent, when something is.
+#[derive(Clone, Copy)]
+pub enum Sent<'a> {
+    Form(&'a [(&'a str, &'a str)]),
+    /// `POST`, `PUT`, `PATCH` or `DELETE`, with this as JSON.
+    Json(&'a str, Option<&'a Value>),
+}
+
 /// No `Debug`: there is a key in it.
 pub struct Ask<'a> {
     pub url: Url,
-    pub headers: &'a [(&'static str, &'a str)],
-    /// Sent as a form. Without it nothing is sent, only asked.
-    pub form: Option<&'a [(&'a str, &'a str)]>,
+    /// Whether it is a service's own address or one that somebody typed.
+    pub reach: Reach,
+    /// The fingerprint of the certificate that was accepted for a typed address.
+    pub certificate: Option<&'a str>,
+    pub headers: &'a [(&'a str, &'a str)],
+    /// Without it nothing is sent, only asked.
+    pub sent: Option<Sent<'a>>,
     pub pace: Pace,
+    /// Who asks, when that is one who waits only for itself.
+    pub whose: Option<&'a str>,
+    /// It waits for nobody else, and nobody for it: for what can take long and is asked beside all the rest.
+    pub aside: bool,
     /// The most bytes an answer may have.
     pub largest: usize,
     /// Not sent any more when its turn comes later than this: whoever asks would be gone before the answer.
     pub by: Option<Instant>,
+}
+
+impl Ask<'_> {
+    /// Of a service, by its own rules for how often.
+    pub fn of(url: Url) -> Self {
+        Self {
+            url,
+            reach: Reach::Public,
+            certificate: None,
+            headers: &[],
+            sent: None,
+            pace: Pace::Own,
+            whose: None,
+            aside: false,
+            largest: 1 << 20,
+            by: None,
+        }
+    }
+
+    /// A service gets one request at a time. Whoever asks for itself waits only for itself: one that is slow, or that a service asked to
+    /// wait, holds nobody else.
+    fn turn(&self) -> Turn {
+        let turn = Turn {
+            aside: self.aside,
+            ..Turn::of(&self.url)
+        };
+        let Some(whose) = self.whose else {
+            return turn;
+        };
+        let port = self.url.port_or_known_default().unwrap_or_default();
+        Turn {
+            host: format!("{whose} {} {}:{port}", self.url.scheme(), turn.host),
+            address: format!("{whose} {}", turn.address),
+            aside: turn.aside,
+        }
+    }
 }
 
 /// No `Debug`: it can be a new key.
@@ -34,13 +92,63 @@ impl Said {
     }
 }
 
+/// An answer that is read bit by bit, and may have no end.
+pub struct Stream {
+    pub media_type: String,
+    response: reqwest::Response,
+}
+
+impl Stream {
+    /// The next bit. None at its end, and when it broke off.
+    pub async fn next(&mut self) -> Option<Vec<u8>> {
+        self.response.chunk().await.ok()?.map(|bit| bit.to_vec())
+    }
+}
+
+/// A name and a password as the `Authorization` header has them.
+pub fn basic(name: &str, password: &str) -> String {
+    let both = format!("{name}:{password}");
+    format!("Basic {}", BASE64_STANDARD.encode(both))
+}
+
 impl Net {
     pub async fn service(&self, ask: &Ask<'_>) -> Result<Said, Fail> {
-        self.rule(&ask.url, Reach::Public)?;
-        self.in_turn(&ask.url, ask.pace, self.send(ask)).await
+        self.rule(&ask.url, ask.reach)?;
+        let said = async {
+            let mut response = self.send(ask, None).await?;
+            let status = response.status().as_u16();
+            let body = read(&mut response, ask.largest).await?;
+            Ok(Said { status, body })
+        };
+        self.in_turn(ask.turn(), ask.pace, said).await
     }
 
-    async fn send(&self, ask: &Ask<'_>) -> Result<Said, (Fail, Held)> {
+    /// The same for what is passed on as it comes. Its turn is over once it has begun.
+    pub async fn stream(&self, ask: &Ask<'_>) -> Result<Stream, Fail> {
+        self.rule(&ask.url, ask.reach)?;
+        let begun = async {
+            let response = self.send(ask, Some(STREAM)).await?;
+            let status = response.status().as_u16();
+            if status >= 400 {
+                return Err((Fail::Error(format!("HTTP {status}")), Held::default()));
+            }
+            let media_type = response.headers().get("content-type");
+            let media_type = media_type.and_then(|v| v.to_str().ok());
+            let media_type = media_type.unwrap_or_default().to_string();
+            Ok(Stream {
+                media_type,
+                response,
+            })
+        };
+        self.in_turn(ask.turn(), ask.pace, begun).await
+    }
+
+    /// Sends it, and gives what came back once it has a status that who asked can use.
+    async fn send(
+        &self,
+        ask: &Ask<'_>,
+        longest: Option<Duration>,
+    ) -> Result<reqwest::Response, (Fail, Held)> {
         let failed = |why: String| (Fail::Error(why), Held::default());
         if ask.by.is_some_and(|by| Instant::now() > by) {
             let left = Left {
@@ -50,37 +158,95 @@ impl Net {
             return Err((Fail::Wait(left), Held::default()));
         }
         let target = self.target(&ask.url);
-        let reach = Reach::Public;
-        self.allow(&target, reach).await.map_err(not_allowed)?;
-        let mut request = match ask.form {
-            None => self.client.get(target),
-            Some(form) => {
-                let form = Serializer::new(String::new()).extend_pairs(form).finish();
-                let kind = "application/x-www-form-urlencoded";
-                self.client
-                    .post(target)
-                    .header("Content-Type", kind)
-                    .body(form)
-            }
-        };
-        for (name, value) in ask.headers {
-            let value = HeaderValue::from_str(value);
-            let mut value = value.map_err(|_| failed("the request failed".into()))?;
-            value.set_sensitive(true);
-            request = request.header(*name, value);
+        let ips = self.allowed(&target, ask.reach).await;
+        let mut ips = ips.map_err(not_allowed)?;
+        if ask.reach != Reach::Public {
+            self.nearest(&mut ips);
         }
-        let mut response = request.send().await.map_err(not_sent)?;
+        let is_own = self.is_own(&ips);
+        let accepted = ask.certificate.filter(|_| is_own);
+        let way = self.way(&target, ask.reach, accepted);
+        let way = way.map_err(|fail| (fail, Held::default()))?;
+        let (client, pinned) = way
+            .as_ref()
+            .map_or((&self.client, &self.pinned), |w| (&w.client, &w.pinned));
+        pinned.pin(&target, ips);
+        let mut request = with_sent(client, target.clone(), ask.sent)
+            .ok_or_else(|| failed("the request failed".into()))?;
+        if let Some(longest) = longest {
+            request = request.timeout(longest);
+        }
+        #[cfg(feature = "stand-in")]
+        if let Some(meant) = ask.url.host_str().filter(|_| self.instead.is_some()) {
+            // The stand-in is asked for every host, and hears which one was meant.
+            request = request.header("X-Meant", meant);
+        }
+        let request = with_headers(request, ask.headers)
+            .ok_or_else(|| failed("the request failed".into()))?;
+        let response = request.send().await.map_err(|error| {
+            let shown = way.as_ref().and_then(|way| way.refused(&target));
+            shown.map_or_else(
+                || not_sent(error),
+                |shown| (not_trusted(shown, is_own), Held::default()),
+            )
+        })?;
         let status = response.status().as_u16();
         let after = response.headers().get("retry-after");
         let after = after.and_then(|v| v.to_str().ok());
         match status {
-            200..=299 | 400..=428 | 430..=499 => {
-                let body = read(&mut response, ask.largest).await?;
-                Ok(Said { status, body })
-            }
+            200..=299 | 400..=428 | 430..=499 => Ok(response),
             429 | 503 => Err(asked_to_wait(status, after)),
             300..=399 => Err(failed("it redirects to another host".into())),
             _ => Err(failed(format!("HTTP {status}"))),
         }
     }
+}
+
+/// What there is to say of a certificate that wasn't taken. The user is asked about one only on their own network: elsewhere a wrong
+/// one means that somebody is in between.
+pub(super) fn not_trusted(shown: String, is_own: bool) -> Fail {
+    if is_own {
+        Fail::Certificate(shown)
+    } else {
+        Fail::Error(NOT_VALID.into())
+    }
+}
+
+fn with_headers(
+    mut request: reqwest::RequestBuilder,
+    headers: &[(&str, &str)],
+) -> Option<reqwest::RequestBuilder> {
+    for (name, value) in headers {
+        let name = HeaderName::from_bytes(name.as_bytes()).ok()?;
+        let mut value = HeaderValue::from_str(value).ok()?;
+        value.set_sensitive(true);
+        request = request.header(name, value);
+    }
+    Some(request)
+}
+
+fn with_sent(
+    client: &reqwest::Client,
+    to: Url,
+    sent: Option<Sent<'_>>,
+) -> Option<reqwest::RequestBuilder> {
+    Some(match sent {
+        None => client.get(to),
+        Some(Sent::Form(form)) => {
+            let form = Serializer::new(String::new()).extend_pairs(form).finish();
+            let kind = "application/x-www-form-urlencoded";
+            client.post(to).header("Content-Type", kind).body(form)
+        }
+        Some(Sent::Json(method, body)) => {
+            let method = reqwest::Method::from_bytes(method.as_bytes()).ok()?;
+            let request = client.request(method, to);
+            match body {
+                Some(body) => request
+                    .header("Content-Type", "application/json")
+                    .body(body.to_string()),
+                // Some servers refuse one that doesn't say that it has nothing.
+                None => request.header("Content-Length", "0"),
+            }
+        }
+    })
 }

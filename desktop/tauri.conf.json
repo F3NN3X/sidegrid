@@ -5,8 +5,8 @@
   "version": "../package.json",
   "identifier": "dev.themely.sidegrid.preview",
   "build": {
-    "beforeDevCommand": "cargo build -p sidegrid-server && npm run dev",
-    "beforeBuildCommand": "npm run build && cargo build --release -p sidegrid-server",
+    "beforeDevCommand": "cargo build -p sidegrid-server -p sidegrid-scripts && npm run dev",
+    "beforeBuildCommand": "npm run build && cargo build --release -p sidegrid-server -p sidegrid-scripts",
     "devUrl": "http://127.0.0.1:3933"
   },
   "app": {

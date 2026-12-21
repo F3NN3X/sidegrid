@@ -48,12 +48,10 @@ async fn get(token: Secret, path: &str, query: &[(&str, &str)]) -> Result<Value,
     let url = Url::parse_with_params(&format!("{API}/youtube/v3/{path}"), query).map_err(bad)?;
     let bearer = format!("Bearer {}", token.expose());
     let ask = Ask {
-        url,
         headers: &[("Authorization", bearer.as_str())],
-        form: None,
         pace: Pace::Waits,
         largest: LARGEST,
-        by: None,
+        ..Ask::of(url)
     };
     let said = Net::shared().map_err(Not::Said)?.service(&ask).await;
     let said = said.map_err(|fail| Not::from_net(&fail, "YouTube"))?;

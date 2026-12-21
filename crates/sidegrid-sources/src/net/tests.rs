@@ -4,7 +4,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
 /// Answers each request with the next of `answers` (a whole response each); the requests it got come back as text.
-async fn serve(answers: Vec<String>) -> (Url, Arc<Mutex<Vec<String>>>) {
+pub(super) async fn serve(answers: Vec<String>) -> (Url, Arc<Mutex<Vec<String>>>) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = Url::parse(&format!(
         "http://127.0.0.1:{}/",
@@ -27,7 +27,7 @@ async fn serve(answers: Vec<String>) -> (Url, Arc<Mutex<Vec<String>>>) {
     (url, seen)
 }
 
-fn reply(status: &str, headers: &str, body: &str) -> String {
+pub(super) fn reply(status: &str, headers: &str, body: &str) -> String {
     format!(
         "HTTP/1.1 {status}\r\n{headers}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
         body.len()
@@ -59,6 +59,13 @@ fn the_rules_about_addresses() {
         "64:ff9b:1::7f00:1",
         "64:ff9b:1::a9fe:a9fe",
         "64:ff9b:1::c0a8:10a",
+        "::ffff:0:127.0.0.1",
+        "::ffff:0:169.254.169.254",
+        "2002:7f00:1::1",
+        "2002:a9fe:a9fe::1",
+        "2002:c0a8:101::1",
+        "fec0::1",
+        "2001:0:4136:e378:8000:63bf:3fff:fdd2",
     ] {
         for reach in [Reach::Public, Reach::Typed] {
             assert!(!may_reach(ip(never), reach), "{never}");
@@ -73,16 +80,25 @@ fn the_rules_about_addresses() {
         "100.64.0.1",
         "fd12::1",
         "::ffff:192.168.1.10",
+        "::ffff:0:192.168.1.1",
     ] {
         assert!(may_reach(ip(own), Reach::Typed), "{own}");
         assert!(!may_reach(ip(own), Reach::Public), "{own}");
+        assert!(is_own_network(ip(own)), "{own}");
     }
     // NAT64: the IPv4 address inside is the one that is judged.
     assert!(may_reach(ip("64:ff9b::5db8:d822"), Reach::Public));
     assert!(!may_reach(ip("64:ff9b::a9fe:a9fe"), Reach::Typed));
     assert!(may_reach(ip("64:ff9b::c0a8:10a"), Reach::Typed));
     assert!(!may_reach(ip("64:ff9b::c0a8:10a"), Reach::Public));
-    for out in ["93.184.216.34", "172.32.0.1", "100.128.0.1", "2606:4700::1"] {
+    for out in [
+        "93.184.216.34",
+        "172.32.0.1",
+        "100.128.0.1",
+        "2606:4700::1",
+        "2002:5db8:d822::1",
+    ] {
+        assert!(!is_own_network(ip(out)), "{out}");
         for reach in [Reach::Public, Reach::Typed] {
             assert!(may_reach(ip(out), reach), "{out}");
         }
