@@ -385,7 +385,7 @@ struct Theme<'a> {
     values: BTreeMap<String, Candidates>,
     /// What each folder of the theme holds, listed once: the name and whether it is a plain file.
     listing: BTreeMap<String, Vec<(String, bool)>>,
-    boxes: Vec<String>,
+    boxes: BTreeSet<String>,
     fonts: Vec<String>,
     parts: Vec<&'static str>,
     states: Vec<&'static str>,
@@ -827,7 +827,8 @@ impl Theme<'_> {
                         ("use", Value::String(name)) => {
                             self.tokens(name, &here, false);
                             if !self.boxes.contains(name) {
-                                let fix = suggest_or(name, &self.boxes, "add it under boxes");
+                                let all: Vec<String> = self.boxes.iter().cloned().collect();
+                                let fix = suggest_or(name, &all, "add it under boxes");
                                 self.sink.error(
                                     Rule::Names,
                                     &here,

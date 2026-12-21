@@ -58,8 +58,9 @@ pub fn check(
     let mut script = match Script::load_with(
         HARNESS,
         &[("guard.js", GUARD), ("effect.js", source)],
+        // Only for an effect that never ends: how fast it is depends on the PC, and is for the page to measure.
         Limits {
-            time: Duration::from_secs(2),
+            time: Duration::from_secs(15),
             ..Limits::default()
         },
         helper,

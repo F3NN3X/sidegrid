@@ -136,7 +136,7 @@ pub struct Resolved {
     pub light: bool,
 }
 
-/// What was worked out so far for each name: its colour and how many mixes it takes to get there. And the first name that takes
+/// What was worked out so far for each name: its colour and how many steps it takes to get there. And the first name that takes
 /// more than `LONGEST_CHAIN`.
 #[derive(Default)]
 struct Worked {
@@ -145,7 +145,7 @@ struct Worked {
     too_deep: Option<String>,
 }
 
-/// A colour that is a mix of mixes goes no further than this many steps.
+/// A colour goes no further than this many steps: another name is one, and so is a mix.
 const LONGEST_CHAIN: usize = 24;
 
 /// The colour a name stands for in what a theme wrote: `#rrggbb`, another name, or a mix of two. Each is worked out once.
@@ -155,15 +155,20 @@ fn written(name: &str, raw: &Map<String, Value>, worked: &mut Worked) -> (Option
         return known.clone();
     }
     // A name that points back at itself is a circle, which the theme's own check says.
-    if worked.visiting.len() > 4 * LONGEST_CHAIN || !worked.visiting.insert(name.to_string()) {
+    if worked.visiting.contains(name) {
         return (None, 0);
     }
+    if worked.visiting.len() > LONGEST_CHAIN {
+        worked.too_deep.get_or_insert_with(|| name.to_string());
+        return (None, 0);
+    }
+    worked.visiting.insert(name.to_string());
     let mut steps = 0;
     let found = match raw.get(name) {
         Some(Value::String(text)) if text.starts_with('#') => parse(text).map(hex),
         Some(Value::String(other)) => {
             let (found, n) = written(other, raw, worked);
-            steps = n;
+            steps = n + 1;
             found
         }
         Some(Value::Object(mix_of)) => (|| {
@@ -187,11 +192,14 @@ fn written(name: &str, raw: &Map<String, Value>, worked: &mut Worked) -> (Option
     (found, steps)
 }
 
-/// A name that lies more than 24 mixes from a colour written out, if there is one.
+/// A name that lies more than 24 steps from a colour written out, if there is one. It stops at the first.
 pub fn too_deep(raw: &Map<String, Value>) -> Option<String> {
     let mut worked = Worked::default();
     for key in raw.keys() {
         written(key, raw, &mut worked);
+        if worked.too_deep.is_some() {
+            break;
+        }
     }
     worked.too_deep
 }
@@ -378,7 +386,7 @@ pub fn check(doc: &Value, sink: &mut Sink) {
             sink.error(
                 Rule::Meaning,
                 &format!("{at}.{name}"),
-                format!("\"{name}\" is a mix of mixes more than {LONGEST_CHAIN} steps deep"),
+                format!("\"{name}\" is more than {LONGEST_CHAIN} steps deep: names of names, or mixes of mixes"),
                 "write a colour out partway, so the chain is shorter",
             );
             continue;
