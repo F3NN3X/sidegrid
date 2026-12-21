@@ -1,8 +1,9 @@
 //! YouTube gives a Google project only so many units a day, and they start again at midnight in California. When Google says that they
-//! are used up, nothing is asked until then. What was asked is counted too, so that the chat can go slower. A restart forgets both: then
-//! the first call finds out again.
+//! are used up, nothing is asked until then. What was asked is counted too, so that the chat can go slower, and that count is
+//! kept over a restart. That they are used up isn't: the user can have another project by then, and the first call finds out again.
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
+use serde_json::{Value, json};
 
 /// What a project has for a day, unless Google gave it more.
 const UNITS: u32 = 10_000;
@@ -32,6 +33,23 @@ pub(crate) struct Quota {
 }
 
 impl Quota {
+    /// What is kept for the next start.
+    pub fn told(&self) -> Value {
+        json!({ "used": self.used, "ends": self.ends })
+    }
+
+    /// Takes what was kept, beside what was asked since the start. A day that is over counts for nothing.
+    pub fn read(&mut self, kept: &Value) {
+        let ends = kept["ends"].as_i64().unwrap_or_default();
+        if self.ends != 0 && self.ends != ends {
+            return;
+        }
+        self.ends = ends;
+        let used = kept["used"].as_u64().unwrap_or_default();
+        let used = u32::try_from(used).unwrap_or(u32::MAX);
+        self.used = self.used.saturating_add(used);
+    }
+
     pub fn used_up(&mut self, now: i64) {
         self.starts = Some(next_start(now));
     }
@@ -89,5 +107,9 @@ mod tests {
         assert!(quota.is_half(NOON + 2 * HOUR) && !quota.is_half(NOON + 19 * HOUR));
         quota.spend(1, NOON + 19 * HOUR);
         assert!(!quota.is_half(NOON + 20 * HOUR));
+        let mut after = Quota::default();
+        quota.spend(UNITS / 2, NOON + 20 * HOUR);
+        after.read(&quota.told());
+        assert!(after.is_half(NOON + 21 * HOUR));
     }
 }

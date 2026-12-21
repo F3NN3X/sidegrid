@@ -165,8 +165,12 @@ fn text(value: windows::core::Result<windows::core::HSTRING>) -> String {
     value.map(|h| h.to_string_lossy()).unwrap_or_default()
 }
 
-/// A player's name from its AppUserModelId: the part after `!` of a packaged app's, else the id without `.exe`.
+/// A player's name from its AppUserModelId: what Windows calls it in its list of apps, which is the only name of one whose id is a
+/// code. Else the part after `!` of a packaged app's, else the id without `.exe`.
 fn app_name(id: &str) -> String {
+    if let Some(name) = super::names::listed(id) {
+        return name;
+    }
     let id = id.rsplit_once('!').map_or(id, |(_, name)| name);
     let id = id
         .strip_suffix(".exe")

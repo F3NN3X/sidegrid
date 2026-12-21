@@ -6,9 +6,11 @@ use windows::Win32::Foundation::CloseHandle;
 use windows::Win32::Storage::FileSystem::{
     GetDriveTypeW, GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
 };
+use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::System::Threading::{
     OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
 };
+use windows::Win32::UI::Shell::{IShellItem, SHCreateItemFromParsingName, SIGDN_NORMALDISPLAY};
 use windows::core::{PCWSTR, PWSTR};
 
 /// How many paths are kept.
@@ -175,6 +177,38 @@ pub fn description(path: &str) -> Option<String> {
     }
     kept.insert(path.to_string(), read.clone());
     read
+}
+
+/// What Windows calls the app with this AppUserModelId in its list of apps. Asked once for each id, on a thread that has COM.
+pub fn listed(id: &str) -> Option<String> {
+    static LISTED: OnceLock<Mutex<HashMap<String, Option<String>>>> = OnceLock::new();
+    let kept = LISTED.get_or_init(Mutex::default);
+    let locked = || kept.lock().unwrap_or_else(PoisonError::into_inner);
+    if id.is_empty() {
+        return None;
+    }
+    if let Some(known) = locked().get(id).cloned() {
+        return known;
+    }
+    let path = wide(&format!("shell:AppsFolder\\{id}"));
+    // SAFETY: `path` ends in a NUL and outlives the call, and the text Windows gives is copied and then freed once.
+    let name = unsafe {
+        SHCreateItemFromParsingName::<_, _, IShellItem>(PCWSTR(path.as_ptr()), None)
+            .and_then(|item| item.GetDisplayName(SIGDN_NORMALDISPLAY))
+            .ok()
+            .and_then(|text| {
+                let name = text.to_string().ok();
+                CoTaskMemFree(Some(text.0.cast()));
+                name
+            })
+    };
+    let name = name.filter(|name| !name.trim().is_empty());
+    let mut kept = locked();
+    if kept.len() >= MOST {
+        kept.clear();
+    }
+    kept.insert(id.to_string(), name.clone());
+    name
 }
 
 /// What a program is called: the description, else the file's name without `.exe`.

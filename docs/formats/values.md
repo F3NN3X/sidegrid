@@ -174,6 +174,9 @@ What a display is doing, and what a key on it can change.
 | `screen.page` | Page that is shown | id |
 | `screen.locked` | Page lock | bool |
 | `screen.paused` | Rules waiting after a touch | bool |
+| `screen.saved` | When the screen was saved last | time |
+| `source.back` | The source that answers again | text |
+| `source.returns` | Times a source has answered again | number |
 | `screen.brightness` | Brightness of the display | number, % |
 
 | Command | What it does | Needs |

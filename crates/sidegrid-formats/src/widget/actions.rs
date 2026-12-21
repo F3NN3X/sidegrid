@@ -3,7 +3,7 @@ use super::Check;
 use super::info::Kind;
 use crate::explain::join;
 use crate::finding::Rule;
-use crate::names::{list, nearest};
+use crate::names::{Slot, list, nearest, slots};
 use crate::used::{Given, Sent, Typed};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -46,6 +46,14 @@ impl Check<'_> {
                 continue;
             };
             if key == "screen" {
+                if names_what_runs(text) {
+                    self.sink.error(
+                        Rule::Meaning,
+                        &join(at, key),
+                        "a display may not open a screen that is named while the widget runs",
+                        "name the screen outright, or let the user choose it in a setting ({set.<id>})",
+                    );
+                }
                 self.typed_in(text, Typed::Screen);
                 let whole = self.whole_setting(text).map(super::plain);
                 let known = whole.or_else(|| (!text.contains('{')).then(|| text.to_string()));
@@ -303,6 +311,15 @@ impl Check<'_> {
             }
         }
     }
+}
+
+/// Whether it is filled in from what the widget remembers or from a list, which the server can't know beforehand.
+fn names_what_runs(text: &str) -> bool {
+    let runs = |name: &str| name.starts_with("my.") || name.starts_with("item.");
+    slots(text).into_iter().flatten().any(|slot| match slot {
+        Slot::Value { name, .. } => runs(&name),
+        Slot::Of(a, b) => runs(&a) || runs(&b),
+    })
 }
 
 fn what(value: &Value) -> &'static str {

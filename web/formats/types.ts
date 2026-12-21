@@ -5464,6 +5464,8 @@ export interface Settings {
   updates?: UpdateSettings;
   safety?: SafetySettings;
   notices?: NoticeSettings;
+  pc?: PcSettings;
+  calendar?: CalendarSettings;
   /**
    * Writes more down, for finding a fault. Left out: false.
    */
@@ -5803,6 +5805,29 @@ export interface NoticeSettings {
    * @maxItems 60
    */
   apps?: string[];
+}
+/**
+ * Which part of this PC the values of one processor, graphics card and network card are of.
+ */
+export interface PcSettings {
+  /**
+   * The processor, by the name Sidegrid shows. Left out: the first.
+   */
+  cpu?: string;
+  /**
+   * The graphics card, by the name Sidegrid shows. Left out: the one that does the work.
+   */
+  gpu?: string;
+  /**
+   * The network card, by the name Sidegrid shows. Left out: the one that moves the most.
+   */
+  adapter?: string;
+}
+export interface CalendarSettings {
+  /**
+   * Minutes before an appointment from which it counts as near. Left out: 15.
+   */
+  near?: number;
 }
 /**
  * source.json: the values and commands of something Sidegrid itself reads. The same shape a plugin uses.

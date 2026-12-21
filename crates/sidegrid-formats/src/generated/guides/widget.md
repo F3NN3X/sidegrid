@@ -997,7 +997,7 @@ A widget reads these by name.
 
 - **Coding agents**: `agents.sessions`, `agents.limits`, `agents.claude.limits`, `agents.claude.today`, `agents.claude.week`, `agents.claude.days`, `agents.claude.models`, `agents.claude.projects`, `agents.waiting`.
 - **Alerts**: `alerts`.
-- **This display**: `screen.page`, `screen.locked`, `screen.paused`, `screen.brightness`. Commands: `screen.lock`, `screen.next`, `screen.back`, `screen.dim`, `screen.island`, `screen.mute`.
+- **This display**: `screen.page`, `screen.locked`, `screen.paused`, `screen.saved`, `source.back`, `source.returns`, `screen.brightness`. Commands: `screen.lock`, `screen.next`, `screen.back`, `screen.dim`, `screen.island`, `screen.mute`.
 - **Sound**: `audio.spectrum`, `audio.device`, `audio.outputs`, `audio.inputs`, `audio.apps`, `audio.channels`, `audio.devices`. Commands: `audio.level`, `audio.mute`, `audio.solo`, `audio.use`.
 - **Batteries**: `batteries`.
 - **Appointments**: `calendar.events`, `calendar.next`, `calendar.next.at`, `calendar.next.near`.

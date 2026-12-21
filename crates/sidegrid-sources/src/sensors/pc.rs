@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 use std::collections::{HashMap, VecDeque};
 use std::time::{Duration, Instant};
 
-/// The device that the user named: the part of its key behind `libre.`, such as `acme_core_8`.
+/// The device that the user named: by the name that is shown, or by the part of its key behind `libre.`, such as `acme_core_8`.
 #[derive(Debug, Default, Clone)]
 pub struct Picks {
     pub cpu: Option<String>,
@@ -15,6 +15,13 @@ pub struct Picks {
     pub adapter: Option<String>,
 }
 
+/// What a sensor's name has behind the device's.
+const NAMED_LIKE: [&str; 4] = [
+    " CPU Total",
+    " GPU Core Load",
+    " GPU Core",
+    " Download Speed",
+];
 /// How long a graphics card's load counts when two are asked which does the work.
 const WORK: Duration = Duration::from_secs(60);
 /// How long another network card has to lead before it is the one that is shown.
@@ -170,9 +177,11 @@ impl<'a> Pc<'a> {
     fn chosen(found: &[&'a Sensor], tail: &str, pick: Option<&str>) -> Option<&'a Sensor> {
         let named = pick.and_then(|name| {
             let whole = format!("libre.{}", name.trim_start_matches("libre."));
-            found
-                .iter()
-                .find(|s| s.key.strip_suffix(tail) == Some(whole.as_str()))
+            found.iter().find(|s| {
+                let shown = trimmed(&s.name, &NAMED_LIKE);
+                s.key.strip_suffix(tail) == Some(whole.as_str())
+                    || shown.is_some_and(|shown| shown.eq_ignore_ascii_case(name))
+            })
         });
         named.or(found.first()).copied()
     }
