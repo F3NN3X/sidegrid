@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ChoiceField",
+  "description": "One of several.",
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "choice"
+    },
+    "id": {
+      "$ref": "../id.schema.json"
+    },
+    "title": {
+      "type": "string",
+      "description": "The name people see.",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "hint": {
+      "type": "string",
+      "description": "A sentence more.",
+      "maxLength": 200
+    },
+    "default": {
+      "type": "string"
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "value",
+          "title"
+        ],
+        "additionalProperties": false,
+        "title": "FieldOption"
+      },
+      "minItems": 2,
+      "maxItems": 60
+    }
+  },
+  "required": [
+    "type",
+    "id",
+    "title",
+    "default",
+    "options"
+  ],
+  "additionalProperties": false
+}

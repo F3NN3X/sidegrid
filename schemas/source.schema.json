@@ -42,6 +42,33 @@
       },
       "maxProperties": 200,
       "description": "Every command, by name."
+    },
+    "places": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "What one is called, such as Place or Computer.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "connection-field.schema.json"
+          },
+          "description": "What the user fills in for each.",
+          "minItems": 1,
+          "maxItems": 12
+        }
+      },
+      "required": [
+        "title",
+        "fields"
+      ],
+      "additionalProperties": false,
+      "title": "Places",
+      "description": "For a source that can be read for several places, such as the weather. weather.temp is the first place's, weather.<place>.temp another's, and a widget with this source reads its card's place as this.temp."
     }
   },
   "required": [

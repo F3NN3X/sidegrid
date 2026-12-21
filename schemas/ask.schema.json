@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ask",
+  "description": "What is asked together, and how often. plugin.js has a function with the same name that turns the answers into values. It gets the answers by the names in get, and in its second argument `last`: the raw answers of the asks that came before, as the server sent them, by ask name and then answer name (last.storage.volumes). An ask whose answer is missing is not in last.",
+  "type": "object",
+  "properties": {
+    "every": {
+      "type": "number",
+      "description": "Seconds between.",
+      "minimum": 1,
+      "maximum": 86400
+    },
+    "keep": {
+      "type": "number",
+      "description": "Seconds until the last reading is too old to show. Ten times every when left out.",
+      "minimum": 1,
+      "maximum": 604800
+    },
+    "needs": {
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9]{0,47}$",
+      "description": "Another ask that has to come first."
+    },
+    "connection": {
+      "$ref": "id.schema.json",
+      "description": "Which kind of connection this is for, when there are several kinds."
+    },
+    "get": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][A-Za-z0-9]{0,47}$"
+      },
+      "additionalProperties": {
+        "$ref": "request.schema.json"
+      },
+      "maxProperties": 20,
+      "description": "What to ask, by the name the answer gets."
+    },
+    "then": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][A-Za-z0-9]{0,47}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500,
+        "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$"
+      },
+      "maxProperties": 20,
+      "description": "What the function may ask afterwards, such as once for each server: nodes/{node}/status."
+    }
+  },
+  "required": [
+    "every"
+  ],
+  "additionalProperties": false
+}

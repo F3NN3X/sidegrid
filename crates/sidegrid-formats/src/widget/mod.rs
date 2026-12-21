@@ -5,19 +5,30 @@ mod elements;
 mod info;
 mod resolve;
 mod settings;
+mod web;
 
 use crate::explain::join;
 use crate::finding::{Rule, Sink};
-use crate::names::{Scope, nearest};
+use crate::names::{PLUGIN, Scope, nearest};
+use crate::used::Used;
 use info::Info;
 use resolve::Frame;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-pub fn check(doc: &Value, dir: &Path, scope: &Scope<'_>, sink: &mut Sink) {
-    let source = doc.get("source").and_then(Value::as_str);
-    if let Some(id) = source.filter(|id| !scope.has_source(id)) {
+/// `plugin`: the package has a plugin, whose values a widget without a `source` reads as `this.`.
+pub fn check(
+    doc: &Value,
+    dir: &Path,
+    scope: &Scope<'_>,
+    plugin: bool,
+    used: &mut Used,
+    sink: &mut Sink,
+) {
+    let named = doc.get("source").and_then(Value::as_str);
+    let source = named.or(plugin.then_some(PLUGIN));
+    if let Some(id) = named.filter(|id| !scope.has_source(id)) {
         sink.error(
             Rule::Names,
             "source",
@@ -25,14 +36,20 @@ pub fn check(doc: &Value, dir: &Path, scope: &Scope<'_>, sink: &mut Sink) {
             "name one of Sidegrid's own sources, such as weather",
         );
     }
-    let source_missing = source.is_some_and(|id| !scope.has_source(id));
+    let source_missing = named.is_some_and(|id| !scope.has_source(id));
     let scope = scope.with_source(source);
     let script = doc.get("script").is_some();
     let mut check = Check {
         scope: &scope,
         sink,
+        reach: used,
+        empty_text: HashSet::new(),
+        choices: HashMap::new(),
+        set_values: HashMap::new(),
         source_missing,
         several: doc.get("several") == Some(&Value::Bool(true)),
+        own_plugin: plugin && named.is_none(),
+        per_connection: 0,
         script,
         draws: strings(doc.get("draws")),
         settings: HashMap::new(),
@@ -94,7 +111,18 @@ fn strings(value: Option<&Value>) -> Vec<String> {
 struct Check<'a> {
     scope: &'a Scope<'a>,
     sink: &'a mut Sink,
+    reach: &'a mut Used,
+    /// The text settings that start empty, which is how a web address is left to the user.
+    empty_text: HashSet<String>,
+    /// The values of each choice setting that has its options written out.
+    choices: HashMap<String, Vec<String>>,
+    /// What a text setting is set to by its default and by each preset, which a page it shows can come from.
+    set_values: HashMap<String, Vec<String>>,
     several: bool,
+    /// `this.` is the package's plugin.
+    own_plugin: bool,
+    /// How many repeats over `connections` the walk is inside.
+    per_connection: usize,
     /// The source the widget names is not one there is, which has been said.
     source_missing: bool,
     script: bool,
@@ -123,6 +151,51 @@ impl Check<'_> {
             let Some(id) = setting.get("id").and_then(Value::as_str) else {
                 continue;
             };
+            if let Some(text) = setting
+                .get("default")
+                .and_then(Value::as_str)
+                .filter(|t| !t.is_empty())
+            {
+                self.set_values
+                    .entry(id.to_string())
+                    .or_default()
+                    .push(text.to_string());
+            }
+            if setting.get("type").and_then(Value::as_str) == Some("text")
+                && setting
+                    .get("default")
+                    .and_then(Value::as_str)
+                    .is_none_or(str::is_empty)
+            {
+                self.empty_text.insert(id.to_string());
+            }
+            // Every option is something the setting can be. Options from a list can be anything, which the empty text says.
+            let options = setting.get("options").and_then(Value::as_array);
+            let mut can_be: Vec<String> = options
+                .into_iter()
+                .flatten()
+                .filter_map(|o| o.get("value"))
+                .map(plain)
+                .filter(|t| !t.is_empty())
+                .collect();
+            if setting.get("from").is_some() {
+                can_be.push(String::new());
+            }
+            if !can_be.is_empty() {
+                self.set_values
+                    .entry(id.to_string())
+                    .or_default()
+                    .extend(can_be);
+            }
+            if let Some(all) = options {
+                self.choices.insert(
+                    id.to_string(),
+                    all.iter()
+                        .filter_map(|o| o.get("value"))
+                        .map(plain)
+                        .collect(),
+                );
+            }
             let options = setting.get("options").and_then(Value::as_array).map(|all| {
                 all.iter()
                     .filter_map(|o| o.get("value"))
@@ -138,6 +211,26 @@ impl Check<'_> {
                     .unwrap_or_default()
                     .to_string(),
             ));
+        }
+        for preset in doc
+            .get("presets")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            for (id, value) in preset
+                .get("set")
+                .and_then(Value::as_object)
+                .into_iter()
+                .flatten()
+            {
+                if let Some(text) = value.as_str().filter(|t| !t.is_empty()) {
+                    self.set_values
+                        .entry(id.clone())
+                        .or_default()
+                        .push(text.to_string());
+                }
+            }
         }
         for (id, start) in doc
             .get("my")

@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Plugin",
+  "description": "plugin.json: what a plugin asks for and which values it brings. Readable without running it. What it may do is worked out from this file, so it can't be left out.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "The version of the format."
+    },
+    "connections": {
+      "type": "array",
+      "items": {
+        "$ref": "connection.schema.json"
+      },
+      "description": "What the user adds.",
+      "minItems": 1,
+      "maxItems": 8
+    },
+    "hosts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^https://[a-z0-9.-]+(:\\d+)?$"
+      },
+      "description": "Other addresses its pictures and clips come from.",
+      "maxItems": 20
+    },
+    "pictures": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500,
+        "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$"
+      },
+      "description": "Pictures and streams that need the sign-in: paths under the connection. The app fetches them.",
+      "maxItems": 20
+    },
+    "asks": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][A-Za-z0-9]{0,47}$"
+      },
+      "additionalProperties": {
+        "$ref": "ask.schema.json"
+      },
+      "minProperties": 1,
+      "maxProperties": 24,
+      "description": "What to ask, by name."
+    },
+    "values": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^(\\*|[a-z0-9][a-z0-9-]*)(\\.(\\*|[a-z0-9][a-z0-9-]*))*$"
+      },
+      "additionalProperties": {
+        "$ref": "value.schema.json"
+      },
+      "description": "Every value, by name. A widget reads them as this. and the name.",
+      "maxProperties": 2000
+    },
+    "commands": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^(\\*|[a-z0-9][a-z0-9-]*)(\\.(\\*|[a-z0-9][a-z0-9-]*))*$"
+      },
+      "additionalProperties": {
+        "$ref": "plugin-command.schema.json"
+      },
+      "maxProperties": 60,
+      "description": "Every command, by name."
+    }
+  },
+  "required": [
+    "format",
+    "connections",
+    "asks",
+    "values"
+  ],
+  "additionalProperties": false
+}

@@ -31,8 +31,59 @@ pub fn join(at: &str, key: &str) -> String {
     }
 }
 
+/// The keys whose text is a name people read: a line break is not part of one.
+const NAMES: [&str; 9] = [
+    "title", "label", "about", "hint", "name", "idle", "detail", "button", "letters",
+];
+
+/// Characters that turn text round, so what is read is not what is there.
+fn turns_text(c: char) -> bool {
+    matches!(c, '\u{ad}'
+            | '\u{61c}'
+            | '\u{200b}'..='\u{200f}'
+            | '\u{2028}'..='\u{202e}'
+            | '\u{2066}'..='\u{2069}'
+            | '\u{feff}')
+}
+
+/// Every string of the file, held to this: no control characters and no text-direction characters. Titles and the like are
+/// shown to the user by the app, and a package is not trusted to make them say something else than what they hold.
+fn odd_characters(value: &Value, at: &str, key: &str, depth: usize, sink: &mut Sink) {
+    if depth > 64 {
+        return;
+    }
+    match value {
+        Value::String(text) => {
+            let name = NAMES.contains(&key);
+            let control = |c: char| c.is_control() && (name || c != '\n');
+            if text.chars().any(|c| control(c) || turns_text(c)) {
+                sink.error(
+                    Rule::Format,
+                    at,
+                    "the text has a control character or a character that turns text round",
+                    "take it out: the text is shown as it is written",
+                );
+            }
+        }
+        Value::Array(items) => {
+            for (i, item) in items.iter().enumerate() {
+                odd_characters(item, &format!("{at}[{i}]"), key, depth + 1, sink);
+            }
+        }
+        Value::Object(map) => {
+            for (name, item) in map {
+                odd_characters(item, &join(at, name), name, depth + 1, sink);
+            }
+        }
+        _ => {}
+    }
+}
+
 /// Everything the schema has against this document.
 pub fn check(title: &str, document: &Value, sink: &mut Sink) {
+    if title != "Answer" {
+        odd_characters(document, "", "", 0, sink);
+    }
     let Some(validator) = bundle::validator(title) else {
         sink.error(
             Rule::Format,

@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PluginCommand",
+  "description": "Something the plugin can do. The app sends it, so what it does can be read here.",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "What it does, as on a key.",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "about": {
+      "type": "string",
+      "description": "A sentence more.",
+      "maxLength": 200
+    },
+    "with": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "id.schema.json"
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "bool"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "number",
+                  "bool"
+                ]
+              },
+              "optional": {
+                "type": "boolean",
+                "description": "Fine without."
+              },
+              "about": {
+                "type": "string",
+                "description": "What it is.",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false,
+            "title": "Parameter"
+          }
+        ]
+      },
+      "description": "What it needs to know."
+    },
+    "confirm": {
+      "type": "string",
+      "enum": [
+        "hold",
+        "twice"
+      ],
+      "description": "Has to be held, or touched twice. A widget can't leave that out."
+    },
+    "send": {
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": [
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$"
+        },
+        "body": {
+          "type": "object",
+          "description": "Sent as JSON. Names in braces are filled in."
+        }
+      },
+      "required": [
+        "method",
+        "path"
+      ],
+      "additionalProperties": false,
+      "title": "SendRequest",
+      "description": "What is sent to the connection."
+    },
+    "connection": {
+      "$ref": "id.schema.json",
+      "description": "Which kind of connection this is for, when there are several kinds."
+    },
+    "then": {
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9]{0,47}$",
+      "description": "An ask to do again right after, so the change is seen at once."
+    }
+  },
+  "required": [
+    "title",
+    "send"
+  ],
+  "additionalProperties": false
+}

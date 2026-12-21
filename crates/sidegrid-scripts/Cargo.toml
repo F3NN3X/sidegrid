@@ -1,0 +1,26 @@
+[package]
+name = "sidegrid-scripts"
+version = "2.0.0-alpha.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "sidegrid_scripts"
+
+[dependencies]
+rquickjs = "0.15"
+serde = "1"
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Isolation", "Win32_Storage_FileSystem", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Threading"] }
+
+[features]
+# Only for the test that shows what the helper cannot reach: a helper that can be asked to try is never shipped.
+probe = []
+
+[dev-dependencies]
+sidegrid-scripts = { path = ".", features = ["probe"] }
+
+[lints]
+workspace = true

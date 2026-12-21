@@ -1,9 +1,12 @@
 //! Walks a package folder: what is in it, where, and what each file says.
+use crate::access::Access;
 use crate::explain;
-use crate::finding::{Finding, Report, Rule, Sink};
-use crate::names::{Catalog, Scope, device, is_id, reserved};
-use crate::{source, theme, widget};
+use crate::finding::{Finding, Level, Report, Rule, Sink};
+use crate::names::{Catalog, PLUGIN, Scope, device, is_id, reserved};
+use crate::used::Used;
+use crate::{plugin, plugin_run, source, theme, widget};
 use serde_json::Value;
+use sidegrid_scripts::Helper;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -60,18 +63,70 @@ const SOURCES: Kind = Kind {
     beside: &[],
 };
 
+/// Which folder this is, as the caller says. A folder is the user's own, or Sidegrid's, only when the caller says so: its name
+/// is what anyone can choose, so it says nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Folder {
+    /// A package someone else made.
+    Package,
+    /// The user's own: no access list, as nothing in it came from anyone else.
+    Mine,
+    /// Sidegrid's own files.
+    Builtin,
+}
+
+/// What the caller decides about a check.
+#[derive(Debug, Clone)]
+pub struct Setup {
+    /// How a plugin's script is run: in a helper process, which the caller says how to start.
+    pub helper: Helper,
+    pub folder: Folder,
+    /// Whether a plugin's script is run on its saved answers. Off, only what can be read from the files is checked.
+    pub answers: bool,
+}
+
+impl Setup {
+    pub fn new(helper: Helper) -> Self {
+        Self {
+            helper,
+            folder: Folder::Package,
+            answers: true,
+        }
+    }
+
+    pub fn folder(mut self, folder: Folder) -> Self {
+        self.folder = folder;
+        self
+    }
+
+    pub fn answers(mut self, answers: bool) -> Self {
+        self.answers = answers;
+        self
+    }
+
+    /// The folder the way the command line decides it: by the folder's own name.
+    pub fn folder_named(self, root: &Path) -> Self {
+        let folder = match folder_name(root).as_str() {
+            "builtin" => Folder::Builtin,
+            "mine" => Folder::Mine,
+            _ => Folder::Package,
+        };
+        self.folder(folder)
+    }
+}
+
 /// Everything wrong with the package in this folder. Never fails: a folder it can't read is a finding too.
-pub fn check_package(root: &Path) -> Report {
-    check_package_with(root, &[])
+pub fn check_package(root: &Path, setup: &Setup) -> Report {
+    check_package_with(root, &[], setup)
 }
 
 /// The same, with more sources than Sidegrid brings, each named as its folder is: a package under test has no others.
-pub fn check_package_with(root: &Path, extra: &[(&str, Value)]) -> Report {
+pub fn check_package_with(root: &Path, extra: &[(&str, Value)], setup: &Setup) -> Report {
     let name = folder_name(root);
-    let kind = match name.as_str() {
-        "builtin" => Root::Builtin,
-        "mine" => Root::Mine,
-        _ => Root::Package,
+    let kind = match setup.folder {
+        Folder::Builtin => Root::Builtin,
+        Folder::Mine => Root::Mine,
+        Folder::Package => Root::Package,
     };
     let package = match kind {
         Root::Builtin => "sidegrid".to_string(),
@@ -81,13 +136,46 @@ pub fn check_package_with(root: &Path, extra: &[(&str, Value)]) -> Report {
     let mut run = Run {
         root,
         extra,
+        setup,
         findings: Vec::new(),
+        plugin_doc: None,
+        manifest: Value::Null,
+        access: Vec::new(),
     };
     run.package(kind, &name);
     Report {
         package,
         findings: run.findings,
+        access: run.access,
     }
+}
+
+/// What a package may do, worked out from its files and from what the checker resolves in them.
+///
+/// A package with errors in it has no list that can be trusted, as what the checker could not read, it could not count. So
+/// then what comes back is what it found, and a caller can't take an empty list for "asks for nothing".
+pub fn access(root: &Path, setup: &Setup) -> Result<Vec<Access>, Vec<Finding>> {
+    let setup = setup.clone().answers(false);
+    let report = check_package(root, &setup);
+    if report.errors() > 0 {
+        let errors = report.findings.into_iter();
+        return Err(errors.filter(|f| f.level == Level::Error).collect());
+    }
+    Ok(report.access)
+}
+
+/// The values and commands of a plugin as a source: each name has the plugin's in front, which no name a person writes has.
+fn as_source(plugin: &Value) -> Value {
+    let named = |key: &str| {
+        plugin
+            .get(key)
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+            .map(|(name, def)| (format!("{PLUGIN}.{name}"), def.clone()))
+            .collect::<serde_json::Map<String, Value>>()
+    };
+    serde_json::json!({ "values": named("values"), "commands": named("commands") })
 }
 
 fn folder_name(root: &Path) -> String {
@@ -97,11 +185,11 @@ fn folder_name(root: &Path) -> String {
         .unwrap_or_default()
 }
 
-struct Entry {
-    name: String,
-    path: PathBuf,
-    folder: bool,
-    link: bool,
+pub(crate) struct Entry {
+    pub name: String,
+    pub path: PathBuf,
+    pub folder: bool,
+    pub link: bool,
 }
 
 pub(crate) fn is_link(meta: &fs::Metadata) -> bool {
@@ -116,7 +204,7 @@ pub(crate) fn is_link(meta: &fs::Metadata) -> bool {
     meta.file_type().is_symlink()
 }
 
-fn entries(dir: &Path) -> Result<Vec<Entry>, String> {
+pub(crate) fn entries(dir: &Path) -> Result<Vec<Entry>, String> {
     let mut found: Vec<Entry> = fs::read_dir(dir)
         .map_err(|e| e.to_string())?
         .flatten()
@@ -137,7 +225,11 @@ fn entries(dir: &Path) -> Result<Vec<Entry>, String> {
 struct Run<'a> {
     root: &'a Path,
     extra: &'a [(&'a str, Value)],
+    setup: &'a Setup,
     findings: Vec<Finding>,
+    plugin_doc: Option<Value>,
+    manifest: Value,
+    access: Vec<Access>,
 }
 
 impl Run<'_> {
@@ -202,6 +294,7 @@ impl Run<'_> {
                             .and_then(Value::as_array)
                             .is_some_and(|c| !c.is_empty()),
                     );
+                    self.manifest = doc;
                 }
                 self.take(sink);
             }
@@ -238,6 +331,12 @@ impl Run<'_> {
             }
         }
 
+        // A plugin's values and commands are known to the widgets of its package as `this.`, and to nobody else.
+        let plugin_source = if kind == Root::Package {
+            self.plugin(&top)
+        } else {
+            None
+        };
         // Checking builtin itself, its own sources are the catalog; anywhere else it is the ones built into the binary.
         let own;
         let catalog = if kind == Root::Builtin {
@@ -245,27 +344,94 @@ impl Run<'_> {
             own = Catalog::from_sources(found.iter().map(|(id, doc)| (id.as_str(), doc)));
             self.sources_meet(&found, &own);
             &own
-        } else if self.extra.is_empty() {
+        } else if self.extra.is_empty() && plugin_source.is_none() {
             embedded_catalog()
         } else {
             let more = self.extra.iter().map(|(id, doc)| (*id, doc));
+            let plugin = plugin_source.iter().map(|doc| (PLUGIN, doc));
             own = Catalog::from_sources(
                 embedded_sources()
                     .iter()
                     .map(|(id, doc)| (id.as_str(), doc))
-                    .chain(more),
+                    .chain(more)
+                    .chain(plugin),
             );
             &own
         };
         let scope = Scope::new(catalog);
+        let mut used = Used::default();
+        let mut scripts = false;
         self.items(&top, &WIDGETS, &mut |dir, doc, sink| {
-            widget::check(doc, dir, &scope, sink)
+            scripts |= doc.get("script").is_some();
+            widget::check(doc, dir, &scope, plugin_source.is_some(), &mut used, sink)
         });
         self.items(&top, &THEMES, &mut |dir, doc, sink| {
+            scripts |= doc
+                .pointer("/effects/own")
+                .and_then(Value::as_array)
+                .is_some_and(|own| !own.is_empty());
             theme::check(doc, dir, credited, sink)
         });
+        if kind == Root::Package {
+            self.access =
+                crate::access::list(&self.manifest, self.plugin_doc.as_ref(), &used, scripts);
+        }
 
         self.scan(self.root, 0);
+    }
+
+    /// The plugin of the package: its file, its script and the answers saved for it. Gives its values and commands as a source
+    /// of their own, when the file reads.
+    fn plugin(&mut self, top: &[Entry]) -> Option<Value> {
+        let folder = top
+            .iter()
+            .find(|e| e.name == "plugin" && e.folder && !e.link)?;
+        if let Ok(inside) = entries(&folder.path) {
+            for other in inside
+                .iter()
+                .filter(|e| !e.link && !matches!(e.name.as_str(), "plugin.json" | "plugin.js"))
+            {
+                let mut sink = self.sink(&other.path);
+                sink.warning(
+                    Rule::Inside,
+                    "",
+                    format!("\"{}\" is not part of a plugin", other.name),
+                    "remove it",
+                );
+                self.take(sink);
+            }
+        }
+        let file = folder.path.join("plugin.json");
+        let mut sink = self.sink(&file);
+        let doc = if file.is_file() {
+            read_json(&file, &mut sink)
+        } else {
+            sink.error(
+                Rule::Complete,
+                "",
+                "the plugin has no plugin.json",
+                "add it: what the plugin asks for, and the values it brings",
+            );
+            None
+        };
+        let mut brought = None;
+        if let Some(doc) = &doc {
+            explain::check("Plugin", doc, &mut sink);
+            if !sink.capped {
+                let embedded = embedded_catalog();
+                plugin::check(doc, &|name| embedded.knows(name), &mut sink);
+                brought = Some(as_source(doc));
+            }
+        }
+        let valid = brought.is_some() && sink.findings.iter().all(|f| f.level != Level::Error);
+        self.take(sink);
+        if let (Some(doc), true, true) = (&doc, valid, self.setup.answers) {
+            for sink in plugin_run::run(self.root, doc, &self.setup.helper) {
+                self.take(sink);
+            }
+        }
+        self.plugin_doc = doc;
+        brought
     }
 
     /// What the sources say about each other: where a scale's end points, and a name two of them both declare.
@@ -479,7 +645,7 @@ fn check_id(name: &str, sink: &mut Sink) {
 }
 
 /// The file's text as JSON, or a finding that says where it breaks.
-fn read_json(path: &Path, sink: &mut Sink) -> Option<Value> {
+pub(crate) fn read_json(path: &Path, sink: &mut Sink) -> Option<Value> {
     let too_big = fs::metadata(path)
         .map(|m| m.len() > LARGEST_FILE)
         .unwrap_or(false);
@@ -533,7 +699,7 @@ fn read_json(path: &Path, sink: &mut Sink) -> Option<Value> {
     }
 }
 
-fn embedded_sources() -> &'static [(String, Value)] {
+pub(crate) fn embedded_sources() -> &'static [(String, Value)] {
     static SOURCES: OnceLock<Vec<(String, Value)>> = OnceLock::new();
     SOURCES.get_or_init(|| {
         embedded::BUILTIN_SOURCES
@@ -543,7 +709,7 @@ fn embedded_sources() -> &'static [(String, Value)] {
     })
 }
 
-fn embedded_catalog() -> &'static Catalog {
+pub(crate) fn embedded_catalog() -> &'static Catalog {
     static CATALOG: OnceLock<Catalog> = OnceLock::new();
     CATALOG.get_or_init(|| {
         Catalog::from_sources(

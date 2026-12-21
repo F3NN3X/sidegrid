@@ -145,6 +145,20 @@ export type Bound = number | "auto" | ValueName;
  */
 export type StateWord = "ok" | "info" | "warning" | "danger" | "on" | "off" | "current";
 /**
+ * One question to the connection: a path under its address. Fields and names in braces are filled in.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Request".
+ */
+export type Request = string | RequestOptions;
+/**
+ * How a connection signs in. The app does it. The plugin's code never sees the key.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Auth".
+ */
+export type Auth = BearerAuth | BasicAuth | HeaderAuth | QueryAuth;
+/**
  * When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -392,6 +406,13 @@ export type ColorRole =
  */
 export type ColorSource = string | Mix;
 /**
+ * Something the user fills in for a connection.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ConnectionField".
+ */
+export type ConnectionField = TextField | SecretField | NumberField | SwitchField | ChoiceField | WordsField;
+/**
  * What each item of a list setting has.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -594,6 +615,23 @@ export interface AnyOf {
   any: [Condition, ...Condition[]];
 }
 /**
+ * dev/answer.json: saved answers, so a plugin can be tried without its server. Never packed. Made-up names and addresses only.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Answer".
+ */
+export interface Answer {
+  connection?: Id;
+  /**
+   * What the user would have filled in. Never a real secret.
+   */
+  fields?: {};
+  /**
+   * Each path that is asked, with its answer. null when it isn't there.
+   */
+  answers: {};
+}
+/**
  * The theme's picture of the weather.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -628,6 +666,81 @@ export interface Art {
         [k: string]: Condition;
       };
   art: ValueName;
+}
+/**
+ * What is asked together, and how often. plugin.js has a function with the same name that turns the answers into values. It gets the answers by the names in get, and in its second argument `last`: the raw answers of the asks that came before, as the server sent them, by ask name and then answer name (last.storage.volumes). An ask whose answer is missing is not in last.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Ask".
+ */
+export interface Ask {
+  /**
+   * Seconds between.
+   */
+  every: number;
+  /**
+   * Seconds until the last reading is too old to show. Ten times every when left out.
+   */
+  keep?: number;
+  /**
+   * Another ask that has to come first.
+   */
+  needs?: string;
+  connection?: Id;
+  /**
+   * What to ask, by the name the answer gets.
+   */
+  get?: {
+    [k: string]: Request;
+  };
+  /**
+   * What the function may ask afterwards, such as once for each server: nodes/{node}/status.
+   */
+  then?: {
+    [k: string]: string;
+  };
+}
+export interface RequestOptions {
+  path: string;
+  /**
+   * Fine when it's not there. The answer is then null.
+   */
+  optional?: boolean;
+  /**
+   * How the answer is read. json when left out.
+   */
+  as?: "json" | "text";
+}
+export interface BearerAuth {
+  /**
+   * A token in the Authorization header: the id of a secret field.
+   */
+  bearer: string;
+}
+export interface BasicAuth {
+  /**
+   * A name and a password: the ids of a text and a secret field.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  basic: [string, string];
+}
+export interface HeaderAuth {
+  /**
+   * Headers and what they hold, with fields in braces: { "Authorization": "PVEAPIToken={user}={key}" }.
+   */
+  headers: {
+    [k: string]: string;
+  };
+}
+export interface QueryAuth {
+  /**
+   * Words in the address and what they hold, with fields in braces: { "apikey": "{key}" }.
+   */
+  query: {
+    [k: string]: string;
+  };
 }
 /**
  * A picture from the data, behind the content. The app keeps the text on it readable.
@@ -1226,6 +1339,34 @@ export interface Chart {
    * log when small and large values have to show together.
    */
   scale?: "even" | "log";
+}
+/**
+ * One of several.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ChoiceField".
+ */
+export interface ChoiceField {
+  type: "choice";
+  id: Id;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * A sentence more.
+   */
+  hint?: string;
+  default: string;
+  /**
+   * @minItems 2
+   * @maxItems 60
+   */
+  options: [FieldOption, FieldOption, ...FieldOption[]];
+}
+export interface FieldOption {
+  value: string;
+  title: string;
 }
 /**
  * One of several, or several with many. Either written here, or taken from a list.
@@ -2161,7 +2302,7 @@ export interface Repeat {
       };
   where?: Condition;
   /**
-   * The field to sort by, such as item.name. A minus in front turns it round: -item.temp.
+   * The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order.
    */
   sort?: string;
   /**
@@ -2232,7 +2373,7 @@ export interface Table {
       };
   where?: Condition;
   /**
-   * The field to sort by, such as item.name. A minus in front turns it round: -item.temp.
+   * The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order.
    */
   sort?: string;
   /**
@@ -2744,6 +2885,402 @@ export interface Parameter {
   about?: string;
 }
 /**
+ * Something the user adds: a server, an account or a place. The plugin runs once for each.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Connection".
+ */
+export interface Connection {
+  id: Id;
+  /**
+   * What it is, such as Proxmox server.
+   */
+  title: string;
+  /**
+   * A sentence more.
+   */
+  about?: string;
+  /**
+   * yours: the user types where it is, on their own network. Or a fixed https address.
+   */
+  address: "yours" | string;
+  /**
+   * With yours: what an address looks like.
+   */
+  example?: string;
+  auth?: Auth;
+  /**
+   * What else the user fills in. Secrets are only used for signing in.
+   *
+   * @maxItems 20
+   */
+  fields?:
+    | []
+    | [ConnectionField]
+    | [ConnectionField, ConnectionField]
+    | [ConnectionField, ConnectionField, ConnectionField]
+    | [ConnectionField, ConnectionField, ConnectionField, ConnectionField]
+    | [ConnectionField, ConnectionField, ConnectionField, ConnectionField, ConnectionField]
+    | [ConnectionField, ConnectionField, ConnectionField, ConnectionField, ConnectionField, ConnectionField]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ];
+  limit?: RequestLimit;
+  /**
+   * How to get the key or turn it on, step by step.
+   *
+   * @maxItems 12
+   */
+  setup?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string, string];
+  /**
+   * A page that explains more.
+   */
+  help?: string;
+}
+/**
+ * Text.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "TextField".
+ */
+export interface TextField {
+  type: "text";
+  id: Id;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * A sentence more.
+   */
+  hint?: string;
+  default?: string;
+  /**
+   * Has to be filled in.
+   */
+  required?: boolean;
+}
+/**
+ * A key or a password. Kept sealed on this PC, and never given to the plugin's code.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SecretField".
+ */
+export interface SecretField {
+  type: "secret";
+  id: Id;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * A sentence more.
+   */
+  hint?: string;
+  /**
+   * Has to be filled in.
+   */
+  required?: boolean;
+}
+/**
+ * A number.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "NumberField".
+ */
+export interface NumberField {
+  type: "number";
+  id: Id;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * A sentence more.
+   */
+  hint?: string;
+  default?: number;
+  min?: number;
+  max?: number;
+  unit?: Unit;
+}
+/**
+ * On or off.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SwitchField".
+ */
+export interface SwitchField {
+  type: "switch";
+  id: Id;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * A sentence more.
+   */
+  hint?: string;
+  default: boolean;
+}
+/**
+ * Several words, such as the symbols of a watchlist.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WordsField".
+ */
+export interface WordsField {
+  type: "words";
+  id: Id;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * A sentence more.
+   */
+  hint?: string;
+  default?: string[];
+  /**
+   * At most this many.
+   */
+  max?: number;
+}
+/**
+ * How much the service allows. The app holds the rest back.
+ */
+export interface RequestLimit {
+  requests: number;
+  seconds: number;
+}
+/**
  * What an element that holds others may have.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -2828,7 +3365,7 @@ export interface ElementCommon {
 export interface ElementList {
   where?: Condition;
   /**
-   * The field to sort by, such as item.name. A minus in front turns it round: -item.temp.
+   * The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order.
    */
   sort?: string;
   /**
@@ -3198,35 +3735,324 @@ export interface Package {
   };
 }
 /**
- * source.json: the values and commands of something Sidegrid itself reads. The same shape a plugin uses.
+ * plugin.json: what a plugin asks for and which values it brings. Readable without running it. What it may do is worked out from this file, so it can't be left out.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
- * via the `definition` "Source".
+ * via the `definition` "Plugin".
  */
-export interface Source {
+export interface Plugin {
   /**
    * The version of the format.
    */
   format: 1;
   /**
-   * The name people see.
+   * What the user adds.
+   *
+   * @minItems 1
+   * @maxItems 8
    */
-  title: string;
+  connections:
+    | [Connection]
+    | [Connection, Connection]
+    | [Connection, Connection, Connection]
+    | [Connection, Connection, Connection, Connection]
+    | [Connection, Connection, Connection, Connection, Connection]
+    | [Connection, Connection, Connection, Connection, Connection, Connection]
+    | [Connection, Connection, Connection, Connection, Connection, Connection, Connection]
+    | [Connection, Connection, Connection, Connection, Connection, Connection, Connection, Connection];
   /**
-   * What it brings.
+   * Other addresses its pictures and clips come from.
+   *
+   * @maxItems 20
    */
-  about?: string;
+  hosts?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string, string, string, string]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ];
   /**
-   * Every value, by name.
+   * Pictures and streams that need the sign-in: paths under the connection. The app fetches them.
+   *
+   * @maxItems 20
    */
-  values?: {
+  pictures?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string, string, string, string]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ];
+  /**
+   * What to ask, by name.
+   */
+  asks: {
+    [k: string]: Ask;
+  };
+  /**
+   * Every value, by name. A widget reads them as this. and the name.
+   */
+  values: {
     [k: string]: Value;
   };
   /**
    * Every command, by name.
    */
   commands?: {
-    [k: string]: Command1;
+    [k: string]: PluginCommand;
   };
 }
 /**
@@ -3281,6 +4107,184 @@ export interface Value {
   fields?: {
     [k: string]: Value;
   };
+}
+/**
+ * Something the plugin can do. The app sends it, so what it does can be read here.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "PluginCommand".
+ */
+export interface PluginCommand {
+  /**
+   * What it does, as on a key.
+   */
+  title: string;
+  /**
+   * A sentence more.
+   */
+  about?: string;
+  /**
+   * What it needs to know.
+   */
+  with?: {
+    [k: string]: "text" | "number" | "bool" | Parameter1;
+  };
+  /**
+   * Has to be held, or touched twice. A widget can't leave that out.
+   */
+  confirm?: "hold" | "twice";
+  send: SendRequest;
+  connection?: Id;
+  /**
+   * An ask to do again right after, so the change is seen at once.
+   */
+  then?: string;
+}
+export interface Parameter1 {
+  type: "text" | "number" | "bool";
+  /**
+   * Fine without.
+   */
+  optional?: boolean;
+  /**
+   * What it is.
+   */
+  about?: string;
+}
+/**
+ * What is sent to the connection.
+ */
+export interface SendRequest {
+  method: "POST" | "PUT" | "PATCH" | "DELETE";
+  path: string;
+  /**
+   * Sent as JSON. Names in braces are filled in.
+   */
+  body?: {};
+}
+/**
+ * source.json: the values and commands of something Sidegrid itself reads. The same shape a plugin uses.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Source".
+ */
+export interface Source {
+  /**
+   * The version of the format.
+   */
+  format: 1;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * What it brings.
+   */
+  about?: string;
+  /**
+   * Every value, by name.
+   */
+  values?: {
+    [k: string]: Value;
+  };
+  /**
+   * Every command, by name.
+   */
+  commands?: {
+    [k: string]: Command1;
+  };
+  places?: Places;
+}
+/**
+ * For a source that can be read for several places, such as the weather. weather.temp is the first place's, weather.<place>.temp another's, and a widget with this source reads its card's place as this.temp.
+ */
+export interface Places {
+  /**
+   * What one is called, such as Place or Computer.
+   */
+  title: string;
+  /**
+   * What the user fills in for each.
+   *
+   * @minItems 1
+   * @maxItems 12
+   */
+  fields:
+    | [ConnectionField]
+    | [ConnectionField, ConnectionField]
+    | [ConnectionField, ConnectionField, ConnectionField]
+    | [ConnectionField, ConnectionField, ConnectionField, ConnectionField]
+    | [ConnectionField, ConnectionField, ConnectionField, ConnectionField, ConnectionField]
+    | [ConnectionField, ConnectionField, ConnectionField, ConnectionField, ConnectionField, ConnectionField]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ];
 }
 /**
  * How a part looks.

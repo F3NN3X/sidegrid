@@ -1,8 +1,19 @@
 //! The checker against the built-in files, and against the mistakes it exists to catch.
 use serde_json::{Value, json};
-use sidegrid_formats::{check_package, check_package_with, types};
+use sidegrid_formats::{
+    Folder, Helper, Setup, access, asks_again, check_package, check_package_with, types,
+};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+/// Plugin scripts run in the `sidegrid` command itself, started with its hidden first argument.
+fn setup() -> Setup {
+    Setup::new(Helper::new(
+        env!("CARGO_BIN_EXE_sidegrid"),
+        ["--script-helper"],
+    ))
+}
 
 fn builtin() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../builtin")
@@ -14,7 +25,7 @@ fn read(path: &Path) -> Value {
 
 #[test]
 fn builtin_passes_clean() {
-    let report = check_package(&builtin());
+    let report = check_package(&builtin(), &setup().folder(Folder::Builtin));
     assert!(report.findings.is_empty(), "{}", report.to_text());
 }
 
@@ -68,20 +79,343 @@ fn lab() -> Vec<(&'static str, Value)> {
 /// Every field and every form of the formats, in one theme and two widgets.
 #[test]
 fn every_form_is_valid_and_survives_a_round_trip() {
-    let report = check_package_with(&everything(), &lab());
+    let report = check_package_with(&everything(), &lab(), &setup());
     assert!(report.findings.is_empty(), "{}", report.to_text());
     let source = fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sources/lab/source.json"),
     )
     .expect("the lab source");
     let dir = package(99, File::Source, &source);
-    let report = check_package(&dir);
+    let report = check_package(&dir, &setup().folder(Folder::Builtin));
     let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
     assert!(report.findings.is_empty(), "{}", report.to_text());
     round_trip_file::<types::Package>(&everything().join("sidegrid.json"));
     round_trip_file::<types::Widget>(&everything().join("widgets/all/widget.json"));
     round_trip_file::<types::Widget>(&everything().join("widgets/drawn/widget.json"));
     round_trip_file::<types::Theme>(&everything().join("themes/all/theme.json"));
+    round_trip_file::<types::Widget>(&everything().join("widgets/plugged/widget.json"));
+    round_trip_file::<types::Plugin>(&everything().join("plugin/plugin.json"));
+    round_trip_file::<types::Answer>(&everything().join("dev/answer-box.json"));
+    round_trip_file::<types::Answer>(&everything().join("dev/answer-cloud.json"));
+}
+
+/// What to change in a file: a place in it, and what goes there, or nothing to take it away.
+type Edits = Vec<(&'static str, Option<Value>)>;
+
+/// The ids of a list, without the part that says what the thing does.
+fn ids(list: &[sidegrid_formats::Access]) -> Vec<String> {
+    list.iter()
+        .map(|a| a.id.split('#').next().unwrap_or_default().to_string())
+        .collect()
+}
+
+/// What the fixture package may do.
+#[test]
+fn a_package_may_do_what_its_files_say() {
+    let now = check_package_with(&everything(), &lab(), &setup().answers(false)).access;
+    assert_eq!(
+        ids(&now),
+        [
+            "code",
+            "command:refresh",
+            "command:restart",
+            "host:img.example.com",
+            "package:f3nn3x.other",
+            "pictures:api.example.com",
+            "script",
+            "server:box",
+            "signin:cloud@api.example.com",
+            "use:lab.level",
+            "use:lab.mute",
+            "use:lab.press",
+            "use:lab.reset",
+            "web:example.com",
+        ]
+    );
+    let restart = now
+        .iter()
+        .find(|a| a.id.starts_with("command:restart"))
+        .expect("a command");
+    assert!(
+        restart.detail.contains("POST api/nodes/{node}/restart"),
+        "{}",
+        restart.detail
+    );
+}
+
+fn widget_access(
+    case: usize,
+    file: File,
+    edits: Vec<(&'static str, Option<Value>)>,
+) -> Vec<String> {
+    let mut doc = original(file);
+    for (pointer, to) in edits {
+        edit(&mut doc, pointer, to);
+    }
+    let dir = package(500 + case, file, &doc.to_string());
+    let report = check_package_with(&dir, &lab(), &setup());
+    let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
+    report.access.into_iter().map(|a| a.id).collect()
+}
+
+/// Whatever way a widget writes a value or a command, it is in the list, because the list is made of what the checker resolved.
+#[test]
+fn what_a_widget_reaches_is_found_however_it_is_written() {
+    use File::{Drawn, Everything, Widget};
+    let note = |text: &str| vec![("/view/col/0/note", Some(json!(text)))];
+    let cases: Vec<(File, Edits, &str)> = vec![
+        (Widget, note("{calendar.next}"), "private:calendar.next"),
+        (Widget, note("{calendar.next:int}"), "private:calendar.next"),
+        (
+            Widget,
+            note("{calendar.next of cpu.load}"),
+            "private:calendar.next",
+        ),
+        (
+            Widget,
+            vec![
+                (
+                    "/settings",
+                    Some(json!([{ "type": "text", "id": "w", "title": "W", "default": "today" }])),
+                ),
+                ("/view/col/0/note", Some(json!("{agents.claude.{set.w}}"))),
+            ],
+            "private:agents.claude.today",
+        ),
+        (
+            Widget,
+            vec![("/needs", Some(json!("!calendar.next")))],
+            "private:calendar.next",
+        ),
+        (
+            Widget,
+            vec![(
+                "/view/col/1/tap",
+                Some(json!([{ "page": "a" }, { "do": "media.next" }])),
+            )],
+            "use:media.next",
+        ),
+        (
+            Widget,
+            vec![(
+                "/view/col/1/tap",
+                Some(json!({ "keys": [{ "title": "x", "tap": { "do": "obs.scene" } }] })),
+            )],
+            "use:obs.scene",
+        ),
+        (
+            Widget,
+            vec![
+                ("/source", Some(json!("calendar"))),
+                ("/view/col/0/note", Some(json!("{this.next}"))),
+            ],
+            "private:calendar.next",
+        ),
+        (
+            Everything,
+            vec![("/details/title", Some(json!("{calendar.next}")))],
+            "private:calendar.next",
+        ),
+        (
+            Everything,
+            vec![("/settings/11/default", Some(json!({ "do": "media.next" })))],
+            "use:media.next",
+        ),
+        (
+            Drawn,
+            vec![("/reads", Some(json!(["calendar.next"])))],
+            "private:calendar.next",
+        ),
+        (
+            Everything,
+            vec![("/view/col/39/do", Some(json!("timer.start")))],
+            "use:timer.start",
+        ),
+    ];
+    for (n, (file, edits, wanted)) in cases.into_iter().enumerate() {
+        let found = widget_access(n, file, edits);
+        assert!(
+            found.iter().any(|id| id == wanted),
+            "case {n}: {wanted} is not in {found:?}"
+        );
+    }
+    // The pages a web element can show: written out, or not.
+    let page = |text: &str| {
+        let mut doc = original(Widget);
+        edit(&mut doc, "/view", Some(json!({ "web": text })));
+        edit(
+            &mut doc,
+            "/settings",
+            Some(json!([
+                { "type": "text", "id": "addr", "title": "Address", "default": "" },
+                { "type": "text", "id": "site", "title": "Site", "default": "example.com" },
+            ])),
+        );
+        let dir = package(600, Widget, &doc.to_string());
+        let report = check_package_with(&dir, &lab(), &setup());
+        let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
+        let ids: Vec<String> = report.access.iter().map(|a| a.id.clone()).collect();
+        (ids, report.to_text())
+    };
+    // A preset that sets the setting a page comes from is a page it can show.
+    {
+        let mut doc = original(Widget);
+        edit(&mut doc, "/view", Some(json!({ "web": "{set.addr}" })));
+        edit(
+            &mut doc,
+            "/settings",
+            Some(json!([{ "type": "text", "id": "addr", "title": "Address", "default": "" }])),
+        );
+        edit(
+            &mut doc,
+            "/presets",
+            Some(
+                json!([{ "id": "p", "title": "P", "set": { "addr": "https://preset.example/x" } }]),
+            ),
+        );
+        let dir = package(601, Widget, &doc.to_string());
+        let report = check_package_with(&dir, &lab(), &setup());
+        let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
+        let found: Vec<&str> = report.access.iter().map(|a| a.id.as_str()).collect();
+        assert!(found.contains(&"web:preset.example"), "{found:?}");
+    }
+    // So is each option of a choice, not only the one it starts with.
+    {
+        let mut doc = original(Widget);
+        edit(&mut doc, "/view", Some(json!({ "web": "{set.page}" })));
+        edit(
+            &mut doc,
+            "/settings",
+            Some(json!([{
+                "type": "choice", "id": "page", "title": "Page", "default": "https://good.example/",
+                "options": [
+                    { "value": "https://good.example/", "title": "Good" },
+                    { "value": "https://other.example/", "title": "Other" },
+                ],
+            }])),
+        );
+        let dir = package(602, Widget, &doc.to_string());
+        let report = check_package_with(&dir, &lab(), &setup());
+        let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
+        let found: Vec<&str> = report.access.iter().map(|a| a.id.as_str()).collect();
+        assert!(found.contains(&"web:other.example"), "{found:?}");
+    }
+    for (text, wanted) in [
+        ("https://example.com/page", "web:example.com"),
+        ("https://example.com/{set.site}", "web:example.com"),
+        ("{set.addr}", "web:yours"),
+        ("{set.site}", "web:any"),
+        ("https://{set.site}/x", "web:any"),
+    ] {
+        let (found, text_out) = page(text);
+        assert!(
+            found.iter().any(|id| id == wanted),
+            "{text}: {wanted} is not in {found:?}\n{text_out}"
+        );
+    }
+    for text in [
+        "http://example.com/x",
+        "https://user@evil.example/x",
+        "https://example.com@evil.example/x",
+    ] {
+        let (_, said) = page(text);
+        assert!(said.contains("ERROR meaning"), "{text} passed:\n{said}");
+    }
+}
+
+/// What a plugin's commands and servers do, as a copy of the fixture's plugin with one thing changed.
+fn plugin_access(
+    case: usize,
+    edits: Vec<(&'static str, Option<Value>)>,
+) -> Vec<sidegrid_formats::Access> {
+    let dir = package(
+        700 + case,
+        File::Widget,
+        &original(File::Widget).to_string(),
+    );
+    fs::remove_dir_all(dir.join("widgets")).expect("no widgets");
+    fs::create_dir_all(dir.join("plugin")).expect("scratch folder");
+    for file in fs::read_dir(everything().join("plugin"))
+        .expect("fixture folder")
+        .flatten()
+    {
+        fs::copy(file.path(), dir.join("plugin").join(file.file_name())).expect("copied");
+    }
+    let path = dir.join("plugin/plugin.json");
+    let mut doc: Value =
+        serde_json::from_str(&fs::read_to_string(&path).expect("plugin.json")).expect("JSON");
+    for (pointer, to) in edits {
+        edit(&mut doc, pointer, to);
+    }
+    fs::write(&path, doc.to_string()).expect("changed");
+    let found = access(&dir, &setup()).expect("a package with no errors");
+    let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
+    found
+}
+
+/// An update that changes what something does is a new id, so it is asked about again. One that changes nothing is not.
+#[test]
+fn an_update_that_changes_what_something_does_asks_again() {
+    let before = plugin_access(0, vec![]);
+    let updates: Vec<(&str, Edits)> = vec![
+        (
+            "command:restart",
+            vec![(
+                "/commands/restart/send/path",
+                Some(json!("api/nodes/{node}/wipe")),
+            )],
+        ),
+        (
+            "command:restart",
+            vec![("/commands/restart/send/body/folder", Some(json!("{user}")))],
+        ),
+        ("command:restart", vec![("/commands/restart/confirm", None)]),
+        (
+            "server:box",
+            vec![(
+                "/connections/0/auth/headers/Authorization",
+                Some(json!("Token {key}")),
+            )],
+        ),
+        // The id of a connection is in what it reaches, so swapping two cannot send a key to the other host.
+        (
+            "signin:other@",
+            vec![
+                ("/connections/1/id", Some(json!("other"))),
+                ("/asks/account/connection", Some(json!("other"))),
+                ("/commands/refresh/connection", Some(json!("other"))),
+            ],
+        ),
+        // So are the fields: a new one asks again.
+        (
+            "signin:cloud@",
+            vec![(
+                "/connections/1/fields",
+                Some(json!([
+                    { "type": "secret", "id": "token", "title": "Token" },
+                    { "type": "text", "id": "extra", "title": "Extra" },
+                ])),
+            )],
+        ),
+        (
+            "signin:cloud@api2",
+            vec![(
+                "/connections/1/address",
+                Some(json!("https://api2.example.com")),
+            )],
+        ),
+    ];
+    for (n, (wanted, edits)) in updates.into_iter().enumerate() {
+        let now = plugin_access(n + 1, edits);
+        let again = asks_again(&before, &now);
+        assert!(
+            again.iter().any(|a| a.id.starts_with(wanted)),
+            "update {n}: {wanted} is not asked again: {again:?}"
+        );
+        assert!(asks_again(&now, &now).is_empty());
+    }
+    // Nothing changed, nothing to ask.
+    assert!(asks_again(&before, &plugin_access(9, vec![])).is_empty());
 }
 
 #[derive(Clone, Copy)]
@@ -118,6 +452,8 @@ fn mistake(
 
 fn edit(doc: &mut Value, pointer: &str, to: Option<Value>) {
     let (parent, key) = pointer.rsplit_once('/').expect("a pointer");
+    let key = key.replace("~1", "/");
+    let key = key.as_str();
     let parent = doc.pointer_mut(parent).expect("the parent exists");
     match (parent, to) {
         (Value::Object(map), Some(v)) => {
@@ -132,8 +468,14 @@ fn edit(doc: &mut Value, pointer: &str, to: Option<Value>) {
 }
 
 /// A package folder in a scratch place, holding one file. `builtin` for a source, which only that has.
+/// The place is new each time: tests run beside each other, and the same case number in two of them must not meet.
 fn package(case: usize, file: File, text: &str) -> PathBuf {
-    let root = std::env::temp_dir().join(format!("sidegrid-checker-{}-{case}", std::process::id()));
+    static MADE: AtomicUsize = AtomicUsize::new(0);
+    let made = MADE.fetch_add(1, Ordering::Relaxed);
+    let root = std::env::temp_dir().join(format!(
+        "sidegrid-checker-{}-{case}-{made}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&root);
     let (folder, path) = match file {
         File::Widget => ("f3nn3x.demo", "widgets/cpu/widget.json"),
@@ -488,6 +830,12 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
             "details.open",
             "did you mean \"my.open\"",
         ),
+        mistake(
+            Everything,
+            vec![("/view/col/22/sort", Some(json!("set.league")))],
+            "view.col[22].sort",
+            "is not a field of the list",
+        ),
         // Round one of the review
         mistake(
             Everything,
@@ -739,7 +1087,15 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
             edit(&mut doc, pointer, to);
         }
         let dir = package(n, case.file, &doc.to_string());
-        let report = check_package_with(&dir, &lab());
+        let report = check_package_with(
+            &dir,
+            &lab(),
+            &setup().folder(if matches!(case.file, File::Source) {
+                Folder::Builtin
+            } else {
+                Folder::Package
+            }),
+        );
         let found = report.findings.iter().any(|f| {
             f.at.contains(case.at) && format!("{} {}", f.problem, f.fix).contains(case.text)
         });
@@ -754,6 +1110,355 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
     }
 }
 
+/// A source with places is read for any place: weather.berlin.temp is weather.temp.
+#[test]
+fn a_place_is_any_word_in_the_middle_of_a_name() {
+    let mut widget = original(File::Widget);
+    edit(
+        &mut widget,
+        "/view/col/0/note",
+        Some(json!("{weather.berlin.temp} {weather.temp}")),
+    );
+    let dir = package(400, File::Widget, &widget.to_string());
+    let report = check_package(&dir, &setup());
+    let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
+    assert!(
+        !report.to_text().contains("no value called"),
+        "{}",
+        report.to_text()
+    );
+}
+
+/// One mistake in the fixture's plugin: a file of it changed, as JSON or as text, and the finding that says so.
+struct Slip {
+    file: &'static str,
+    edits: Vec<(&'static str, Option<Value>)>,
+    replace: Option<(&'static str, &'static str)>,
+    at: &'static str,
+    text: &'static str,
+}
+
+fn slip(
+    file: &'static str,
+    edits: Vec<(&'static str, Option<Value>)>,
+    at: &'static str,
+    text: &'static str,
+) -> Slip {
+    Slip {
+        file,
+        edits,
+        replace: None,
+        at,
+        text,
+    }
+}
+
+fn rewrite(
+    file: &'static str,
+    from: &'static str,
+    to: &'static str,
+    at: &'static str,
+    text: &'static str,
+) -> Slip {
+    Slip {
+        file,
+        edits: Vec::new(),
+        replace: Some((from, to)),
+        at,
+        text,
+    }
+}
+
+#[test]
+fn a_plugin_that_does_not_fit_itself_is_told_so() {
+    let cases = vec![
+        slip(
+            "plugin/plugin.json",
+            vec![(
+                "/asks/status/get/overview",
+                Some(json!("api/{key}/overview")),
+            )],
+            "asks.status.get.overview",
+            "a secret is only for signing in",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/connections/1/fields/0/type", Some(json!("text")))],
+            "connections[1].auth.bearer",
+            "is not a secret",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![(
+                "/connections/0/auth/headers/Authorization",
+                Some(json!("Token {usr}={key}")),
+            )],
+            "connections[0].auth.headers.Authorization",
+            "did you mean \"user\"",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/asks/slow/needs", Some(json!("stats")))],
+            "asks.slow.needs",
+            "did you mean \"status\"",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/asks/status/needs", Some(json!("slow")))],
+            "asks.status.needs",
+            "needs itself",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/commands/restart/then", Some(json!("satus")))],
+            "commands.restart.then",
+            "did you mean \"status\"",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/asks/account/connection", None)],
+            "asks.account",
+            "several kinds of connection",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/connections/0/example", None)],
+            "connections[0]",
+            "has no \"example\"",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![(
+                "/commands/restart/send/path",
+                Some(json!("api/nodes/{nod}/restart")),
+            )],
+            "commands.restart.send.path",
+            "not one of the connection's fields",
+        ),
+        rewrite(
+            "plugin/plugin.js",
+            "export function account",
+            "export function acount",
+            "account",
+            "has no exported function",
+        ),
+        rewrite(
+            "plugin/plugin.js",
+            "export function account",
+            "export function acount",
+            "acount",
+            "which is not an ask",
+        ),
+        rewrite(
+            "plugin/plugin.js",
+            "place: fields.folder,",
+            "places: fields.folder,",
+            "status.places",
+            "does not declare",
+        ),
+        rewrite(
+            "plugin/plugin.js",
+            "id: disk.serial,",
+            "serial: disk.serial,",
+            "slow.disks[0]",
+            "has no \"id\"",
+        ),
+        slip(
+            "dev/answer-box.json",
+            vec![("/answers/api~1overview/cpu", Some(json!("high")))],
+            "status",
+            "not a number",
+        ),
+        slip(
+            "dev/answer-box.json",
+            vec![("/answers/api~1overview/cpu", Some(json!(5)))],
+            "status.cpu",
+            "outside 0 to 100",
+        ),
+        slip(
+            "dev/answer-box.json",
+            vec![("/answers/api~1overview/since", Some(json!(1_700_000_000)))],
+            "status.since",
+            "in milliseconds since 1970",
+        ),
+        slip(
+            "widgets/plugged/widget.json",
+            vec![("/view/col/0", Some(json!({ "text": "{this.name}" })))],
+            "view.col[0].text",
+            "one for each connection",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/values/cpu/together", None)],
+            "view.col[0].number",
+            "\"together\"",
+        ),
+        slip(
+            "widgets/plugged/widget.json",
+            vec![("/view/col/0", Some(json!({ "text": "{pkg.cpu}" })))],
+            "view.col[0].text",
+            "no value called \"pkg.cpu\"",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/asks/status/get/overview", Some(json!("api/%2e%2e/x")))],
+            "asks.status.get.overview",
+            "behind a %",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![(
+                "/asks/status/then/node",
+                Some(json!("http://evil.example/x")),
+            )],
+            "asks.status.then.node",
+            "starts with a scheme",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/asks/status/then/node", Some(json!("api/{key}/x")))],
+            "asks.status.then.node",
+            "a secret is only for signing in",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/pictures", Some(json!(["snapshot/{key}"])))],
+            "pictures[0]",
+            "a secret is only for signing in",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/connections/0/auth/headers", Some(json!({ "Host": "x" })))],
+            "connections[0].auth.headers.Host",
+            "can't set the header",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/connections/1/address", Some(json!("https://nas.local")))],
+            "connections[1].address",
+            "network of the user's own",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![(
+                "/connections/1/address",
+                Some(json!("https://nas.home.arpa.")),
+            )],
+            "connections[1].address",
+            "network of the user's own",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/connections/0/fields/1/type", Some(json!("text")))],
+            "connections[0].auth",
+            "no secret field",
+        ),
+        rewrite(
+            "plugin/plugin.js",
+            "return last.status ? found : { ...found };",
+            "found.probe = last.status.overview.name; return found;",
+            "slow.probe",
+            "does not declare",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/hosts", Some(json!(["https://203.0.113.5"])))],
+            "hosts[0]",
+            "not a public name",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/commands/restart/with/user", Some(json!("text")))],
+            "commands.restart.with.user",
+            "also a field of the connection",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/connections/0/title", Some(json!("Box\u{7}")))],
+            "connections[0].title",
+            "control character",
+        ),
+        slip(
+            "dev/answer-box.json",
+            vec![("/fields/folder", Some(json!("other")))],
+            "answers.api/other/extra",
+            "nothing for it",
+        ),
+    ];
+    for (n, case) in cases.into_iter().enumerate() {
+        let dir = package(300 + n, File::Widget, &original(File::Widget).to_string());
+        let root = dir.parent().expect("scratch root").to_path_buf();
+        fs::remove_dir_all(dir.join("widgets")).expect("no widgets");
+        for folder in ["plugin", "dev", "widgets/plugged"] {
+            fs::create_dir_all(dir.join(folder)).expect("scratch folder");
+            for file in fs::read_dir(everything().join(folder))
+                .expect("fixture folder")
+                .flatten()
+            {
+                fs::copy(file.path(), dir.join(folder).join(file.file_name())).expect("copied");
+            }
+        }
+        let path = dir.join(case.file);
+        let text = fs::read_to_string(&path).expect("a fixture file");
+        let text = match case.replace {
+            Some((from, to)) => {
+                assert!(
+                    text.contains(from),
+                    "case {n}: {from:?} is not in {}",
+                    case.file
+                );
+                text.replace(from, to)
+            }
+            None => {
+                let mut doc: Value = serde_json::from_str(&text).expect("fixture JSON");
+                for (pointer, to) in case.edits {
+                    edit(&mut doc, pointer, to);
+                }
+                doc.to_string()
+            }
+        };
+        fs::write(&path, text).expect("changed");
+        let report = check_package(&dir, &setup());
+        let found = report.findings.iter().any(|f| {
+            f.at.contains(case.at) && format!("{} {}", f.problem, f.fix).contains(case.text)
+        });
+        let _ = fs::remove_dir_all(root);
+        assert!(
+            found,
+            "case {n}: expected a finding at {:?} saying {:?}, got:\n{}",
+            case.at,
+            case.text,
+            report.to_text()
+        );
+    }
+}
+
+/// What is filled into a path never leaves the place under the connection's address.
+#[test]
+fn a_filled_path_stays_under_the_address() {
+    let base = url::Url::parse("https://box.example/api/").expect("an address");
+    let fill = |template: &str, from: Value| {
+        sidegrid_formats::fill_path(template, &from, &base).map(|(path, _)| path)
+    };
+    assert_eq!(
+        fill("nodes/{a}/x", json!({ "a": "pve 1/2" })),
+        Ok("nodes/pve%201%2F2/x".to_string())
+    );
+    for (template, from) in [
+        ("nodes/{a}", json!({ "a": ".." })),
+        ("nodes/{a}", json!({ "a": "%2E%2E" })),
+        ("nodes/{a}", json!({ "a": "%252E%252E" })),
+        ("nodes/{a}{b}", json!({ "a": ".", "b": "." })),
+        ("nodes/.{a}", json!({ "a": "." })),
+        ("nodes/{a}/x", json!({ "a": "../../admin" })),
+        ("nodes/{a}/x", json!({ "a": "..\\\\admin" })),
+        ("nodes/{a}", json!({ "a": "" })),
+        ("nodes/{a}", json!({})),
+    ] {
+        assert!(fill(template, from.clone()).is_err(), "{template} {from}");
+    }
+}
+
 #[test]
 fn a_file_that_is_not_json_says_where() {
     let dir = package(
@@ -761,7 +1466,7 @@ fn a_file_that_is_not_json_says_where() {
         File::Widget,
         "{\n  \"format\": 1,\n  \"title\": \"x\" \"icon\": \"cpu\"\n}",
     );
-    let report = check_package(&dir);
+    let report = check_package(&dir, &setup());
     let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
     assert!(
         report
@@ -779,7 +1484,7 @@ fn the_folder_is_held_to_the_rules_of_a_package() {
     fs::write(dir.join("widgets/cpu/look.css"), "a {}").expect("a stylesheet");
     fs::write(dir.join("notes.txt"), "x").expect("a stray file");
     fs::remove_file(dir.join("sidegrid.json")).expect("a manifest");
-    let report = check_package(&dir);
+    let report = check_package(&dir, &setup());
     let text = report.to_text();
     let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
     for expected in [
@@ -826,7 +1531,7 @@ fn long_chains_and_long_words_finish_quickly() {
     let mut widget = original(File::Widget);
     edit(&mut widget, gauge_at(), Some(json!({ "gauge": word })));
     let dir = package(200, File::Widget, &widget.to_string());
-    let report = check_package(&dir);
+    let report = check_package(&dir, &setup());
     let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
     assert!(report.errors() > 0);
     assert!(
@@ -867,7 +1572,7 @@ fn a_link_in_a_package_is_an_error_and_not_followed() {
     if !made {
         println!("skipped: a link could not be made here");
     } else {
-        let report = check_package(&dir);
+        let report = check_package(&dir, &setup());
         let text = report.to_text();
         assert!(text.contains("is a link"), "{text}");
         assert!(!text.contains("stray.css"), "followed the link:\n{text}");

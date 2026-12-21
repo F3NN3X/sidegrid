@@ -1,0 +1,4 @@
+{
+  "connection": "cloud",
+  "answers": { "me": { "name": "Demo" } }
+}

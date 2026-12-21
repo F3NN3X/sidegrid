@@ -125,6 +125,9 @@ impl Check<'_> {
             "heading" | "text" | "button" | "web" => {
                 if let Some(text) = text {
                     self.template(text, &here);
+                    if kind == "web" {
+                        self.web(text, &here);
+                    }
                 }
             }
             "symbol" => {
@@ -381,12 +384,18 @@ impl Check<'_> {
         if let Some(text) = object.get("empty").and_then(Value::as_str) {
             self.template(text, &join(at, "empty"));
         }
+        let per_connection = object.get("repeat").and_then(Value::as_str) == Some("connections");
+        self.per_connection += usize::from(per_connection);
         self.frames.push(frame);
         if let Some(condition) = object.get("where") {
             self.condition(condition, &join(at, "where"));
         }
         if let Some(sort) = object.get("sort").and_then(Value::as_str) {
-            self.name(sort.strip_prefix('-').unwrap_or(sort), &join(at, "sort"));
+            if sort.starts_with("set.") {
+                self.sort_setting(sort, list, &join(at, "sort"));
+            } else {
+                self.name(sort.strip_prefix('-').unwrap_or(sort), &join(at, "sort"));
+            }
         }
         self.state(object, at);
         if let Some(tap) = object.get("tap").filter(|_| kind == "table") {
@@ -414,6 +423,37 @@ impl Check<'_> {
             }
         }
         self.frames.pop();
+        self.per_connection -= usize::from(per_connection);
+    }
+
+    /// A sort the user chooses: a choice setting with written options, each of them a field of the list to sort by.
+    fn sort_setting(&mut self, sort: &str, list: &Info, at: &str) {
+        if self.name(sort, at).is_none() {
+            return;
+        }
+        let id = sort.trim_start_matches("set.");
+        let Some(options) = self.choices.get(id).cloned() else {
+            self.sink.error(
+                Rule::Meaning,
+                at,
+                format!("\"{sort}\" is not a choice with its options written out"),
+                "sort by a choice setting whose values are the fields to sort by",
+            );
+            return;
+        };
+        let names: Vec<&str> = list.field_names().collect();
+        for option in options {
+            let field = option.trim_start_matches('-');
+            let field = field.strip_prefix("item.").unwrap_or(field);
+            if field != "key" && !names.contains(&field) {
+                self.sink.error(
+                    Rule::Meaning,
+                    at,
+                    format!("the option \"{option}\" of \"{sort}\" is not a field of the list"),
+                    Self::fix_for(field, &names),
+                );
+            }
+        }
     }
 
     /// A field of a list's items that an element names, as at, to, lane or by.

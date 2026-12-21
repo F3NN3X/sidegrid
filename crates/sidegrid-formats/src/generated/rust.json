@@ -180,6 +180,29 @@
         }
       ]
     },
+    "Answer": {
+      "title": "Answer",
+      "description": "dev/answer.json: saved answers, so a plugin can be tried without its server. Never packed. Made-up names and addresses only.",
+      "type": "object",
+      "properties": {
+        "connection": {
+          "$ref": "#/$defs/Id",
+          "description": "Which kind of connection it's for, when there are several kinds."
+        },
+        "fields": {
+          "type": "object",
+          "description": "What the user would have filled in. Never a real secret."
+        },
+        "answers": {
+          "type": "object",
+          "description": "Each path that is asked, with its answer. null when it isn't there."
+        }
+      },
+      "required": [
+        "answers"
+      ],
+      "additionalProperties": false
+    },
     "Art": {
       "title": "Art",
       "description": "The theme's picture of the weather.",
@@ -252,6 +275,152 @@
         "art"
       ],
       "additionalProperties": false
+    },
+    "Ask": {
+      "title": "Ask",
+      "description": "What is asked together, and how often. plugin.js has a function with the same name that turns the answers into values. It gets the answers by the names in get, and in its second argument `last`: the raw answers of the asks that came before, as the server sent them, by ask name and then answer name (last.storage.volumes). An ask whose answer is missing is not in last.",
+      "type": "object",
+      "properties": {
+        "every": {
+          "type": "number",
+          "description": "Seconds between.",
+          "minimum": 1,
+          "maximum": 86400
+        },
+        "keep": {
+          "type": "number",
+          "description": "Seconds until the last reading is too old to show. Ten times every when left out.",
+          "minimum": 1,
+          "maximum": 604800
+        },
+        "needs": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]{0,47}$",
+          "description": "Another ask that has to come first."
+        },
+        "connection": {
+          "$ref": "#/$defs/Id",
+          "description": "Which kind of connection this is for, when there are several kinds."
+        },
+        "get": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]{0,47}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/Request"
+          },
+          "maxProperties": 20,
+          "description": "What to ask, by the name the answer gets."
+        },
+        "then": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]{0,47}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$"
+          },
+          "maxProperties": 20,
+          "description": "What the function may ask afterwards, such as once for each server: nodes/{node}/status."
+        }
+      },
+      "required": [
+        "every"
+      ],
+      "additionalProperties": false
+    },
+    "Auth": {
+      "title": "Auth",
+      "description": "How a connection signs in. The app does it. The plugin's code never sees the key.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "bearer": {
+              "type": "string",
+              "description": "A token in the Authorization header: the id of a secret field."
+            }
+          },
+          "required": [
+            "bearer"
+          ],
+          "additionalProperties": false,
+          "title": "BearerAuth"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "basic": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "A name and a password: the ids of a text and a secret field.",
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "basic"
+          ],
+          "additionalProperties": false,
+          "title": "BasicAuth"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "headers": {
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 6,
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9-]{1,60}$"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "description": "Headers and what they hold, with fields in braces: { \"Authorization\": \"PVEAPIToken={user}={key}\" }."
+            }
+          },
+          "required": [
+            "headers"
+          ],
+          "additionalProperties": false,
+          "title": "HeaderAuth"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 6,
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,60}$"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "description": "Words in the address and what they hold, with fields in braces: { \"apikey\": \"{key}\" }."
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "additionalProperties": false,
+          "title": "QueryAuth"
+        }
+      ]
     },
     "Backdrop": {
       "title": "Backdrop",
@@ -856,6 +1025,65 @@
         "chart",
         "at",
         "of"
+      ],
+      "additionalProperties": false
+    },
+    "ChoiceField": {
+      "title": "ChoiceField",
+      "description": "One of several.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "choice"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "hint": {
+          "type": "string",
+          "description": "A sentence more.",
+          "maxLength": 200
+        },
+        "default": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "required": [
+              "value",
+              "title"
+            ],
+            "additionalProperties": false,
+            "title": "FieldOption"
+          },
+          "minItems": 2,
+          "maxItems": 60
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "default",
+        "options"
       ],
       "additionalProperties": false
     },
@@ -1481,6 +1709,126 @@
         "boolean"
       ]
     },
+    "Connection": {
+      "title": "Connection",
+      "description": "Something the user adds: a server, an account or a place. The plugin runs once for each.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "description": "What it is, such as Proxmox server.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "about": {
+          "type": "string",
+          "description": "A sentence more.",
+          "maxLength": 300
+        },
+        "address": {
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "yours"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^https://[a-z0-9.-]+(:\\d+)?$"
+            }
+          ],
+          "description": "yours: the user types where it is, on their own network. Or a fixed https address."
+        },
+        "example": {
+          "type": "string",
+          "description": "With yours: what an address looks like.",
+          "maxLength": 100
+        },
+        "auth": {
+          "$ref": "#/$defs/Auth",
+          "description": "How it signs in. Left out: not at all."
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConnectionField"
+          },
+          "description": "What else the user fills in. Secrets are only used for signing in.",
+          "maxItems": 20
+        },
+        "limit": {
+          "type": "object",
+          "properties": {
+            "requests": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 86400
+            }
+          },
+          "required": [
+            "requests",
+            "seconds"
+          ],
+          "additionalProperties": false,
+          "title": "RequestLimit",
+          "description": "How much the service allows. The app holds the rest back."
+        },
+        "setup": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "description": "How to get the key or turn it on, step by step.",
+          "maxItems": 12
+        },
+        "help": {
+          "type": "string",
+          "description": "A page that explains more.",
+          "pattern": "^https://\\S+$"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "address"
+      ],
+      "additionalProperties": false
+    },
+    "ConnectionField": {
+      "title": "ConnectionField",
+      "description": "Something the user fills in for a connection.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/TextField"
+        },
+        {
+          "$ref": "#/$defs/SecretField"
+        },
+        {
+          "$ref": "#/$defs/NumberField"
+        },
+        {
+          "$ref": "#/$defs/SwitchField"
+        },
+        {
+          "$ref": "#/$defs/ChoiceField"
+        },
+        {
+          "$ref": "#/$defs/WordsField"
+        }
+      ]
+    },
     "Corner": {
       "title": "Corner",
       "description": "squircle 12, round 12, cut 12, notch 12, scoop 12 or square. A number alone is round. A share of the box: cut 50% 25%.",
@@ -1895,8 +2243,8 @@
         },
         "sort": {
           "type": "string",
-          "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp.",
-          "pattern": "^-?item\\.\\S+$",
+          "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order.",
+          "pattern": "^(-?item\\.\\S+|set\\.[a-z0-9][a-z0-9-]*)$",
           "maxLength": 200
         },
         "limit": {
@@ -3334,6 +3682,48 @@
       ],
       "additionalProperties": false
     },
+    "NumberField": {
+      "title": "NumberField",
+      "description": "A number.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "number"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "hint": {
+          "type": "string",
+          "description": "A sentence more.",
+          "maxLength": 200
+        },
+        "default": {
+          "type": "number"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "unit": {
+          "$ref": "#/$defs/Unit"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title"
+      ],
+      "additionalProperties": false
+    },
     "NumberSetting": {
       "title": "NumberSetting",
       "description": "A number.",
@@ -3766,6 +4156,207 @@
       ],
       "additionalProperties": false
     },
+    "Plugin": {
+      "title": "Plugin",
+      "description": "plugin.json: what a plugin asks for and which values it brings. Readable without running it. What it may do is worked out from this file, so it can't be left out.",
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": 1,
+          "description": "The version of the format."
+        },
+        "connections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Connection"
+          },
+          "description": "What the user adds.",
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "hosts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^https://[a-z0-9.-]+(:\\d+)?$"
+          },
+          "description": "Other addresses its pictures and clips come from.",
+          "maxItems": 20
+        },
+        "pictures": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$"
+          },
+          "description": "Pictures and streams that need the sign-in: paths under the connection. The app fetches them.",
+          "maxItems": 20
+        },
+        "asks": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]{0,47}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/Ask"
+          },
+          "minProperties": 1,
+          "maxProperties": 24,
+          "description": "What to ask, by name."
+        },
+        "values": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^(\\*|[a-z0-9][a-z0-9-]*)(\\.(\\*|[a-z0-9][a-z0-9-]*))*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/Value"
+          },
+          "description": "Every value, by name. A widget reads them as this. and the name.",
+          "maxProperties": 2000
+        },
+        "commands": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^(\\*|[a-z0-9][a-z0-9-]*)(\\.(\\*|[a-z0-9][a-z0-9-]*))*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/PluginCommand"
+          },
+          "maxProperties": 60,
+          "description": "Every command, by name."
+        }
+      },
+      "required": [
+        "format",
+        "connections",
+        "asks",
+        "values"
+      ],
+      "additionalProperties": false
+    },
+    "PluginCommand": {
+      "title": "PluginCommand",
+      "description": "Something the plugin can do. The app sends it, so what it does can be read here.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "What it does, as on a key.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "about": {
+          "type": "string",
+          "description": "A sentence more.",
+          "maxLength": 200
+        },
+        "with": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Id"
+          },
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "number",
+                  "bool"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "text",
+                      "number",
+                      "bool"
+                    ]
+                  },
+                  "optional": {
+                    "type": "boolean",
+                    "description": "Fine without."
+                  },
+                  "about": {
+                    "type": "string",
+                    "description": "What it is.",
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false,
+                "title": "Parameter"
+              }
+            ]
+          },
+          "description": "What it needs to know."
+        },
+        "confirm": {
+          "type": "string",
+          "enum": [
+            "hold",
+            "twice"
+          ],
+          "description": "Has to be held, or touched twice. A widget can't leave that out."
+        },
+        "send": {
+          "type": "object",
+          "properties": {
+            "method": {
+              "type": "string",
+              "enum": [
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE"
+              ]
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$"
+            },
+            "body": {
+              "type": "object",
+              "description": "Sent as JSON. Names in braces are filled in."
+            }
+          },
+          "required": [
+            "method",
+            "path"
+          ],
+          "additionalProperties": false,
+          "title": "SendRequest",
+          "description": "What is sent to the connection."
+        },
+        "connection": {
+          "$ref": "#/$defs/Id",
+          "description": "Which kind of connection this is for, when there are several kinds."
+        },
+        "then": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]{0,47}$",
+          "description": "An ask to do again right after, so the change is seen at once."
+        }
+      },
+      "required": [
+        "title",
+        "send"
+      ],
+      "additionalProperties": false
+    },
     "Range": {
       "title": "Range",
       "description": "A stretch on a common scale, such as a day's lowest and highest temperature.",
@@ -3923,8 +4514,8 @@
         },
         "sort": {
           "type": "string",
-          "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp.",
-          "pattern": "^-?item\\.\\S+$",
+          "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order.",
+          "pattern": "^(-?item\\.\\S+|set\\.[a-z0-9][a-z0-9-]*)$",
           "maxLength": 200
         },
         "limit": {
@@ -4010,6 +4601,46 @@
         "as"
       ],
       "additionalProperties": false
+    },
+    "Request": {
+      "title": "Request",
+      "description": "One question to the connection: a path under its address. Fields and names in braces are filled in.",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$"
+            },
+            "optional": {
+              "type": "boolean",
+              "description": "Fine when it's not there. The answer is then null."
+            },
+            "as": {
+              "type": "string",
+              "enum": [
+                "json",
+                "text"
+              ],
+              "description": "How the answer is read. json when left out."
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false,
+          "title": "RequestOptions"
+        }
+      ]
     },
     "Rings": {
       "title": "Rings",
@@ -4238,6 +4869,40 @@
       },
       "required": [
         "row"
+      ],
+      "additionalProperties": false
+    },
+    "SecretField": {
+      "title": "SecretField",
+      "description": "A key or a password. Kept sealed on this PC, and never given to the plugin's code.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "secret"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "hint": {
+          "type": "string",
+          "description": "A sentence more.",
+          "maxLength": 200
+        },
+        "required": {
+          "type": "boolean",
+          "description": "Has to be filled in."
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title"
       ],
       "additionalProperties": false
     },
@@ -4505,6 +5170,33 @@
           },
           "maxProperties": 200,
           "description": "Every command, by name."
+        },
+        "places": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "What one is called, such as Place or Computer.",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ConnectionField"
+              },
+              "description": "What the user fills in for each.",
+              "minItems": 1,
+              "maxItems": 12
+            }
+          },
+          "required": [
+            "title",
+            "fields"
+          ],
+          "additionalProperties": false,
+          "title": "Places",
+          "description": "For a source that can be read for several places, such as the weather. weather.temp is the first place's, weather.<place>.temp another's, and a widget with this source reads its card's place as this.temp."
         }
       },
       "required": [
@@ -4794,6 +5486,40 @@
       ],
       "additionalProperties": false
     },
+    "SwitchField": {
+      "title": "SwitchField",
+      "description": "On or off.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "switch"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "hint": {
+          "type": "string",
+          "description": "A sentence more.",
+          "maxLength": 200
+        },
+        "default": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "default"
+      ],
+      "additionalProperties": false
+    },
     "SwitchOrName": {
       "title": "SwitchOrName",
       "description": "true, false, or a value that is on or off.",
@@ -4998,8 +5724,8 @@
         },
         "sort": {
           "type": "string",
-          "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp.",
-          "pattern": "^-?item\\.\\S+$",
+          "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order.",
+          "pattern": "^(-?item\\.\\S+|set\\.[a-z0-9][a-z0-9-]*)$",
           "maxLength": 200
         },
         "limit": {
@@ -5164,6 +5890,43 @@
       },
       "required": [
         "text"
+      ],
+      "additionalProperties": false
+    },
+    "TextField": {
+      "title": "TextField",
+      "description": "Text.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "text"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "hint": {
+          "type": "string",
+          "description": "A sentence more.",
+          "maxLength": 200
+        },
+        "default": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean",
+          "description": "Has to be filled in."
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title"
       ],
       "additionalProperties": false
     },
@@ -7279,6 +8042,49 @@
         "format",
         "title",
         "icon"
+      ],
+      "additionalProperties": false
+    },
+    "WordsField": {
+      "title": "WordsField",
+      "description": "Several words, such as the symbols of a watchlist.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "words"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "hint": {
+          "type": "string",
+          "description": "A sentence more.",
+          "maxLength": 200
+        },
+        "default": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "max": {
+          "type": "integer",
+          "description": "At most this many.",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title"
       ],
       "additionalProperties": false
     }

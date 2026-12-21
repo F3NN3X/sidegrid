@@ -59,7 +59,8 @@ pub struct Sink {
 fn short(text: &str) -> String {
     let mut shown = String::with_capacity(text.len().min(512));
     let mut run = 0usize;
-    for c in text.chars() {
+    // What is printed never holds a control character or one that turns text round: a package wrote some of it.
+    for c in sidegrid_scripts::clean(text).chars() {
         if matches!(c, ' ' | '"' | '.' | '[' | ']') {
             run = 0;
         } else {
@@ -143,6 +144,8 @@ impl Sink {
 pub struct Report {
     pub package: String,
     pub findings: Vec<Finding>,
+    /// What the package may do, worked out from its files.
+    pub access: Vec<crate::access::Access>,
 }
 
 impl Report {
@@ -177,6 +180,17 @@ impl Report {
             text.push_str(&format!("\n  {}\n", f.problem));
             if !f.fix.is_empty() {
                 text.push_str(&format!("  Fix: {}\n", f.fix));
+            }
+            text.push('\n');
+        }
+        if !self.access.is_empty() {
+            text.push_str("What the package may do:\n");
+            for a in &self.access {
+                text.push_str(&format!(
+                    "  {}  {}\n",
+                    sidegrid_scripts::clean(&a.id),
+                    sidegrid_scripts::clean(&a.detail)
+                ));
             }
             text.push('\n');
         }

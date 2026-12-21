@@ -60,6 +60,17 @@ pub fn list<'a>(words: impl IntoIterator<Item = &'a str>) -> String {
     text
 }
 
+/// What the plugin of a package is called among the sources. It has a space, so no name a person writes can reach it: a widget
+/// reads the plugin's values as `this.` only.
+pub const PLUGIN: &str = "the plugin";
+
+/// A value or command found: the source it is from, the name it is declared under, and what it declares.
+pub type Found<'a> = (&'a str, &'a str, &'a Value);
+
+fn found<'a>((key, entry): (&'a String, &'a Entry)) -> Found<'a> {
+    (entry.source.as_str(), key.as_str(), &entry.def)
+}
+
 /// What one source brings: where it is from, and what it declares.
 struct Entry {
     source: String,
@@ -71,6 +82,10 @@ struct Entry {
 pub struct Catalog {
     values: BTreeMap<String, Entry>,
     commands: BTreeMap<String, Entry>,
+    /// The sources that can be read for several places, such as weather.
+    places: Vec<String>,
+    /// What each source is called.
+    titles: BTreeMap<String, String>,
 }
 
 impl Catalog {
@@ -78,6 +93,12 @@ impl Catalog {
     pub fn from_sources<'a>(sources: impl IntoIterator<Item = (&'a str, &'a Value)>) -> Self {
         let mut catalog = Self::default();
         for (id, source) in sources {
+            if let Some(title) = source.get("title").and_then(Value::as_str) {
+                catalog.titles.insert(id.to_string(), title.to_string());
+            }
+            if source.get("places").is_some() {
+                catalog.places.push(id.to_string());
+            }
             for (key, into) in [
                 ("values", &mut catalog.values),
                 ("commands", &mut catalog.commands),
@@ -96,31 +117,64 @@ impl Catalog {
         catalog
     }
 
-    /// A name with `*` for one part of it stands for any name that fits. `owner` limits it to one source.
-    fn find<'a>(
+    /// A name with `*` for one part of it stands for any name that fits. `owner` limits it to one source. It comes with the
+    /// name it is declared under.
+    fn find_entry<'a>(
         map: &'a BTreeMap<String, Entry>,
         name: &str,
         owner: Option<&str>,
-    ) -> Option<&'a Value> {
-        let owned = |e: &'a Entry| owner.is_none_or(|o| e.source == o).then_some(&e.def);
-        map.get(name).and_then(owned).or_else(|| {
-            let parts: Vec<&str> = name.split('.').collect();
-            map.iter().find_map(|(pattern, entry)| {
-                let p: Vec<&str> = pattern.split('.').collect();
-                let fits = p.len() == parts.len()
-                    && p.iter().zip(&parts).all(|(a, b)| *a == "*" || a == b);
-                fits.then(|| owned(entry)).flatten()
+    ) -> Option<(&'a String, &'a Entry)> {
+        let owned =
+            |k: &'a String, e: &'a Entry| owner.is_none_or(|o| e.source == o).then_some((k, e));
+        map.get_key_value(name)
+            .and_then(|(k, e)| owned(k, e))
+            .or_else(|| {
+                let parts: Vec<&str> = name.split('.').collect();
+                map.iter().find_map(|(pattern, entry)| {
+                    let p: Vec<&str> = pattern.split('.').collect();
+                    let fits = p.len() == parts.len()
+                        && p.iter().zip(&parts).all(|(a, b)| *a == "*" || a == b);
+                    fits.then(|| owned(pattern, entry)).flatten()
+                })
             })
-        })
     }
 
     pub fn names(&self) -> impl Iterator<Item = &str> {
-        self.values.keys().map(String::as_str)
+        self.values
+            .iter()
+            .filter(|(_, e)| e.source != PLUGIN)
+            .map(|(k, _)| k.as_str())
+    }
+
+    /// What a value of a source is, by the name it is read as in that source.
+    pub fn value_of(&self, name: &str, owner: Option<&str>) -> Option<Found<'_>> {
+        Self::find_entry(&self.values, name, owner)
+            .or_else(|| self.place(name, owner))
+            .map(found)
+    }
+
+    /// With a place in the middle: weather.berlin.temp is weather.temp, read for Berlin. Any word will do for the place.
+    fn place(&self, name: &str, owner: Option<&str>) -> Option<(&String, &Entry)> {
+        let (source, rest) = name.split_once('.')?;
+        let (_, tail) = rest.split_once('.')?;
+        if !self.places.iter().any(|p| p == source) {
+            return None;
+        }
+        Self::find_entry(
+            &self.values,
+            &format!("{source}.{tail}"),
+            owner.or(Some(source)),
+        )
+    }
+
+    /// The source that brings a command, and what it is.
+    pub fn command_of(&self, name: &str) -> Option<Found<'_>> {
+        Self::find_entry(&self.commands, name, None).map(found)
     }
 
     /// Whether a value of this name is declared by any source.
     pub fn knows(&self, name: &str) -> bool {
-        Self::find(&self.values, name, None).is_some()
+        self.value_of(name, None).is_some()
     }
 
     pub fn has_source(&self, id: &str) -> bool {
@@ -161,51 +215,73 @@ impl<'a> Scope<'a> {
 
     /// What `this.` stands for: weather.temp is this.temp for a widget whose source is weather. A source with values
     /// under other names has those as they are.
-    fn own(map: &'a BTreeMap<String, Entry>, rest: &str, source: &str) -> Option<&'a Value> {
-        Catalog::find(map, &format!("{source}.{rest}"), Some(source))
-            .or_else(|| Catalog::find(map, rest, Some(source)))
+    fn own(map: &'a BTreeMap<String, Entry>, rest: &str, source: &str) -> Option<Found<'a>> {
+        Catalog::find_entry(map, &format!("{source}.{rest}"), Some(source))
+            .or_else(|| Catalog::find_entry(map, rest, Some(source)))
+            .map(found)
     }
 
     /// What is known about the value, or none when there is no such value.
     pub fn resolve(&self, name: &str) -> Option<&'a Value> {
+        self.entry(name).map(|(_, _, def)| def)
+    }
+
+    /// The same, with the source it is from and the name it is declared under.
+    pub fn entry(&self, name: &str) -> Option<Found<'a>> {
         match first_of(name) {
             "this" => {
                 let rest = name.strip_prefix("this.")?;
                 let source = self.source?;
                 Self::own(&self.catalog.values, rest, source)
             }
-            "set" | "my" | "item" | "up" | "n" | "pages" | "connections" => None,
-            _ => Catalog::find(&self.catalog.values, name, None),
+            "set" | "my" | "item" | "up" | "n" | "pkg" | "pages" | "connections" => None,
+            _ => self.catalog.value_of(name, None),
         }
     }
 
     /// The command of a source, or none when there is no such command.
     pub fn command(&self, name: &str) -> Option<&'a Value> {
+        self.command_entry(name).map(|(_, _, def)| def)
+    }
+
+    /// The same, with the source it is from and the name it is declared under.
+    pub fn command_entry(&self, name: &str) -> Option<Found<'a>> {
         match name.split_once('.') {
             Some(("this", rest)) => self
                 .source
                 .and_then(|s| Self::own(&self.catalog.commands, rest, s)),
-            _ => Catalog::find(&self.catalog.commands, name, None),
+            Some(("pkg", _)) => None,
+            _ => Catalog::find_entry(&self.catalog.commands, name, None).map(found),
         }
     }
 
     /// Whether a declared name fits one with `*` in it, as in `this.games.*` or `games.*.score`.
     pub fn declared(&self, pattern: &str) -> bool {
+        !self.matching(pattern).is_empty()
+    }
+
+    /// Every declared value that fits a name with `*` in it.
+    pub fn matching(&self, pattern: &str) -> Vec<Found<'a>> {
         let (owner, rest) = match pattern.split_once('.') {
             Some(("this", rest)) => (self.source, rest),
             _ => (None, pattern),
         };
         if pattern.starts_with("this.") && owner.is_none() {
-            return false;
+            return Vec::new();
         }
         let parts: Vec<&str> = rest.split('.').collect();
-        self.catalog.values.iter().any(|(declared, entry)| {
-            let short = owner.and_then(|o| declared.strip_prefix(o)?.strip_prefix('.'));
-            let d: Vec<&str> = short.unwrap_or(declared).split('.').collect();
-            owner.is_none_or(|o| entry.source == o)
-                && d.len() == parts.len()
-                && d.iter().zip(&parts).all(|(d, p)| part_fits(p, d))
-        })
+        self.catalog
+            .values
+            .iter()
+            .filter(|(declared, entry)| {
+                let short = owner.and_then(|o| declared.strip_prefix(o)?.strip_prefix('.'));
+                let d: Vec<&str> = short.unwrap_or(declared).split('.').collect();
+                owner.map_or(entry.source != PLUGIN, |o| entry.source == o)
+                    && d.len() == parts.len()
+                    && d.iter().zip(&parts).all(|(d, p)| part_fits(p, d))
+            })
+            .map(found)
+            .collect()
     }
 
     pub fn nearest(&self, name: &str) -> Option<&'a str> {
@@ -232,8 +308,21 @@ impl<'a> Scope<'a> {
             .collect()
     }
 
+    /// What a source is called, or its id when it has no title.
+    pub fn source_title(&self, id: &str) -> String {
+        self.catalog
+            .titles
+            .get(id)
+            .cloned()
+            .unwrap_or_else(|| id.to_string())
+    }
+
     pub fn command_names(&self) -> impl Iterator<Item = &'a str> {
-        self.catalog.commands.keys().map(String::as_str)
+        self.catalog
+            .commands
+            .iter()
+            .filter(|(_, e)| e.source != PLUGIN)
+            .map(|(k, _)| k.as_str())
     }
 }
 
