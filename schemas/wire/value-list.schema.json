@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireValueList",
+  "description": "What GET /api/values answers: every value there can be, and where each comes from. What they are now comes over the live connection.",
+  "type": "object",
+  "properties": {
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireSource",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "What the values name as their source."
+          },
+          "title": {
+            "type": "string",
+            "description": "The name people see."
+          },
+          "about": {
+            "type": "string",
+            "description": "What it brings."
+          },
+          "reader": {
+            "type": "string",
+            "description": "Who reads it, by its id in the sources event of the live connection. Several can have the same one. Left out: nothing reads it on this PC."
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "values": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireValue",
+        "description": "A value: what its source.json says of it, or what the source found out while it runs.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its name, such as cpu.load."
+          },
+          "source": {
+            "type": "string",
+            "description": "The id of its source."
+          },
+          "label": {
+            "type": "string",
+            "description": "The name people see."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "number",
+              "text",
+              "word",
+              "bool",
+              "time",
+              "list",
+              "series",
+              "picture",
+              "video",
+              "color",
+              "meter",
+              "id"
+            ]
+          },
+          "unit": {
+            "$ref": "../unit.schema.json"
+          },
+          "suffix": {
+            "type": "string",
+            "description": "A unit that Sidegrid doesn't know, as it came. The number is not in a base unit then."
+          },
+          "min": {
+            "$ref": "../bound.schema.json"
+          },
+          "max": {
+            "$ref": "../bound.schema.json"
+          },
+          "levels": {
+            "$ref": "../levels.schema.json"
+          },
+          "format": {
+            "$ref": "../value-format.schema.json"
+          },
+          "states": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "../state-word.schema.json"
+            },
+            "description": "What each word means."
+          },
+          "map": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "What people read for each word."
+          },
+          "together": {
+            "type": "string",
+            "enum": [
+              "sum",
+              "max",
+              "min",
+              "mean"
+            ]
+          },
+          "history": {
+            "type": "boolean",
+            "description": "Its readings are kept, for GET /api/history."
+          },
+          "private": {
+            "type": "boolean",
+            "description": "It can say something personal, such as an appointment."
+          },
+          "key": {
+            "$ref": "../id.schema.json"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "../value.schema.json"
+            },
+            "description": "For a list: what each item has."
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "label",
+          "type"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "sources",
+    "values"
+  ],
+  "additionalProperties": false
+}

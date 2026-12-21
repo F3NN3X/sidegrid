@@ -186,17 +186,16 @@ async fn the_readings_are_back_soon_after_the_api_is() {
             let _ = socket.write_all(answer.as_bytes()).await;
         }
     });
-    until("ok, waiting and ok again", || {
-        host.states()
-            .iter()
-            .skip_while(|(_, s)| !matches!(s, State::Waiting))
-            .any(|(_, s)| matches!(s, State::Ok { note: Some(_) }))
+    // The same answer is published again: what it said may have been too old by then.
+    until("the same answer twice", || {
+        host.counts()
+            .get("sensor-api")
+            .is_some_and(|(_, calls)| *calls == 2)
     })
     .await;
+    until("ok", || matches!(last(), Some(State::Ok { note: Some(_) }))).await;
     running.stop().await;
     server.abort();
-    // It was put right by the same answer, which is not published twice.
-    assert_eq!(host.counts()["sensor-api"].1, 1);
 }
 
 #[tokio::test]

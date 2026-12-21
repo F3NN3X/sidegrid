@@ -36,7 +36,9 @@ pub use pack::{
     EXTENSION, Limits, Packed, Refused, Unpacked, check_archive, check_file, check_unpacked,
     check_unpacked_in, name_problem, pack, unpack,
 };
-pub use package::{Folder, Setup, access, belongs, check_package, check_package_with, check_with};
+pub use package::{
+    Folder, Setup, access, belongs, check_package, check_package_with, check_with, embedded_sources,
+};
 pub use path::fill_path;
 pub use scaffold::{Kind, create};
 pub use sidegrid_scripts::Helper;

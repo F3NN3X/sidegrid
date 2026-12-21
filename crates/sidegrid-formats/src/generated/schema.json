@@ -10765,6 +10765,75 @@
       ],
       "additionalProperties": false
     },
+    "WireHistory": {
+      "title": "WireHistory",
+      "description": "What GET /api/history?name=cpu.load&span=60 answers: the readings of one value over the last so many minutes. On is 1 and off is 0.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "from": {
+          "type": "integer",
+          "description": "Where the span begins, in milliseconds since 1970."
+        },
+        "to": {
+          "type": "integer",
+          "description": "Where it ends: the server's time now."
+        },
+        "step": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many milliseconds one point stands for."
+        },
+        "points": {
+          "type": "array",
+          "maxItems": 600,
+          "description": "In the order of time, each with when it begins, and the lowest, the mean and the highest in it. A point with three nulls is a gap: nothing was read from there to the next point.",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "minItems": 4,
+            "maxItems": 4
+          }
+        },
+        "min": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The lowest in the whole span, for @min. Null when there are no readings."
+        },
+        "mean": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "from",
+        "to",
+        "step",
+        "points",
+        "min",
+        "mean",
+        "max"
+      ],
+      "additionalProperties": false
+    },
     "WireLive": {
       "title": "WireLive",
       "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds.",
@@ -11156,6 +11225,154 @@
       },
       "required": [
         "version"
+      ],
+      "additionalProperties": false
+    },
+    "WireValueList": {
+      "title": "WireValueList",
+      "description": "What GET /api/values answers: every value there can be, and where each comes from. What they are now comes over the live connection.",
+      "type": "object",
+      "properties": {
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireSource",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "What the values name as their source."
+              },
+              "title": {
+                "type": "string",
+                "description": "The name people see."
+              },
+              "about": {
+                "type": "string",
+                "description": "What it brings."
+              },
+              "reader": {
+                "type": "string",
+                "description": "Who reads it, by its id in the sources event of the live connection. Several can have the same one. Left out: nothing reads it on this PC."
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireValue",
+            "description": "A value: what its source.json says of it, or what the source found out while it runs.",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Its name, such as cpu.load."
+              },
+              "source": {
+                "type": "string",
+                "description": "The id of its source."
+              },
+              "label": {
+                "type": "string",
+                "description": "The name people see."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "number",
+                  "text",
+                  "word",
+                  "bool",
+                  "time",
+                  "list",
+                  "series",
+                  "picture",
+                  "video",
+                  "color",
+                  "meter",
+                  "id"
+                ]
+              },
+              "unit": {
+                "$ref": "#/$defs/Unit"
+              },
+              "suffix": {
+                "type": "string",
+                "description": "A unit that Sidegrid doesn't know, as it came. The number is not in a base unit then."
+              },
+              "min": {
+                "$ref": "#/$defs/Bound"
+              },
+              "max": {
+                "$ref": "#/$defs/Bound"
+              },
+              "levels": {
+                "$ref": "#/$defs/Levels"
+              },
+              "format": {
+                "$ref": "#/$defs/ValueFormat"
+              },
+              "states": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/$defs/StateWord"
+                },
+                "description": "What each word means."
+              },
+              "map": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "What people read for each word."
+              },
+              "together": {
+                "type": "string",
+                "enum": [
+                  "sum",
+                  "max",
+                  "min",
+                  "mean"
+                ]
+              },
+              "history": {
+                "type": "boolean",
+                "description": "Its readings are kept, for GET /api/history."
+              },
+              "private": {
+                "type": "boolean",
+                "description": "It can say something personal, such as an appointment."
+              },
+              "key": {
+                "$ref": "#/$defs/Id"
+              },
+              "fields": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/$defs/Value"
+                },
+                "description": "For a list: what each item has."
+              }
+            },
+            "required": [
+              "id",
+              "source",
+              "label",
+              "type"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "sources",
+        "values"
       ],
       "additionalProperties": false
     },

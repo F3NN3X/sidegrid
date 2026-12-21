@@ -160,6 +160,8 @@ impl Sampler {
                 .total_cmp(&a.cpu.unwrap_or(0.0))
                 .then(b.memory.cmp(&a.memory))
         });
+        // Two programs with one file name were chosen as one.
+        rows.truncate(MOST);
         Look {
             rows,
             processes: processes.len(),

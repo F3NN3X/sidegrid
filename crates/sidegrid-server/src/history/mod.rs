@@ -1,0 +1,321 @@
+//! What the values were: every reading for a quarter of an hour, ten seconds as one for a day, and five minutes as one for thirty
+//! days, each with its lowest and highest.
+//!
+//! The readings themselves are in memory, and only written when the server stops: on the disk they would be most of what is
+//! written. The rest is written once a minute. A clock that was put back, or a PC that slept, leaves a gap.
+mod db;
+mod points;
+mod recent;
+#[cfg(test)]
+mod tests;
+
+use crate::store::{Store, disk};
+use crate::{clock, log};
+use db::{Db, FIVE, Reader, TENS_FOR, Trouble};
+use points::Read;
+use recent::{MINUTE, READINGS, Recent, SECOND, STEP, Step};
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::path::PathBuf;
+use std::sync::mpsc::{self, RecvTimeoutError, Sender};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
+use tokio::sync::Semaphore;
+
+const FILE: &str = "state/history.db";
+/// Of the databases that were set aside, as many stay.
+const ASIDE: usize = 3;
+/// A broken one that can't be moved is tried again after this.
+const STUCK: Duration = Duration::from_secs(3600);
+/// How many minutes there are between two looks at the oldest rows, and at the names.
+const TIDY: u32 = 10;
+const TIDY_NAMES: u32 = 24 * 60;
+/// A clock that is this far from where it should be was set.
+const UNEVEN: u64 = MINUTE;
+/// A clock that went on evenly for this long is right: what lies after it never was.
+const RIGHT: Duration = Duration::from_secs(24 * 3600);
+/// At once. A third one waits.
+const READERS: usize = 2;
+
+/// What only the thread that writes needs.
+#[derive(Default)]
+struct Kept {
+    /// None when it can't be used now.
+    db: Option<Db>,
+    /// When a broken one could not be moved, and why.
+    stuck: Option<(Duration, String)>,
+    /// How often it was written.
+    minutes: u32,
+    /// The clock when it was last written, beside one that nobody can set, and since when they go on alike.
+    clock: Option<(u64, Duration)>,
+    even: Duration,
+}
+
+pub struct History {
+    store: Arc<Store>,
+    recent: Mutex<Recent>,
+    kept: Mutex<Kept>,
+    began: Instant,
+    /// For who asks for a span.
+    pub readers: Semaphore,
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl History {
+    pub fn open(store: Arc<Store>) -> Self {
+        let history = Self {
+            store,
+            recent: Mutex::default(),
+            kept: Mutex::default(),
+            began: Instant::now(),
+            readers: Semaphore::new(READERS),
+        };
+        let opened = history.usable(&mut lock(&history.kept), Duration::ZERO);
+        history.say(opened);
+        history
+    }
+
+    fn file(&self) -> PathBuf {
+        self.store.root().join(FILE)
+    }
+
+    /// Keeps readings of this time, in milliseconds since 1970. None for a value that is empty.
+    pub fn record(&self, at: u64, readings: &[(Arc<str>, Option<f64>)]) {
+        lock(&self.recent).record(at, readings);
+    }
+
+    /// Opens the database unless it is. One that is broken makes room for a new one.
+    fn usable(&self, kept: &mut Kept, went: Duration) -> Result<(), Trouble> {
+        if kept.db.is_some() {
+            return Ok(());
+        }
+        if let Some((when, why)) = &kept.stuck
+            && went.saturating_sub(*when) < STUCK
+        {
+            return Err(Trouble::Not(why.clone()));
+        }
+        kept.stuck = None;
+        let opened = match self.open_db() {
+            Err(Trouble::Broken(why)) => {
+                if let Err(why) = self.put_aside(&why) {
+                    kept.stuck = Some((went, why.clone()));
+                    return Err(Trouble::Not(why));
+                }
+                self.open_db()?
+            }
+            opened => opened?,
+        };
+        kept.db = Some(opened);
+        Ok(())
+    }
+
+    fn open_db(&self) -> Result<Db, Trouble> {
+        let file = self.file();
+        if disk::has_link(self.store.root(), &file) {
+            return Err(Trouble::Not("a link leads to its file".into()));
+        }
+        let mut db = Db::open(&file)?;
+        let (last, readings) = (db.last()?, db.take_readings()?);
+        let mut recent = lock(&self.recent);
+        recent.go_on_from(last);
+        for (name, ring) in readings {
+            recent.go_on_from(ring.last());
+            recent.put(&name, ring);
+        }
+        Ok(db)
+    }
+
+    fn put_aside(&self, why: &str) -> Result<(), String> {
+        let file = self.file();
+        for end in ["-wal", "-shm"] {
+            let mut beside = file.clone().into_os_string();
+            beside.push(end);
+            let _ = std::fs::remove_file(beside);
+        }
+        let why = format!("The history was damaged ({why}), so a new one was started.");
+        let moved = self.store.put_aside(&file, &why, ASIDE);
+        moved.map_err(|e| format!("its file is damaged, and can't be put aside ({e})"))
+    }
+
+    /// The user hears of it in the status, and the log once.
+    fn say(&self, done: Result<(), Trouble>) {
+        let why = done.err().map(|trouble| match trouble {
+            Trouble::Broken(why) | Trouble::Not(why) => format!("No history is kept now: {why}."),
+        });
+        if let Some(why) = &why
+            && !self.store.notes().contains(why)
+        {
+            log::say(why);
+        }
+        self.store.note("history", why.as_deref());
+        let too_many = lock(&self.recent).too_many;
+        let too_many = too_many.then_some("There are more values than can have a history.");
+        self.store.note("history-names", too_many);
+    }
+
+    /// Writes what is whole. At the end also what isn't, and the readings themselves. `went` is the time by a clock that can't be set.
+    fn write(&self, now: u64, went: Duration, end: bool) {
+        let mut kept = lock(&self.kept);
+        let done = self.try_write(&mut kept, now, went, end);
+        if done.is_err() {
+            // The next minute tries it from the start.
+            kept.db = None;
+        }
+        self.say(done);
+    }
+
+    fn try_write(
+        &self,
+        kept: &mut Kept,
+        now: u64,
+        went: Duration,
+        end: bool,
+    ) -> Result<(), Trouble> {
+        let should = kept
+            .clock
+            .replace((now, went))
+            .map(|(clock, before)| clock + went.saturating_sub(before).as_millis() as u64);
+        if should.is_some_and(|should| should.abs_diff(now) > UNEVEN) {
+            kept.even = went;
+        }
+        self.usable(kept, went)?;
+        let is_right = went.saturating_sub(kept.even) >= RIGHT;
+        let Some(db) = &mut kept.db else {
+            return Ok(());
+        };
+        let steps = lock(&self.recent).steps(now, end);
+        db.write(&steps, now)?;
+        lock(&self.recent).written(&steps);
+        if end {
+            let recent = lock(&self.recent);
+            let all = recent.tracks().map(|(name, track)| (name, &track.readings));
+            return db.keep_readings(all);
+        }
+        kept.minutes += 1;
+        if kept.minutes % TIDY == 1 {
+            db.tidy(now, is_right)?;
+        }
+        if kept.minutes % TIDY_NAMES == TIDY {
+            db.tidy_names()?;
+        }
+        Ok(())
+    }
+
+    /// Closes the database, which puts everything in the one file.
+    pub fn close(&self) {
+        lock(&self.kept).db = None;
+    }
+
+    /// The readings of a value over the time until now. `keep` is how long one lasts: after that there is a gap.
+    pub fn read(&self, name: &str, span: Duration, keep: Option<Duration>) -> Read {
+        self.read_at(name, span.as_millis() as u64, clock::millis(), keep)
+    }
+
+    fn read_at(&self, name: &str, span: u64, now: u64, keep: Option<Duration>) -> Read {
+        let from = now.saturating_sub(span);
+        // First, or what is written meanwhile would be in neither.
+        let recent = lock(&self.recent).track(name).cloned();
+        let recent = recent.unwrap_or_default();
+        let file = self.file();
+        let is_ours = !disk::has_link(self.store.root(), &file) && file.is_file();
+        let reader = is_ours.then(|| Reader::open(&file).ok()).flatten();
+        let mut steps = Vec::new();
+        let each = if span <= READINGS {
+            1
+        } else if span <= TENS_FOR {
+            STEP
+        } else {
+            FIVE
+        };
+        // Where the coarser steps end, the finer ones go on.
+        let mut from_tens = from;
+        if each == FIVE {
+            let fives = reader.as_ref().map(|r| r.fives(name, from, now));
+            steps = fives.and_then(Result::ok).unwrap_or_default();
+            from_tens = steps.last().map_or(from, |s| s.start + FIVE);
+        }
+        let tens = reader.as_ref().map(|r| r.tens(name, from_tens, now));
+        let mut tens = tens.and_then(Result::ok).unwrap_or_default();
+        let own = recent.all_steps();
+        tens.extend(own.filter(|s| (from_tens..=now).contains(&s.start)));
+        // What was written first stays the first.
+        tens.sort_by_key(|s| s.start);
+        tens.dedup_by_key(|s| s.start);
+        if span <= READINGS {
+            let own = recent.readings.iter();
+            let own = own.filter(|(at, _)| (from..=now).contains(at));
+            let own = own.map(|(at, n)| Step {
+                start: at,
+                low: n,
+                mean: n,
+                high: n,
+                weight: 1,
+            });
+            let own: Vec<Step> = own.collect();
+            let first = own.first().map_or(now + STEP, |s| s.start);
+            let before = tens.into_iter().filter(|s| s.start + STEP <= first);
+            steps.extend(before.map(|s| Step {
+                weight: (STEP / SECOND) as u32,
+                ..s
+            }));
+            steps.extend(own);
+        } else {
+            steps.extend(tens);
+        }
+        let keep = keep.map(|keep| keep.as_millis() as u64);
+        points::read(name, (from, now), each, keep, &steps)
+    }
+
+    /// Takes everything away, in memory and on the disk.
+    pub fn clear(&self) -> Result<(), String> {
+        let mut kept = lock(&self.kept);
+        let usable = self.usable(&mut kept, self.began.elapsed());
+        let cleared = usable.and_then(|()| kept.db.as_mut().map_or(Ok(()), Db::clear));
+        cleared.map_err(|trouble| match trouble {
+            Trouble::Broken(why) | Trouble::Not(why) => why,
+        })?;
+        lock(&self.recent).clear();
+        Ok(())
+    }
+}
+
+/// The thread that writes. There is no other.
+pub struct Writer {
+    stop: Sender<()>,
+    thread: JoinHandle<()>,
+}
+
+impl Writer {
+    pub fn start(history: Arc<History>) -> Self {
+        let (stop, stopped) = mpsc::channel();
+        let thread = std::thread::spawn(move || {
+            loop {
+                // A second into each minute, when the last one is whole.
+                let wait = MINUTE - clock::millis() % MINUTE + SECOND;
+                let waited = stopped.recv_timeout(Duration::from_millis(wait));
+                let end = !matches!(waited, Err(RecvTimeoutError::Timeout));
+                let write = || history.write(clock::millis(), history.began.elapsed(), end);
+                // The log has why already.
+                if catch_unwind(AssertUnwindSafe(write)).is_err() {
+                    history.close();
+                    let why = "The history stopped by a mistake of its own, and starts again.";
+                    history.store.note("history", Some(why));
+                }
+                if end {
+                    history.close();
+                    return;
+                }
+            }
+        });
+        Self { stop, thread }
+    }
+
+    /// Writes the last of it.
+    pub fn stop(self) {
+        drop(self.stop);
+        let _ = self.thread.join();
+    }
+}

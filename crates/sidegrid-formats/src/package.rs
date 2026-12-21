@@ -1171,7 +1171,8 @@ pub(crate) fn read_json(path: &Path, sink: &mut Sink) -> Option<Value> {
     }
 }
 
-pub(crate) fn embedded_sources() -> &'static [(String, Value)] {
+/// The source.json files built in, by the id of their source.
+pub fn embedded_sources() -> &'static [(String, Value)] {
     static SOURCES: OnceLock<Vec<(String, Value)>> = OnceLock::new();
     SOURCES.get_or_init(|| {
         embedded::BUILTIN_SOURCES

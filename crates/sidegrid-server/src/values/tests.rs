@@ -1,0 +1,426 @@
+//! What a page hears of values that change, grow old and come back.
+use super::*;
+use crate::http::Writing;
+use crate::live;
+use crate::stop::Stop;
+use pattern::Asked;
+use serde_json::Map;
+use sidegrid_formats::types::{WireLiveSources, WireLiveValues};
+
+const AT: u64 = 1_000_000;
+
+fn held() -> (Held, Instant) {
+    let now = Instant::now();
+    let about = Arc::new(About::default());
+    (Held::new(about, &["sensor-api", "audio"], now), now)
+}
+
+fn listener(held: &Held, names: &[&str]) -> Listener {
+    let mut listener = Listener::default();
+    let names = Pattern::read_all(names.iter().copied()).expect("names");
+    listener.ask(held, Arc::new(names.into()));
+    listener
+}
+
+fn json(message: Value) -> Value {
+    let _: WireLiveValues = serde_json::from_value(message.clone()).expect("as the schema has it");
+    message
+}
+
+fn ok() -> State {
+    State::Ok { note: None }
+}
+
+#[test]
+fn only_what_is_new_is_told_and_an_old_value_is_empty() {
+    let (mut held, now) = held();
+    let mut page = listener(&held, &["cpu.*", "mem.load"]);
+    let second = Duration::from_secs(1);
+    let readings = |load: i64| {
+        let one = |name: &str, n: i64| Reading::new(name, n);
+        vec![
+            one("cpu.load", load),
+            one("mem.load", 40),
+            one("gpu.load", 3),
+        ]
+    };
+    held.state("sensor-api", ok(), now);
+    held.publish("sensor-api", readings(12), now);
+    let first = json(page.all(&held, AT, now).values().expect("all"));
+    assert_eq!(
+        first,
+        json!({ "at": AT, "full": true, "set": { "cpu.load": 12, "mem.load": 40 } })
+    );
+    held.publish("sensor-api", readings(12), now + second);
+    assert!(
+        page.next(&held, false, AT, now).values().is_none(),
+        "the same again is nothing new"
+    );
+    held.publish("sensor-api", readings(13), now + second);
+    let next = json(page.next(&held, false, AT, now).values().expect("news"));
+    assert_eq!(next, json!({ "at": AT, "set": { "cpu.load": 13 } }));
+
+    // It stops: the values keep their time, and are empty once they are past it.
+    let gone = State::Stopped {
+        code: "gone".into(),
+        say: "It is gone.".into(),
+    };
+    held.state("sensor-api", gone, now + second);
+    held.age(now + second * 4);
+    let late = json(
+        page.next(&held, false, AT, now + second * 4)
+            .values()
+            .expect("news"),
+    );
+    assert_eq!(
+        late,
+        json!({ "at": AT, "late": { "cpu.load": AT - 3000, "mem.load": AT - 3000 } })
+    );
+    held.age(now + second * 12);
+    assert!(
+        page.next(&held, false, AT, now).values().is_none(),
+        "not yet"
+    );
+    held.age(now + second * 13);
+    let empty = json(page.next(&held, false, AT, now).values().expect("news"));
+    assert_eq!(empty["set"], json!({ "cpu.load": null, "mem.load": null }));
+
+    // Back with what it had. A value that was only late has to be told again too.
+    held.publish("sensor-api", readings(13), now + second * 20);
+    page.next(&held, false, AT, now).values();
+    held.age(now + second * 24);
+    page.next(&held, false, AT, now).values();
+    held.fresh("sensor-api", now + second * 25);
+    let again = json(page.next(&held, false, AT, now).values().expect("news"));
+    assert_eq!(again["set"], json!({ "cpu.load": 13, "mem.load": 40 }));
+
+    // Another name comes whole, and what it had doesn't come again.
+    page.ask(
+        &held,
+        Arc::new(
+            Pattern::read_all(["cpu.load", "gpu.load"].into_iter())
+                .expect("names")
+                .into(),
+        ),
+    );
+    let new = json(page.next(&held, false, AT, now).values().expect("news"));
+    assert_eq!(new["set"], json!({ "gpu.load": 3 }));
+}
+
+/// As `live.ts` puts them together.
+fn put_rows(have: &mut Vec<Value>, change: &Value) {
+    let key = change["key"].as_str().expect("a key");
+    let none = Map::new();
+    let set = change["set"].as_object().unwrap_or(&none);
+    let gone = change["gone"].as_array().cloned().unwrap_or_default();
+    have.retain(|row| !gone.contains(&row[key]));
+    for (name, row) in set {
+        match have.iter_mut().find(|r| r[key] == **name) {
+            Some(own) => *own = row.clone(),
+            None => have.push(row.clone()),
+        }
+    }
+    if let Some(order) = change["order"].as_array() {
+        let place = |row: &Value| order.iter().position(|key_of| *key_of == row[key]);
+        have.sort_by_key(place);
+    }
+}
+
+#[test]
+fn rows_that_were_missed_make_the_same_list() {
+    let (mut held, now) = held();
+    let mut often = listener(&held, &["drives"]);
+    let mut seldom = listener(&held, &["drives"]);
+    let lists: [&[(&str, i64)]; 7] = [
+        &[("c", 1), ("d", 2), ("e", 3)],
+        &[("c", 1), ("d", 5), ("e", 3)],
+        &[("c", 1), ("e", 3)],
+        &[("e", 3), ("c", 1), ("f", 9)],
+        &[("d", 2), ("f", 9), ("e", 4)],
+        &[],
+        &[("a", 1), ("f", 9)],
+    ];
+    let (mut one, mut other) = (Vec::new(), Vec::new());
+    for (n, rows) in lists.iter().enumerate() {
+        let rows: Vec<Value> = rows
+            .iter()
+            .map(|(name, load)| json!({ "name": name, "load": load }))
+            .collect();
+        held.publish(
+            "sensor-api",
+            vec![Reading::new("drives", rows.clone())],
+            now,
+        );
+        let hear = |page: &mut Listener, have: &mut Vec<Value>| {
+            let news = json(page.next(&held, false, AT, now).values().expect("news"));
+            match news["set"].get("drives") {
+                Some(whole) => *have = whole.as_array().expect("rows").clone(),
+                None => put_rows(have, &news["rows"]["drives"]),
+            }
+            assert_eq!(*have, rows, "{n}");
+        };
+        hear(&mut often, &mut one);
+        if n % 3 == 0 {
+            hear(&mut seldom, &mut other);
+        }
+    }
+}
+
+fn server(name: &str) -> (Arc<Values>, std::path::PathBuf) {
+    let root = std::env::temp_dir().join(format!("sidegrid-values-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let store = Arc::new(Store::open(&root, "2.0.0"));
+    let history = Arc::new(History::open(Arc::clone(&store)));
+    (Values::new(store, history, &sidegrid_sources::all()), root)
+}
+
+/// The data of the events of this name in what was said.
+fn events(said: &[u8], name: &str) -> Vec<Value> {
+    let said = String::from_utf8_lossy(said).into_owned();
+    let start = format!("event: {name}\ndata: ");
+    let of_name = said
+        .split("\n\n")
+        .filter_map(|e| e.strip_prefix(start.as_str()));
+    of_name
+        .map(|data| serde_json::from_str(data).expect("JSON"))
+        .collect()
+}
+
+#[tokio::test(start_paused = true)]
+async fn whoever_reads_slowly_gets_one_message_with_all_it_missed() {
+    let (values, root) = server("slow");
+    let (writing, stop) = (Arc::new(Writing::default()), Stop::default());
+    let names = Pattern::read_all(["cpu.load", "audio.spectrum"].into_iter()).expect("names");
+    let mut feed = live::connect(&values, names, Arc::clone(&writing), stop.clone()).expect("room");
+    let open = feed.next().await.expect("open");
+    let connection = events(&open, "open")[0]["connection"]
+        .as_str()
+        .expect("an id")
+        .to_string();
+    let states = events(&open, "sources").remove(0);
+    let _: WireLiveSources = serde_json::from_value(states).expect("as the schema has it");
+    assert!(values.wanted("audio", "audio.spectrum") && !values.wanted("audio", "audio.devices"));
+
+    let load = |n: i64| values.publish("sensor-api", vec![Reading::new("cpu.load", n)]);
+    writing.set(true);
+    let reading = tokio::spawn(async move {
+        let said = feed.next().await;
+        (feed, said)
+    });
+    for n in 0..50 {
+        load(n);
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+    assert!(
+        !reading.is_finished(),
+        "nothing is made for who takes nothing"
+    );
+    writing.set(false);
+    let (mut feed, said) = reading.await.expect("read");
+    let said = events(&said.expect("news"), "values");
+    assert_eq!(
+        (said.len(), &said[0]["set"]),
+        (1, &json!({ "cpu.load": 49 }))
+    );
+
+    // The meters go out 20 times a second, and the rest 4 times.
+    let began = tokio::time::Instant::now();
+    let busy = Arc::clone(&values);
+    let busy = tokio::spawn(async move {
+        for n in 0..i64::MAX {
+            let bands: Vec<i64> = vec![n % 100; 32];
+            busy.publish("audio", vec![Reading::new("audio.spectrum", bands)]);
+            busy.publish("sensor-api", vec![Reading::new("cpu.load", n)]);
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    });
+    let (mut fast, mut slow) = (0, 0);
+    while began.elapsed() < Duration::from_secs(10) {
+        for said in events(&feed.next().await.expect("news"), "values") {
+            fast += usize::from(said["set"].get("audio.spectrum").is_some());
+            slow += usize::from(said["set"].get("cpu.load").is_some());
+        }
+    }
+    busy.abort();
+    assert!((150..=205).contains(&fast), "{fast}");
+    assert!((30..=42).contains(&slow), "{slow}");
+
+    // Silence: a heartbeat, also while other values change that it doesn't listen to.
+    while began.elapsed() < Duration::from_secs(11) {
+        let _ = tokio::time::timeout(Duration::from_secs(1), feed.next()).await;
+    }
+    let (began, other) = (tokio::time::Instant::now(), Arc::clone(&values));
+    let other = tokio::spawn(async move {
+        for n in 0..i64::MAX {
+            other.publish("clock", vec![Reading::new("now", n)]);
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    });
+    let beat = events(&feed.next().await.expect("a heartbeat"), "values");
+    assert_eq!(beat[0].as_object().expect("an object").len(), 1);
+    assert!(began.elapsed() <= Duration::from_secs(10));
+    other.abort();
+
+    values
+        .connections
+        .ask(&connection, 1, Vec::new())
+        .ok()
+        .expect("taken");
+    assert!(!values.wanted("audio", "audio.spectrum"), "at once");
+    assert!(values.connections.ask(&connection, 1, Vec::new()).is_err());
+    stop.begin();
+    assert!(feed.next().await.is_none());
+    drop(feed);
+    assert!(values.connections.ask(&connection, 2, Vec::new()).is_err());
+    values.history.close();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn the_services_are_what_they_are_declared_to_be() {
+    let (values, root) = server("services");
+    let stopped = |code: &str| State::Stopped {
+        code: code.into(),
+        say: "It says why.".into(),
+    };
+    values.state("clock", ok());
+    values.state("sensor-api", stopped("not-found"));
+    values.state("audio", stopped("thread"));
+    let now = values.now(vec![
+        Pattern::Name("services".into()),
+        Pattern::Name("services.ok".into()),
+    ]);
+    let now = json(serde_json::from_slice(&now).expect("JSON"))["set"].clone();
+    assert_eq!(now["services.ok"], 1);
+    let rows = now["services"].as_array().expect("rows");
+    let word = |id: &str| {
+        rows.iter()
+            .find(|r| r["id"] == id)
+            .map(|r| r["state"].clone())
+    };
+    for (id, state) in [
+        ("clock", "ok"),
+        ("sensor-api", "off"),
+        ("audio", "danger"),
+        ("media", "info"),
+    ] {
+        assert_eq!(word(id), Some(state.into()), "{id}");
+    }
+    let list = values.list();
+    let def = list["values"]
+        .as_array()
+        .expect("values")
+        .iter()
+        .find(|v| v["id"] == "services");
+    let fields = def.expect("declared")["fields"]
+        .as_object()
+        .expect("fields")
+        .clone();
+    for row in rows {
+        assert!(
+            row.as_object()
+                .expect("a row")
+                .keys()
+                .all(|k| fields.contains_key(k))
+        );
+    }
+    values.history.close();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Never comes back to who runs it.
+struct Hangs;
+
+impl Source for Hangs {
+    fn id(&self) -> &'static str {
+        "timer"
+    }
+
+    fn declares(&self) -> &'static [&'static str] {
+        &["timer"]
+    }
+
+    fn run<'a>(&'a self, context: &'a sidegrid_sources::Context) -> sidegrid_sources::Run<'a> {
+        Box::pin(async move {
+            context.state(ok());
+            std::thread::sleep(Duration::from_secs(30));
+            Ok(())
+        })
+    }
+}
+
+#[test]
+fn a_source_that_hangs_holds_up_no_end() {
+    let (values, root) = server("hangs");
+    let running = run::Sources::start(vec![Arc::new(Hangs)], &values).expect("started");
+    let hangs =
+        || values.look(|held, _, _| held.states(0).any(|(id, s)| id == "timer" && *s == ok()));
+    let began = Instant::now();
+    while !hangs() {
+        assert!(began.elapsed() < Duration::from_secs(10), "it runs");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let began = Instant::now();
+    running.stop();
+    assert!(
+        began.elapsed() < Duration::from_secs(2),
+        "{:?}",
+        began.elapsed()
+    );
+    values.history.close();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn only_a_name_or_a_prefix_asks_for_meters() {
+    let asked =
+        |names: &[&str]| Asked::from(Pattern::read_all(names.iter().copied()).expect("names"));
+    let wants = |names: &[&str], pattern: &str| {
+        asked(names).names_some(&Pattern::read(pattern).expect("a pattern"))
+    };
+    assert!(asked(&["*"]).fits("audio.devices") && !wants(&["*"], "audio.devices"));
+    assert!(wants(&["*", "audio.devices"], "audio.devices"));
+    assert!(wants(&["audio.*"], "audio.devices") && wants(&["audio.devices"], "audio.*"));
+    assert!(!wants(&["audio.*", "audio.device"], "audios.devices"));
+    for wrong in ["sensors*", "a.*.b", "**", "a b", ""] {
+        assert!(Pattern::read(wrong).is_none(), "{wrong}");
+    }
+
+    // They come to who asks for all there are, but no more often than the rest.
+    let (mut held, now) = held();
+    let (mut all, mut one) = (
+        listener(&held, &["*"]),
+        listener(&held, &["audio.spectrum"]),
+    );
+    held.publish(
+        "audio",
+        vec![Reading::new("audio.spectrum", vec![1; 32])],
+        now,
+    );
+    assert!(all.next(&held, true, AT, now).values().is_none() && !all.is_fast());
+    assert!(all.next(&held, false, AT, now).values().is_some());
+    assert!(one.next(&held, true, AT, now).values().is_some() && one.is_fast());
+}
+
+#[test]
+fn a_name_that_nobody_needs_makes_room() {
+    let (mut held, now) = held();
+    held.state("sensor-api", ok(), now);
+    let one = |name: String| Reading::new(name, 1);
+    let many = (0..20_001).map(|n| one(format!("sensors.a.b{n}")));
+    held.publish("sensor-api", many.collect(), now);
+    assert!(held.is_full && held.slots().len() == 20_000);
+    let mut page = listener(&held, &["sensors.a.b7", "sensors.a.b9"]);
+    page.next(&held, false, AT, now);
+    let hour = now + Duration::from_secs(3601);
+    held.publish("sensor-api", vec![one("sensors.a.b9".into())], hour);
+    held.age(hour);
+    held.let_go(hour, |name| name == "sensors.a.b7");
+    assert!(!held.is_full);
+    let names: Vec<&str> = held.slots().iter().map(|s| &*s.name).collect();
+    assert_eq!(names, ["sensors.a.b7", "sensors.a.b9"]);
+    // A page finds its own again, and the source its last.
+    held.fresh("sensor-api", hour);
+    let news = json(page.next(&held, false, AT, hour).values().expect("news"));
+    assert_eq!(news["set"], json!({ "sensors.a.b7": null }));
+}

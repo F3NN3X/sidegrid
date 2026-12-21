@@ -31,7 +31,10 @@ export interface Live {
   listen(pattern: string, listener: Listener): () => void;
   /** The value held: undefined when the server has not said, null when it is empty. */
   get(name: string): unknown;
-  /** Milliseconds since the value was current, or undefined when none is held. Grows while the connection is lost. */
+  /**
+   * Milliseconds since the value was current, or undefined when none is held. 0 while the connection is there, unless the server
+   * said that it is late: it says every change, so what it says nothing of is still so.
+   */
   age(name: string): number | undefined;
   sources(): Readonly<Record<string, WireSourceState>>;
   status(): LiveStatus;
@@ -78,9 +81,13 @@ export function connectLive(options: LiveOptions): Live {
   const path = options.url.split("?")[0];
 
   const held = new Map<string, Held>();
+  // When each value that nobody listens to any more is let go.
+  const leaving = new Map<string, number>();
   let sources: Record<string, WireSourceState> = {};
   // When the last message came: every value in it that is not late was current then.
   let heard = now();
+  // Whether the server has told all of now on the connection there is.
+  let current = false;
   const wanted = new Map<string, Set<{ listener: Listener }>>();
   const complained = new WeakSet<Listener>();
   const statusListeners = new Set<(status: LiveStatus) => void>();
@@ -128,9 +135,11 @@ export function connectLive(options: LiveOptions): Live {
     heard = now();
     const changed = new Set<string>();
     if (data.full) {
+      current = true;
       for (const name of [...held.keys()]) {
         if (!(name in (data.set ?? {}))) {
           held.delete(name);
+          leaving.delete(name);
           changed.add(name);
         }
       }
@@ -153,6 +162,7 @@ export function connectLive(options: LiveOptions): Live {
       if (entry) entry.late = at + offset;
     }
     for (const name of changed) notify(name, held.get(name)?.value ?? null);
+    letGo(changed);
   }
 
   function onSources(data: WireLiveSources) {
@@ -224,13 +234,25 @@ export function connectLive(options: LiveOptions): Live {
       }, 50);
   }
 
-  /** What nobody listens to is let go, after a while: a page that listens again soon finds it still there. */
-  function scheduleSweep() {
-    if (sweeping !== undefined) return;
-    sweeping = setTimeout(() => {
-      sweeping = undefined;
-      for (const name of [...held.keys()]) if (!isWanted(name)) held.delete(name);
-    }, keepUnwanted);
+  /** What nobody listens to is let go, each after its own while: a page that listens again soon finds it still there. */
+  function letGo(names: Iterable<string>) {
+    for (const name of names)
+      if (held.has(name) && !leaving.has(name) && !isWanted(name)) leaving.set(name, Date.now() + keepUnwanted);
+    if (leaving.size === 0 || sweeping !== undefined || closed) return;
+    // They came in the order in which they leave.
+    const [first] = leaving.values();
+    sweeping = setTimeout(
+      () => {
+        sweeping = undefined;
+        for (const [name, when] of leaving) {
+          if (when > Date.now()) break;
+          leaving.delete(name);
+          held.delete(name);
+        }
+        letGo([]);
+      },
+      Math.max(first - Date.now(), 0),
+    );
   }
 
   async function connect() {
@@ -287,6 +309,7 @@ export function connectLive(options: LiveOptions): Live {
       reader?.cancel().catch(() => {});
       mine.abort();
     }
+    current = false;
     if (closed) return;
     // The waiting starts over only after a connection that lasted.
     if (openSince !== undefined && Date.now() - openSince >= WELL) failed = 0;
@@ -304,21 +327,26 @@ export function connectLive(options: LiveOptions): Live {
       const isNew = !wanted.has(pattern);
       entries.add(mine);
       wanted.set(pattern, entries);
-      for (const [name, { value }] of held) if (matches(pattern, name)) call(listener, name, value);
+      for (const [name, { value }] of held) {
+        if (!matches(pattern, name)) continue;
+        leaving.delete(name);
+        call(listener, name, value);
+      }
       if (isNew) schedulePost();
       return () => {
         entries.delete(mine);
         if (entries.size === 0 && wanted.get(pattern) === entries) {
           wanted.delete(pattern);
           schedulePost();
-          if (!closed) scheduleSweep();
+          letGo(held.keys());
         }
       };
     },
     get: (name) => held.get(name)?.value,
     age(name) {
       const entry = held.get(name);
-      return entry === undefined ? undefined : now() - (entry.late ?? heard);
+      if (entry === undefined) return undefined;
+      return entry.late === undefined && current ? 0 : now() - (entry.late ?? heard);
     },
     sources: () => sources,
     status: () => status,

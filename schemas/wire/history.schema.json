@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireHistory",
+  "description": "What GET /api/history?name=cpu.load&span=60 answers: the readings of one value over the last so many minutes. On is 1 and off is 0.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "from": {
+      "type": "integer",
+      "description": "Where the span begins, in milliseconds since 1970."
+    },
+    "to": {
+      "type": "integer",
+      "description": "Where it ends: the server's time now."
+    },
+    "step": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many milliseconds one point stands for."
+    },
+    "points": {
+      "type": "array",
+      "maxItems": 600,
+      "description": "In the order of time, each with when it begins, and the lowest, the mean and the highest in it. A point with three nulls is a gap: nothing was read from there to the next point.",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "minItems": 4,
+        "maxItems": 4
+      }
+    },
+    "min": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "The lowest in the whole span, for @min. Null when there are no readings."
+    },
+    "mean": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "max": {
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "name",
+    "from",
+    "to",
+    "step",
+    "points",
+    "min",
+    "mean",
+    "max"
+  ],
+  "additionalProperties": false
+}

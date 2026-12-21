@@ -6,25 +6,31 @@ mod drafts;
 mod files;
 pub mod guard;
 mod headers;
+mod history;
 pub mod limits;
+mod live;
 pub mod own;
 mod pages;
 mod patient;
 mod places;
 mod status;
 pub mod table;
+mod values;
 
 use crate::app::App;
+use crate::history::History;
 use crate::stop::Stop;
 use crate::store::{Refused, Store};
+use crate::values::Values;
 use answer::Wrong;
 use axum::Router;
 use axum::extract::{Request, State};
-use axum::http::{HeaderMap, HeaderName, header};
+use axum::http::{HeaderMap, HeaderName, Uri, header};
 use axum::middleware::{Next, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use guard::Guard;
 use limits::Bodies;
+pub use patient::Writing;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::net::TcpListener;
@@ -40,6 +46,8 @@ pub struct Shared {
     pub app: Arc<App>,
     pub stop: Stop,
     pub bodies: Bodies,
+    pub values: Arc<Values>,
+    pub history: Arc<History>,
 }
 
 impl Shared {
@@ -51,6 +59,13 @@ impl Shared {
         let done = tokio::task::spawn_blocking(move || work(&self.store)).await;
         done.map_err(|_| Wrong::failed())?.map_err(Wrong::from)
     }
+}
+
+/// What an address asks for by this name, after its question mark.
+fn asked(uri: &Uri, name: &str) -> Option<String> {
+    let query = uri.query().unwrap_or_default().as_bytes();
+    let mut all = url::form_urlencoded::parse(query);
+    all.find_map(|(n, value)| (n == name).then(|| value.into_owned()))
 }
 
 /// Answers until the server is to stop, and then ends what is still open.

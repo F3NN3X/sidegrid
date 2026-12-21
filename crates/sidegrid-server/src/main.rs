@@ -7,6 +7,7 @@ use std::process::ExitCode;
 const USAGE: &str = "usage: sidegrid-server [--app <pid> [program]]
   SIDEGRID_DATA_DIR  the data folder
   SIDEGRID_PORT      the port, 0 for one that is free
+  SIDEGRID_SOURCES   the only sources to read, such as clock,sensor-api
 exits with 2 when it cannot run, 3 when one already runs on the folder, 4 when the port is taken";
 
 /// The app that started it, as the arguments say. None when they are not right.

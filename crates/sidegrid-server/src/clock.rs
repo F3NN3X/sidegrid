@@ -7,6 +7,13 @@ pub fn now() -> u64 {
         .map_or(0, |d| d.as_secs())
 }
 
+/// The same in milliseconds, as a page counts it.
+pub fn millis() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as u64)
+}
+
 /// Year, month, day, hour, minute and second.
 fn parts(seconds: u64) -> [u64; 6] {
     // Counted from March, so the day that comes and goes is the last one of a year.

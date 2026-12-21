@@ -1,11 +1,14 @@
 //! One run of the server: from the data folder to the last request.
 use crate::app::App;
 use crate::folder::{self, Taken};
+use crate::history::{History, Writer};
 use crate::http::{self, Shared, guard::Guard, limits::Bodies};
 use crate::pc::{port, process::Process, session};
 use crate::run_file::{self, Run};
 use crate::stop::Stop;
 use crate::store::Store;
+use crate::values::Values;
+use crate::values::run::{self, Sources};
 use crate::{clock, log};
 use sidegrid_formats::types::{NetworkSettings, WireDataState};
 use std::io::Write;
@@ -14,11 +17,17 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 use tokio::net::{TcpListener, TcpSocket};
+use tokio::time::MissedTickBehavior;
 
 /// The preview app's port. The installed 1.x has 3922.
 pub const PORT: u16 = 3932;
 /// How long open requests may take once the server is to stop.
 const LAST_REQUESTS: Duration = Duration::from_secs(3);
+/// How often the ages of the values are looked at.
+const AGES: Duration = Duration::from_millis(500);
+/// After so many of those looks it is looked whether the settings are others, and which names nobody needs.
+const SETTINGS_LOOK: u32 = 4;
+const NAMES_LOOK: u32 = 120;
 const DAY: Duration = Duration::from_secs(86_400);
 /// How long the connections of a server that was here before can keep the port.
 const CLOSING: Duration = Duration::from_secs(5);
@@ -101,6 +110,18 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         let (store, network) = (Arc::clone(&store), settings.network);
         std::thread::spawn(move || until_settings_are_free(&store, network.as_ref()));
     }
+    let history = Arc::new(History::open(Arc::clone(&store)));
+    let writer = Writer::start(Arc::clone(&history));
+    let sources = run::chosen();
+    let values = Values::new(Arc::clone(&store), Arc::clone(&history), &sources);
+    let sources = Sources::start(sources, &values)
+        .map_err(|e| cannot(format!("the sources cannot start: {e}")))?;
+    // Beside the last requests, not after them.
+    let (last, waits) = (stop.clone(), runtime.handle().clone());
+    let sources = std::thread::spawn(move || {
+        waits.block_on(last.wait());
+        sources.stop();
+    });
     let shared = Arc::new(Shared {
         store,
         guard,
@@ -109,9 +130,13 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         app,
         stop,
         bodies: Bodies::default(),
+        values,
+        history,
     });
     say_ready(&run, written.is_ok());
     runtime.block_on(until_stopped(listener, shared));
+    let _ = sources.join();
+    writer.stop();
     runtime.shutdown_timeout(LAST_REQUESTS);
     run_file::remove(&root);
     log::say("stopped");
@@ -177,6 +202,7 @@ async fn until_stopped(listener: TcpListener, shared: Arc<Shared>) {
         }
     });
     tokio::spawn(clear_daily(Arc::clone(&shared)));
+    tokio::spawn(look_at_ages(Arc::clone(&shared)));
     http::serve(listener, shared, LAST_REQUESTS).await;
 }
 
@@ -195,10 +221,30 @@ fn say_ready(run: &Run, written: bool) {
 /// What is past its time goes at the start, and then once a day.
 async fn clear_daily(shared: Arc<Shared>) {
     let mut days = tokio::time::interval(DAY);
+    days.set_missed_tick_behavior(MissedTickBehavior::Delay);
     loop {
         days.tick().await;
         let shared = Arc::clone(&shared);
         let _ = tokio::task::spawn_blocking(move || shared.store.clear()).await;
+    }
+}
+
+async fn look_at_ages(shared: Arc<Shared>) {
+    let mut ages = tokio::time::interval(AGES);
+    let mut looks = 0u32;
+    // After a night asleep, one look is enough.
+    ages.set_missed_tick_behavior(MissedTickBehavior::Delay);
+    loop {
+        ages.tick().await;
+        shared.values.age();
+        looks += 1;
+        if looks.is_multiple_of(SETTINGS_LOOK) {
+            let shared = Arc::clone(&shared);
+            let _ = tokio::task::spawn_blocking(move || shared.values.read_settings()).await;
+        }
+        if looks.is_multiple_of(NAMES_LOOK) {
+            shared.values.let_go();
+        }
     }
 }
 
