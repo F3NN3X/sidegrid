@@ -179,7 +179,6 @@ fn is_on(shared: &Shared, caller: &Caller, command: &str) -> bool {
     };
     match command.split('.').next() {
         Some("deck") => of_it("press"),
-        Some("agents") => of_it("answer") && setting("safety.agents"),
         _ => command != "obs.stream" || setting("safety.stream"),
     }
 }

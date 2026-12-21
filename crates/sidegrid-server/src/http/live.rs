@@ -68,7 +68,9 @@ pub async fn live(
         return Err(No::Busy.into());
     }
     let who = (caller.clone(), told);
-    let feed = live::connect(&shared.values, names, who, writing, shared.stop.clone());
+    let shows_asks = asked(&uri, "asks").is_some_and(|is| is == "1");
+    let stop = shared.stop.clone();
+    let feed = live::connect(&shared.values, names, who, shows_asks, writing, stop);
     let feed = feed.ok_or_else(|| {
         let say = format!(
             "There are {} live connections, and there can't be more.",

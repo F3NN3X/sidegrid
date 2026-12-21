@@ -147,7 +147,7 @@ Claude and Codex: sessions, limits and tokens.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
-| `agents.sessions` | Coding agents | list of items with id, name, agent, model, state, since, context, cost |
+| `agents.sessions` | Coding agents | list of items with id, name, agent, model, state, tool, since, context, cost |
 | `agents.limits` | Agent limits | list of items with id, agent, name, used, resets |
 | `agents.claude.limits` | Claude limits | list of items with name, used, resets |
 | `agents.claude.today` | Claude tokens today | number |
@@ -155,6 +155,12 @@ Claude and Codex: sessions, limits and tokens.
 | `agents.claude.days` | Claude tokens by day | list of items with day, tokens |
 | `agents.claude.models` | Claude tokens by model | list of items with name, tokens, share |
 | `agents.claude.projects` | Claude tokens by project | list of items with name, tokens, share |
+| `agents.codex.limits` | Codex limits | list of items with name, used, resets |
+| `agents.codex.today` | Codex tokens today | number |
+| `agents.codex.week` | Codex tokens this week | number |
+| `agents.codex.days` | Codex tokens by day | list of items with day, tokens |
+| `agents.codex.models` | Codex tokens by model | list of items with name, tokens, share |
+| `agents.codex.projects` | Codex tokens by project | list of items with name, tokens, share |
 | `agents.waiting` | Agents waiting for an answer | number |
 
 ### Alerts

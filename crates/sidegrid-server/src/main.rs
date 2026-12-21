@@ -1,10 +1,12 @@
 //! `sidegrid-server`. The desktop app starts it; by hand it runs until Ctrl+C.
-use sidegrid_server::log;
 use sidegrid_server::serve::{self, By, Failed};
+use sidegrid_server::{agents, folder, log};
 use std::ffi::OsString;
 use std::process::ExitCode;
 
 const USAGE: &str = "usage: sidegrid-server [--app <pid> [program]]
+       sidegrid-server --forget-agents
+          takes what Sidegrid wrote out of the settings of the coding agents, before it is taken off this PC
   SIDEGRID_DATA_DIR  the data folder
   SIDEGRID_PORT      the port, 0 for one that is free
   SIDEGRID_SOURCES   the only sources to read, such as clock,sensor-api
@@ -22,8 +24,24 @@ fn started_by(args: &[OsString]) -> Option<Option<By>> {
     }
 }
 
+fn forget_agents() -> ExitCode {
+    let not_done = match folder::find() {
+        Ok(root) => agents::forget(&root),
+        Err(why) => vec![why],
+    };
+    not_done.iter().for_each(|why| eprintln!("{why}"));
+    if not_done.is_empty() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::from(serve::CANNOT)
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
+    if args == ["--forget-agents"] {
+        return forget_agents();
+    }
     let Some(by) = started_by(&args) else {
         eprintln!("{USAGE}");
         return ExitCode::from(serve::CANNOT);

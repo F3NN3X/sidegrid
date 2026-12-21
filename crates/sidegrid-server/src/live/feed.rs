@@ -6,6 +6,7 @@ use crate::stop::Stop;
 use crate::values::Values;
 use crate::values::message::{Listener, News};
 use serde_json::{Value, json};
+use sidegrid_sources::Host;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::{Notify, watch};
@@ -186,10 +187,11 @@ impl Feed {
             }
             listener.all(held, at, now)
         });
+        let is_on = self.values.setting("safety.agents") == Some(Value::Bool(true));
         let mut said = Vec::new();
         event(&mut said, "open", &open);
         if let Some(display) = &mut self.display {
-            display.events(&mut said);
+            display.events(&mut said, is_on);
             display.own(&mut news, &self.listener);
         }
         events(&mut said, &mut news);
@@ -205,9 +207,10 @@ impl Feed {
             }
             listener.next(held, !slow, at, now)
         });
+        let is_on = self.values.setting("safety.agents") == Some(Value::Bool(true));
         let mut said = Vec::new();
         if let Some(display) = &mut self.display {
-            display.events(&mut said);
+            display.events(&mut said, is_on);
             display.own(&mut news, &self.listener);
         }
         events(&mut said, &mut news);

@@ -6994,6 +6994,86 @@ export interface WireAddedDeck {
   id: string;
 }
 /**
+ * The answer to GET and PUT /api/agents: the coding agents on this PC, and what Sidegrid writes in their settings. While it is off their settings are only read, and seen and files are only there, for GET /api/agents?lines=1 and right after it was switched off.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireAgents".
+ */
+export interface WireAgents {
+  on: boolean;
+  limits: WireAgentLimits;
+  /**
+   * Stands for all files and lines in this answer. Switching on takes it back, so nothing is written that nobody was shown.
+   */
+  seen?: string;
+  files?: WireAgentFile[];
+  /**
+   * What was answered on a display, the newest first.
+   */
+  answers: WireAgentAnswer[];
+}
+/**
+ * Whether Claude's limits are asked for directly, with Claude Code's own login.
+ */
+export interface WireAgentLimits {
+  on: boolean;
+  /**
+   * Which file is read for it. Left out: Sidegrid has no folder to look in.
+   */
+  file?: string;
+  /**
+   * Why there are no limits now.
+   */
+  say?: string;
+}
+export interface WireAgentFile {
+  agent: "claude" | "codex";
+  title: string;
+  /**
+   * Where it is on this PC. Left out: Sidegrid has no folder to look in.
+   */
+  file?: string;
+  /**
+   * missing: the agent isn't on this PC. closed: it stays as it is, and say says why. without: nothing of Sidegrid is in it. with: all lines are in it. other: there are lines in it that aren't those in lines.
+   */
+  state: "missing" | "closed" | "without" | "with" | "other";
+  say?: string;
+  /**
+   * What is written in it, or would be. Nothing else in the file is changed.
+   */
+  lines: WireAgentLine[];
+}
+export interface WireAgentLine {
+  /**
+   * Under which name it goes, such as hooks.Stop.
+   */
+  name: string;
+  /**
+   * As it stands in the file.
+   */
+  text: string;
+}
+/**
+ * What was asked is never written down, only which tool it was for.
+ */
+export interface WireAgentAnswer {
+  /**
+   * When it was asked, in milliseconds since 1970.
+   */
+  at: number;
+  agent: "claude" | "codex";
+  project?: string;
+  tool: string;
+  /**
+   * Whose display it was answered on. Left out: on none.
+   */
+  display?: string;
+  /**
+   * none: nobody answered in time, so the agent asked at the PC. gone: the agent didn't wait for it, because it was answered there or stopped.
+   */
+  answer: "allow" | "deny" | "none" | "gone";
+}
+/**
  * GET /api/alerts: what is wrong now, and the last 200 there were, the newest first.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -7065,6 +7145,20 @@ export interface WireAlertsNowRow {
    */
   quiet: boolean;
   test: boolean;
+}
+/**
+ * The body of POST /api/answer: what somebody says to a request of an agent. Only a display can, and only one that may.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireAnswerAgent".
+ */
+export interface WireAnswerAgent {
+  id: string;
+  answer: "allow" | "deny";
+  /**
+   * The key was held. Without it nothing is allowed.
+   */
+  confirmed?: boolean;
 }
 /**
  * A backup that was made.
@@ -7519,7 +7613,7 @@ export interface WireLetIn {
   id: string;
 }
 /**
- * What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, pair) come at once, and all of them when it connects.
+ * What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, asks, pair) come at once, and all of them when it connects.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireLive".
@@ -7536,6 +7630,7 @@ export interface WireLive {
   island?: WireLiveIsland;
   power?: WireLivePower;
   pair?: WireLivePair;
+  asks?: WireLiveAsks;
 }
 /**
  * The first event: who this connection is, for POST /api/live/<connection>/names, and how it speaks. The first values and sources events follow with everything there is.
@@ -7837,6 +7932,36 @@ export interface WireLivePower {
  * via the `definition` "WireLivePair".
  */
 export interface WireLivePair {}
+/**
+ * What coding agents ask now, all of it. Only a display that may answer hears it, on a page that says it shows them: GET /api/live?asks=1. As long as no such page is open, agents ask at the PC at once. One that is gone for a few seconds is waited for.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLiveAsks".
+ */
+export interface WireLiveAsks {
+  asks: WireLiveAsk[];
+}
+export interface WireLiveAsk {
+  /**
+   * For POST /api/answer.
+   */
+  id: string;
+  agent: string;
+  project?: string;
+  tool: string;
+  /**
+   * All that the tool is given. Each is shown by itself, whole and as text, so none can pass for another. A character that isn't seen is written as its code, such as \u{202e}, and a line break as ⏎. The page keeps each in a box of its own that cuts what sticks out, and writes it from left to right whatever its letters are.
+   */
+  fields: WireLiveAskField[];
+  /**
+   * How long it can still be answered, in milliseconds.
+   */
+  left: number;
+}
+export interface WireLiveAskField {
+  name: string;
+  text: string;
+}
 /**
  * One thing a package may do, as a person reads it.
  *
@@ -8308,6 +8433,28 @@ export interface WireCopy {
    * Where the text is now, in the data folder.
    */
   now: string;
+}
+/**
+ * The body of PUT /api/agents/limits: whether Claude's limits are asked for directly. Only while the coding agents are switched on.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSwitchAgentLimits".
+ */
+export interface WireSwitchAgentLimits {
+  on: boolean;
+}
+/**
+ * The body of PUT /api/agents. off: every line of Sidegrid goes out of the files again.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSwitchAgents".
+ */
+export interface WireSwitchAgents {
+  on: boolean;
+  /**
+   * Of the answer that was shown. Needed to switch on.
+   */
+  seen?: string;
 }
 /**
  * The body of POST /api/touch: a finger on a display. With nothing in it, the rules wait from now on.

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireLive",
-  "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, pair) come at once, and all of them when it connects.",
+  "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, asks, pair) come at once, and all of them when it connects.",
   "type": "object",
   "properties": {
     "open": {
@@ -36,6 +36,9 @@
     },
     "pair": {
       "$ref": "#/$defs/pair"
+    },
+    "asks": {
+      "$ref": "#/$defs/asks"
     }
   },
   "additionalProperties": false,
@@ -481,6 +484,71 @@
       "properties": {},
       "additionalProperties": false,
       "description": "The display was sent away: its key is no good any more, and the connection ends."
+    },
+    "asks": {
+      "type": "object",
+      "description": "What coding agents ask now, all of it. Only a display that may answer hears it, on a page that says it shows them: GET /api/live?asks=1. As long as no such page is open, agents ask at the PC at once. One that is gone for a few seconds is waited for.",
+      "properties": {
+        "asks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireLiveAsk",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "For POST /api/answer."
+              },
+              "agent": {
+                "type": "string"
+              },
+              "project": {
+                "type": "string"
+              },
+              "tool": {
+                "type": "string"
+              },
+              "fields": {
+                "type": "array",
+                "description": "All that the tool is given. Each is shown by itself, whole and as text, so none can pass for another. A character that isn't seen is written as its code, such as \\u{202e}, and a line break as \u23ce. The page keeps each in a box of its own that cuts what sticks out, and writes it from left to right whatever its letters are.",
+                "items": {
+                  "type": "object",
+                  "title": "WireLiveAskField",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "left": {
+                "type": "integer",
+                "description": "How long it can still be answered, in milliseconds."
+              }
+            },
+            "required": [
+              "id",
+              "agent",
+              "tool",
+              "fields",
+              "left"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "asks"
+      ],
+      "additionalProperties": false
     }
   }
 }

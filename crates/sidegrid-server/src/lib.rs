@@ -1,4 +1,5 @@
 //! The server behind every display and the studio: its files, its routes, and how it and the desktop app keep each other running.
+pub mod agents;
 pub mod app;
 pub mod client;
 mod clock;

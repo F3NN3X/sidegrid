@@ -65,3 +65,12 @@ table {
   display: block;
   width: 100%;
 }
+
+.lines {
+  max-width: 60rem;
+  overflow-wrap: anywhere;
+}
+
+.lines dd {
+  margin: 0 0 0.5rem;
+}
