@@ -1,11 +1,12 @@
 //! A [`Host`] that keeps what it is given, for tests and for trying the sources without the server.
 use crate::connection::Connection;
-use crate::host::Host;
+use crate::host::{Host, Unread};
 use crate::reading::{Described, Notice, Reading, State};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 use tokio::sync::watch;
 
 #[derive(Default)]
@@ -23,6 +24,9 @@ struct Kept {
     notices: Vec<Notice>,
     notices_gone: Vec<String>,
     connections: Vec<(String, Connection)>,
+    /// What each source keeps on the disk, and how long that takes to write.
+    disk: BTreeMap<String, Value>,
+    writing: Duration,
 }
 
 #[derive(Default)]
@@ -75,6 +79,11 @@ impl Recorder {
             .extend(connections.into_iter().map(|c| (for_source.to_string(), c)));
         drop(kept);
         self.changes.send_modify(|n| *n += 1);
+    }
+
+    /// Has the disk take this long for each write.
+    pub fn set_writing(&self, time: Duration) {
+        self.kept().writing = time;
     }
 
     fn kept(&self) -> MutexGuard<'_, Kept> {
@@ -184,6 +193,17 @@ impl Host for Recorder {
             .filter(|(of, _)| of == source)
             .map(|(_, c)| c.clone())
             .collect()
+    }
+
+    fn kept(&self, source: &str) -> Result<Option<Value>, Unread> {
+        Ok(self.kept().disk.get(source).cloned())
+    }
+
+    fn keep(&self, source: &str, what: &Value) -> bool {
+        let writing = self.kept().writing;
+        std::thread::sleep(writing);
+        self.kept().disk.insert(source.to_string(), what.clone());
+        true
     }
 
     fn changed(&self) -> watch::Receiver<u64> {

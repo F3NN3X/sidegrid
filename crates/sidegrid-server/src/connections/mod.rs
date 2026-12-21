@@ -4,6 +4,7 @@
 //! A change writes the secrets first and the connection after it. A stop in between leaves a key that is held to another address than
 //! the connection has, or none: it doesn't open, and is asked for again. So neither file can send a key where it wasn't meant to go.
 mod change;
+mod decks;
 mod flow;
 pub mod kinds;
 mod one;
@@ -15,6 +16,7 @@ mod tokens;
 mod typed;
 mod win;
 
+pub use decks::Change;
 pub use sign_in::{BACK, DONE};
 pub use tokens::{LAST_TOKEN, Leaving};
 pub use typed::Typed;

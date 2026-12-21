@@ -15,6 +15,7 @@ mod calendar;
 mod chat;
 mod clock;
 mod connection;
+pub mod deck;
 mod declared;
 mod host;
 mod machine;
@@ -93,6 +94,7 @@ pub fn all() -> Vec<Arc<dyn Source>> {
         Arc::new(Weather),
         Arc::new(Calendar),
         Arc::new(Obs),
+        Arc::new(deck::StreamDeck::default()),
         Arc::new(Steam),
         Arc::new(Twitch::new(Arc::clone(&began))),
         Arc::new(YouTube::new(Arc::clone(&stage))),

@@ -68,7 +68,7 @@ async fn keep_running(source: Arc<dyn Source>, context: Arc<Context>) {
     let mut ends = 0;
     while !context.stopping() {
         context.state(State::Waiting);
-        let started = Instant::now();
+        let (started, last) = (Instant::now(), source.last());
         let mut task = {
             let (source, context) = (source.clone(), context.clone());
             tokio::spawn(async move { source.run(&context).await })
@@ -76,6 +76,7 @@ async fn keep_running(source: Arc<dyn Source>, context: Arc<Context>) {
         let ended = tokio::select! {
             joined = &mut task => joined,
             () = context.stopped() => {
+                let _ = tokio::time::timeout(last, &mut task).await;
                 task.abort();
                 return;
             }

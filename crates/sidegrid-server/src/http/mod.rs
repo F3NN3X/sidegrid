@@ -5,6 +5,7 @@ mod backups;
 mod connections;
 mod control;
 mod copies;
+mod decks;
 mod display;
 mod drafts;
 mod files;

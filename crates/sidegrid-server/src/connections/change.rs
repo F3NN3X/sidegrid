@@ -1,4 +1,5 @@
 //! Adding, changing and removing a connection, and what of it is kept when it is changed.
+use super::decks::{keep_decks, new_key};
 use super::kinds::{self, Address, SignIn, place};
 use super::one::{listed, opened, version};
 use super::sealed::{For, Sealed};
@@ -9,6 +10,7 @@ use crate::displays::new_id;
 use crate::store::{Refused, SECRETS};
 use serde_json::{Value, json};
 use sidegrid_sources::accounts::google::CLIENT;
+use sidegrid_sources::deck::KEY;
 use sidegrid_sources::{Connection, Secret};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -32,8 +34,20 @@ impl Saved {
         Ok(Keys { old, new })
     }
 
-    /// Writes the secrets, then the connections, and has the sources go on with them. For who holds `files`.
+    /// Writes the secrets, then the connections, and has the sources go on with them: this one is asked again. For who holds `files`.
     pub(super) fn write(
+        &self,
+        read: &mut Option<Stamp>,
+        id: &str,
+        keys: &Keys,
+        change: &dyn Fn(&mut Vec<Value>),
+    ) -> Result<(), Refused> {
+        *lock(&self.saves).entry(id.to_string()).or_default() += 1;
+        self.write_quietly(read, id, keys, change)
+    }
+
+    /// The same, and nothing is asked again because of it.
+    pub(super) fn write_quietly(
         &self,
         read: &mut Option<Stamp>,
         id: &str,
@@ -58,7 +72,6 @@ impl Saved {
             return Err(plainly(why));
         }
         self.signed.written();
-        *lock(&self.saves).entry(id.to_string()).or_default() += 1;
         // It is written, so what was before counts no more, also when it can't be read again right now.
         if self.read(read).is_err() {
             let known = Arc::clone(&lock(&self.known));
@@ -70,7 +83,10 @@ impl Saved {
     /// Adds one, and gives its id.
     pub fn add(&self, typed: Typed) -> Result<String, Not> {
         let kind = kinds::of(&typed.belongs).ok_or(Not::Missing)?;
-        let good = typed.check(&kind).map_err(Not::Typed)?;
+        let mut good = typed.check(&kind).map_err(Not::Typed)?;
+        if kind.decks {
+            good.secrets.insert(KEY.into(), new_key()?);
+        }
         let is_typed = |name: &str| {
             good.secrets
                 .get(name)
@@ -124,7 +140,10 @@ impl Saved {
         {
             return Err(Not::Files(Refused::Stale(None)));
         }
-        let good = typed.check(&kind).map_err(Not::Typed)?;
+        let mut good = typed.check(&kind).map_err(Not::Typed)?;
+        if kind.decks {
+            keep_decks(own, &keys.old, &mut good)?;
+        }
         let was = own["address"].as_str();
         let to = good.address.as_deref().or(was);
         let same = was.and_then(origin) == to.and_then(origin);

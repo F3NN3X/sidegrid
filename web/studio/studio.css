@@ -40,3 +40,28 @@ table {
   background-size: 100% 100%;
   transition: background-size var(--long) linear;
 }
+
+.decks {
+  padding: 0;
+  list-style: none;
+}
+
+.deck {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.deck-key {
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  font-size: 0.75rem;
+  white-space: pre-line;
+  touch-action: none;
+}
+
+.deck-key img {
+  display: block;
+  width: 100%;
+}

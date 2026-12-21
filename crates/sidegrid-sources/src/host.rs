@@ -93,6 +93,10 @@ pub trait Source: Send + Sync + 'static {
     fn declares(&self) -> &'static [&'static str];
     /// Reads until it is asked to stop (`Ok`) or cannot go on (`Err`). It is started again after either.
     fn run<'a>(&'a self, context: &'a Context) -> Run<'a>;
+    /// How long it gets to end by itself once it is asked to stop. Most have nothing to end.
+    fn last(&self) -> Duration {
+        Duration::ZERO
+    }
 }
 
 /// A source's way to the server, for as long as it runs.

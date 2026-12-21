@@ -5966,6 +5966,10 @@ export interface SourceConnection {
    */
   one?: boolean;
   /**
+   * It has virtual decks, which are added one by one, and Sidegrid makes the key for them itself. Only Sidegrid's own source has this.
+   */
+  decks?: boolean;
+  /**
    * What else the user fills in.
    *
    * @maxItems 20
@@ -6953,6 +6957,18 @@ export interface WireAddedConnection {
   id: string;
 }
 /**
+ * The answer to POST /api/decks.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireAddedDeck".
+ */
+export interface WireAddedDeck {
+  /**
+   * It stays the same when the deck gets another name. deck.<id>.keys are its keys.
+   */
+  id: string;
+}
+/**
  * GET /api/alerts: what is wrong now, and the last 200 there were, the newest first.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -7100,6 +7116,10 @@ export interface WireConnectionKind {
    * There is never more than one.
    */
   one?: boolean;
+  /**
+   * It has virtual decks, in fields.decks, which are changed with /api/decks. Nobody types its key: Sidegrid makes it. Saving it again has the app asked again.
+   */
+  decks?: boolean;
   fields: ConnectionField[];
   /**
    * How to get the key or turn it on, step by step.
@@ -7197,6 +7217,26 @@ export interface WireControl {
   mute?: boolean | number;
 }
 /**
+ * The body of POST /api/decks and PUT /api/decks/{id}: a virtual deck in the Stream Deck app. What is left out stays as it is.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireDeck".
+ */
+export interface WireDeck {
+  /**
+   * What it is called in the app too. No two decks have the same. A new one without a name is Sidegrid 1, Sidegrid 2 and so on.
+   */
+  name?: string;
+  /**
+   * How many keys are side by side. 5 for a new one.
+   */
+  columns?: number;
+  /**
+   * How many rows of keys. 3 for a new one.
+   */
+  rows?: number;
+}
+/**
  * GET /api/displays: every display, and how it is doing.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -7268,6 +7308,14 @@ export interface WireDo {
    * It was held, or touched twice, as the command asks.
    */
   confirmed?: boolean;
+  /**
+   * For deck.press, when a key is to stay down as long as a finger is on it. down, then still at least every 2 seconds, then up. After 6 seconds without a word, or when the page's live connection ends, the key goes up. Left out: down and up at once.
+   */
+  finger?: "down" | "still" | "up";
+  /**
+   * The page's own live connection, as WireLiveOpen has it. A finger needs one.
+   */
+  connection?: string;
 }
 /**
  * Work that is not saved yet.

@@ -33,7 +33,7 @@ From `builtin/widgets/now-playing/widget.json`, cut down.
 A command with what it needs to know, from the widget `deck`:
 
 ```json
-{ "do": "deck.press", "with": { "key": "{item.id}" } }
+{ "do": "deck.press", "with": { "deck": "{set.deck}", "key": "{item.id}" } }
 ```
 
 From `builtin/widgets/deck/widget.json`.

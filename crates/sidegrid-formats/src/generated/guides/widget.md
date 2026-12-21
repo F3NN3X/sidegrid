@@ -1003,7 +1003,7 @@ A widget reads these by name.
 - **Appointments**: `calendar.events`, `calendar.next`, `calendar.next.at`, `calendar.next.near`.
 - **Chat**: `chat`, `chat.channel`.
 - **Clock**: `now`, `clock.day`, `clock.week`, `clock.year`, `calendar.days`, `calendar.weekdays`, `calendar.month`, `calendar.week`.
-- **Stream Deck**: `deck.name`, `deck.columns`, `deck.page`, `deck.pages`, `deck.keys`. Commands: `deck.press`.
+- **Stream Deck**: `deck.connected`, `deck.decks`, `deck.*.name`, `deck.*.columns`, `deck.*.page`, `deck.*.pages`, `deck.*.keys`. Commands: `deck.press`, `deck.page`.
 - **Game**: `game.running`, `game.name`, `game.since`, `game.fps`, `game.low`, `game.worst`, `game.frametime`, `game.limit`, `game.why`, `game.spread`.
 - **Music**: `media.title`, `media.artist`, `media.album`, `media.app`, `media.cover`, `media.playing`, `media.length`, `media.position`. Commands: `media.play`, `media.next`, `media.back`, `media.seek`.
 - **OBS**: `obs.connected`, `obs.streaming`, `obs.recording`, `obs.state`, `obs.since`, `obs.bitrate`, `obs.fps`, `obs.dropped`, `obs.muted`, `obs.scenes`. Commands: `obs.scene`, `obs.mic`, `obs.replay`, `obs.stream`.

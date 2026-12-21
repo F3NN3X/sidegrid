@@ -3,6 +3,8 @@ use super::Shared;
 use super::answer::{Answer, Wrong, json, raw_json};
 use super::live::{all_on_it, names_in};
 use crate::displays::Caller;
+use crate::displays::may::May;
+use crate::values::known::row_of;
 use crate::values::pattern::Pattern;
 use axum::extract::{Extension, Path, State};
 use axum::http::{StatusCode, Uri, header};
@@ -42,7 +44,13 @@ pub async fn picture(
     Path(version): Path<String>,
 ) -> Answer {
     let may = shared.may(&caller);
-    let may = |name: &str| may.as_ref().is_none_or(|may| may.value(name));
+    // One in a list is of the list: who may see that, may see it.
+    let may = |name: &str| {
+        let fits = |may: &Arc<May>| {
+            may.value(name) || row_of(name).is_some_and(|(list, ..)| may.value(list))
+        };
+        may.as_ref().is_none_or(fits)
+    };
     let found = shared.values.find_picture(&version, may);
     let picture = found.ok_or_else(Wrong::missing)?;
     let headers = [

@@ -6,6 +6,7 @@ use super::tokens::TOKENS;
 use crate::store::disk;
 use serde_json::{Map, Value, json};
 use sidegrid_sources::accounts::steam::ACCOUNT;
+use sidegrid_sources::deck::{DECKS, FORGOTTEN};
 use sidegrid_sources::{Connection, Secret, State};
 use std::collections::BTreeMap;
 
@@ -53,7 +54,8 @@ pub fn listed(connection: &Value) -> Vec<String> {
     all.filter_map(|s| s.as_str().map(str::to_string)).collect()
 }
 
-/// Another one each time what was typed for it is, also when that is only a key. Turned off or on, or with other tokens, it stays the same.
+/// Another one each time what was typed for it is, also when that is only a key. Turned off or on, or with other tokens or decks, it stays
+/// the same.
 pub fn version(connection: &Value, sealed: &Sealed) -> String {
     let mut own = connection.clone();
     let is_typed = |name: &str| !TOKENS.contains(&name);
@@ -61,6 +63,10 @@ pub fn version(connection: &Value, sealed: &Sealed) -> String {
         own.remove("off");
         if let Some(secrets) = own.get_mut("secrets").and_then(Value::as_array_mut) {
             secrets.retain(|name| name.as_str().is_none_or(is_typed));
+        }
+        if let Some(fields) = own.get_mut("fields").and_then(Value::as_object_mut) {
+            fields.remove(DECKS);
+            fields.remove(FORGOTTEN);
         }
     }
     let id = connection["id"].as_str().unwrap_or_default();
@@ -163,10 +169,16 @@ impl One {
 
     /// As `WireConnection` has it. `state` is what its source said of it last, and `doing` how signing in goes.
     pub fn told(&self, state: Option<State>, doing: Option<Doing>) -> Value {
-        let is_link = kinds::of(&self.belongs).is_some_and(|k| k.address == Address::Link);
+        let kind = kinds::of(&self.belongs);
+        let is_link = kind.as_ref().is_some_and(|k| k.address == Address::Link);
+        let is_made = kind.is_some_and(|k| k.decks);
         let (state, say) = match (self.lacks, state) {
             _ if self.off => ("off", None),
             (Some(Lacks::Key), _) if is_link => ("key", Some("Paste the link again.".to_string())),
+            (Some(Lacks::Key), _) if is_made => {
+                let say = "What was paired doesn't open on this PC. Press Pair.";
+                ("key", Some(say.to_string()))
+            }
             (Some(Lacks::Key), _) => ("key", Some("Enter the key again.".to_string())),
             (Some(Lacks::Address), _) => ("key", Some("Enter the address again.".to_string())),
             (Some(Lacks::SignIn), _) => ("out", Some("Sign in.".to_string())),
@@ -198,6 +210,9 @@ impl One {
             "id": self.id, "title": self.title, "for": self.belongs, "version": self.version,
             "fields": self.fields, "secrets": self.secrets, "state": state,
         });
+        if let Some(fields) = told["fields"].as_object_mut() {
+            fields.remove(FORGOTTEN);
+        }
         if let Some(address) = &self.address {
             told["address"] = address.as_str().into();
         }

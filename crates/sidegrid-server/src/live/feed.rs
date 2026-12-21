@@ -221,5 +221,6 @@ impl Feed {
 impl Drop for Feed {
     fn drop(&mut self) {
         self.values.connections.leave(&self.id);
+        self.values.gone(&self.id);
     }
 }

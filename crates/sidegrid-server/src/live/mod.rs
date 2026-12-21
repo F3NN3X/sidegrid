@@ -96,6 +96,13 @@ impl Connections {
         page.unwrap_or_default()
     }
 
+    /// Whether this one is there, and this caller's.
+    pub fn is_of(&self, id: &str, caller: &Caller) -> bool {
+        let all = self.all();
+        let page = all.get(id);
+        page.is_some_and(|page| page.caller == *caller && page.ended.is_none())
+    }
+
     /// Ends those of the displays that `stays` doesn't know with their key.
     pub fn keep(&self, stays: impl Fn(&str, &str) -> bool) {
         for page in self.all().values_mut() {

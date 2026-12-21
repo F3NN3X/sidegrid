@@ -24,6 +24,21 @@
     "confirmed": {
       "type": "boolean",
       "description": "It was held, or touched twice, as the command asks."
+    },
+    "finger": {
+      "type": "string",
+      "enum": [
+        "down",
+        "still",
+        "up"
+      ],
+      "description": "For deck.press, when a key is to stay down as long as a finger is on it. down, then still at least every 2 seconds, then up. After 6 seconds without a word, or when the page's live connection ends, the key goes up. Left out: down and up at once."
+    },
+    "connection": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "The page's own live connection, as WireLiveOpen has it. A finger needs one."
     }
   },
   "required": [

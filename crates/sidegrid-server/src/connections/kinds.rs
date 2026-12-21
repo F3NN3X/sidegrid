@@ -4,6 +4,7 @@ use super::typed::origin;
 use serde_json::{Map, Value, json};
 use sidegrid_formats::embedded_sources;
 use sidegrid_sources::accounts::goes_to;
+use sidegrid_sources::deck::KEY;
 
 /// The field a private link is sealed under.
 pub const LINK: &str = "address";
@@ -38,6 +39,8 @@ pub struct Kind {
     pub place: bool,
     /// There is never more than one.
     pub one: bool,
+    /// It has virtual decks, and a key that nobody types: it is made here.
+    pub decks: bool,
     /// None: there is nothing to sign in to.
     pub sign_in: Option<SignIn>,
     pub fields: &'static [Value],
@@ -63,6 +66,7 @@ fn read(id: &'static str, source: &'static Value) -> Option<Kind> {
         },
         place: connection.is_none(),
         one: from["one"] == true,
+        decks: from["decks"] == true,
         sign_in: match text(from, "signIn") {
             "code" => Some(SignIn::Code),
             "browser" => Some(SignIn::Browser),
@@ -99,9 +103,9 @@ impl Kind {
         self.has_tokens() && TOKENS.contains(&name)
     }
 
-    /// Whether a connection of this kind can have this secret, typed or from a sign-in.
+    /// Whether a connection of this kind can have this secret, typed, made here or from a sign-in.
     pub fn keeps(&self, name: &str) -> bool {
-        self.is_secret(name) || self.is_token(name)
+        self.is_secret(name) || self.is_token(name) || (self.decks && name == KEY)
     }
 
     pub fn is_secret(&self, field: &str) -> bool {
@@ -115,7 +119,10 @@ impl Kind {
         let link = (self.address == Address::Link).then_some(LINK);
         let all = self.fields.iter();
         let needed = all.filter(|f| f["type"] == "secret" && f["required"] == true);
-        link.into_iter().chain(needed.map(|f| text(f, "id")))
+        let made = self.decks.then_some(KEY);
+        link.into_iter()
+            .chain(made)
+            .chain(needed.map(|f| text(f, "id")))
     }
 
     /// Whether a value of the source has this word where a place has its id.

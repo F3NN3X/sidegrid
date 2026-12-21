@@ -44,6 +44,8 @@ export interface Live {
   /** Called for every such event from now on. Returns how to stop. */
   on<E extends DisplayEvent>(event: E, listener: (data: NonNullable<WireLive[E]>) => void): () => void;
   status(): LiveStatus;
+  /** The id of the connection there is, for what is held to it. */
+  connection(): string | undefined;
   onStatus(listener: (status: LiveStatus) => void): () => void;
   close(): void;
 }
@@ -380,6 +382,7 @@ export function connectLive(options: LiveOptions): Live {
       return () => listeners.delete(listener);
     },
     status: () => status,
+    connection: () => (status === "open" ? connection : undefined),
     onStatus(listener) {
       statusListeners.add(listener);
       return () => statusListeners.delete(listener);

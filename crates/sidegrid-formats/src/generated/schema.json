@@ -7762,6 +7762,10 @@
               "type": "boolean",
               "description": "There is never more than one."
             },
+            "decks": {
+              "type": "boolean",
+              "description": "It has virtual decks, which are added one by one, and Sidegrid makes the key for them itself. Only Sidegrid's own source has this."
+            },
             "fields": {
               "type": "array",
               "items": {
@@ -10671,6 +10675,21 @@
       ],
       "additionalProperties": false
     },
+    "WireAddedDeck": {
+      "title": "WireAddedDeck",
+      "description": "The answer to POST /api/decks.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "It stays the same when the deck gets another name. deck.<id>.keys are its keys."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
     "WireAlertsNow": {
       "title": "WireAlertsNow",
       "description": "GET /api/alerts: what is wrong now, and the last 200 there were, the newest first.",
@@ -10899,6 +10918,10 @@
                 "type": "boolean",
                 "description": "There is never more than one."
               },
+              "decks": {
+                "type": "boolean",
+                "description": "It has virtual decks, in fields.decks, which are changed with /api/decks. Nobody types its key: Sidegrid makes it. Saving it again has the app asked again."
+              },
               "fields": {
                 "type": "array",
                 "items": {
@@ -11073,6 +11096,31 @@
       },
       "additionalProperties": false
     },
+    "WireDeck": {
+      "title": "WireDeck",
+      "description": "The body of POST /api/decks and PUT /api/decks/{id}: a virtual deck in the Stream Deck app. What is left out stays as it is.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "What it is called in the app too. No two decks have the same. A new one without a name is Sidegrid 1, Sidegrid 2 and so on."
+        },
+        "columns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8,
+          "description": "How many keys are side by side. 5 for a new one."
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8,
+          "description": "How many rows of keys. 3 for a new one."
+        }
+      },
+      "additionalProperties": false
+    },
     "WireDisplays": {
       "title": "WireDisplays",
       "description": "GET /api/displays: every display, and how it is doing.",
@@ -11192,6 +11240,21 @@
         "confirmed": {
           "type": "boolean",
           "description": "It was held, or touched twice, as the command asks."
+        },
+        "finger": {
+          "type": "string",
+          "enum": [
+            "down",
+            "still",
+            "up"
+          ],
+          "description": "For deck.press, when a key is to stay down as long as a finger is on it. down, then still at least every 2 seconds, then up. After 6 seconds without a word, or when the page's live connection ends, the key goes up. Left out: down and up at once."
+        },
+        "connection": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "The page's own live connection, as WireLiveOpen has it. A finger needs one."
         }
       },
       "required": [

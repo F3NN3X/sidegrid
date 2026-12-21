@@ -1,8 +1,8 @@
 //! Every route there is, with who may call it. The router is made from this list, so there is no route that is not in it.
 use super::answer::Wrong;
 use super::{
-    Shared, alerts, backups, connections, control, copies, display, drafts, files, history, live,
-    own, packages, pages, pair, status, values,
+    Shared, alerts, backups, connections, control, copies, decks, display, drafts, files, history,
+    live, own, packages, pages, pair, status, values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -89,6 +89,7 @@ const CONNECTION_OFF: &str = "/api/connections/{id}/off";
 const SIGN_IN: &str = "/api/connections/{id}/sign-in";
 const KINDS: &str = "/api/connection-kinds";
 const TRY: &str = "/api/connection-try";
+const DECK: &str = "/api/decks/{id}";
 const PACKAGES: &str = "/api/packages";
 const PACKAGE: &str = "/api/packages/{id}";
 const PACKAGE_FOLDER: &str = "/api/package-folder";
@@ -142,6 +143,9 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, KINDS, ThisPc, connections::kinds),
         route(Method::POST, TRY, ThisPc, connections::attempt),
         route(Method::GET, "/api/places", ThisPc, connections::places),
+        route(Method::POST, "/api/decks", ThisPc, decks::add),
+        route(Method::PUT, DECK, ThisPc, decks::change),
+        route(Method::DELETE, DECK, ThisPc, decks::forget),
         route(Method::GET, PACKAGES, ThisPc, packages::all),
         route(Method::POST, PACKAGES, ThisPc, packages::offer).most(MOST_PACKAGE),
         route(Method::POST, PACKAGE_FOLDER, ThisPc, packages::offer_folder),

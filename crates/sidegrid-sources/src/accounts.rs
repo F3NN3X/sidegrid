@@ -7,6 +7,7 @@ pub mod steam;
 pub mod twitch;
 
 use crate::connection::{Connection, Secret};
+use crate::deck;
 use crate::host::Context;
 use crate::net::service::{Ask, Said};
 use crate::net::{Fail, Net, Pace};
@@ -68,6 +69,7 @@ pub fn goes_to(source: &str, secret: &str) -> Option<&'static str> {
         ("youtube", ACCESS) => google::API,
         ("youtube", REFRESH | google::SECRET) => google::TOKEN,
         ("steam", steam::KEY) => steam::API,
+        ("deck", deck::KEY) => deck::PLACE,
         _ => return None,
     })
 }

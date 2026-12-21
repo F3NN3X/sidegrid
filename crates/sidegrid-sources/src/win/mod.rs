@@ -9,6 +9,7 @@ mod names;
 pub mod notices;
 mod notify;
 mod policy;
+pub mod registry;
 pub mod system;
 
 /// Whether a call into Windows has been going on for too long: a thread says when it begins one and when it is done.

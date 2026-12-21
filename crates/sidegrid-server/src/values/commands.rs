@@ -1,7 +1,8 @@
 //! What a source can be asked to do: held against what its source.json declares, and handed to it when it runs.
 use super::{Values, lock};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 use sidegrid_formats::embedded_sources;
+use sidegrid_sources::deck::GONE;
 use sidegrid_sources::{Asks, Command, Running};
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -86,6 +87,14 @@ impl Commands {
 }
 
 impl Values {
+    /// Has every key go up that a page held which is gone.
+    pub fn gone(&self, page: &str) {
+        let by = json!({ "by": page });
+        let by = by.as_object().cloned().unwrap_or_default();
+        // One that doesn't read holds none.
+        let _ = self.command("deck", GONE, by);
+    }
+
     /// Hands a command that was checked to its source. One that doesn't run is not asked: it would do it whenever it is back.
     pub fn command(
         &self,

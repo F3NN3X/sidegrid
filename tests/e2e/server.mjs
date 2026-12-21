@@ -3,8 +3,11 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-/** The server itself, on a folder of its own and with only these sources: nothing is read of the PC that runs this. */
-export function ownServer(sources) {
+/**
+ * The server itself, on a folder of its own and with only these sources: nothing is read of the PC that runs this. `more` goes in its
+ * environment.
+ */
+export function ownServer(sources, more = {}) {
   execFileSync("cargo", ["build", "--quiet", "--locked", "-p", "sidegrid-server"], { stdio: "inherit" });
   const folder = mkdtempSync(join(tmpdir(), "sidegrid-e2e-"));
   mkdirSync(join(folder, "state"));
@@ -14,7 +17,13 @@ export function ownServer(sources) {
   /** Starts it, at the same port each time, and gives its token. */
   async function start() {
     const started = spawn("target/debug/sidegrid-server", {
-      env: { ...process.env, SIDEGRID_DATA_DIR: folder, SIDEGRID_PORT: String(port), SIDEGRID_SOURCES: sources },
+      env: {
+        ...process.env,
+        ...more,
+        SIDEGRID_DATA_DIR: folder,
+        SIDEGRID_PORT: String(port),
+        SIDEGRID_SOURCES: sources,
+      },
       stdio: ["ignore", "pipe", "ignore"],
     });
     server = started;

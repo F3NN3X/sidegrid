@@ -184,23 +184,52 @@ fn is_on(shared: &Shared, caller: &Caller, command: &str) -> bool {
     }
 }
 
+/// What a finger does and whose it is, when the command is one of a finger. It is held to the live connection of the page: when that ends,
+/// every key it holds goes up.
+fn finger_of(
+    shared: &Shared,
+    caller: &Caller,
+    asked: &WireDo,
+) -> Result<Option<(String, String)>, Wrong> {
+    let Some(finger) = &asked.finger else {
+        return Ok(None);
+    };
+    if *asked.do_ != "deck.press" {
+        let say = "Only a key of a Stream Deck stays down as long as a finger is on it.";
+        return Err(Wrong::new(StatusCode::UNPROCESSABLE_ENTITY, "finger", say));
+    }
+    let by = asked.connection.as_ref().map(|c| c.to_string());
+    let by = by.filter(|by| shared.values.connections.is_of(by, caller));
+    let say = "This page has no live connection to hold the key with.";
+    let by = by.ok_or_else(|| Wrong::new(StatusCode::CONFLICT, "connection", say))?;
+    Ok(Some((finger.to_string(), by)))
+}
+
 /// A command, when the display's screen sends it just like this.
 pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body: Bytes) -> Answer {
     let asked: WireDo = said(&body)?;
     let command = asked.do_.to_string();
-    let with = match value!(asked.with) {
+    let mut with = match value!(asked.with) {
         Value::Object(with) => with,
         _ => Map::new(),
     };
-    let may = shared.may(&caller);
-    if may.is_some_and(|may| !may.command(&command, &with)) {
-        return Err(not_on_it());
-    }
-    if !is_on(&shared, &caller, &command) {
-        let say = "This is switched off, in the settings or for this display.";
-        return Err(Wrong::new(StatusCode::FORBIDDEN, "off", say));
+    let finger = finger_of(&shared, &caller, &asked)?;
+    // What was pressed can always go up again: also when the screen is another one by now, or it was switched off.
+    if finger.as_ref().is_none_or(|(finger, _)| finger != "up") {
+        let may = shared.may(&caller);
+        if may.is_some_and(|may| !may.command(&command, &with)) {
+            return Err(not_on_it());
+        }
+        if !is_on(&shared, &caller, &command) {
+            let say = "This is switched off, in the settings or for this display.";
+            return Err(Wrong::new(StatusCode::FORBIDDEN, "off", say));
+        }
     }
     let source = check(&command, &with, asked.confirmed == Some(true))?;
+    if let Some((finger, by)) = finger {
+        with.insert("finger".into(), finger.into());
+        with.insert("by".into(), by.into());
+    }
     if source == "app" {
         let act = of_display(&command, &with)?;
         let display = match act {
