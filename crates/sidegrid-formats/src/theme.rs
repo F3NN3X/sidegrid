@@ -87,7 +87,7 @@ pub fn check(doc: &Value, dir: &Path, credited: Option<bool>, sink: &mut Sink) {
 
     for (key, value) in doc.as_object().into_iter().flatten() {
         match key.as_str() {
-            "colors" | "palettes" | "options" | "fonts" => {}
+            "format" | "title" | "about" | "colors" | "palettes" | "options" | "fonts" => {}
             "styles" => theme.styles(value),
             _ => theme.walk(value, key, false, false),
         }

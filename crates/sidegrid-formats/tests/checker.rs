@@ -373,7 +373,7 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
             Widget,
             vec![(
                 "/view/col/0",
-                Some(json!({ "guage": "cpu.load", "grow": 1, "id": "a" })),
+                Some(json!({ "guage": "cpu.load", "box": "tile", "grow": 1, "id": "a" })),
             )],
             "view.col[0].guage",
             "no element called \"guage\"",

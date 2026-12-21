@@ -1,7 +1,7 @@
 //! Turns what the schema validator says into findings a person can act on.
 use crate::bundle;
 use crate::finding::{Rule, Sink};
-use crate::names::{list, nearest};
+use crate::names::{closest, list, nearest};
 use jsonschema::error::{ValidationError, ValidationErrorKind};
 use jsonschema::paths::{Location, LocationSegment};
 use serde_json::Value;
@@ -286,7 +286,9 @@ fn alternatives(
                 let word = unknown
                     .iter()
                     .copied()
-                    .find(|k| nearest(k, keys.iter().copied()).is_some())
+                    .filter_map(|k| closest(k, keys.iter().copied()).map(|(far, _)| (far, k)))
+                    .min_by_key(|(far, _)| *far)
+                    .map(|(_, k)| k)
                     .or_else(|| unknown.first().copied());
                 match word {
                     Some(word) => sink.error(

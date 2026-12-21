@@ -7,6 +7,14 @@ const LONGEST_WORD: usize = 64;
 
 /// How far apart two words may be and still be taken for a typo.
 pub fn nearest<'a>(word: &str, candidates: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
+    closest(word, candidates).map(|(_, c)| c)
+}
+
+/// The same, with how far apart they are.
+pub fn closest<'a>(
+    word: &str,
+    candidates: impl IntoIterator<Item = &'a str>,
+) -> Option<(usize, &'a str)> {
     let length = word.chars().count();
     if length > LONGEST_WORD {
         return None;
@@ -17,7 +25,6 @@ pub fn nearest<'a>(word: &str, candidates: impl IntoIterator<Item = &'a str>) ->
         .map(|c| (distance(word, c), c))
         .filter(|(d, _)| *d <= allowed)
         .min_by_key(|(d, _)| *d)
-        .map(|(_, c)| c)
 }
 
 fn distance(a: &str, b: &str) -> usize {
