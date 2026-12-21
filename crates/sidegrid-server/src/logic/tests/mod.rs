@@ -348,7 +348,7 @@ async fn alerts_go_on_when_the_logic_begins_again() {
     };
     while !written() {
         assert!(
-            began.elapsed() < Duration::from_secs(15),
+            began.elapsed() < Duration::from_secs(9),
             "it is written soon"
         );
         tokio::time::sleep(Duration::from_millis(20)).await;
