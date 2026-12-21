@@ -109,8 +109,17 @@ fn value(def: &Value, at: &str, declared: &Declared<'_>, sink: &mut Sink) {
         misplaced(sink, "history", "numbers and true-or-false values");
     }
     for key in ["unit", "levels", "min", "max"] {
-        if has(key) && kind != "number" {
-            misplaced(sink, key, "numbers");
+        let fits = kind == "number" || (kind == "series" && key == "unit");
+        if has(key) && !fits {
+            misplaced(
+                sink,
+                key,
+                if key == "unit" {
+                    "numbers and series"
+                } else {
+                    "numbers"
+                },
+            );
         }
     }
     for key in ["states", "map"] {
@@ -126,26 +135,60 @@ fn value(def: &Value, at: &str, declared: &Declared<'_>, sink: &mut Sink) {
             "add \"label\": the name people see when they choose a value",
         );
     }
+}
+
+/// Where a scale's ends point: at a value of this source, of the list's items, or of another source Sidegrid brings.
+pub fn bounds(doc: &Value, known: &dyn Fn(&str) -> bool, sink: &mut Sink) {
+    let Some(values) = doc.get("values").and_then(Value::as_object) else {
+        return;
+    };
+    for (name, def) in values {
+        reach(def, &join("values", name), values, None, known, sink);
+    }
+}
+
+fn reach(
+    def: &Value,
+    at: &str,
+    values: &Map<String, Value>,
+    fields: Option<&Map<String, Value>>,
+    known: &dyn Fn(&str) -> bool,
+    sink: &mut Sink,
+) {
     for key in ["min", "max"] {
         if let Some(name) = def
             .get(key)
             .and_then(Value::as_str)
             .filter(|n| *n != "auto")
         {
-            let known = match (name.strip_prefix("item."), declared.fields) {
+            let found = match (name.strip_prefix("item."), fields) {
                 (Some(field), Some(fields)) => fields.contains_key(field),
-                _ => declared
-                    .values
-                    .contains_key(name.strip_prefix("this.").unwrap_or(name)),
+                _ => {
+                    let plain = name.strip_prefix("this.").unwrap_or(name);
+                    values.contains_key(plain) || known(plain)
+                }
             };
-            if !known {
+            if !found {
                 sink.error(
                     Rule::Names,
                     &join(at, key),
-                    format!("\"{key}\" names \"{name}\", which is not a value of this source"),
-                    "name a value declared here, or use a number or \"auto\"",
+                    format!(
+                        "\"{key}\" names \"{name}\", which is not a value of this source or of another built-in one"
+                    ),
+                    "name a value declared in a source, or use a number or \"auto\"",
                 );
             }
         }
+    }
+    let inner = def.get("fields").and_then(Value::as_object);
+    for (name, field) in inner.into_iter().flatten() {
+        reach(
+            field,
+            &join(&join(at, "fields"), name),
+            values,
+            inner,
+            known,
+            sink,
+        );
     }
 }

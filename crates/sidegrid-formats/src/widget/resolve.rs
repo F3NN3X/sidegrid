@@ -1,0 +1,548 @@
+//! Names, templates and conditions: what each name stands for, where it is known, and what is said when it is not.
+use super::Check;
+use super::info::{Info, Kind};
+use crate::bundle;
+use crate::explain::{join, suggest};
+use crate::finding::Rule;
+use crate::names::{Slot, list, nearest, slots};
+use serde_json::Value;
+
+/// More than this many options to fill into one name are not tried one by one.
+const MOST_COMBINATIONS: usize = 64;
+
+/// The list being walked, as `item` stands for one of its items.
+#[derive(Clone)]
+pub(super) enum Frame {
+    /// Items with fields.
+    Rows(Info),
+    /// Items that are only a picked value or word.
+    Plain,
+    /// A list that could be anything.
+    Open,
+}
+
+impl Frame {
+    pub(super) fn of(list: &Info) -> Self {
+        match (&list.kind, &list.fields) {
+            (Kind::List, Some(_)) => Self::Rows(list.clone()),
+            (Kind::List, None) => Self::Plain,
+            _ => Self::Open,
+        }
+    }
+}
+
+/// Why a name is not known: it has a fix of its own, or there are names to suggest instead.
+enum Miss {
+    /// Said already, where the cause is.
+    Silent,
+    Say(String),
+    Near(Vec<String>),
+}
+
+impl Check<'_> {
+    /// The value a name stands for, or none after saying there is no such value.
+    pub(super) fn name(&mut self, raw: &str, at: &str) -> Option<Info> {
+        self.name_in(raw, at, &[])
+    }
+
+    /// As `name`, where a few other words are also fine and are suggested too.
+    pub(super) fn name_in(&mut self, raw: &str, at: &str, words: &[&str]) -> Option<Info> {
+        let (name, summary) = split_summary(raw);
+        if name.contains(['{', '}']) {
+            return self.filled(name, summary, at);
+        }
+        let info = match self.lookup(name) {
+            Ok(info) => info,
+            Err(miss) => {
+                let fix = match miss {
+                    Miss::Silent => return None,
+                    Miss::Say(fix) => fix,
+                    Miss::Near(mut wanted) => {
+                        wanted.extend(words.iter().map(|w| w.to_string()));
+                        let wanted: Vec<&str> = wanted.iter().map(String::as_str).collect();
+                        match nearest(name, wanted.iter().copied()) {
+                            Some(near) => format!("did you mean \"{near}\"?"),
+                            None if words.is_empty() => {
+                                format!("use one of: {}", list(wanted.iter().copied()))
+                            }
+                            None => format!(
+                                "use a word for a state ({}), or one of: {}",
+                                list(words.iter().copied()),
+                                list(wanted.iter().copied().filter(|w| !words.contains(w)))
+                            ),
+                        }
+                    }
+                };
+                self.sink
+                    .error(Rule::Names, at, format!("no value called \"{name}\""), fix);
+                return None;
+            }
+        };
+        if self.summary_word(summary, at) {
+            self.summary_history(&info, name, summary, at);
+        }
+        Some(info)
+    }
+
+    /// Whether what follows @ is a summary there is. Says so when not.
+    fn summary_word(&mut self, summary: Option<&str>, at: &str) -> bool {
+        match summary {
+            Some(word) if !matches!(word, "min" | "mean" | "max") => {
+                self.sink.error(
+                    Rule::Names,
+                    at,
+                    format!("\"@{word}\" is not a summary of the readings"),
+                    "use @min, @mean or @max",
+                );
+                false
+            }
+            _ => true,
+        }
+    }
+
+    /// A summary of the readings needs readings kept.
+    fn summary_history(&mut self, info: &Info, name: &str, summary: Option<&str>, at: &str) {
+        if let Some(summary) = summary
+            && !info.history
+            && info.kind != Kind::Any
+        {
+            self.sink.error(
+                Rule::Meaning,
+                at,
+                format!("\"{name}@{summary}\" needs readings kept, and \"{name}\" keeps none"),
+                "add \"history\": true to the value in its source",
+            );
+        }
+    }
+
+    /// What a name stands for. The first word says where it comes from.
+    fn lookup(&mut self, name: &str) -> Result<Info, Miss> {
+        let (first, rest) = name.split_once('.').unwrap_or((name, ""));
+        match first {
+            "set" | "my" => {
+                let known: Vec<String> = if first == "set" {
+                    self.settings.keys().map(|k| format!("set.{k}")).collect()
+                } else {
+                    self.my.keys().map(|k| format!("my.{k}")).collect()
+                };
+                let found = if first == "set" {
+                    self.settings.get(rest).map(|(i, _, _)| i.clone())
+                } else {
+                    self.my.get(rest).cloned()
+                };
+                match found {
+                    Some(info) => {
+                        self.used.insert(name.to_string());
+                        Ok(info)
+                    }
+                    None if known.is_empty() => Err(Miss::Say(match first {
+                        "set" => "the widget has no settings: add one under \"settings\"".into(),
+                        _ => "the widget remembers nothing: declare it under \"my\"".into(),
+                    })),
+                    None => Err(Miss::Near(known)),
+                }
+            }
+            "item" | "up" | "n" => self.in_list(first, rest),
+            "pages" | "connections" => {
+                if first == "connections" && !self.several {
+                    return Err(Miss::Say("connections need \"several\": true".into()));
+                }
+                let fields: &[(&str, Kind)] = if first == "pages" {
+                    &[
+                        ("id", Kind::Id),
+                        ("title", Kind::Text),
+                        ("icon", Kind::Text),
+                        ("state", Kind::Word),
+                    ]
+                } else {
+                    &[
+                        ("id", Kind::Id),
+                        ("name", Kind::Text),
+                        ("state", Kind::Word),
+                    ]
+                };
+                let all = Info::list_of(fields);
+                if rest.is_empty() {
+                    return Ok(all);
+                }
+                // One of them by its id, then a field.
+                match rest.split_once('.').and_then(|(_, f)| all.field(f)) {
+                    Some(info) => Ok(info.clone()),
+                    None => Err(Miss::Say(format!(
+                        "use {first} alone, or {first}.<id>.<field>"
+                    ))),
+                }
+            }
+            _ => self.known(name),
+        }
+    }
+
+    /// A value of Sidegrid's sources: by its name, or one item of a list by its key and then a field.
+    fn known(&self, name: &str) -> Result<Info, Miss> {
+        if let Some(def) = self.scope.resolve(name) {
+            return Ok(Info::of(def));
+        }
+        let parts: Vec<&str> = name.split('.').collect();
+        for cut in (1..parts.len().saturating_sub(1)).rev() {
+            if parts.len() - cut != 2 {
+                continue;
+            }
+            let list = parts[..cut].join(".");
+            if let Some(def) = self.scope.resolve(&list) {
+                let info = Info::of(def);
+                if info.kind == Kind::List {
+                    return match info.field(parts[cut + 1]) {
+                        Some(field) => Ok(field.clone()),
+                        None => Err(Miss::Near(
+                            info.field_names()
+                                .map(|f| format!("{list}.{}.{f}", parts[cut]))
+                                .collect(),
+                        )),
+                    };
+                }
+            }
+        }
+        let this = name.starts_with("this.");
+        if this && self.source_missing {
+            return Err(Miss::Silent);
+        }
+        let wanted: Vec<String> = if this {
+            if self.scope.this_names().is_empty() {
+                return Err(Miss::Say(
+                    "this. is for a widget that names its \"source\"".into(),
+                ));
+            }
+            self.scope
+                .this_names()
+                .iter()
+                .map(|n| format!("this.{n}"))
+                .collect()
+        } else {
+            self.scope.names().map(str::to_string).collect()
+        };
+        Err(Miss::Near(wanted))
+    }
+
+    /// `item`, `up` and `n`: known only inside a list.
+    fn in_list(&self, first: &str, rest: &str) -> Result<Info, Miss> {
+        let inside = "known only inside a repeat, a table, a timeline or the details of a list";
+        let level = match first {
+            "up" => self.frames.len().checked_sub(2),
+            _ => self.frames.len().checked_sub(1),
+        };
+        let Some(frame) = level.map(|l| &self.frames[l]) else {
+            return Err(Miss::Say(match first {
+                "up" => "up. is the list around this one, and there is none".to_string(),
+                _ => format!("\"{first}\" is {inside}"),
+            }));
+        };
+        if first == "n" {
+            return if rest.is_empty() {
+                Ok(Info::new(Kind::Number))
+            } else {
+                Err(Miss::Say("n is a number and has no parts".into()))
+            };
+        }
+        if rest.is_empty() {
+            return match frame {
+                Frame::Rows(_) => Err(Miss::Say(format!(
+                    "{first} is a whole row: use {first}.<field>"
+                ))),
+                _ => Ok(Info::any()),
+            };
+        }
+        match (rest, frame) {
+            ("key", _) => Ok(Info::new(Kind::Id)),
+            ("from", _) if self.several => Ok(Info::new(Kind::Id)),
+            ("from", _) => Err(Miss::Say("item.from needs \"several\": true".into())),
+            (_, Frame::Open) => Ok(Info::any()),
+            (field, Frame::Rows(list)) => match list.field(field) {
+                Some(info) => Ok(info.clone()),
+                None => Err(Miss::Near(
+                    list.field_names().map(|f| format!("{first}.{f}")).collect(),
+                )),
+            },
+            (_, Frame::Plain) => Err(Miss::Say(format!(
+                "the items of this list are plain values: use {{{first}}} for one"
+            ))),
+        }
+    }
+
+    /// A name with something filled in, as in this.games.{set.league}: it is only known when it runs, unless the choice
+    /// is written out here, and then each way it can come out has to be a name.
+    fn filled(&mut self, raw: &str, summary: Option<&str>, at: &str) -> Option<Info> {
+        let mut parts: Vec<(usize, usize)> = Vec::new();
+        let mut depth = 0usize;
+        let mut start = 0usize;
+        for (i, c) in raw.char_indices() {
+            match c {
+                '{' => {
+                    if depth == 0 {
+                        start = i;
+                    }
+                    depth += 1;
+                }
+                '}' => {
+                    let Some(open) = depth.checked_sub(1) else {
+                        self.sink.error(
+                            Rule::Format,
+                            at,
+                            "the braces of this name don't fit: a } without a { before it",
+                            "a part filled in goes in braces, as in this.games.{set.league}",
+                        );
+                        return None;
+                    };
+                    depth = open;
+                    if depth == 0 {
+                        parts.push((start, i + 1));
+                    }
+                }
+                _ => {}
+            }
+        }
+        if depth > 0 {
+            self.sink.error(
+                Rule::Format,
+                at,
+                "the braces of this name don't fit: a { that is never closed",
+                "a part filled in goes in braces, as in this.games.{set.league}",
+            );
+            return None;
+        }
+        // What each brace can come out as: the words of a written-out choice, or anything.
+        let mut ways: Vec<Option<Vec<String>>> = Vec::new();
+        let mut known = true;
+        for (from, to) in &parts {
+            let inner = &raw[from + 1..to - 1];
+            known &= self.name(inner, at).is_some();
+            ways.push(
+                inner
+                    .strip_prefix("set.")
+                    .and_then(|id| self.settings.get(id))
+                    .and_then(|(_, options, _)| options.clone()),
+            );
+        }
+        if !known {
+            return None;
+        }
+        let mut names = vec![String::new()];
+        let mut at_end = 0usize;
+        for ((from, to), way) in parts.iter().zip(&ways) {
+            let literal = &raw[at_end..*from];
+            at_end = *to;
+            let words: Vec<String> = match way {
+                Some(options) if names.len() * options.len() <= MOST_COMBINATIONS => {
+                    options.clone()
+                }
+                _ => vec!["*".to_string()],
+            };
+            names = names
+                .iter()
+                .flat_map(|n| words.iter().map(move |w| format!("{n}{literal}{w}")))
+                .collect();
+        }
+        for name in &mut names {
+            name.push_str(&raw[at_end..]);
+        }
+        if !self.summary_word(summary, at) {
+            return None;
+        }
+        // An unknown source has been said once already.
+        if raw.starts_with("this.") && matches!(self.lookup(&names[0]), Err(Miss::Silent)) {
+            return None;
+        }
+        let mut result = None;
+        for name in &names {
+            let found = if name.contains('*') {
+                self.scope.declared(name).then(Info::any)
+            } else {
+                self.lookup(name).ok()
+            };
+            if let Some(info) = &found {
+                self.summary_history(info, name, summary, at);
+            }
+            match found {
+                Some(info) => result = Some(if names.len() == 1 { info } else { Info::any() }),
+                None => {
+                    let how = if name.contains('*') {
+                        "no value fits"
+                    } else {
+                        "no value called"
+                    };
+                    let fix = if names.len() > 1 {
+                        "every choice has to make the name of a value"
+                    } else {
+                        "check the part around the braces"
+                    };
+                    self.sink
+                        .error(Rule::Names, at, format!("{how} \"{name}\""), fix);
+                    return None;
+                }
+            }
+        }
+        result
+    }
+
+    /// The words in a text that are in braces.
+    pub(super) fn template(&mut self, text: &str, at: &str) {
+        let found = match slots(text) {
+            Ok(found) => found,
+            Err(why) => {
+                self.sink.error(
+                    Rule::Format,
+                    at,
+                    format!("the braces of this text don't fit: {why}"),
+                    "a value goes in braces as {name}, {name:format} or {a of b}",
+                );
+                return;
+            }
+        };
+        let formats: Vec<&str> = bundle::at("/$defs/ValueFormat/enum")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .chain(["count", "label"])
+                    .collect()
+            })
+            .unwrap_or_default();
+        for found in found {
+            match found {
+                Slot::Value { name, format } => {
+                    self.name(&name, at);
+                    if let Some(format) = format.filter(|f| !formats.contains(&f.as_str())) {
+                        self.sink.error(
+                            Rule::Format,
+                            at,
+                            format!("\"{format}\" is not a way to write a value"),
+                            suggest(&format, &formats),
+                        );
+                    }
+                }
+                Slot::Of(a, b) => {
+                    self.name(&a, at);
+                    self.name(&b, at);
+                }
+            }
+        }
+    }
+
+    /// The templates among some fields of an element, when they hold braces.
+    pub(super) fn templates(
+        &mut self,
+        object: &serde_json::Map<String, Value>,
+        keys: &[&str],
+        at: &str,
+    ) {
+        for key in keys {
+            if let Some(text) = object
+                .get(*key)
+                .and_then(Value::as_str)
+                .filter(|t| t.contains('{'))
+            {
+                self.template(text, &join(at, key));
+            }
+        }
+    }
+
+    pub(super) fn bound(&mut self, bound: &Value, at: &str) {
+        if let Some(name) = bound.as_str().filter(|n| *n != "auto") {
+            self.number_name(name, at);
+        }
+    }
+
+    /// A name that has to be a number, a setting of type number or a picked value.
+    pub(super) fn number_name(&mut self, name: &str, at: &str) {
+        let word = at.rsplit('.').next().unwrap_or(at);
+        if let Some(info) = self.name(name, at) {
+            self.require(&info, &[Kind::Number], "is a number", word, name, at);
+        }
+    }
+
+    pub(super) fn condition_slot(&mut self, parent: &Value, key: &str) {
+        if let Some(condition) = parent.get(key) {
+            self.condition(condition, key);
+        }
+    }
+
+    pub(super) fn condition(&mut self, condition: &Value, at: &str) {
+        match condition {
+            Value::String(name) => {
+                self.name(name.strip_prefix('!').unwrap_or(name), at);
+            }
+            Value::Object(parts) => {
+                if let Some(name) = parts.get("value").and_then(Value::as_str) {
+                    self.name(name, &join(at, "value"));
+                }
+                for key in ["above", "below"] {
+                    if let Some(bound) = parts.get(key) {
+                        self.bound(bound, &join(at, key));
+                    }
+                }
+                // What it is compared with may have a value written into it.
+                for key in ["is", "not", "has"] {
+                    let compared = match parts.get(key) {
+                        Some(Value::Array(items)) => items.iter().collect(),
+                        Some(one) => vec![one],
+                        None => Vec::new(),
+                    };
+                    for text in compared.into_iter().filter_map(Value::as_str) {
+                        if text.contains('{') {
+                            self.template(text, &join(at, key));
+                        }
+                    }
+                }
+                for key in ["all", "any"] {
+                    for (i, part) in parts
+                        .get(key)
+                        .and_then(Value::as_array)
+                        .into_iter()
+                        .flatten()
+                        .enumerate()
+                    {
+                        self.condition(part, &format!("{}[{i}]", join(at, key)));
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// What a state says: a word, a value that holds one, or a condition per word.
+    pub(super) fn state(&mut self, object: &serde_json::Map<String, Value>, at: &str) {
+        match object.get("state") {
+            Some(Value::String(word)) if !states().contains(&word.as_str()) => {
+                self.name_in(word, &join(at, "state"), &states());
+            }
+            Some(Value::Object(by_word)) => {
+                for (word, condition) in by_word {
+                    self.condition(condition, &join(&join(at, "state"), word));
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// The split of a name at the @ that starts a summary, outside any braces.
+fn split_summary(raw: &str) -> (&str, Option<&str>) {
+    let mut depth = 0usize;
+    let mut at = None;
+    for (i, c) in raw.char_indices() {
+        match c {
+            '{' => depth += 1,
+            '}' => depth = depth.saturating_sub(1),
+            '@' if depth == 0 => at = Some(i),
+            _ => {}
+        }
+    }
+    match at {
+        Some(i) => (&raw[..i], Some(&raw[i + 1..])),
+        None => (raw, None),
+    }
+}
+
+/// The words a state can be, as the schema has them.
+fn states() -> Vec<&'static str> {
+    super::elements::words_of("/$defs/StateWord/enum")
+}

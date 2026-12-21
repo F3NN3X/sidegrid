@@ -1,0 +1,90 @@
+{
+  "format": 1,
+  "title": "Friends",
+  "about": "Your Steam friends, with those who are there first.",
+  "icon": "chat",
+  "needs": "steam.friends",
+  "idle": "No friends to show",
+  "hint": "Sign in to Steam under Connections",
+  "settings": [
+    {
+      "type": "switch",
+      "id": "online",
+      "title": "Only who is online",
+      "default": false
+    },
+    {
+      "type": "switch",
+      "id": "playing",
+      "title": "Only who is playing",
+      "default": false
+    }
+  ],
+  "view": {
+    "table": "steam.friends",
+    "where": {
+      "all": [
+        {
+          "any": [
+            "!set.online",
+            {
+              "value": "item.state",
+              "not": [
+                "Offline",
+                "Snooze"
+              ]
+            }
+          ]
+        },
+        {
+          "any": [
+            "!set.playing",
+            "item.game"
+          ]
+        }
+      ]
+    },
+    "grow": 1,
+    "empty": "Nobody is online",
+    "columns": [
+      {
+        "cell": {
+          "lamp": "item.state"
+        }
+      },
+      {
+        "cell": {
+          "text": "{item.name}"
+        },
+        "head": "Friend",
+        "grow": 2
+      },
+      {
+        "cell": {
+          "text": "{item.state}",
+          "state": "item.state"
+        },
+        "head": "Status",
+        "grow": 1
+      },
+      {
+        "cell": {
+          "text": "{item.game}",
+          "style": "label"
+        },
+        "head": "Playing",
+        "drop": 1,
+        "grow": 1
+      },
+      {
+        "cell": {
+          "text": "{item.seen}",
+          "style": "label"
+        },
+        "head": "Last online",
+        "align": "end",
+        "drop": 2
+      }
+    ]
+  }
+}

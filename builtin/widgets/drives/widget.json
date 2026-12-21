@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "title": "Drives",
+  "about": "Each drive with how full it is, the free space and the temperature.",
+  "icon": "server",
+  "needs": "drives",
+  "idle": "No drives found",
+  "view": {
+    "col": [
+      {
+        "heading": "Drives",
+        "icon": "server",
+        "note": "{drives:count} drives"
+      },
+      {
+        "table": "drives",
+        "grow": 1,
+        "columns": [
+          {
+            "cell": {
+              "text": "{item.name}"
+            },
+            "grow": 1
+          },
+          {
+            "cell": {
+              "bar": "item.load",
+              "size": "S"
+            },
+            "grow": 2
+          },
+          {
+            "cell": {
+              "text": "{item.free} free",
+              "style": "label"
+            },
+            "align": "end",
+            "drop": 1
+          },
+          {
+            "cell": {
+              "number": "item.temp"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SeriesRole",
+  "description": "The colour of a line in a graph.",
+  "type": "string",
+  "enum": [
+    "lit",
+    "series-1",
+    "series-2",
+    "series-3",
+    "series-4",
+    "series-5",
+    "series-6"
+  ]
+}

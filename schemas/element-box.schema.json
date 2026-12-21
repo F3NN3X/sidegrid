@@ -30,8 +30,19 @@
       "description": "Along the direction they lie in."
     },
     "box": {
-      "const": "tile",
-      "description": "A surface of its own."
+      "type": "string",
+      "enum": [
+        "tile",
+        "plain"
+      ],
+      "description": "A surface of its own. plain shows it only while it has a state, such as today in a month."
+    },
+    "tint": {
+      "$ref": "value-name.schema.json",
+      "description": "A colour from the data for the tile, such as a team's."
+    },
+    "backdrop": {
+      "$ref": "backdrop.schema.json"
     }
   }
 }

@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "title": "Wave Link mixer",
+  "about": "A fader and a level meter for each Wave Link channel.",
+  "icon": "sliders",
+  "needs": "wavelink.connected",
+  "idle": "Wave Link isn't running",
+  "view": {
+    "col": [
+      {
+        "heading": "Wave Link",
+        "icon": "sliders"
+      },
+      {
+        "repeat": "wavelink.channels",
+        "grow": 1,
+        "gap": 10,
+        "as": {
+          "col": [
+            {
+              "text": "{item.name}",
+              "align": "center"
+            },
+            {
+              "row": [
+                {
+                  "fader": "item.level",
+                  "do": "wavelink.level",
+                  "with": {
+                    "channel": "{item.id}"
+                  },
+                  "state": {
+                    "off": "item.muted"
+                  },
+                  "grow": 2
+                },
+                {
+                  "meter": "item.meter",
+                  "grow": 1
+                }
+              ],
+              "grow": 1,
+              "gap": 4
+            },
+            {
+              "text": "{item.db}",
+              "style": "label",
+              "align": "center"
+            }
+          ],
+          "gap": 4
+        },
+        "across": "all"
+      }
+    ]
+  }
+}

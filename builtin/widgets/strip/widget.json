@@ -1,0 +1,152 @@
+{
+  "format": 1,
+  "title": "Status bar",
+  "about": "A thin bar with temperatures, loads and network speed in one line.",
+  "icon": "sliders",
+  "view": {
+    "row": [
+      {
+        "row": [
+          {
+            "row": [
+              {
+                "symbol": "cpu"
+              },
+              {
+                "number": "cpu.temp",
+                "size": "S"
+              }
+            ],
+            "gap": 8,
+            "if": "cpu.temp",
+            "id": "cpu-temp",
+            "optional": "Processor temp",
+            "drop": 1
+          },
+          {
+            "row": [
+              {
+                "symbol": "gpu"
+              },
+              {
+                "number": "gpu.temp",
+                "size": "S"
+              }
+            ],
+            "gap": 8,
+            "if": "gpu.temp",
+            "id": "gpu-temp",
+            "optional": "Graphics temp",
+            "drop": 2
+          },
+          {
+            "row": [
+              {
+                "symbol": "cpu"
+              },
+              {
+                "number": "cpu.load",
+                "size": "S"
+              }
+            ],
+            "gap": 8,
+            "if": "cpu.load",
+            "id": "cpu",
+            "optional": "Processor load",
+            "drop": 3
+          },
+          {
+            "row": [
+              {
+                "symbol": "gpu"
+              },
+              {
+                "number": "gpu.load",
+                "size": "S"
+              }
+            ],
+            "gap": 8,
+            "if": "gpu.load",
+            "id": "gpu",
+            "optional": "Graphics load",
+            "drop": 4
+          },
+          {
+            "row": [
+              {
+                "symbol": "memory"
+              },
+              {
+                "number": "mem.load",
+                "size": "S"
+              }
+            ],
+            "gap": 8,
+            "if": "mem.load",
+            "id": "memory",
+            "optional": "Memory load",
+            "drop": 5
+          }
+        ],
+        "gap": 24
+      },
+      {
+        "row": [
+          {
+            "row": [
+              {
+                "symbol": "down"
+              },
+              {
+                "number": "net.down",
+                "size": "S"
+              }
+            ],
+            "gap": 8,
+            "if": "net.down",
+            "id": "down",
+            "optional": "Download",
+            "drop": 7
+          },
+          {
+            "row": [
+              {
+                "symbol": "up"
+              },
+              {
+                "number": "net.up",
+                "size": "S"
+              }
+            ],
+            "gap": 8,
+            "if": "net.up",
+            "id": "up",
+            "optional": "Upload",
+            "drop": 7
+          },
+          {
+            "row": [
+              {
+                "art": "weather.kind",
+                "size": "S"
+              },
+              {
+                "number": "weather.temp",
+                "size": "S"
+              }
+            ],
+            "gap": 8,
+            "if": "weather.temp",
+            "id": "weather",
+            "optional": "Weather",
+            "drop": 8
+          }
+        ],
+        "gap": 24
+      }
+    ],
+    "justify": "between",
+    "align": "center",
+    "gap": 24
+  }
+}

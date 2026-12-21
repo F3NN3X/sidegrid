@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SwitchOrName",
+  "description": "true, false, or a value that is on or off.",
+  "anyOf": [
+    {
+      "type": "boolean"
+    },
+    {
+      "$ref": "value-name.schema.json"
+    }
+  ]
+}

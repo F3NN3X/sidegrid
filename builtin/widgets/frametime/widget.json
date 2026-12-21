@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "title": "Frame time",
+  "about": "How long each frame of the game takes, as a graph.",
+  "icon": "clock",
+  "needs": "game.running",
+  "idle": "Frame times show here in a game",
+  "view": {
+    "col": [
+      {
+        "heading": "Frame time",
+        "note": "{game.frametime}"
+      },
+      {
+        "trend": "game.frametime",
+        "axis": true,
+        "minutes": 1,
+        "grow": 1
+      }
+    ]
+  }
+}

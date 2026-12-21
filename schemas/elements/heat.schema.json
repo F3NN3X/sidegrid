@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Heat",
+  "description": "A field of colour, one for each item of a list, such as days or cores.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    },
+    {
+      "$ref": "../element-reading.schema.json"
+    }
+  ],
+  "properties": {
+    "heat": {
+      "$ref": "../value-name.schema.json",
+      "description": "A list."
+    },
+    "of": {
+      "$ref": "../id.schema.json",
+      "description": "The field that decides how strong it is."
+    },
+    "rows": {
+      "type": "integer",
+      "description": "How many rows.",
+      "minimum": 1,
+      "maximum": 31
+    },
+    "square": {
+      "type": "boolean",
+      "description": "Every place is a square."
+    }
+  },
+  "required": [
+    "heat",
+    "of"
+  ],
+  "unevaluatedProperties": false
+}

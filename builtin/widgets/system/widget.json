@@ -1,0 +1,602 @@
+{
+  "format": 1,
+  "title": "System",
+  "about": "Processor, graphics card and memory side by side, each with its load, temperature and graph.",
+  "icon": "cpu",
+  "settings": [
+    {
+      "type": "switch",
+      "id": "cpu",
+      "title": "Processor",
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "gpu",
+      "title": "Graphics card",
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "mem",
+      "title": "Memory",
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "gpu-vram",
+      "title": "Graphics memory",
+      "default": true
+    }
+  ],
+  "presets": [
+    {
+      "id": "cpu-gpu",
+      "title": "Processor and graphics card",
+      "set": {
+        "mem": false,
+        "gpu-vram": false
+      }
+    }
+  ],
+  "pick": [
+    {
+      "below": {
+        "width": 560
+      },
+      "use": "two"
+    }
+  ],
+  "view": {
+    "row": [
+      {
+        "col": [
+          {
+            "row": [
+              {
+                "gauge": "cpu.load",
+                "label": "",
+                "icon": "cpu",
+                "grow": 2
+              },
+              {
+                "col": [
+                  {
+                    "text": "Processor",
+                    "style": "title",
+                    "size": "M"
+                  },
+                  {
+                    "text": "{cpu.name}",
+                    "style": "label",
+                    "id": "cpu-name",
+                    "optional": "CPU name",
+                    "drop": 4
+                  }
+                ],
+                "grow": 3,
+                "justify": "center",
+                "gap": 2
+              }
+            ],
+            "gap": 12,
+            "grow": 2
+          },
+          {
+            "stat": "cpu.temp",
+            "label": "Temp"
+          },
+          {
+            "stat": "cpu.power",
+            "label": "Power",
+            "id": "cpu-power",
+            "optional": "CPU power",
+            "drop": 1
+          },
+          {
+            "stat": "cpu.clock",
+            "label": "Clock",
+            "id": "cpu-clock",
+            "optional": "CPU clock",
+            "drop": 2
+          },
+          {
+            "trend": "cpu.load",
+            "roles": [
+              "series-1"
+            ],
+            "grow": 1,
+            "id": "cpu-graph",
+            "optional": "CPU graph",
+            "drop": 5
+          }
+        ],
+        "grow": 1,
+        "if": "set.cpu",
+        "gap": 6
+      },
+      {
+        "col": [
+          {
+            "row": [
+              {
+                "gauge": "gpu.load",
+                "label": "",
+                "icon": "gpu",
+                "grow": 2
+              },
+              {
+                "col": [
+                  {
+                    "text": "Graphics card",
+                    "style": "title",
+                    "size": "M"
+                  },
+                  {
+                    "text": "{gpu.name}",
+                    "style": "label",
+                    "id": "gpu-name",
+                    "optional": "GPU name",
+                    "drop": 4
+                  }
+                ],
+                "grow": 3,
+                "justify": "center",
+                "gap": 2
+              }
+            ],
+            "gap": 12,
+            "grow": 2
+          },
+          {
+            "stat": "gpu.temp",
+            "label": "Temp"
+          },
+          {
+            "stat": "gpu.power",
+            "label": "Power",
+            "id": "gpu-power",
+            "optional": "GPU power",
+            "drop": 1
+          },
+          {
+            "stat": "gpu.clock",
+            "label": "Clock",
+            "id": "gpu-clock",
+            "optional": "GPU clock",
+            "drop": 2
+          },
+          {
+            "trend": "gpu.load",
+            "roles": [
+              "series-2"
+            ],
+            "grow": 1,
+            "id": "gpu-graph",
+            "optional": "GPU graph",
+            "drop": 5
+          }
+        ],
+        "grow": 1,
+        "if": "set.gpu",
+        "gap": 6
+      },
+      {
+        "col": [
+          {
+            "row": [
+              {
+                "gauge": "mem.load",
+                "label": "",
+                "icon": "memory",
+                "grow": 2
+              },
+              {
+                "col": [
+                  {
+                    "text": "Memory",
+                    "style": "title",
+                    "size": "M"
+                  },
+                  {
+                    "text": "{mem.total}",
+                    "style": "label",
+                    "id": "mem-name",
+                    "optional": "Memory size",
+                    "drop": 4
+                  }
+                ],
+                "grow": 3,
+                "justify": "center",
+                "gap": 2
+              }
+            ],
+            "gap": 12,
+            "grow": 2
+          },
+          {
+            "stat": "mem.used",
+            "label": "Used"
+          },
+          {
+            "stat": "mem.free",
+            "label": "Free",
+            "id": "mem-free",
+            "optional": "Memory free",
+            "drop": 1
+          },
+          {
+            "stat": "page.load",
+            "label": "Page file",
+            "id": "page-file",
+            "optional": "Page file",
+            "drop": 2
+          },
+          {
+            "trend": "mem.load",
+            "roles": [
+              "series-3"
+            ],
+            "grow": 1,
+            "id": "mem-graph",
+            "optional": "Memory graph",
+            "drop": 5
+          }
+        ],
+        "grow": 1,
+        "if": "set.mem",
+        "gap": 6
+      },
+      {
+        "col": [
+          {
+            "row": [
+              {
+                "gauge": "gpu.vram.load",
+                "label": "",
+                "icon": "memory",
+                "grow": 2
+              },
+              {
+                "col": [
+                  {
+                    "text": "Graphics memory",
+                    "style": "title",
+                    "size": "M"
+                  },
+                  {
+                    "text": "{gpu.vram.total}",
+                    "style": "label",
+                    "id": "vram-name",
+                    "optional": "VRAM size",
+                    "drop": 4
+                  }
+                ],
+                "grow": 3,
+                "justify": "center",
+                "gap": 2
+              }
+            ],
+            "gap": 12,
+            "grow": 2
+          },
+          {
+            "stat": "gpu.vram",
+            "label": "Used"
+          },
+          {
+            "stat": "gpu.vram.free",
+            "label": "Free",
+            "id": "vram-free",
+            "optional": "VRAM free",
+            "drop": 1
+          },
+          {
+            "stat": "gpu.fan",
+            "label": "Fan",
+            "id": "gpu-fan",
+            "optional": "GPU fan",
+            "drop": 2
+          },
+          {
+            "trend": "gpu.vram.load",
+            "roles": [
+              "series-4"
+            ],
+            "grow": 1,
+            "id": "vram-graph",
+            "optional": "VRAM graph",
+            "drop": 5
+          }
+        ],
+        "grow": 1,
+        "if": "set.gpu-vram",
+        "gap": 6
+      }
+    ],
+    "gap": 22
+  },
+  "layouts": {
+    "two": {
+      "col": [
+        {
+          "row": [
+            {
+              "col": [
+                {
+                  "row": [
+                    {
+                      "gauge": "cpu.load",
+                      "label": "",
+                      "icon": "cpu",
+                      "grow": 2
+                    },
+                    {
+                      "col": [
+                        {
+                          "text": "Processor",
+                          "style": "title",
+                          "size": "M"
+                        },
+                        {
+                          "text": "{cpu.name}",
+                          "style": "label",
+                          "id": "cpu-name",
+                          "optional": "CPU name",
+                          "drop": 4
+                        }
+                      ],
+                      "grow": 3,
+                      "justify": "center",
+                      "gap": 2
+                    }
+                  ],
+                  "gap": 12,
+                  "grow": 2
+                },
+                {
+                  "stat": "cpu.temp",
+                  "label": "Temp"
+                },
+                {
+                  "stat": "cpu.power",
+                  "label": "Power",
+                  "id": "cpu-power",
+                  "optional": "CPU power",
+                  "drop": 1
+                },
+                {
+                  "stat": "cpu.clock",
+                  "label": "Clock",
+                  "id": "cpu-clock",
+                  "optional": "CPU clock",
+                  "drop": 2
+                },
+                {
+                  "trend": "cpu.load",
+                  "roles": [
+                    "series-1"
+                  ],
+                  "grow": 1,
+                  "id": "cpu-graph",
+                  "optional": "CPU graph",
+                  "drop": 5
+                }
+              ],
+              "grow": 1,
+              "if": "set.cpu",
+              "gap": 6
+            },
+            {
+              "col": [
+                {
+                  "row": [
+                    {
+                      "gauge": "gpu.load",
+                      "label": "",
+                      "icon": "gpu",
+                      "grow": 2
+                    },
+                    {
+                      "col": [
+                        {
+                          "text": "Graphics card",
+                          "style": "title",
+                          "size": "M"
+                        },
+                        {
+                          "text": "{gpu.name}",
+                          "style": "label",
+                          "id": "gpu-name",
+                          "optional": "GPU name",
+                          "drop": 4
+                        }
+                      ],
+                      "grow": 3,
+                      "justify": "center",
+                      "gap": 2
+                    }
+                  ],
+                  "gap": 12,
+                  "grow": 2
+                },
+                {
+                  "stat": "gpu.temp",
+                  "label": "Temp"
+                },
+                {
+                  "stat": "gpu.power",
+                  "label": "Power",
+                  "id": "gpu-power",
+                  "optional": "GPU power",
+                  "drop": 1
+                },
+                {
+                  "stat": "gpu.clock",
+                  "label": "Clock",
+                  "id": "gpu-clock",
+                  "optional": "GPU clock",
+                  "drop": 2
+                },
+                {
+                  "trend": "gpu.load",
+                  "roles": [
+                    "series-2"
+                  ],
+                  "grow": 1,
+                  "id": "gpu-graph",
+                  "optional": "GPU graph",
+                  "drop": 5
+                }
+              ],
+              "grow": 1,
+              "if": "set.gpu",
+              "gap": 6
+            }
+          ],
+          "grow": 1,
+          "gap": 18
+        },
+        {
+          "row": [
+            {
+              "col": [
+                {
+                  "row": [
+                    {
+                      "gauge": "mem.load",
+                      "label": "",
+                      "icon": "memory",
+                      "grow": 2
+                    },
+                    {
+                      "col": [
+                        {
+                          "text": "Memory",
+                          "style": "title",
+                          "size": "M"
+                        },
+                        {
+                          "text": "{mem.total}",
+                          "style": "label",
+                          "id": "mem-name",
+                          "optional": "Memory size",
+                          "drop": 4
+                        }
+                      ],
+                      "grow": 3,
+                      "justify": "center",
+                      "gap": 2
+                    }
+                  ],
+                  "gap": 12,
+                  "grow": 2
+                },
+                {
+                  "stat": "mem.used",
+                  "label": "Used"
+                },
+                {
+                  "stat": "mem.free",
+                  "label": "Free",
+                  "id": "mem-free",
+                  "optional": "Memory free",
+                  "drop": 1
+                },
+                {
+                  "stat": "page.load",
+                  "label": "Page file",
+                  "id": "page-file",
+                  "optional": "Page file",
+                  "drop": 2
+                },
+                {
+                  "trend": "mem.load",
+                  "roles": [
+                    "series-3"
+                  ],
+                  "grow": 1,
+                  "id": "mem-graph",
+                  "optional": "Memory graph",
+                  "drop": 5
+                }
+              ],
+              "grow": 1,
+              "if": "set.mem",
+              "gap": 6
+            },
+            {
+              "col": [
+                {
+                  "row": [
+                    {
+                      "gauge": "gpu.vram.load",
+                      "label": "",
+                      "icon": "memory",
+                      "grow": 2
+                    },
+                    {
+                      "col": [
+                        {
+                          "text": "Graphics memory",
+                          "style": "title",
+                          "size": "M"
+                        },
+                        {
+                          "text": "{gpu.vram.total}",
+                          "style": "label",
+                          "id": "vram-name",
+                          "optional": "VRAM size",
+                          "drop": 4
+                        }
+                      ],
+                      "grow": 3,
+                      "justify": "center",
+                      "gap": 2
+                    }
+                  ],
+                  "gap": 12,
+                  "grow": 2
+                },
+                {
+                  "stat": "gpu.vram",
+                  "label": "Used"
+                },
+                {
+                  "stat": "gpu.vram.free",
+                  "label": "Free",
+                  "id": "vram-free",
+                  "optional": "VRAM free",
+                  "drop": 1
+                },
+                {
+                  "stat": "gpu.fan",
+                  "label": "Fan",
+                  "id": "gpu-fan",
+                  "optional": "GPU fan",
+                  "drop": 2
+                },
+                {
+                  "trend": "gpu.vram.load",
+                  "roles": [
+                    "series-4"
+                  ],
+                  "grow": 1,
+                  "id": "vram-graph",
+                  "optional": "VRAM graph",
+                  "drop": 5
+                }
+              ],
+              "grow": 1,
+              "if": "set.gpu-vram",
+              "gap": 6
+            }
+          ],
+          "grow": 1,
+          "gap": 18
+        }
+      ],
+      "gap": 12
+    }
+  }
+}

@@ -17,10 +17,19 @@ fn main() {
         .collect();
     files.sort();
 
-    let mut code = String::from("pub const BUILTIN_SOURCES: &[&str] = &[\n");
+    let mut code = String::from("pub const BUILTIN_SOURCES: &[(&str, &str)] = &[\n");
     for file in files {
-        let path = file.canonicalize().unwrap_or(file);
-        let _ = writeln!(code, "    include_str!({:?}),", path.display().to_string());
+        let path = file.canonicalize().unwrap_or_else(|_| file.clone());
+        let id = file
+            .parent()
+            .and_then(|p| p.file_name())
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
+        let _ = writeln!(
+            code,
+            "    ({id:?}, include_str!({:?})),",
+            path.display().to_string()
+        );
     }
     code.push_str("];\n");
     let out = PathBuf::from(env::var("OUT_DIR").unwrap_or_default()).join("catalog.rs");

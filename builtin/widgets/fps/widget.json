@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "title": "Frame rate",
+  "about": "How many frames a second the game makes, with the lowest 1 % and the time of a frame.",
+  "icon": "game",
+  "needs": "game.running",
+  "idle": "No game is running",
+  "hint": "{gpu.name}, {display.size} at {display.hz}",
+  "view": {
+    "col": [
+      {
+        "row": [
+          {
+            "number": "game.fps",
+            "size": "XXL",
+            "grow": 1
+          },
+          {
+            "col": [
+              {
+                "stat": "game.low",
+                "label": "1 % low"
+              },
+              {
+                "stat": "game.frametime",
+                "label": "Frame time"
+              }
+            ],
+            "grow": 1,
+            "justify": "center",
+            "id": "details",
+            "optional": "Details",
+            "drop": 2
+          }
+        ],
+        "grow": 1
+      },
+      {
+        "trend": "game.fps",
+        "axis": true,
+        "minutes": 1,
+        "grow": 1,
+        "id": "graph",
+        "optional": "Graph",
+        "drop": 1
+      }
+    ]
+  }
+}

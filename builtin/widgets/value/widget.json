@@ -1,0 +1,117 @@
+{
+  "format": 1,
+  "title": "Value",
+  "about": "One value, any way you like: a number, a gauge, a bar or a graph.",
+  "icon": "cpu",
+  "settings": [
+    {
+      "type": "value",
+      "id": "value",
+      "title": "Value",
+      "default": "cpu.load"
+    },
+    {
+      "type": "text",
+      "id": "name",
+      "title": "Name",
+      "default": ""
+    },
+    {
+      "type": "choice",
+      "id": "style",
+      "title": "Show as",
+      "default": "number",
+      "options": [
+        {
+          "value": "number",
+          "title": "Number"
+        },
+        {
+          "value": "gauge",
+          "title": "Gauge"
+        },
+        {
+          "value": "bar",
+          "title": "Bar"
+        },
+        {
+          "value": "graph",
+          "title": "Graph"
+        }
+      ]
+    },
+    {
+      "type": "number",
+      "id": "minutes",
+      "title": "Minutes in the graph",
+      "min": 1,
+      "max": 30,
+      "default": 5
+    }
+  ],
+  "presets": [
+    {
+      "id": "gauge",
+      "title": "Gauge",
+      "set": {
+        "style": "gauge"
+      }
+    },
+    {
+      "id": "graph",
+      "title": "Graph",
+      "set": {
+        "style": "graph"
+      }
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "text": "{set.value:label}",
+        "style": "label",
+        "if": "!set.name"
+      },
+      {
+        "text": "{set.name}",
+        "style": "label",
+        "if": "set.name"
+      },
+      {
+        "gauge": "{set.value}",
+        "label": "",
+        "grow": 1,
+        "if": {
+          "value": "set.style",
+          "is": "gauge"
+        }
+      },
+      {
+        "number": "{set.value}",
+        "size": "XXL",
+        "grow": 1,
+        "if": {
+          "value": "set.style",
+          "not": "gauge"
+        }
+      },
+      {
+        "bar": "{set.value}",
+        "size": "M",
+        "if": {
+          "value": "set.style",
+          "is": "bar"
+        }
+      },
+      {
+        "trend": "{set.value}",
+        "minutes": "set.minutes",
+        "grow": 1,
+        "if": {
+          "value": "set.style",
+          "is": "graph"
+        }
+      }
+    ]
+  }
+}

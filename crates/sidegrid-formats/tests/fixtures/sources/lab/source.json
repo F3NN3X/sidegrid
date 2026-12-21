@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "title": "Lab",
+  "about": "What the fixture widgets read besides this PC: one of each kind of value, a list, and a few commands.",
+  "values": {
+    "lab.now": { "type": "time", "label": "Now" },
+    "lab.on": { "type": "bool", "label": "Lamp", "history": true },
+    "lab.volume": { "min": 0, "max": 100, "label": "Volume" },
+    "lab.muted": { "type": "bool", "label": "Muted" },
+    "lab.cover": { "type": "picture", "label": "Cover" },
+    "lab.clip": { "type": "video", "label": "Clip" },
+    "lab.tone": { "type": "color", "label": "Team colour" },
+    "lab.level": { "type": "meter", "label": "Level" },
+    "lab.wave": { "type": "series", "label": "Wave" },
+    "lab.weather": { "type": "word", "label": "Weather" },
+    "games.*": { "min": 0, "max": 100, "label": "Score" },
+    "lab.items": {
+      "type": "list",
+      "label": "Items",
+      "key": "id",
+      "fields": {
+        "id": { "type": "id" },
+        "name": { "type": "text" },
+        "temp": { "min": 0, "max": 100 },
+        "share": { "min": 0, "max": 100 },
+        "since": { "type": "time" },
+        "until": { "type": "time" },
+        "kind": { "type": "word" },
+        "lane": { "type": "text" },
+        "up": { "type": "bool" },
+        "cover": { "type": "picture" },
+        "tone": { "type": "color" }
+      }
+    },
+    "lab.drives": {
+      "type": "list",
+      "label": "Drives",
+      "key": "id",
+      "fields": {
+        "id": { "type": "id" },
+        "temp": { "min": 0, "max": 100 }
+      }
+    }
+  },
+  "commands": {
+    "lab.reset": { "title": "Reset", "about": "Starts over.", "confirm": "hold" },
+    "lab.level": {
+      "title": "Set the level",
+      "with": { "channel": "text", "value": "number" }
+    },
+    "lab.mute": { "title": "Mute", "with": { "value": "bool" } },
+    "lab.press": {
+      "title": "Press a key",
+      "with": { "key": "number", "name": "text", "hard": "bool" }
+    }
+  }
+}

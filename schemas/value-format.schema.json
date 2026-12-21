@@ -19,6 +19,7 @@
     "seconds",
     "short",
     "day",
+    "daynumber",
     "weekday",
     "date",
     "d",

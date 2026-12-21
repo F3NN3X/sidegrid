@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Lamp",
+  "description": "A light for a state.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    }
+  ],
+  "properties": {
+    "lamp": {
+      "$ref": "../value-name.schema.json"
+    }
+  },
+  "required": [
+    "lamp"
+  ],
+  "unevaluatedProperties": false
+}

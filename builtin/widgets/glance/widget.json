@@ -1,0 +1,141 @@
+{
+  "format": 1,
+  "title": "At a glance",
+  "about": "Load, temperature and network speed as one tile each.",
+  "icon": "cpu",
+  "view": {
+    "row": [
+      {
+        "col": [
+          {
+            "text": "Processor",
+            "style": "label"
+          },
+          {
+            "number": "cpu.load",
+            "size": "M"
+          }
+        ],
+        "box": "tile",
+        "justify": "center",
+        "grow": 1,
+        "gap": 2,
+        "id": "cpu",
+        "optional": "Processor"
+      },
+      {
+        "col": [
+          {
+            "text": "Graphics",
+            "style": "label"
+          },
+          {
+            "number": "gpu.load",
+            "size": "M"
+          }
+        ],
+        "box": "tile",
+        "justify": "center",
+        "grow": 1,
+        "gap": 2,
+        "id": "gpu",
+        "optional": "Graphics"
+      },
+      {
+        "col": [
+          {
+            "text": "Graphics temp",
+            "style": "label"
+          },
+          {
+            "number": "gpu.temp",
+            "size": "M"
+          }
+        ],
+        "box": "tile",
+        "justify": "center",
+        "grow": 1,
+        "gap": 2,
+        "id": "gpu-temp",
+        "optional": "Graphics temp",
+        "drop": 3
+      },
+      {
+        "col": [
+          {
+            "text": "Memory",
+            "style": "label"
+          },
+          {
+            "number": "mem.load",
+            "size": "M"
+          }
+        ],
+        "box": "tile",
+        "justify": "center",
+        "grow": 1,
+        "gap": 2,
+        "id": "memory",
+        "optional": "Memory"
+      },
+      {
+        "col": [
+          {
+            "text": "Download",
+            "style": "label"
+          },
+          {
+            "number": "net.down",
+            "size": "M"
+          }
+        ],
+        "box": "tile",
+        "justify": "center",
+        "grow": 1,
+        "gap": 2,
+        "id": "down",
+        "optional": "Download",
+        "drop": 2
+      },
+      {
+        "col": [
+          {
+            "text": "Upload",
+            "style": "label"
+          },
+          {
+            "number": "net.up",
+            "size": "M"
+          }
+        ],
+        "box": "tile",
+        "justify": "center",
+        "grow": 1,
+        "gap": 2,
+        "id": "up",
+        "optional": "Upload",
+        "drop": 2
+      },
+      {
+        "col": [
+          {
+            "text": "Drive temp",
+            "style": "label"
+          },
+          {
+            "number": "drives.hottest",
+            "size": "M"
+          }
+        ],
+        "box": "tile",
+        "justify": "center",
+        "grow": 1,
+        "gap": 2,
+        "id": "drives",
+        "optional": "Drive temp",
+        "drop": 1
+      }
+    ],
+    "gap": 8
+  }
+}

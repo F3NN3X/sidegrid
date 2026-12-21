@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Command",
+  "description": "Something a plugin or Sidegrid can do.",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "What it does, as on a key.",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "about": {
+      "type": "string",
+      "description": "A sentence more.",
+      "maxLength": 200
+    },
+    "with": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "id.schema.json"
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "bool"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "number",
+                  "bool"
+                ]
+              },
+              "optional": {
+                "type": "boolean",
+                "description": "Fine without."
+              },
+              "about": {
+                "type": "string",
+                "description": "What it is.",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false,
+            "title": "Parameter"
+          }
+        ]
+      },
+      "description": "What it needs to know."
+    },
+    "confirm": {
+      "type": "string",
+      "enum": [
+        "hold",
+        "twice"
+      ],
+      "description": "Has to be held, or touched twice. A widget can't leave that out."
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "additionalProperties": false
+}

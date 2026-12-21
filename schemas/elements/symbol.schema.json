@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Symbol",
+  "description": "An icon by itself.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    }
+  ],
+  "properties": {
+    "symbol": {
+      "$ref": "../icon.schema.json"
+    },
+    "spin": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 6000
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "Turns it: a speed in rpm, or a value that is on."
+    }
+  },
+  "required": [
+    "symbol"
+  ],
+  "unevaluatedProperties": false
+}

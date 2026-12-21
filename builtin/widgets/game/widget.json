@@ -1,0 +1,74 @@
+{
+  "format": 1,
+  "title": "Game",
+  "about": "The game you are playing on Steam, with the time played and the achievements.",
+  "icon": "game",
+  "needs": "steam.game",
+  "idle": "No game yet",
+  "backdrop": {
+    "image": "steam.banner"
+  },
+  "view": {
+    "col": [
+      {
+        "row": [
+          {
+            "text": "{steam.status}",
+            "style": "chip"
+          },
+          {
+            "text": "{steam.session}",
+            "style": "chip",
+            "if": "steam.session",
+            "id": "session",
+            "optional": "Session",
+            "drop": 2
+          }
+        ],
+        "justify": "between"
+      },
+      {
+        "col": [
+          {
+            "image": "steam.logo",
+            "fit": "contain",
+            "align": "start",
+            "if": "steam.logo",
+            "id": "logo",
+            "optional": "Logo",
+            "drop": 3
+          }
+        ],
+        "grow": 1,
+        "justify": "center",
+        "align": "start"
+      },
+      {
+        "row": [
+          {
+            "stat": "steam.played",
+            "label": "Played",
+            "over": true,
+            "size": "L",
+            "grow": 1
+          },
+          {
+            "stat": "steam.achievements",
+            "label": "Achievements",
+            "over": true,
+            "size": "L",
+            "grow": 1
+          }
+        ],
+        "gap": 24
+      },
+      {
+        "bar": "steam.achievements",
+        "size": "S",
+        "id": "progress",
+        "optional": "Achievements bar",
+        "drop": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "title": "Cores",
+  "about": "The load of every processor core as a field of colour.",
+  "icon": "cpu",
+  "needs": "cpu.cores",
+  "idle": "No processor readings",
+  "view": {
+    "col": [
+      {
+        "heading": "Cores",
+        "icon": "cpu",
+        "note": "Busiest {cpu.peak}"
+      },
+      {
+        "heat": "cpu.cores",
+        "of": "load",
+        "grow": 1
+      }
+    ]
+  }
+}

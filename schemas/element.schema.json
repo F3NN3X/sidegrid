@@ -22,16 +22,85 @@
       "$ref": "elements/stat.schema.json"
     },
     {
+      "$ref": "elements/symbol.schema.json"
+    },
+    {
+      "$ref": "elements/lamp.schema.json"
+    },
+    {
       "$ref": "elements/gauge.schema.json"
+    },
+    {
+      "$ref": "elements/rings.schema.json"
     },
     {
       "$ref": "elements/bar.schema.json"
     },
     {
+      "$ref": "elements/range.schema.json"
+    },
+    {
+      "$ref": "elements/meter.schema.json"
+    },
+    {
+      "$ref": "elements/spectrum.schema.json"
+    },
+    {
       "$ref": "elements/trend.schema.json"
     },
     {
+      "$ref": "elements/chart.schema.json"
+    },
+    {
+      "$ref": "elements/heat.schema.json"
+    },
+    {
+      "$ref": "elements/blocks.schema.json"
+    },
+    {
+      "$ref": "elements/share.schema.json"
+    },
+    {
+      "$ref": "elements/swatch.schema.json"
+    },
+    {
+      "$ref": "elements/repeat.schema.json"
+    },
+    {
+      "$ref": "elements/table.schema.json"
+    },
+    {
+      "$ref": "elements/timeline.schema.json"
+    },
+    {
+      "$ref": "elements/clock.schema.json"
+    },
+    {
+      "$ref": "elements/image.schema.json"
+    },
+    {
+      "$ref": "elements/video.schema.json"
+    },
+    {
+      "$ref": "elements/art.schema.json"
+    },
+    {
+      "$ref": "elements/web.schema.json"
+    },
+    {
+      "$ref": "elements/button.schema.json"
+    },
+    {
+      "$ref": "elements/fader.schema.json"
+    },
+    {
+      "$ref": "elements/toggle.schema.json"
+    },
+    {
       "$ref": "elements/divider.schema.json"
+    },
+    {
+      "$ref": "elements/draw.schema.json"
     }
   ]
 }

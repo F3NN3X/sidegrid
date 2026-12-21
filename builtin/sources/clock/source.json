@@ -1,0 +1,71 @@
+{
+  "format": 1,
+  "title": "Clock",
+  "about": "The time, how far the day, week and year are, and the parts of this month.",
+  "values": {
+    "now": {
+      "label": "The time",
+      "type": "time"
+    },
+    "clock.day": {
+      "label": "How far the day is",
+      "unit": "%",
+      "min": 0,
+      "max": 100
+    },
+    "clock.week": {
+      "label": "How far the week is",
+      "unit": "%",
+      "min": 0,
+      "max": 100
+    },
+    "clock.year": {
+      "label": "How far the year is",
+      "unit": "%",
+      "min": 0,
+      "max": 100
+    },
+    "calendar.days": {
+      "label": "Days of this month",
+      "type": "list",
+      "key": "n",
+      "fields": {
+        "n": {
+          "format": "int"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "ok": "ok",
+            "info": "info",
+            "warning": "warning",
+            "danger": "danger",
+            "on": "on",
+            "off": "off"
+          }
+        }
+      }
+    },
+    "calendar.weekdays": {
+      "label": "Weekday letters",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        }
+      }
+    },
+    "calendar.month": {
+      "label": "Month and year",
+      "type": "text"
+    },
+    "calendar.week": {
+      "label": "Week number",
+      "format": "int"
+    }
+  }
+}

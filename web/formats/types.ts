@@ -90,7 +90,7 @@ export type IconName =
   | "weather"
   | "wind";
 /**
- * One action, or several that follow each other.
+ * One action, several that follow each other, or the name of a setting or field that holds them.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "Actions".
@@ -104,7 +104,8 @@ export type Actions =
   | [Action, Action, Action, Action, Action]
   | [Action, Action, Action, Action, Action, Action]
   | [Action, Action, Action, Action, Action, Action, Action]
-  | [Action, Action, Action, Action, Action, Action, Action, Action];
+  | [Action, Action, Action, Action, Action, Action, Action, Action]
+  | ValueName;
 /**
  * A name inside a package: small letters, digits and dashes, at most 48.
  *
@@ -137,12 +138,12 @@ export type ConditionScalar = string | number | boolean;
  */
 export type Bound = number | "auto" | ValueName;
 /**
- * What a state means. The theme decides how it looks.
+ * What a state means. current is the one that's chosen, or going on now. The theme decides how it looks.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "StateWord".
  */
-export type StateWord = "ok" | "info" | "warning" | "danger" | "on" | "off";
+export type StateWord = "ok" | "info" | "warning" | "danger" | "on" | "off" | "current";
 /**
  * When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit.
  *
@@ -191,6 +192,7 @@ export type ValueFormat =
   | "seconds"
   | "short"
   | "day"
+  | "daynumber"
   | "weekday"
   | "date"
   | "d"
@@ -223,6 +225,13 @@ export type Unit =
   | "hPa"
   | "usd"
   | "dB";
+/**
+ * How far back, in minutes: a number or a setting.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Minutes".
+ */
+export type Minutes = number | ValueName;
 /**
  * What a surface is filled with. A list is layers, the top one first. null takes it away.
  *
@@ -291,12 +300,59 @@ export type Shadows =
  */
 export type Glow = null | GlowStyle;
 /**
+ * The colour of a line in a graph.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SeriesRole".
+ */
+export type SeriesRole = "lit" | "series-1" | "series-2" | "series-3" | "series-4" | "series-5" | "series-6";
+/**
+ * true, false, or a value that is on or off.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SwitchOrName".
+ */
+export type SwitchOrName = boolean | ValueName;
+/**
  * One building block of a widget. Its first word says which.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "Element".
  */
-export type Element = Col | Row | Heading | Text | Number | Stat | Gauge | Bar | Trend | Divider;
+export type Element =
+  | Col
+  | Row
+  | Heading
+  | Text
+  | Number
+  | Stat
+  | Symbol
+  | Lamp
+  | Gauge
+  | Rings
+  | Bar
+  | Range
+  | Meter
+  | Spectrum
+  | Trend
+  | Chart
+  | Heat
+  | Blocks
+  | Share
+  | Swatch
+  | Repeat
+  | Table
+  | Timeline
+  | Clock
+  | Image
+  | Video
+  | Art
+  | Web
+  | Button
+  | Fader
+  | Toggle
+  | Divider
+  | Draw;
 /**
  * What a colour is for.
  *
@@ -335,6 +391,23 @@ export type ColorRole =
  * via the `definition` "ColorSource".
  */
 export type ColorSource = string | Mix;
+/**
+ * What each item of a list setting has.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ListField".
+ */
+export type ListField =
+  | SwitchSetting
+  | NumberSetting
+  | ChoiceSetting
+  | TextSetting
+  | TimeSetting
+  | ValueSetting
+  | ValuesSetting
+  | IconSetting
+  | PictureSetting
+  | ActionSetting;
 /**
  * Everything a theme can style.
  *
@@ -403,6 +476,24 @@ export type PartState =
   | "odd"
   | "pressed";
 /**
+ * Something the user can choose for a widget. Read it as set. and its id.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Setting".
+ */
+export type Setting =
+  | SwitchSetting
+  | NumberSetting
+  | ChoiceSetting
+  | TextSetting
+  | TimeSetting
+  | ValueSetting
+  | ValuesSetting
+  | IconSetting
+  | PictureSetting
+  | ActionSetting
+  | ListSetting;
+/**
  * A line under the text. null takes it away.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -456,6 +547,104 @@ export interface Key {
   tap: Actions;
 }
 /**
+ * What a touch does.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ActionSetting".
+ */
+export interface ActionSetting {
+  type: "action";
+  id: Id;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * A sentence more.
+   */
+  hint?: string;
+  if?: Condition;
+  default?: Actions;
+}
+export interface Comparison {
+  value: ValueName;
+  is?: ConditionOneOrMore;
+  not?: ConditionOneOrMore;
+  above?: Bound;
+  below?: Bound;
+  /**
+   * The text or the list contains this.
+   */
+  has?: string | number;
+}
+export interface AllOf {
+  /**
+   * Every one of these.
+   *
+   * @minItems 1
+   */
+  all: [Condition, ...Condition[]];
+}
+export interface AnyOf {
+  /**
+   * At least one of these.
+   *
+   * @minItems 1
+   */
+  any: [Condition, ...Condition[]];
+}
+/**
+ * The theme's picture of the weather.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Art".
+ */
+export interface Art {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  art: ValueName;
+}
+/**
+ * A picture from the data, behind the content. The app keeps the text on it readable.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Backdrop".
+ */
+export interface Backdrop {
+  image?: ValueName;
+  video?: ValueName;
+  if?: Condition;
+  /**
+   * Moves slowly. Stands still when the user wants less movement.
+   */
+  drift?: boolean;
+}
+/**
  * How full something is. The value needs a top.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -489,45 +678,73 @@ export interface Bar {
     | {
         [k: string]: Condition;
       };
-  tap?: Actions;
-  hold?: Actions;
   min?: Bound;
   max?: Bound;
   levels?: Levels;
   format?: ValueFormat;
   unit?: Unit;
+  do?: ValueName;
+  /**
+   * What else the command needs to know.
+   */
+  with?: {
+    [k: string]: string | number | boolean;
+  };
   bar: ValueName;
   /**
    * Stands instead of lies.
    */
   upright?: boolean;
-}
-export interface Comparison {
-  value: ValueName;
-  is?: ConditionOneOrMore;
-  not?: ConditionOneOrMore;
-  above?: Bound;
-  below?: Bound;
   /**
-   * The text or the list contains this.
+   * Drawn as a wave of sound, for the place in a track.
    */
-  has?: string | number;
+  wave?: boolean;
 }
-export interface AllOf {
+/**
+ * A value's past as blocks, each in the colour of its level.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Blocks".
+ */
+export interface Blocks {
+  id?: Id;
   /**
-   * Every one of these.
-   *
-   * @minItems 1
+   * What this part is called. Then it can be hidden on a card. Needs an id.
    */
-  all: [Condition, ...Condition[]];
-}
-export interface AnyOf {
+  optional?: string;
   /**
-   * At least one of these.
-   *
-   * @minItems 1
+   * A step, not pixels. The app makes everything as large as the card allows.
    */
-  any: [Condition, ...Condition[]];
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  min?: Bound;
+  max?: Bound;
+  levels?: Levels;
+  format?: ValueFormat;
+  unit?: Unit;
+  blocks: ValueName;
+  minutes?: Minutes;
+  /**
+   * How many blocks. 40 when left out.
+   */
+  count?: number;
 }
 /**
  * How a surface looks.
@@ -886,6 +1103,207 @@ export interface Ornament {
   min?: [number, number];
 }
 /**
+ * A key for touch.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Button".
+ */
+export interface Button {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  tap: Actions;
+  hold?: Actions;
+  button: Template;
+  icon?: Icon;
+}
+/**
+ * A graph of a list with times, such as a forecast or a price.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Chart".
+ */
+export interface Chart {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  min?: Bound;
+  max?: Bound;
+  levels?: Levels;
+  format?: ValueFormat;
+  unit?: Unit;
+  chart: ValueName;
+  at: Id;
+  /**
+   * The fields drawn as lines.
+   *
+   * @minItems 1
+   * @maxItems 6
+   */
+  of: [Id] | [Id, Id] | [Id, Id, Id] | [Id, Id, Id, Id] | [Id, Id, Id, Id, Id] | [Id, Id, Id, Id, Id, Id];
+  bars?: Id;
+  icons?: Id;
+  shade?: Id;
+  /**
+   * Names for a legend.
+   *
+   * @maxItems 6
+   */
+  names?:
+    | []
+    | [Template]
+    | [Template, Template]
+    | [Template, Template, Template]
+    | [Template, Template, Template, Template]
+    | [Template, Template, Template, Template, Template]
+    | [Template, Template, Template, Template, Template, Template];
+  /**
+   * The colour of each line, in the same order.
+   *
+   * @maxItems 6
+   */
+  roles?:
+    | []
+    | [SeriesRole]
+    | [SeriesRole, SeriesRole]
+    | [SeriesRole, SeriesRole, SeriesRole]
+    | [SeriesRole, SeriesRole, SeriesRole, SeriesRole]
+    | [SeriesRole, SeriesRole, SeriesRole, SeriesRole, SeriesRole]
+    | [SeriesRole, SeriesRole, SeriesRole, SeriesRole, SeriesRole, SeriesRole];
+  /**
+   * Shows the scale.
+   */
+  axis?: boolean;
+  /**
+   * log when small and large values have to show together.
+   */
+  scale?: "even" | "log";
+}
+/**
+ * One of several, or several with many. Either written here, or taken from a list.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ChoiceSetting".
+ */
+export interface ChoiceSetting {
+  type: "choice";
+  id: Id;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * A sentence more.
+   */
+  hint?: string;
+  if?: Condition;
+  default: (string | number) | (string | number)[];
+  /**
+   * @minItems 2
+   * @maxItems 40
+   */
+  options?: [SettingOption, SettingOption, ...SettingOption[]];
+  from?: ValueName;
+  /**
+   * Adds Auto, which lets Sidegrid choose. Its value is "auto".
+   */
+  auto?: boolean;
+  /**
+   * Several may be chosen.
+   */
+  many?: boolean;
+}
+export interface SettingOption {
+  value: string | number;
+  title: string;
+}
+/**
+ * A clock face with hands.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Clock".
+ */
+export interface Clock {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  clock: ValueName;
+  seconds?: SwitchOrName;
+  zone?: Template;
+}
+/**
  * Elements below each other.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -919,8 +1337,6 @@ export interface Col {
     | {
         [k: string]: Condition;
       };
-  tap?: Actions;
-  hold?: Actions;
   /**
    * The space between them.
    */
@@ -934,9 +1350,13 @@ export interface Col {
    */
   justify?: "start" | "center" | "end" | "between";
   /**
-   * A surface of its own.
+   * A surface of its own. plain shows it only while it has a state, such as today in a month.
    */
-  box?: "tile";
+  box?: "tile" | "plain";
+  tint?: ValueName;
+  backdrop?: Backdrop;
+  tap?: Actions;
+  hold?: Actions;
   /**
    * The elements, from the top.
    *
@@ -978,8 +1398,6 @@ export interface Row {
     | {
         [k: string]: Condition;
       };
-  tap?: Actions;
-  hold?: Actions;
   /**
    * The space between them.
    */
@@ -993,9 +1411,13 @@ export interface Row {
    */
   justify?: "start" | "center" | "end" | "between";
   /**
-   * A surface of its own.
+   * A surface of its own. plain shows it only while it has a state, such as today in a month.
    */
-  box?: "tile";
+  box?: "tile" | "plain";
+  tint?: ValueName;
+  backdrop?: Backdrop;
+  tap?: Actions;
+  hold?: Actions;
   /**
    * The elements, from the left.
    *
@@ -1037,8 +1459,6 @@ export interface Heading {
     | {
         [k: string]: Condition;
       };
-  tap?: Actions;
-  hold?: Actions;
   heading: Template;
   icon?: Icon;
   note?: Template;
@@ -1077,8 +1497,6 @@ export interface Text {
     | {
         [k: string]: Condition;
       };
-  tap?: Actions;
-  hold?: Actions;
   text: Template;
   /**
    * What kind of text it is. A label is quieter, a chip has a surface.
@@ -1127,8 +1545,6 @@ export interface Number {
     | {
         [k: string]: Condition;
       };
-  tap?: Actions;
-  hold?: Actions;
   min?: Bound;
   max?: Bound;
   levels?: Levels;
@@ -1178,8 +1594,6 @@ export interface Stat {
     | {
         [k: string]: Condition;
       };
-  tap?: Actions;
-  hold?: Actions;
   min?: Bound;
   max?: Bound;
   levels?: Levels;
@@ -1192,6 +1606,82 @@ export interface Stat {
    * The name above the value.
    */
   over?: boolean;
+}
+/**
+ * An icon by itself.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Symbol".
+ */
+export interface Symbol {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  symbol: Icon;
+  /**
+   * Turns it: a speed in rpm, or a value that is on.
+   */
+  spin?: number | ValueName;
+}
+/**
+ * A light for a state.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Lamp".
+ */
+export interface Lamp {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  lamp: ValueName;
 }
 /**
  * The theme's gauge. The value needs a top.
@@ -1227,8 +1717,6 @@ export interface Gauge {
     | {
         [k: string]: Condition;
       };
-  tap?: Actions;
-  hold?: Actions;
   min?: Bound;
   max?: Bound;
   levels?: Levels;
@@ -1237,6 +1725,196 @@ export interface Gauge {
   gauge: ValueName;
   label?: Template;
   icon?: Icon;
+}
+/**
+ * Up to four values as rings inside each other, the first outermost. Each needs a top.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Rings".
+ */
+export interface Rings {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  min?: Bound;
+  max?: Bound;
+  levels?: Levels;
+  format?: ValueFormat;
+  unit?: Unit;
+  /**
+   * The values.
+   *
+   * @minItems 1
+   * @maxItems 4
+   */
+  rings:
+    | [ValueName]
+    | [ValueName, ValueName]
+    | [ValueName, ValueName, ValueName]
+    | [ValueName, ValueName, ValueName, ValueName];
+  middle?: Element;
+  /**
+   * The colour of each line, in the same order.
+   *
+   * @maxItems 6
+   */
+  roles?:
+    | []
+    | [SeriesRole]
+    | [SeriesRole, SeriesRole]
+    | [SeriesRole, SeriesRole, SeriesRole]
+    | [SeriesRole, SeriesRole, SeriesRole, SeriesRole]
+    | [SeriesRole, SeriesRole, SeriesRole, SeriesRole, SeriesRole]
+    | [SeriesRole, SeriesRole, SeriesRole, SeriesRole, SeriesRole, SeriesRole];
+}
+/**
+ * A stretch on a common scale, such as a day's lowest and highest temperature.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Range".
+ */
+export interface Range {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  /**
+   * From and to.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  range: [ValueName, ValueName];
+  /**
+   * The lowest and highest of the whole scale.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  within: [ValueName, ValueName];
+}
+/**
+ * How loud something is, left and right, live.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Meter".
+ */
+export interface Meter {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  meter: ValueName;
+  /**
+   * Stands instead of lies.
+   */
+  upright?: boolean;
+}
+/**
+ * Sound by pitch, live, in the theme's own style.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Spectrum".
+ */
+export interface Spectrum {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  spectrum: ValueName;
 }
 /**
  * A graph of values that keep their history.
@@ -1272,8 +1950,6 @@ export interface Trend {
     | {
         [k: string]: Condition;
       };
-  tap?: Actions;
-  hold?: Actions;
   min?: Bound;
   max?: Bound;
   levels?: Levels;
@@ -1290,10 +1966,7 @@ export interface Trend {
     | [ValueName, ValueName, ValueName, ValueName]
     | [ValueName, ValueName, ValueName, ValueName, ValueName]
     | [ValueName, ValueName, ValueName, ValueName, ValueName, ValueName];
-  /**
-   * How far back. 5 when left out.
-   */
-  minutes?: number | ValueName;
+  minutes?: Minutes;
   /**
    * Names for a legend, in the same order.
    *
@@ -1311,6 +1984,632 @@ export interface Trend {
    * Shows the scale.
    */
   axis?: boolean;
+  /**
+   * The colour of each line, in the same order.
+   *
+   * @maxItems 6
+   */
+  roles?:
+    | []
+    | [SeriesRole]
+    | [SeriesRole, SeriesRole]
+    | [SeriesRole, SeriesRole, SeriesRole]
+    | [SeriesRole, SeriesRole, SeriesRole, SeriesRole]
+    | [SeriesRole, SeriesRole, SeriesRole, SeriesRole, SeriesRole]
+    | [SeriesRole, SeriesRole, SeriesRole, SeriesRole, SeriesRole, SeriesRole];
+  /**
+   * log when small and large values have to show together.
+   */
+  scale?: "even" | "log";
+}
+/**
+ * A field of colour, one for each item of a list, such as days or cores.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Heat".
+ */
+export interface Heat {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  min?: Bound;
+  max?: Bound;
+  levels?: Levels;
+  format?: ValueFormat;
+  unit?: Unit;
+  heat: ValueName;
+  of: Id;
+  /**
+   * How many rows.
+   */
+  rows?: number;
+  /**
+   * Every place is a square.
+   */
+  square?: boolean;
+}
+/**
+ * How a whole is shared out over a list.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Share".
+ */
+export interface Share {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  share: ValueName;
+  by: Id;
+}
+/**
+ * A dot in the colour share uses for an item, or in a colour from the data.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Swatch".
+ */
+export interface Swatch {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  swatch: ValueName;
+}
+/**
+ * The same element for each item of a list.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Repeat".
+ */
+export interface Repeat {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  where?: Condition;
+  /**
+   * The field to sort by, such as item.name. A minus in front turns it round: -item.temp.
+   */
+  sort?: string;
+  /**
+   * At most this many.
+   */
+  limit?: number | ValueName;
+  /**
+   * What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. A card can choose another. more when left out.
+   */
+  overflow?: "more" | "turn" | "scroll" | "cut";
+  /**
+   * With turn: seconds until the next ones.
+   */
+  every?: number;
+  empty?: Template;
+  repeat: ValueName;
+  as: Element;
+  /**
+   * How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other.
+   */
+  across?: number | ("auto" | "all") | ValueName;
+  /**
+   * Shares all the height there is.
+   */
+  fill?: boolean;
+  /**
+   * The space between them.
+   */
+  gap?: number;
+  /**
+   * With auto: how wide each is at least, in px.
+   */
+  wide?: number;
+}
+/**
+ * Rows that line up.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Table".
+ */
+export interface Table {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  where?: Condition;
+  /**
+   * The field to sort by, such as item.name. A minus in front turns it round: -item.temp.
+   */
+  sort?: string;
+  /**
+   * At most this many.
+   */
+  limit?: number | ValueName;
+  /**
+   * What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. A card can choose another. more when left out.
+   */
+  overflow?: "more" | "turn" | "scroll" | "cut";
+  /**
+   * With turn: seconds until the next ones.
+   */
+  every?: number;
+  empty?: Template;
+  tap?: Actions;
+  hold?: Actions;
+  table: ValueName;
+  /**
+   * From the left.
+   *
+   * @minItems 1
+   * @maxItems 16
+   */
+  columns:
+    | [Column]
+    | [Column, Column]
+    | [Column, Column, Column]
+    | [Column, Column, Column, Column]
+    | [Column, Column, Column, Column, Column]
+    | [Column, Column, Column, Column, Column, Column]
+    | [Column, Column, Column, Column, Column, Column, Column]
+    | [Column, Column, Column, Column, Column, Column, Column, Column]
+    | [Column, Column, Column, Column, Column, Column, Column, Column, Column]
+    | [Column, Column, Column, Column, Column, Column, Column, Column, Column, Column]
+    | [Column, Column, Column, Column, Column, Column, Column, Column, Column, Column, Column]
+    | [Column, Column, Column, Column, Column, Column, Column, Column, Column, Column, Column, Column]
+    | [Column, Column, Column, Column, Column, Column, Column, Column, Column, Column, Column, Column, Column]
+    | [Column, Column, Column, Column, Column, Column, Column, Column, Column, Column, Column, Column, Column, Column]
+    | [
+        Column,
+        Column,
+        Column,
+        Column,
+        Column,
+        Column,
+        Column,
+        Column,
+        Column,
+        Column,
+        Column,
+        Column,
+        Column,
+        Column,
+        Column
+      ]
+    | [
+        Column,
+        Column,
+        Column,
+        Column,
+        Column,
+        Column,
+        Column,
+        Column,
+        Column,
+        Column,
+        Column,
+        Column,
+        Column,
+        Column,
+        Column,
+        Column
+      ];
+}
+/**
+ * One column of a table.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Column".
+ */
+export interface Column {
+  id?: Id;
+  /**
+   * What this column is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  cell: Element;
+  head?: Template;
+  /**
+   * Where the content stands.
+   */
+  align?: "start" | "center" | "end";
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * Its share of the room that is left. Left out, it's as wide as what stands in it.
+   */
+  grow?: number;
+}
+/**
+ * Things that last, on a time scale with a line for now. Those that overlap get a lane each.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Timeline".
+ */
+export interface Timeline {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  timeline: ValueName;
+  at: Id;
+  to: Id;
+  lane?: Id;
+  /**
+   * The whole day, or hours before and after now, such as [-1, 8].
+   */
+  span?: "day" | [number, number];
+  as?: Element;
+  empty?: Template;
+}
+/**
+ * A picture.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Image".
+ */
+export interface Image {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  image: ValueName;
+  letters?: Template;
+  /**
+   * plain, in the theme's frame for covers or portraits, or as a record.
+   */
+  style?: "plain" | "cover" | "avatar" | "disc";
+  /**
+   * contain shows all of it, cover fills the space.
+   */
+  fit?: "contain" | "cover";
+  /**
+   * Width to height, such as 16/9.
+   */
+  ratio?: string;
+  /**
+   * Where it stands.
+   */
+  align?: "start" | "center" | "end";
+  /**
+   * Turns it: a speed in rpm, or a value that is on.
+   */
+  spin?: number | ValueName;
+}
+/**
+ * A camera or a clip. It starts without sound.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Video".
+ */
+export interface Video {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  video: ValueName;
+  still?: ValueName;
+  /**
+   * A touch turns the sound on.
+   */
+  sound?: boolean;
+  /**
+   * contain shows all of it, cover fills the space.
+   */
+  fit?: "contain" | "cover";
+}
+/**
+ * A web page in a closed frame. Only https, or an address on your network that you have added yourself.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Web".
+ */
+export interface Web {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  web: Template;
+}
+/**
+ * A slider that sends a command.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Fader".
+ */
+export interface Fader {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  min?: Bound;
+  max?: Bound;
+  levels?: Levels;
+  format?: ValueFormat;
+  unit?: Unit;
+  do: ValueName;
+  /**
+   * What else the command needs to know.
+   */
+  with?: {
+    [k: string]: string | number | boolean;
+  };
+  fader: ValueName;
+  label?: Template;
+}
+/**
+ * A switch that sends a command.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Toggle".
+ */
+export interface Toggle {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  do: ValueName;
+  /**
+   * What else the command needs to know.
+   */
+  with?: {
+    [k: string]: string | number | boolean;
+  };
+  toggle: ValueName;
+  label?: Template;
 }
 /**
  * A thin line between two elements.
@@ -1346,9 +2645,43 @@ export interface Divider {
     | {
         [k: string]: Condition;
       };
-  tap?: Actions;
-  hold?: Actions;
   divider: true;
+}
+/**
+ * Something the widget's script draws. Only in a widget with a script.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Draw".
+ */
+export interface Draw {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  draw: Id;
 }
 export interface Mix {
   /**
@@ -1374,6 +2707,43 @@ export interface Colors {
   [k: string]: ColorSource;
 }
 /**
+ * Something a plugin or Sidegrid can do.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Command".
+ */
+export interface Command1 {
+  /**
+   * What it does, as on a key.
+   */
+  title: string;
+  /**
+   * A sentence more.
+   */
+  about?: string;
+  /**
+   * What it needs to know.
+   */
+  with?: {
+    [k: string]: "text" | "number" | "bool" | Parameter;
+  };
+  /**
+   * Has to be held, or touched twice. A widget can't leave that out.
+   */
+  confirm?: "hold" | "twice";
+}
+export interface Parameter {
+  type: "text" | "number" | "bool";
+  /**
+   * Fine without.
+   */
+  optional?: boolean;
+  /**
+   * What it is.
+   */
+  about?: string;
+}
+/**
  * What an element that holds others may have.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -1393,9 +2763,26 @@ export interface ElementBox {
    */
   justify?: "start" | "center" | "end" | "between";
   /**
-   * A surface of its own.
+   * A surface of its own. plain shows it only while it has a state, such as today in a month.
    */
-  box?: "tile";
+  box?: "tile" | "plain";
+  tint?: ValueName;
+  backdrop?: Backdrop;
+}
+/**
+ * The command an element sends when it's moved. The app adds the new value.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ElementCommand".
+ */
+export interface ElementCommand {
+  do?: ValueName;
+  /**
+   * What else the command needs to know.
+   */
+  with?: {
+    [k: string]: string | number | boolean;
+  };
 }
 /**
  * What every element may have.
@@ -1431,8 +2818,32 @@ export interface ElementCommon {
     | {
         [k: string]: Condition;
       };
-  tap?: Actions;
-  hold?: Actions;
+}
+/**
+ * How a list is chosen from, and what happens when it's too long.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ElementList".
+ */
+export interface ElementList {
+  where?: Condition;
+  /**
+   * The field to sort by, such as item.name. A minus in front turns it round: -item.temp.
+   */
+  sort?: string;
+  /**
+   * At most this many.
+   */
+  limit?: number | ValueName;
+  /**
+   * What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. A card can choose another. more when left out.
+   */
+  overflow?: "more" | "turn" | "scroll" | "cut";
+  /**
+   * With turn: seconds until the next ones.
+   */
+  every?: number;
+  empty?: Template;
 }
 /**
  * How a value is read, when it differs from what the value itself says.
@@ -1446,6 +2857,276 @@ export interface ElementReading {
   levels?: Levels;
   format?: ValueFormat;
   unit?: Unit;
+}
+/**
+ * What a finger does.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ElementTouch".
+ */
+export interface ElementTouch {
+  tap?: Actions;
+  hold?: Actions;
+}
+/**
+ * An icon.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "IconSetting".
+ */
+export interface IconSetting {
+  type: "icon";
+  id: Id;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * A sentence more.
+   */
+  hint?: string;
+  if?: Condition;
+  default: IconName | "";
+}
+/**
+ * On or off.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SwitchSetting".
+ */
+export interface SwitchSetting {
+  type: "switch";
+  id: Id;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * A sentence more.
+   */
+  hint?: string;
+  if?: Condition;
+  default: boolean;
+}
+/**
+ * A number.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "NumberSetting".
+ */
+export interface NumberSetting {
+  type: "number";
+  id: Id;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * A sentence more.
+   */
+  hint?: string;
+  if?: Condition;
+  default: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: Unit;
+}
+/**
+ * Text.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "TextSetting".
+ */
+export interface TextSetting {
+  type: "text";
+  id: Id;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * A sentence more.
+   */
+  hint?: string;
+  if?: Condition;
+  default: string;
+  /**
+   * At most this many letters.
+   */
+  max?: number;
+}
+/**
+ * A date and a time.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "TimeSetting".
+ */
+export interface TimeSetting {
+  type: "time";
+  id: Id;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * A sentence more.
+   */
+  hint?: string;
+  if?: Condition;
+  /**
+   * Such as 2027-01-01T00:00, in this PC's time, or empty.
+   */
+  default: string;
+}
+/**
+ * A value the user picks.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ValueSetting".
+ */
+export interface ValueSetting {
+  type: "value";
+  id: Id;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * A sentence more.
+   */
+  hint?: string;
+  if?: Condition;
+  /**
+   * A value's name, or empty.
+   */
+  default: string;
+  /**
+   * Only values of these types.
+   *
+   * @minItems 1
+   */
+  only?: [
+    "number" | "text" | "word" | "bool" | "time" | "list" | "series" | "picture" | "video" | "color" | "meter",
+    ...("number" | "text" | "word" | "bool" | "time" | "list" | "series" | "picture" | "video" | "color" | "meter")[]
+  ];
+}
+/**
+ * Several values the user picks.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ValuesSetting".
+ */
+export interface ValuesSetting {
+  type: "values";
+  id: Id;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * A sentence more.
+   */
+  hint?: string;
+  if?: Condition;
+  /**
+   * @maxItems 60
+   */
+  default: ValueName[];
+  /**
+   * At most this many.
+   */
+  max?: number;
+}
+/**
+ * A picture of the user's own.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "PictureSetting".
+ */
+export interface PictureSetting {
+  type: "picture";
+  id: Id;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * A sentence more.
+   */
+  hint?: string;
+  if?: Condition;
+}
+/**
+ * A list the user fills in, such as keys.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ListSetting".
+ */
+export interface ListSetting {
+  type: "list";
+  id: Id;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * A sentence more.
+   */
+  hint?: string;
+  if?: Condition;
+  /**
+   * What each item has.
+   *
+   * @minItems 1
+   * @maxItems 12
+   */
+  fields:
+    | [ListField]
+    | [ListField, ListField]
+    | [ListField, ListField, ListField]
+    | [ListField, ListField, ListField, ListField]
+    | [ListField, ListField, ListField, ListField, ListField]
+    | [ListField, ListField, ListField, ListField, ListField, ListField]
+    | [ListField, ListField, ListField, ListField, ListField, ListField, ListField]
+    | [ListField, ListField, ListField, ListField, ListField, ListField, ListField, ListField]
+    | [ListField, ListField, ListField, ListField, ListField, ListField, ListField, ListField, ListField]
+    | [ListField, ListField, ListField, ListField, ListField, ListField, ListField, ListField, ListField, ListField]
+    | [
+        ListField,
+        ListField,
+        ListField,
+        ListField,
+        ListField,
+        ListField,
+        ListField,
+        ListField,
+        ListField,
+        ListField,
+        ListField
+      ]
+    | [
+        ListField,
+        ListField,
+        ListField,
+        ListField,
+        ListField,
+        ListField,
+        ListField,
+        ListField,
+        ListField,
+        ListField,
+        ListField,
+        ListField
+      ];
+  /**
+   * At most this many.
+   */
+  max?: number;
+  /**
+   * @maxItems 100
+   */
+  default: {}[];
 }
 /**
  * sidegrid.json: who made it and what it needs. What's inside is what lies in the folders, and its id is the folder's name.
@@ -1538,8 +3219,14 @@ export interface Source {
   /**
    * Every value, by name.
    */
-  values: {
+  values?: {
     [k: string]: Value;
+  };
+  /**
+   * Every command, by name.
+   */
+  commands?: {
+    [k: string]: Command1;
   };
 }
 /**
@@ -2084,5 +3771,141 @@ export interface Widget {
   needs?: Condition;
   idle?: Template;
   hint?: Template;
+  source?: Id;
+  /**
+   * The card can show several connections at once. Lists are joined.
+   */
+  several?: boolean;
+  backdrop?: Backdrop;
+  /**
+   * What the user can choose.
+   *
+   * @maxItems 60
+   */
+  settings?: Setting[];
+  /**
+   * Ready-made choices of settings.
+   *
+   * @maxItems 24
+   */
+  presets?: Preset[];
+  /**
+   * The widget's own memory, with what it starts as. Read it as my. and its name.
+   */
+  my?: {
+    [k: string]: string | number | boolean;
+  };
+  /**
+   * Seconds without a touch before my goes back to the start.
+   */
+  rest?: number;
+  view?: Element;
+  /**
+   * Other arrangements, by name. pick or a theme chooses them.
+   */
+  layouts?: {
+    [k: string]: Element;
+  };
+  /**
+   * Which arrangement to use. The first that fits counts, otherwise view.
+   *
+   * @maxItems 24
+   */
+  pick?: Pick[];
+  details?: Details;
+  /**
+   * The view comes from this script instead.
+   */
+  script?: "view.js";
+  /**
+   * With a script: every value it reads.
+   *
+   * @minItems 1
+   * @maxItems 60
+   */
+  reads?: [ValueName, ...ValueName[]];
+  /**
+   * With a script: the drawings it makes, for the element draw.
+   *
+   * @maxItems 12
+   */
+  draws?:
+    | []
+    | [Id]
+    | [Id, Id]
+    | [Id, Id, Id]
+    | [Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id];
+}
+export interface Preset {
+  id: Id;
+  title: string;
+  /**
+   * Settings and their values.
+   */
+  set: {};
+}
+export interface Pick {
+  below?: CardSize;
+  if?: Condition;
+  use: Id;
+}
+/**
+ * For cards smaller than this.
+ */
+export interface CardSize {
+  /**
+   * In px.
+   */
+  width?: number;
+  /**
+   * In px.
+   */
+  height?: number;
+}
+/**
+ * More about one item of a list. The app decides whether it opens in the card or over the page.
+ */
+export interface Details {
+  /**
+   * What remembers which one is open, such as my.open.
+   */
+  open: string;
+  from: ValueName;
+  title: Template;
   view: Element;
+  /**
+   * Rules that open one by themselves.
+   *
+   * @maxItems 8
+   */
+  opens?:
+    | []
+    | [Opening]
+    | [Opening, Opening]
+    | [Opening, Opening, Opening]
+    | [Opening, Opening, Opening, Opening]
+    | [Opening, Opening, Opening, Opening, Opening]
+    | [Opening, Opening, Opening, Opening, Opening, Opening]
+    | [Opening, Opening, Opening, Opening, Opening, Opening, Opening]
+    | [Opening, Opening, Opening, Opening, Opening, Opening, Opening, Opening];
+}
+export interface Opening {
+  id: Id;
+  /**
+   * The name people see, to switch it off.
+   */
+  title: string;
+  when: Condition;
+  /**
+   * Seconds it stays open. 20 when left out.
+   */
+  for?: number;
 }

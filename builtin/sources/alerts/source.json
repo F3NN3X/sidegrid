@@ -1,0 +1,45 @@
+{
+  "format": 1,
+  "title": "Alerts",
+  "about": "The notifications and warnings of this PC.",
+  "values": {
+    "alerts": {
+      "label": "Alerts",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "text": {
+          "type": "text"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "ok": "ok",
+            "info": "info",
+            "warning": "warning",
+            "danger": "danger",
+            "on": "on",
+            "off": "off"
+          }
+        },
+        "from": {
+          "type": "time",
+          "format": "short"
+        },
+        "to": {
+          "type": "time"
+        },
+        "shown": {
+          "unit": "s"
+        }
+      },
+      "private": true
+    }
+  }
+}

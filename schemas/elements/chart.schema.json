@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chart",
+  "description": "A graph of a list with times, such as a forecast or a price.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    },
+    {
+      "$ref": "../element-reading.schema.json"
+    }
+  ],
+  "properties": {
+    "chart": {
+      "$ref": "../value-name.schema.json",
+      "description": "A list."
+    },
+    "at": {
+      "$ref": "../id.schema.json",
+      "description": "The field with the time."
+    },
+    "of": {
+      "type": "array",
+      "items": {
+        "$ref": "../id.schema.json"
+      },
+      "description": "The fields drawn as lines.",
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "bars": {
+      "$ref": "../id.schema.json",
+      "description": "A field drawn as columns."
+    },
+    "icons": {
+      "$ref": "../id.schema.json",
+      "description": "A field with an icon for each place."
+    },
+    "shade": {
+      "$ref": "../id.schema.json",
+      "description": "A field that is on or off: where it's on, the graph is shaded."
+    },
+    "names": {
+      "type": "array",
+      "items": {
+        "$ref": "../template.schema.json"
+      },
+      "description": "Names for a legend.",
+      "maxItems": 6
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "$ref": "../series-role.schema.json"
+      },
+      "description": "The colour of each line, in the same order.",
+      "maxItems": 6
+    },
+    "axis": {
+      "type": "boolean",
+      "description": "Shows the scale."
+    },
+    "scale": {
+      "type": "string",
+      "enum": [
+        "even",
+        "log"
+      ],
+      "description": "log when small and large values have to show together."
+    }
+  },
+  "required": [
+    "chart",
+    "at",
+    "of"
+  ],
+  "unevaluatedProperties": false
+}

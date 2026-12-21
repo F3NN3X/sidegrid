@@ -1,0 +1,47 @@
+{
+  "format": 1,
+  "title": "Stream Deck",
+  "about": "The keys of a connected Stream Deck.",
+  "values": {
+    "deck.name": {
+      "label": "Stream Deck name",
+      "type": "text"
+    },
+    "deck.columns": {
+      "label": "Stream Deck columns",
+      "format": "int"
+    },
+    "deck.page": {
+      "label": "Stream Deck page",
+      "format": "int"
+    },
+    "deck.pages": {
+      "label": "Stream Deck pages",
+      "format": "int"
+    },
+    "deck.keys": {
+      "label": "Stream Deck keys",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "title": {
+          "type": "text"
+        },
+        "picture": {
+          "type": "picture"
+        }
+      }
+    }
+  },
+  "commands": {
+    "deck.press": {
+      "title": "Press a key",
+      "with": {
+        "key": "text"
+      }
+    }
+  }
+}

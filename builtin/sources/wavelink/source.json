@@ -1,0 +1,82 @@
+{
+  "format": 1,
+  "title": "Wave Link",
+  "about": "The channels and mixes of Elgato Wave Link.",
+  "values": {
+    "wavelink.connected": {
+      "label": "Wave Link is running",
+      "type": "bool"
+    },
+    "wavelink.channels": {
+      "label": "Wave Link channels",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "level": {
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        },
+        "db": {
+          "unit": "dB",
+          "format": "1"
+        },
+        "muted": {
+          "type": "bool"
+        },
+        "meter": {
+          "type": "meter"
+        },
+        "apps": {
+          "type": "text"
+        }
+      }
+    },
+    "wavelink.mixes": {
+      "label": "Wave Link mixes",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "level": {
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        },
+        "db": {
+          "unit": "dB",
+          "format": "1"
+        },
+        "muted": {
+          "type": "bool"
+        },
+        "meter": {
+          "type": "meter"
+        },
+        "apps": {
+          "type": "text"
+        }
+      }
+    }
+  },
+  "commands": {
+    "wavelink.level": {
+      "title": "Set a Wave Link volume",
+      "with": {
+        "channel": "text",
+        "value": "number"
+      }
+    }
+  }
+}

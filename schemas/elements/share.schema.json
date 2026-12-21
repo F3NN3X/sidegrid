@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Share",
+  "description": "How a whole is shared out over a list.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    }
+  ],
+  "properties": {
+    "share": {
+      "$ref": "../value-name.schema.json",
+      "description": "A list."
+    },
+    "by": {
+      "$ref": "../id.schema.json",
+      "description": "The field that is each one's part."
+    }
+  },
+  "required": [
+    "share",
+    "by"
+  ],
+  "unevaluatedProperties": false
+}

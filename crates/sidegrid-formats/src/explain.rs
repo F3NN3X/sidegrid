@@ -263,6 +263,9 @@ fn alternatives(
     let described = describe(path);
     let here = error.instance_path().as_str();
     let forms = forms(error, context);
+    if tagged(&forms, instance, &thing, at, sink) {
+        return;
+    }
     let meant: Vec<&Form> = forms.iter().filter(|f| !f.unmeant).collect();
 
     if meant.is_empty() {
@@ -377,8 +380,58 @@ fn alternatives(
     }
 }
 
+/// Forms told apart by a constant `type`, as settings are: an unknown type gets the nearest, and a known one only its own errors.
+fn tagged(forms: &[Form<'_>], instance: &Value, thing: &str, at: &str, sink: &mut Sink) -> bool {
+    let tags: Vec<&str> = forms.iter().filter_map(|f| f.tag.as_deref()).collect();
+    if forms.is_empty() || tags.len() != forms.len() {
+        return false;
+    }
+    let Some(object) = instance.as_object() else {
+        sink.error(
+            Rule::Format,
+            at,
+            format!(
+                "this is {}, and a {thing} is an object with a \"type\"",
+                kind_of(instance)
+            ),
+            format!("use one of: {}", list(tags.iter().copied())),
+        );
+        return true;
+    };
+    match object.get("type") {
+        None => sink.error(
+            Rule::Complete,
+            at,
+            format!("this {thing} does not say which type it is"),
+            format!("add \"type\": one of {}", list(tags.iter().copied())),
+        ),
+        Some(Value::String(word)) => match forms.iter().find(|f| f.tag.as_deref() == Some(word)) {
+            Some(form) => {
+                for e in form.errors {
+                    explain(e, sink);
+                }
+            }
+            None => sink.error(
+                Rule::Format,
+                &join(at, "type"),
+                format!("no {thing} of type \"{word}\""),
+                suggest(word, &tags),
+            ),
+        },
+        Some(_) => sink.error(
+            Rule::Format,
+            &join(at, "type"),
+            format!("the type of a {thing} is a word"),
+            format!("use one of: {}", list(tags.iter().copied())),
+        ),
+    }
+    true
+}
+
 /// One of the forms a value could have had.
 struct Form<'a> {
+    /// The constant `type` that names the form, when one does.
+    tag: Option<String>,
     title: String,
     about: String,
     /// The word that names the form, when one does.
@@ -425,7 +478,12 @@ fn forms<'a>(
                         _ => false,
                     }
             });
+            let tag = node
+                .and_then(|n| n.pointer("/properties/type/const"))
+                .and_then(Value::as_str)
+                .map(str::to_string);
             Form {
+                tag,
                 title: branches.get(i).map(title_of).unwrap_or_default(),
                 about: node
                     .and_then(|n| n.get("description"))

@@ -1,0 +1,56 @@
+{
+  "format": 1,
+  "title": "Current track",
+  "about": "The track that is playing, with its cover and how far it is.",
+  "icon": "music",
+  "needs": "media.title",
+  "idle": "Nothing is playing",
+  "backdrop": {
+    "image": "media.cover"
+  },
+  "view": {
+    "row": [
+      {
+        "image": "media.cover",
+        "letters": "{media.title}",
+        "style": "cover",
+        "ratio": "1/1"
+      },
+      {
+        "col": [
+          {
+            "text": "{media.title}",
+            "style": "title",
+            "size": "M"
+          },
+          {
+            "text": "{media.artist}",
+            "style": "label",
+            "if": "media.artist",
+            "id": "artist",
+            "optional": "Artist"
+          },
+          {
+            "bar": "media.position",
+            "size": "S",
+            "if": "media.length",
+            "id": "progress",
+            "optional": "Progress",
+            "drop": 2
+          },
+          {
+            "text": "{media.position} / {media.length}",
+            "style": "label",
+            "if": "media.length",
+            "id": "times",
+            "optional": "Times",
+            "drop": 1
+          }
+        ],
+        "justify": "center",
+        "grow": 1
+      }
+    ],
+    "gap": 14
+  }
+}

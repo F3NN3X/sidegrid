@@ -1,0 +1,110 @@
+{
+  "format": 1,
+  "title": "Network",
+  "about": "Download and upload speed of the network adapter, with a graph and the totals since start.",
+  "icon": "network",
+  "needs": "net.name",
+  "idle": "No network adapter",
+  "presets": [
+    {
+      "id": "plain",
+      "title": "Numbers only",
+      "set": {
+        "graph": false
+      }
+    }
+  ],
+  "settings": [
+    {
+      "type": "switch",
+      "id": "graph",
+      "title": "Show the graph",
+      "default": true
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "row": [
+          {
+            "col": [
+              {
+                "row": [
+                  {
+                    "symbol": "down"
+                  },
+                  {
+                    "text": "Download",
+                    "style": "label"
+                  }
+                ],
+                "gap": 6
+              },
+              {
+                "number": "net.down",
+                "size": "L"
+              }
+            ],
+            "grow": 1,
+            "gap": 2
+          },
+          {
+            "col": [
+              {
+                "row": [
+                  {
+                    "symbol": "up"
+                  },
+                  {
+                    "text": "Upload",
+                    "style": "label"
+                  }
+                ],
+                "gap": 6
+              },
+              {
+                "number": "net.up",
+                "size": "L"
+              }
+            ],
+            "grow": 1,
+            "gap": 2
+          }
+        ]
+      },
+      {
+        "trend": [
+          "net.down",
+          "net.up"
+        ],
+        "roles": [
+          "lit",
+          "series-3"
+        ],
+        "axis": true,
+        "grow": 1,
+        "if": "set.graph",
+        "id": "graph",
+        "optional": "Graph"
+      },
+      {
+        "row": [
+          {
+            "stat": "net.down.total",
+            "label": "Received",
+            "grow": 1
+          },
+          {
+            "stat": "net.up.total",
+            "label": "Sent",
+            "grow": 1
+          }
+        ],
+        "gap": 24,
+        "id": "totals",
+        "optional": "Totals",
+        "drop": 1
+      }
+    ]
+  }
+}

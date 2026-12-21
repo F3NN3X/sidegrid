@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Range",
+  "description": "A stretch on a common scale, such as a day's lowest and highest temperature.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    }
+  ],
+  "properties": {
+    "range": {
+      "type": "array",
+      "items": {
+        "$ref": "../value-name.schema.json"
+      },
+      "description": "From and to.",
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "within": {
+      "type": "array",
+      "items": {
+        "$ref": "../value-name.schema.json"
+      },
+      "description": "The lowest and highest of the whole scale.",
+      "minItems": 2,
+      "maxItems": 2
+    }
+  },
+  "required": [
+    "range",
+    "within"
+  ],
+  "unevaluatedProperties": false
+}

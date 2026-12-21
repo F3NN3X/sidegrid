@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Repeat",
+  "description": "The same element for each item of a list.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    },
+    {
+      "$ref": "../element-list.schema.json"
+    }
+  ],
+  "properties": {
+    "repeat": {
+      "$ref": "../value-name.schema.json",
+      "description": "A list. connections stands for the servers this card shows."
+    },
+    "as": {
+      "$ref": "../element.schema.json",
+      "description": "What each item looks like. Inside it, item is the one being drawn."
+    },
+    "across": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24
+        },
+        {
+          "type": "string",
+          "enum": [
+            "auto",
+            "all"
+          ]
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other."
+    },
+    "fill": {
+      "type": "boolean",
+      "description": "Shares all the height there is."
+    },
+    "gap": {
+      "type": "number",
+      "description": "The space between them.",
+      "minimum": 0,
+      "maximum": 40
+    },
+    "wide": {
+      "type": "number",
+      "description": "With auto: how wide each is at least, in px.",
+      "minimum": 16,
+      "maximum": 1000
+    }
+  },
+  "required": [
+    "repeat",
+    "as"
+  ],
+  "unevaluatedProperties": false
+}

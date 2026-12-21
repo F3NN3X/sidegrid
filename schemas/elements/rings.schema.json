@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rings",
+  "description": "Up to four values as rings inside each other, the first outermost. Each needs a top.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    },
+    {
+      "$ref": "../element-reading.schema.json"
+    }
+  ],
+  "properties": {
+    "rings": {
+      "type": "array",
+      "items": {
+        "$ref": "../value-name.schema.json"
+      },
+      "description": "The values.",
+      "minItems": 1,
+      "maxItems": 4
+    },
+    "middle": {
+      "$ref": "../element.schema.json",
+      "description": "What stands in the open space."
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "$ref": "../series-role.schema.json"
+      },
+      "description": "The colour of each line, in the same order.",
+      "maxItems": 6
+    }
+  },
+  "required": [
+    "rings"
+  ],
+  "unevaluatedProperties": false
+}

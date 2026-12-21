@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Toggle",
+  "description": "A switch that sends a command.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    },
+    {
+      "$ref": "../element-command.schema.json"
+    }
+  ],
+  "properties": {
+    "toggle": {
+      "$ref": "../value-name.schema.json"
+    },
+    "label": {
+      "$ref": "../template.schema.json",
+      "description": "Left out, the value's own name."
+    }
+  },
+  "required": [
+    "toggle",
+    "do"
+  ],
+  "unevaluatedProperties": false
+}

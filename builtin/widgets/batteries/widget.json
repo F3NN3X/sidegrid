@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "title": "Batteries",
+  "about": "How full the batteries of your mouse, keyboard and other devices are.",
+  "icon": "bolt",
+  "needs": "batteries",
+  "idle": "No device with a battery",
+  "view": {
+    "col": [
+      {
+        "heading": "Batteries"
+      },
+      {
+        "repeat": "batteries",
+        "grow": 1,
+        "gap": 10,
+        "as": {
+          "col": [
+            {
+              "row": [
+                {
+                  "text": "{item.name}",
+                  "grow": 1
+                },
+                {
+                  "text": "{item.note}",
+                  "style": "label",
+                  "state": "item.state",
+                  "drop": 1
+                },
+                {
+                  "number": "item.level",
+                  "size": "S"
+                }
+              ],
+              "gap": 10
+            },
+            {
+              "bar": "item.level",
+              "size": "S"
+            }
+          ],
+          "gap": 4
+        }
+      }
+    ]
+  }
+}

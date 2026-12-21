@@ -1,0 +1,106 @@
+{
+  "format": 1,
+  "title": "OBS",
+  "about": "OBS Studio: whether you are on air, with the scenes and the speed of the stream.",
+  "values": {
+    "obs.connected": {
+      "label": "OBS is running",
+      "type": "bool"
+    },
+    "obs.streaming": {
+      "label": "Streaming",
+      "type": "bool"
+    },
+    "obs.recording": {
+      "label": "Recording",
+      "type": "bool"
+    },
+    "obs.state": {
+      "label": "On air",
+      "type": "word",
+      "states": {
+        "live": "danger",
+        "recording": "warning",
+        "off": "off"
+      },
+      "map": {
+        "live": "Live",
+        "recording": "Recording",
+        "off": "Off air"
+      }
+    },
+    "obs.since": {
+      "label": "On air since",
+      "type": "time"
+    },
+    "obs.bitrate": {
+      "label": "Stream speed",
+      "unit": "bit/s",
+      "min": 0,
+      "max": "auto",
+      "history": true
+    },
+    "obs.fps": {
+      "label": "Stream frame rate",
+      "unit": "fps"
+    },
+    "obs.dropped": {
+      "label": "Frames lost",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "format": "1",
+      "levels": {
+        "lit": 1,
+        "warning": 5,
+        "danger": 100
+      }
+    },
+    "obs.muted": {
+      "label": "Microphone muted in OBS",
+      "type": "bool"
+    },
+    "obs.scenes": {
+      "label": "Scenes",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "ok": "ok",
+            "info": "info",
+            "warning": "warning",
+            "danger": "danger",
+            "on": "on",
+            "off": "off"
+          }
+        }
+      }
+    }
+  },
+  "commands": {
+    "obs.scene": {
+      "title": "Show a scene",
+      "with": {
+        "scene": "text"
+      }
+    },
+    "obs.mic": {
+      "title": "Mute the microphone in OBS"
+    },
+    "obs.replay": {
+      "title": "Save the replay"
+    },
+    "obs.stream": {
+      "title": "Start or stop the stream",
+      "confirm": "hold"
+    }
+  }
+}

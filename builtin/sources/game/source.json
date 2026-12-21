@@ -1,0 +1,93 @@
+{
+  "format": 1,
+  "title": "Game",
+  "about": "The game being played: frame rate, frame times and what holds it back.",
+  "values": {
+    "game.running": {
+      "label": "A game is running",
+      "type": "bool"
+    },
+    "game.name": {
+      "label": "Game being played",
+      "type": "text"
+    },
+    "game.since": {
+      "label": "Playing since",
+      "type": "time"
+    },
+    "game.fps": {
+      "label": "Frame rate",
+      "unit": "fps",
+      "min": 0,
+      "max": "display.hz",
+      "history": true
+    },
+    "game.low": {
+      "label": "Frame rate, 1 % low",
+      "unit": "fps"
+    },
+    "game.worst": {
+      "label": "Frame rate, 0.1 % low",
+      "unit": "fps"
+    },
+    "game.frametime": {
+      "label": "Frame time",
+      "unit": "ms",
+      "min": 0,
+      "max": "auto",
+      "format": "1",
+      "history": true
+    },
+    "game.limit": {
+      "label": "What holds the game back",
+      "type": "word",
+      "states": {
+        "cpu": "warning",
+        "gpu": "ok",
+        "memory": "warning",
+        "heat": "danger",
+        "power": "warning",
+        "none": "ok"
+      },
+      "map": {
+        "cpu": "Processor",
+        "gpu": "Graphics card",
+        "memory": "Graphics memory",
+        "heat": "Heat",
+        "power": "Power",
+        "none": "Nothing"
+      }
+    },
+    "game.why": {
+      "label": "Why it is held back",
+      "type": "text"
+    },
+    "game.spread": {
+      "label": "Frame times, sorted",
+      "type": "list",
+      "key": "from",
+      "fields": {
+        "from": {
+          "unit": "ms",
+          "format": "int"
+        },
+        "share": {
+          "unit": "%",
+          "min": 0,
+          "max": "auto"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "ok": "ok",
+            "info": "info",
+            "warning": "warning",
+            "danger": "danger",
+            "on": "on",
+            "off": "off"
+          }
+        }
+      }
+    }
+  }
+}

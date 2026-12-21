@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "title": "Music",
+  "about": "What is playing, in whatever app plays it.",
+  "values": {
+    "media.title": {
+      "label": "Track title",
+      "type": "text"
+    },
+    "media.artist": {
+      "label": "Artist",
+      "type": "text"
+    },
+    "media.album": {
+      "label": "Album",
+      "type": "text"
+    },
+    "media.app": {
+      "label": "Music app",
+      "type": "text"
+    },
+    "media.cover": {
+      "label": "Cover",
+      "type": "picture"
+    },
+    "media.playing": {
+      "label": "Music is playing",
+      "type": "bool"
+    },
+    "media.length": {
+      "label": "Track length",
+      "unit": "s",
+      "format": "time"
+    },
+    "media.position": {
+      "label": "Place in the track",
+      "unit": "s",
+      "min": 0,
+      "max": "media.length",
+      "format": "time"
+    }
+  },
+  "commands": {
+    "media.play": {
+      "title": "Play or pause"
+    },
+    "media.next": {
+      "title": "Next track"
+    },
+    "media.back": {
+      "title": "Previous track"
+    },
+    "media.seek": {
+      "title": "Go to a place in the track",
+      "with": {
+        "value": "number"
+      }
+    }
+  }
+}

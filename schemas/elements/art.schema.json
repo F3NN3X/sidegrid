@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Art",
+  "description": "The theme's picture of the weather.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    }
+  ],
+  "properties": {
+    "art": {
+      "$ref": "../value-name.schema.json",
+      "description": "A word: clear, clear-night, partly, partly-night, cloud, fog, drizzle, rain, sleet, snow, storm or wind."
+    }
+  },
+  "required": [
+    "art"
+  ],
+  "unevaluatedProperties": false
+}

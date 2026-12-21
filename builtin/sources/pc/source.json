@@ -1,41 +1,470 @@
 {
   "format": 1,
   "title": "This PC",
-  "about": "What the sensors of this PC say.",
+  "about": "What the sensors of this PC say: processor, graphics card, memory, drives, network, fans, power and programs.",
   "values": {
+    "pc.name": {
+      "label": "This PC",
+      "type": "text"
+    },
+    "pc.uptime": {
+      "label": "Time since start",
+      "unit": "s"
+    },
     "cpu.name": {
-      "type": "text",
-      "label": "Processor"
+      "label": "Processor",
+      "type": "text"
     },
     "cpu.load": {
+      "label": "Processor load",
       "unit": "%",
       "min": 0,
       "max": 100,
       "levels": "load",
-      "history": true,
-      "label": "Processor load"
+      "history": true
     },
     "cpu.temp": {
+      "label": "Processor temperature",
       "unit": "°C",
       "min": 20,
       "max": 100,
       "levels": "temp",
-      "history": true,
-      "label": "Processor temperature"
+      "history": true
     },
     "cpu.power": {
+      "label": "Processor power",
       "unit": "W",
       "min": 0,
       "max": "auto",
-      "history": true,
-      "label": "Processor power"
+      "history": true
     },
     "cpu.clock": {
+      "label": "Processor speed",
       "unit": "Hz",
       "min": 0,
       "max": "auto",
-      "history": true,
-      "label": "Processor speed"
+      "history": true
+    },
+    "cpu.peak": {
+      "label": "Busiest core",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "levels": "load",
+      "history": true
+    },
+    "cpu.cores": {
+      "label": "Processor cores",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "load": {
+          "unit": "%",
+          "min": 0,
+          "max": 100,
+          "levels": "load"
+        }
+      }
+    },
+    "gpu.name": {
+      "label": "Graphics card",
+      "type": "text"
+    },
+    "gpu.load": {
+      "label": "Graphics card load",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "levels": "load",
+      "history": true
+    },
+    "gpu.temp": {
+      "label": "Graphics card temperature",
+      "unit": "°C",
+      "min": 20,
+      "max": 100,
+      "levels": "temp",
+      "history": true
+    },
+    "gpu.memtemp": {
+      "label": "Graphics memory temperature",
+      "unit": "°C",
+      "min": 20,
+      "max": 110
+    },
+    "gpu.power": {
+      "label": "Graphics card power",
+      "unit": "W",
+      "min": 0,
+      "max": "auto",
+      "history": true
+    },
+    "gpu.clock": {
+      "label": "Graphics card speed",
+      "unit": "Hz",
+      "min": 0,
+      "max": "auto"
+    },
+    "gpu.fan": {
+      "label": "Graphics card fan",
+      "unit": "rpm",
+      "min": 0,
+      "max": "auto"
+    },
+    "gpu.vram": {
+      "label": "Graphics memory used",
+      "unit": "iB",
+      "min": 0,
+      "max": "gpu.vram.total",
+      "levels": "full",
+      "history": true
+    },
+    "gpu.vram.total": {
+      "label": "Graphics memory",
+      "unit": "iB"
+    },
+    "gpu.vram.load": {
+      "label": "Graphics memory load",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "levels": "full",
+      "history": true
+    },
+    "gpu.vram.free": {
+      "label": "Graphics memory free",
+      "unit": "iB"
+    },
+    "mem.load": {
+      "label": "Memory load",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "levels": "full",
+      "history": true
+    },
+    "mem.used": {
+      "label": "Memory used",
+      "unit": "iB",
+      "min": 0,
+      "max": "mem.total",
+      "levels": "full"
+    },
+    "mem.free": {
+      "label": "Memory free",
+      "unit": "iB"
+    },
+    "mem.total": {
+      "label": "Memory",
+      "unit": "iB"
+    },
+    "page.load": {
+      "label": "Page file load",
+      "unit": "%",
+      "min": 0,
+      "max": 100
+    },
+    "page.used": {
+      "label": "Page file used",
+      "unit": "iB",
+      "min": 0,
+      "max": "page.total"
+    },
+    "page.total": {
+      "label": "Page file",
+      "unit": "iB"
+    },
+    "net.name": {
+      "label": "Network adapter",
+      "type": "text"
+    },
+    "net.down": {
+      "label": "Download speed",
+      "unit": "B/s",
+      "min": 0,
+      "max": "auto",
+      "history": true
+    },
+    "net.up": {
+      "label": "Upload speed",
+      "unit": "B/s",
+      "min": 0,
+      "max": "auto",
+      "history": true
+    },
+    "net.down.total": {
+      "label": "Downloaded since start",
+      "unit": "B"
+    },
+    "net.up.total": {
+      "label": "Uploaded since start",
+      "unit": "B"
+    },
+    "net.use": {
+      "label": "Adapter use",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "format": "2"
+    },
+    "net.adapters": {
+      "label": "Network adapters",
+      "type": "list",
+      "key": "name",
+      "fields": {
+        "name": {
+          "type": "text"
+        },
+        "down": {
+          "unit": "B/s",
+          "max": "auto"
+        },
+        "up": {
+          "unit": "B/s",
+          "max": "auto"
+        }
+      }
+    },
+    "net.cards": {
+      "label": "Network cards",
+      "type": "list",
+      "key": "name",
+      "fields": {
+        "name": {
+          "type": "text"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "Up": "ok",
+            "Disconnected": "off",
+            "Disabled": "off"
+          },
+          "map": {
+            "Up": "Connected"
+          }
+        },
+        "speed": {
+          "unit": "bit/s"
+        },
+        "ip4": {
+          "type": "text"
+        },
+        "ip6": {
+          "type": "text"
+        }
+      }
+    },
+    "drives": {
+      "label": "Drives",
+      "type": "list",
+      "key": "name",
+      "fields": {
+        "name": {
+          "type": "text"
+        },
+        "model": {
+          "type": "text"
+        },
+        "load": {
+          "unit": "%",
+          "min": 0,
+          "max": 100,
+          "levels": "full"
+        },
+        "used": {
+          "unit": "B"
+        },
+        "free": {
+          "unit": "B"
+        },
+        "total": {
+          "unit": "B"
+        },
+        "temp": {
+          "unit": "°C",
+          "levels": "drive-temp"
+        },
+        "life": {
+          "unit": "%",
+          "min": 0,
+          "max": 100,
+          "levels": {
+            "low": true,
+            "warning": 25,
+            "danger": 10
+          }
+        },
+        "read": {
+          "unit": "B/s",
+          "max": "auto",
+          "history": true
+        },
+        "write": {
+          "unit": "B/s",
+          "max": "auto",
+          "history": true
+        },
+        "busy": {
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        },
+        "written": {
+          "unit": "B"
+        },
+        "hours": {
+          "unit": "s",
+          "format": "days"
+        },
+        "spare": {
+          "unit": "%",
+          "min": 0,
+          "max": 100,
+          "levels": {
+            "low": true,
+            "warning": 40,
+            "danger": 15
+          }
+        },
+        "limit": {
+          "unit": "°C"
+        }
+      }
+    },
+    "drives.read": {
+      "label": "All drives, reading",
+      "unit": "B/s",
+      "min": 0,
+      "max": "auto",
+      "history": true
+    },
+    "drives.write": {
+      "label": "All drives, writing",
+      "unit": "B/s",
+      "min": 0,
+      "max": "auto",
+      "history": true
+    },
+    "drives.hottest": {
+      "label": "Hottest drive",
+      "unit": "°C",
+      "levels": "drive-temp"
+    },
+    "temps": {
+      "label": "Temperatures",
+      "type": "list",
+      "key": "name",
+      "fields": {
+        "name": {
+          "type": "text"
+        },
+        "temp": {
+          "unit": "°C",
+          "min": 20,
+          "max": 100,
+          "levels": "temp"
+        },
+        "kind": {
+          "type": "word",
+          "map": {
+            "cpu": "Processor",
+            "gpu": "Graphics card",
+            "memory": "Memory",
+            "disk": "Drive"
+          }
+        }
+      }
+    },
+    "power.total": {
+      "label": "Processor and graphics power",
+      "unit": "W",
+      "min": 0,
+      "max": "auto",
+      "history": true
+    },
+    "power.parts": {
+      "label": "Power by part",
+      "type": "list",
+      "key": "name",
+      "fields": {
+        "name": {
+          "type": "text"
+        },
+        "power": {
+          "unit": "W",
+          "min": 0,
+          "max": "item.limit"
+        },
+        "limit": {
+          "unit": "W"
+        }
+      }
+    },
+    "fans": {
+      "label": "Fans",
+      "type": "list",
+      "key": "name",
+      "fields": {
+        "name": {
+          "type": "text"
+        },
+        "speed": {
+          "unit": "rpm",
+          "min": 0,
+          "max": 3200
+        },
+        "duty": {
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        }
+      }
+    },
+    "programs": {
+      "label": "Programs",
+      "type": "list",
+      "key": "name",
+      "fields": {
+        "name": {
+          "type": "text"
+        },
+        "cpu": {
+          "unit": "%",
+          "min": 0,
+          "max": 100,
+          "format": "1",
+          "levels": "load"
+        },
+        "memory": {
+          "unit": "iB",
+          "min": 0,
+          "max": "mem.total"
+        },
+        "count": {
+          "format": "int"
+        }
+      }
+    },
+    "programs.count": {
+      "label": "Processes",
+      "format": "int"
+    },
+    "programs.threads": {
+      "label": "Threads",
+      "format": "int"
+    },
+    "display.hz": {
+      "label": "Refresh rate",
+      "unit": "Hz",
+      "format": "int"
+    },
+    "display.size": {
+      "label": "Resolution",
+      "type": "text"
     }
   }
 }

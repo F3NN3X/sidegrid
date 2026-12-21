@@ -12,4 +12,4 @@ pub mod types;
 mod widget;
 
 pub use finding::{Finding, Level, Report, Rule};
-pub use package::check_package;
+pub use package::{check_package, check_package_with};

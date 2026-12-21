@@ -122,9 +122,46 @@
         }
       ]
     },
+    "ActionSetting": {
+      "title": "ActionSetting",
+      "description": "What a touch does.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "action"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "hint": {
+          "type": "string",
+          "description": "A sentence more.",
+          "maxLength": 200
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Only shown while this holds."
+        },
+        "default": {
+          "$ref": "#/$defs/Actions"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title"
+      ],
+      "additionalProperties": false
+    },
     "Actions": {
       "title": "Actions",
-      "description": "One action, or several that follow each other.",
+      "description": "One action, several that follow each other, or the name of a setting or field that holds them.",
       "anyOf": [
         {
           "$ref": "#/$defs/Action"
@@ -136,8 +173,108 @@
           },
           "minItems": 1,
           "maxItems": 8
+        },
+        {
+          "$ref": "#/$defs/ValueName",
+          "description": "A setting of type action, or an item field that holds one, such as item.do."
         }
       ]
+    },
+    "Art": {
+      "title": "Art",
+      "description": "The theme's picture of the weather.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
+        "art": {
+          "$ref": "#/$defs/ValueName",
+          "description": "A word: clear, clear-night, partly, partly-night, cloud, fog, drizzle, rain, sleet, snow, storm or wind."
+        }
+      },
+      "required": [
+        "art"
+      ],
+      "additionalProperties": false
+    },
+    "Backdrop": {
+      "title": "Backdrop",
+      "description": "A picture from the data, behind the content. The app keeps the text on it readable.",
+      "type": "object",
+      "properties": {
+        "image": {
+          "$ref": "#/$defs/ValueName"
+        },
+        "video": {
+          "$ref": "#/$defs/ValueName"
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Only while this holds."
+        },
+        "drift": {
+          "type": "boolean",
+          "description": "Moves slowly. Stands still when the user wants less movement."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1
     },
     "Bar": {
       "title": "Bar",
@@ -202,13 +339,115 @@
           ],
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
-        "tap": {
-          "$ref": "#/$defs/Actions",
-          "description": "What a touch does."
+        "min": {
+          "$ref": "#/$defs/Bound"
         },
-        "hold": {
-          "$ref": "#/$defs/Actions",
-          "description": "What holding a finger on it does."
+        "max": {
+          "$ref": "#/$defs/Bound"
+        },
+        "levels": {
+          "$ref": "#/$defs/Levels"
+        },
+        "format": {
+          "$ref": "#/$defs/ValueFormat"
+        },
+        "unit": {
+          "$ref": "#/$defs/Unit"
+        },
+        "do": {
+          "$ref": "#/$defs/ValueName",
+          "description": "The command."
+        },
+        "with": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "description": "What else the command needs to know."
+        },
+        "bar": {
+          "$ref": "#/$defs/ValueName"
+        },
+        "upright": {
+          "type": "boolean",
+          "description": "Stands instead of lies."
+        },
+        "wave": {
+          "type": "boolean",
+          "description": "Drawn as a wave of sound, for the place in a track."
+        }
+      },
+      "required": [
+        "bar"
+      ],
+      "additionalProperties": false
+    },
+    "Blocks": {
+      "title": "Blocks",
+      "description": "A value's past as blocks, each in the colour of its level.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
         "min": {
           "$ref": "#/$defs/Bound"
@@ -225,16 +464,22 @@
         "unit": {
           "$ref": "#/$defs/Unit"
         },
-        "bar": {
+        "blocks": {
           "$ref": "#/$defs/ValueName"
         },
-        "upright": {
-          "type": "boolean",
-          "description": "Stands instead of lies."
+        "minutes": {
+          "$ref": "#/$defs/Minutes",
+          "description": "How far back. 30 when left out."
+        },
+        "count": {
+          "type": "integer",
+          "description": "How many blocks. 40 when left out.",
+          "minimum": 5,
+          "maximum": 120
         }
       },
       "required": [
-        "bar"
+        "blocks"
       ],
       "additionalProperties": false
     },
@@ -386,9 +631,9 @@
       },
       "additionalProperties": false
     },
-    "Col": {
-      "title": "Col",
-      "description": "Elements below each other.",
+    "Button": {
+      "title": "Button",
+      "description": "A key for touch.",
       "type": "object",
       "properties": {
         "id": {
@@ -457,6 +702,400 @@
           "$ref": "#/$defs/Actions",
           "description": "What holding a finger on it does."
         },
+        "button": {
+          "$ref": "#/$defs/Template",
+          "description": "The text on it. Empty when it only has an icon."
+        },
+        "icon": {
+          "$ref": "#/$defs/Icon"
+        }
+      },
+      "required": [
+        "button",
+        "tap"
+      ],
+      "additionalProperties": false
+    },
+    "Chart": {
+      "title": "Chart",
+      "description": "A graph of a list with times, such as a forecast or a price.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
+        "min": {
+          "$ref": "#/$defs/Bound"
+        },
+        "max": {
+          "$ref": "#/$defs/Bound"
+        },
+        "levels": {
+          "$ref": "#/$defs/Levels"
+        },
+        "format": {
+          "$ref": "#/$defs/ValueFormat"
+        },
+        "unit": {
+          "$ref": "#/$defs/Unit"
+        },
+        "chart": {
+          "$ref": "#/$defs/ValueName",
+          "description": "A list."
+        },
+        "at": {
+          "$ref": "#/$defs/Id",
+          "description": "The field with the time."
+        },
+        "of": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "description": "The fields drawn as lines.",
+          "minItems": 1,
+          "maxItems": 6
+        },
+        "bars": {
+          "$ref": "#/$defs/Id",
+          "description": "A field drawn as columns."
+        },
+        "icons": {
+          "$ref": "#/$defs/Id",
+          "description": "A field with an icon for each place."
+        },
+        "shade": {
+          "$ref": "#/$defs/Id",
+          "description": "A field that is on or off: where it's on, the graph is shaded."
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Template"
+          },
+          "description": "Names for a legend.",
+          "maxItems": 6
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SeriesRole"
+          },
+          "description": "The colour of each line, in the same order.",
+          "maxItems": 6
+        },
+        "axis": {
+          "type": "boolean",
+          "description": "Shows the scale."
+        },
+        "scale": {
+          "type": "string",
+          "enum": [
+            "even",
+            "log"
+          ],
+          "description": "log when small and large values have to show together."
+        }
+      },
+      "required": [
+        "chart",
+        "at",
+        "of"
+      ],
+      "additionalProperties": false
+    },
+    "ChoiceSetting": {
+      "title": "ChoiceSetting",
+      "description": "One of several, or several with many. Either written here, or taken from a list.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "choice"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "hint": {
+          "type": "string",
+          "description": "A sentence more.",
+          "maxLength": 200
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Only shown while this holds."
+        },
+        "default": {
+          "anyOf": [
+            {
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "required": [
+              "value",
+              "title"
+            ],
+            "additionalProperties": false,
+            "title": "SettingOption"
+          },
+          "minItems": 2,
+          "maxItems": 40
+        },
+        "from": {
+          "$ref": "#/$defs/ValueName",
+          "description": "A list to choose from, such as the graphics cards."
+        },
+        "auto": {
+          "type": "boolean",
+          "description": "Adds Auto, which lets Sidegrid choose. Its value is \"auto\"."
+        },
+        "many": {
+          "type": "boolean",
+          "description": "Several may be chosen."
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "default"
+      ],
+      "additionalProperties": false
+    },
+    "Clock": {
+      "title": "Clock",
+      "description": "A clock face with hands.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
+        "clock": {
+          "$ref": "#/$defs/ValueName",
+          "description": "A time, such as now."
+        },
+        "seconds": {
+          "$ref": "#/$defs/SwitchOrName",
+          "description": "Shows a hand for the seconds."
+        },
+        "zone": {
+          "$ref": "#/$defs/Template",
+          "description": "Another time zone, such as Europe/Oslo."
+        }
+      },
+      "required": [
+        "clock"
+      ],
+      "additionalProperties": false
+    },
+    "Col": {
+      "title": "Col",
+      "description": "Elements below each other.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
         "gap": {
           "type": "number",
           "description": "The space between them.",
@@ -483,8 +1122,27 @@
           "description": "Along the direction they lie in."
         },
         "box": {
-          "const": "tile",
-          "description": "A surface of its own."
+          "type": "string",
+          "enum": [
+            "tile",
+            "plain"
+          ],
+          "description": "A surface of its own. plain shows it only while it has a state, such as today in a month."
+        },
+        "tint": {
+          "$ref": "#/$defs/ValueName",
+          "description": "A colour from the data for the tile, such as a team's."
+        },
+        "backdrop": {
+          "$ref": "#/$defs/Backdrop"
+        },
+        "tap": {
+          "$ref": "#/$defs/Actions",
+          "description": "What a touch does."
+        },
+        "hold": {
+          "$ref": "#/$defs/Actions",
+          "description": "What holding a finger on it does."
         },
         "col": {
           "type": "array",
@@ -594,6 +1252,131 @@
         "$ref": "#/$defs/ColorSource"
       },
       "maxProperties": 100
+    },
+    "Column": {
+      "title": "Column",
+      "description": "One column of a table.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this column is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "cell": {
+          "$ref": "#/$defs/Element",
+          "description": "What stands in it. item is the row."
+        },
+        "head": {
+          "$ref": "#/$defs/Template",
+          "description": "The words above it."
+        },
+        "align": {
+          "type": "string",
+          "enum": [
+            "start",
+            "center",
+            "end"
+          ],
+          "description": "Where the content stands."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left. Left out, it's as wide as what stands in it.",
+          "minimum": 0,
+          "maximum": 20
+        }
+      },
+      "required": [
+        "cell"
+      ],
+      "additionalProperties": false
+    },
+    "Command": {
+      "title": "Command",
+      "description": "Something a plugin or Sidegrid can do.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "What it does, as on a key.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "about": {
+          "type": "string",
+          "description": "A sentence more.",
+          "maxLength": 200
+        },
+        "with": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Id"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "number",
+                  "bool"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "text",
+                      "number",
+                      "bool"
+                    ]
+                  },
+                  "optional": {
+                    "type": "boolean",
+                    "description": "Fine without."
+                  },
+                  "about": {
+                    "type": "string",
+                    "description": "What it is.",
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false,
+                "title": "Parameter"
+              }
+            ]
+          },
+          "description": "What it needs to know."
+        },
+        "confirm": {
+          "type": "string",
+          "enum": [
+            "hold",
+            "twice"
+          ],
+          "description": "Has to be held, or touched twice. A widget can't leave that out."
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "additionalProperties": false
     },
     "Condition": {
       "title": "Condition",
@@ -780,20 +1563,85 @@
           ],
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
-        "tap": {
-          "$ref": "#/$defs/Actions",
-          "description": "What a touch does."
-        },
-        "hold": {
-          "$ref": "#/$defs/Actions",
-          "description": "What holding a finger on it does."
-        },
         "divider": {
           "const": true
         }
       },
       "required": [
         "divider"
+      ],
+      "additionalProperties": false
+    },
+    "Draw": {
+      "title": "Draw",
+      "description": "Something the widget's script draws. Only in a widget with a script.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
+        "draw": {
+          "$ref": "#/$defs/Id",
+          "description": "A name from draws."
+        }
+      },
+      "required": [
+        "draw"
       ],
       "additionalProperties": false
     },
@@ -820,16 +1668,85 @@
           "$ref": "#/$defs/Stat"
         },
         {
+          "$ref": "#/$defs/Symbol"
+        },
+        {
+          "$ref": "#/$defs/Lamp"
+        },
+        {
           "$ref": "#/$defs/Gauge"
+        },
+        {
+          "$ref": "#/$defs/Rings"
         },
         {
           "$ref": "#/$defs/Bar"
         },
         {
+          "$ref": "#/$defs/Range"
+        },
+        {
+          "$ref": "#/$defs/Meter"
+        },
+        {
+          "$ref": "#/$defs/Spectrum"
+        },
+        {
           "$ref": "#/$defs/Trend"
         },
         {
+          "$ref": "#/$defs/Chart"
+        },
+        {
+          "$ref": "#/$defs/Heat"
+        },
+        {
+          "$ref": "#/$defs/Blocks"
+        },
+        {
+          "$ref": "#/$defs/Share"
+        },
+        {
+          "$ref": "#/$defs/Swatch"
+        },
+        {
+          "$ref": "#/$defs/Repeat"
+        },
+        {
+          "$ref": "#/$defs/Table"
+        },
+        {
+          "$ref": "#/$defs/Timeline"
+        },
+        {
+          "$ref": "#/$defs/Clock"
+        },
+        {
+          "$ref": "#/$defs/Image"
+        },
+        {
+          "$ref": "#/$defs/Video"
+        },
+        {
+          "$ref": "#/$defs/Art"
+        },
+        {
+          "$ref": "#/$defs/Web"
+        },
+        {
+          "$ref": "#/$defs/Button"
+        },
+        {
+          "$ref": "#/$defs/Fader"
+        },
+        {
+          "$ref": "#/$defs/Toggle"
+        },
+        {
           "$ref": "#/$defs/Divider"
+        },
+        {
+          "$ref": "#/$defs/Draw"
         }
       ]
     },
@@ -864,8 +1781,41 @@
           "description": "Along the direction they lie in."
         },
         "box": {
-          "const": "tile",
-          "description": "A surface of its own."
+          "type": "string",
+          "enum": [
+            "tile",
+            "plain"
+          ],
+          "description": "A surface of its own. plain shows it only while it has a state, such as today in a month."
+        },
+        "tint": {
+          "$ref": "#/$defs/ValueName",
+          "description": "A colour from the data for the tile, such as a team's."
+        },
+        "backdrop": {
+          "$ref": "#/$defs/Backdrop"
+        }
+      }
+    },
+    "ElementCommand": {
+      "title": "ElementCommand",
+      "description": "The command an element sends when it's moved. The app adds the new value.",
+      "type": "object",
+      "properties": {
+        "do": {
+          "$ref": "#/$defs/ValueName",
+          "description": "The command."
+        },
+        "with": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "description": "What else the command needs to know."
         }
       }
     },
@@ -931,14 +1881,56 @@
             }
           ],
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        }
+      }
+    },
+    "ElementList": {
+      "title": "ElementList",
+      "description": "How a list is chosen from, and what happens when it's too long.",
+      "type": "object",
+      "properties": {
+        "where": {
+          "$ref": "#/$defs/Condition",
+          "description": "Only the items this holds for."
         },
-        "tap": {
-          "$ref": "#/$defs/Actions",
-          "description": "What a touch does."
+        "sort": {
+          "type": "string",
+          "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp.",
+          "pattern": "^-?item\\.\\S+$",
+          "maxLength": 200
         },
-        "hold": {
-          "$ref": "#/$defs/Actions",
-          "description": "What holding a finger on it does."
+        "limit": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "At most this many."
+        },
+        "overflow": {
+          "type": "string",
+          "enum": [
+            "more",
+            "turn",
+            "scroll",
+            "cut"
+          ],
+          "description": "What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. A card can choose another. more when left out."
+        },
+        "every": {
+          "type": "number",
+          "description": "With turn: seconds until the next ones.",
+          "minimum": 3,
+          "maximum": 120
+        },
+        "empty": {
+          "$ref": "#/$defs/Template",
+          "description": "What to say when the list is empty."
         }
       }
     },
@@ -963,6 +1955,128 @@
           "$ref": "#/$defs/Unit"
         }
       }
+    },
+    "ElementTouch": {
+      "title": "ElementTouch",
+      "description": "What a finger does.",
+      "type": "object",
+      "properties": {
+        "tap": {
+          "$ref": "#/$defs/Actions",
+          "description": "What a touch does."
+        },
+        "hold": {
+          "$ref": "#/$defs/Actions",
+          "description": "What holding a finger on it does."
+        }
+      }
+    },
+    "Fader": {
+      "title": "Fader",
+      "description": "A slider that sends a command.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
+        "min": {
+          "$ref": "#/$defs/Bound"
+        },
+        "max": {
+          "$ref": "#/$defs/Bound"
+        },
+        "levels": {
+          "$ref": "#/$defs/Levels"
+        },
+        "format": {
+          "$ref": "#/$defs/ValueFormat"
+        },
+        "unit": {
+          "$ref": "#/$defs/Unit"
+        },
+        "do": {
+          "$ref": "#/$defs/ValueName",
+          "description": "The command."
+        },
+        "with": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "description": "What else the command needs to know."
+        },
+        "fader": {
+          "$ref": "#/$defs/ValueName"
+        },
+        "label": {
+          "$ref": "#/$defs/Template",
+          "description": "Left out, the value's own name."
+        }
+      },
+      "required": [
+        "fader",
+        "do"
+      ],
+      "additionalProperties": false
     },
     "Fill": {
       "title": "Fill",
@@ -1264,14 +2378,6 @@
           ],
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
-        "tap": {
-          "$ref": "#/$defs/Actions",
-          "description": "What a touch does."
-        },
-        "hold": {
-          "$ref": "#/$defs/Actions",
-          "description": "What holding a finger on it does."
-        },
         "min": {
           "$ref": "#/$defs/Bound"
         },
@@ -1402,14 +2508,6 @@
           ],
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
-        "tap": {
-          "$ref": "#/$defs/Actions",
-          "description": "What a touch does."
-        },
-        "hold": {
-          "$ref": "#/$defs/Actions",
-          "description": "What holding a finger on it does."
-        },
         "heading": {
           "$ref": "#/$defs/Template"
         },
@@ -1423,6 +2521,109 @@
       },
       "required": [
         "heading"
+      ],
+      "additionalProperties": false
+    },
+    "Heat": {
+      "title": "Heat",
+      "description": "A field of colour, one for each item of a list, such as days or cores.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
+        "min": {
+          "$ref": "#/$defs/Bound"
+        },
+        "max": {
+          "$ref": "#/$defs/Bound"
+        },
+        "levels": {
+          "$ref": "#/$defs/Levels"
+        },
+        "format": {
+          "$ref": "#/$defs/ValueFormat"
+        },
+        "unit": {
+          "$ref": "#/$defs/Unit"
+        },
+        "heat": {
+          "$ref": "#/$defs/ValueName",
+          "description": "A list."
+        },
+        "of": {
+          "$ref": "#/$defs/Id",
+          "description": "The field that decides how strong it is."
+        },
+        "rows": {
+          "type": "integer",
+          "description": "How many rows.",
+          "minimum": 1,
+          "maximum": 31
+        },
+        "square": {
+          "type": "boolean",
+          "description": "Every place is a square."
+        }
+      },
+      "required": [
+        "heat",
+        "of"
       ],
       "additionalProperties": false
     },
@@ -1500,11 +2701,249 @@
         "wind"
       ]
     },
+    "IconSetting": {
+      "title": "IconSetting",
+      "description": "An icon.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "icon"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "hint": {
+          "type": "string",
+          "description": "A sentence more.",
+          "maxLength": 200
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Only shown while this holds."
+        },
+        "default": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IconName"
+            },
+            {
+              "const": ""
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "default"
+      ],
+      "additionalProperties": false
+    },
     "Id": {
       "title": "Id",
       "description": "A name inside a package: small letters, digits and dashes, at most 48.",
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]{0,47}$"
+    },
+    "Image": {
+      "title": "Image",
+      "description": "A picture.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
+        "image": {
+          "$ref": "#/$defs/ValueName"
+        },
+        "letters": {
+          "$ref": "#/$defs/Template",
+          "description": "A name. Its first letters are shown when there's no picture."
+        },
+        "style": {
+          "type": "string",
+          "enum": [
+            "plain",
+            "cover",
+            "avatar",
+            "disc"
+          ],
+          "description": "plain, in the theme's frame for covers or portraits, or as a record."
+        },
+        "fit": {
+          "type": "string",
+          "enum": [
+            "contain",
+            "cover"
+          ],
+          "description": "contain shows all of it, cover fills the space."
+        },
+        "ratio": {
+          "type": "string",
+          "description": "Width to height, such as 16/9.",
+          "pattern": "^\\d{1,3}/\\d{1,3}$"
+        },
+        "align": {
+          "type": "string",
+          "enum": [
+            "start",
+            "center",
+            "end"
+          ],
+          "description": "Where it stands."
+        },
+        "spin": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 6000
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "Turns it: a speed in rpm, or a value that is on."
+        }
+      },
+      "required": [
+        "image"
+      ],
+      "additionalProperties": false
+    },
+    "Lamp": {
+      "title": "Lamp",
+      "description": "A light for a state.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
+        "lamp": {
+          "$ref": "#/$defs/ValueName"
+        }
+      },
+      "required": [
+        "lamp"
+      ],
+      "additionalProperties": false
     },
     "Levels": {
       "title": "Levels",
@@ -1605,6 +3044,190 @@
         }
       ]
     },
+    "ListField": {
+      "title": "ListField",
+      "description": "What each item of a list setting has.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/SwitchSetting"
+        },
+        {
+          "$ref": "#/$defs/NumberSetting"
+        },
+        {
+          "$ref": "#/$defs/ChoiceSetting"
+        },
+        {
+          "$ref": "#/$defs/TextSetting"
+        },
+        {
+          "$ref": "#/$defs/TimeSetting"
+        },
+        {
+          "$ref": "#/$defs/ValueSetting"
+        },
+        {
+          "$ref": "#/$defs/ValuesSetting"
+        },
+        {
+          "$ref": "#/$defs/IconSetting"
+        },
+        {
+          "$ref": "#/$defs/PictureSetting"
+        },
+        {
+          "$ref": "#/$defs/ActionSetting"
+        }
+      ]
+    },
+    "ListSetting": {
+      "title": "ListSetting",
+      "description": "A list the user fills in, such as keys.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "list"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "hint": {
+          "type": "string",
+          "description": "A sentence more.",
+          "maxLength": 200
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Only shown while this holds."
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ListField"
+          },
+          "description": "What each item has.",
+          "minItems": 1,
+          "maxItems": 12
+        },
+        "max": {
+          "type": "integer",
+          "description": "At most this many.",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "default": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "fields",
+        "default"
+      ],
+      "additionalProperties": false
+    },
+    "Meter": {
+      "title": "Meter",
+      "description": "How loud something is, left and right, live.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
+        "meter": {
+          "$ref": "#/$defs/ValueName"
+        },
+        "upright": {
+          "type": "boolean",
+          "description": "Stands instead of lies."
+        }
+      },
+      "required": [
+        "meter"
+      ],
+      "additionalProperties": false
+    },
+    "Minutes": {
+      "title": "Minutes",
+      "description": "How far back, in minutes: a number or a setting.",
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 43200
+        },
+        {
+          "$ref": "#/$defs/ValueName"
+        }
+      ]
+    },
     "Number": {
       "title": "Number",
       "description": "A value with its unit.",
@@ -1668,14 +3291,6 @@
           ],
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
-        "tap": {
-          "$ref": "#/$defs/Actions",
-          "description": "What a touch does."
-        },
-        "hold": {
-          "$ref": "#/$defs/Actions",
-          "description": "What holding a finger on it does."
-        },
         "min": {
           "$ref": "#/$defs/Bound"
         },
@@ -1710,6 +3325,57 @@
       },
       "required": [
         "number"
+      ],
+      "additionalProperties": false
+    },
+    "NumberSetting": {
+      "title": "NumberSetting",
+      "description": "A number.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "number"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "hint": {
+          "type": "string",
+          "description": "A sentence more.",
+          "maxLength": 200
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Only shown while this holds."
+        },
+        "default": {
+          "type": "number"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "step": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "$ref": "#/$defs/Unit"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "default"
       ],
       "additionalProperties": false
     },
@@ -2060,6 +3726,390 @@
         "pressed"
       ]
     },
+    "PictureSetting": {
+      "title": "PictureSetting",
+      "description": "A picture of the user's own.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "picture"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "hint": {
+          "type": "string",
+          "description": "A sentence more.",
+          "maxLength": 200
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Only shown while this holds."
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "Range": {
+      "title": "Range",
+      "description": "A stretch on a common scale, such as a day's lowest and highest temperature.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
+        "range": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ValueName"
+          },
+          "description": "From and to.",
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "within": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ValueName"
+          },
+          "description": "The lowest and highest of the whole scale.",
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "range",
+        "within"
+      ],
+      "additionalProperties": false
+    },
+    "Repeat": {
+      "title": "Repeat",
+      "description": "The same element for each item of a list.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
+        "where": {
+          "$ref": "#/$defs/Condition",
+          "description": "Only the items this holds for."
+        },
+        "sort": {
+          "type": "string",
+          "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp.",
+          "pattern": "^-?item\\.\\S+$",
+          "maxLength": 200
+        },
+        "limit": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "At most this many."
+        },
+        "overflow": {
+          "type": "string",
+          "enum": [
+            "more",
+            "turn",
+            "scroll",
+            "cut"
+          ],
+          "description": "What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. A card can choose another. more when left out."
+        },
+        "every": {
+          "type": "number",
+          "description": "With turn: seconds until the next ones.",
+          "minimum": 3,
+          "maximum": 120
+        },
+        "empty": {
+          "$ref": "#/$defs/Template",
+          "description": "What to say when the list is empty."
+        },
+        "repeat": {
+          "$ref": "#/$defs/ValueName",
+          "description": "A list. connections stands for the servers this card shows."
+        },
+        "as": {
+          "$ref": "#/$defs/Element",
+          "description": "What each item looks like. Inside it, item is the one being drawn."
+        },
+        "across": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            },
+            {
+              "type": "string",
+              "enum": [
+                "auto",
+                "all"
+              ]
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other."
+        },
+        "fill": {
+          "type": "boolean",
+          "description": "Shares all the height there is."
+        },
+        "gap": {
+          "type": "number",
+          "description": "The space between them.",
+          "minimum": 0,
+          "maximum": 40
+        },
+        "wide": {
+          "type": "number",
+          "description": "With auto: how wide each is at least, in px.",
+          "minimum": 16,
+          "maximum": 1000
+        }
+      },
+      "required": [
+        "repeat",
+        "as"
+      ],
+      "additionalProperties": false
+    },
+    "Rings": {
+      "title": "Rings",
+      "description": "Up to four values as rings inside each other, the first outermost. Each needs a top.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
+        "min": {
+          "$ref": "#/$defs/Bound"
+        },
+        "max": {
+          "$ref": "#/$defs/Bound"
+        },
+        "levels": {
+          "$ref": "#/$defs/Levels"
+        },
+        "format": {
+          "$ref": "#/$defs/ValueFormat"
+        },
+        "unit": {
+          "$ref": "#/$defs/Unit"
+        },
+        "rings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ValueName"
+          },
+          "description": "The values.",
+          "minItems": 1,
+          "maxItems": 4
+        },
+        "middle": {
+          "$ref": "#/$defs/Element",
+          "description": "What stands in the open space."
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SeriesRole"
+          },
+          "description": "The colour of each line, in the same order.",
+          "maxItems": 6
+        }
+      },
+      "required": [
+        "rings"
+      ],
+      "additionalProperties": false
+    },
     "Row": {
       "title": "Row",
       "description": "Elements side by side.",
@@ -2123,14 +4173,6 @@
           ],
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
-        "tap": {
-          "$ref": "#/$defs/Actions",
-          "description": "What a touch does."
-        },
-        "hold": {
-          "$ref": "#/$defs/Actions",
-          "description": "What holding a finger on it does."
-        },
         "gap": {
           "type": "number",
           "description": "The space between them.",
@@ -2157,8 +4199,27 @@
           "description": "Along the direction they lie in."
         },
         "box": {
-          "const": "tile",
-          "description": "A surface of its own."
+          "type": "string",
+          "enum": [
+            "tile",
+            "plain"
+          ],
+          "description": "A surface of its own. plain shows it only while it has a state, such as today in a month."
+        },
+        "tint": {
+          "$ref": "#/$defs/ValueName",
+          "description": "A colour from the data for the tile, such as a team's."
+        },
+        "backdrop": {
+          "$ref": "#/$defs/Backdrop"
+        },
+        "tap": {
+          "$ref": "#/$defs/Actions",
+          "description": "What a touch does."
+        },
+        "hold": {
+          "$ref": "#/$defs/Actions",
+          "description": "What holding a finger on it does."
         },
         "row": {
           "type": "array",
@@ -2173,6 +4234,59 @@
         "row"
       ],
       "additionalProperties": false
+    },
+    "SeriesRole": {
+      "title": "SeriesRole",
+      "description": "The colour of a line in a graph.",
+      "type": "string",
+      "enum": [
+        "lit",
+        "series-1",
+        "series-2",
+        "series-3",
+        "series-4",
+        "series-5",
+        "series-6"
+      ]
+    },
+    "Setting": {
+      "title": "Setting",
+      "description": "Something the user can choose for a widget. Read it as set. and its id.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/SwitchSetting"
+        },
+        {
+          "$ref": "#/$defs/NumberSetting"
+        },
+        {
+          "$ref": "#/$defs/ChoiceSetting"
+        },
+        {
+          "$ref": "#/$defs/TextSetting"
+        },
+        {
+          "$ref": "#/$defs/TimeSetting"
+        },
+        {
+          "$ref": "#/$defs/ValueSetting"
+        },
+        {
+          "$ref": "#/$defs/ValuesSetting"
+        },
+        {
+          "$ref": "#/$defs/IconSetting"
+        },
+        {
+          "$ref": "#/$defs/PictureSetting"
+        },
+        {
+          "$ref": "#/$defs/ActionSetting"
+        },
+        {
+          "$ref": "#/$defs/ListSetting"
+        }
+      ]
     },
     "Shadow": {
       "title": "Shadow",
@@ -2264,6 +4378,84 @@
         }
       ]
     },
+    "Share": {
+      "title": "Share",
+      "description": "How a whole is shared out over a list.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
+        "share": {
+          "$ref": "#/$defs/ValueName",
+          "description": "A list."
+        },
+        "by": {
+          "$ref": "#/$defs/Id",
+          "description": "The field that is each one's part."
+        }
+      },
+      "required": [
+        "share",
+        "by"
+      ],
+      "additionalProperties": false
+    },
     "Source": {
       "title": "Source",
       "description": "source.json: the values and commands of something Sidegrid itself reads. The same shape a plugin uses.",
@@ -2295,12 +4487,95 @@
           },
           "description": "Every value, by name.",
           "maxProperties": 2000
+        },
+        "commands": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^(\\*|[a-z0-9][a-z0-9-]*)(\\.(\\*|[a-z0-9][a-z0-9-]*))*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/Command"
+          },
+          "maxProperties": 200,
+          "description": "Every command, by name."
         }
       },
       "required": [
         "format",
-        "title",
-        "values"
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "Spectrum": {
+      "title": "Spectrum",
+      "description": "Sound by pitch, live, in the theme's own style.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
+        "spectrum": {
+          "$ref": "#/$defs/ValueName"
+        }
+      },
+      "required": [
+        "spectrum"
       ],
       "additionalProperties": false
     },
@@ -2367,14 +4642,6 @@
           ],
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
-        "tap": {
-          "$ref": "#/$defs/Actions",
-          "description": "What a touch does."
-        },
-        "hold": {
-          "$ref": "#/$defs/Actions",
-          "description": "What holding a finger on it does."
-        },
         "min": {
           "$ref": "#/$defs/Bound"
         },
@@ -2412,7 +4679,7 @@
     },
     "StateWord": {
       "title": "StateWord",
-      "description": "What a state means. The theme decides how it looks.",
+      "description": "What a state means. current is the one that's chosen, or going on now. The theme decides how it looks.",
       "type": "string",
       "enum": [
         "ok",
@@ -2420,7 +4687,8 @@
         "warning",
         "danger",
         "on",
-        "off"
+        "off",
+        "current"
       ]
     },
     "Style": {
@@ -2446,6 +4714,348 @@
       },
       "additionalProperties": false,
       "minProperties": 1
+    },
+    "Swatch": {
+      "title": "Swatch",
+      "description": "A dot in the colour share uses for an item, or in a colour from the data.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
+        "swatch": {
+          "$ref": "#/$defs/ValueName",
+          "description": "n for the item's number, or a value with a colour."
+        }
+      },
+      "required": [
+        "swatch"
+      ],
+      "additionalProperties": false
+    },
+    "SwitchOrName": {
+      "title": "SwitchOrName",
+      "description": "true, false, or a value that is on or off.",
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "$ref": "#/$defs/ValueName"
+        }
+      ]
+    },
+    "SwitchSetting": {
+      "title": "SwitchSetting",
+      "description": "On or off.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "switch"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "hint": {
+          "type": "string",
+          "description": "A sentence more.",
+          "maxLength": 200
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Only shown while this holds."
+        },
+        "default": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "default"
+      ],
+      "additionalProperties": false
+    },
+    "Symbol": {
+      "title": "Symbol",
+      "description": "An icon by itself.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
+        "symbol": {
+          "$ref": "#/$defs/Icon"
+        },
+        "spin": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 6000
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "Turns it: a speed in rpm, or a value that is on."
+        }
+      },
+      "required": [
+        "symbol"
+      ],
+      "additionalProperties": false
+    },
+    "Table": {
+      "title": "Table",
+      "description": "Rows that line up.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
+        "where": {
+          "$ref": "#/$defs/Condition",
+          "description": "Only the items this holds for."
+        },
+        "sort": {
+          "type": "string",
+          "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp.",
+          "pattern": "^-?item\\.\\S+$",
+          "maxLength": 200
+        },
+        "limit": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "At most this many."
+        },
+        "overflow": {
+          "type": "string",
+          "enum": [
+            "more",
+            "turn",
+            "scroll",
+            "cut"
+          ],
+          "description": "What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. A card can choose another. more when left out."
+        },
+        "every": {
+          "type": "number",
+          "description": "With turn: seconds until the next ones.",
+          "minimum": 3,
+          "maximum": 120
+        },
+        "empty": {
+          "$ref": "#/$defs/Template",
+          "description": "What to say when the list is empty."
+        },
+        "tap": {
+          "$ref": "#/$defs/Actions",
+          "description": "What a touch does."
+        },
+        "hold": {
+          "$ref": "#/$defs/Actions",
+          "description": "What holding a finger on it does."
+        },
+        "table": {
+          "$ref": "#/$defs/ValueName",
+          "description": "A list."
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Column"
+          },
+          "description": "From the left.",
+          "minItems": 1,
+          "maxItems": 16
+        }
+      },
+      "required": [
+        "table",
+        "columns"
+      ],
+      "additionalProperties": false
     },
     "Template": {
       "title": "Template",
@@ -2516,14 +5126,6 @@
           ],
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
-        "tap": {
-          "$ref": "#/$defs/Actions",
-          "description": "What a touch does."
-        },
-        "hold": {
-          "$ref": "#/$defs/Actions",
-          "description": "What holding a finger on it does."
-        },
         "text": {
           "$ref": "#/$defs/Template"
         },
@@ -2555,6 +5157,50 @@
       },
       "required": [
         "text"
+      ],
+      "additionalProperties": false
+    },
+    "TextSetting": {
+      "title": "TextSetting",
+      "description": "Text.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "text"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "hint": {
+          "type": "string",
+          "description": "A sentence more.",
+          "maxLength": 200
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Only shown while this holds."
+        },
+        "default": {
+          "type": "string"
+        },
+        "max": {
+          "type": "integer",
+          "description": "At most this many letters.",
+          "minimum": 1,
+          "maximum": 2000
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "default"
       ],
       "additionalProperties": false
     },
@@ -3511,6 +6157,251 @@
       ],
       "additionalProperties": false
     },
+    "TimeSetting": {
+      "title": "TimeSetting",
+      "description": "A date and a time.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "time"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "hint": {
+          "type": "string",
+          "description": "A sentence more.",
+          "maxLength": 200
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Only shown while this holds."
+        },
+        "default": {
+          "type": "string",
+          "description": "Such as 2027-01-01T00:00, in this PC's time, or empty.",
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2})?$"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "default"
+      ],
+      "additionalProperties": false
+    },
+    "Timeline": {
+      "title": "Timeline",
+      "description": "Things that last, on a time scale with a line for now. Those that overlap get a lane each.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
+        "timeline": {
+          "$ref": "#/$defs/ValueName",
+          "description": "A list."
+        },
+        "at": {
+          "$ref": "#/$defs/Id",
+          "description": "The field with the start."
+        },
+        "to": {
+          "$ref": "#/$defs/Id",
+          "description": "The field with the end."
+        },
+        "lane": {
+          "$ref": "#/$defs/Id",
+          "description": "A field that names the lane."
+        },
+        "span": {
+          "anyOf": [
+            {
+              "const": "day"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": -168,
+                "maximum": 168
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          ],
+          "description": "The whole day, or hours before and after now, such as [-1, 8]."
+        },
+        "as": {
+          "$ref": "#/$defs/Element",
+          "description": "What stands in each block."
+        },
+        "empty": {
+          "$ref": "#/$defs/Template",
+          "description": "What to say when there's nothing in it."
+        }
+      },
+      "required": [
+        "timeline",
+        "at",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "Toggle": {
+      "title": "Toggle",
+      "description": "A switch that sends a command.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
+        "do": {
+          "$ref": "#/$defs/ValueName",
+          "description": "The command."
+        },
+        "with": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "description": "What else the command needs to know."
+        },
+        "toggle": {
+          "$ref": "#/$defs/ValueName"
+        },
+        "label": {
+          "$ref": "#/$defs/Template",
+          "description": "Left out, the value's own name."
+        }
+      },
+      "required": [
+        "toggle",
+        "do"
+      ],
+      "additionalProperties": false
+    },
     "Trend": {
       "title": "Trend",
       "description": "A graph of values that keep their history.",
@@ -3574,14 +6465,6 @@
           ],
           "description": "What it means right now: a word, a value that holds one, or a condition per word."
         },
-        "tap": {
-          "$ref": "#/$defs/Actions",
-          "description": "What a touch does."
-        },
-        "hold": {
-          "$ref": "#/$defs/Actions",
-          "description": "What holding a finger on it does."
-        },
         "min": {
           "$ref": "#/$defs/Bound"
         },
@@ -3614,16 +6497,7 @@
           "description": "One value, or up to six."
         },
         "minutes": {
-          "anyOf": [
-            {
-              "type": "number",
-              "minimum": 1,
-              "maximum": 43200
-            },
-            {
-              "$ref": "#/$defs/ValueName"
-            }
-          ],
+          "$ref": "#/$defs/Minutes",
           "description": "How far back. 5 when left out."
         },
         "names": {
@@ -3637,6 +6511,22 @@
         "axis": {
           "type": "boolean",
           "description": "Shows the scale."
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SeriesRole"
+          },
+          "description": "The colour of each line, in the same order.",
+          "maxItems": 6
+        },
+        "scale": {
+          "type": "string",
+          "enum": [
+            "even",
+            "log"
+          ],
+          "description": "log when small and large values have to show together."
         }
       },
       "required": [
@@ -3840,6 +6730,7 @@
         "seconds",
         "short",
         "day",
+        "daynumber",
         "weekday",
         "date",
         "d",
@@ -3855,6 +6746,274 @@
       "minLength": 1,
       "maxLength": 200,
       "pattern": "^\\S+$"
+    },
+    "ValueSetting": {
+      "title": "ValueSetting",
+      "description": "A value the user picks.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "value"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "hint": {
+          "type": "string",
+          "description": "A sentence more.",
+          "maxLength": 200
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Only shown while this holds."
+        },
+        "default": {
+          "type": "string",
+          "description": "A value's name, or empty."
+        },
+        "only": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "number",
+              "text",
+              "word",
+              "bool",
+              "time",
+              "list",
+              "series",
+              "picture",
+              "video",
+              "color",
+              "meter"
+            ]
+          },
+          "description": "Only values of these types.",
+          "minItems": 1
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "default"
+      ],
+      "additionalProperties": false
+    },
+    "ValuesSetting": {
+      "title": "ValuesSetting",
+      "description": "Several values the user picks.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "values"
+        },
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "hint": {
+          "type": "string",
+          "description": "A sentence more.",
+          "maxLength": 200
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Only shown while this holds."
+        },
+        "default": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ValueName"
+          },
+          "maxItems": 60
+        },
+        "max": {
+          "type": "integer",
+          "description": "At most this many.",
+          "minimum": 1,
+          "maximum": 60
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "default"
+      ],
+      "additionalProperties": false
+    },
+    "Video": {
+      "title": "Video",
+      "description": "A camera or a clip. It starts without sound.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
+        "video": {
+          "$ref": "#/$defs/ValueName"
+        },
+        "still": {
+          "$ref": "#/$defs/ValueName",
+          "description": "A picture until it plays."
+        },
+        "sound": {
+          "type": "boolean",
+          "description": "A touch turns the sound on."
+        },
+        "fit": {
+          "type": "string",
+          "enum": [
+            "contain",
+            "cover"
+          ],
+          "description": "contain shows all of it, cover fills the space."
+        }
+      },
+      "required": [
+        "video"
+      ],
+      "additionalProperties": false
+    },
+    "Web": {
+      "title": "Web",
+      "description": "A web page in a closed frame. Only https, or an address on your network that you have added yourself.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+        },
+        "optional": {
+          "type": "string",
+          "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+          "maxLength": 40
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL"
+          ],
+          "description": "A step, not pixels. The app makes everything as large as the card allows."
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left.",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Shown only while this holds."
+        },
+        "drop": {
+          "type": "integer",
+          "description": "May go when there's no room. The highest number goes first.",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateWord"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/StateWord"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/Condition"
+              },
+              "minProperties": 1
+            }
+          ],
+          "description": "What it means right now: a word, a value that holds one, or a condition per word."
+        },
+        "web": {
+          "$ref": "#/$defs/Template"
+        }
+      },
+      "required": [
+        "web"
+      ],
+      "additionalProperties": false
     },
     "Widget": {
       "title": "Widget",
@@ -3891,15 +7050,226 @@
           "$ref": "#/$defs/Template",
           "description": "What to do about it."
         },
+        "source": {
+          "$ref": "#/$defs/Id",
+          "description": "A source of Sidegrid's own that can have several places, such as weather. Its values are then read as this."
+        },
+        "several": {
+          "type": "boolean",
+          "description": "The card can show several connections at once. Lists are joined."
+        },
+        "backdrop": {
+          "$ref": "#/$defs/Backdrop"
+        },
+        "settings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Setting"
+          },
+          "description": "What the user can choose.",
+          "maxItems": 60
+        },
+        "presets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/Id"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "set": {
+                "type": "object",
+                "description": "Settings and their values."
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "set"
+            ],
+            "additionalProperties": false,
+            "title": "Preset"
+          },
+          "description": "Ready-made choices of settings.",
+          "maxItems": 24
+        },
+        "my": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Id"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "maxProperties": 20,
+          "description": "The widget's own memory, with what it starts as. Read it as my. and its name."
+        },
+        "rest": {
+          "type": "number",
+          "description": "Seconds without a touch before my goes back to the start.",
+          "minimum": 5,
+          "maximum": 3600
+        },
         "view": {
-          "$ref": "#/$defs/Element"
+          "$ref": "#/$defs/Element",
+          "description": "What the widget shows."
+        },
+        "layouts": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/Element"
+          },
+          "maxProperties": 12,
+          "description": "Other arrangements, by name. pick or a theme chooses them."
+        },
+        "pick": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "below": {
+                "type": "object",
+                "properties": {
+                  "width": {
+                    "type": "number",
+                    "description": "In px.",
+                    "minimum": 1
+                  },
+                  "height": {
+                    "type": "number",
+                    "description": "In px.",
+                    "minimum": 1
+                  }
+                },
+                "additionalProperties": false,
+                "title": "CardSize",
+                "minProperties": 1,
+                "description": "For cards smaller than this."
+              },
+              "if": {
+                "$ref": "#/$defs/Condition",
+                "description": "Only about settings: a value that changes would make the layout jump."
+              },
+              "use": {
+                "$ref": "#/$defs/Id",
+                "description": "A name from layouts, or view."
+              }
+            },
+            "required": [
+              "use"
+            ],
+            "additionalProperties": false,
+            "title": "Pick",
+            "minProperties": 2
+          },
+          "description": "Which arrangement to use. The first that fits counts, otherwise view.",
+          "maxItems": 24
+        },
+        "details": {
+          "type": "object",
+          "properties": {
+            "open": {
+              "type": "string",
+              "description": "What remembers which one is open, such as my.open.",
+              "pattern": "^my\\.[a-z0-9-]+$"
+            },
+            "from": {
+              "$ref": "#/$defs/ValueName",
+              "description": "The list it is one of."
+            },
+            "title": {
+              "$ref": "#/$defs/Template",
+              "description": "The title. The app adds the button that closes it."
+            },
+            "view": {
+              "$ref": "#/$defs/Element",
+              "description": "What is shown about it. item is the one that's open."
+            },
+            "opens": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/Id"
+                  },
+                  "title": {
+                    "type": "string",
+                    "description": "The name people see, to switch it off.",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "when": {
+                    "$ref": "#/$defs/Condition",
+                    "description": "Opens each item this starts to hold for."
+                  },
+                  "for": {
+                    "type": "number",
+                    "description": "Seconds it stays open. 20 when left out.",
+                    "minimum": 5,
+                    "maximum": 120
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "when"
+                ],
+                "additionalProperties": false,
+                "title": "Opening"
+              },
+              "description": "Rules that open one by themselves.",
+              "maxItems": 8
+            }
+          },
+          "required": [
+            "open",
+            "from",
+            "title",
+            "view"
+          ],
+          "additionalProperties": false,
+          "title": "Details",
+          "description": "More about one item of a list. The app decides whether it opens in the card or over the page."
+        },
+        "script": {
+          "const": "view.js",
+          "description": "The view comes from this script instead."
+        },
+        "reads": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ValueName"
+          },
+          "description": "With a script: every value it reads.",
+          "minItems": 1,
+          "maxItems": 60
+        },
+        "draws": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "description": "With a script: the drawings it makes, for the element draw.",
+          "maxItems": 12
         }
       },
       "required": [
         "format",
         "title",
-        "icon",
-        "view"
+        "icon"
       ],
       "additionalProperties": false
     }

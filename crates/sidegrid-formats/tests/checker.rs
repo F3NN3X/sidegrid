@@ -1,6 +1,6 @@
 //! The checker against the built-in files, and against the mistakes it exists to catch.
 use serde_json::{Value, json};
-use sidegrid_formats::{check_package, types};
+use sidegrid_formats::{check_package, check_package_with, types};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -59,13 +59,28 @@ fn everything() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/packages/f3nn3x.everything")
 }
 
-/// Every field and every form of the formats, in one theme and one widget.
+/// What the fixture widgets read besides this PC: a source of their own, so they don't depend on what is built in.
+fn lab() -> Vec<(&'static str, Value)> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sources/lab/source.json");
+    vec![("lab", read(&path))]
+}
+
+/// Every field and every form of the formats, in one theme and two widgets.
 #[test]
 fn every_form_is_valid_and_survives_a_round_trip() {
-    let report = check_package(&everything());
+    let report = check_package_with(&everything(), &lab());
+    assert!(report.findings.is_empty(), "{}", report.to_text());
+    let source = fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sources/lab/source.json"),
+    )
+    .expect("the lab source");
+    let dir = package(99, File::Source, &source);
+    let report = check_package(&dir);
+    let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
     assert!(report.findings.is_empty(), "{}", report.to_text());
     round_trip_file::<types::Package>(&everything().join("sidegrid.json"));
     round_trip_file::<types::Widget>(&everything().join("widgets/all/widget.json"));
+    round_trip_file::<types::Widget>(&everything().join("widgets/drawn/widget.json"));
     round_trip_file::<types::Theme>(&everything().join("themes/all/theme.json"));
 }
 
@@ -74,6 +89,9 @@ enum File {
     Widget,
     Theme,
     Source,
+    /// The fixture's widget that has everything, and the one that has a script.
+    Everything,
+    Drawn,
 }
 
 /// One mistake: take the valid file, change it, and expect a finding at `at` that says `text`.
@@ -121,10 +139,15 @@ fn package(case: usize, file: File, text: &str) -> PathBuf {
         File::Widget => ("f3nn3x.demo", "widgets/cpu/widget.json"),
         File::Theme => ("f3nn3x.demo", "themes/classic/theme.json"),
         File::Source => ("builtin", "sources/pc/source.json"),
+        File::Everything => ("f3nn3x.demo", "widgets/all/widget.json"),
+        File::Drawn => ("f3nn3x.demo", "widgets/drawn/widget.json"),
     };
     let dir = root.join(folder);
     fs::create_dir_all(dir.join(path).parent().expect("a folder")).expect("scratch folder");
     fs::write(dir.join(path), text).expect("scratch file");
+    if matches!(file, File::Drawn) {
+        fs::write(dir.join("widgets/drawn/view.js"), "").expect("scratch script");
+    }
     if folder != "builtin" {
         let manifest =
             r#"{"format":1,"title":"Demo","version":"1.0.0","author":"F3NN3X","license":"MIT"}"#;
@@ -138,6 +161,8 @@ fn original(file: File) -> Value {
         File::Widget => "widgets/cpu/widget.json",
         File::Theme => "themes/classic/theme.json",
         File::Source => "sources/pc/source.json",
+        File::Everything => return read(&everything().join("widgets/all/widget.json")),
+        File::Drawn => return read(&everything().join("widgets/drawn/widget.json")),
     }))
 }
 
@@ -147,7 +172,7 @@ fn gauge() -> &'static str {
 
 #[test]
 fn mistakes_are_found_where_they_are_and_said_plainly() {
-    use File::{Source, Theme, Widget};
+    use File::{Drawn, Everything, Source, Theme, Widget};
     let g = |key: &str| format!("{}/{key}", gauge()).leak() as &'static str;
     let cases = vec![
         // The schema's findings
@@ -252,14 +277,14 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
         ),
         mistake(
             Widget,
-            vec![("/view/col/2/id", Some(json!("power")))],
+            vec![("/view/col/2/id", Some(json!("cpu-power")))],
             "view.col[2].id",
             "used twice",
         ),
         mistake(
             Widget,
-            vec![(g("tap"), Some(json!({ "page": "next" })))],
-            "view.col[1].row[0]",
+            vec![("/view/col/1/tap", Some(json!({ "page": "next" })))],
+            "view.col[1]",
             "\"box\": \"tile\"",
         ),
         mistake(
@@ -267,6 +292,247 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
             vec![("/needs", Some(json!("cpu.load")))],
             "needs",
             "\"idle\"",
+        ),
+        // Names in settings, memory and lists
+        mistake(
+            Everything,
+            vec![("/view/col/4/number", Some(json!("set.shw")))],
+            "view.col[4].number",
+            "did you mean \"set.show\"",
+        ),
+        mistake(
+            Everything,
+            vec![("/view/col/2/text", Some(json!("{my.pgae}")))],
+            "view.col[2].text",
+            "did you mean \"my.page\"",
+        ),
+        mistake(
+            Everything,
+            vec![("/view/col/0/note", Some(json!("{item.name}")))],
+            "view.col[0].note",
+            "only inside a repeat",
+        ),
+        mistake(
+            Everything,
+            vec![("/view/col/22/sort", Some(json!("-item.tmp")))],
+            "view.col[22].sort",
+            "did you mean \"item.temp\"",
+        ),
+        mistake(
+            Everything,
+            vec![("/details/title", Some(json!("{up.name}")))],
+            "details.title",
+            "no value called \"up.name\"",
+        ),
+        mistake(
+            Everything,
+            vec![("/view/col/6/number", Some(json!("this.games.{set.leagu}")))],
+            "view.col[6].number",
+            "did you mean \"set.league\"",
+        ),
+        // What an element needs its value to be
+        mistake(
+            Everything,
+            vec![("/view/col/22/repeat", Some(json!("cpu.load")))],
+            "view.col[22].repeat",
+            "goes over a list",
+        ),
+        mistake(
+            Everything,
+            vec![("/view/col/18/at", Some(json!("when")))],
+            "view.col[18].at",
+            "have no \"when\"",
+        ),
+        mistake(
+            Everything,
+            vec![("/view/col/18/at", Some(json!("name")))],
+            "view.col[18].at",
+            "to be of type time",
+        ),
+        mistake(
+            Everything,
+            vec![("/view/col/7/gauge", Some(json!("my.page")))],
+            "view.col[7].gauge",
+            "needs a top",
+        ),
+        mistake(
+            Everything,
+            vec![("/view/col/31/image", Some(json!("cpu.load")))],
+            "view.col[31].image",
+            "shows a picture",
+        ),
+        mistake(
+            Everything,
+            vec![("/view/tint", Some(json!("cpu.load")))],
+            "view.tint",
+            "tints with a color",
+        ),
+        mistake(
+            Everything,
+            vec![("/view/col/15/optional", Some(json!("Clock")))],
+            "view.col[15].optional",
+            "used twice",
+        ),
+        mistake(
+            Everything,
+            vec![("/view/box", None)],
+            "view",
+            "needs \"box\": \"tile\"",
+        ),
+        // Commands
+        mistake(
+            Everything,
+            vec![("/view/col/39/do", Some(json!("lab.levl")))],
+            "view.col[39].do",
+            "did you mean \"lab.level\"",
+        ),
+        mistake(
+            Everything,
+            vec![("/view/col/39/with", Some(json!({})))],
+            "view.col[39].with",
+            "needs \"channel\"",
+        ),
+        mistake(
+            Everything,
+            vec![("/view/col/39/with/size", Some(json!(1)))],
+            "view.col[39].with.size",
+            "does not take \"size\"",
+        ),
+        // Scripts and drawings
+        mistake(
+            Everything,
+            vec![("/view/col/42", Some(json!({ "draw": "spark" })))],
+            "view.col[42].draw",
+            "comes from a script",
+        ),
+        mistake(
+            Drawn,
+            vec![("/view", Some(json!({ "text": "x" })))],
+            "script",
+            "not both",
+        ),
+        mistake(Drawn, vec![("/reads", None)], "", "needs \"reads\""),
+        mistake(
+            Drawn,
+            vec![("/layouts/main/col/0/draw", Some(json!("sparkle")))],
+            "layouts.main.col[0].draw",
+            "did you mean \"spark\"",
+        ),
+        // Settings, presets and arrangements
+        mistake(
+            Everything,
+            vec![("/settings/2/default", Some(json!("XYZ")))],
+            "settings[2].default",
+            "not one of the options",
+        ),
+        mistake(
+            Everything,
+            vec![("/settings/1/default", Some(json!(50)))],
+            "settings[1].default",
+            "above the highest",
+        ),
+        mistake(
+            Everything,
+            vec![("/settings/1/default", Some(json!("five")))],
+            "settings[1].default",
+            "has to be a number",
+        ),
+        mistake(
+            Everything,
+            vec![("/settings/0/type", Some(json!("swich")))],
+            "settings[0].type",
+            "did you mean \"switch\"",
+        ),
+        mistake(
+            Everything,
+            vec![("/settings/1/id", Some(json!("big")))],
+            "settings[1].id",
+            "used twice",
+        ),
+        mistake(
+            Everything,
+            vec![("/settings/9/id", Some(json!("badge2")))],
+            "settings[9]",
+            "never used",
+        ),
+        mistake(
+            Everything,
+            vec![("/settings/12/default/0/colour", Some(json!("x")))],
+            "settings[12].default[0].colour",
+            "no field called \"colour\"",
+        ),
+        mistake(
+            Everything,
+            vec![("/presets/0/set/rows", Some(json!(99)))],
+            "presets[0].set.rows",
+            "above the highest",
+        ),
+        mistake(
+            Everything,
+            vec![("/pick/1/if", Some(json!("cpu.load")))],
+            "pick[1].if",
+            "reads settings only",
+        ),
+        mistake(
+            Everything,
+            vec![(
+                "/pick",
+                Some(json!([{ "below": { "width": 9 }, "use": "small" }])),
+            )],
+            "layouts.wide",
+            "never picked",
+        ),
+        mistake(
+            Everything,
+            vec![("/details/open", Some(json!("my.opne")))],
+            "details.open",
+            "did you mean \"my.open\"",
+        ),
+        // Round one of the review
+        mistake(
+            Everything,
+            vec![("/view/col/1/state", Some(json!("dangr")))],
+            "view.col[1].state",
+            "did you mean \"danger\"",
+        ),
+        mistake(
+            Everything,
+            vec![("/view/col/6/number", Some(json!("this.games.set.league}")))],
+            "view.col[6].number",
+            "a } without a {",
+        ),
+        mistake(
+            Everything,
+            vec![(
+                "/view/col/6/number",
+                Some(json!("this.games.{set.league}@min")),
+            )],
+            "view.col[6].number",
+            "needs readings kept",
+        ),
+        mistake(
+            Everything,
+            vec![("/settings/11/default", Some(json!({ "do": "lab.levl" })))],
+            "settings[11].default.do",
+            "did you mean \"lab.level\"",
+        ),
+        mistake(
+            Everything,
+            vec![("/pick/1/if", Some(json!({ "value": "set.show" })))],
+            "pick[1].if",
+            "can't read one",
+        ),
+        mistake(
+            Everything,
+            vec![("/view/col/11/rings", Some(json!(["cpu.load", "my.page"])))],
+            "view.col[11].rings",
+            "needs a top",
+        ),
+        mistake(
+            Everything,
+            vec![("/view/col/26/columns/0/optional", Some(json!("Name")))],
+            "view.col[26].columns[0].optional",
+            "needs an \"id\"",
         ),
         // Themes
         mistake(
@@ -364,8 +630,11 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
         ),
         mistake(
             Widget,
-            vec![(g("tap"), Some(json!([{ "page": "a" }, { "pgae": "b" }])))],
-            "view.col[1].row[0].tap[1].pgae",
+            vec![(
+                "/view/col/1/tap",
+                Some(json!([{ "page": "a" }, { "pgae": "b" }])),
+            )],
+            "view.col[1].tap[1].pgae",
             "no action called \"pgae\"",
         ),
         // A misspelled element among ordinary fields
@@ -470,7 +739,7 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
             edit(&mut doc, pointer, to);
         }
         let dir = package(n, case.file, &doc.to_string());
-        let report = check_package(&dir);
+        let report = check_package_with(&dir, &lab());
         let found = report.findings.iter().any(|f| {
             f.at.contains(case.at) && format!("{} {}", f.problem, f.fix).contains(case.text)
         });

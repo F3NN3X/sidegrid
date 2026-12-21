@@ -1,0 +1,256 @@
+//! What a touch does: the names and words it holds, and the commands it sends.
+use super::Check;
+use super::info::Kind;
+use crate::explain::join;
+use crate::finding::Rule;
+use crate::names::{list, nearest};
+use serde_json::{Map, Value};
+
+impl Check<'_> {
+    pub(super) fn action(&mut self, action: &Value, at: &str) {
+        match action {
+            Value::String(name) => {
+                if let Some(info) = self.name(name, at)
+                    && !info.is(&[Kind::Action])
+                {
+                    self.sink.error(
+                        Rule::Meaning,
+                        at,
+                        format!(
+                            "\"{name}\" is of type {}, and a touch does an action",
+                            info.kind.word()
+                        ),
+                        "use a setting of type action, or a field that holds one",
+                    );
+                }
+            }
+            Value::Array(steps) => {
+                for (i, step) in steps.iter().enumerate() {
+                    self.action(step, &format!("{at}[{i}]"));
+                }
+            }
+            Value::Object(parts) => self.step(parts, at),
+            _ => {}
+        }
+    }
+
+    fn step(&mut self, parts: &Map<String, Value>, at: &str) {
+        // A target without braces is not checked: it is a page or a screen of the user's.
+        for key in ["page", "screen"] {
+            if let Some(text) = parts
+                .get(key)
+                .and_then(Value::as_str)
+                .filter(|t| t.contains('{'))
+            {
+                self.template(text, &join(at, key));
+            }
+        }
+        for (id, value) in parts
+            .get("set")
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+        {
+            if !self.my.contains_key(id) {
+                let known: Vec<&str> = self.my.keys().map(String::as_str).collect();
+                self.sink.error(
+                    Rule::Names,
+                    &join(&join(at, "set"), id),
+                    format!("the widget remembers nothing called \"{id}\""),
+                    Self::fix_for(id, &known),
+                );
+            }
+            if let Some(text) = value.as_str().filter(|t| t.contains('{')) {
+                self.template(text, &join(&join(at, "set"), id));
+            }
+            // What it remembers keeps its type. A text that is one whole name brings that value's own.
+            let whole = value.as_str().is_some_and(|t| {
+                t.starts_with('{') && t.ends_with('}') && t.matches('{').count() == 1
+            });
+            if let Some(kept) = self.my.get(id).map(|m| m.kind).filter(|_| !whole) {
+                let given = match value {
+                    Value::Bool(_) => Kind::Bool,
+                    Value::Number(_) => Kind::Number,
+                    _ => Kind::Text,
+                };
+                if given != kept {
+                    self.sink.error(
+                        Rule::Meaning,
+                        &join(&join(at, "set"), id),
+                        format!(
+                            "\"my.{id}\" holds {}, and this sets it to {}",
+                            kept.word(),
+                            given.word()
+                        ),
+                        "write it as the memory starts out",
+                    );
+                }
+            }
+        }
+        if let Some(name) = parts.get("do").and_then(Value::as_str) {
+            let with = parts.get("with").and_then(Value::as_object);
+            self.command(name, with, at, false);
+        }
+        for (i, key) in parts
+            .get("keys")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .enumerate()
+        {
+            let here = format!("{}[{i}]", join(at, "keys"));
+            if let Some(text) = key.get("title").and_then(Value::as_str) {
+                self.template(text, &join(&here, "title"));
+            }
+            if let Some(text) = key
+                .get("icon")
+                .and_then(Value::as_str)
+                .filter(|t| t.contains('{'))
+            {
+                self.template(text, &join(&here, "icon"));
+            }
+            if let Some(tap) = key.get("tap") {
+                self.action(tap, &join(&here, "tap"));
+            }
+        }
+    }
+
+    /// The command an element sends when it is moved. The app adds the new value.
+    pub(super) fn sends(&mut self, object: &Map<String, Value>, at: &str) {
+        let with = object.get("with").and_then(Value::as_object);
+        match object.get("do").and_then(Value::as_str) {
+            Some(name) => self.command(name, with, at, true),
+            None if with.is_some() => self.sink.error(
+                Rule::Complete,
+                &join(at, "with"),
+                "\"with\" is for a command, and there is no \"do\"",
+                "add \"do\": the command",
+            ),
+            None => {}
+        }
+    }
+
+    /// A command of a source, with what it needs to know and nothing it doesn't.
+    fn command(
+        &mut self,
+        name: &str,
+        with: Option<&Map<String, Value>>,
+        at: &str,
+        adds_value: bool,
+    ) {
+        let here = join(at, "do");
+        // What a widget can do has to be readable from its file, so a command is never put together from values.
+        if name.contains('{') {
+            self.sink.error(
+                Rule::Names,
+                &here,
+                "a command has to be named outright",
+                "write its name without braces; for an action the user picks, use \"tap\": \"set.action\" or \"item.action\"",
+            );
+            return;
+        }
+        let Some(def) = self.scope.command(name) else {
+            let mut names: Vec<String> = self.scope.command_names().map(str::to_string).collect();
+            if name.starts_with("this.") {
+                names = self
+                    .scope
+                    .command_names()
+                    .map(|n| format!("this.{n}"))
+                    .collect();
+            }
+            let wanted: Vec<&str> = names.iter().map(String::as_str).collect();
+            let fix = match nearest(name, wanted.iter().copied()) {
+                Some(near) => format!("did you mean \"{near}\"?"),
+                None if wanted.is_empty() => "no source brings a command yet".to_string(),
+                None => format!("use one of: {}", list(wanted.iter().copied())),
+            };
+            self.sink.error(
+                Rule::Names,
+                &here,
+                format!("no command called \"{name}\""),
+                fix,
+            );
+            return;
+        };
+        let needs = def.get("with").and_then(Value::as_object);
+        let known: Vec<&str> = needs
+            .into_iter()
+            .flatten()
+            .map(|(k, _)| k.as_str())
+            .collect();
+        let given = with.map_or_else(Vec::new, |w| w.keys().map(String::as_str).collect());
+        let with_at = join(at, "with");
+        for key in &given {
+            if !known.contains(key) {
+                let fix = if known.is_empty() {
+                    format!("\"{name}\" needs nothing to know: remove \"with\"")
+                } else {
+                    Self::fix_for(key, &known)
+                };
+                self.sink.error(
+                    Rule::Names,
+                    &join(&with_at, key),
+                    format!("\"{name}\" does not take \"{key}\""),
+                    fix,
+                );
+            }
+        }
+        for key in known {
+            let optional = needs
+                .and_then(|n| n.get(key))
+                .and_then(|p| p.get("optional"))
+                == Some(&Value::Bool(true));
+            let added = (adds_value && key == "value") || optional;
+            if !added && !given.contains(&key) {
+                self.sink.error(
+                    Rule::Complete,
+                    &if with.is_some() {
+                        with_at.clone()
+                    } else {
+                        here.clone()
+                    },
+                    format!("\"{name}\" needs \"{key}\""),
+                    format!("add \"with\": {{ \"{key}\": ... }}"),
+                );
+            }
+        }
+        for (key, value) in with.into_iter().flatten() {
+            let param = needs.and_then(|n| n.get(key));
+            let wanted = param
+                .and_then(|p| p.get("type").or(Some(p)))
+                .and_then(Value::as_str);
+            let here = join(&with_at, key);
+            if let Some(text) = value.as_str().filter(|t| t.contains('{')) {
+                self.template(text, &here);
+                continue;
+            }
+            let fits = match wanted {
+                Some("text") => value.is_string(),
+                Some("number") => value.is_number(),
+                Some("bool") => value.is_boolean(),
+                _ => true,
+            };
+            if !fits {
+                self.sink.error(
+                    Rule::Meaning,
+                    &here,
+                    format!(
+                        "\"{key}\" is {}, and \"{name}\" wants it as {}",
+                        what(value),
+                        wanted.unwrap_or_default()
+                    ),
+                    "write it as the command wants it",
+                );
+            }
+        }
+    }
+}
+
+fn what(value: &Value) -> &'static str {
+    match value {
+        Value::String(_) => "text",
+        Value::Number(_) => "a number",
+        Value::Bool(_) => "true or false",
+        _ => "something else",
+    }
+}

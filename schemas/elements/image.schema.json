@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Image",
+  "description": "A picture.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    }
+  ],
+  "properties": {
+    "image": {
+      "$ref": "../value-name.schema.json"
+    },
+    "letters": {
+      "$ref": "../template.schema.json",
+      "description": "A name. Its first letters are shown when there's no picture."
+    },
+    "style": {
+      "type": "string",
+      "enum": [
+        "plain",
+        "cover",
+        "avatar",
+        "disc"
+      ],
+      "description": "plain, in the theme's frame for covers or portraits, or as a record."
+    },
+    "fit": {
+      "type": "string",
+      "enum": [
+        "contain",
+        "cover"
+      ],
+      "description": "contain shows all of it, cover fills the space."
+    },
+    "ratio": {
+      "type": "string",
+      "description": "Width to height, such as 16/9.",
+      "pattern": "^\\d{1,3}/\\d{1,3}$"
+    },
+    "align": {
+      "type": "string",
+      "enum": [
+        "start",
+        "center",
+        "end"
+      ],
+      "description": "Where it stands."
+    },
+    "spin": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 6000
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "Turns it: a speed in rpm, or a value that is on."
+    }
+  },
+  "required": [
+    "image"
+  ],
+  "unevaluatedProperties": false
+}

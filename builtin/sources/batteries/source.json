@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "title": "Batteries",
+  "about": "The batteries of mice, keyboards, headsets and other devices.",
+  "values": {
+    "batteries": {
+      "label": "Batteries",
+      "type": "list",
+      "key": "name",
+      "fields": {
+        "name": {
+          "type": "text"
+        },
+        "kind": {
+          "type": "text"
+        },
+        "note": {
+          "type": "text"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "ok": "ok",
+            "info": "info",
+            "warning": "warning",
+            "danger": "danger",
+            "on": "on",
+            "off": "off"
+          }
+        },
+        "level": {
+          "unit": "%",
+          "min": 0,
+          "max": 100,
+          "levels": {
+            "low": true,
+            "warning": 30,
+            "danger": 15
+          }
+        }
+      }
+    }
+  }
+}

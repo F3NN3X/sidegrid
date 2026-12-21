@@ -1,0 +1,152 @@
+{
+  "format": 1,
+  "title": "Weather",
+  "about": "The weather where you are: now, the next hours and the next days.",
+  "values": {
+    "weather.place": {
+      "label": "Weather place",
+      "type": "text"
+    },
+    "weather.text": {
+      "label": "Weather in words",
+      "type": "text"
+    },
+    "weather.kind": {
+      "label": "Weather kind",
+      "type": "word",
+      "map": {
+        "clear": "Clear",
+        "clear-night": "Clear night",
+        "partly": "Partly cloudy",
+        "partly-night": "Partly cloudy at night",
+        "cloud": "Cloudy",
+        "fog": "Fog",
+        "drizzle": "Drizzle",
+        "rain": "Rain",
+        "sleet": "Sleet",
+        "snow": "Snow",
+        "storm": "Storm",
+        "wind": "Windy"
+      }
+    },
+    "weather.temp": {
+      "label": "Outside temperature",
+      "unit": "°C"
+    },
+    "weather.feels": {
+      "label": "Feels like",
+      "unit": "°C"
+    },
+    "weather.wind": {
+      "label": "Wind speed",
+      "unit": "m/s",
+      "format": "int"
+    },
+    "weather.gust": {
+      "label": "Wind gusts",
+      "unit": "m/s",
+      "format": "int"
+    },
+    "weather.humidity": {
+      "label": "Humidity",
+      "unit": "%"
+    },
+    "weather.pressure": {
+      "label": "Air pressure",
+      "unit": "hPa",
+      "format": "int"
+    },
+    "weather.rain": {
+      "label": "Rain today",
+      "unit": "mm",
+      "format": "1"
+    },
+    "weather.low": {
+      "label": "Lowest temperature in the coming days",
+      "unit": "°C"
+    },
+    "weather.high": {
+      "label": "Highest temperature in the coming days",
+      "unit": "°C"
+    },
+    "weather.temps": {
+      "label": "Temperature, next 24 hours",
+      "type": "series",
+      "unit": "°C"
+    },
+    "weather.days": {
+      "label": "Forecast, by day",
+      "type": "list",
+      "key": "date",
+      "fields": {
+        "date": {
+          "type": "time",
+          "format": "day"
+        },
+        "kind": {
+          "type": "word",
+          "map": {
+            "clear": "Clear",
+            "clear-night": "Clear night",
+            "partly": "Partly cloudy",
+            "partly-night": "Partly cloudy at night",
+            "cloud": "Cloudy",
+            "fog": "Fog",
+            "drizzle": "Drizzle",
+            "rain": "Rain",
+            "sleet": "Sleet",
+            "snow": "Snow",
+            "storm": "Storm",
+            "wind": "Windy"
+          }
+        },
+        "high": {
+          "unit": "°C"
+        },
+        "low": {
+          "unit": "°C"
+        },
+        "rain": {
+          "unit": "mm",
+          "format": "1"
+        }
+      }
+    },
+    "weather.hours": {
+      "label": "Forecast, by hour",
+      "type": "list",
+      "key": "time",
+      "fields": {
+        "time": {
+          "type": "time",
+          "format": "clock"
+        },
+        "kind": {
+          "type": "word",
+          "map": {
+            "clear": "Clear",
+            "clear-night": "Clear night",
+            "partly": "Partly cloudy",
+            "partly-night": "Partly cloudy at night",
+            "cloud": "Cloudy",
+            "fog": "Fog",
+            "drizzle": "Drizzle",
+            "rain": "Rain",
+            "sleet": "Sleet",
+            "snow": "Snow",
+            "storm": "Storm",
+            "wind": "Windy"
+          }
+        },
+        "temp": {
+          "unit": "°C"
+        },
+        "chance": {
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        }
+      }
+    }
+  }
+}

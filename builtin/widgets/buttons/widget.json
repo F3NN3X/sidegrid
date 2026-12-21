@@ -1,0 +1,84 @@
+{
+  "format": 1,
+  "title": "Buttons",
+  "about": "Keys for touch: open a page, press a Stream Deck key, start a speed test.",
+  "icon": "sliders",
+  "settings": [
+    {
+      "type": "list",
+      "id": "buttons",
+      "title": "Buttons",
+      "fields": [
+        {
+          "type": "text",
+          "id": "title",
+          "title": "Text",
+          "default": ""
+        },
+        {
+          "type": "icon",
+          "id": "icon",
+          "title": "Icon",
+          "default": ""
+        },
+        {
+          "type": "action",
+          "id": "do",
+          "title": "When touched"
+        }
+      ],
+      "default": [
+        {
+          "title": "First page",
+          "icon": "home",
+          "do": {
+            "page": "main"
+          }
+        },
+        {
+          "title": "Deck key 1",
+          "icon": "scene",
+          "do": {
+            "do": "deck.press",
+            "with": {
+              "key": "0"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "number",
+      "id": "columns",
+      "title": "In a row",
+      "min": 1,
+      "max": 8,
+      "default": 3
+    }
+  ],
+  "view": {
+    "repeat": "set.buttons",
+    "fill": true,
+    "gap": 10,
+    "grow": 1,
+    "as": {
+      "col": [
+        {
+          "symbol": "{item.icon}",
+          "size": "L"
+        },
+        {
+          "text": "{item.title}",
+          "align": "center",
+          "if": "item.title"
+        }
+      ],
+      "box": "tile",
+      "align": "center",
+      "justify": "center",
+      "gap": 6,
+      "tap": "item.do"
+    },
+    "across": "set.columns"
+  }
+}

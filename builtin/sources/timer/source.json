@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "title": "Timer",
+  "about": "A timer that counts down.",
+  "values": {
+    "timer.length": {
+      "label": "Timer length",
+      "unit": "s",
+      "format": "time"
+    },
+    "timer.left": {
+      "label": "Time left",
+      "unit": "s",
+      "min": 0,
+      "max": "timer.length",
+      "format": "time"
+    },
+    "timer.state": {
+      "label": "Timer state",
+      "type": "word",
+      "states": {
+        "running": "on",
+        "paused": "warning",
+        "done": "danger",
+        "off": "off"
+      },
+      "map": {
+        "running": "Running",
+        "paused": "Paused",
+        "done": "Time's up",
+        "off": "Ready"
+      }
+    }
+  },
+  "commands": {
+    "timer.start": {
+      "title": "Start a timer",
+      "with": {
+        "minutes": "number"
+      }
+    },
+    "timer.pause": {
+      "title": "Pause or go on"
+    },
+    "timer.stop": {
+      "title": "Stop the timer"
+    }
+  }
+}

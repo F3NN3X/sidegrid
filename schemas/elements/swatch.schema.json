@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Swatch",
+  "description": "A dot in the colour share uses for an item, or in a colour from the data.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    }
+  ],
+  "properties": {
+    "swatch": {
+      "$ref": "../value-name.schema.json",
+      "description": "n for the item's number, or a value with a colour."
+    }
+  },
+  "required": [
+    "swatch"
+  ],
+  "unevaluatedProperties": false
+}

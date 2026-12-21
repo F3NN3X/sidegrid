@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "title": "YouTube",
+  "about": "Whether your YouTube stream is live, and how many watch.",
+  "values": {
+    "youtube.live": {
+      "label": "Live on YouTube",
+      "type": "bool"
+    },
+    "youtube.viewers": {
+      "label": "YouTube viewers",
+      "format": "int"
+    }
+  }
+}

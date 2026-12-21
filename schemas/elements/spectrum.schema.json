@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spectrum",
+  "description": "Sound by pitch, live, in the theme's own style.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    }
+  ],
+  "properties": {
+    "spectrum": {
+      "$ref": "../value-name.schema.json"
+    }
+  },
+  "required": [
+    "spectrum"
+  ],
+  "unevaluatedProperties": false
+}

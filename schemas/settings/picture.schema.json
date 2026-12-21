@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PictureSetting",
+  "description": "A picture of the user's own.",
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "picture"
+    },
+    "id": {
+      "$ref": "../id.schema.json"
+    },
+    "title": {
+      "type": "string",
+      "description": "The name people see.",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "hint": {
+      "type": "string",
+      "description": "A sentence more.",
+      "maxLength": 200
+    },
+    "if": {
+      "$ref": "../condition.schema.json",
+      "description": "Only shown while this holds."
+    }
+  },
+  "required": [
+    "type",
+    "id",
+    "title"
+  ],
+  "additionalProperties": false
+}

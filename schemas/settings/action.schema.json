@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ActionSetting",
+  "description": "What a touch does.",
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "action"
+    },
+    "id": {
+      "$ref": "../id.schema.json"
+    },
+    "title": {
+      "type": "string",
+      "description": "The name people see.",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "hint": {
+      "type": "string",
+      "description": "A sentence more.",
+      "maxLength": 200
+    },
+    "if": {
+      "$ref": "../condition.schema.json",
+      "description": "Only shown while this holds."
+    },
+    "default": {
+      "$ref": "../actions.schema.json"
+    }
+  },
+  "required": [
+    "type",
+    "id",
+    "title"
+  ],
+  "additionalProperties": false
+}

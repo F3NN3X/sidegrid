@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "title": "Services",
+  "about": "Where Sidegrid gets its values from, and whether each one answers.",
+  "values": {
+    "services": {
+      "label": "Services",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "ok": "ok",
+            "info": "info",
+            "warning": "warning",
+            "danger": "danger",
+            "on": "on",
+            "off": "off"
+          }
+        },
+        "note": {
+          "type": "text"
+        }
+      }
+    },
+    "services.ok": {
+      "label": "Services that answer",
+      "format": "int"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ElementTouch",
+  "description": "What a finger does.",
+  "type": "object",
+  "properties": {
+    "tap": {
+      "$ref": "actions.schema.json",
+      "description": "What a touch does."
+    },
+    "hold": {
+      "$ref": "actions.schema.json",
+      "description": "What holding a finger on it does."
+    }
+  }
+}

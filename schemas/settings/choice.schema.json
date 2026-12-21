@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ChoiceSetting",
+  "description": "One of several, or several with many. Either written here, or taken from a list.",
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "choice"
+    },
+    "id": {
+      "$ref": "../id.schema.json"
+    },
+    "title": {
+      "type": "string",
+      "description": "The name people see.",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "hint": {
+      "type": "string",
+      "description": "A sentence more.",
+      "maxLength": 200
+    },
+    "if": {
+      "$ref": "../condition.schema.json",
+      "description": "Only shown while this holds."
+    },
+    "default": {
+      "anyOf": [
+        {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "number"
+            ]
+          }
+        }
+      ]
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "value",
+          "title"
+        ],
+        "additionalProperties": false,
+        "title": "SettingOption"
+      },
+      "minItems": 2,
+      "maxItems": 40
+    },
+    "from": {
+      "$ref": "../value-name.schema.json",
+      "description": "A list to choose from, such as the graphics cards."
+    },
+    "auto": {
+      "type": "boolean",
+      "description": "Adds Auto, which lets Sidegrid choose. Its value is \"auto\"."
+    },
+    "many": {
+      "type": "boolean",
+      "description": "Several may be chosen."
+    }
+  },
+  "required": [
+    "type",
+    "id",
+    "title",
+    "default"
+  ],
+  "additionalProperties": false
+}
