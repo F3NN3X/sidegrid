@@ -1,0 +1,696 @@
+//! Everything in `mine/` and `state/` is read and written here, and nowhere else.
+//!
+//! A write says which version it was made from, and is refused when the file is another one by now: a second window, or an edit
+//! by hand. It is checked first, and goes to a new file that takes the old one's place. Nothing the app replaces is deleted: it is
+//! moved to `state/replaced/`, `state/set-aside/` or `state/trash/`.
+mod aside;
+mod backup;
+mod days;
+pub mod disk;
+mod drafts;
+mod health;
+mod kind;
+mod picture;
+mod replaced;
+mod restore;
+mod secrets;
+#[cfg(test)]
+mod tests;
+mod text;
+mod trash;
+mod versions;
+
+pub use aside::Aside;
+pub use backup::Made;
+pub use backup::TOLD;
+pub use kind::{Doc, Kind};
+pub use replaced::Copy;
+
+use crate::log;
+use health::Health;
+use serde_json::Value;
+use sidegrid_formats::types::{Settings, WireDataState};
+use sidegrid_formats::{Finding, Level, Rule, check_document, hide_secrets, keep_secrets};
+use std::borrow::Cow;
+use std::collections::{BTreeMap, HashMap};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
+use std::time::{Duration, Instant};
+
+/// Why something was not done. Nothing has changed then.
+#[derive(Debug)]
+pub enum Refused {
+    /// There is no such document.
+    Missing,
+    /// It cannot be called this.
+    Name,
+    /// The file is another one than the change was made from: the version it has now, if it is there.
+    Stale(Option<String>),
+    /// The checker finds errors in the document.
+    Wrong(Vec<Finding>),
+    /// What was sent is not what it has to be.
+    Unusable(String),
+    /// The file there now cannot be used: why, and its version.
+    Broken(String, String),
+    /// The backup doesn't have all there was, and nobody has said that is all right.
+    LeavesOut(Vec<String>),
+    /// Something on the way to the file is a link.
+    Link,
+    /// Another program holds the file.
+    Busy,
+    ReadOnly,
+    Full,
+    /// A restore came to a stop halfway, and goes on when nobody holds its files.
+    Halfway,
+    Failed(String),
+}
+
+/// Which version a change was made from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MadeFrom {
+    /// It is new, and nothing may be there.
+    Nothing,
+    Version(String),
+}
+
+pub struct Read {
+    pub json: Vec<u8>,
+    /// None when there is no file, and this is what is used without one.
+    pub version: Option<String>,
+}
+
+#[derive(Debug)]
+pub struct Saved {
+    pub version: String,
+    /// What the checker says that is no error.
+    pub findings: Vec<Finding>,
+    /// Where the text is that was written by hand while this was saved, from the data folder down.
+    pub copy: Option<String>,
+}
+
+pub struct Listed {
+    pub id: String,
+    pub title: Option<String>,
+    /// None when another program holds the file.
+    pub version: Option<String>,
+}
+
+pub struct Restored {
+    /// Where everything is that was replaced, from the data folder down.
+    pub before: String,
+    pub backup: String,
+}
+
+pub struct Store {
+    root: PathBuf,
+    program: String,
+    /// Held by every change, and by a restore for itself alone.
+    changes: RwLock<()>,
+    /// Held by everything that touches the files, and by a restore for itself alone.
+    gate: RwLock<()>,
+    /// Held while a backup is made or put back: one at a time.
+    making: Mutex<()>,
+    locks: Mutex<HashMap<PathBuf, Arc<Mutex<()>>>>,
+    halfway: AtomicBool,
+    health: Health,
+    /// What the user should know, by what it is about.
+    notes: Mutex<BTreeMap<&'static str, String>>,
+}
+
+type Inside<'a> = RwLockReadGuard<'a, ()>;
+
+/// How long a start waits for the mark of a restore that another program holds.
+const MARK_PATIENCE: Duration = Duration::from_millis(if cfg!(test) { 200 } else { 10_000 });
+const CHECK_AGAIN: Duration = Duration::from_millis(300);
+const SETTINGS: &str = "state/settings.json";
+/// The settings the server last started with or saved, for when their own file can't be read.
+const LAST_GOOD: &str = "state/last-good/settings.json";
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl Store {
+    /// Opens the data folder, whatever state it is in: finishes what was cut off, and puts aside what can't be used. When another
+    /// version of the program had it, that waits for [`Store::settle`].
+    pub fn open(root: &Path, program: &str) -> Self {
+        let store = Self {
+            root: root.to_path_buf(),
+            program: program.to_string(),
+            changes: RwLock::new(()),
+            gate: RwLock::new(()),
+            making: Mutex::default(),
+            locks: Mutex::default(),
+            halfway: AtomicBool::default(),
+            health: Health::default(),
+            notes: Mutex::default(),
+        };
+        if store.found(&restore::finish(root, MARK_PATIENCE)) && !store.is_new_program() {
+            versions::settle(root, program, || store.make_backup(None, || {}));
+            store.look_through();
+        }
+        store
+    }
+
+    /// What came of a restore that was cut off. Unless it is still halfway the folder can be used, and is made ready for that. Before
+    /// that nothing is made in it: a folder that is there is in the way of the one that is to come.
+    fn found(&self, found: &restore::Found) -> bool {
+        let halfway = matches!(found, restore::Found::Halfway);
+        self.halfway.store(halfway, Ordering::SeqCst);
+        self.note("restore", match found {
+            restore::Found::Nothing => None,
+            restore::Found::Undone => Some("A backup could not be put back. Everything is as it was before."),
+            restore::Found::Halfway => Some("A backup is only partly put back, because another program holds a file. It goes on by itself when that file is free. Until then nothing can be saved."),
+        });
+        if halfway {
+            return false;
+        }
+        for folder in ["mine", "state"] {
+            // In a folder that can't be written to there is still something to read.
+            if let Err(e) = std::fs::create_dir_all(self.root.join(folder)) {
+                log::say(&format!("{folder} can't be made: {e}"));
+            }
+        }
+        for doc in replaced::marked(&self.root) {
+            let _ = replaced::recover(&self.root, &doc);
+        }
+        replaced::blank_all(&self.root);
+        // A document that still waits needs what would be swept.
+        if replaced::marked(&self.root).is_empty() {
+            let folders = [
+                ("mine", 3),
+                ("state", 0),
+                ("state/last-good", 0),
+                ("state/replacing", 0),
+                ("drafts", 2),
+                ("backups", 0),
+                ("cache", 0),
+            ];
+            for (folder, deep) in folders {
+                disk::sweep(&self.root, &self.root.join(folder), deep);
+            }
+        }
+        true
+    }
+
+    /// Goes on with a restore that came to a stop halfway. Whether it was.
+    pub fn go_on(&self) -> bool {
+        if !self.halfway.load(Ordering::SeqCst) {
+            return false;
+        }
+        let _change = self.changes.write().unwrap_or_else(PoisonError::into_inner);
+        let _alone = self.gate.write().unwrap_or_else(PoisonError::into_inner);
+        if self.found(&restore::finish(&self.root, Duration::ZERO)) {
+            self.look_through();
+        }
+        true
+    }
+
+    fn is_new_program(&self) -> bool {
+        versions::before(&self.root, &self.program).is_some()
+    }
+
+    /// Makes the backup between two versions, before the new one changes anything. `ready` is called as soon as nothing can be
+    /// changed any more, and from then on everything can be read. Saving goes on once the documents are in the backup.
+    pub fn settle(&self, ready: impl FnOnce()) {
+        let _one = lock(&self.making);
+        let alone = self.changes.write().unwrap_or_else(PoisonError::into_inner);
+        ready();
+        if !self.halfway.load(Ordering::SeqCst) && self.is_new_program() {
+            let make = || self.make_backup(None, || drop(alone));
+            versions::settle(&self.root, &self.program, make);
+            let _alone = self.gate.write().unwrap_or_else(PoisonError::into_inner);
+            self.look_through();
+        }
+    }
+
+    fn make_backup(
+        &self,
+        keep: Option<&str>,
+        have_documents: impl FnOnce(),
+    ) -> Result<Made, Refused> {
+        let read = |doc: &Doc| {
+            let _inside = self.enter();
+            let own = self.own(doc);
+            let _own = lock(&own);
+            self.bytes(doc)
+        };
+        backup::make(&self.root, keep, &read, have_documents)
+    }
+
+    /// Says something in the status, or stops saying it.
+    pub fn note(&self, about: &'static str, say: Option<&str>) {
+        let mut notes = lock(&self.notes);
+        match say {
+            Some(say) => notes.insert(about, say.to_string()),
+            None => notes.remove(about),
+        };
+    }
+
+    pub fn notes(&self) -> Vec<String> {
+        lock(&self.notes).values().cloned().collect()
+    }
+
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
+    fn enter(&self) -> Inside<'_> {
+        self.gate.read().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn enter_to_change(&self) -> Result<(Inside<'_>, Inside<'_>), Refused> {
+        let change = self.changes.read().unwrap_or_else(PoisonError::into_inner);
+        self.can_change().map(|()| (change, self.enter()))
+    }
+
+    fn change_alone(&self) -> Result<RwLockWriteGuard<'_, ()>, Refused> {
+        let alone = self.changes.write().unwrap_or_else(PoisonError::into_inner);
+        self.can_change().map(|()| alone)
+    }
+
+    fn can_change(&self) -> Result<(), Refused> {
+        if self.halfway.load(Ordering::SeqCst) {
+            return Err(Refused::Halfway);
+        }
+        Ok(())
+    }
+
+    /// One change at a time to each document.
+    fn own(&self, doc: &Doc) -> Arc<Mutex<()>> {
+        let mut locks = lock(&self.locks);
+        Arc::clone(locks.entry(doc.file(&self.root)).or_default())
+    }
+
+    /// Its file as it is now, unless a link leads to it. One that a write left without a file gets it back first, or is busy: it is never
+    /// taken for one that isn't there. Neither is one that a restore has moved and not brought yet.
+    fn bytes(&self, doc: &Doc) -> Result<Option<Vec<u8>>, Refused> {
+        let read = || disk::read(&self.root, &doc.file(&self.root)).map_err(|e| disk::refused(&e));
+        let mut found = read()?;
+        if found.is_none() {
+            replaced::recover(&self.root, doc)?;
+            found = read()?;
+        }
+        if found.is_none() && self.halfway.load(Ordering::SeqCst) {
+            return Err(Refused::Halfway);
+        }
+        Ok(found)
+    }
+
+    /// Does something that changes the folder, and says why when it can't be done.
+    fn change<T>(&self, change: impl FnOnce() -> Result<T, Refused>) -> Result<T, Refused> {
+        change().map_err(|why| self.health.why(&self.root, why))
+    }
+
+    /// Every document there is of a kind, by the names in its folder.
+    fn all(&self, kind: Kind) -> Result<Vec<Doc>, Refused> {
+        if !kind.many() {
+            return Ok(Doc::new(kind, None).into_iter().collect());
+        }
+        let folder = self.root.join("mine").join(kind.word());
+        let end = if kind.is_item() { "" } else { ".json" };
+        kind::listed(&self.root, &folder, kind, end).map_err(|e| disk::refused(&e))
+    }
+
+    /// At the start: what cannot be used makes room for what is used without it. What another program holds is left where it is.
+    fn look_through(&self) {
+        let all = Kind::ALL.into_iter().flat_map(|k| self.all(k));
+        for doc in all.flatten() {
+            let whole = doc.whole(&self.root);
+            let bytes = match self.bytes(&doc) {
+                Ok(Some(bytes)) => bytes,
+                Ok(None) => continue,
+                Err(why) => {
+                    log::say(&format!("{} is left as it is: {why:?}", whole.display()));
+                    continue;
+                }
+            };
+            match text::usable(&bytes, doc.format()) {
+                Ok(_) if doc.kind == Kind::Settings => self.keep_good(&bytes),
+                Ok(_) => {}
+                Err(why) => {
+                    if let Err(e) = aside::put(&self.root, &whole, &whole, &why) {
+                        log::say(&format!("{} cannot be put aside: {e}", whole.display()));
+                    }
+                }
+            }
+        }
+    }
+
+    fn keep_good(&self, settings: &[u8]) {
+        let file = self.root.join(LAST_GOOD);
+        if !matches!(disk::read(&self.root, &file), Ok(Some(kept)) if kept == settings) {
+            let _ = disk::write(&self.root, &file, settings);
+        }
+    }
+
+    /// Takes away what has been thrown away, left or replaced for 30 days.
+    pub fn clear(&self) {
+        let Ok(_inside) = self.enter_to_change() else {
+            return;
+        };
+        let root = &self.root;
+        let all = [
+            trash::all(root),
+            drafts::all(root),
+            aside::restored(root),
+            replaced::all_by_hand(root),
+        ];
+        for path in days::over(root, all.concat()) {
+            if let Err(e) = disk::remove(root, &path) {
+                log::say(&format!("{} is not taken away: {e}", path.display()));
+            }
+        }
+    }
+
+    pub fn aside(&self) -> Vec<Aside> {
+        aside::all(&self.root)
+    }
+
+    /// What was written by hand during a save, until the user knows of it.
+    pub fn copies(&self) -> Vec<Copy> {
+        let _inside = self.enter();
+        replaced::copies(&self.root)
+    }
+
+    pub fn seen(&self, copy: &str) -> Result<(), Refused> {
+        let _inside = self.enter_to_change()?;
+        self.change(|| replaced::seen(&self.root, copy))
+    }
+
+    pub fn state(&self) -> WireDataState {
+        self.health.state(&self.root)
+    }
+
+    pub fn read(&self, doc: &Doc) -> Result<Read, Refused> {
+        let _inside = self.enter();
+        // Not between the two moves of a write.
+        let bytes = {
+            let own = self.own(doc);
+            let _own = lock(&own);
+            self.bytes(doc)?
+        };
+        let Some(bytes) = bytes else {
+            let default = doc.default().ok_or(Refused::Missing)?;
+            return Ok(Read {
+                json: default.to_string().into_bytes(),
+                version: None,
+            });
+        };
+        let version = disk::version(&bytes);
+        let mut found = text::usable(&bytes, doc.format())
+            .map_err(|why| Refused::Broken(why, version.clone()))?;
+        let json = if doc.kind == Kind::Connections {
+            hide_secrets(&mut found, &self.root);
+            found.to_string().into_bytes()
+        } else {
+            bytes
+        };
+        Ok(Read {
+            json,
+            version: Some(version),
+        })
+    }
+
+    pub fn list(&self, kind: Kind) -> Result<Vec<Listed>, Refused> {
+        let _inside = self.enter();
+        let mut listed = Vec::new();
+        let mut docs = self.all(kind)?;
+        for doc in replaced::marked(&self.root) {
+            if doc.kind == kind && !docs.contains(&doc) {
+                docs.push(doc);
+            }
+        }
+        for doc in docs {
+            let own = self.own(&doc);
+            let _own = lock(&own);
+            let bytes = match self.bytes(&doc) {
+                Ok(Some(bytes)) => Some(bytes),
+                Ok(None) | Err(Refused::Link) => continue,
+                Err(Refused::Busy) => None,
+                Err(why) => return Err(why),
+            };
+            let found = bytes.as_ref().map(|b| text::usable(b, doc.format()));
+            let title = found
+                .and_then(Result::ok)
+                .and_then(|d| d.get("title")?.as_str().map(str::to_string));
+            listed.push(Listed {
+                id: doc.id().to_string(),
+                title,
+                version: bytes.as_deref().map(disk::version),
+            });
+        }
+        Ok(listed)
+    }
+
+    /// The file as it is now, when it is the one the change was made from.
+    fn same(&self, doc: &Doc, from: &MadeFrom) -> Result<Option<Vec<u8>>, Refused> {
+        let now = self.bytes(doc)?;
+        let version = now.as_deref().map(disk::version);
+        let same = match from {
+            MadeFrom::Nothing => version.is_none(),
+            MadeFrom::Version(from) => version.as_ref() == Some(from),
+        };
+        if same {
+            Ok(now)
+        } else {
+            Err(Refused::Stale(version))
+        }
+    }
+
+    /// Writes the document.
+    pub fn write(&self, doc: &Doc, json: &[u8], from: &MadeFrom) -> Result<Saved, Refused> {
+        let _inside = self.enter_to_change()?;
+        self.change(|| self.save(doc, json, from))
+    }
+
+    fn save(&self, doc: &Doc, json: &[u8], from: &MadeFrom) -> Result<Saved, Refused> {
+        let own = self.own(doc);
+        let _own = lock(&own);
+        let old = self.same(doc, from)?;
+        let (json, kept) = self.with_kept(doc, json, old.as_deref())?;
+        let findings = self.check(doc, &json, &kept)?;
+
+        let tidied = text::tidy(&json);
+        let version = disk::version(&tidied);
+        let mut saved = Saved {
+            version,
+            findings,
+            copy: None,
+        };
+        if old.as_ref() == Some(&tidied) {
+            return Ok(saved);
+        }
+        let (root, file) = (&self.root, doc.file(&self.root));
+        let new = disk::make_new(root, &file, &tidied).map_err(|e| disk::refused(&e))?;
+        let replaced = replaced::put(root, doc, &new, from)?;
+        let broken = old.and_then(|old| text::usable(&old, doc.format()).err());
+        if let Some(old) = replaced.path {
+            if replaced.by_hand {
+                saved.copy = Some(aside::within(root, &old));
+            } else if let Some(why) = broken
+                && let Err(e) = aside::put(root, &old, &file, &why)
+            {
+                log::say(&format!("{} stays there: {e}", old.display()));
+            }
+        }
+        if doc.kind == Kind::Settings {
+            self.keep_good(&tidied);
+        }
+        Ok(saved)
+    }
+
+    /// The document with what it says is kept, from the file as it is now, and where that is.
+    fn with_kept<'a>(
+        &self,
+        doc: &Doc,
+        json: &'a [u8],
+        old: Option<&[u8]>,
+    ) -> Result<(Cow<'a, [u8]>, Vec<String>), Refused> {
+        if doc.kind != Kind::Connections {
+            return Ok((Cow::Borrowed(json), Vec::new()));
+        }
+        let mut new = parsed(json)?;
+        let old = old.and_then(|old| text::usable(old, doc.format()).ok());
+        let kept = keep_secrets(&mut new, &old.unwrap_or_default()).map_err(Refused::Unusable)?;
+        if kept.is_empty() {
+            return Ok((Cow::Borrowed(json), kept));
+        }
+        Ok((Cow::Owned(new.to_string().into_bytes()), kept))
+    }
+
+    /// What the checker says about a document that has no errors.
+    /// `kept` are places that hold what is on the disk already: what is wrong there is told, and stops nothing.
+    fn check(&self, doc: &Doc, json: &[u8], kept: &[String]) -> Result<Vec<Finding>, Refused> {
+        let new = parsed(json)?;
+        let is_wrong = |f: &Finding| f.level == Level::Error;
+        let look = || {
+            let mut findings = check_document(&self.root, doc.place(), &new);
+            for finding in findings.iter_mut().filter(|f| kept.contains(&f.at)) {
+                finding.level = Level::Warning;
+            }
+            findings
+        };
+        let mut findings = look();
+        if findings
+            .iter()
+            .any(|f| is_wrong(f) && f.rule == Rule::Names)
+        {
+            // What it names can be on its way: another document is being saved.
+            std::thread::sleep(CHECK_AGAIN);
+            findings = look();
+        }
+        if findings.iter().any(is_wrong) {
+            return Err(Refused::Wrong(findings));
+        }
+        Ok(findings)
+    }
+
+    /// Throws a screen, a widget or a theme away. It can be taken back out of `state/trash/` for 30 days.
+    pub fn delete(&self, doc: &Doc, from: &MadeFrom) -> Result<(), Refused> {
+        let _inside = self.enter_to_change()?;
+        let own = self.own(doc);
+        let _own = lock(&own);
+        if !doc.kind.is_item() || self.same(doc, from)?.is_none() {
+            return Err(Refused::Missing);
+        }
+        self.change(|| trash::put(&self.root, doc).map_err(|e| disk::refused(&e)))
+    }
+
+    /// Keeps a picture beside a screen, and gives the name the screen calls it by. The same picture twice is one file.
+    pub fn picture(&self, screen: &Doc, bytes: &[u8]) -> Result<String, Refused> {
+        let _inside = self.enter_to_change()?;
+        let own = self.own(screen);
+        let _own = lock(&own);
+        self.bytes(screen)?.ok_or(Refused::Missing)?;
+        let extension = picture::extension(bytes).ok_or_else(|| {
+            Refused::Unusable("this is no picture: it can be png, jpg or webp".into())
+        })?;
+        let name = format!("files/{}.{extension}", disk::version(bytes));
+        let file = screen.whole(&self.root).join(&name);
+        if !file.is_file() {
+            self.change(|| disk::write(&self.root, &file, bytes).map_err(|e| disk::refused(&e)))?;
+        }
+        Ok(name)
+    }
+
+    pub fn draft(&self, doc: &Doc) -> Result<Vec<u8>, Refused> {
+        let _inside = self.enter();
+        drafts::read(&self.root, doc)
+    }
+
+    pub fn keep_draft(&self, doc: &Doc, json: &[u8]) -> Result<(), Refused> {
+        let _inside = self.enter_to_change()?;
+        self.change(|| drafts::write(&self.root, doc, json))
+    }
+
+    pub fn drop_draft(&self, doc: &Doc) -> Result<(), Refused> {
+        let _inside = self.enter_to_change()?;
+        self.change(|| drafts::remove(&self.root, doc))
+    }
+
+    /// The backups there are, the newest first, with their sizes.
+    pub fn backups(&self) -> Result<Vec<(String, u64)>, Refused> {
+        backup::all(&self.root).map_err(|e| disk::refused(&e))
+    }
+
+    /// Whoever saves meanwhile doesn't wait for it.
+    pub fn back_up(&self) -> Result<Made, Refused> {
+        let _one = lock(&self.making);
+        self.can_change()?;
+        self.change(|| self.make_backup(None, || {}))
+    }
+
+    /// Puts a backup in the place of everything the user has, after making a backup of that. When the backup doesn't have all there
+    /// was, it only goes on with `accept`.
+    pub fn restore(&self, name: &str, accept: bool) -> Result<Restored, Refused> {
+        let _one = lock(&self.making);
+        self.can_change()?;
+        let file = backup::find(&self.root, name)?;
+        let left = self.change(|| restore::unpack(&self.root, &file))?;
+        if !left.is_empty() && !accept {
+            restore::forget(&self.root);
+            return Err(Refused::LeavesOut(left));
+        }
+        let forget = |_: &Refused| restore::forget(&self.root);
+        // What is saved from here on is not in this one. The restore puts it aside with the rest.
+        let made = self.make_backup(Some(name), || {}).inspect_err(forget)?;
+        let _change = self.change_alone().inspect_err(forget)?;
+        let _alone = self.gate.write().unwrap_or_else(PoisonError::into_inner);
+        for doc in replaced::marked(&self.root) {
+            replaced::recover(&self.root, &doc).inspect_err(forget)?;
+        }
+        let before = restore::swap(&self.root).map_err(|stopped| {
+            self.halfway.store(stopped.halfway, Ordering::SeqCst);
+            stopped.why
+        })?;
+        self.look_through();
+        Ok(Restored {
+            before,
+            backup: made.name,
+        })
+    }
+}
+
+fn parsed(json: &[u8]) -> Result<Value, Refused> {
+    serde_json::from_slice(json)
+        .map_err(|e| Refused::Unusable(format!("this is not valid JSON: {e}")))
+}
+
+/// The settings as the server and the app start with them, and whether another program holds their file. That is waited for, up to
+/// `patience`; then, as when the file can't be used, it is the last good ones. The app asks this without a store.
+pub fn settings(root: &Path, patience: Duration) -> (Settings, bool) {
+    let read = || disk::read(root, &root.join(SETTINGS)).map_err(|e| disk::refused(&e));
+    // Without its file, but with a mark of a write or a restore, it is held too.
+    let marked = || {
+        replaced::marked(root)
+            .iter()
+            .any(|d| d.kind == Kind::Settings)
+    };
+    let read = || match read()? {
+        None if marked() || restore::has_begun(root) => Err(Refused::Busy),
+        found => Ok(found),
+    };
+    settings_by(root, patience, read)
+}
+
+impl Store {
+    /// The same, for the server.
+    pub fn settings(&self, patience: Duration) -> (Settings, bool) {
+        let doc = Doc::new(Kind::Settings, None).expect("there is one");
+        settings_by(&self.root, patience, || {
+            let _inside = self.enter();
+            let own = self.own(&doc);
+            let _own = lock(&own);
+            self.bytes(&doc)
+        })
+    }
+}
+
+fn settings_by(
+    root: &Path,
+    patience: Duration,
+    read: impl Fn() -> Result<Option<Vec<u8>>, Refused>,
+) -> (Settings, bool) {
+    let began = Instant::now();
+    let usable = |json: &[u8]| {
+        let doc = text::usable(json, "Settings").ok()?;
+        serde_json::from_value::<Settings>(doc).ok()
+    };
+    let last_good = || {
+        let json = disk::read(root, &root.join(LAST_GOOD)).ok().flatten();
+        json.and_then(|json| usable(&json))
+    };
+    let (found, held) = loop {
+        match read() {
+            Ok(None) => break (None, false),
+            Ok(Some(json)) => break (usable(&json).or_else(last_good), false),
+            Err(_) if began.elapsed() < patience => std::thread::sleep(Duration::from_millis(100)),
+            Err(_) => break (last_good(), true),
+        }
+    };
+    let usual = || usable(br#"{ "format": 1 }"#);
+    let settings = found.or_else(usual);
+    (settings.expect("the usual settings have their shape"), held)
+}

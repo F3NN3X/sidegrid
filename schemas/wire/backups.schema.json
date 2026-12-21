@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireBackups",
+  "description": "The backups there are, the newest first.",
+  "type": "object",
+  "properties": {
+    "backups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireBackupFile",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What it is called."
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How large the file is."
+          }
+        },
+        "required": [
+          "name",
+          "bytes"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "backups"
+  ],
+  "additionalProperties": false
+}

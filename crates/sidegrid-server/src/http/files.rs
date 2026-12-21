@@ -1,0 +1,121 @@
+//! `/api/files`: the user's documents. An answer has the version as its `ETag`, and a change says in `If-Match` which version it was
+//! made from, or `If-None-Match: *` when it is new.
+use super::Shared;
+use super::answer::{Answer, Wrong, findings, json, raw_json};
+use crate::store::{Doc, Kind, MadeFrom, Read, Saved};
+use axum::body::Bytes;
+use axum::extract::{Path, State};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::response::{IntoResponse, Response};
+use sidegrid_formats::types::{WireFile, WireFiles, WirePicture, WireSaved};
+use std::sync::Arc;
+
+type App = State<Arc<Shared>>;
+type Name = Path<(String, String)>;
+
+fn versioned(mut answer: Response, version: Option<String>) -> Response {
+    let tag = version.and_then(|v| HeaderValue::try_from(format!("\"{v}\"")).ok());
+    if let Some(tag) = tag {
+        answer.headers_mut().insert(header::ETAG, tag);
+    }
+    answer
+}
+
+fn made_from(headers: &HeaderMap) -> Result<MadeFrom, Wrong> {
+    let text = |name| headers.get(name).and_then(|v| v.to_str().ok());
+    let version = text(header::IF_MATCH).and_then(|v| v.strip_prefix('"')?.strip_suffix('"'));
+    let new = text(header::IF_NONE_MATCH) == Some("*");
+    match version {
+        Some(version) => Ok(MadeFrom::Version(version.to_string())),
+        None if new => Ok(MadeFrom::Nothing),
+        None => Err(Wrong::new(
+            StatusCode::PRECONDITION_REQUIRED,
+            "version",
+            "The change doesn't say which version it was made from.",
+        )),
+    }
+}
+
+async fn read(shared: Arc<Shared>, doc: Doc) -> Answer {
+    let Read { json, version } = shared.files(move |store| store.read(&doc)).await?;
+    Ok(versioned(raw_json(StatusCode::OK, json), version))
+}
+
+async fn write(shared: Arc<Shared>, doc: Doc, headers: &HeaderMap, body: Bytes) -> Answer {
+    let from = made_from(headers)?;
+    let status = match from {
+        MadeFrom::Nothing => StatusCode::CREATED,
+        MadeFrom::Version(_) => StatusCode::OK,
+    };
+    let write = shared.files(move |store| store.write(&doc, &body, &from));
+    let Saved {
+        version,
+        findings: found,
+        copy,
+    } = write.await?;
+    let saved = WireSaved {
+        version: version.clone(),
+        findings: findings(found),
+        copy,
+    };
+    Ok(versioned(json(status, &saved), Some(version)))
+}
+
+/// The one there is of this kind, or the list of them.
+pub async fn kind(State(shared): App, Path(kind): Path<String>) -> Answer {
+    let kind = Kind::named(&kind)?;
+    if !kind.many() {
+        return read(shared, Doc::new(kind, None)?).await;
+    }
+    let listed = shared.files(move |store| store.list(kind)).await?;
+    let files = listed.into_iter().map(|f| WireFile {
+        id: f.id,
+        title: f.title,
+        busy: f.version.is_none().then_some(true),
+        version: f.version,
+    });
+    let files = files.collect();
+    Ok(json(StatusCode::OK, &WireFiles { files }))
+}
+
+pub async fn save_only(
+    State(shared): App,
+    Path(kind): Path<String>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Answer {
+    let doc = Doc::new(Kind::named(&kind)?, None)?;
+    write(shared, doc, &headers, body).await
+}
+
+pub async fn one(State(shared): App, Path((kind, id)): Name) -> Answer {
+    read(shared, Doc::new(Kind::named(&kind)?, Some(&id))?).await
+}
+
+pub async fn save(
+    State(shared): App,
+    Path((kind, id)): Name,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Answer {
+    let doc = Doc::new(Kind::named(&kind)?, Some(&id))?;
+    write(shared, doc, &headers, body).await
+}
+
+pub async fn delete(State(shared): App, Path((kind, id)): Name, headers: HeaderMap) -> Answer {
+    let doc = Doc::new(Kind::named(&kind)?, Some(&id))?;
+    let from = made_from(&headers)?;
+    shared.files(move |store| store.delete(&doc, &from)).await?;
+    Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+/// A picture beside a screen: the body is the picture itself.
+pub async fn picture(State(shared): App, Path((kind, id)): Name, body: Bytes) -> Answer {
+    if Kind::named(&kind)? != Kind::Screens {
+        return Err(Wrong::missing());
+    }
+    let screen = Doc::new(Kind::Screens, Some(&id))?;
+    let keep = shared.files(move |store| store.picture(&screen, &body));
+    let picture = keep.await?;
+    Ok(json(StatusCode::CREATED, &WirePicture { picture }))
+}

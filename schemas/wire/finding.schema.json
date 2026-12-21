@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireFinding",
+  "description": "One thing wrong in a document, where it is and how to fix it.",
+  "type": "object",
+  "properties": {
+    "level": {
+      "type": "string",
+      "enum": [
+        "error",
+        "warning",
+        "note"
+      ]
+    },
+    "at": {
+      "type": "string",
+      "description": "Where in the file, such as pages[0].cards[2].at. Empty for the file as a whole."
+    },
+    "problem": {
+      "type": "string",
+      "description": "What is wrong."
+    },
+    "fix": {
+      "type": "string",
+      "description": "What to do about it. May be empty."
+    }
+  },
+  "required": [
+    "level",
+    "at",
+    "problem",
+    "fix"
+  ],
+  "additionalProperties": false
+}

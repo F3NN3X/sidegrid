@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireSeen",
+  "description": "That the user has seen a text that was written by hand.",
+  "type": "object",
+  "properties": {
+    "copy": {
+      "type": "string",
+      "description": "Where the text is, as the status says it."
+    }
+  },
+  "required": [
+    "copy"
+  ],
+  "additionalProperties": false
+}

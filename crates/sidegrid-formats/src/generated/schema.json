@@ -10562,6 +10562,209 @@
       ],
       "additionalProperties": false
     },
+    "WireBackup": {
+      "title": "WireBackup",
+      "description": "A backup that was made.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "What to call it when it is put back."
+        },
+        "left": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "What is not in it: files Sidegrid doesn't know or can't pack, and values that are kept for this PC alone."
+        }
+      },
+      "required": [
+        "name",
+        "left"
+      ],
+      "additionalProperties": false
+    },
+    "WireBackups": {
+      "title": "WireBackups",
+      "description": "The backups there are, the newest first.",
+      "type": "object",
+      "properties": {
+        "backups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireBackupFile",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "What it is called."
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "How large the file is."
+              }
+            },
+            "required": [
+              "name",
+              "bytes"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "backups"
+      ],
+      "additionalProperties": false
+    },
+    "WireDraft": {
+      "title": "WireDraft",
+      "description": "Work that is not saved yet.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "description": "The version it was made from. Left out for something new."
+        },
+        "doc": {
+          "type": "object",
+          "description": "The document as it is now, finished or not."
+        }
+      },
+      "required": [
+        "doc"
+      ],
+      "additionalProperties": false
+    },
+    "WireError": {
+      "title": "WireError",
+      "description": "What the server answers when it refuses or cannot do something.",
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "title": "WireProblem",
+          "properties": {
+            "code": {
+              "type": "string",
+              "description": "What it is, in one word that stays the same: stale, broken, missing."
+            },
+            "say": {
+              "type": "string",
+              "description": "A plain sentence for a person."
+            },
+            "version": {
+              "type": "string",
+              "description": "With stale and broken: the version that is there now. Left out when nothing is there."
+            },
+            "findings": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/WireFinding"
+              },
+              "description": "What the checker has against the document."
+            },
+            "left": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "With leaves-out: what the backup doesn't have, the first twenty."
+            },
+            "more": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "With leaves-out: how many more there are."
+            }
+          },
+          "required": [
+            "code",
+            "say"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "WireFiles": {
+      "title": "WireFiles",
+      "description": "What the user has of one kind, without what is in them.",
+      "type": "object",
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireFile",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Its name in the folder. Of the changes to a theme it is the package and the theme, like sidegrid/classic. In an address its / is written %2F."
+              },
+              "title": {
+                "type": "string",
+                "description": "The name people see. Left out when the file cannot be read."
+              },
+              "version": {
+                "type": "string",
+                "description": "Changes with every byte of the file. Left out when it is busy."
+              },
+              "busy": {
+                "type": "boolean",
+                "description": "Another program holds it for now."
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "files"
+      ],
+      "additionalProperties": false
+    },
+    "WireFinding": {
+      "title": "WireFinding",
+      "description": "One thing wrong in a document, where it is and how to fix it.",
+      "type": "object",
+      "properties": {
+        "level": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning",
+            "note"
+          ]
+        },
+        "at": {
+          "type": "string",
+          "description": "Where in the file, such as pages[0].cards[2].at. Empty for the file as a whole."
+        },
+        "problem": {
+          "type": "string",
+          "description": "What is wrong."
+        },
+        "fix": {
+          "type": "string",
+          "description": "What to do about it. May be empty."
+        }
+      },
+      "required": [
+        "level",
+        "at",
+        "problem",
+        "fix"
+      ],
+      "additionalProperties": false
+    },
     "WireLive": {
       "title": "WireLive",
       "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds.",
@@ -10772,6 +10975,187 @@
       },
       "required": [
         "at"
+      ],
+      "additionalProperties": false
+    },
+    "WirePicture": {
+      "title": "WirePicture",
+      "description": "The answer to a picture that was kept.",
+      "type": "object",
+      "properties": {
+        "picture": {
+          "type": "string",
+          "description": "What a screen calls it: files/ and its name."
+        }
+      },
+      "required": [
+        "picture"
+      ],
+      "additionalProperties": false
+    },
+    "WireRestored": {
+      "title": "WireRestored",
+      "description": "The answer to a backup that was put back.",
+      "type": "object",
+      "properties": {
+        "before": {
+          "type": "string",
+          "description": "Where everything is that it replaced, in the data folder."
+        },
+        "backup": {
+          "type": "string",
+          "description": "The backup that was made of it first."
+        }
+      },
+      "required": [
+        "before",
+        "backup"
+      ],
+      "additionalProperties": false
+    },
+    "WireSaved": {
+      "title": "WireSaved",
+      "description": "The answer to a write that was done.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string",
+          "description": "The version the document has now. The next write says it was made from this one."
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireFinding"
+          },
+          "description": "What the checker says about it that is no error."
+        },
+        "copy": {
+          "type": "string",
+          "description": "The document was changed by hand while it was saved: where that text is now, in the data folder. Left out when it was not."
+        }
+      },
+      "required": [
+        "version",
+        "findings"
+      ],
+      "additionalProperties": false
+    },
+    "WireSeen": {
+      "title": "WireSeen",
+      "description": "That the user has seen a text that was written by hand.",
+      "type": "object",
+      "properties": {
+        "copy": {
+          "type": "string",
+          "description": "Where the text is, as the status says it."
+        }
+      },
+      "required": [
+        "copy"
+      ],
+      "additionalProperties": false
+    },
+    "WireStatus": {
+      "title": "WireStatus",
+      "description": "How the server is doing.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string",
+          "description": "The server's version."
+        },
+        "started": {
+          "type": "string",
+          "description": "When it started, such as 2026-01-31T18:30:00Z. This and the rest are only told to the app and the studio."
+        },
+        "data": {
+          "type": "object",
+          "title": "WireData",
+          "properties": {
+            "state": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "read-only",
+                "full"
+              ],
+              "description": "Whether the data folder can be written to."
+            },
+            "folder": {
+              "type": "string",
+              "description": "Where it is."
+            },
+            "notes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "What the user should know, each in a sentence: a restore that isn't finished, a file that is in use."
+            },
+            "aside": {
+              "type": "array",
+              "description": "Files that could not be used and were put aside, the newest first.",
+              "items": {
+                "type": "object",
+                "title": "WireAside",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "description": "Where it was in the data folder."
+                  },
+                  "why": {
+                    "type": "string",
+                    "description": "What was wrong with it."
+                  },
+                  "now": {
+                    "type": "string",
+                    "description": "Where it is now, in the data folder."
+                  }
+                },
+                "required": [
+                  "file",
+                  "why",
+                  "now"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "copies": {
+              "type": "array",
+              "description": "Texts that were written by hand while the document was saved, until the user has seen them.",
+              "items": {
+                "type": "object",
+                "title": "WireCopy",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "description": "The document it was written to."
+                  },
+                  "now": {
+                    "type": "string",
+                    "description": "Where the text is now, in the data folder."
+                  }
+                },
+                "required": [
+                  "file",
+                  "now"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "state",
+            "folder",
+            "notes",
+            "aside",
+            "copies"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "version"
       ],
       "additionalProperties": false
     },

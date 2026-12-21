@@ -5,7 +5,7 @@ use super::{address, items, text, unique};
 use crate::explain::{join, suggest};
 use crate::finding::{Level, Rule, Sink};
 use crate::package::{embedded_sources, exact_file, read_json};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::path::Path;
 
 pub(super) fn check(doc: &Value, root: &Path, sink: &mut Sink) {
@@ -169,4 +169,113 @@ fn one(connection: &Value, at: &str, root: &Path, sink: &mut Sink) {
             );
         }
     }
+}
+
+/// What stands in the place of something that is kept and not shown.
+fn is_kept(value: &Value) -> bool {
+    value.get("kept") == Some(&Value::Bool(true))
+}
+
+/// Puts `{ "kept": true }` in the place of everything in a connections.json that is not known to be harmless, and says where. A
+/// file changed by hand can hold a password anywhere. A field is shown when its plugin says that it is no secret, or when it
+/// is a number or on or off and doesn't look like one.
+pub fn hide_secrets(doc: &mut Value, root: &Path) -> Vec<String> {
+    let mut hidden = Vec::new();
+    let all = doc.get_mut("connections").and_then(Value::as_array_mut);
+    for (i, connection) in all.into_iter().flatten().enumerate() {
+        let at = format!("connections[{i}]");
+        let listed: Vec<String> = items(connection.get("secrets"))
+            .iter()
+            .filter_map(|s| s.as_str().map(str::to_string))
+            .collect();
+        let declared = declared(text(connection, "for"), root, "", &mut Sink::new(""));
+        let fields = connection.get_mut("fields").and_then(Value::as_object_mut);
+        for (name, value) in fields.into_iter().flatten() {
+            let shown = match &declared {
+                _ if listed.contains(name) => false,
+                Some(d) if d.fields.contains(name) => {
+                    !d.secrets.contains(name) && sign(name) != Sign::Secret
+                }
+                _ => (value.is_number() || value.is_boolean()) && sign(name) == Sign::No,
+            };
+            let empty = value.as_str() == Some("") || value.is_null();
+            if !shown && !empty {
+                *value = json!({ "kept": true });
+                hidden.push(join(&join(&at, "fields"), name));
+            }
+        }
+        if let Some(address) = connection.get_mut("address") {
+            let plain = address
+                .as_str()
+                .and_then(|a| url::Url::parse(a).ok())
+                .is_some_and(|u| {
+                    let login = !u.username().is_empty() || u.password().is_some();
+                    // A key is often written behind the address.
+                    !login && u.query().is_none() && u.fragment().is_none()
+                });
+            if !plain {
+                *address = json!({ "kept": true });
+                hidden.push(join(&at, "address"));
+            }
+        }
+    }
+    hidden
+}
+
+/// Where a connection leads: how, to which host and which port.
+fn leads_to(connection: &Value) -> Option<(String, String, Option<u16>)> {
+    let url = url::Url::parse(text(connection, "address")).ok()?;
+    let host = url.host_str().unwrap_or_default().to_string();
+    Some((url.scheme().to_string(), host, url.port_or_known_default()))
+}
+
+/// Whether what is kept for the one may go where the other leads.
+fn is_same_place(one: &Value, other: &Value) -> bool {
+    let has_address = |c: &Value| c.get("address").is_some();
+    text(one, "for") == text(other, "for")
+        && match (leads_to(one), leads_to(other)) {
+            (Some(one), Some(other)) => one == other,
+            (None, None) => !has_address(one) && !has_address(other),
+            _ => false,
+        }
+}
+
+/// Puts back what [`hide_secrets`] took out, from the file as it is now, and says where. An error is a place that says something
+/// is kept when nothing is, or when it was kept for somewhere else: a secret never goes to another place than it was entered for.
+pub fn keep_secrets(doc: &mut Value, now: &Value) -> Result<Vec<String>, String> {
+    let mut kept = Vec::new();
+    let all = doc.get_mut("connections").and_then(Value::as_array_mut);
+    for (i, connection) in all.into_iter().flatten().enumerate() {
+        let id = text(connection, "id").to_string();
+        let old = items(now.get("connections"))
+            .iter()
+            .find(|c| text(c, "id") == id);
+        let mut put = |value: &mut Value, old: Option<&Value>, same: bool, at: String| {
+            if is_kept(value) {
+                if !same {
+                    return Err(format!(
+                        "{at} was kept for another address. Enter it again for this one"
+                    ));
+                }
+                *value = old
+                    .cloned()
+                    .ok_or_else(|| format!("{at} says that it is kept, and there is nothing"))?;
+                kept.push(at);
+            }
+            Ok::<(), String>(())
+        };
+        let at = format!("connections[{i}]");
+        let same_kind = old.is_none_or(|o| text(o, "for") == text(connection, "for"));
+        if let Some(address) = connection.get_mut("address") {
+            let old = old.and_then(|o| o.get("address"));
+            put(address, old, same_kind, join(&at, "address"))?;
+        }
+        let same = old.is_none_or(|old| is_same_place(connection, old));
+        let fields = connection.get_mut("fields").and_then(Value::as_object_mut);
+        for (name, value) in fields.into_iter().flatten() {
+            let old = old.and_then(|o| o.get("fields")?.get(name));
+            put(value, old, same, join(&join(&at, "fields"), name))?;
+        }
+    }
+    Ok(kept)
 }

@@ -1,0 +1,153 @@
+//! A server that runs already: whether it is this app's, and what is asked of it.
+use sidegrid_server::folder::{self, Taken};
+use sidegrid_server::http::own::Me;
+use sidegrid_server::pc::{port, process::Process};
+use sidegrid_server::run_file::{self, Run};
+use sidegrid_server::{client, log};
+use std::io::{self, ErrorKind};
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+const PROGRAM: &str = "sidegrid-server.exe";
+const ANSWER: Duration = Duration::from_secs(5);
+/// How long the server gets to stop by itself.
+pub const STOP: Duration = Duration::from_secs(5);
+/// An answer that didn't come this often in a row won't come.
+pub const MISSES: u32 = 3;
+/// How often one that turns the app away is asked again.
+const TRIES: u32 = 20;
+const AGAIN: Duration = Duration::from_millis(500);
+
+/// The server that lies beside the app.
+pub fn program() -> io::Result<PathBuf> {
+    Ok(std::env::current_exe()?.with_file_name(PROGRAM))
+}
+
+/// The server that has this folder. What the file says may be long gone, and the number another process's by now: it is only believed
+/// when someone has the folder, and the process is a server of Sidegrid and has the port. It can be one that lies somewhere else, of
+/// a version that was moved.
+pub fn server(root: &Path) -> Option<(Process, Run)> {
+    if !matches!(folder::hold(root), Err(Taken::Running)) {
+        return None;
+    }
+    let run = run_file::read(root)?;
+    let process = Process::open(run.pid)?;
+    let ours = is_server(&process.program()?) && port::owns(run.port, run.pid);
+    ours.then_some((process, run))
+}
+
+fn is_server(program: &Path) -> bool {
+    let name = program.file_name();
+    name.is_some_and(|name| name.eq_ignore_ascii_case(PROGRAM))
+}
+
+/// Whether the server is alive: it answers, whatever it says, or it closes the connection because it has too many. One that hangs does
+/// neither.
+pub fn answers(run: &Run) -> bool {
+    match client::ask(run.port, "GET", "/api/status", &[], b"", ANSWER) {
+        Ok(_) => true,
+        Err(e) => !is_silence(&e) && port::owns(run.port, run.pid),
+    }
+}
+
+fn is_silence(e: &io::Error) -> bool {
+    matches!(e.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock)
+}
+
+fn ask(run: &Run, path: &str, body: &[u8]) -> io::Result<u16> {
+    let token = format!("Bearer {}", run.token);
+    let headers = [("Authorization", token.as_str())];
+    client::ask(run.port, "POST", path, &headers, body, ANSWER).map(|reply| reply.status)
+}
+
+/// Asks the server to stop, and ends it when it doesn't.
+pub fn stop(process: &Process, run: Option<&Run>) {
+    let asked = run.is_some_and(|run| ask(run, "/api/stop", b"").is_ok());
+    if !asked || !process.ended_within(STOP) {
+        process.end();
+        process.ended();
+    }
+}
+
+/// The server that has the folder, once it knows this app is the one to watch. One of another version or in another place makes room, and
+/// one that doesn't answer is ended. None for one that has no room for the app now: it is asked again.
+pub fn join(root: &Path, program: Option<&Path>) -> Option<(Process, Run)> {
+    let (process, run) = server(root)?;
+    let me = serde_json::to_vec(&Me {
+        pid: std::process::id(),
+        version: env!("CARGO_PKG_VERSION").to_string(),
+        program: program.map(Path::to_path_buf),
+    })
+    .ok()?;
+    let beside = self::program().is_ok_and(|ours| process.runs(&ours));
+    let mut silent = 0;
+    for _ in 0..TRIES {
+        match ask(&run, "/api/app", &me) {
+            Ok(204) if beside => return Some((process, run)),
+            // It is there, and has no room for now.
+            Ok(503) => std::thread::sleep(AGAIN),
+            Ok(_) => {
+                log::say("another server is there, and has to stop");
+                stop(&process, Some(&run));
+                return None;
+            }
+            Err(e) => {
+                log::say(&format!("the server that is there doesn't answer: {e}"));
+                if !is_silence(&e) && port::owns(run.port, run.pid) {
+                    std::thread::sleep(AGAIN);
+                    continue;
+                }
+                silent += 1;
+                if silent >= MISSES {
+                    break;
+                }
+            }
+        }
+    }
+    if silent < MISSES {
+        // It has no room, but it is well: the next try can find one.
+        return None;
+    }
+    log::say("it is ended");
+    stop(&process, None);
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::net::TcpListener;
+
+    #[test]
+    fn a_server_is_known_wherever_it_lies() {
+        for (path, is) in [
+            (r"C:\old\sidegrid-server.exe", true),
+            (r"D:\x\Sidegrid-Server.EXE", true),
+            (r"C:\old\sidegrid-server.exe\other.exe", false),
+            (r"C:\old\node.exe", false),
+        ] {
+            assert_eq!(is_server(Path::new(path)), is, "{path}");
+        }
+    }
+
+    #[test]
+    fn one_that_closes_is_alive_and_one_that_is_gone_is_not() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("a port");
+        let run = Run {
+            port: listener.local_addr().expect("its address").port(),
+            pid: std::process::id(),
+            token: String::new(),
+        };
+        let closes = std::thread::spawn(move || drop(listener.accept()));
+        assert!(!is_silence(&ErrorKind::ConnectionRefused.into()));
+        let run_of_another = Run {
+            pid: 4,
+            ..run.clone()
+        };
+        assert!(port::owns(run.port, run.pid) && !port::owns(run.port, 4));
+        // It accepts one, closes it and is gone after that.
+        let _ = client::ask(run.port, "GET", "/", &[], b"", ANSWER);
+        closes.join().expect("closed");
+        assert!(!answers(&run) && !answers(&run_of_another));
+    }
+}

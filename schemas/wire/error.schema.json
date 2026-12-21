@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireError",
+  "description": "What the server answers when it refuses or cannot do something.",
+  "type": "object",
+  "properties": {
+    "error": {
+      "type": "object",
+      "title": "WireProblem",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "What it is, in one word that stays the same: stale, broken, missing."
+        },
+        "say": {
+          "type": "string",
+          "description": "A plain sentence for a person."
+        },
+        "version": {
+          "type": "string",
+          "description": "With stale and broken: the version that is there now. Left out when nothing is there."
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "finding.schema.json"
+          },
+          "description": "What the checker has against the document."
+        },
+        "left": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "With leaves-out: what the backup doesn't have, the first twenty."
+        },
+        "more": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "With leaves-out: how many more there are."
+        }
+      },
+      "required": [
+        "code",
+        "say"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "error"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireBackup",
+  "description": "A backup that was made.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "What to call it when it is put back."
+    },
+    "left": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "What is not in it: files Sidegrid doesn't know or can't pack, and values that are kept for this PC alone."
+    }
+  },
+  "required": [
+    "name",
+    "left"
+  ],
+  "additionalProperties": false
+}

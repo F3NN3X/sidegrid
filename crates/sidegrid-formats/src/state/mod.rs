@@ -7,6 +7,9 @@ mod screens;
 mod secret;
 mod settings;
 
+pub use connections::{hide_secrets, keep_secrets};
+pub(crate) use secret::{Sign, sign};
+
 use crate::explain;
 use crate::finding::{Finding, Report, Rule, Sink};
 use crate::package::{embedded_catalog, embedded_known, entries, is_link, read_json};
@@ -31,21 +34,16 @@ struct Ctx<'a> {
     scene: &'a Scene<'a>,
 }
 
+/// The format of the file in `state/` with this name. Empty when no such file is checked.
+pub(crate) fn title(name: &str) -> &'static str {
+    FILES
+        .iter()
+        .find(|(file, _)| *file == name)
+        .map_or("", |(_, title)| title)
+}
+
 /// Everything wrong with the files in `<root>/state/`. A file that is not there is not wrong: a new install has none.
 pub fn check_state(root: &Path) -> Report {
-    let around = Around {
-        packages: vec![embedded_known()],
-        own: "mine",
-        in_package: false,
-        needs: None,
-    };
-    let scene = Scene::new(&around, Vec::new());
-    let scope = crate::names::Scope::new(embedded_catalog());
-    let ctx = Ctx {
-        root,
-        scope: &scope,
-        scene: &scene,
-    };
     let mut findings: Vec<Finding> = Vec::new();
     for (name, title) in FILES {
         let path = root.join("state").join(format!("{name}.json"));
@@ -64,7 +62,7 @@ pub fn check_state(root: &Path) -> Report {
                 if let Some(doc) = read_json(&path, &mut sink) {
                     explain::check(title, &doc, &mut sink);
                     if !sink.capped {
-                        check_file(name, &doc, &ctx, &mut sink);
+                        check_one(root, name, &doc, &mut sink);
                     }
                 }
             }
@@ -105,6 +103,24 @@ fn unknown(root: &Path) -> Vec<Finding> {
         }
     }
     sink.findings
+}
+
+/// What the schema cannot say about one of these files, held to the data folder `root`.
+pub(crate) fn check_one(root: &Path, name: &str, doc: &Value, sink: &mut Sink) {
+    let around = Around {
+        packages: vec![embedded_known()],
+        own: "mine",
+        in_package: false,
+        needs: None,
+    };
+    let scene = Scene::new(&around, Vec::new());
+    let scope = crate::names::Scope::new(embedded_catalog());
+    let ctx = Ctx {
+        root,
+        scope: &scope,
+        scene: &scene,
+    };
+    check_file(name, doc, &ctx, sink);
 }
 
 fn check_file(name: &str, doc: &Value, ctx: &Ctx<'_>, sink: &mut Sink) {

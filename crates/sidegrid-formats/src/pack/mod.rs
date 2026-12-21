@@ -6,8 +6,11 @@ mod entry;
 mod read;
 mod write;
 
-pub use read::{Unpacked, check_file, check_unpacked, check_unpacked_in};
+pub use entry::problem as name_problem;
+pub use read::{Unpacked, check_archive, check_file, check_unpacked, check_unpacked_in, unpack};
 pub use write::{Packed, Refused, pack};
+
+use crate::package::{DEEPEST, MOST_FOLDERS, belongs, belongs_folder};
 
 /// A package file larger than this is not opened.
 pub(crate) const LARGEST_FILE: u64 = 70 * 1024 * 1024;
@@ -17,5 +20,43 @@ pub(crate) const MOST_FILES: usize = 2000;
 pub(crate) const MOST_BYTES: u64 = 64 * 1024 * 1024;
 /// A package unpacks to no more than this many times the size of its file.
 pub(crate) const MOST_RATIO: u64 = 100;
+
+/// What an archive may hold, and how much of it. Every other rule is the same for all of them.
+#[derive(Debug, Clone, Copy)]
+pub struct Limits {
+    /// What the archive is, for what is said about it.
+    pub what: &'static str,
+    /// The size of the file itself. One that needs zip64 is never read.
+    pub file: u64,
+    pub files: usize,
+    pub folders: usize,
+    /// How many folders lie in each other, below the top one.
+    pub deepest: usize,
+    /// Unpacked.
+    pub bytes: u64,
+    /// Unpacked, as so many times the size of the file.
+    pub ratio: u64,
+    /// The name of the one folder in it, when only one will do.
+    pub top: Option<&'static str>,
+    /// Whether a file may be in it, by the names from the top folder down.
+    pub belongs: fn(&[&str]) -> bool,
+    /// The same for a folder.
+    pub belongs_folder: fn(&[&str]) -> bool,
+}
+
+/// What holds for a package.
+const PACKAGE: Limits = Limits {
+    what: "package",
+    file: LARGEST_FILE,
+    files: MOST_FILES,
+    folders: MOST_FOLDERS,
+    deepest: DEEPEST,
+    bytes: MOST_BYTES,
+    ratio: MOST_RATIO,
+    top: None,
+    belongs,
+    belongs_folder,
+};
+
 /// The extension of a packed package.
 pub const EXTENSION: &str = "sidegrid";

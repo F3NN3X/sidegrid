@@ -1,0 +1,89 @@
+//! The built pages and what they load: in a release build from the program itself, in a debug build from `dist/`.
+use super::answer::{Answer, Wrong};
+use axum::http::{StatusCode, Uri, header};
+use axum::response::IntoResponse;
+use std::borrow::Cow;
+
+/// Their names change with what is in them, so a browser can keep them.
+const HASHED: &str = "assets/";
+const YEAR: &str = "public, max-age=31536000, immutable";
+
+#[cfg(not(debug_assertions))]
+fn built(name: &str) -> Option<Cow<'static, [u8]>> {
+    const PAGES: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/pages.rs"));
+    let found = PAGES.iter().find(|(n, _)| *n == name);
+    found.map(|(_, bytes)| Cow::Borrowed(*bytes))
+}
+
+#[cfg(debug_assertions)]
+fn built(name: &str) -> Option<Cow<'static, [u8]>> {
+    let dist = concat!(env!("CARGO_MANIFEST_DIR"), "/../../dist");
+    let file = std::path::Path::new(dist).join(name);
+    std::fs::read(file).ok().map(Cow::Owned)
+}
+
+pub fn is_api(path: &str) -> bool {
+    path == "/api" || path.starts_with("/api/")
+}
+
+pub fn is_studio(path: &str) -> bool {
+    path == "/studio" || path.starts_with("/studio/")
+}
+
+/// Whether each part of the path is a plain name, so it cannot lead out of the folder.
+fn is_plain(name: &str) -> bool {
+    name.split('/').all(|part| {
+        let fits = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-');
+        !part.is_empty() && !part.starts_with('.') && part.chars().all(fits)
+    })
+}
+
+fn kind(name: &str) -> &'static str {
+    match name.rsplit('.').next().unwrap_or_default() {
+        "html" => "text/html; charset=utf-8",
+        "js" => "text/javascript; charset=utf-8",
+        "css" => "text/css; charset=utf-8",
+        "json" => "application/json; charset=utf-8",
+        "svg" => "image/svg+xml",
+        "png" => "image/png",
+        "jpg" => "image/jpeg",
+        "webp" => "image/webp",
+        "ico" => "image/x-icon",
+        "woff2" => "font/woff2",
+        _ => "application/octet-stream",
+    }
+}
+
+/// A file a page loads, or the page itself: the studio's below `/studio`, and a display's anywhere else.
+pub async fn page(uri: Uri) -> Answer {
+    let path = uri.path();
+    if is_api(path) {
+        return Err(Wrong::missing());
+    }
+    let name = path.trim_start_matches('/');
+    let last = name.rsplit('/').next().unwrap_or_default();
+    if last.contains('.') && !last.ends_with(".html") {
+        let found = is_plain(name).then(|| built(name)).flatten();
+        let body = found.ok_or_else(Wrong::missing)?;
+        let hashed = name.starts_with(HASHED);
+        let headers = [
+            (header::CONTENT_TYPE, kind(name)),
+            (
+                header::CACHE_CONTROL,
+                if hashed { YEAR } else { "no-cache" },
+            ),
+        ];
+        return Ok((headers, body.into_owned()).into_response());
+    }
+    let name = if is_studio(path) {
+        "studio/index.html"
+    } else {
+        "screen/index.html"
+    };
+    let unbuilt = || {
+        let say = "The pages are not built. Run npm run build.";
+        Wrong::new(StatusCode::SERVICE_UNAVAILABLE, "pages", say)
+    };
+    let body = built(name).ok_or_else(unbuilt)?;
+    Ok(([(header::CONTENT_TYPE, kind(name))], body.into_owned()).into_response())
+}

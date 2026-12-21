@@ -6648,6 +6648,140 @@ export interface Opening {
   for?: number;
 }
 /**
+ * A backup that was made.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireBackup".
+ */
+export interface WireBackup {
+  /**
+   * What to call it when it is put back.
+   */
+  name: string;
+  /**
+   * What is not in it: files Sidegrid doesn't know or can't pack, and values that are kept for this PC alone.
+   */
+  left: string[];
+}
+/**
+ * The backups there are, the newest first.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireBackups".
+ */
+export interface WireBackups {
+  backups: WireBackupFile[];
+}
+export interface WireBackupFile {
+  /**
+   * What it is called.
+   */
+  name: string;
+  /**
+   * How large the file is.
+   */
+  bytes: number;
+}
+/**
+ * Work that is not saved yet.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireDraft".
+ */
+export interface WireDraft {
+  /**
+   * The version it was made from. Left out for something new.
+   */
+  from?: string;
+  /**
+   * The document as it is now, finished or not.
+   */
+  doc: {};
+}
+/**
+ * What the server answers when it refuses or cannot do something.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireError".
+ */
+export interface WireError {
+  error: WireProblem;
+}
+export interface WireProblem {
+  /**
+   * What it is, in one word that stays the same: stale, broken, missing.
+   */
+  code: string;
+  /**
+   * A plain sentence for a person.
+   */
+  say: string;
+  /**
+   * With stale and broken: the version that is there now. Left out when nothing is there.
+   */
+  version?: string;
+  /**
+   * What the checker has against the document.
+   */
+  findings?: WireFinding[];
+  /**
+   * With leaves-out: what the backup doesn't have, the first twenty.
+   */
+  left?: string[];
+  /**
+   * With leaves-out: how many more there are.
+   */
+  more?: number;
+}
+/**
+ * One thing wrong in a document, where it is and how to fix it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireFinding".
+ */
+export interface WireFinding {
+  level: "error" | "warning" | "note";
+  /**
+   * Where in the file, such as pages[0].cards[2].at. Empty for the file as a whole.
+   */
+  at: string;
+  /**
+   * What is wrong.
+   */
+  problem: string;
+  /**
+   * What to do about it. May be empty.
+   */
+  fix: string;
+}
+/**
+ * What the user has of one kind, without what is in them.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireFiles".
+ */
+export interface WireFiles {
+  files: WireFile[];
+}
+export interface WireFile {
+  /**
+   * Its name in the folder. Of the changes to a theme it is the package and the theme, like sidegrid/classic. In an address its / is written %2F.
+   */
+  id: string;
+  /**
+   * The name people see. Left out when the file cannot be read.
+   */
+  title?: string;
+  /**
+   * Changes with every byte of the file. Left out when it is busy.
+   */
+  version?: string;
+  /**
+   * Another program holds it for now.
+   */
+  busy?: boolean;
+}
+/**
  * What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -6797,4 +6931,127 @@ export interface WireLiveStale {
    * The highest the server has.
    */
   seq: number;
+}
+/**
+ * The answer to a picture that was kept.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WirePicture".
+ */
+export interface WirePicture {
+  /**
+   * What a screen calls it: files/ and its name.
+   */
+  picture: string;
+}
+/**
+ * The answer to a backup that was put back.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireRestored".
+ */
+export interface WireRestored {
+  /**
+   * Where everything is that it replaced, in the data folder.
+   */
+  before: string;
+  /**
+   * The backup that was made of it first.
+   */
+  backup: string;
+}
+/**
+ * The answer to a write that was done.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSaved".
+ */
+export interface WireSaved {
+  /**
+   * The version the document has now. The next write says it was made from this one.
+   */
+  version: string;
+  /**
+   * What the checker says about it that is no error.
+   */
+  findings: WireFinding[];
+  /**
+   * The document was changed by hand while it was saved: where that text is now, in the data folder. Left out when it was not.
+   */
+  copy?: string;
+}
+/**
+ * That the user has seen a text that was written by hand.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSeen".
+ */
+export interface WireSeen {
+  /**
+   * Where the text is, as the status says it.
+   */
+  copy: string;
+}
+/**
+ * How the server is doing.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireStatus".
+ */
+export interface WireStatus {
+  /**
+   * The server's version.
+   */
+  version: string;
+  /**
+   * When it started, such as 2026-01-31T18:30:00Z. This and the rest are only told to the app and the studio.
+   */
+  started?: string;
+  data?: WireData;
+}
+export interface WireData {
+  /**
+   * Whether the data folder can be written to.
+   */
+  state: "ok" | "read-only" | "full";
+  /**
+   * Where it is.
+   */
+  folder: string;
+  /**
+   * What the user should know, each in a sentence: a restore that isn't finished, a file that is in use.
+   */
+  notes: string[];
+  /**
+   * Files that could not be used and were put aside, the newest first.
+   */
+  aside: WireAside[];
+  /**
+   * Texts that were written by hand while the document was saved, until the user has seen them.
+   */
+  copies: WireCopy[];
+}
+export interface WireAside {
+  /**
+   * Where it was in the data folder.
+   */
+  file: string;
+  /**
+   * What was wrong with it.
+   */
+  why: string;
+  /**
+   * Where it is now, in the data folder.
+   */
+  now: string;
+}
+export interface WireCopy {
+  /**
+   * The document it was written to.
+   */
+  file: string;
+  /**
+   * Where the text is now, in the data folder.
+   */
+  now: string;
 }

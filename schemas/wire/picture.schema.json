@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WirePicture",
+  "description": "The answer to a picture that was kept.",
+  "type": "object",
+  "properties": {
+    "picture": {
+      "type": "string",
+      "description": "What a screen calls it: files/ and its name."
+    }
+  },
+  "required": [
+    "picture"
+  ],
+  "additionalProperties": false
+}

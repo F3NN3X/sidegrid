@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireStatus",
+  "description": "How the server is doing.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "string",
+      "description": "The server's version."
+    },
+    "started": {
+      "type": "string",
+      "description": "When it started, such as 2026-01-31T18:30:00Z. This and the rest are only told to the app and the studio."
+    },
+    "data": {
+      "type": "object",
+      "title": "WireData",
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "read-only",
+            "full"
+          ],
+          "description": "Whether the data folder can be written to."
+        },
+        "folder": {
+          "type": "string",
+          "description": "Where it is."
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "What the user should know, each in a sentence: a restore that isn't finished, a file that is in use."
+        },
+        "aside": {
+          "type": "array",
+          "description": "Files that could not be used and were put aside, the newest first.",
+          "items": {
+            "type": "object",
+            "title": "WireAside",
+            "properties": {
+              "file": {
+                "type": "string",
+                "description": "Where it was in the data folder."
+              },
+              "why": {
+                "type": "string",
+                "description": "What was wrong with it."
+              },
+              "now": {
+                "type": "string",
+                "description": "Where it is now, in the data folder."
+              }
+            },
+            "required": [
+              "file",
+              "why",
+              "now"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "copies": {
+          "type": "array",
+          "description": "Texts that were written by hand while the document was saved, until the user has seen them.",
+          "items": {
+            "type": "object",
+            "title": "WireCopy",
+            "properties": {
+              "file": {
+                "type": "string",
+                "description": "The document it was written to."
+              },
+              "now": {
+                "type": "string",
+                "description": "Where the text is now, in the data folder."
+              }
+            },
+            "required": [
+              "file",
+              "now"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "state",
+        "folder",
+        "notes",
+        "aside",
+        "copies"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "version"
+  ],
+  "additionalProperties": false
+}

@@ -8,8 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "check": "node tools/check.mjs",
-    "app": "tauri dev",
-    "app:build": "tauri build"
+    "app": "tauri dev -- -- --dev",
+    "app:build": "tauri build --config desktop/tauri.release.json"
   },
   "dependencies": {
     "react": "^19.3.1",
