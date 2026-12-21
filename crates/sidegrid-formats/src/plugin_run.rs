@@ -456,7 +456,7 @@ fn pattern_fits(pattern: &str, name: &str) -> bool {
 /// A path as the checker fills it in: under an address nobody will ever have.
 fn fill(template: &str, from: &Value) -> Result<String, String> {
     let base = Url::parse("https://base.invalid/api/").map_err(|e| e.to_string())?;
-    fill_path(template, from, &base)
+    fill_path(template, from, &base).map(|(path, _)| path)
 }
 
 /// The saved answer for a path, or the path noted as one the answers lack.

@@ -279,6 +279,27 @@ fn what_a_widget_reaches_is_found_however_it_is_written() {
         let found: Vec<&str> = report.access.iter().map(|a| a.id.as_str()).collect();
         assert!(found.contains(&"web:preset.example"), "{found:?}");
     }
+    // So is each option of a choice, not only the one it starts with.
+    {
+        let mut doc = original(Widget);
+        edit(&mut doc, "/view", Some(json!({ "web": "{set.page}" })));
+        edit(
+            &mut doc,
+            "/settings",
+            Some(json!([{
+                "type": "choice", "id": "page", "title": "Page", "default": "https://good.example/",
+                "options": [
+                    { "value": "https://good.example/", "title": "Good" },
+                    { "value": "https://other.example/", "title": "Other" },
+                ],
+            }])),
+        );
+        let dir = package(602, Widget, &doc.to_string());
+        let report = check_package_with(&dir, &lab(), &setup());
+        let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
+        let found: Vec<&str> = report.access.iter().map(|a| a.id.as_str()).collect();
+        assert!(found.contains(&"web:other.example"), "{found:?}");
+    }
     for (text, wanted) in [
         ("https://example.com/page", "web:example.com"),
         ("https://example.com/{set.site}", "web:example.com"),
@@ -1416,7 +1437,9 @@ fn a_plugin_that_does_not_fit_itself_is_told_so() {
 #[test]
 fn a_filled_path_stays_under_the_address() {
     let base = url::Url::parse("https://box.example/api/").expect("an address");
-    let fill = |template: &str, from: Value| sidegrid_formats::fill_path(template, &from, &base);
+    let fill = |template: &str, from: Value| {
+        sidegrid_formats::fill_path(template, &from, &base).map(|(path, _)| path)
+    };
     assert_eq!(
         fill("nodes/{a}/x", json!({ "a": "pve 1/2" })),
         Ok("nodes/pve%201%2F2/x".to_string())
@@ -1427,6 +1450,9 @@ fn a_filled_path_stays_under_the_address() {
         ("nodes/{a}", json!({ "a": "%252E%252E" })),
         ("nodes/{a}{b}", json!({ "a": ".", "b": "." })),
         ("nodes/.{a}", json!({ "a": "." })),
+        ("nodes/{a}/x", json!({ "a": "../../admin" })),
+        ("nodes/{a}/x", json!({ "a": "..\\\\admin" })),
+        ("nodes/{a}", json!({ "a": "" })),
         ("nodes/{a}", json!({})),
     ] {
         assert!(fill(template, from.clone()).is_err(), "{template} {from}");

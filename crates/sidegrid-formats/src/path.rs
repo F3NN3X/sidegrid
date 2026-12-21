@@ -5,9 +5,12 @@ use url::Url;
 /// The template with the names in braces filled in from `from`, in one pass: what is filled in is never read as a template,
 /// and each value is written with everything but letters, digits and `-_.~` as %-codes, so it stays one part of the path.
 ///
-/// Refused: a name that has no value; a part of the path that is `.` or `..` once decoded, however many values it is made of;
-/// and a result that, joined to `base` the way the app does, does not stay under it.
-pub fn fill_path(template: &str, from: &Value, base: &Url) -> Result<String, String> {
+/// Refused: a name that has no value, or an empty one in the path, which would name everything in place of one; a part of the
+/// path that is `.` or `..` once decoded, however many values it is made of, also between slashes that were written as codes;
+/// and a result that, joined to `base`, does not stay under it.
+///
+/// Gives the path as text and the whole address to ask: use that one, and never join the two again.
+pub fn fill_path(template: &str, from: &Value, base: &Url) -> Result<(String, Url), String> {
     let mut text = String::new();
     let mut rest = template;
     while let Some(open) = rest.find('{') {
@@ -26,6 +29,9 @@ pub fn fill_path(template: &str, from: &Value, base: &Url) -> Result<String, Str
                 ));
             }
         };
+        if part.is_empty() && !text.contains(['?', '#']) {
+            return Err(format!("\"{template}\" needs {{{name}}}, and it is empty"));
+        }
         text.push_str(&encode(&part));
         rest = &rest[open + close + 1..];
     }
@@ -43,21 +49,22 @@ pub fn fill_path(template: &str, from: &Value, base: &Url) -> Result<String, Str
     }
     match base.join(&text) {
         Ok(joined)
-            if joined.origin() == base.origin() && joined.path().starts_with(base.path()) => {}
-        _ => {
-            return Err(format!(
-                "\"{text}\" does not stay under the connection's address"
-            ));
+            if joined.origin() == base.origin() && joined.path().starts_with(base.path()) =>
+        {
+            Ok((text, joined))
         }
+        _ => Err(format!(
+            "\"{text}\" does not stay under the connection's address"
+        )),
     }
-    Ok(text)
 }
 
-/// Whether a part is `.` or `..` when read the way a server reads it, even when its codes were written twice or three times.
+/// Whether a part is or holds `.` or `..` when read the way a server reads it, even when its codes were written twice or three
+/// times.
 fn dots(part: &str) -> bool {
     let mut part = part.to_string();
     for _ in 0..4 {
-        if part == "." || part == ".." {
+        if part.split(['/', '\\']).any(|p| p == "." || p == "..") {
             return true;
         }
         let decoded: String = percent_decode(&part);

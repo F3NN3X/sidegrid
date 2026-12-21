@@ -169,7 +169,25 @@ impl Check<'_> {
             {
                 self.empty_text.insert(id.to_string());
             }
-            if let Some(all) = setting.get("options").and_then(Value::as_array) {
+            // Every option is something the setting can be. Options from a list can be anything, which the empty text says.
+            let options = setting.get("options").and_then(Value::as_array);
+            let mut can_be: Vec<String> = options
+                .into_iter()
+                .flatten()
+                .filter_map(|o| o.get("value"))
+                .map(plain)
+                .filter(|t| !t.is_empty())
+                .collect();
+            if setting.get("from").is_some() {
+                can_be.push(String::new());
+            }
+            if !can_be.is_empty() {
+                self.set_values
+                    .entry(id.to_string())
+                    .or_default()
+                    .extend(can_be);
+            }
+            if let Some(all) = options {
                 self.choices.insert(
                     id.to_string(),
                     all.iter()
