@@ -31,6 +31,8 @@ struct Page {
     /// Who opened it, and as the how manieth.
     caller: Caller,
     number: u64,
+    /// It is a display's, and shows what the coding agents ask.
+    shows_asks: bool,
     ended: Option<Ended>,
 }
 
@@ -122,11 +124,25 @@ impl Connections {
         all.values().filter(of_it).count()
     }
 
+    /// Whether a page of this display is open that shows what the coding agents ask.
+    pub fn shows_asks(&self, display: &str) -> bool {
+        let all = self.all();
+        all.values().any(|page| {
+            let is_its = matches!(&page.caller, Caller::Display { id, .. } if id == display);
+            is_its && page.shows_asks && page.ended.is_none()
+        })
+    }
+
     fn ended(&self, id: &str) -> Option<Ended> {
         self.all().get(id).and_then(|page| page.ended)
     }
 
-    fn enter(&self, patterns: Vec<Pattern>, caller: Caller) -> Option<(String, Arc<Notify>)> {
+    fn enter(
+        &self,
+        patterns: Vec<Pattern>,
+        caller: Caller,
+        shows_asks: bool,
+    ) -> Option<(String, Arc<Notify>)> {
         let mut name = [0; 8];
         getrandom::fill(&mut name).ok()?;
         let (id, new) = (disk::hex(&name), Arc::new(Notify::new()));
@@ -149,6 +165,7 @@ impl Connections {
             seq: 0,
             new: Arc::clone(&new),
             caller,
+            shows_asks,
             number: self.1.fetch_add(1, Ordering::Relaxed),
             ended: None,
         };
@@ -162,16 +179,20 @@ impl Connections {
 }
 
 /// A new connection that listens to these names. None when there are too many. `writing` is set while the other side takes nothing.
-/// `told` is what the display it is for is told.
+/// `told` is what the display it is for is told, and `shows_asks` that its page has a place for what the coding agents ask.
 pub fn connect(
     values: &Arc<Values>,
     patterns: Vec<Pattern>,
     (caller, told): (Caller, Option<watch::Receiver<Arc<Told>>>),
+    shows_asks: bool,
     writing: Arc<Writing>,
     stop: Stop,
 ) -> Option<Feed> {
     let is_shut_in = caller != Caller::App;
-    let (id, new) = values.connections.enter(patterns, caller)?;
-    let told = told.map(|told| Hearing::new(told, is_shut_in));
+    // What an agent asks is only for a display, and never for the app that looks at one.
+    let shows_asks = shows_asks && matches!(caller, Caller::Display { .. });
+    let asks = shows_asks.then(|| values.asks.hear());
+    let (id, new) = values.connections.enter(patterns, caller, shows_asks)?;
+    let told = told.map(|told| Hearing::new(told, is_shut_in, asks));
     Some(Feed::new(Arc::clone(values), id, new, told, writing, stop))
 }

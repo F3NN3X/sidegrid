@@ -995,7 +995,7 @@ The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open. A part can
 
 A widget reads these by name.
 
-- **Coding agents**: `agents.sessions`, `agents.limits`, `agents.claude.limits`, `agents.claude.today`, `agents.claude.week`, `agents.claude.days`, `agents.claude.models`, `agents.claude.projects`, `agents.waiting`.
+- **Coding agents**: `agents.sessions`, `agents.limits`, `agents.claude.limits`, `agents.claude.today`, `agents.claude.week`, `agents.claude.days`, `agents.claude.models`, `agents.claude.projects`, `agents.codex.limits`, `agents.codex.today`, `agents.codex.week`, `agents.codex.days`, `agents.codex.models`, `agents.codex.projects`, `agents.waiting`.
 - **Alerts**: `alerts`.
 - **This display**: `screen.page`, `screen.locked`, `screen.paused`, `screen.saved`, `source.back`, `source.returns`, `screen.brightness`. Commands: `screen.lock`, `screen.next`, `screen.back`, `screen.dim`, `screen.island`, `screen.mute`.
 - **Sound**: `audio.spectrum`, `audio.device`, `audio.outputs`, `audio.inputs`, `audio.apps`, `audio.channels`, `audio.devices`. Commands: `audio.level`, `audio.mute`, `audio.solo`, `audio.use`.

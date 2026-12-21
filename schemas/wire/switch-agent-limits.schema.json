@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireSwitchAgentLimits",
+  "description": "The body of PUT /api/agents/limits: whether Claude's limits are asked for directly. Only while the coding agents are switched on.",
+  "type": "object",
+  "properties": {
+    "on": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "on"
+  ],
+  "additionalProperties": false
+}

@@ -14,6 +14,7 @@ pub mod run;
 #[cfg(test)]
 mod tests;
 
+use crate::agents::Requests;
 use crate::clock;
 use crate::connections::Saved;
 use crate::displays::may::May;
@@ -33,7 +34,8 @@ use sidegrid_sources::{
     Connection, Described, Host, Notice, Reading, Secret, Source, State, Token, Unread,
 };
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::AtomicBool;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 use tokio::sync::{Mutex as Taken, mpsc, watch};
@@ -66,6 +68,12 @@ pub struct Values {
     store: Arc<Store>,
     history: Arc<History>,
     pub connections: Connections,
+    /// What the coding agents ask now.
+    pub asks: Arc<Requests>,
+    /// The user's folder, once the coding agents are switched on.
+    agents: Mutex<Option<PathBuf>>,
+    /// Claude's limits are asked for directly.
+    agent_limits: AtomicBool,
     /// What the user connected, for the sources that need it.
     pub saved: Arc<Saved>,
     /// Held while what a source keeps is written or taken away.
@@ -110,6 +118,9 @@ impl Values {
             store,
             history,
             connections: Connections::default(),
+            asks: Arc::default(),
+            agents: Mutex::default(),
+            agent_limits: AtomicBool::default(),
             slow: watch::Sender::new(()),
             fast: watch::Sender::new(()),
             standing: Mutex::default(),
@@ -184,6 +195,14 @@ impl Values {
     pub fn look<T>(&self, look: impl FnOnce(&Held, u64, Instant) -> T) -> T {
         let held = lock(&self.held);
         look(&held, clock::millis(), Instant::now())
+    }
+
+    /// Has the coding agents read, with the user's folder, or not any more; and Claude's limits asked for directly.
+    pub fn set_agents(&self, home: Option<PathBuf>, limits: bool) {
+        self.agent_limits
+            .store(limits && home.is_some(), Ordering::Relaxed);
+        *lock(&self.agents) = home;
+        self.saved.changed();
     }
 
     /// Has the sources read these all the time.
@@ -358,6 +377,14 @@ impl Host for Values {
 
     fn keep(&self, source: &str, what: &Value) -> bool {
         self.write_kept(source, what)
+    }
+
+    fn agents(&self) -> Option<PathBuf> {
+        lock(&self.agents).clone()
+    }
+
+    fn agent_limits(&self) -> bool {
+        self.agent_limits.load(Ordering::Relaxed)
     }
 
     fn changed(&self) -> watch::Receiver<u64> {

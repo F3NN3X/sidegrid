@@ -142,6 +142,11 @@ fn every_route_refuses_who_it_should() {
                 refused(&[], 401, "paired");
                 refused(&[display], 403, "not-yours");
             }
+            Who::Hook => {
+                for who in [token, display, remote, ("x-sidegrid-hook", "0.0.0")] {
+                    refused(&[who], 401, "hook");
+                }
+            }
         }
     }
 

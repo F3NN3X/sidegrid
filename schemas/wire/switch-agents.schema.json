@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireSwitchAgents",
+  "description": "The body of PUT /api/agents. off: every line of Sidegrid goes out of the files again.",
+  "type": "object",
+  "properties": {
+    "on": {
+      "type": "boolean"
+    },
+    "seen": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Of the answer that was shown. Needed to switch on."
+    }
+  },
+  "required": [
+    "on"
+  ],
+  "additionalProperties": false
+}

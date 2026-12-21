@@ -37,6 +37,9 @@
             "idle": "Idle"
           }
         },
+        "tool": {
+          "type": "text"
+        },
         "since": {
           "type": "time",
           "format": "ago"
@@ -169,9 +172,98 @@
       },
       "private": true
     },
+    "agents.codex.limits": {
+      "label": "Codex limits",
+      "type": "list",
+      "key": "name",
+      "fields": {
+        "name": {
+          "type": "text"
+        },
+        "used": {
+          "unit": "%",
+          "min": 0,
+          "max": 100,
+          "levels": {
+            "lit": 75,
+            "warning": 90,
+            "danger": 100
+          }
+        },
+        "resets": {
+          "type": "time",
+          "format": "until"
+        }
+      },
+      "private": true
+    },
+    "agents.codex.today": {
+      "label": "Codex tokens today",
+      "format": "compact",
+      "private": true
+    },
+    "agents.codex.week": {
+      "label": "Codex tokens this week",
+      "format": "compact",
+      "private": true
+    },
+    "agents.codex.days": {
+      "label": "Codex tokens by day",
+      "type": "list",
+      "key": "day",
+      "fields": {
+        "day": {
+          "type": "time",
+          "format": "date"
+        },
+        "tokens": {
+          "format": "compact"
+        }
+      },
+      "private": true
+    },
+    "agents.codex.models": {
+      "label": "Codex tokens by model",
+      "type": "list",
+      "key": "name",
+      "fields": {
+        "name": {
+          "type": "text"
+        },
+        "tokens": {
+          "format": "compact"
+        },
+        "share": {
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        }
+      },
+      "private": true
+    },
+    "agents.codex.projects": {
+      "label": "Codex tokens by project",
+      "type": "list",
+      "key": "name",
+      "fields": {
+        "name": {
+          "type": "text"
+        },
+        "tokens": {
+          "format": "compact"
+        },
+        "share": {
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        }
+      },
+      "private": true
+    },
     "agents.waiting": {
       "label": "Agents waiting for an answer",
-      "format": "int"
+      "format": "int",
+      "private": true
     }
   }
 }

@@ -1,0 +1,29 @@
+[package]
+name = "sidegrid-agent"
+version = "2.0.0-alpha.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "sidegrid_agent"
+
+# The program the coding agents start. Its name is how the lines that are ours are known in their settings.
+[[bin]]
+name = "sidegrid-hook"
+path = "src/main.rs"
+
+[dependencies]
+base64 = "0.23"
+# The signature under an answer, as in 1.x (MIT or Apache-2.0, like getrandom).
+blake2 = "0.11"
+getrandom = "0.4"
+# What a character is, by Unicode's own lists (Unicode-3.0). It is there already, for the names of hosts.
+icu_properties = { version = "2", default-features = false, features = ["compiled_data"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+
+[lints]
+workspace = true

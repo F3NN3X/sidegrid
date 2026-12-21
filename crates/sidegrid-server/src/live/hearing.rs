@@ -1,10 +1,11 @@
 //! What a display is told on its connection beside the values: its page, its screen, its alerts, its island and how bright it is. It is
 //! said when it is another one than what was said last.
 use super::feed::event;
+use crate::agents::requests::All;
 use crate::displays::may::May;
 use crate::logic::told::Told;
 use crate::values::message::{Listener, News};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::watch;
@@ -13,6 +14,8 @@ pub struct Hearing {
     told: watch::Receiver<Arc<Told>>,
     /// It sees nothing but what its screen names. The app sees everything, also when it asks for a display.
     is_shut_in: bool,
+    /// What the agents ask. None: this isn't a display, or its page has no place for it.
+    asks: Option<watch::Receiver<All>>,
     pub has_news: bool,
     /// What it was told it may see.
     may: Option<Arc<May>>,
@@ -22,10 +25,15 @@ pub struct Hearing {
 }
 
 impl Hearing {
-    pub fn new(told: watch::Receiver<Arc<Told>>, is_shut_in: bool) -> Self {
+    pub fn new(
+        told: watch::Receiver<Arc<Told>>,
+        is_shut_in: bool,
+        asks: Option<watch::Receiver<All>>,
+    ) -> Self {
         Self {
             told,
             is_shut_in,
+            asks,
             has_news: false,
             may: None,
             said: HashMap::new(),
@@ -35,7 +43,20 @@ impl Hearing {
 
     /// Waits until there is something new. When nobody can tell any more, for ever.
     pub async fn news(&mut self) {
-        if self.has_news || self.told.changed().await.is_err() {
+        if self.has_news {
+            std::future::pending::<()>().await;
+        }
+        let asks = async {
+            match &mut self.asks {
+                Some(asks) => asks.changed().await.is_ok(),
+                None => std::future::pending().await,
+            }
+        };
+        let is_new = tokio::select! {
+            told = self.told.changed() => told.is_ok(),
+            is_new = asks => is_new,
+        };
+        if !is_new {
             std::future::pending::<()>().await;
         }
         self.has_news = true;
@@ -52,8 +73,32 @@ impl Hearing {
         (!is_same).then_some(may)
     }
 
-    /// Writes what is new.
-    pub fn events(&mut self, to: &mut Vec<u8>) {
+    /// What the agents ask, when it is something else than what was said last. Nothing, for a display that may not answer.
+    fn asked(&mut self, to: &mut Vec<u8>, is_on: bool) {
+        const NAME: &str = "asks";
+        let Some(asks) = &mut self.asks else {
+            return;
+        };
+        let may = is_on && self.told.borrow().display["answer"] == true;
+        let all = asks.borrow_and_update().clone();
+        let all = if may { all } else { All::default() };
+        let shown: Value = all.iter().map(|asked| asked.shown()).collect();
+        let before = self.said.get(NAME);
+        if before.map_or(all.is_empty(), |before| *before == shown) {
+            return;
+        }
+        let one = |asked: &crate::agents::requests::Asked| {
+            let mut one = asked.shown();
+            one["left"] = asked.left().into();
+            one
+        };
+        let now: Vec<Value> = all.iter().map(|asked| one(asked)).collect();
+        event(to, NAME, &json!({ "asks": now }));
+        self.said.insert(NAME, shown);
+    }
+
+    /// Writes what is new. `is_on`: an agent may be answered on a display at all.
+    pub fn events(&mut self, to: &mut Vec<u8>, is_on: bool) {
         self.has_news = false;
         let told = Arc::clone(&self.told.borrow_and_update());
         for (name, data) in &told.events {
@@ -62,6 +107,7 @@ impl Hearing {
                 self.said.insert(name, data.clone());
             }
         }
+        self.asked(to, is_on);
     }
 
     /// Puts the display's own values in with the others.

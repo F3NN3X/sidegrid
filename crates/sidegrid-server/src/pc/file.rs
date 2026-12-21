@@ -5,11 +5,11 @@ use std::os::windows::ffi::OsStrExt;
 use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::AsRawHandle;
 use std::path::Path;
-use std::ptr::null_mut;
+use std::ptr::{null, null_mut};
 use windows_sys::Win32::Foundation::GENERIC_WRITE;
 use windows_sys::Win32::Storage::FileSystem::{
     DELETE, FILE_RENAME_INFO, FILE_RENAME_INFO_0, FileRenameInfo, MOVEFILE_WRITE_THROUGH,
-    MoveFileExW, SYNCHRONIZE, SetFileInformationByHandle,
+    MoveFileExW, ReplaceFileW, SYNCHRONIZE, SetFileInformationByHandle,
 };
 
 /// The path as Windows takes it at any length, with a zero at the end.
@@ -86,6 +86,22 @@ pub fn replace(file: &Path, new: &Path, old: &Path) -> io::Result<()> {
     })?;
     // On the disk, before anyone is told that it is saved. It is in its place, whatever comes of this.
     let _ = after.sync_all();
+    Ok(())
+}
+
+/// Puts `new` in the place of another program's file, which goes to `old`. Who may read it, and all else but what is in it, stays as it
+/// was, which [`replace`] doesn't do. Without a place for the old one Windows can fail in a way that leaves none of it.
+pub fn put_over(file: &Path, new: &Path, old: &Path) -> io::Result<()> {
+    let [to, from, kept] = [file, new, old].map(long);
+    // SAFETY: all names end with a zero and outlive the call. The rest is not used.
+    let done =
+        unsafe { ReplaceFileW(to.as_ptr(), from.as_ptr(), kept.as_ptr(), 0, null(), null()) };
+    if done == 0 {
+        let why = io::Error::last_os_error();
+        // It got as far as moving the old one away. That fails when it is still in its place.
+        let _ = move_new(old, file);
+        return Err(why);
+    }
     Ok(())
 }
 

@@ -1,4 +1,5 @@
 //! The routes: who is let in, what each one does, and what every answer carries.
+mod agents;
 mod alerts;
 pub mod answer;
 mod backups;
@@ -25,6 +26,7 @@ mod status;
 pub mod table;
 mod values;
 
+use crate::agents::Agents;
 use crate::app::App;
 use crate::displays::may::May;
 use crate::displays::{Caller, Displays};
@@ -67,6 +69,7 @@ pub struct Shared {
     pub logic: Arc<Logic>,
     pub packages: Arc<Packages>,
     pub plugins: Arc<Plugins>,
+    pub agents: Arc<Agents>,
     /// What Windows calls this PC.
     pub pc: String,
 }

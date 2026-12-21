@@ -1,0 +1,338 @@
+//! The coding agents: what is written into their settings, what the program that they start tells, and what somebody answers them on a
+//! display. Off until somebody switches it on and has seen what is written where.
+mod file;
+mod lines;
+mod log;
+pub mod requests;
+mod switch;
+mod text;
+
+pub use requests::{End, Over, Requests, Waiting};
+
+use crate::store::{Store, disk};
+use crate::values::Values;
+use lines::Start;
+use log::Answers;
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use sidegrid_agent::ask::Answered;
+use sidegrid_agent::signed::{For, Key, proven, sign};
+use sidegrid_agent::{Agent, Said, home, key, shell};
+use sidegrid_sources::State;
+use sidegrid_sources::agents::{SAID, login_file};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
+use switch::{Is, Kept, Seen, Switch};
+
+const NO_PROGRAM: &str =
+    "A part of Sidegrid that the agents start isn't there. Install Sidegrid again.";
+const NOT_SAVED: &str =
+    "This couldn't be saved, so nothing was written into the settings of the agents.";
+
+pub struct Agents {
+    store: Arc<Store>,
+    values: Arc<Values>,
+    switch: Switch,
+    kept: Mutex<Kept>,
+    /// What the program and we know each other by. None while it is switched off, and then nobody is it.
+    key: RwLock<Option<Key>>,
+    pub answers: Answers,
+}
+
+/// Why it wasn't switched.
+#[derive(Debug)]
+pub enum NotSwitched {
+    /// What would be written is something else than what was shown.
+    Changed,
+    Why(String),
+}
+
+fn switch(root: &Path) -> Switch {
+    let own = std::env::current_exe().unwrap_or_default();
+    // A test runs the server from a folder of its own.
+    let set = std::env::var_os("SIDEGRID_HOOK_PROGRAM").filter(|_| cfg!(debug_assertions));
+    let beside = || own.with_file_name(lines::PROGRAM);
+    Switch {
+        home: home::home(),
+        start: Start {
+            program: set.map_or_else(beside, PathBuf::from),
+            data: root.to_path_buf(),
+            by_powershell: shell::bash().is_none(),
+        },
+    }
+}
+
+fn read(bytes: Option<Vec<u8>>) -> Kept {
+    let kept = bytes.and_then(|b| serde_json::from_slice(&b).ok());
+    kept.unwrap_or_default()
+}
+
+fn written(kept: &Kept) -> Vec<u8> {
+    serde_json::to_vec_pretty(kept).unwrap_or_default()
+}
+
+impl Agents {
+    pub fn open(store: Arc<Store>, values: Arc<Values>) -> Self {
+        let kept = read(store.own_file(switch::NAME).ok().flatten());
+        let agents = Self {
+            switch: switch(store.root()),
+            kept: Mutex::new(kept.clone()),
+            store,
+            values,
+            key: RwLock::default(),
+            answers: Answers::default(),
+        };
+        if kept.on && agents.begin(kept.limits).is_err() {
+            crate::log::say("the coding agents are switched on, but there is no key for them");
+        }
+        agents
+    }
+
+    /// Has a key for the program, and the source read.
+    fn begin(&self, limits: bool) -> Result<(), String> {
+        let Some(home) = self.switch.home.clone() else {
+            return Ok(());
+        };
+        let there = self.store.own_file(key::NAME).ok().flatten();
+        let key = match there.and_then(|sealed| key::open(&sealed)) {
+            Some(key) => key,
+            None => {
+                let (key, sealed) = key::make().map_err(|_| NOT_SAVED)?;
+                let done = self.store.write_own_file(key::NAME, &sealed);
+                done.map_err(|_| NOT_SAVED)?;
+                key
+            }
+        };
+        *self.key.write().unwrap_or_else(PoisonError::into_inner) = Some(key);
+        self.values.set_agents(Some(home), limits);
+        Ok(())
+    }
+
+    fn end(&self) {
+        *self.key.write().unwrap_or_else(PoisonError::into_inner) = None;
+        self.values.set_agents(None, false);
+        let _ = self.store.remove_own_file(key::NAME);
+    }
+
+    fn key(&self) -> Option<Key> {
+        let key = self.key.read().unwrap_or_else(PoisonError::into_inner);
+        key.clone()
+    }
+
+    /// What the program sends, when it is it that asks: the word that its answer is signed over.
+    pub fn proven(&self, path: &str, proof: &str) -> Option<String> {
+        let nonce = proven(&self.key()?, path, proof, crate::clock::millis())?;
+        Some(nonce.to_string())
+    }
+
+    /// Passes on what an agent did.
+    pub fn hear(&self, said: &Said) {
+        if let Ok(Value::Object(said)) = serde_json::to_value(said) {
+            // One that doesn't read now has nothing to show either.
+            let _ = self.values.command("agents", SAID, said);
+        }
+    }
+
+    /// That a display may answer, for the program to know that it is us who say so.
+    pub fn wanted(&self, nonce: &str) -> Option<String> {
+        Some(sign(&self.key()?, For::Wanted, &[nonce]))
+    }
+
+    /// What the program is told of a request. None: nothing, and the agent asks at the PC. `asked` stands for the request as it came: the
+    /// program takes the answer only when that is what it sent.
+    pub fn answered(&self, nonce: &str, asked: &str, id: &str, end: &End) -> Option<Answered> {
+        let answer = match end {
+            End::Allowed(_) => "allow",
+            End::Denied(_) => "deny",
+            End::Silent | End::Gone => return None,
+        };
+        let signature = sign(&self.key()?, For::Answer, &[nonce, asked, id, answer]);
+        Some(Answered {
+            id: id.to_string(),
+            answer: answer.to_string(),
+            signature,
+        })
+    }
+
+    fn look(&self, kept: &Kept) -> Vec<Seen> {
+        let look = |agent| self.switch.look(agent, kept);
+        Agent::ALL.into_iter().map(look).collect()
+    }
+
+    /// As `WireAgents`. It reads files, so it is never called from a task. The settings of the agents are only among them while this is
+    /// switched on, or when somebody asks to see the lines.
+    pub fn view(&self, with_lines: bool) -> Value {
+        let kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+        if kept.on || with_lines {
+            return self.told(&kept, &[]);
+        }
+        let answers = self.answers.all(&self.store);
+        json!({ "on": false, "limits": self.limits(&kept), "answers": answers })
+    }
+
+    /// Whether Claude's limits are asked for directly, how that goes, and which file is read for it. That is not opened here.
+    fn limits(&self, kept: &Kept) -> Value {
+        let mut limits = json!({ "on": kept.limits });
+        if let Some(home) = &self.switch.home {
+            limits["file"] = login_file(home).to_string_lossy().into();
+        }
+        let states = self.values.states();
+        let own = states.iter().find(|(id, _)| **id == *"agents");
+        if let Some((_, State::Ok { note: Some(say) })) = own.filter(|_| kept.limits) {
+            limits["say"] = say.clone().into();
+        }
+        limits
+    }
+
+    /// Switches that. It goes with the rest when the agents are switched off, and doesn't come back by itself.
+    pub fn turn_limits(&self, on: bool) -> Result<Value, NotSwitched> {
+        let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+        let why = |why: &str| NotSwitched::Why(why.to_string());
+        if on && !kept.on {
+            return Err(why("Switch the coding agents on first."));
+        }
+        let was = std::mem::replace(&mut kept.limits, on);
+        if !on {
+            // Whatever comes of saving it, nothing is asked from here on.
+            self.set_limits(&kept);
+        }
+        let done = self.store.write_own_file(switch::NAME, &written(&kept));
+        if done.is_err() {
+            kept.limits = was && on;
+            return Err(why(
+                "This couldn't be saved. It is off until the next start.",
+            ));
+        }
+        self.set_limits(&kept);
+        Ok(self.told(&kept, &[]))
+    }
+
+    fn set_limits(&self, kept: &Kept) {
+        let home = self.switch.home.clone().filter(|_| kept.on);
+        self.values.set_agents(home, kept.limits);
+    }
+
+    fn told(&self, kept: &Kept, why: &[(Agent, String)]) -> Value {
+        let all = self.look(kept);
+        let seen = stands_for(&all);
+        let file = |mut one: Seen| {
+            if let Some((_, why)) = why.iter().find(|(agent, _)| *agent == one.agent) {
+                one.say = Some(why.clone());
+            }
+            as_file(one)
+        };
+        let files: Vec<Value> = all.into_iter().map(file).collect();
+        json!({
+            "on": kept.on, "limits": self.limits(kept), "seen": seen, "files": files,
+            "answers": self.answers.all(&self.store),
+        })
+    }
+
+    /// Switches it, and says how it is then. A file that couldn't be changed says why, and the rest goes on.
+    pub fn turn(&self, on: bool, seen: Option<&str>) -> Result<Value, NotSwitched> {
+        let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+        let why = |why: &str| NotSwitched::Why(why.to_string());
+        let save = |kept: &Kept| {
+            let done = self.store.write_own_file(switch::NAME, &written(kept));
+            done.map_err(|_| NOT_SAVED.to_string())
+        };
+        if on {
+            if self.switch.home.is_none() {
+                return Err(why(switch::NO_HOME));
+            }
+            if !self.switch.start.program.is_file() {
+                return Err(why(NO_PROGRAM));
+            }
+            if seen != Some(&stands_for(&self.look(&kept))) {
+                return Err(NotSwitched::Changed);
+            }
+        }
+        let (was, limits) = (std::mem::replace(&mut kept.on, on), kept.limits);
+        kept.limits &= on;
+        if let Err(say) = save(&kept) {
+            (kept.on, kept.limits) = (was, limits);
+            return Err(NotSwitched::Why(say));
+        }
+        if on {
+            if let Err(say) = self.begin(kept.limits) {
+                kept.on = was;
+                let _ = save(&kept);
+                return Err(NotSwitched::Why(say));
+            }
+        } else {
+            // Before the files: whatever comes of those, nothing is read from here on.
+            self.end();
+        }
+        let mut not_done = Vec::new();
+        for agent in Agent::ALL {
+            let done = match on {
+                true => self
+                    .switch
+                    .put_in(agent, &mut kept, &save, self.store.root()),
+                false => self
+                    .switch
+                    .take_out(agent, &mut kept, &save, self.store.root()),
+            };
+            not_done.extend(done.err().map(|why| (agent, why)));
+        }
+        Ok(self.told(&kept, &not_done))
+    }
+}
+
+/// All files and lines that are shown, in a word.
+fn stands_for(all: &[Seen]) -> String {
+    let mut hash = Sha256::new();
+    for one in all {
+        hash.update(format!("{:?} {:?}\n", one.agent, one.file));
+        for line in &one.lines {
+            hash.update(format!("{}: {}\n", line.name, line.text));
+        }
+    }
+    disk::hex(&hash.finalize()[..16])
+}
+
+fn as_file(one: Seen) -> Value {
+    let line = |line: &lines::Line| json!({ "name": line.name, "text": line.text });
+    let mut file = json!({
+        "agent": one.agent, "title": one.agent.title(),
+        "state": match one.is {
+            Is::Missing => "missing",
+            Is::Closed => "closed",
+            Is::Without => "without",
+            Is::With => "with",
+            Is::Other => "other",
+        },
+        "lines": one.lines.iter().map(line).collect::<Vec<_>>(),
+    });
+    if let Some(path) = one.file {
+        file["file"] = path.to_string_lossy().into();
+    }
+    if let Some(say) = one.say {
+        file["say"] = say.into();
+    }
+    file
+}
+
+/// Takes everything of ours out of the agents' settings, without a server: Sidegrid is about to be taken off this PC. What couldn't be
+/// done, in sentences.
+pub fn forget(root: &Path) -> Vec<String> {
+    let file = root.join("state").join(switch::NAME);
+    let mut kept = read(disk::read(root, &file).ok().flatten());
+    (kept.on, kept.limits) = (false, false);
+    let save = |kept: &Kept| {
+        let done = disk::write(root, &file, &written(kept));
+        done.map_err(|e| format!("{} can't be written: {e}", file.display()))
+    };
+    let switch = switch(root);
+    let _ = disk::remove(root, &key::file(root));
+    let mut not_done: Vec<String> = Vec::new();
+    for agent in Agent::ALL {
+        if let Err(why) = switch.take_out(agent, &mut kept, &save, root) {
+            not_done.push(format!("{}: {why}", agent.title()));
+        }
+    }
+    if !disk::is_missing(&file) {
+        not_done.extend(save(&kept).err());
+    }
+    not_done
+}

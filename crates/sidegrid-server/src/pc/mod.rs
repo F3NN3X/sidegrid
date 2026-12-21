@@ -1,6 +1,6 @@
 //! What only Windows can say or do: a file for one user, who has a port, a process, the end of the session.
 #![allow(unsafe_code)]
-// The one place this crate calls Windows itself, but for the seal of the secrets in `connections/win.rs`. Every handle and block of memory is made and let go in the same file, and
+// The one place this crate calls Windows itself, but for the seal of the secrets, which is in `sidegrid-agent`. Every handle and block of memory is made and let go in the same file, and
 // every result is checked.
 pub mod file;
 pub mod local_time;

@@ -1,4 +1,5 @@
 //! One run of the server: from the data folder to the last request.
+use crate::agents::Agents;
 use crate::app::App;
 use crate::connections::{LAST_TOKEN, Saved};
 use crate::displays::Displays;
@@ -126,6 +127,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
     let displays = Displays::new(Arc::clone(&store), Arc::clone(&values));
     let sources = Sources::start(sources, &values)
         .map_err(|e| cannot(format!("the sources cannot start: {e}")))?;
+    let agents = Agents::open(Arc::clone(&store), Arc::clone(&values));
     // Beside the last requests, not after them.
     let (last, waits) = (stop.clone(), runtime.handle().clone());
     let last_of_plugins = Arc::clone(&plugins);
@@ -151,6 +153,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         logic: Arc::new(Logic::default()),
         packages,
         plugins,
+        agents: Arc::new(agents),
         pc: std::env::var("COMPUTERNAME").unwrap_or_default(),
     });
     say_ready(&run, written.is_ok());

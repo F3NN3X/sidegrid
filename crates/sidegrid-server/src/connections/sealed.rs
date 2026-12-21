@@ -1,8 +1,8 @@
 //! `state/secrets.json`: every secret, sealed. The seal holds what it is for: which connection, which field, and how, to which host and
 //! which port it may go. One that was moved to another place in the file, or whose connection leads elsewhere by now, doesn't open.
-use super::win;
 use crate::store::{Refused, SECRETS, Store, disk};
 use serde::{Deserialize, Serialize};
+use sidegrid_agent::win;
 use sidegrid_sources::Secret;
 
 const FILE: &str = "secrets.json";

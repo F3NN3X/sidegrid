@@ -10729,6 +10729,164 @@
       ],
       "additionalProperties": false
     },
+    "WireAgents": {
+      "title": "WireAgents",
+      "description": "The answer to GET and PUT /api/agents: the coding agents on this PC, and what Sidegrid writes in their settings. While it is off their settings are only read, and seen and files are only there, for GET /api/agents?lines=1 and right after it was switched off.",
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "limits": {
+          "type": "object",
+          "title": "WireAgentLimits",
+          "description": "Whether Claude's limits are asked for directly, with Claude Code's own login.",
+          "properties": {
+            "on": {
+              "type": "boolean"
+            },
+            "file": {
+              "type": "string",
+              "description": "Which file is read for it. Left out: Sidegrid has no folder to look in."
+            },
+            "say": {
+              "type": "string",
+              "description": "Why there are no limits now."
+            }
+          },
+          "required": [
+            "on"
+          ],
+          "additionalProperties": false
+        },
+        "seen": {
+          "type": "string",
+          "description": "Stands for all files and lines in this answer. Switching on takes it back, so nothing is written that nobody was shown."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireAgentFile",
+            "properties": {
+              "agent": {
+                "type": "string",
+                "enum": [
+                  "claude",
+                  "codex"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string",
+                "description": "Where it is on this PC. Left out: Sidegrid has no folder to look in."
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "missing",
+                  "closed",
+                  "without",
+                  "with",
+                  "other"
+                ],
+                "description": "missing: the agent isn't on this PC. closed: it stays as it is, and say says why. without: nothing of Sidegrid is in it. with: all lines are in it. other: there are lines in it that aren't those in lines."
+              },
+              "say": {
+                "type": "string"
+              },
+              "lines": {
+                "type": "array",
+                "description": "What is written in it, or would be. Nothing else in the file is changed.",
+                "items": {
+                  "type": "object",
+                  "title": "WireAgentLine",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "Under which name it goes, such as hooks.Stop."
+                    },
+                    "text": {
+                      "type": "string",
+                      "description": "As it stands in the file."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "agent",
+              "title",
+              "state",
+              "lines"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "answers": {
+          "type": "array",
+          "description": "What was answered on a display, the newest first.",
+          "items": {
+            "type": "object",
+            "title": "WireAgentAnswer",
+            "description": "What was asked is never written down, only which tool it was for.",
+            "properties": {
+              "at": {
+                "type": "integer",
+                "description": "When it was asked, in milliseconds since 1970."
+              },
+              "agent": {
+                "type": "string",
+                "enum": [
+                  "claude",
+                  "codex"
+                ]
+              },
+              "project": {
+                "type": "string"
+              },
+              "tool": {
+                "type": "string"
+              },
+              "display": {
+                "type": "string",
+                "description": "Whose display it was answered on. Left out: on none."
+              },
+              "answer": {
+                "type": "string",
+                "enum": [
+                  "allow",
+                  "deny",
+                  "none",
+                  "gone"
+                ],
+                "description": "none: nobody answered in time, so the agent asked at the PC. gone: the agent didn't wait for it, because it was answered there or stopped."
+              }
+            },
+            "required": [
+              "at",
+              "agent",
+              "tool",
+              "answer"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "on",
+        "limits",
+        "answers"
+      ],
+      "additionalProperties": false
+    },
     "WireAlertsNow": {
       "title": "WireAlertsNow",
       "description": "GET /api/alerts: what is wrong now, and the last 200 there were, the newest first.",
@@ -10843,6 +11001,33 @@
         "started",
         "quiet",
         "test"
+      ],
+      "additionalProperties": false
+    },
+    "WireAnswerAgent": {
+      "title": "WireAnswerAgent",
+      "description": "The body of POST /api/answer: what somebody says to a request of an agent. Only a display can, and only one that may.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "answer": {
+          "type": "string",
+          "enum": [
+            "allow",
+            "deny"
+          ]
+        },
+        "confirmed": {
+          "type": "boolean",
+          "description": "The key was held. Without it nothing is allowed."
+        }
+      },
+      "required": [
+        "id",
+        "answer"
       ],
       "additionalProperties": false
     },
@@ -11570,7 +11755,7 @@
     },
     "WireLive": {
       "title": "WireLive",
-      "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, pair) come at once, and all of them when it connects.",
+      "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, asks, pair) come at once, and all of them when it connects.",
       "type": "object",
       "properties": {
         "open": {
@@ -11605,6 +11790,9 @@
         },
         "pair": {
           "$ref": "#/$defs/WireLivePair"
+        },
+        "asks": {
+          "$ref": "#/$defs/WireLiveAsks"
         }
       },
       "additionalProperties": false
@@ -11726,6 +11914,71 @@
       ],
       "additionalProperties": false,
       "description": "What a display shows of the alerts."
+    },
+    "WireLiveAsks": {
+      "type": "object",
+      "description": "What coding agents ask now, all of it. Only a display that may answer hears it, on a page that says it shows them: GET /api/live?asks=1. As long as no such page is open, agents ask at the PC at once. One that is gone for a few seconds is waited for.",
+      "properties": {
+        "asks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireLiveAsk",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "For POST /api/answer."
+              },
+              "agent": {
+                "type": "string"
+              },
+              "project": {
+                "type": "string"
+              },
+              "tool": {
+                "type": "string"
+              },
+              "fields": {
+                "type": "array",
+                "description": "All that the tool is given. Each is shown by itself, whole and as text, so none can pass for another. A character that isn't seen is written as its code, such as \\u{202e}, and a line break as ⏎. The page keeps each in a box of its own that cuts what sticks out, and writes it from left to right whatever its letters are.",
+                "items": {
+                  "type": "object",
+                  "title": "WireLiveAskField",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "left": {
+                "type": "integer",
+                "description": "How long it can still be answered, in milliseconds."
+              }
+            },
+            "required": [
+              "id",
+              "agent",
+              "tool",
+              "fields",
+              "left"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "asks"
+      ],
+      "additionalProperties": false
     },
     "WireLiveIsland": {
       "type": "object",
@@ -12785,6 +13038,39 @@
       },
       "required": [
         "version"
+      ],
+      "additionalProperties": false
+    },
+    "WireSwitchAgentLimits": {
+      "title": "WireSwitchAgentLimits",
+      "description": "The body of PUT /api/agents/limits: whether Claude's limits are asked for directly. Only while the coding agents are switched on.",
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "on"
+      ],
+      "additionalProperties": false
+    },
+    "WireSwitchAgents": {
+      "title": "WireSwitchAgents",
+      "description": "The body of PUT /api/agents. off: every line of Sidegrid goes out of the files again.",
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "seen": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Of the answer that was shown. Needed to switch on."
+        }
+      },
+      "required": [
+        "on"
       ],
       "additionalProperties": false
     },

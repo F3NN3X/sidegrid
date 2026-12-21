@@ -23,6 +23,8 @@ npm run app:build   the installer
 
 `npm run app` needs a data folder of its own: set `SIDEGRID_DATA_DIR` to an empty one first. A debug build never uses the real one.
 
+The coding agents of the PC are left alone then too. To try them, set `SIDEGRID_HOME` to a folder with a made-up `.claude` or `.codex` in it.
+
 The preview installs beside Sidegrid 1.x, with its own name and data folder.
 
 The code is public to read, all rights reserved. See [LICENSE](LICENSE).

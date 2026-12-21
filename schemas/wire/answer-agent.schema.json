@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireAnswerAgent",
+  "description": "The body of POST /api/answer: what somebody says to a request of an agent. Only a display can, and only one that may.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "answer": {
+      "type": "string",
+      "enum": [
+        "allow",
+        "deny"
+      ]
+    },
+    "confirmed": {
+      "type": "boolean",
+      "description": "The key was held. Without it nothing is allowed."
+    }
+  },
+  "required": [
+    "id",
+    "answer"
+  ],
+  "additionalProperties": false
+}

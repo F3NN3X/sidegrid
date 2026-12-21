@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { version } from "../../package.json";
 import type { WireFiles } from "../formats/types.ts";
 import "../ui/base.css";
+import { Agents } from "./agents.tsx";
 import { Connections } from "./connections.tsx";
 import { Displays } from "./displays.tsx";
 import { Packages } from "./packages.tsx";
@@ -33,10 +34,11 @@ function Studio() {
   return (
     <main>
       <h1>Sidegrid Preview</h1>
-      <p>Version {version}. Only displays, data sources, packages and values can be seen yet.</p>
+      <p>Version {version}. Only displays, data sources, coding agents, packages and values can be seen yet.</p>
       <p>{useScreens()}</p>
       <Displays />
       <Connections />
+      <Agents />
       <Packages />
       <Values />
     </main>

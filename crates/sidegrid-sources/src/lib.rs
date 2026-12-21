@@ -9,6 +9,7 @@
 compile_error!("the feature stand-in is for tests only: with it nothing is asked of the internet");
 
 pub mod accounts;
+pub mod agents;
 mod audio;
 mod blocking;
 mod calendar;
@@ -106,5 +107,6 @@ pub fn all() -> Vec<Arc<dyn Source>> {
         Arc::new(Twitch::new(Arc::clone(&began))),
         Arc::new(YouTube::new(Arc::clone(&stage))),
         Arc::new(Chat::new(stage, began)),
+        Arc::new(agents::CodingAgents),
     ]
 }

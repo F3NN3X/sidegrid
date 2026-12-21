@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireAgents",
+  "description": "The answer to GET and PUT /api/agents: the coding agents on this PC, and what Sidegrid writes in their settings. While it is off their settings are only read, and seen and files are only there, for GET /api/agents?lines=1 and right after it was switched off.",
+  "type": "object",
+  "properties": {
+    "on": {
+      "type": "boolean"
+    },
+    "limits": {
+      "type": "object",
+      "title": "WireAgentLimits",
+      "description": "Whether Claude's limits are asked for directly, with Claude Code's own login.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "file": {
+          "type": "string",
+          "description": "Which file is read for it. Left out: Sidegrid has no folder to look in."
+        },
+        "say": {
+          "type": "string",
+          "description": "Why there are no limits now."
+        }
+      },
+      "required": [
+        "on"
+      ],
+      "additionalProperties": false
+    },
+    "seen": {
+      "type": "string",
+      "description": "Stands for all files and lines in this answer. Switching on takes it back, so nothing is written that nobody was shown."
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireAgentFile",
+        "properties": {
+          "agent": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "codex"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string",
+            "description": "Where it is on this PC. Left out: Sidegrid has no folder to look in."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "missing",
+              "closed",
+              "without",
+              "with",
+              "other"
+            ],
+            "description": "missing: the agent isn't on this PC. closed: it stays as it is, and say says why. without: nothing of Sidegrid is in it. with: all lines are in it. other: there are lines in it that aren't those in lines."
+          },
+          "say": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "description": "What is written in it, or would be. Nothing else in the file is changed.",
+            "items": {
+              "type": "object",
+              "title": "WireAgentLine",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Under which name it goes, such as hooks.Stop."
+                },
+                "text": {
+                  "type": "string",
+                  "description": "As it stands in the file."
+                }
+              },
+              "required": [
+                "name",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "agent",
+          "title",
+          "state",
+          "lines"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "answers": {
+      "type": "array",
+      "description": "What was answered on a display, the newest first.",
+      "items": {
+        "type": "object",
+        "title": "WireAgentAnswer",
+        "description": "What was asked is never written down, only which tool it was for.",
+        "properties": {
+          "at": {
+            "type": "integer",
+            "description": "When it was asked, in milliseconds since 1970."
+          },
+          "agent": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "codex"
+            ]
+          },
+          "project": {
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          },
+          "display": {
+            "type": "string",
+            "description": "Whose display it was answered on. Left out: on none."
+          },
+          "answer": {
+            "type": "string",
+            "enum": [
+              "allow",
+              "deny",
+              "none",
+              "gone"
+            ],
+            "description": "none: nobody answered in time, so the agent asked at the PC. gone: the agent didn't wait for it, because it was answered there or stopped."
+          }
+        },
+        "required": [
+          "at",
+          "agent",
+          "tool",
+          "answer"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "on",
+    "limits",
+    "answers"
+  ],
+  "additionalProperties": false
+}

@@ -1,8 +1,8 @@
 //! Every route there is, with who may call it. The router is made from this list, so there is no route that is not in it.
 use super::answer::Wrong;
 use super::{
-    Shared, alerts, backups, connections, control, copies, decks, display, drafts, files, history,
-    live, own, packages, pages, pair, plugin_picture, status, values,
+    Shared, agents, alerts, backups, connections, control, copies, decks, display, drafts, files,
+    history, live, own, packages, pages, pair, plugin_picture, status, values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -15,6 +15,8 @@ use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::middleware::{Next, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{MethodFilter, MethodRouter, on};
+use sidegrid_agent::PROOF;
+use sidegrid_agent::run::{ASK, SAY};
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 
@@ -28,6 +30,8 @@ pub enum Who {
     Display,
     /// A remote, a script or a Stream Deck with a key, and the app.
     Control,
+    /// The program that a coding agent starts on this PC. Nobody else, also not the app.
+    Hook,
 }
 
 /// A document is never this large.
@@ -37,6 +41,8 @@ const MOST_PACKAGE: usize = sidegrid_formats::LARGEST_FILE as usize;
 /// What a display or a remote says is short, but for the names of the values it asks for.
 const MOST_SAID: usize = 16 * 1024;
 const MOST_NAMES: usize = 512 * 1024;
+/// What an agent asks is at most some thousand characters, of which each can be written with twelve.
+const MOST_ASKED: usize = 64 * 1024;
 
 pub struct Route {
     pub method: Method,
@@ -61,7 +67,7 @@ where
         most: match who {
             Who::Anyone => 0,
             Who::ThisPc => MOST,
-            Who::Display | Who::Control => MOST_SAID,
+            Who::Display | Who::Control | Who::Hook => MOST_SAID,
         },
         handler: on(filter, handler),
     }
@@ -100,10 +106,11 @@ const ALERT_TEST: &str = "/api/alerts/{id}/test";
 const SCREEN_FILE: &str = "/api/screen/files/{name}";
 const LIBRARY: &str = "/api/library/{name}";
 const THEME_FILE: &str = "/api/themes/{package}/{theme}/{*file}";
+const AGENT_LIMITS: &str = "/api/agents/limits";
 const WIDGET_FILE: &str = "/api/widgets/{package}/{id}/{*file}";
 
 pub fn table() -> Vec<Route> {
-    use Who::{Anyone, Control, Display, ThisPc};
+    use Who::{Anyone, Control, Display, Hook, ThisPc};
     vec![
         route(Method::GET, "/", Anyone, pages::page),
         route(Method::GET, "/{*path}", Anyone, pages::page),
@@ -161,6 +168,12 @@ pub fn table() -> Vec<Route> {
         route(Method::DELETE, PACKAGE, ThisPc, packages::remove),
         route(Method::GET, "/api/alerts", ThisPc, alerts::all),
         route(Method::POST, ALERT_TEST, ThisPc, alerts::test),
+        route(Method::GET, "/api/agents", ThisPc, agents::all),
+        route(Method::PUT, "/api/agents", ThisPc, agents::switch),
+        route(Method::PUT, AGENT_LIMITS, ThisPc, agents::switch_limits),
+        route(Method::POST, SAY, Hook, agents::told),
+        route(Method::POST, ASK, Hook, agents::asked).most(MOST_ASKED),
+        route(Method::POST, "/api/answer", Display, agents::answer),
         route(Method::GET, "/api/screen", Display, display::screen),
         route(Method::GET, SCREEN_FILE, Display, display::file),
         route(Method::GET, LIBRARY, Display, display::library),
@@ -230,10 +243,15 @@ pub fn may(
     if who == Who::Anyone {
         return Ok(None);
     }
+    let no = |status, code, say: &str| Err(Wrong::new(status, code, say));
+    if who == Who::Hook {
+        // It is let in by what `admit` knows of it.
+        let say = "This is only for the program that a coding agent starts.";
+        return no(StatusCode::UNAUTHORIZED, "hook", say);
+    }
     if is_app(from, headers, token) {
         return Ok(Some(Caller::App));
     }
-    let no = |status, code, say: &str| Err(Wrong::new(status, code, say));
     if who == Who::ThisPc {
         return if is_this_pc(from) {
             let say = "Open this from the Sidegrid app.";
@@ -268,11 +286,28 @@ async fn admit(
     mut request: Request,
     next: Next,
 ) -> Response {
+    if who == Who::Hook
+        && let Some(hook) = hook(&shared, from.ip(), &request)
+    {
+        request.extensions_mut().insert(hook);
+        return handed(&shared, request, most, next).await;
+    }
     let (headers, token) = (request.headers(), &shared.token);
     match may(who, from.ip(), headers, token, &shared.displays) {
         Ok(caller) => _ = caller.map(|caller| request.extensions_mut().insert(caller)),
         Err(wrong) => return wrong.into_response(),
     }
+    handed(&shared, request, most, next).await
+}
+
+/// Whether it is the program that asks: from this PC, and with the key that only it and we have.
+fn hook(shared: &Shared, from: IpAddr, request: &Request) -> Option<agents::Hook> {
+    let proof = request.headers().get(PROOF)?.to_str().ok()?;
+    let nonce = is_this_pc(from).then(|| shared.agents.proven(request.uri().path(), proof));
+    nonce.flatten().map(agents::Hook)
+}
+
+async fn handed(shared: &Shared, request: Request, most: usize, next: Next) -> Response {
     // Read here, and only from who may: a handler gets all of it or is not called.
     let (head, body) = request.into_parts();
     match shared.bodies.read(body, most).await {

@@ -14,7 +14,6 @@ mod sign_in;
 mod tests;
 mod tokens;
 mod typed;
-mod win;
 
 pub use change::Taken;
 pub use decks::Change;

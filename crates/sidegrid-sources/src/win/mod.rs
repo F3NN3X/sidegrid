@@ -5,7 +5,7 @@ pub mod audio;
 mod capture;
 mod endpoints;
 pub mod media;
-mod names;
+pub mod names;
 pub mod notices;
 mod notify;
 mod policy;

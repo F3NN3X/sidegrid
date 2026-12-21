@@ -6,6 +6,7 @@ use crate::reading::{Command, Described, Kind, Notice, Reading, State, Stop};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
+use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -66,6 +67,14 @@ pub trait Host: Send + Sync + 'static {
     /// Keeps this in the place of what was. Whether it is on the disk now.
     fn keep(&self, _source: &str, _what: &Value) -> bool {
         true
+    }
+    /// The folder that the coding agents' own folders are in, once the user has switched them on. [`Host::changed`] says when.
+    fn agents(&self) -> Option<PathBuf> {
+        None
+    }
+    /// Whether the user wants Claude's limits asked for directly, with Claude Code's own login.
+    fn agent_limits(&self) -> bool {
+        false
     }
     /// A number that goes up whenever a connection or a setting changes, so that a source that waits can look again. The default
     /// never says so.
@@ -257,6 +266,15 @@ impl Context {
     /// Says how one of them is doing: read, or not and why. What it says never has an address in it.
     pub fn connection(&self, id: &str, state: State) {
         self.host.connection(self.source, id, state);
+    }
+
+    /// The user's folder, when the coding agents are switched on.
+    pub fn agents(&self) -> Option<PathBuf> {
+        self.host.agents()
+    }
+
+    pub fn agent_limits(&self) -> bool {
+        self.host.agent_limits()
     }
 
     /// Waits until a connection or a setting has changed since the last time this came back. Never, where the host does not say.
