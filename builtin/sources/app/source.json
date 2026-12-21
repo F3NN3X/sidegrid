@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "title": "This display",
+  "about": "What a display is doing, and what a key on it can change.",
+  "values": {
+    "screen.page": {
+      "type": "id",
+      "label": "Page that is shown"
+    },
+    "screen.locked": {
+      "type": "bool",
+      "label": "Page lock"
+    },
+    "screen.paused": {
+      "type": "bool",
+      "label": "Rules waiting after a touch"
+    },
+    "screen.brightness": {
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "label": "Brightness of the display"
+    }
+  },
+  "commands": {
+    "screen.lock": {
+      "title": "Lock or unlock the page",
+      "about": "While it's locked, rules don't change the page."
+    },
+    "screen.next": {
+      "title": "Next page"
+    },
+    "screen.back": {
+      "title": "Previous page"
+    },
+    "screen.dim": {
+      "title": "Set the brightness",
+      "with": {
+        "value": "number"
+      }
+    },
+    "screen.island": {
+      "title": "Show or hide the island"
+    },
+    "screen.mute": {
+      "title": "Mute alerts, or hear them again",
+      "with": {
+        "minutes": {
+          "type": "number",
+          "optional": true
+        }
+      }
+    }
+  }
+}

@@ -2,6 +2,7 @@
 use super::Check;
 use crate::finding::Rule;
 use crate::names::{Slot, slots};
+use serde_json::Value;
 use url::Url;
 
 impl Check<'_> {
@@ -68,6 +69,34 @@ impl Check<'_> {
             return;
         }
         self.reach_any();
+    }
+
+    /// The pages a card of a package's screen makes a widget show, by the settings it gives it.
+    pub(super) fn web_by_card(&mut self, widget: &Value, card: &Value, at: &str) {
+        let mut pages: Vec<String> = Vec::new();
+        super::card::objects(widget, &mut |o| {
+            pages.extend(o.get("web").and_then(Value::as_str).map(str::to_string));
+        });
+        for page in pages {
+            for (id, value) in card
+                .get("settings")
+                .and_then(Value::as_object)
+                .into_iter()
+                .flatten()
+            {
+                let slot = format!("{{set.{id}}}");
+                let text = super::plain(value);
+                if !page.contains(&slot) || text.is_empty() {
+                    continue;
+                }
+                let filled = page.replace(&slot, &text);
+                if text.contains('{') || !filled.contains("://") {
+                    self.reach_any();
+                } else {
+                    self.web(&filled, &format!("{at}.settings.{id}"));
+                }
+            }
+        }
     }
 
     /// The pages a setting is set to by its default and by presets.

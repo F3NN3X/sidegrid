@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "title": "Starter",
+  "about": "Your PC and what is playing, and a page of its own while a game runs.",
+  "size": { "width": 1920, "height": 480 },
+  "grid": { "columns": 12, "rows": 6, "gap": 8, "pad": 8 },
+  "theme": "sidegrid/classic",
+  "template": true,
+  "pages": [
+    {
+      "id": "pc",
+      "title": "PC",
+      "icon": "home",
+      "cards": [
+        { "id": "glance", "widget": "sidegrid/glance", "at": [0, 0, 12, 2] },
+        { "id": "history", "widget": "sidegrid/history", "at": [0, 2, 6, 4] },
+        { "id": "playing", "widget": "sidegrid/now-playing", "at": [6, 2, 6, 4] }
+      ]
+    },
+    {
+      "id": "game",
+      "title": "Game",
+      "icon": "game",
+      "cards": [
+        { "id": "fps", "widget": "sidegrid/fps", "at": [0, 0, 4, 6] },
+        { "id": "frametime", "widget": "sidegrid/frametime", "at": [4, 0, 4, 6] },
+        { "id": "game", "widget": "sidegrid/game", "at": [8, 0, 4, 6] }
+      ]
+    }
+  ],
+  "rules": [{ "id": "game-runs", "when": "game.running", "page": "game" }],
+  "pinned": [
+    {
+      "id": "rail",
+      "name": "Pages",
+      "edge": "left",
+      "mode": "room",
+      "size": 80,
+      "rail": [{ "pages": true }]
+    }
+  ]
+}

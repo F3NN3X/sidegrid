@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Screen",
+  "description": "screen.json: a set of pages made for one shape of display.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "The version of the format."
+    },
+    "title": {
+      "type": "string",
+      "description": "The name people see.",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "about": {
+      "type": "string",
+      "description": "What it's for, in a sentence.",
+      "maxLength": 300
+    },
+    "size": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "integer",
+          "description": "In px.",
+          "minimum": 100,
+          "maximum": 16384
+        },
+        "height": {
+          "type": "integer",
+          "description": "In px.",
+          "minimum": 100,
+          "maximum": 16384
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ],
+      "additionalProperties": false,
+      "title": "ScreenSize",
+      "description": "The display it was made for."
+    },
+    "grid": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 96
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 96
+        },
+        "gap": {
+          "type": "number",
+          "description": "Between the cards, in px.",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "pad": {
+          "type": "number",
+          "description": "Round all of them, in px.",
+          "minimum": 0,
+          "maximum": 200
+        }
+      },
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "additionalProperties": false,
+      "title": "Grid"
+    },
+    "fit": {
+      "type": "string",
+      "enum": [
+        "fill",
+        "keep"
+      ],
+      "description": "On a display of another shape: fill stretches the cells, keep leaves empty edges. fill when left out."
+    },
+    "theme": {
+      "$ref": "theme-choice.schema.json"
+    },
+    "background": {
+      "$ref": "background.schema.json"
+    },
+    "cards": {
+      "type": "object",
+      "properties": {
+        "opacity": {
+          "type": "number",
+          "description": "How solid all cards are, in per cent, within what the theme allows.",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "additionalProperties": false,
+      "title": "AllCards"
+    },
+    "font": {
+      "type": "string",
+      "description": "A font of your own for all text: a name from your library.",
+      "maxLength": 80
+    },
+    "template": {
+      "type": "boolean",
+      "description": "Offered as a start for new screens."
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "$ref": "page.schema.json"
+      },
+      "description": "The pages, in order.",
+      "minItems": 1,
+      "maxItems": 60
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "$ref": "rule.schema.json"
+      },
+      "description": "Which page is shown by itself, and when. The first that holds wins.",
+      "maxItems": 100
+    },
+    "pinned": {
+      "type": "array",
+      "items": {
+        "$ref": "pinned.schema.json"
+      },
+      "description": "What stays while the pages change.",
+      "maxItems": 40
+    }
+  },
+  "required": [
+    "format",
+    "title",
+    "size",
+    "grid",
+    "theme",
+    "pages"
+  ],
+  "additionalProperties": false
+}

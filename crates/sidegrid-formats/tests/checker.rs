@@ -64,6 +64,7 @@ fn builtin_files_read_into_their_types_and_back() {
     round_trip::<types::Source>("sources/pc/source.json");
     round_trip::<types::Widget>("widgets/cpu/widget.json");
     round_trip::<types::Theme>("themes/classic/theme.json");
+    round_trip::<types::Screen>("screens/starter/screen.json");
 }
 
 fn everything() -> PathBuf {
@@ -95,6 +96,7 @@ fn every_form_is_valid_and_survives_a_round_trip() {
     round_trip_file::<types::Theme>(&everything().join("themes/all/theme.json"));
     round_trip_file::<types::Widget>(&everything().join("widgets/plugged/widget.json"));
     round_trip_file::<types::Plugin>(&everything().join("plugin/plugin.json"));
+    round_trip_file::<types::Screen>(&everything().join("screens/all/screen.json"));
     round_trip_file::<types::Answer>(&everything().join("dev/answer-box.json"));
     round_trip_file::<types::Answer>(&everything().join("dev/answer-cloud.json"));
 }
@@ -1587,4 +1589,230 @@ fn a_link_in_a_package_is_an_error_and_not_followed() {
     let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
     assert!(outside.join("stray.css").exists(), "the target was touched");
     let _ = fs::remove_dir_all(&outside);
+}
+
+fn copy_all(from: &Path, to: &Path) {
+    fs::create_dir_all(to).expect("scratch folder");
+    for entry in fs::read_dir(from).expect("fixture folder").flatten() {
+        let target = to.join(entry.file_name());
+        if entry.path().is_dir() {
+            copy_all(&entry.path(), &target);
+        } else {
+            fs::copy(entry.path(), target).expect("copied");
+        }
+    }
+}
+
+/// What a screen gets wrong: take the fixture's screen, change it, and expect a finding at `at` that says `text`.
+#[test]
+fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
+    let main = "/pages/0/cards";
+    type Edit = (String, Option<Value>);
+    let cases: Vec<(Vec<Edit>, &str, &str)> = vec![
+        (
+            vec![(format!("{main}/2/at"), Some(json!([6, 0, 8, 3])))],
+            "pages[0].cards[2].at",
+            "the grid has 12 columns",
+        ),
+        (
+            vec![(format!("{main}/2/at"), Some(json!([0, 0, 6, 3])))],
+            "pages[0].cards",
+            "lie on each other",
+        ),
+        (
+            vec![(format!("{main}/2/widget"), Some(json!("sidegrid/glanc")))],
+            "pages[0].cards[2].widget",
+            "did you mean \"glance\"",
+        ),
+        (
+            vec![(format!("{main}/0/settings/rows"), Some(json!(50)))],
+            "pages[0].cards[0].settings.rows",
+            "above the highest",
+        ),
+        (
+            vec![(format!("{main}/2/connection"), Some(json!("home")))],
+            "pages[0].cards[2].connection",
+            "names no connection",
+        ),
+        (
+            vec![(format!("{main}/0/tap"), Some(json!({ "page": "extr" })))],
+            "pages[0].cards[0].tap.page",
+            "did you mean \"extra\"",
+        ),
+        (
+            vec![(
+                "/rules/0/when/all/0/value".into(),
+                Some(json!("pkg.f3nn3x.everything.home.cpu")),
+            )],
+            "rules[0].when",
+            "names no connection",
+        ),
+        (
+            vec![("/pinned/1/at".into(), Some(json!([0, 0, 2, 2])))],
+            "pinned[1]",
+            "both \"edge\" and \"at\"",
+        ),
+        (
+            vec![("/pinned/0/size".into(), None)],
+            "pinned[0]",
+            "needs \"size\"",
+        ),
+        (
+            vec![("/background/picture".into(), Some(json!("files/nope.webp")))],
+            "background.picture",
+            "no file",
+        ),
+        (
+            vec![("/theme/options/depth".into(), Some(json!(7)))],
+            "theme.options.depth",
+            "not one of the choices",
+        ),
+        (
+            vec![(format!("{main}/2/widget"), Some(json!("f3nn3x.zzz/x")))],
+            "",
+            "does not list",
+        ),
+        (
+            vec![(format!("{main}/2/widget"), Some(json!("mine/desk")))],
+            "",
+            "can use their own",
+        ),
+        (
+            vec![(
+                format!("{main}/2/at"),
+                Some(json!([i64::MAX, 0, i64::MAX, 1])),
+            )],
+            "pages[0].cards[2].at",
+            "above the highest",
+        ),
+        (
+            vec![("/background/picture".into(), Some(json!("mine/x.webp")))],
+            "background.picture",
+            "user's own pictures",
+        ),
+        (
+            vec![(
+                "/background/picture".into(),
+                Some(json!("http://img.example.org/a.png")),
+            )],
+            "background.picture",
+            "have to come over https",
+        ),
+        (
+            vec![(format!("{main}/0/settings/since"), Some(json!("bad")))],
+            "pages[0].cards[0].settings.since",
+            "is not a date and a time",
+        ),
+        (
+            vec![(
+                format!("{main}/0/settings/photo"),
+                Some(json!("files/nope.webp")),
+            )],
+            "cards[0].settings.photo",
+            "no file",
+        ),
+        (
+            vec![
+                ("/grid/columns".into(), Some(json!(96))),
+                ("/grid/gap".into(), Some(json!(20))),
+            ],
+            "grid",
+            "at least 8 px",
+        ),
+        (
+            vec![("/pinned/2/pages".into(), Some(json!(["main"])))],
+            "pinned[2]",
+            "is under the pinned",
+        ),
+        (
+            vec![(format!("{main}/0/values/cpu.load/min"), Some(json!(100)))],
+            "values.cpu.load",
+            "is not below",
+        ),
+        (
+            vec![("/pinned/2/id".into(), Some(json!("everything")))],
+            "pinned[2]",
+            "used twice",
+        ),
+        (
+            vec![("/pages/1/id".into(), Some(json!("main")))],
+            "pages[1].id",
+            "used twice",
+        ),
+    ];
+    for (n, (edits, at, text)) in cases.into_iter().enumerate() {
+        let root =
+            std::env::temp_dir().join(format!("sidegrid-screens-{}-{n}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let dir = root.join("f3nn3x.everything");
+        copy_all(&everything(), &dir);
+        let path = dir.join("screens/all/screen.json");
+        let mut doc = read(&path);
+        for (pointer, to) in edits {
+            edit(&mut doc, &pointer, to);
+        }
+        fs::write(&path, doc.to_string()).expect("changed");
+        let report = check_package_with(&dir, &lab(), &setup());
+        let found = report
+            .findings
+            .iter()
+            .any(|f| f.at.contains(at) && format!("{} {}", f.problem, f.fix).contains(text));
+        let _ = fs::remove_dir_all(&root);
+        assert!(
+            found,
+            "case {n}: expected a finding at {at:?} saying {text:?}, got:\n{}",
+            report.to_text()
+        );
+    }
+}
+
+/// Outside pictures of a screen are in the access list, and the built-in files have no use of the user's own.
+#[test]
+fn a_screen_picture_from_outside_is_listed_and_builtin_cannot_name_mine() {
+    let root = std::env::temp_dir().join(format!("sidegrid-screens-pic-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let dir = root.join("f3nn3x.everything");
+    copy_all(&everything(), &dir);
+    let path = dir.join("screens/all/screen.json");
+    let mut doc = read(&path);
+    edit(
+        &mut doc,
+        "/background/picture",
+        Some(json!("https://img.example.org/a.png")),
+    );
+    // A page the widget lets the user type is the screen's choice when its card fills it in.
+    let widget = dir.join("widgets/all/widget.json");
+    let typed = fs::read_to_string(&widget)
+        .expect("the widget")
+        .replace("https://example.com/{set.label}", "{set.label}");
+    fs::write(&widget, typed).expect("changed");
+    edit(
+        &mut doc,
+        "/pages/0/cards/0/settings/label",
+        Some(json!("https://card.example/x")),
+    );
+    edit(
+        &mut doc,
+        "/pages/0/cards/2/widget",
+        Some(json!("mine/desk")),
+    );
+    fs::write(&path, doc.to_string()).expect("changed");
+    let report = check_package_with(&dir, &lab(), &setup());
+    let builtin = check_package_with(&dir, &lab(), &setup().folder(Folder::Builtin));
+    let _ = fs::remove_dir_all(&root);
+    for wanted in ["pictures:img.example.org", "web:card.example"] {
+        assert!(
+            report.access.iter().any(|a| a.id == wanted),
+            "{wanted} is not in {:?}",
+            report.access
+        );
+    }
+    assert!(
+        builtin
+            .findings
+            .iter()
+            .any(|f| f.problem.contains("can use their own")),
+        "{}",
+        builtin.to_text()
+    );
 }

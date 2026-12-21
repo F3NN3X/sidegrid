@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rule",
+  "description": "When a page is shown by itself. The first rule in the list that holds wins.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "id.schema.json"
+    },
+    "when": {
+      "$ref": "condition.schema.json"
+    },
+    "page": {
+      "$ref": "id.schema.json",
+      "description": "The page to show."
+    },
+    "for": {
+      "type": "number",
+      "description": "Seconds it has to hold first. 3 when left out.",
+      "minimum": 0,
+      "maximum": 3600
+    },
+    "off": {
+      "type": "boolean",
+      "description": "Kept, but not used."
+    }
+  },
+  "required": [
+    "id",
+    "when",
+    "page"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,401 @@
+//! What a screen.json says that the schema cannot: that every page, widget, theme, value and file it names is there, and nothing lies on anything else.
+mod grid;
+mod pinned;
+mod scene;
+
+pub(crate) use scene::{Around, Scene};
+
+use crate::explain::{join, suggest};
+use crate::finding::{Rule, Sink};
+use crate::known::Known;
+use crate::names::Scope;
+use crate::used::Used;
+use crate::widget;
+use grid::{crossing, inside, place};
+use serde_json::Value;
+use std::collections::BTreeMap;
+use std::path::Path;
+
+/// The smallest a cell of the grid may be, in px.
+const MIN_CELL: f64 = 8.0;
+
+/// One screen being checked: the file, where it lies, and what it may name.
+struct Run<'r> {
+    doc: &'r Value,
+    dir: &'r Path,
+    scope: &'r Scope<'r>,
+    scene: &'r Scene<'r>,
+    used: &'r mut Used,
+    sink: &'r mut Sink,
+    grid: (i64, i64),
+    /// Cards and pinned items share their ids: each is called once on the whole screen.
+    ids: Vec<(String, String)>,
+}
+
+/// `dir` is the screen's own folder, which holds the `files` it may name.
+pub(crate) fn check(
+    doc: &Value,
+    dir: &Path,
+    scope: &Scope<'_>,
+    around: &Around<'_>,
+    used: &mut Used,
+    sink: &mut Sink,
+) {
+    let pages = items(doc.get("pages"))
+        .iter()
+        .filter_map(|p| Some(p.get("id")?.as_str()?.to_string()))
+        .collect();
+    let scene = Scene::new(around, pages);
+    let mut run = Run {
+        doc,
+        dir,
+        scope,
+        scene: &scene,
+        used,
+        sink,
+        grid: grid::size(doc),
+        ids: Vec::new(),
+    };
+    run.cells();
+    if let Some(theme) = doc.get("theme") {
+        run.theme(theme, "theme");
+    }
+    run.pages();
+    run.rules();
+    run.pinned();
+    let ids = std::mem::take(&mut run.ids);
+    run.unique("card or pinned item", &ids);
+    run.pictures(doc, "");
+    run.packages();
+}
+
+fn items(value: Option<&Value>) -> &[Value] {
+    value.and_then(Value::as_array).map_or(&[], Vec::as_slice)
+}
+
+fn text<'v>(value: &'v Value, key: &str) -> &'v str {
+    value.get(key).and_then(Value::as_str).unwrap_or_default()
+}
+
+impl<'r> Run<'r> {
+    fn pages(&mut self) {
+        let mut pages = Vec::new();
+        for (i, page) in items(self.doc.get("pages")).iter().enumerate() {
+            let at = format!("pages[{i}]");
+            pages.push((join(&at, "id"), text(page, "id").to_string()));
+            if let Some(theme) = page.get("theme") {
+                self.theme(theme, &join(&at, "theme"));
+            }
+            if let Some(badge) = page.get("badge") {
+                widget::condition(
+                    badge,
+                    self.scope,
+                    self.scene,
+                    &join(&at, "badge"),
+                    self.used,
+                    self.sink,
+                );
+            }
+            let mut placed = Vec::new();
+            for (j, card) in items(page.get("cards")).iter().enumerate() {
+                let here = format!("{at}.cards[{j}]");
+                self.ids
+                    .push((join(&here, "id"), text(card, "id").to_string()));
+                self.card(card, &here);
+                if let Some(at) = place(card.get("at")) {
+                    inside(at, self.grid, &join(&here, "at"), self.sink);
+                    if card.get("off") != Some(&Value::Bool(true)) {
+                        placed.push((text(card, "id").to_string(), at));
+                    }
+                }
+            }
+            for (a, b) in crossing(&placed) {
+                self.sink.error(
+                    Rule::Meaning,
+                    &join(&at, "cards"),
+                    format!("the cards \"{a}\" and \"{b}\" lie on each other"),
+                    "move one, or switch it off with \"off\": true",
+                );
+            }
+        }
+        self.unique("page", &pages);
+    }
+
+    fn rules(&mut self) {
+        let mut ids = Vec::new();
+        for (i, rule) in items(self.doc.get("rules")).iter().enumerate() {
+            let at = format!("rules[{i}]");
+            ids.push((join(&at, "id"), text(rule, "id").to_string()));
+            if let Some(when) = rule.get("when") {
+                widget::condition(
+                    when,
+                    self.scope,
+                    self.scene,
+                    &join(&at, "when"),
+                    self.used,
+                    self.sink,
+                );
+            }
+            self.page(text(rule, "page"), &join(&at, "page"));
+        }
+        self.unique("rule", &ids);
+    }
+
+    /// The cells have to be large enough to hold something.
+    fn cells(&mut self) {
+        let number = |pointer: &str| {
+            self.doc
+                .pointer(pointer)
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0)
+        };
+        let (width, height) = (number("/size/width"), number("/size/height"));
+        let (columns, rows) = (self.grid.0 as f64, self.grid.1 as f64);
+        let (gap, pad) = (number("/grid/gap"), number("/grid/pad"));
+        if columns < 1.0 || rows < 1.0 {
+            return;
+        }
+        let across = (width - 2.0 * pad - gap * (columns - 1.0)) / columns;
+        let down = (height - 2.0 * pad - gap * (rows - 1.0)) / rows;
+        if across < MIN_CELL || down < MIN_CELL {
+            self.sink.error(
+                Rule::Meaning,
+                "grid",
+                format!("a cell is {across:.1} × {down:.1} px, and it has to be at least {MIN_CELL} px each way"),
+                "lower \"gap\" or \"pad\", or use fewer columns and rows",
+            );
+        }
+    }
+
+    /// A page of this screen.
+    fn page(&mut self, id: &str, at: &str) {
+        if let Err((problem, fix)) = self.scene.page(id) {
+            self.sink.error(Rule::Names, at, problem, fix);
+        }
+    }
+
+    /// A name used twice among things that each need their own.
+    fn unique(&mut self, noun: &str, found: &[(String, String)]) {
+        for (i, (at, id)) in found.iter().enumerate() {
+            if let Some((first, _)) = found[..i].iter().find(|(_, other)| other == id) {
+                self.sink.error(
+                    Rule::Names,
+                    at,
+                    format!("\"{id}\" is used twice among the {noun}s, first at {first}"),
+                    format!("give each {noun} its own id"),
+                );
+            }
+        }
+    }
+
+    /// A card, a pinned widget or a rail widget: the widget has to be there, and the card fits it.
+    fn card(&mut self, card: &Value, at: &str) {
+        let Some(name) = card.get("widget").and_then(Value::as_str) else {
+            return;
+        };
+        if let Some(found) = self.part(name, &join(at, "widget"), "widget", |k| &k.widgets) {
+            let pictures = widget::card(
+                found, card, self.scope, self.scene, at, self.used, self.sink,
+            );
+            for (here, name) in pictures {
+                self.picture(&name, &here);
+            }
+        }
+    }
+
+    /// A part of a package, by its name: gives it when its package is known and has it, and says so when it hasn't.
+    fn part(
+        &mut self,
+        name: &str,
+        at: &str,
+        noun: &str,
+        of: fn(&Known) -> &BTreeMap<String, Value>,
+    ) -> Option<&'r Value> {
+        let (package, id) = name.split_once('/')?;
+        let parts = of(self.scene.uses(package)?);
+        let found = parts.get(id);
+        if found.is_none() {
+            let all: Vec<&str> = parts.keys().map(String::as_str).collect();
+            self.sink.error(
+                Rule::Names,
+                at,
+                format!("{package} has no {noun} called \"{id}\""),
+                suggest(id, &all),
+            );
+        }
+        found
+    }
+
+    /// A theme, with the palette and options chosen for it.
+    fn theme(&mut self, choice: &Value, at: &str) {
+        let (name, chosen) = match choice {
+            Value::String(name) => (name.as_str(), None),
+            other => (text(other, "use"), Some(other)),
+        };
+        let Some(theme) = self.part(name, at, "theme", |k| &k.themes) else {
+            return;
+        };
+        let Some(chosen) = chosen else { return };
+        if let Some(palette) = chosen.get("palette").and_then(Value::as_str) {
+            let all: Vec<&str> = items(theme.get("palettes"))
+                .iter()
+                .map(|p| text(p, "id"))
+                .collect();
+            if !all.contains(&palette) {
+                self.sink.error(
+                    Rule::Names,
+                    &join(at, "palette"),
+                    format!("{name} has no palette called \"{palette}\""),
+                    if all.is_empty() {
+                        "it has none".to_string()
+                    } else {
+                        suggest(palette, &all)
+                    },
+                );
+            }
+        }
+        for (id, value) in chosen
+            .get("options")
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+        {
+            let here = join(&join(at, "options"), id);
+            let options = items(theme.get("options"));
+            let Some(option) = options.iter().find(|o| text(o, "id") == id) else {
+                let all: Vec<&str> = options.iter().map(|o| text(o, "id")).collect();
+                self.sink.error(
+                    Rule::Names,
+                    &here,
+                    format!("{name} has no option called \"{id}\""),
+                    suggest(id, &all),
+                );
+                continue;
+            };
+            let choices: Vec<&Value> = items(option.get("choices"))
+                .iter()
+                .filter_map(|c| c.get("value"))
+                .collect();
+            if !choices.is_empty() && !choices.contains(&value) {
+                let words: Vec<String> = choices
+                    .iter()
+                    .map(|c| c.as_str().map_or_else(|| c.to_string(), str::to_string))
+                    .collect();
+                let wanted: Vec<&str> = words.iter().map(String::as_str).collect();
+                self.sink.error(
+                    Rule::Meaning,
+                    &here,
+                    format!("{value} is not one of the choices of \"{id}\""),
+                    format!("use one of: {}", wanted.join(", ")),
+                );
+            }
+        }
+    }
+
+    /// Pictures: a file beside the screen has to be there, and a value that a picture follows has to be one.
+    fn pictures(&mut self, value: &Value, at: &str) {
+        match value {
+            Value::Array(all) => {
+                for (i, item) in all.iter().enumerate() {
+                    self.pictures(item, &format!("{at}[{i}]"));
+                }
+            }
+            Value::Object(map) => {
+                for (key, item) in map {
+                    let here = join(at, key);
+                    // What a card's settings hold is found by the type its widget gives each setting, not by the key.
+                    if key == "settings" {
+                        continue;
+                    }
+                    match item
+                        .as_str()
+                        .filter(|_| matches!(key.as_str(), "picture" | "icon"))
+                    {
+                        Some(name) => self.picture(name, &here),
+                        None => self.pictures(item, &here),
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn picture(&mut self, name: &str, at: &str) {
+        if let Some(file) = name.strip_prefix("files/") {
+            if !self.dir.join("files").join(file).is_file() {
+                self.sink.error(
+                    Rule::Complete,
+                    at,
+                    format!("there is no file \"{name}\" beside the screen"),
+                    "put it in the files folder next to screen.json",
+                );
+            }
+        } else if name.starts_with("mine/") && self.scene.around.closed() {
+            self.sink.error(
+                Rule::Names,
+                at,
+                "a package cannot use the user's own pictures",
+                "use a file of the screen's own, in files/",
+            );
+        } else if name.starts_with("http://") && self.scene.around.closed() {
+            self.sink.error(
+                Rule::Meaning,
+                at,
+                "a package's pictures from outside have to come over https",
+                "write it as https://…, or put the picture in files/",
+            );
+        } else if name.starts_with("https://") {
+            if let Some(host) = url::Url::parse(name)
+                .ok()
+                .and_then(|u| u.host_str().map(str::to_string))
+            {
+                self.used.web(
+                    format!("pictures:{host}"),
+                    host.clone(),
+                    format!("Shows pictures from {host}."),
+                );
+            } else {
+                self.sink.error(
+                    Rule::Format,
+                    at,
+                    format!("\"{name}\" is not a web address"),
+                    "write it as https://example.com/picture.webp",
+                );
+            }
+        } else if let Some(value) = name.strip_prefix('{').and_then(|n| n.strip_suffix('}')) {
+            widget::value_name(value, self.scope, self.scene, at, self.used, self.sink);
+        }
+    }
+
+    /// The packages the screen names that aren't there to be looked into, or that it has no right to.
+    fn packages(&mut self) {
+        let around = self.scene.around;
+        for id in self.scene.used() {
+            if around.closed() && id == "mine" {
+                self.sink.error(
+                    Rule::Names,
+                    "",
+                    "only the user's own screens can use their own widgets, themes, screens and pictures",
+                    "use parts of Sidegrid or of a package it needs",
+                );
+            } else if around.needs.is_some_and(|needs| !needs.contains(&id)) {
+                self.sink.error(
+                    Rule::Names,
+                    "",
+                    format!(
+                        "the screen uses {id}, which sidegrid.json does not list under \"needs\""
+                    ),
+                    format!("add {id} to \"needs\": {{ \"packages\": ... }}, or leave it out"),
+                );
+            } else if !around.packages.iter().any(|k| k.id == id) {
+                self.sink.add(
+                    crate::finding::Level::Note,
+                    Rule::Names,
+                    "",
+                    format!("{id} is not checked: it was not given"),
+                    "give its folder with --with to check what the screen names in it",
+                );
+            }
+        }
+    }
+}

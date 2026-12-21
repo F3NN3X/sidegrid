@@ -1,23 +1,23 @@
-// Lists the built-in sources, so the checker can hold a widget against the values Sidegrid itself brings.
+// Lists the built-in sources, widgets, themes and screens, so the checker can hold a package against what Sidegrid itself brings.
 use std::fmt::Write;
 use std::path::PathBuf;
 use std::{env, fs};
 
-fn main() {
-    let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap_or_default());
-    let sources = manifest.join("../../builtin/sources");
-    println!("cargo:rerun-if-changed={}", sources.display());
+/// The files of one kind under `builtin`, as a constant of (id, text) pairs.
+fn list(code: &mut String, manifest: &std::path::Path, folder: &str, file: &str, constant: &str) {
+    let dir = manifest.join("../../builtin").join(folder);
+    println!("cargo:rerun-if-changed={}", dir.display());
 
-    let mut files: Vec<PathBuf> = fs::read_dir(&sources)
+    let mut files: Vec<PathBuf> = fs::read_dir(&dir)
         .into_iter()
         .flatten()
         .flatten()
-        .map(|e| e.path().join("source.json"))
+        .map(|e| e.path().join(file))
         .filter(|p| p.is_file())
         .collect();
     files.sort();
 
-    let mut code = String::from("pub const BUILTIN_SOURCES: &[(&str, &str)] = &[\n");
+    let _ = writeln!(code, "pub const {constant}: &[(&str, &str)] = &[");
     for file in files {
         let path = file.canonicalize().unwrap_or_else(|_| file.clone());
         let id = file
@@ -32,6 +32,39 @@ fn main() {
         );
     }
     code.push_str("];\n");
+}
+
+fn main() {
+    let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap_or_default());
+    let mut code = String::new();
+    list(
+        &mut code,
+        &manifest,
+        "sources",
+        "source.json",
+        "BUILTIN_SOURCES",
+    );
+    list(
+        &mut code,
+        &manifest,
+        "widgets",
+        "widget.json",
+        "BUILTIN_WIDGETS",
+    );
+    list(
+        &mut code,
+        &manifest,
+        "themes",
+        "theme.json",
+        "BUILTIN_THEMES",
+    );
+    list(
+        &mut code,
+        &manifest,
+        "screens",
+        "screen.json",
+        "BUILTIN_SCREENS",
+    );
     let out = PathBuf::from(env::var("OUT_DIR").unwrap_or_default()).join("catalog.rs");
     if let Err(error) = fs::write(&out, code) {
         panic!("cannot write {}: {error}", out.display());

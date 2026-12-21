@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Page",
+  "description": "One page of a screen.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "id.schema.json",
+      "description": "What rules, keys and the rail call it."
+    },
+    "title": {
+      "type": "string",
+      "description": "The name people see.",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "icon": {
+      "$ref": "any-icon.schema.json"
+    },
+    "theme": {
+      "$ref": "theme-choice.schema.json",
+      "description": "Another theme for this page. It also dresses the rail and the island."
+    },
+    "background": {
+      "$ref": "background.schema.json"
+    },
+    "rail": {
+      "type": "boolean",
+      "description": "false: no item in the rail."
+    },
+    "badge": {
+      "$ref": "condition.schema.json",
+      "description": "A mark on its item in the rail while this holds."
+    },
+    "pinned": {
+      "type": "boolean",
+      "description": "false: the pinned layer isn't shown on this page."
+    },
+    "cards": {
+      "type": "array",
+      "items": {
+        "$ref": "card.schema.json"
+      },
+      "description": "The widgets on it.",
+      "maxItems": 80
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "cards"
+  ],
+  "additionalProperties": false
+}

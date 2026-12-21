@@ -38,14 +38,22 @@ impl Check<'_> {
     }
 
     fn step(&mut self, parts: &Map<String, Value>, at: &str) {
-        // A target without braces is not checked: it is a page or a screen of the user's.
+        // In a widget a target without braces is not checked: it is a page or a screen of the user's.
         for key in ["page", "screen"] {
-            if let Some(text) = parts
-                .get(key)
-                .and_then(Value::as_str)
-                .filter(|t| t.contains('{'))
-            {
+            let Some(text) = parts.get(key).and_then(Value::as_str) else {
+                continue;
+            };
+            if text.contains('{') {
                 self.template(text, &join(at, key));
+            } else if let Some(scene) = self.scene {
+                let found = if key == "page" {
+                    scene.page(text)
+                } else {
+                    scene.screen(text)
+                };
+                if let Err((problem, fix)) = found {
+                    self.sink.error(Rule::Names, &join(at, key), problem, fix);
+                }
             }
         }
         for (id, value) in parts

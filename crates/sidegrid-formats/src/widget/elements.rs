@@ -29,7 +29,7 @@ const NAMED: [&str; 20] = [
     "number", "stat", "lamp", "gauge", "bar", "meter", "spectrum", "chart", "heat", "share",
     "swatch", "repeat", "table", "timeline", "clock", "image", "video", "art", "fader", "toggle",
 ];
-const LISTS: [&str; 6] = ["repeat", "table", "timeline", "chart", "heat", "share"];
+pub(super) const LISTS: [&str; 6] = ["repeat", "table", "timeline", "chart", "heat", "share"];
 const TIMES: [Kind; 1] = [Kind::Time];
 const NUMBERS: [Kind; 1] = [Kind::Number];
 

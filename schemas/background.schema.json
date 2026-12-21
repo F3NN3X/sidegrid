@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ScreenBackground",
+  "description": "What lies behind the cards, over the theme's own background.",
+  "type": "object",
+  "properties": {
+    "color": {
+      "$ref": "free-color.schema.json",
+      "description": "One colour."
+    },
+    "gradient": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "$ref": "free-color.schema.json"
+        },
+        "to": {
+          "$ref": "free-color.schema.json"
+        },
+        "angle": {
+          "type": "number",
+          "description": "In degrees. 180 is downwards.",
+          "minimum": 0,
+          "maximum": 360
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "additionalProperties": false,
+      "title": "BackgroundGradient"
+    },
+    "picture": {
+      "$ref": "picture.schema.json",
+      "description": "A picture or a video."
+    },
+    "fit": {
+      "type": "string",
+      "enum": [
+        "cover",
+        "contain"
+      ],
+      "description": "cover fills the display, contain shows all of it."
+    },
+    "motion": {
+      "type": "string",
+      "enum": [
+        "still",
+        "drift",
+        "zoom"
+      ],
+      "description": "How a picture moves. Stands still when the user wants less movement."
+    },
+    "speed": {
+      "type": "number",
+      "description": "Of a video. 1 is as it was made.",
+      "minimum": 0.1,
+      "maximum": 2
+    },
+    "dim": {
+      "type": "number",
+      "description": "How much darker, in per cent.",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "blur": {
+      "type": "number",
+      "description": "In px.",
+      "minimum": 0,
+      "maximum": 60
+    },
+    "tint": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "$ref": "free-color.schema.json"
+        },
+        "by": {
+          "type": "number",
+          "description": "How strong, in per cent.",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "color",
+        "by"
+      ],
+      "additionalProperties": false,
+      "title": "Tint"
+    }
+  },
+  "additionalProperties": false,
+  "minProperties": 1
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ValueChange",
+  "description": "How one value is shown on one card, when it differs from what the value says itself.",
+  "type": "object",
+  "properties": {
+    "label": {
+      "type": "string",
+      "description": "Another name.",
+      "maxLength": 60
+    },
+    "unit": {
+      "type": "string",
+      "description": "Another unit, as text.",
+      "maxLength": 12
+    },
+    "times": {
+      "type": "number",
+      "description": "Multiplied by this first."
+    },
+    "decimals": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4
+    },
+    "min": {
+      "type": "number"
+    },
+    "max": {
+      "type": "number"
+    },
+    "levels": {
+      "$ref": "levels.schema.json"
+    }
+  },
+  "additionalProperties": false,
+  "minProperties": 1
+}

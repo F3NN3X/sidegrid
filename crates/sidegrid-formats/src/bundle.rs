@@ -6,8 +6,10 @@ use std::sync::OnceLock;
 
 const BUNDLE: &str = include_str!("generated/schema.json");
 
-/// The titles of the files a package holds.
-const FILES: [&str; 6] = ["Package", "Widget", "Theme", "Source", "Plugin", "Answer"];
+/// The titles that are checked on their own: the files a package holds, and what a setting's value can be.
+const FILES: [&str; 9] = [
+    "Package", "Widget", "Theme", "Source", "Plugin", "Answer", "Screen", "Picture", "IconName",
+];
 
 /// The parsed bundle.
 pub fn bundle() -> &'static Value {

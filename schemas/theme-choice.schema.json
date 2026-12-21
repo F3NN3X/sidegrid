@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ThemeChoice",
+  "description": "A theme, with the palette and options chosen for it. Changes to a theme are kept apart, so they follow it to every screen.",
+  "anyOf": [
+    {
+      "$ref": "part-name.schema.json"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "use": {
+          "$ref": "part-name.schema.json",
+          "description": "The theme."
+        },
+        "palette": {
+          "$ref": "id.schema.json",
+          "description": "One of its palettes."
+        },
+        "options": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "id.schema.json"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "description": "Its options and their values."
+        }
+      },
+      "required": [
+        "use"
+      ],
+      "additionalProperties": false,
+      "title": "ThemeWithOptions"
+    }
+  ]
+}

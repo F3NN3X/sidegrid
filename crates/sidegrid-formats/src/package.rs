@@ -2,11 +2,14 @@
 use crate::access::Access;
 use crate::explain;
 use crate::finding::{Finding, Level, Report, Rule, Sink};
+use crate::known::Known;
 use crate::names::{Catalog, PLUGIN, Scope, device, is_id, reserved};
+use crate::screen::{self, Around};
 use crate::used::Used;
 use crate::{plugin, plugin_run, source, theme, widget};
 use serde_json::Value;
 use sidegrid_scripts::Helper;
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -55,6 +58,12 @@ const THEMES: Kind = Kind {
     file: "theme.json",
     title: "Theme",
     beside: &["fonts", "icons", "images", "drawings", "effects"],
+};
+const SCREENS: Kind = Kind {
+    folder: "screens",
+    file: "screen.json",
+    title: "Screen",
+    beside: &["files"],
 };
 const SOURCES: Kind = Kind {
     folder: "sources",
@@ -122,6 +131,11 @@ pub fn check_package(root: &Path, setup: &Setup) -> Report {
 
 /// The same, with more sources than Sidegrid brings, each named as its folder is: a package under test has no others.
 pub fn check_package_with(root: &Path, extra: &[(&str, Value)], setup: &Setup) -> Report {
+    check_with(root, extra, &[], setup)
+}
+
+/// The same, with other packages given too: what a screen names in them is checked, and what it names in any other is not.
+pub fn check_with(root: &Path, extra: &[(&str, Value)], given: &[Known], setup: &Setup) -> Report {
     let name = folder_name(root);
     let kind = match setup.folder {
         Folder::Builtin => Root::Builtin,
@@ -137,6 +151,7 @@ pub fn check_package_with(root: &Path, extra: &[(&str, Value)], setup: &Setup) -
         root,
         extra,
         setup,
+        given,
         findings: Vec::new(),
         plugin_doc: None,
         manifest: Value::Null,
@@ -226,6 +241,7 @@ struct Run<'a> {
     root: &'a Path,
     extra: &'a [(&'a str, Value)],
     setup: &'a Setup,
+    given: &'a [Known],
     findings: Vec<Finding>,
     plugin_doc: Option<Value>,
     manifest: Value,
@@ -270,6 +286,7 @@ impl Run<'_> {
 
         let manifest = self.root.join("sidegrid.json");
         let mut credited = None;
+        let mut needs: Option<BTreeSet<String>> = None;
         // A link is said where the folder is scanned, and never read.
         let has_manifest = top.iter().any(|e| e.name == "sidegrid.json");
         let manifest_is_link = top.iter().any(|e| e.name == "sidegrid.json" && e.link);
@@ -289,6 +306,12 @@ impl Run<'_> {
                 let mut sink = self.sink(&manifest);
                 if let Some(doc) = read_json(&manifest, &mut sink) {
                     explain::check("Package", &doc, &mut sink);
+                    needs = Some(
+                        doc.pointer("/needs/packages")
+                            .and_then(Value::as_object)
+                            .map(|n| n.keys().cloned().collect())
+                            .unwrap_or_default(),
+                    );
                     credited = Some(
                         doc.get("credits")
                             .and_then(Value::as_array)
@@ -371,6 +394,31 @@ impl Run<'_> {
                 .and_then(Value::as_array)
                 .is_some_and(|own| !own.is_empty());
             theme::check(doc, dir, credited, sink)
+        });
+        // What a screen may name: the package itself, Sidegrid, and the packages given.
+        let own_id = match kind {
+            Root::Builtin => "sidegrid",
+            Root::Mine => "mine",
+            Root::Package => name,
+        };
+        let itself = Known::read(self.root, own_id);
+        let mut packages = vec![&itself];
+        if kind != Root::Builtin {
+            packages.push(embedded_known());
+        }
+        let others = self
+            .given
+            .iter()
+            .filter(|k| k.id != own_id && k.id != "sidegrid");
+        packages.extend(others);
+        let around = Around {
+            packages,
+            own: own_id,
+            in_package: kind == Root::Package,
+            needs: needs.as_ref(),
+        };
+        self.items(&top, &SCREENS, &mut |dir, doc, sink| {
+            screen::check(doc, dir, &scope, &around, &mut used, sink)
         });
         if kind == Root::Package {
             self.access =
@@ -717,5 +765,24 @@ pub(crate) fn embedded_catalog() -> &'static Catalog {
                 .iter()
                 .map(|(id, doc)| (id.as_str(), doc)),
         )
+    })
+}
+
+pub(crate) fn embedded_known() -> &'static Known {
+    static KNOWN: OnceLock<Known> = OnceLock::new();
+    KNOWN.get_or_init(|| {
+        let read = |all: &[(&str, &str)]| -> std::collections::BTreeMap<String, Value> {
+            all.iter()
+                .filter_map(|(id, text)| Some((id.to_string(), serde_json::from_str(text).ok()?)))
+                .collect()
+        };
+        Known {
+            id: "sidegrid".to_string(),
+            widgets: read(embedded::BUILTIN_WIDGETS),
+            themes: read(embedded::BUILTIN_THEMES),
+            screens: read(embedded::BUILTIN_SCREENS).into_keys().collect(),
+            values: None,
+            plugin_problem: None,
+        }
     })
 }

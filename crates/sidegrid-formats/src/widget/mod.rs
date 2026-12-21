@@ -1,5 +1,6 @@
 //! What a widget.json says that the schema cannot: that every name is a value there is, and the element can use it.
 mod actions;
+mod card;
 mod details;
 mod elements;
 mod info;
@@ -10,7 +11,9 @@ mod web;
 use crate::explain::join;
 use crate::finding::{Rule, Sink};
 use crate::names::{PLUGIN, Scope, nearest};
+use crate::screen::Scene;
 use crate::used::Used;
+pub(crate) use card::{action, card, condition, value_name};
 use info::Info;
 use resolve::Frame;
 use serde_json::Value;
@@ -38,27 +41,14 @@ pub fn check(
     }
     let source_missing = named.is_some_and(|id| !scope.has_source(id));
     let scope = scope.with_source(source);
-    let script = doc.get("script").is_some();
-    let mut check = Check {
-        scope: &scope,
+    let mut check = Check::start(
+        &scope,
         sink,
-        reach: used,
-        empty_text: HashSet::new(),
-        choices: HashMap::new(),
-        set_values: HashMap::new(),
+        used,
+        doc,
         source_missing,
-        several: doc.get("several") == Some(&Value::Bool(true)),
-        own_plugin: plugin && named.is_none(),
-        per_connection: 0,
-        script,
-        draws: strings(doc.get("draws")),
-        settings: HashMap::new(),
-        my: HashMap::new(),
-        frames: Vec::new(),
-        used: HashSet::new(),
-        ids: HashMap::new(),
-        optional: HashMap::new(),
-    };
+        plugin && named.is_none(),
+    );
     check.declare(doc);
     check.condition_slot(doc, "needs");
     if doc.get("needs").is_some() && doc.get("idle").is_none() {
@@ -93,7 +83,7 @@ pub fn check(
     }
     check.picks(doc);
     check.details(doc);
-    if !script {
+    if !check.script {
         check.unused(doc);
     }
 }
@@ -137,6 +127,42 @@ struct Check<'a> {
     /// Where each element id and each optional name was first used in the arrangement being walked.
     ids: HashMap<String, String>,
     optional: HashMap<String, String>,
+    /// Set when the widget is a card on a screen: what the screen holds, and where it is.
+    scene: Option<&'a Scene<'a>>,
+}
+
+impl<'a> Check<'a> {
+    /// A walk through a widget that has not started: nothing declared yet.
+    fn start(
+        scope: &'a Scope<'a>,
+        sink: &'a mut Sink,
+        reach: &'a mut Used,
+        doc: &Value,
+        source_missing: bool,
+        own_plugin: bool,
+    ) -> Self {
+        Self {
+            scope,
+            sink,
+            reach,
+            empty_text: HashSet::new(),
+            choices: HashMap::new(),
+            set_values: HashMap::new(),
+            source_missing,
+            several: doc.get("several") == Some(&Value::Bool(true)),
+            own_plugin,
+            per_connection: 0,
+            script: doc.get("script").is_some(),
+            draws: strings(doc.get("draws")),
+            settings: HashMap::new(),
+            my: HashMap::new(),
+            frames: Vec::new(),
+            used: HashSet::new(),
+            ids: HashMap::new(),
+            optional: HashMap::new(),
+            scene: None,
+        }
+    }
 }
 
 impl Check<'_> {

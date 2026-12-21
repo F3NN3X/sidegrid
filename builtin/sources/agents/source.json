@@ -168,6 +168,10 @@
         }
       },
       "private": true
+    },
+    "agents.waiting": {
+      "label": "Agents waiting for an answer",
+      "format": "int"
     }
   }
 }

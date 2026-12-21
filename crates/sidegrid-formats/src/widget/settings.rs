@@ -161,6 +161,7 @@ impl Check<'_> {
                         Self::fix_for(key, &ids),
                     ),
                     Some(field) => {
+                        self.no_picture(Some(field), value, &join(&here, key));
                         if self.fits(field, value, true).is_ok() {
                             self.content(field, value, &join(&here, key));
                         }
@@ -196,33 +197,59 @@ impl Check<'_> {
             };
             for (id, value) in set {
                 let here = format!("presets[{i}].set.{id}");
-                match all
+                self.chosen(all, id, value, &here);
+                let setting = all
                     .iter()
-                    .find(|s| s.get("id").and_then(Value::as_str) == Some(id))
-                {
-                    None => {
-                        let known: Vec<&str> =
-                            all.iter().filter_map(|s| s.get("id")?.as_str()).collect();
-                        self.sink.error(
-                            Rule::Names,
-                            &here,
-                            format!("the widget has no setting called \"{id}\""),
-                            Self::fix_for(id, &known),
-                        );
-                    }
-                    Some(setting) => {
-                        if self.fits(setting, value, true).is_ok() {
-                            self.content(setting, value, &here);
-                        }
-                        if let Err(why) = self.fits(setting, value, true) {
-                            self.sink.error(
-                                Rule::Meaning,
-                                &here,
-                                format!("\"{id}\" {why}"),
-                                "choose what the setting can have",
-                            );
-                        }
-                    }
+                    .find(|s| s.get("id").and_then(Value::as_str) == Some(id));
+                self.no_picture(setting, value, &here);
+            }
+        }
+    }
+
+    /// A picture setting is for the user's own picture: a widget that chose one could show it from anywhere, unasked.
+    fn no_picture(&mut self, setting: Option<&Value>, value: &Value, here: &str) {
+        let mut found = Vec::new();
+        if let Some(setting) = setting {
+            super::card::pictured(setting, value, here, &mut found);
+        }
+        for (at, text) in found {
+            if !text.is_empty() && !is("IconName", &Value::String(text)) {
+                self.sink.error(
+                    Rule::Meaning,
+                    &at,
+                    "a widget cannot choose the picture: the setting is for the user's own",
+                    "leave it out",
+                );
+            }
+        }
+    }
+
+    /// One setting given a value, by a preset or by a card: the widget has the setting, and it can have the value.
+    pub(super) fn chosen(&mut self, all: &[Value], id: &str, value: &Value, here: &str) {
+        match all
+            .iter()
+            .find(|s| s.get("id").and_then(Value::as_str) == Some(id))
+        {
+            None => {
+                let known: Vec<&str> = all.iter().filter_map(|s| s.get("id")?.as_str()).collect();
+                self.sink.error(
+                    Rule::Names,
+                    here,
+                    format!("the widget has no setting called \"{id}\""),
+                    Self::fix_for(id, &known),
+                );
+            }
+            Some(setting) => {
+                if self.fits(setting, value, true).is_ok() {
+                    self.content(setting, value, here);
+                }
+                if let Err(why) = self.fits(setting, value, true) {
+                    self.sink.error(
+                        Rule::Meaning,
+                        here,
+                        format!("\"{id}\" {why}"),
+                        "choose what the setting can have",
+                    );
                 }
             }
         }
@@ -330,8 +357,17 @@ impl Check<'_> {
                 }
                 Ok(())
             }
-            ("text" | "value" | "icon" | "picture", Value::String(_)) => Ok(()),
-            ("time", Value::String(_)) => Ok(()),
+            ("picture" | "icon" | "time", Value::String(text)) if text.is_empty() => Ok(()),
+            ("picture", Value::String(text)) if !is("Picture", value) => {
+                Err(format!("\"{text}\" is not a picture"))
+            }
+            ("icon", Value::String(text)) if !is("IconName", value) => Err(format!(
+                "\"{text}\" is not an icon that comes with Sidegrid"
+            )),
+            ("time", Value::String(text)) if shaped && !is_time(text) => Err(format!(
+                "\"{text}\" is not a date and a time, such as 2027-01-01T00:00"
+            )),
+            ("text" | "value" | "icon" | "picture" | "time", Value::String(_)) => Ok(()),
             ("values", Value::Array(items)) if items.iter().all(Value::is_string) => Ok(()),
             ("action", Value::Object(_) | Value::Array(_)) => Ok(()),
             ("list", Value::Array(items)) if items.iter().all(Value::is_object) => Ok(()),
@@ -342,6 +378,23 @@ impl Check<'_> {
             )),
         }
     }
+}
+
+/// Whether a value is what the definition with this title says.
+fn is(title: &str, value: &Value) -> bool {
+    crate::bundle::validator(title).is_some_and(|v| v.is_valid(value))
+}
+
+/// Whether a text is written as `2027-01-01T00:00`.
+fn is_time(text: &str) -> bool {
+    text.len() == 16
+        && text.bytes().zip(b"0000-00-00T00:00").all(|(c, &like)| {
+            if like == b'0' {
+                c.is_ascii_digit()
+            } else {
+                c == like
+            }
+        })
 }
 
 fn what(value: &Value) -> &'static str {

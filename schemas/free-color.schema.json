@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FreeColor",
+  "description": "A colour the user picks: a role of the theme, or #rrggbb.",
+  "type": "string",
+  "pattern": "^(#[0-9a-fA-F]{6}|[a-z][a-z0-9-]*)$"
+}
