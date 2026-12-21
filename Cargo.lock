@@ -3308,6 +3308,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "sidegrid-logic"
+version = "2.0.0-alpha.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sidegrid-formats",
+]
+
+[[package]]
 name = "sidegrid-scripts"
 version = "2.0.0-alpha.0"
 dependencies = [
