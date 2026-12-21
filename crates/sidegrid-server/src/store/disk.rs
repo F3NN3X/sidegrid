@@ -4,6 +4,7 @@ use crate::pc::file::{move_new, replace};
 use sha2::{Digest, Sha256};
 use std::fs::{self, File};
 use std::io::{self, ErrorKind, Write};
+use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
@@ -14,6 +15,8 @@ pub const NEW: &str = ".new";
 const TRIES: u32 = 10;
 const FIRST_WAIT: Duration = Duration::from_millis(5);
 const LONGEST_WAIT: Duration = Duration::from_millis(50);
+/// A folder is only opened with this.
+const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
 /// How long a save waits for a file that another program holds.
 pub const PATIENCE: Duration = Duration::from_secs(2);
 
@@ -163,6 +166,27 @@ pub fn take(root: &Path, from: &Path, to: &Path) -> io::Result<()> {
     retry(|| move_new(from, to))
 }
 
+/// Whether this is a link or a junction itself, wherever it leads.
+pub fn is_link_itself(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink())
+}
+
+/// The same as [`take`] for something that can be a link itself: then the link is moved, and what it leads to stays where it is.
+pub fn take_itself(root: &Path, from: &Path, to: &Path) -> io::Result<()> {
+    make_way(root, from.parent().unwrap_or(root), to)?;
+    retry(|| move_new(from, to))
+}
+
+/// The same as [`remove`] for something that can be a link itself: then only the link goes.
+pub fn remove_itself(root: &Path, path: &Path) -> io::Result<()> {
+    if !is_link_itself(path) {
+        return remove(root, path);
+    }
+    no_link(root, path.parent().unwrap_or(root))?;
+    // One to a folder goes as an empty folder does.
+    retry(|| fs::remove_dir(path).or_else(|_| fs::remove_file(path)))
+}
+
 /// Puts `new` in the place of `file`, which goes to `old`. One attempt: whoever asks looks at what is there before the next.
 pub fn exchange(root: &Path, file: &Path, new: &Path, old: &Path) -> io::Result<()> {
     make_way(root, file, old)?;
@@ -174,6 +198,21 @@ pub fn exchange(root: &Path, file: &Path, new: &Path, old: &Path) -> io::Result<
         }
         done => done,
     }
+}
+
+/// Everything in a folder, all the way on the disk.
+pub fn flush(folder: &Path) -> io::Result<()> {
+    for entry in fs::read_dir(folder)? {
+        let path = entry?.path();
+        if path.is_dir() {
+            flush(&path)?;
+        } else {
+            retry(|| File::options().write(true).open(&path))?.sync_all()?;
+        }
+    }
+    let mut open = File::options();
+    open.write(true).custom_flags(FILE_FLAG_BACKUP_SEMANTICS);
+    retry(|| open.open(folder))?.sync_all()
 }
 
 /// Whether there is no such file. One that can't be looked at is there.

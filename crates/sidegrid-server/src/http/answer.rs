@@ -19,6 +19,8 @@ pub struct Wrong {
     version: Option<String>,
     findings: Vec<Finding>,
     left: Vec<String>,
+    /// So many more findings there are.
+    more: u32,
 }
 
 impl Wrong {
@@ -30,6 +32,7 @@ impl Wrong {
             version: None,
             findings: Vec::new(),
             left: Vec::new(),
+            more: 0,
         }
     }
 
@@ -39,6 +42,17 @@ impl Wrong {
             version: Some(version.to_string()),
             ..self
         }
+    }
+
+    /// With what the checker says.
+    pub fn with(self, findings: Vec<Finding>) -> Self {
+        Self { findings, ..self }
+    }
+
+    /// Of what was found, so many are left out.
+    pub fn and_more(self, more: usize) -> Self {
+        let more = u32::try_from(more).unwrap_or(u32::MAX);
+        Self { more, ..self }
     }
 
     pub fn missing() -> Self {
@@ -158,7 +172,9 @@ impl IntoResponse for Wrong {
             say: self.say,
             version: self.version,
             findings: findings(self.findings),
-            more: NonZeroU64::new(self.left.len().saturating_sub(TOLD) as u64),
+            more: NonZeroU64::new(
+                self.left.len().saturating_sub(TOLD) as u64 + u64::from(self.more),
+            ),
             left: self.left.into_iter().take(TOLD).collect(),
         };
         json(self.status, &WireError { error })

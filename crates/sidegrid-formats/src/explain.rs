@@ -94,6 +94,9 @@ pub fn check(title: &str, document: &Value, sink: &mut Sink) {
         return;
     };
     for error in validator.iter_errors(document) {
+        if crate::limit::is_over() {
+            break;
+        }
         sink.capped |= breaks_cap(&error);
         let before = sink.errors();
         explain(&error, sink);

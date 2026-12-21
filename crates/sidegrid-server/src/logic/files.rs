@@ -5,12 +5,13 @@ use crate::displays::may::May;
 use crate::store::{Doc, Kind, Refused, Store, disk};
 use crate::values::Values;
 use serde_json::{Map, Value, json};
+use sidegrid_formats::installed::{self, INSTALLED, Use};
 use sidegrid_formats::names::only_on_a_page;
-use sidegrid_formats::screen::{self, Shown, part_folder};
+use sidegrid_formats::screen::{self, Shown, package_of, part_folder};
 use sidegrid_formats::types::{Alerts, Condition, Island, Rule};
 use sidegrid_logic::names_in;
 use sidegrid_sources::Host;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::SystemTime;
@@ -51,6 +52,8 @@ fn stamp(path: &Path) -> Option<(SystemTime, u64)> {
 fn stamps(root: &Path, name: &str, shown: &Shown) -> Stamps {
     let part = |name: &str, kind: &str| part_folder(root, name, kind);
     let mut files = vec![root.join("mine/widgets"), root.join("mine/themes")];
+    // What is gone now can be there again.
+    files.push(root.join(INSTALLED));
     files.extend(part(name, "screens").map(|f| f.join("screen.json")));
     let widgets = shown.widgets.keys().filter_map(|n| part(n, "widgets"));
     files.extend(widgets.map(|f| f.join("widget.json")));
@@ -76,6 +79,14 @@ fn text(value: &Value, key: &str) -> String {
 /// here, so nothing can be decided by them.
 fn is_undecided(condition: &Condition) -> bool {
     names_in(condition).iter().any(|name| only_on_a_page(name))
+}
+
+/// Why these packages can't be used, as `WireOwnScreen` has it.
+pub fn words(lacks: &BTreeMap<String, Use>) -> Value {
+    let words = lacks
+        .iter()
+        .map(|(id, why)| (id.clone(), why.word().into()));
+    Value::Object(words.collect())
 }
 
 /// Reads a screen with everything of it. None when there is none.
@@ -109,7 +120,19 @@ fn read(store: &Store, name: &str) -> Result<Option<Screen>, Refused> {
         }
     }
     let doc = &shown.screen;
-    let all = json!([doc, shown.widgets, shown.themes, changes]);
+    // Another version of a package can have the same widget with another picture.
+    let parts = shown.widgets.keys().chain(shown.themes.keys());
+    let packages = parts.filter_map(|part| Some(part.split_once('/')?.0));
+    let packages = store.within(|root| installed::folders(root, packages));
+    let all = json!([
+        doc,
+        shown.widgets,
+        shown.themes,
+        changes,
+        shown.gone,
+        words(&shown.lacks),
+        packages
+    ]);
     let pages = doc["pages"].as_array().into_iter().flatten();
     let rules = doc["rules"].as_array().into_iter().flatten();
     let rules = rules.filter_map(|r| serde_json::from_value(r.clone()).ok());
@@ -152,6 +175,9 @@ pub struct Found {
     /// What a display without a choice of its own shows.
     pub usual: String,
     pub screens: HashMap<String, Arc<Screen>>,
+    /// The screens that displays were given and that aren't there, with their package and whether that can be used. Only those of
+    /// packages.
+    pub gone: BTreeMap<String, (String, Use)>,
 }
 
 impl Found {
@@ -164,6 +190,7 @@ impl Found {
         Arc::ptr_eq(&self.displays, &other.displays)
             && Arc::ptr_eq(&self.alerts, &other.alerts)
             && self.usual == other.usual
+            && self.gone == other.gone
             && self.screens.len() == other.screens.len()
             && self.screens.iter().all(same)
     }
@@ -177,6 +204,7 @@ impl Default for Found {
             alerts: Arc::new(alerts.expect("no alerts have their shape")),
             usual: STARTER.to_string(),
             screens: HashMap::new(),
+            gone: BTreeMap::new(),
         }
     }
 }
@@ -237,6 +265,14 @@ impl Files {
                 self.found.usual = name;
             }
         }
+        let own = self.found.displays.iter();
+        let own = own.filter_map(|d| d["screen"].as_str());
+        let gone = own.filter(|name| !self.found.screens.contains_key(*name));
+        let gone = gone.filter_map(|name| {
+            let package = self.store.within(|root| package_of(root, name))?;
+            Some((name.to_string(), package))
+        });
+        self.found.gone = gone.collect();
         self.say_undecided();
     }
 
@@ -261,7 +297,11 @@ impl Files {
     }
 
     fn screen(&self, name: &str, old: Option<Arc<Screen>>, saved: bool) -> Option<Arc<Screen>> {
-        let is_same = |s: &Arc<Screen>| s.stamps.iter().all(|(file, was)| stamp(file) == *was);
+        let is_same = |s: &Arc<Screen>| {
+            // What another program holds can be free now, and no file says so.
+            let waits = s.shown.lacks.values().any(|why| *why == Use::Later);
+            !waits && s.stamps.iter().all(|(file, was)| stamp(file) == *was)
+        };
         if !saved && old.as_ref().is_some_and(is_same) {
             return old;
         }

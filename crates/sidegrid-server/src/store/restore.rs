@@ -6,9 +6,8 @@ use super::{Refused, aside, disk};
 use crate::log;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::fs::{self, File};
+use std::fs;
 use std::io;
-use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -17,7 +16,6 @@ const FOLDER: &str = "restore";
 const MARK: &str = "restore/begun";
 const UNPACKED: &str = "restore/new";
 const AGAIN: Duration = Duration::from_millis(100);
-const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
 
 /// What the mark says: where everything goes that is replaced, and which places the backup has something for.
 #[derive(Serialize, Deserialize)]
@@ -35,8 +33,16 @@ pub fn new(root: &Path, place: &str) -> PathBuf {
     root.join(UNPACKED).join(TOP).join(place)
 }
 
-/// Unpacks a backup beside what is there, once it is known to be one. Gives what it says is not in it.
-pub fn unpack(root: &Path, file: &Path) -> Result<Vec<String>, Refused> {
+/// What a backup says of itself.
+pub struct About {
+    /// What is not in it.
+    pub left: Vec<String>,
+    /// The packages that were installed when it was made.
+    pub packages: Vec<Value>,
+}
+
+/// Unpacks a backup beside what is there, once it is known to be one.
+pub fn unpack(root: &Path, file: &Path) -> Result<About, Refused> {
     forget(root);
     let into = root.join(UNPACKED);
     let done = make(root, &into).and_then(|()| {
@@ -46,10 +52,10 @@ pub fn unpack(root: &Path, file: &Path) -> Result<Vec<String>, Refused> {
         })
     });
     done.and_then(|top| {
-        let left = known(&top)?;
+        let about = known(&top)?;
         // All the way on the disk before anything is moved for it.
-        flush(&into).map_err(|e| disk::refused(&e))?;
-        Ok(left)
+        disk::flush(&into).map_err(|e| disk::refused(&e))?;
+        Ok(about)
     })
     .inspect_err(|_| forget(root))
 }
@@ -66,8 +72,8 @@ pub fn has_begun(root: &Path) -> bool {
     !disk::is_missing(&root.join(MARK))
 }
 
-/// Whether what was unpacked is a backup this version can read, and what it says is not in it.
-fn known(top: &Path) -> Result<Vec<String>, Refused> {
+/// What a backup says of itself, when it is one that this version can read.
+fn known(top: &Path) -> Result<About, Refused> {
     let about = fs::read(top.join(ABOUT)).ok();
     let about: Option<Value> = about.and_then(|b| serde_json::from_slice(&b).ok());
     let about = about.unwrap_or_default();
@@ -86,21 +92,11 @@ fn known(top: &Path) -> Result<Vec<String>, Refused> {
     }
     let left = about.get("left").and_then(Value::as_array);
     let left = left.into_iter().flatten().filter_map(Value::as_str);
-    Ok(left.map(str::to_string).collect())
-}
-
-fn flush(folder: &Path) -> io::Result<()> {
-    for entry in fs::read_dir(folder)? {
-        let path = entry?.path();
-        if path.is_dir() {
-            flush(&path)?;
-        } else {
-            File::options().write(true).open(&path)?.sync_all()?;
-        }
-    }
-    let mut open = File::options();
-    open.write(true).custom_flags(FILE_FLAG_BACKUP_SEMANTICS);
-    open.open(folder)?.sync_all()
+    let packages = about.get("packages").and_then(Value::as_array);
+    Ok(About {
+        left: left.map(str::to_string).collect(),
+        packages: packages.cloned().unwrap_or_default(),
+    })
 }
 
 /// Takes away what was unpacked. Only when nothing has changed places, or everything has.
@@ -254,6 +250,8 @@ pub fn finish(root: &Path, patience: Duration) -> Found {
 mod tests {
     use super::super::{Doc, Store, settings};
     use super::*;
+    use std::fs::File;
+    use std::os::windows::fs::OpenOptionsExt;
 
     const FILES: [&str; 4] = [
         "mine/files/a.txt",

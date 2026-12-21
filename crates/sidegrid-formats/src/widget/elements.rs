@@ -6,6 +6,7 @@ use crate::bundle;
 use crate::explain::join;
 use crate::finding::Rule;
 use crate::levels;
+use crate::limit::is_over;
 use serde_json::{Map, Value};
 use std::sync::OnceLock;
 
@@ -35,7 +36,7 @@ const NUMBERS: [Kind; 1] = [Kind::Number];
 
 impl Check<'_> {
     pub(super) fn element(&mut self, element: &Value, at: &str) {
-        let Some(object) = element.as_object() else {
+        let Some(object) = element.as_object().filter(|_| !is_over()) else {
             return;
         };
         let Some(kind) = elements()

@@ -1,6 +1,7 @@
 //! The screens a data folder can show, found by their names.
 use crate::explain::suggest;
 use crate::finding::{Level, Rule, Sink};
+use crate::installed::{self, Use};
 use crate::names::is_id;
 use crate::package::{embedded_screens, entries, read_json};
 use serde_json::Value;
@@ -51,12 +52,21 @@ pub(super) fn find(root: &Path, name: &str, at: &str, sink: &mut Sink) -> Option
         );
         return None;
     }
-    if !folder.is_dir() {
+    let state = match package {
+        "mine" => Use::Yes,
+        _ => installed::state(root, package),
+    };
+    if state != Use::Yes {
+        let (why, fix) = match state {
+            Use::Changed => ("its files were changed", "look at it under Packages"),
+            Use::Later => ("another program holds its files", "try again later"),
+            _ => ("it is not installed", "install it"),
+        };
         sink.error(
             Rule::Names,
             at,
-            format!("{package} is not installed"),
-            "install it, or choose another screen",
+            format!("{package} can't be used: {why}"),
+            format!("{fix}, or choose another screen"),
         );
         return None;
     }

@@ -1,6 +1,7 @@
 //! What a card reads and does with the settings it has: the same walk as the checker's, with every setting filled in.
 use super::Check;
-use super::card::{objects, pictured};
+use super::card::{bare, objects, pictured};
+use super::settings::fits;
 use crate::finding::Sink;
 use crate::names::Scope;
 use crate::screen::Scene;
@@ -8,17 +9,19 @@ use crate::used::Used;
 use serde_json::{Map, Value};
 
 /// Notes in `used` what this card reads and sends. What is wrong with it is said when it is checked, not here: a name that is no value
-/// is left out.
+/// is left out. `plugin` is what the plugin of the widget's package is called in `scope`, when that has it: a widget without a `source`
+/// reads it as `this.`.
 pub(crate) fn uses(
     widget: &Value,
     card: &Value,
+    plugin: Option<&str>,
     scope: &Scope<'_>,
     scene: &Scene<'_>,
     used: &mut Used,
 ) {
     let doc = filled_in(widget, card);
     let mut sink = Sink::new("");
-    let source = doc.get("source").and_then(Value::as_str);
+    let source = doc.get("source").and_then(Value::as_str).or(plugin);
     let scope = scope.with_source(source);
     let mut check = Check::start(&scope, &mut sink, used, &doc, false, false);
     check.scene = Some(scene);
@@ -67,7 +70,58 @@ pub(crate) fn uses(
     remembered(&mut check, &doc);
 }
 
-/// The widget with what the card chose in the place of each setting's default, and none of its presets.
+/// Notes everything that a card gives a widget of another package, whatever that takes it for: with its next version the widget can take
+/// it for something else. `is_known`: the widget is there, so its pages were told from its settings.
+pub(crate) fn given(
+    card: &Value,
+    is_known: bool,
+    scope: &Scope<'_>,
+    scene: &Scene<'_>,
+    used: &mut Used,
+) {
+    let mut sink = Sink::new("");
+    let mut check = bare(scope, &mut sink, used, scene);
+    for value in ["settings", "tap", "hold"]
+        .iter()
+        .filter_map(|key| card.get(*key))
+    {
+        anything(&mut check, value, is_known);
+    }
+    let values = card.get("values").and_then(Value::as_object);
+    for name in values.into_iter().flat_map(Map::keys) {
+        check.name(name, "");
+    }
+}
+
+fn anything(check: &mut Check<'_>, value: &Value, is_known: bool) {
+    match value {
+        Value::String(text) => {
+            if text.contains('{') {
+                check.template(text, "");
+            } else {
+                check.name(text, "");
+            }
+            let page = text.strip_prefix("https://").filter(|_| !is_known);
+            if page.is_some() {
+                check.web(text, "");
+            }
+        }
+        Value::Array(all) => all.iter().for_each(|v| anything(check, v, is_known)),
+        Value::Object(map) => {
+            if ["do", "keys", "screen"]
+                .iter()
+                .any(|key| map.contains_key(*key))
+            {
+                check.action(value, "");
+            }
+            map.values().for_each(|v| anything(check, v, is_known));
+        }
+        _ => {}
+    }
+}
+
+/// The widget with what the card chose in the place of each setting's default, and none of its presets. What the setting can't have was
+/// chosen for another version of the widget, and its default stands.
 fn filled_in(widget: &Value, card: &Value) -> Value {
     let mut doc = widget.clone();
     if let Some(doc) = doc.as_object_mut() {
@@ -77,11 +131,19 @@ fn filled_in(widget: &Value, card: &Value) -> Value {
     for setting in settings.into_iter().flatten() {
         let id = setting.get("id").and_then(Value::as_str);
         let chosen = id.and_then(|id| card.get("settings")?.get(id)).cloned();
+        let chosen = chosen.filter(|chosen| fits(setting, chosen, true).is_ok());
         if let (Some(chosen), Some(setting)) = (chosen, setting.as_object_mut()) {
             setting.insert("default".into(), chosen);
         }
     }
     doc
+}
+
+/// The same for a widget that is checked, for the list of what it does. It can keep what is no name too, and nothing is wrong with that.
+pub(super) fn kept(check: &mut Check<'_>, doc: &Value) {
+    let said = std::mem::replace(check.sink, Sink::new(""));
+    remembered(check, doc);
+    *check.sink = said;
 }
 
 /// A value the widget keeps in its memory by name, as in `{my.shown}`: every name that is written into it anywhere.

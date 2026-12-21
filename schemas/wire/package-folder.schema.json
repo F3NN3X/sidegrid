@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WirePackageFolder",
+  "description": "POST /api/package-folder: a package that is a folder on this PC.",
+  "type": "object",
+  "properties": {
+    "folder": {
+      "type": "string",
+      "description": "Its whole path."
+    }
+  },
+  "required": [
+    "folder"
+  ],
+  "additionalProperties": false
+}

@@ -3,6 +3,7 @@ use crate::contrast;
 use crate::drawing::{self, Kind};
 use crate::effect;
 use crate::finding::{Rule, Sink};
+use crate::limit::is_over;
 use crate::package::{Entry, Setup, entries, is_link};
 use crate::theme;
 use serde_json::{Map, Value};
@@ -177,7 +178,7 @@ impl Files<'_> {
 
     fn drawings(&mut self, complete: bool) {
         let files = self.files("drawings");
-        for entry in &files {
+        for entry in files.iter().take_while(|_| !is_over()) {
             let mut sink = self.sink(&entry.path);
             let Some(stem) = entry.name.strip_suffix(".svg") else {
                 sink.error(
@@ -238,7 +239,7 @@ impl Files<'_> {
             .flatten()
             .filter_map(Value::as_str)
             .collect();
-        for entry in self.files("icons") {
+        for entry in self.files("icons").into_iter().take_while(|_| !is_over()) {
             let mut sink = self.sink(&entry.path);
             icon(&entry, &named, &self.colours, &mut sink);
             self.sinks.push(sink);
@@ -274,7 +275,7 @@ impl Files<'_> {
             })
             .collect();
         let pictures: BTreeSet<String> = self.files("images").into_iter().map(|e| e.name).collect();
-        for entry in self.files("effects") {
+        for entry in self.files("effects").into_iter().take_while(|_| !is_over()) {
             let mut sink = self.sink(&entry.path);
             if !entry.name.ends_with(".js") {
                 sink.error(
@@ -311,7 +312,7 @@ impl Files<'_> {
     }
 
     fn fonts(&mut self) {
-        for entry in self.files("fonts") {
+        for entry in self.files("fonts").into_iter().take_while(|_| !is_over()) {
             let mut sink = self.sink(&entry.path);
             if entry.name.ends_with(".woff2") {
                 let head = head(&entry.path, 8);
@@ -346,7 +347,7 @@ impl Files<'_> {
     }
 
     fn images(&mut self) {
-        for entry in self.files("images") {
+        for entry in self.files("images").into_iter().take_while(|_| !is_over()) {
             let mut sink = self.sink(&entry.path);
             let ext = entry.name.rsplit_once('.').map_or("", |(_, e)| e);
             let bytes = head(&entry.path, 256 * 1024);

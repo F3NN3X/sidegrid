@@ -58,7 +58,7 @@ impl Check<'_> {
                 self.action(default, &join(at, "default"));
             }
             let here = join(at, "default");
-            if let Err(why) = self.fits(setting, default, false) {
+            if let Err(why) = fits(setting, default, false) {
                 self.sink.error(
                     Rule::Meaning,
                     &here,
@@ -162,10 +162,10 @@ impl Check<'_> {
                     ),
                     Some(field) => {
                         self.no_picture(Some(field), value, &join(&here, key));
-                        if self.fits(field, value, true).is_ok() {
+                        if fits(field, value, true).is_ok() {
                             self.content(field, value, &join(&here, key));
                         }
-                        if let Err(why) = self.fits(field, value, true) {
+                        if let Err(why) = fits(field, value, true) {
                             self.sink.error(
                                 Rule::Meaning,
                                 &join(&here, key),
@@ -240,10 +240,10 @@ impl Check<'_> {
                 );
             }
             Some(setting) => {
-                if self.fits(setting, value, true).is_ok() {
+                if fits(setting, value, true).is_ok() {
                     self.content(setting, value, here);
                 }
-                if let Err(why) = self.fits(setting, value, true) {
+                if let Err(why) = fits(setting, value, true) {
                     self.sink.error(
                         Rule::Meaning,
                         here,
@@ -314,69 +314,69 @@ impl Check<'_> {
             seen.push(value);
         }
     }
+}
 
-    /// Whether a value is one the setting can have, or why not.
-    /// The schema has said already when a default is of another shape: `shaped` says it again for what it does not see.
-    fn fits(&self, setting: &Value, value: &Value, shaped: bool) -> Result<(), String> {
-        let kind = setting
-            .get("type")
-            .and_then(Value::as_str)
-            .unwrap_or_default();
-        let many = setting.get("many") == Some(&Value::Bool(true));
-        let number = |key: &str| setting.get(key).and_then(Value::as_f64);
-        match (kind, value) {
-            ("switch", Value::Bool(_)) => Ok(()),
-            ("number", Value::Number(n)) => {
-                let n = n.as_f64().unwrap_or_default();
-                match (number("min"), number("max")) {
-                    (Some(min), _) if n < min => Err(format!("{n} is below the lowest, {min}")),
-                    (_, Some(max)) if n > max => Err(format!("{n} is above the highest, {max}")),
-                    _ => Ok(()),
-                }
+/// Whether a value is one the setting can have, or why not.
+/// The schema has said already when a default is of another shape: `shaped` says it again for what it does not see.
+pub(super) fn fits(setting: &Value, value: &Value, shaped: bool) -> Result<(), String> {
+    let kind = setting
+        .get("type")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let many = setting.get("many") == Some(&Value::Bool(true));
+    let number = |key: &str| setting.get(key).and_then(Value::as_f64);
+    match (kind, value) {
+        ("switch", Value::Bool(_)) => Ok(()),
+        ("number", Value::Number(n)) => {
+            let n = n.as_f64().unwrap_or_default();
+            match (number("min"), number("max")) {
+                (Some(min), _) if n < min => Err(format!("{n} is below the lowest, {min}")),
+                (_, Some(max)) if n > max => Err(format!("{n} is above the highest, {max}")),
+                _ => Ok(()),
             }
-            ("choice", _) => {
-                let picks: Vec<&Value> = match (many, value) {
-                    (true, Value::Array(items)) => items.iter().collect(),
-                    (true, _) => return Err("has to be a list: the setting takes many".into()),
-                    (false, Value::Array(_)) => {
-                        return Err("has to be one choice: the setting doesn't take many".into());
-                    }
-                    (false, one) => vec![one],
-                };
-                let options = setting.get("options").and_then(Value::as_array);
-                for pick in picks {
-                    if !pick.is_string() && !pick.is_number() {
-                        return Err("has to be text or a number".into());
-                    }
-                    if let Some(options) = options
-                        && !options.iter().any(|o| o.get("value") == Some(pick))
-                    {
-                        let shown = super::plain(pick);
-                        return Err(format!("\"{shown}\" is not one of the options"));
-                    }
-                }
-                Ok(())
-            }
-            ("picture" | "icon" | "time", Value::String(text)) if text.is_empty() => Ok(()),
-            ("picture", Value::String(text)) if !is("Picture", value) => {
-                Err(format!("\"{text}\" is not a picture"))
-            }
-            ("icon", Value::String(text)) if !is("IconName", value) => Err(format!(
-                "\"{text}\" is not an icon that comes with Sidegrid"
-            )),
-            ("time", Value::String(text)) if shaped && !is_time(text) => Err(format!(
-                "\"{text}\" is not a date and a time, such as 2027-01-01T00:00"
-            )),
-            ("text" | "value" | "icon" | "picture" | "time", Value::String(_)) => Ok(()),
-            ("values", Value::Array(items)) if items.iter().all(Value::is_string) => Ok(()),
-            ("action", Value::Object(_) | Value::Array(_)) => Ok(()),
-            ("list", Value::Array(items)) if items.iter().all(Value::is_object) => Ok(()),
-            _ if !shaped => Ok(()),
-            _ => Err(format!(
-                "is {}, and a setting of type {kind} cannot have that",
-                what(value)
-            )),
         }
+        ("choice", _) => {
+            let picks: Vec<&Value> = match (many, value) {
+                (true, Value::Array(items)) => items.iter().collect(),
+                (true, _) => return Err("has to be a list: the setting takes many".into()),
+                (false, Value::Array(_)) => {
+                    return Err("has to be one choice: the setting doesn't take many".into());
+                }
+                (false, one) => vec![one],
+            };
+            let options = setting.get("options").and_then(Value::as_array);
+            for pick in picks {
+                if !pick.is_string() && !pick.is_number() {
+                    return Err("has to be text or a number".into());
+                }
+                if let Some(options) = options
+                    && !options.iter().any(|o| o.get("value") == Some(pick))
+                {
+                    let shown = super::plain(pick);
+                    return Err(format!("\"{shown}\" is not one of the options"));
+                }
+            }
+            Ok(())
+        }
+        ("picture" | "icon" | "time", Value::String(text)) if text.is_empty() => Ok(()),
+        ("picture", Value::String(text)) if !is("Picture", value) => {
+            Err(format!("\"{text}\" is not a picture"))
+        }
+        ("icon", Value::String(text)) if !is("IconName", value) => Err(format!(
+            "\"{text}\" is not an icon that comes with Sidegrid"
+        )),
+        ("time", Value::String(text)) if shaped && !is_time(text) => Err(format!(
+            "\"{text}\" is not a date and a time, such as 2027-01-01T00:00"
+        )),
+        ("text" | "value" | "icon" | "picture" | "time", Value::String(_)) => Ok(()),
+        ("values", Value::Array(items)) if items.iter().all(Value::is_string) => Ok(()),
+        ("action", Value::Object(_) | Value::Array(_)) => Ok(()),
+        ("list", Value::Array(items)) if items.iter().all(Value::is_object) => Ok(()),
+        _ if !shaped => Ok(()),
+        _ => Err(format!(
+            "is {}, and a setting of type {kind} cannot have that",
+            what(value)
+        )),
     }
 }
 

@@ -90,7 +90,7 @@ fn check(root: &Path, place: Place<'_>, doc: &Value) -> Vec<Finding> {
     let mine = Known::read(&root.join("mine"), "mine");
     if let Place::Changes(package, theme) = place {
         changes::lies(doc, package, theme, &mut sink);
-        let installed = Known::load(&root.join("packages"));
+        let installed = Known::installed(root);
         let known = installed.iter().chain([&mine, embedded_known()]);
         let theme = known
             .filter(|k| k.id == package)
@@ -109,13 +109,14 @@ fn check(root: &Path, place: Place<'_>, doc: &Value) -> Vec<Finding> {
         Place::Widget(_) => widget::check(doc, dir, &scope, false, &mut used, &mut sink),
         Place::Theme(_) => theme::check(doc, dir, None, &packages, &mut sink),
         _ => {
-            let installed = Known::load(&root.join("packages"));
+            let installed = Known::installed(root);
             packages.extend(&installed);
             let around = Around {
                 packages,
                 own: "mine",
                 in_package: false,
                 needs: None,
+                is_all: false,
             };
             screen::check(doc, dir, &scope, &around, &mut used, &mut sink);
         }

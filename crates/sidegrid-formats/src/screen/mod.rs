@@ -6,7 +6,7 @@ mod scene;
 mod uses;
 
 pub(crate) use scene::{Around, Scene};
-pub use uses::{Shown, Uses, part_folder, screen, shown};
+pub use uses::{Shown, Uses, package_of, part_folder, screen, shown};
 
 use crate::explain::{join, suggest};
 use crate::finding::{Rule, Sink};
@@ -71,6 +71,9 @@ pub(crate) fn check(
     run.unique("card or pinned item", &ids);
     run.pictures(doc, "");
     run.packages();
+    if around.in_package {
+        uses::reach(doc, scope, around, run.used);
+    }
 }
 
 fn items(value: Option<&Value>) -> &[Value] {
@@ -194,7 +197,8 @@ impl<'r> Run<'r> {
 
     /// A card, a pinned widget or a rail widget: the widget has to be there, and the card fits it.
     fn card(&mut self, card: &Value, at: &str) {
-        let Some(name) = card.get("widget").and_then(Value::as_str) else {
+        let name = card.get("widget").and_then(Value::as_str);
+        let Some(name) = name.filter(|_| !crate::limit::is_over()) else {
             return;
         };
         if let Some(found) = self.part(name, &join(at, "widget"), "widget", |k| &k.widgets) {
@@ -203,6 +207,22 @@ impl<'r> Run<'r> {
             );
             for (here, name) in pictures {
                 self.picture(&name, &here);
+            }
+        } else {
+            self.touches(card, at);
+        }
+    }
+
+    /// What a card of a widget that isn't here does by itself. What names the widget's own settings or memory can't be told.
+    fn touches(&mut self, card: &Value, at: &str) {
+        for key in ["tap", "hold"] {
+            let action = card.get(key).filter(|action| {
+                let text = action.to_string();
+                !["set", "my.", "item."].iter().any(|own| text.contains(own))
+            });
+            if let Some(action) = action {
+                let (scope, scene) = (self.scope, self.scene);
+                widget::action(action, scope, scene, &join(at, key), self.used, self.sink);
             }
         }
     }
@@ -325,6 +345,16 @@ impl<'r> Run<'r> {
     }
 
     fn picture(&mut self, name: &str, at: &str) {
+        // An address can have braces of its own.
+        let mut other = Sink::new("");
+        for value in uses::followed(name) {
+            let sink = if name.starts_with("http") {
+                &mut other
+            } else {
+                &mut *self.sink
+            };
+            widget::value_name(value, self.scope, self.scene, at, self.used, sink);
+        }
         if let Some(file) = name.strip_prefix("files/") {
             if !crate::package::exact_file(self.dir, &format!("files/{file}")) {
                 self.sink.error(
@@ -366,8 +396,6 @@ impl<'r> Run<'r> {
                     "write it as https://example.com/picture.webp",
                 );
             }
-        } else if let Some(value) = name.strip_prefix('{').and_then(|n| n.strip_suffix('}')) {
-            widget::value_name(value, self.scope, self.scene, at, self.used, self.sink);
         }
     }
 

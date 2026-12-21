@@ -1,0 +1,345 @@
+//! The packages: looking at one, installing it once the user said yes, and taking it away.
+//!
+//! What the user chose is unpacked beside where it goes and checked there. It lies there while the user thinks, and that folder is what
+//! is moved into place, when it is still what was checked. Nothing in it is run.
+mod list;
+mod needed;
+mod offer;
+mod swap;
+#[cfg(test)]
+mod tests;
+mod version;
+
+pub use list::for_backup;
+
+use crate::log;
+use crate::store::{Refused, Store, disk};
+use list::{BROKEN, from_backup, sentences};
+use offer::{Ask, Offer};
+use serde_json::{Value, json};
+use sidegrid_formats::installed::{self, List, Record};
+use sidegrid_formats::names::is_package;
+use sidegrid_formats::{Finding, clear_unpacked};
+use std::path::Path;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
+use swap::{Change, PACKAGES, PATIENCE, change};
+
+/// So many wait for a yes. One more, and the first one goes.
+const MOST_OFFERS: usize = 4;
+const CHANGED: &str = "Its files were changed, so it isn't used.";
+const MISSING: &str = "It isn't on this PC. Install it from its file.";
+const UNKNOWN: &str =
+    "It wasn't installed here, so it isn't used. Install it from its file, or remove it.";
+/// In the status, about the list.
+const NOTE: &str = "packages";
+
+/// Why nothing was installed or removed.
+#[derive(Debug)]
+pub enum Not {
+    Files(Refused),
+    /// Another program holds what it is about: said by name.
+    Held(String),
+    /// There is no such package, or what was chosen is not kept any more.
+    Missing,
+    /// The user has to say yes first.
+    Ask,
+    /// What is wrong in it, and how much more there is.
+    Package(Vec<Finding>, usize),
+    Say(String),
+}
+
+impl From<Refused> for Not {
+    fn from(why: Refused) -> Self {
+        Self::Files(why)
+    }
+}
+
+/// `what`: "installed" or "removed".
+fn held(title: &str, what: &str, why: Refused) -> Not {
+    match why {
+        Refused::Busy => Not::Held(format!(
+            "{title} couldn't be {what}: another program holds its files. Try again later."
+        )),
+        why => Not::Files(why),
+    }
+}
+
+/// Which of the packages it needs it isn't used with, and what helps. It doesn't work with that one, or nobody checked it.
+fn unfit(list: &List, id: &str, own: &Record) -> Option<String> {
+    let here = own
+        .with
+        .keys()
+        .filter_map(|other| Some((other, list.packages.get(other)?)));
+    let mut unfit = here.filter(|(other, record)| record.was_here() && !list.is_agreed(id, other));
+    let (_, other) = unfit.next()?;
+    let (title, version) = (&other.title, &other.version);
+    Some(format!(
+        "It isn't used with {title} {version}, so what it uses of that stays empty. Install {title} again, an earlier {title}, or a newer {}.",
+        own.title
+    ))
+}
+
+pub struct Packages {
+    store: Arc<Store>,
+    offers: Mutex<Vec<Offer>>,
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Whether there is something at this place, and be it a link that leads nowhere.
+fn is_there(path: &Path) -> bool {
+    !disk::is_missing(path)
+}
+
+impl Packages {
+    /// Goes on with what a stop cut off, before anyone reads a package, and then clears up beside whoever does.
+    pub fn open(store: Arc<Store>) -> Arc<Self> {
+        let packages = Arc::new(Self {
+            store,
+            offers: Mutex::default(),
+        });
+        let store = &packages.store;
+        installed::look_again(store.root(), None);
+        if let Err(why) = store.alone(|_| list::start_over(store)) {
+            log::say(&format!("the list of packages can't be read: {why:?}"));
+        }
+        swap::go_on(store, PATIENCE);
+        let own = Arc::clone(&packages);
+        std::thread::spawn(move || {
+            clear_unpacked(&own.store.root().join(PACKAGES));
+            swap::clear(&own.store);
+            own.look();
+        });
+        packages
+    }
+
+    /// Goes on with one that another program held.
+    pub fn go_on(&self) {
+        let packages = swap::go_on(&self.store, Duration::ZERO);
+        if !packages.is_empty() {
+            swap::clear(&self.store);
+            packages.iter().for_each(|id| self.look_again(id));
+        }
+    }
+
+    /// Its folder was moved, so whether it is what was installed is found out again.
+    fn look_again(&self, id: &str) {
+        installed::look_again(self.store.root(), Some(id));
+        installed::state(self.store.root(), id);
+    }
+
+    /// Whether each one is still what was installed. One that isn't stops nobody else's.
+    fn look(&self) {
+        let root = self.store.root();
+        let list = self.store.within(list::read).unwrap_or_default();
+        for id in list.packages.keys() {
+            if installed::state(root, id) == installed::Use::Changed {
+                log::say(&format!("the files of {id} are not what was installed"));
+            }
+        }
+    }
+
+    /// Looks at the folder of a package, as if it were its file.
+    pub fn offer_folder(&self, folder: &str) -> Result<Value, Not> {
+        self.offer(&offer::folder(folder)?)
+    }
+
+    /// Looks at a package, and keeps it until the user says yes. Gives what the user is asked, as `WireOffer`.
+    pub fn offer(&self, bytes: &[u8]) -> Result<Value, Not> {
+        self.look_at(bytes, None)
+    }
+
+    /// Looks at a package that was changed after it was installed, as it is now, so the user can say yes to that.
+    pub fn offer_changed(&self, id: &str) -> Result<Value, Not> {
+        let root = self.store.root();
+        if !is_package(id) || installed::state(root, id) != installed::Use::Changed {
+            return Err(Not::Missing);
+        }
+        let folder = root.join(PACKAGES).join(id);
+        if disk::has_link(root, &folder) {
+            return Err(Refused::Link.into());
+        }
+        self.look_at(&offer::packed_folder(&folder)?, Some(id))
+    }
+
+    fn look_at(&self, bytes: &[u8], changed: Option<&str>) -> Result<Value, Not> {
+        let (offer, told) = offer::look(&self.store, bytes, changed)?;
+        self.keep(offer);
+        Ok(told)
+    }
+
+    fn keep(&self, offer: Offer) {
+        let mut offers = lock(&self.offers);
+        offers.push(offer);
+        let first = (offers.len() > MOST_OFFERS).then(|| offers.remove(0));
+        drop(offers);
+        // Its folder goes with it, and nobody waits for that.
+        drop(first);
+    }
+
+    fn take(&self, name: &str) -> Result<Offer, Not> {
+        let mut offers = lock(&self.offers);
+        let at = offers.iter().position(|o| o.name == name);
+        at.map(|at| offers.remove(at)).ok_or(Not::Missing)
+    }
+
+    /// Installs what was offered. `yes`: the user was asked, and said so. `delete`: whether what an earlier package of its name kept goes,
+    /// when the user chose that.
+    pub fn install(&self, name: &str, yes: bool, delete: Option<bool>) -> Result<(), Not> {
+        let mut offer = self.take(name)?;
+        // Without anything told there is nothing to choose, and what is there is its own.
+        offer.change.data = offer.data.is_some_and(|usual| delete.unwrap_or(usual));
+        if offer.ask != Ask::No && !yes {
+            self.keep(offer);
+            return Err(Not::Ask);
+        }
+        let title = offer.change.new.as_ref().map(|new| new.title.clone());
+        let title = title.unwrap_or_else(|| offer.change.id.clone());
+        // All the way on the disk before anything is moved for it.
+        if let Err(why) = disk::flush(offer.package.path()) {
+            self.keep(offer);
+            return Err(held(&title, "installed", self.store.why(&why)));
+        }
+        if !offer.package.is_unchanged() {
+            let say = "The package was changed after it was checked. Choose it again.";
+            return Err(Not::Say(say.into()));
+        }
+        if let Err(why) = change(&self.store, &offer.change, Some(&offer.package)) {
+            self.look_again(&offer.change.id);
+            // What was busy or full can be free in a moment. Another version there is another question.
+            if offer.package.path().is_dir() && !matches!(why, Refused::Stale(_)) {
+                self.keep(offer);
+            }
+            swap::clear(&self.store);
+            return Err(held(&title, "installed", why));
+        }
+        self.done(&offer.change);
+        Ok(())
+    }
+
+    fn done(&self, change: &Change) {
+        let id = &change.id;
+        log::say(&match &change.new {
+            Some(new) => format!("the package {id} {} is installed", new.version),
+            None => format!("the package {id} is removed"),
+        });
+        self.look_again(id);
+        self.store.note(NOTE, None);
+        swap::clear(&self.store);
+    }
+
+    /// The user said no.
+    pub fn forget(&self, name: &str) -> Result<(), Not> {
+        self.take(name).map(drop)
+    }
+
+    /// Takes a package away. What its plugin kept stays for when it comes back, unless `data`: then both go, or neither.
+    pub fn remove(&self, id: &str, data: bool) -> Result<(), Not> {
+        let list = self.store.within(list::read)?;
+        let before = list.packages.get(id).cloned();
+        if before.is_none() && !self.unlisted(&list).iter().any(|other| other == id) {
+            return Err(Not::Missing);
+        }
+        let title = before.as_ref().map_or(id, |own| &own.title).to_string();
+        let gone = Change {
+            id: id.to_string(),
+            before,
+            new: None,
+            data,
+            others: Default::default(),
+        };
+        let done = change(&self.store, &gone, None);
+        done.map_err(|why| held(&title, "removed", why))?;
+        self.done(&gone);
+        Ok(())
+    }
+
+    /// Puts a list aside that can't be read, and starts with an empty one. The packages stay where they are.
+    pub fn start_over(&self) -> Result<(), Not> {
+        self.store.alone(|_| list::start_over(&self.store))?;
+        Ok(())
+    }
+
+    /// A backup was put back that had these packages. The list keeps those that aren't here, so the user sees what is missing. What is
+    /// here stays as it is, whatever the backup says.
+    pub fn expect(&self, packages: &[Value]) {
+        let added = self.store.alone(|root| {
+            let old = list::read(root)?;
+            let mut list = old.clone();
+            for (id, record) in from_backup(packages) {
+                if disk::is_missing(&root.join(PACKAGES).join(&id)) {
+                    list.packages.entry(id).or_insert(record);
+                }
+            }
+            if list == old {
+                return Ok(());
+            }
+            list::write(root, &list)
+        });
+        if let Err(why) = added {
+            log::say(&format!(
+                "the packages of the backup aren't listed: {why:?}"
+            ));
+        }
+    }
+
+    /// The folders of packages that nobody installed here, and links in the place of one.
+    fn unlisted(&self, list: &List) -> Vec<String> {
+        let folder = self.store.root().join(PACKAGES);
+        let names = disk::names(self.store.root(), &folder).unwrap_or_default();
+        let is_one = |id: &String| {
+            let own = folder.join(id);
+            is_package(id)
+                && !list.packages.contains_key(id)
+                && (disk::is_link_itself(&own) || own.is_dir())
+        };
+        names.into_iter().filter(is_one).collect()
+    }
+
+    /// All of them for the studio, as `WirePackages`.
+    pub fn told(&self) -> Result<Value, Not> {
+        let list = match self.store.within(list::found) {
+            Err(Refused::Unusable(_)) => {
+                self.store.note(NOTE, Some(BROKEN));
+                return Ok(json!({ "packages": [], "broken": BROKEN }));
+            }
+            found => found?,
+        };
+        if list.is_some() {
+            // It can be read, whatever was said of the one before it.
+            self.store.note(NOTE, None);
+        }
+        let list = list.unwrap_or_default();
+        let told = self.store.within(|root| {
+            let one = |(id, own): (&String, &Record)| {
+                let mut told = json!({
+                    "id": id, "title": own.title, "version": own.version, "author": own.author, "state": "ok",
+                    "kept": is_there(&swap::data(root, id)),
+                    "may": sentences(&own.agreed),
+                });
+                let folder = root.join(PACKAGES).join(id);
+                if !own.was_here() || !folder.is_dir() || disk::is_link_itself(&folder) {
+                    (told["state"], told["say"]) = ("missing".into(), MISSING.into());
+                } else if installed::is_known_changed(root, id) {
+                    (told["state"], told["say"]) = ("changed".into(), CHANGED.into());
+                } else if let Some(other) = unfit(&list, id, own) {
+                    told["say"] = other.into();
+                }
+                told
+            };
+            let other = |id: &String| {
+                json!({
+                    "id": id, "title": id, "version": "", "author": "", "state": "unknown", "say": UNKNOWN,
+                    "kept": is_there(&swap::data(root, id)), "may": [],
+                })
+            };
+            let mut all: Vec<Value> = list.packages.iter().map(one).collect();
+            all.extend(self.unlisted(&list).iter().map(other));
+            json!({ "packages": all })
+        });
+        Ok(told)
+    }
+}

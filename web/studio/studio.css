@@ -24,3 +24,19 @@ table {
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
+
+.question {
+  max-width: 36rem;
+}
+
+.hold {
+  background: linear-gradient(#4fb3a5, #4fb3a5) no-repeat left / 0 100% #27272a;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.hold.held {
+  background-size: 100% 100%;
+  transition: background-size var(--long) linear;
+}

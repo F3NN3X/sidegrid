@@ -1,0 +1,358 @@
+//! A package that was chosen: looked at, unpacked and checked, and what the user is asked about it before anything of it is installed.
+use super::list::{self, sentences};
+use super::needed::{self, New, Other};
+use super::swap::{Change, PACKAGES, data, whose};
+use super::{Not, version};
+use crate::clock;
+use crate::displays::keys;
+use crate::store::{Refused, Store, disk};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use sidegrid_formats::installed::{Kept, List, Record, Use, state};
+use sidegrid_formats::names::{is_ours, is_package};
+use sidegrid_formats::types::WireDataState;
+use sidegrid_formats::{
+    Access, Helper, Known, Level, Report, Setup, Unpacked, asks_again, packed, unpack_in,
+};
+use std::cmp::Ordering;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+/// The ids of what a package may do that say it brings a script or a plugin.
+const CODE: [&str; 2] = ["code", "script"];
+
+/// So many things that are wrong in a package are told.
+const MOST_WRONG: usize = 50;
+/// So many packages it needs are named at once. It is told before the package is checked, so it can say anything.
+const MOST_NEEDED: usize = 5;
+/// Checking one may take this long.
+const LONGEST_CHECK: Duration = Duration::from_secs(10);
+
+/// How the user is asked before it is installed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ask {
+    /// It is a newer one of what is installed, and may do nothing more.
+    No,
+    Yes,
+    /// It brings code that nobody has signed.
+    Hold,
+}
+
+/// What was chosen, until the user says yes or no. Its folder goes with it.
+pub struct Offer {
+    pub name: String,
+    pub ask: Ask,
+    pub package: Unpacked,
+    pub change: Change,
+    /// What an earlier one of its name kept is here, and whether that goes when the user doesn't say. None: there is nothing to choose.
+    pub data: Option<bool>,
+}
+
+/// Only what can be read from the files is checked: no script runs before the user says yes, so there is nothing to run one with.
+pub fn setup() -> Setup {
+    let setup = Setup::new(Helper::new("", PathBuf::new(), [""; 0]));
+    setup.answers(false).within(LONGEST_CHECK)
+}
+
+fn wrong(report: Report) -> Not {
+    let errors = report.findings.into_iter();
+    let mut errors: Vec<_> = errors.filter(|f| f.level == Level::Error).collect();
+    let more = errors.len().saturating_sub(MOST_WRONG);
+    errors.truncate(MOST_WRONG);
+    Not::Package(errors, more)
+}
+
+/// The folder of a package, as the bytes of its file.
+pub fn folder(typed: &str) -> Result<Vec<u8>, Not> {
+    let typed = typed.trim().trim_matches('"');
+    let is_drive = |b: &u8| b.is_ascii_alphabetic();
+    let on_a_drive = typed.as_bytes().first().is_some_and(is_drive)
+        && matches!(typed.as_bytes().get(1..3), Some(b":\\" | b":/"));
+    if !on_a_drive {
+        let say = "Type the whole path of the folder, such as C:\\Packages\\f3nn3x.proxmox.";
+        return Err(Not::Say(say.into()));
+    }
+    let folder = Path::new(typed);
+    if leads_away(folder) {
+        let say = "A link leads to this folder. Type where it really is.";
+        return Err(Not::Say(say.into()));
+    }
+    let manifest = std::fs::symlink_metadata(folder.join("sidegrid.json"));
+    if !manifest.is_ok_and(|about| about.is_file()) {
+        let say = "There is no package in this folder: it has no sidegrid.json.";
+        return Err(Not::Say(say.into()));
+    }
+    packed_folder(folder)
+}
+
+/// Whether a link is on the way to this folder. From the drive down, so nothing is asked of where one leads: that can be another PC.
+fn leads_away(folder: &Path) -> bool {
+    let mut way: Vec<_> = folder.ancestors().collect();
+    way.reverse();
+    way.into_iter().any(disk::is_link_itself)
+}
+
+/// The same for a folder that is known.
+pub fn packed_folder(folder: &Path) -> Result<Vec<u8>, Not> {
+    packed(folder, &setup()).map_err(|why| match why {
+        sidegrid_formats::Refused::Mistakes(report) => wrong(report),
+        sidegrid_formats::Refused::Cannot(why) => Not::Say(why),
+    })
+}
+
+/// Why there is nothing to install. A full disk looks like something that is wrong in the package.
+fn refused(store: &Store, report: Report) -> Not {
+    match store.state() {
+        WireDataState::Full => Refused::Full.into(),
+        WireDataState::ReadOnly => Refused::ReadOnly.into(),
+        WireDataState::Ok => wrong(report),
+    }
+}
+
+/// What the package says of itself. What is wrong with that the check says.
+pub fn manifest(folder: &Path) -> Value {
+    let bytes = std::fs::read(folder.join("sidegrid.json")).unwrap_or_default();
+    let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
+    serde_json::from_slice(bytes).unwrap_or_default()
+}
+
+/// Unpacks and checks a package. Gives it with what the user is asked, as `WireOffer`. `changed`: it is the installed package of this
+/// name as it is now, and that was changed.
+pub fn look(store: &Store, bytes: &[u8], changed: Option<&str>) -> Result<(Offer, Value), Not> {
+    let folder = store.root().join(PACKAGES);
+    if disk::has_link(store.root(), &folder) {
+        return Err(Refused::Link.into());
+    }
+    std::fs::create_dir_all(&folder).map_err(|e| store.why(&e))?;
+    let package = unpack_in(bytes, &folder).map_err(|report| refused(store, report))?;
+    let manifest = manifest(package.path());
+    can_run(&manifest)?;
+    let list = store.within(list::read)?;
+    // Before anything is said of what it names in them.
+    let needs = needed(store.root(), &package, &manifest, &list)?;
+    let given = needs.keys().map(|id| Known::read(&folder.join(id), id));
+    let given: Vec<_> = store.within(|_| given.collect());
+    let report = package.check(&given, &setup());
+    if report.errors() > 0 {
+        return Err(refused(store, report));
+    }
+    let text = |key: &str| manifest[key].as_str().unwrap_or_default().to_string();
+    let new = Record {
+        title: text("title"),
+        version: text("version"),
+        author: text("author"),
+        file: disk::hex(&Sha256::digest(bytes)),
+        folder: package.digest().to_string(),
+        installed: clock::iso(clock::now()),
+        agreed: report.access,
+        with: needs,
+    };
+    is_no_other(&new)?;
+    let id = report.package;
+    let before = list.packages.get(&id);
+    let is_changed = changed == Some(id.as_str());
+    let (mut ask, asks) = asked(before, &new, is_changed);
+    let one = New {
+        id: &id,
+        folder: package.path(),
+        record: &new,
+    };
+    let (others, changes) = needed::check(store, &list, one)?;
+    if ask == Ask::No && !others.is_empty() {
+        ask = Ask::Yes;
+    }
+    let name = keys::new().ok_or_else(|| Refused::Failed("no random numbers".into()))?;
+    let mut told = json!({
+        "offer": name, "id": id, "title": new.title, "version": new.version, "author": new.author,
+        "code": has_code(&new),
+        "ask": match ask { Ask::No => "no", Ask::Yes => "yes", Ask::Hold => "hold" },
+        "asks": sentences(&asks),
+        "others": others.iter().map(told_of).collect::<Vec<_>>(),
+    });
+    if let Some(about) = manifest.get("about") {
+        told["about"] = about.clone();
+    }
+    if is_changed {
+        told["changed"] = true.into();
+    } else if let Some(before) = before.filter(|b| b.was_here()) {
+        told["before"] = json!({
+            "version": before.version, "author": before.author, "older": is_older(&new, before),
+        });
+    }
+    let kept = kept(store.root(), &list, &id, &new);
+    let data = kept.as_ref().map(|kept| kept.author != new.author);
+    if let Some(kept) = &kept {
+        told["kept"] = json!({ "title": kept.title, "author": kept.author, "delete": data });
+    }
+    let change = Change {
+        before: before.cloned(),
+        id,
+        new: Some(new),
+        data: false,
+        others: changes,
+    };
+    let offer = Offer {
+        name,
+        ask,
+        package,
+        change,
+        data,
+    };
+    Ok((offer, told))
+}
+
+fn told_of(other: &Other) -> Value {
+    json!({
+        "id": other.id, "title": other.title, "asks": sentences(&other.more), "works": other.works,
+    })
+}
+
+/// Whether it says that it is Sidegrid's or that it is Sidegrid.
+fn is_no_other(new: &Record) -> Result<(), Not> {
+    let say = if is_ours(&new.author) {
+        format!(
+            "This package says it was made by \"{}\", and it wasn't. It can't be installed.",
+            new.author
+        )
+    } else if is_ours(&new.title) {
+        format!(
+            "This package is called \"{}\", and it isn't Sidegrid's. It can't be installed.",
+            new.title
+        )
+    } else {
+        return Ok(());
+    };
+    Err(Not::Say(say))
+}
+
+/// Whose the things are that a package of this name kept, when they aren't the own ones of a newer version. Without names nobody knows.
+fn kept(root: &Path, list: &List, id: &str, new: &Record) -> Option<Kept> {
+    let before = list.packages.get(id).filter(|before| before.was_here());
+    if before.is_some_and(|before| before.author == new.author) || disk::is_missing(&data(root, id))
+    {
+        return None;
+    }
+    let nobody = || Kept {
+        title: String::new(),
+        author: String::new(),
+    };
+    let known = before.map(whose).or_else(|| list.kept.get(id).cloned());
+    Some(known.unwrap_or_else(nobody))
+}
+
+fn has_code(record: &Record) -> bool {
+    record.agreed.iter().any(|a| CODE.contains(&a.id.as_str()))
+}
+
+fn is_older(new: &Record, before: &Record) -> bool {
+    version::compare(&new.version, &before.version) == Ordering::Less
+}
+
+/// How the user is asked, and about what: all it may do the first time, and what is new after that. One by somebody else that has the
+/// name of what is installed is a first time too. With code in it another version always asks: it isn't signed, so nobody knows who made
+/// it, and what it does can be all different while what it may do is the same. One that was changed here is asked about in full: the yes
+/// was to other files.
+fn asked(before: Option<&Record>, new: &Record, is_changed: bool) -> (Ask, Vec<Access>) {
+    let yes = if has_code(new) { Ask::Hold } else { Ask::Yes };
+    let before = before.filter(|b| !is_changed && b.was_here() && b.author == new.author);
+    let Some(before) = before else {
+        return (yes, new.agreed.clone());
+    };
+    let more = asks_again(&before.agreed, &new.agreed);
+    let ask = match more.is_empty() {
+        false => yes,
+        true if has_code(new) && new.folder != before.folder => Ask::Hold,
+        true if is_older(new, before) => Ask::Yes,
+        true => Ask::No,
+    };
+    (ask, more)
+}
+
+/// Whether this version of Sidegrid is new enough for it.
+fn can_run(manifest: &Value) -> Result<(), Not> {
+    let own = env!("CARGO_PKG_VERSION");
+    let needs = oldest(&manifest["needs"]["sidegrid"]).unwrap_or("0.0.0");
+    if version::numbers(own, needs) == Ordering::Less {
+        let say = format!("This package needs Sidegrid {needs} or newer. This is {own}.");
+        return Err(Not::Say(say));
+    }
+    Ok(())
+}
+
+/// The oldest version of something that a package asks for. What isn't written as one is nothing here: the check says so.
+pub fn oldest(needs: &Value) -> Option<&str> {
+    let is_one = |v: &&str| v.len() <= 20 && v.bytes().all(|b| b.is_ascii_digit() || b == b'.');
+    needs.as_str().filter(is_one)
+}
+
+pub fn is_new_enough(version: &str, oldest: &str) -> bool {
+    version::numbers(version, oldest) != Ordering::Less
+}
+
+/// The packages it needs, with what their folders are. All of them have to be here: without one nobody can say what it does with that.
+fn needed(
+    root: &Path,
+    package: &Unpacked,
+    manifest: &Value,
+    list: &List,
+) -> Result<BTreeMap<String, String>, Not> {
+    let own = package.path().file_name().unwrap_or_default();
+    let needs = manifest["needs"]["packages"].as_object();
+    let needs = needs.into_iter().flatten();
+    let needs = needs.filter(|(id, _)| is_package(id) && own != id.as_str());
+    let needs = needs.filter_map(|(id, version)| Some((id, oldest(version)?)));
+    let (mut found, mut missing) = (BTreeMap::new(), Vec::new());
+    for (id, version) in needs {
+        let own = list.packages.get(id);
+        let own =
+            own.filter(|own| is_new_enough(&own.version, version) && state(root, id) == Use::Yes);
+        match own {
+            Some(own) => _ = found.insert(id.clone(), own.folder.clone()),
+            None => missing.push(format!("{id} {version}")),
+        }
+    }
+    if missing.is_empty() {
+        return Ok(found);
+    }
+    missing.truncate(MOST_NEEDED);
+    let first = if missing.len() == 1 { "that" } else { "those" };
+    let missing = missing.join(" and ");
+    Err(Not::Say(format!(
+        "It needs {missing}. Install {first} first."
+    )))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn another_version_with_code_always_asks() {
+        let record = |folder: &str, may: &[&str]| Record {
+            title: "One".into(),
+            version: "1.0.0".into(),
+            author: "Somebody".into(),
+            file: "f".into(),
+            folder: folder.into(),
+            installed: String::new(),
+            agreed: may
+                .iter()
+                .map(|id| Access {
+                    id: (*id).into(),
+                    title: String::new(),
+                    detail: String::new(),
+                })
+                .collect(),
+            with: BTreeMap::new(),
+        };
+        let how = |may: &[&str], folder: &str| {
+            let (ask, more) = asked(Some(&record("a", may)), &record(folder, may), false);
+            assert!(more.is_empty());
+            ask
+        };
+        assert!(how(&[CODE[0]], "b") == Ask::Hold);
+        assert!(how(&[CODE[0]], "a") == Ask::No, "it is the same");
+        assert!(how(&[], "b") == Ask::No);
+    }
+}

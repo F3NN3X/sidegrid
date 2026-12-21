@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireInstall",
+  "description": "POST /api/package-offers/<offer>.",
+  "type": "object",
+  "properties": {
+    "yes": {
+      "type": "boolean",
+      "description": "The user said yes to what it may do."
+    },
+    "delete": {
+      "type": "boolean",
+      "description": "Whether what an earlier package of its name kept goes. Only when the offer has \"kept\"; left out, it goes as that says."
+    }
+  },
+  "required": [
+    "yes"
+  ],
+  "additionalProperties": false
+}

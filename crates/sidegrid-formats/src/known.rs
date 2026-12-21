@@ -1,10 +1,12 @@
 //! What a package holds that a screen can name: its widgets, themes and screens, and the values of its plugin.
+use crate::installed;
 use crate::names::Catalog;
-use crate::package::entries;
+use crate::package::{as_source, embedded_sources, entries};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
+use std::sync::OnceLock;
 
 /// One package, as far as the other packages' screens need to know it. Whatever cannot be read is left out: its own check says why.
 pub struct Known {
@@ -16,6 +18,9 @@ pub struct Known {
     pub values: Option<Catalog>,
     /// Why there are no values, when its plugin.json is missing or cannot be read.
     pub plugin_problem: Option<String>,
+    pub(crate) plugin: Option<Value>,
+    /// Sidegrid's values and commands with those of the plugin, once somebody asked for them.
+    pub(crate) whole: OnceLock<Catalog>,
 }
 
 impl Known {
@@ -32,9 +37,10 @@ impl Known {
         };
         let file = dir.join("plugin/plugin.json");
         let listed = crate::package::exact_file(dir, "plugin/plugin.json");
-        let values = read(&file)
-            .filter(|_| listed)
-            .map(|plugin| Catalog::from_sources([(id, &plugin)]));
+        let plugin = read(&file).filter(|_| listed);
+        let values = plugin
+            .as_ref()
+            .map(|plugin| Catalog::from_sources([(id, plugin)]));
         let plugin_problem = match (&values, file.is_file()) {
             (Some(_), _) => None,
             (None, false) => Some(format!("{id} has no plugin/plugin.json")),
@@ -47,7 +53,43 @@ impl Known {
             screens: kind("screens", "screen.json").into_keys().collect(),
             values,
             plugin_problem,
+            plugin,
+            whole: OnceLock::new(),
         }
+    }
+
+    /// What its plugin is called among the sources in [`Known::whole`]: as a screen names it, so a value of it goes by one name.
+    pub(crate) fn source(&self) -> String {
+        format!("pkg.{}", self.id)
+    }
+
+    /// Everything a widget of this package can name: what is Sidegrid's, and what its own plugin brings.
+    pub(crate) fn whole(&self) -> &Catalog {
+        self.whole.get_or_init(|| {
+            let source = self.source();
+            let own = self.plugin.as_ref().map(|plugin| {
+                let mut own = as_source(plugin, &source);
+                own["title"] = self.id.clone().into();
+                own
+            });
+            let ours = embedded_sources()
+                .iter()
+                .map(|(id, doc)| (id.as_str(), doc));
+            Catalog::from_sources(ours.chain(own.iter().map(|own| (source.as_str(), own))))
+        })
+    }
+
+    /// The packages that are installed in the data folder `root` and still are what the user said yes to. Whatever else lies there is
+    /// not among them.
+    pub fn installed(root: &Path) -> Vec<Self> {
+        Self::installed_of(root, |_| true)
+    }
+
+    /// The same, of those that `wanted` says yes to: nothing is read of the others.
+    pub(crate) fn installed_of(root: &Path, wanted: impl Fn(&str) -> bool) -> Vec<Self> {
+        let ids = installed::usable(root, wanted).into_iter();
+        ids.map(|id| Self::read(&root.join("packages").join(&id), &id))
+            .collect()
     }
 
     /// From a package folder, or from a folder of them: each folder with a sidegrid.json is one, named as its folder is.

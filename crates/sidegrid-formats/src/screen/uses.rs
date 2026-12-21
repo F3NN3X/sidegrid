@@ -2,8 +2,10 @@
 //! it sends, and the files it is drawn with. What only the server reads, such as the conditions of its rules, is not in it.
 use super::{Around, Scene, items, text};
 use crate::finding::Sink;
+use crate::installed::{self, Use};
 use crate::known::Known;
-use crate::names::Scope;
+use crate::limit;
+use crate::names::{PLUGIN, Scope};
 use crate::package::{embedded_catalog, embedded_known, embedded_screens, read_json};
 use crate::used::{Sent, Used};
 use crate::widget;
@@ -34,6 +36,31 @@ pub struct Shown {
     /// By name, as the screen names them.
     pub widgets: BTreeMap<String, Value>,
     pub themes: BTreeMap<String, Value>,
+    /// The widgets and the themes it names that aren't there: their package isn't, or has them no more.
+    pub gone: BTreeSet<String>,
+    /// The packages of those that can't be used, and why. One that isn't here can be used and has it no more.
+    pub lacks: BTreeMap<String, Use>,
+}
+
+/// The packages of these parts that can't be used, and why. `owner`: the package whose screen names them.
+fn lacks<'a>(
+    root: &Path,
+    owner: Option<&str>,
+    parts: impl Iterator<Item = &'a String>,
+) -> BTreeMap<String, Use> {
+    let packages = parts.filter_map(|name| Some(name.split_once('/')?.0));
+    let packages: BTreeSet<_> = packages.filter(|package| package.contains('.')).collect();
+    let found = packages.into_iter().map(|package| {
+        let state = installed::state_for(root, owner, package);
+        (package.to_string(), state)
+    });
+    found.filter(|(_, state)| *state != Use::Yes).collect()
+}
+
+/// Whether a screen or another part of a package can be shown. None: it isn't the part of a package that somebody installs.
+pub fn package_of(root: &Path, name: &str) -> Option<(String, Use)> {
+    let (package, _) = name.split_once('/').filter(|(p, _)| p.contains('.'))?;
+    Some((package.to_string(), installed::state(root, package)))
 }
 
 /// Where a part of a package lies in a data folder. None for what comes with Sidegrid, and for what is no such name.
@@ -50,22 +77,38 @@ pub fn part_folder(root: &Path, name: &str, kind: &str) -> Option<PathBuf> {
     is_name(part).then(|| folder.join(kind).join(part))
 }
 
-/// The screen with this name, as the data folder has it now. None when there is none, or when it can't be read.
+/// The screen with this name, as the data folder has it now. None when there is none, or when it can't be read. That of a package uses
+/// other packages only as they were when the user said yes to what it does with them.
 pub fn screen(root: &Path, name: &str) -> Option<Shown> {
+    let mut owner = None;
     let doc = match name.strip_prefix("sidegrid/") {
         Some(own) => embedded_screens().get(own).cloned()?,
         None => {
             let file = part_folder(root, name, "screens")?.join("screen.json");
+            let (package, _) = name.split_once('/')?;
+            if package != "mine" && installed::state(root, package) != Use::Yes {
+                return None;
+            }
+            owner = Some(package).filter(|package| *package != "mine");
             read_json(&file, &mut Sink::new(""))?
         }
     };
-    Some(shown(root, doc))
+    Some(shown_of(root, owner, doc))
 }
 
-/// The same for a screen that has been read already.
+/// The same for a screen of the user's own that has been read already.
 pub fn shown(root: &Path, doc: Value) -> Shown {
+    shown_of(root, None, doc)
+}
+
+fn shown_of(root: &Path, owner: Option<&str>, doc: Value) -> Shown {
     let mine = Known::read(&root.join("mine"), "mine");
-    let installed = Known::load(&root.join("packages"));
+    // Only those it names are looked at.
+    let all = doc.to_string();
+    let is_named =
+        |id: &str| all.contains(&format!("{id}/")) || all.contains(&format!("pkg.{id}."));
+    let can_use = |id: &str| installed::state_for(root, owner, id) == Use::Yes;
+    let installed = Known::installed_of(root, |id| is_named(id) && can_use(id));
     let mut packages = vec![&mine, embedded_known()];
     packages.extend(&installed);
     let around = Around {
@@ -73,6 +116,7 @@ pub fn shown(root: &Path, doc: Value) -> Shown {
         own: "mine",
         in_package: false,
         needs: None,
+        is_all: owner.is_some(),
     };
     let pages = items(doc.get("pages")).iter();
     let pages = pages.map(|p| text(p, "id").to_string()).collect();
@@ -80,9 +124,11 @@ pub fn shown(root: &Path, doc: Value) -> Shown {
     let mut walk = Walk {
         scope: &Scope::new(embedded_catalog()),
         scene: &scene,
+        is_listing: false,
         used: Used::default(),
         widgets: BTreeMap::new(),
         themes: BTreeMap::new(),
+        gone: BTreeSet::new(),
     };
     walk.screen(&doc);
     let mut uses = Uses {
@@ -93,7 +139,7 @@ pub fn shown(root: &Path, doc: Value) -> Shown {
         ..Uses::default()
     };
     files(&doc, &mut uses);
-    let (widgets, themes) = (walk.widgets, walk.themes);
+    let (widgets, themes, gone) = (walk.widgets, walk.themes, walk.gone);
     // Only a widget of the user's own can name a picture of the user's library, and a theme none: its fonts and pictures are in its
     // own folder.
     let mine = widgets.iter().filter(|(name, _)| name.starts_with("mine/"));
@@ -104,20 +150,69 @@ pub fn shown(root: &Path, doc: Value) -> Shown {
         let of_library = named.files.into_iter().filter(|f| f.starts_with("mine/"));
         uses.files.extend(of_library);
     }
+    if owner.is_some() {
+        // The user's library is not for a package, whatever it names.
+        uses.files.retain(|file| !file.starts_with("mine/"));
+    }
     Shown {
         screen: doc,
         uses,
         widgets,
         themes,
+        lacks: lacks(root, owner, gone.iter()),
+        gone,
+    }
+}
+
+/// Notes in `used` all that a display would be told and may do by a screen of a package, for what the user is asked: also what it does
+/// with the widgets of Sidegrid and of other packages, and what is switched off, because the user can switch it on.
+pub(super) fn reach(doc: &Value, scope: &Scope<'_>, around: &Around<'_>, used: &mut Used) {
+    let doc = all_on(doc);
+    let pages = items(doc.get("pages")).iter();
+    let pages = pages.map(|p| text(p, "id").to_string()).collect();
+    let scene = Scene::new(around, pages);
+    let mut walk = Walk {
+        scope,
+        scene: &scene,
+        is_listing: true,
+        used: std::mem::take(used),
+        widgets: BTreeMap::new(),
+        themes: BTreeMap::new(),
+        gone: BTreeSet::new(),
+    };
+    walk.screen(&doc);
+    *used = walk.used;
+}
+
+/// The screen with nothing in it switched off. A setting can be called "off" too, and stays as it is.
+fn all_on(value: &Value) -> Value {
+    match value {
+        Value::Array(all) => all.iter().map(all_on).collect(),
+        Value::Object(map) => {
+            let kept = map.iter().filter(|(key, _)| *key != "off");
+            let one = |(key, value): (&String, &Value)| {
+                let value = if key == "settings" {
+                    value.clone()
+                } else {
+                    all_on(value)
+                };
+                (key.clone(), value)
+            };
+            Value::Object(kept.map(one).collect())
+        }
+        other => other.clone(),
     }
 }
 
 struct Walk<'a> {
     scope: &'a Scope<'a>,
     scene: &'a Scene<'a>,
+    /// It is for what the user is asked about a package, and not for a display.
+    is_listing: bool,
     used: Used,
     widgets: BTreeMap<String, Value>,
     themes: BTreeMap<String, Value>,
+    gone: BTreeSet<String>,
 }
 
 impl Walk<'_> {
@@ -157,11 +252,44 @@ impl Walk<'_> {
         let Some((package, id)) = name.split_once('/').filter(|_| is_shown(card)) else {
             return;
         };
-        let Some(found) = self.scene.uses(package).and_then(|k| k.widgets.get(id)) else {
+        if limit::is_over() {
+            return;
+        }
+        let known = self.scene.uses(package);
+        let found = known.and_then(|k| k.widgets.get(id));
+        if self.is_listing {
+            self.list(card, package, known, found);
+            return;
+        }
+        let Some(found) = found else {
+            self.gone.insert(name.to_string());
             return;
         };
-        widget::uses(found, card, self.scope, self.scene, &mut self.used);
+        widget::uses(found, card, None, self.scope, self.scene, &mut self.used);
         self.widgets.insert(name.to_string(), found.clone());
+    }
+
+    /// What a card does, for the user to say yes to: with its settings, and all else it gives a widget that isn't the package's own.
+    fn list(&mut self, card: &Value, package: &str, known: Option<&Known>, found: Option<&Value>) {
+        let is_own = package == self.scene.around.own;
+        if !is_own {
+            let (scope, scene) = (self.scope, self.scene);
+            widget::given(card, found.is_some(), scope, scene, &mut self.used);
+        }
+        let Some((known, found)) = known.zip(found) else {
+            return;
+        };
+        let brings = known.plugin.is_some();
+        if is_own {
+            // Its plugin is known here already, and what that does is listed from its own file.
+            let plugin = brings.then_some(PLUGIN);
+            widget::uses(found, card, plugin, self.scope, self.scene, &mut self.used);
+        } else {
+            let source = known.source();
+            let plugin = brings.then_some(source.as_str());
+            let scope = Scope::new(known.whole());
+            widget::uses(found, card, plugin, &scope, self.scene, &mut self.used);
+        }
     }
 
     fn theme(&mut self, choice: Option<&Value>) {
@@ -169,8 +297,10 @@ impl Walk<'_> {
         let Some((package, id)) = name.and_then(|name| name.split_once('/')) else {
             return;
         };
-        if let Some(theme) = self.scene.uses(package).and_then(|k| k.themes.get(id)) {
-            self.themes.insert(format!("{package}/{id}"), theme.clone());
+        let name = format!("{package}/{id}");
+        match self.scene.uses(package).and_then(|k| k.themes.get(id)) {
+            Some(theme) => _ = self.themes.insert(name, theme.clone()),
+            None => _ = self.gone.insert(name),
         }
     }
 
@@ -200,9 +330,8 @@ impl Walk<'_> {
             Value::Object(map) if is_shown(value) => {
                 for (key, item) in map {
                     let follows = item.as_str().filter(|_| key == "picture" || key == "icon");
-                    let name = follows.and_then(|t| t.split_once('{')?.1.split_once('}'));
-                    match name {
-                        Some((name, _)) => self.name(name),
+                    match follows {
+                        Some(picture) => followed(picture).for_each(|name| self.name(name)),
                         None => self.pictures(item),
                     }
                 }
@@ -210,6 +339,12 @@ impl Walk<'_> {
             _ => {}
         }
     }
+}
+
+/// The values that a picture follows, as in `{media.cover}.png`.
+pub(super) fn followed(picture: &str) -> impl Iterator<Item = &str> {
+    let parts = picture.split('{').skip(1);
+    parts.filter_map(|part| Some(part.split_once('}')?.0))
 }
 
 fn is_shown(item: &Value) -> bool {

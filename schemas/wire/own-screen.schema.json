@@ -35,6 +35,27 @@
       "additionalProperties": true,
       "description": "What the user changed in those themes, by name."
     },
+    "gone": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The widgets and the themes it names that aren't there, by name, and the screen the display was given when that isn't: their package can't be used, or has them no more."
+    },
+    "lacks": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "enum": [
+          "missing",
+          "changed",
+          "busy",
+          "unfit"
+        ],
+        "title": "WireLack"
+      },
+      "description": "The packages of what is gone that can't be used, by id. missing: it isn't installed. changed: its files were changed. busy: another program holds them. unfit: the package the screen is from doesn't work with the version that is here."
+    },
     "values": {
       "type": "array",
       "items": {
@@ -49,6 +70,8 @@
     "widgets",
     "themes",
     "changes",
+    "gone",
+    "lacks",
     "values"
   ],
   "additionalProperties": false

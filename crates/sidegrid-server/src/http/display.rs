@@ -5,7 +5,7 @@ use super::control::within;
 use super::live::not_on_it;
 use super::{Shared, display, pages, said};
 use crate::displays::Caller;
-use crate::logic::{Act, MOST_MUTED};
+use crate::logic::{Act, MOST_MUTED, words};
 use crate::store::{Refused, disk};
 use crate::values::commands::{NotDone, check};
 use axum::body::Bytes;
@@ -13,6 +13,7 @@ use axum::extract::{Extension, Path, State};
 use axum::http::{StatusCode, Uri, header};
 use axum::response::IntoResponse;
 use serde_json::{Map, Value, json as value};
+use sidegrid_formats::installed::Use;
 use sidegrid_formats::screen::part_folder;
 use sidegrid_formats::types::{WireDo, WireTouch};
 use sidegrid_sources::Host;
@@ -27,7 +28,7 @@ pub async fn screen(State(shared): App, Extension(caller): Who, uri: Uri) -> Ans
     let told = told.ok_or_else(Wrong::missing)?;
     let mut own = value!({
         "version": told.version, "display": told.display, "values": told.may.values(),
-        "widgets": {}, "themes": {}, "changes": {},
+        "widgets": {}, "themes": {}, "changes": {}, "gone": [], "lacks": {},
     });
     if let Some(screen) = &told.screen {
         own["name"] = screen.name.clone().into();
@@ -35,6 +36,16 @@ pub async fn screen(State(shared): App, Extension(caller): Who, uri: Uri) -> Ans
         own["widgets"] = value!(screen.shown.widgets);
         own["themes"] = value!(screen.shown.themes);
         own["changes"] = screen.changes.clone().into();
+        own["gone"] = value!(screen.shown.gone);
+        own["lacks"] = words(&screen.shown.lacks);
+    }
+    if let Some((name, package, why)) = &told.gone {
+        // It shows another one meanwhile, and says why.
+        let gone = own["gone"].as_array_mut();
+        let _ = gone.map(|gone| gone.push(name.clone().into()));
+        if *why != Use::Yes {
+            own["lacks"][package] = why.word().into();
+        }
     }
     Ok(json(StatusCode::OK, &own))
 }
@@ -108,6 +119,21 @@ pub async fn theme_file(
         return Ok((headers, found).into_response());
     }
     let folder = part_folder(shared.store.root(), &name, "themes");
+    data_file(&shared, folder.ok_or_else(Wrong::missing)?, file).await
+}
+
+/// A picture of a widget that is on the screen, as `files/<name>` in the widget.
+pub async fn widget_file(
+    State(shared): App,
+    Extension(caller): Who,
+    Path((package, widget, file)): Path<(String, String, String)>,
+) -> Answer {
+    let name = format!("{package}/{widget}");
+    if shared.may(&caller).is_some_and(|may| !may.widget(&name)) {
+        return Err(not_on_it());
+    }
+    let folder = part_folder(shared.store.root(), &name, "widgets");
+    let folder = folder.filter(|_| file.starts_with("files/"));
     data_file(&shared, folder.ok_or_else(Wrong::missing)?, file).await
 }
 

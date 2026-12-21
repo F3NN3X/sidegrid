@@ -14,6 +14,7 @@ mod history;
 pub mod limits;
 mod live;
 pub mod own;
+mod packages;
 mod pages;
 mod pair;
 mod patient;
@@ -28,6 +29,7 @@ use crate::displays::{Caller, Displays};
 use crate::history::History;
 use crate::listen::Listeners;
 use crate::logic::Logic;
+use crate::packages::Packages;
 use crate::stop::Stop;
 use crate::store::{Refused, Store};
 use crate::values::Values;
@@ -60,6 +62,7 @@ pub struct Shared {
     pub history: Arc<History>,
     pub displays: Arc<Displays>,
     pub logic: Arc<Logic>,
+    pub packages: Arc<Packages>,
     /// What Windows calls this PC.
     pub pc: String,
 }

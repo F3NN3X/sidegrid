@@ -1,14 +1,14 @@
 //! What a package may do, worked out from what the checker resolved in its files. Nothing is declared, so nothing can be hidden or
 //! forgotten, and an id carries what it means: when what a thing does changes, its id changes, and it is asked about again.
-use crate::used::Used;
-use serde::Serialize;
+use crate::used::{PAGES, Typed, Used};
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use url::Url;
 
 /// One thing a package may do. The id is the same every time the same thing is found.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Access {
     pub id: String,
     /// A short name for it.
@@ -35,9 +35,36 @@ fn short_hash(what: &Value) -> String {
         .collect()
 }
 
-/// The list for a package: its manifest, its plugin file when it has one, what its widgets were found to reach, and whether
+impl Access {
+    fn kind(&self) -> &str {
+        self.id.split(':').next().unwrap_or_default()
+    }
+
+    /// What comes first when the user is asked: code, then what is signed in to, what is done, what is private, and the rest.
+    pub fn rank(&self) -> usize {
+        match self.kind() {
+            "code" | "script" => 0,
+            "signin" | "server" => 1,
+            "command" | "use" => 2,
+            "private" => 3,
+            "typed" if self.id.starts_with("typed:value:") => 3,
+            _ => 4,
+        }
+    }
+
+    /// What a person reads: what it is, and what is said small under that. A command goes by its title.
+    pub fn told(&self) -> (&str, Option<&str>) {
+        match self.kind() {
+            "command" => (&self.title, Some(&self.detail)),
+            _ => (&self.detail, None),
+        }
+    }
+}
+
+/// The list for a package: its id, its manifest, its plugin file when it has one, what its widgets were found to reach, and whether
 /// a widget or a theme brings a script.
 pub(crate) fn list(
+    package: &str,
     manifest: &Value,
     plugin: Option<&Value>,
     used: &Used,
@@ -88,10 +115,54 @@ pub(crate) fn list(
             format!("Can show: {label}."),
         );
     }
+    // Its own screens it brings itself, and those of Sidegrid show nothing the user didn't have.
+    let others = used.screens.iter().filter(|name| {
+        let from = name.split_once('/').map(|(from, _)| from);
+        from.is_some_and(|from| from != package && from != "sidegrid")
+    });
+    for name in others {
+        add(
+            format!("screen:{name}"),
+            name,
+            format!("Can open the screen {name}."),
+        );
+    }
     for (id, (title, detail)) in &used.webs {
         add(id.clone(), title, detail.clone());
     }
+    // Each setting by itself: what the user typed in it was for what it was then.
+    for (what, setting) in &used.typed {
+        let (kind, title, detail) = of_typed(*what);
+        add(format!("typed:{kind}:{setting}"), title, detail.into());
+    }
     found.into_values().collect()
+}
+
+/// How a setting is said that whatever is typed in is read from: the word in its id, a short name and a sentence.
+fn of_typed(what: Typed) -> (&'static str, &'static str, &'static str) {
+    match what {
+        Typed::Value => (
+            "value",
+            "Any value",
+            "Can show any value that is typed in its settings.",
+        ),
+        Typed::Picture => (
+            "picture",
+            "Any picture",
+            "Can show any picture that is typed in its settings.",
+        ),
+        Typed::Screen => (
+            "screen",
+            "Any screen",
+            "Can open any screen that is typed in its settings.",
+        ),
+        Typed::Page => ("page", "Web pages you choose", PAGES),
+        Typed::Address => (
+            "address",
+            "Text in a web address",
+            "Puts what is typed in its settings in a web address.",
+        ),
+    }
 }
 
 fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
@@ -214,7 +285,7 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
             title,
         ]));
         let body = if send.get("body").is_some() {
-            " (sends a body)"
+            " with data"
         } else {
             ""
         };
@@ -226,7 +297,7 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
         add(
             format!("command:{name}#{hash}"),
             title,
-            format!("{method} {path}{body}, when you touch \"{title}\"."),
+            format!("Sends {method} {path}{body}."),
         );
     }
 }

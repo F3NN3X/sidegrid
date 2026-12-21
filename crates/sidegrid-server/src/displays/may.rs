@@ -18,6 +18,7 @@ pub struct May {
     files: BTreeSet<String>,
     fonts: BTreeSet<String>,
     themes: BTreeSet<String>,
+    widgets: BTreeSet<String>,
 }
 
 impl May {
@@ -36,6 +37,7 @@ impl May {
             files: uses.files.clone(),
             fonts: fonts.map(str::to_lowercase).collect(),
             themes: shown.themes.keys().cloned().collect(),
+            widgets: shown.widgets.keys().cloned().collect(),
         }
     }
 
@@ -95,6 +97,10 @@ impl May {
 
     pub fn theme(&self, name: &str) -> bool {
         self.themes.contains(name)
+    }
+
+    pub fn widget(&self, name: &str) -> bool {
+        self.widgets.contains(name)
     }
 }
 

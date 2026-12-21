@@ -2,6 +2,7 @@
 use super::Check;
 use crate::finding::Rule;
 use crate::names::{Slot, slots};
+use crate::used::{PAGES, Typed};
 use serde_json::Value;
 use url::Url;
 
@@ -15,6 +16,16 @@ impl Check<'_> {
             }
             return;
         };
+        let host = text[..open].strip_prefix("https://");
+        let has_host = host.is_some_and(|host| host.contains(['/', '?', '#']));
+        self.typed_in(
+            text,
+            if has_host {
+                Typed::Address
+            } else {
+                Typed::Page
+            },
+        );
         let whole_setting = slots(text).ok().is_some_and(|found| {
             matches!(found.as_slice(), [Slot::Value { name, format: None }]
                 if text == format!("{{{name}}}")
@@ -24,7 +35,7 @@ impl Check<'_> {
             self.reach.web(
                 "web:yours".into(),
                 "Web pages you choose".into(),
-                "Shows web pages you choose.".into(),
+                PAGES.into(),
             );
             self.web_set(text, at);
             return;

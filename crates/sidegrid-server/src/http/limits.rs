@@ -15,6 +15,7 @@ use hyper::body::Frame;
 use hyper::server::conn::http1;
 use hyper_util::rt::{TokioIo, TokioTimer};
 use hyper_util::service::TowerToHyperService;
+use std::future::poll_fn;
 use std::net::{IpAddr, SocketAddr};
 use std::pin::{Pin, pin};
 use std::sync::Arc;
@@ -32,15 +33,52 @@ const HEAD: Duration = Duration::from_secs(10);
 const BODY: Duration = Duration::from_secs(30);
 const FAREWELL: Duration = Duration::from_millis(250);
 const KB: usize = 1024;
-/// What all bodies together may take, in KB.
-const BODIES: usize = 64 * KB;
+/// Whoever sends a body and stops for this long gives up its place.
+const STALL: Duration = Duration::from_secs(10);
+/// What all large bodies together may take, in KB: the file of a package is up to 70 MB. They never take the room of the others.
+const LARGE_BODIES: usize = 80 * KB;
+const BODIES: usize = 24 * KB;
+/// More than this is a large one: a picture or a package.
+const LARGE: usize = 2 * KB * KB;
 
 /// Room for the bodies that are being read or worked on.
-pub struct Bodies(Arc<Semaphore>);
+pub struct Bodies {
+    small: Arc<Semaphore>,
+    large: Arc<Semaphore>,
+}
 
 impl Default for Bodies {
     fn default() -> Self {
-        Self(Arc::new(Semaphore::new(BODIES)))
+        Self {
+            small: Arc::new(Semaphore::new(BODIES)),
+            large: Arc::new(Semaphore::new(LARGE_BODIES)),
+        }
+    }
+}
+
+/// Why a body was not read.
+enum Unread {
+    Large,
+    Slow,
+}
+
+/// The whole body, when it is no larger than this and never stops for long.
+async fn whole(mut body: Body, most: usize) -> Result<Bytes, Unread> {
+    let mut read = Vec::new();
+    loop {
+        let next = poll_fn(|cx| Pin::new(&mut body).poll_frame(cx));
+        let next = timeout(STALL, next).await.map_err(|_| Unread::Slow)?;
+        let Some(frame) = next else {
+            return Ok(read.into());
+        };
+        // One that breaks off is as good as one that never comes.
+        let frame = frame.map_err(|_| Unread::Slow)?;
+        if let Ok(data) = frame.into_data() {
+            if read.len() + data.len() > most {
+                return Err(Unread::Large);
+            }
+            read.extend_from_slice(&data);
+        }
     }
 }
 
@@ -58,23 +96,32 @@ impl Bodies {
             };
             Wrong::new(StatusCode::PAYLOAD_TOO_LARGE, "large", say)
         };
+        let slow = || {
+            let say = "This took too long to come in.";
+            Wrong::new(StatusCode::REQUEST_TIMEOUT, "slow", say)
+        };
         let least = body.size_hint().lower();
         if least > most as u64 || (most == 0 && !body.is_end_stream()) {
             return Err(large());
         }
         // One that doesn't say how much it is can be all it may be.
         let size = body.size_hint().upper().unwrap_or(most as u64);
-        let size = (size.min(most as u64) as usize).div_ceil(KB) as u32;
-        let read = async {
-            let room = Arc::clone(&self.0).acquire_many_owned(size).await;
-            let room = room.map_err(|_| Wrong::failed())?;
-            let body = axum::body::to_bytes(body, most).await;
-            Ok((body.map_err(|_| large())?, room))
+        let size = size.min(most as u64) as usize;
+        let rooms = if size > LARGE {
+            &self.large
+        } else {
+            &self.small
         };
-        timeout(BODY, read).await.unwrap_or_else(|_| {
-            let say = "This took too long to come in.";
-            Err(Wrong::new(StatusCode::REQUEST_TIMEOUT, "slow", say))
-        })
+        let read = async {
+            let room = Arc::clone(rooms).acquire_many_owned(size.div_ceil(KB) as u32);
+            let room = room.await.map_err(|_| Wrong::failed())?;
+            match whole(body, most).await {
+                Ok(body) => Ok((body, room)),
+                Err(Unread::Large) => Err(large()),
+                Err(Unread::Slow) => Err(slow()),
+            }
+        };
+        timeout(BODY, read).await.unwrap_or_else(|_| Err(slow()))
     }
 }
 
@@ -236,4 +283,55 @@ async fn answer(stream: Patient, door: Door, writing: Arc<Writing>, router: Rout
         return;
     }
     let _ = connection.await;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A body of this many bytes that never comes.
+    struct Never(u64);
+
+    impl HttpBody for Never {
+        type Data = Bytes;
+        type Error = axum::Error;
+
+        fn poll_frame(
+            self: Pin<&mut Self>,
+            _: &mut Context<'_>,
+        ) -> Poll<Option<Result<Frame<Bytes>, axum::Error>>> {
+            Poll::Pending
+        }
+
+        fn size_hint(&self) -> hyper::body::SizeHint {
+            hyper::body::SizeHint::with_exact(self.0)
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_upload_that_stalls_holds_up_nobody_who_says_little() {
+        let bodies = Arc::new(Bodies::default());
+        let most = 70 * KB * KB;
+        let began = tokio::time::Instant::now();
+        // The second one waits for the room of the first.
+        let uploads: Vec<_> = (0..2)
+            .map(|_| {
+                let bodies = Arc::clone(&bodies);
+                let body = Body::new(Never(most as u64));
+                tokio::spawn(async move { bodies.read(body, most).await.map(drop) })
+            })
+            .collect();
+        tokio::task::yield_now().await;
+        let little = bodies.read(Body::from("a touch"), 16 * KB).await;
+        assert!(little.is_ok_and(|(body, _)| &body[..] == b"a touch"));
+        assert_eq!(began.elapsed(), Duration::ZERO);
+        for upload in uploads {
+            let done = upload.await.expect("it ends");
+            assert_eq!(
+                done.map_err(|why| why.status),
+                Err(StatusCode::REQUEST_TIMEOUT)
+            );
+        }
+        assert_eq!(began.elapsed(), STALL * 2);
+    }
 }

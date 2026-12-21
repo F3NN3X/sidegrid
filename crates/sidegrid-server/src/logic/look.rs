@@ -178,7 +178,7 @@ impl Desk {
         let display = self.public();
         let mut is_screen = json!({ "version": "none" });
         if let Some(screen) = screen {
-            let all = format!("{} {display}", screen.version);
+            let all = format!("{} {display} {:?}", screen.version, self.gone);
             let version = disk::version(all.as_bytes());
             is_screen = json!({ "name": screen.name, "version": version });
         }
@@ -213,6 +213,7 @@ impl Desk {
             may,
             screen: self.screen.clone(),
             version,
+            gone: self.gone.clone(),
             display,
             own: own.into_iter().collect(),
             alerts: self.shown.clone(),

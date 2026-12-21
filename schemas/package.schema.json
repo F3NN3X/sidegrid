@@ -23,7 +23,8 @@
     "version": {
       "type": "string",
       "description": "Three numbers, such as 1.2.0. Higher is newer.",
-      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z.-]+)?$"
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z.-]+)?$",
+      "maxLength": 40
     },
     "author": {
       "type": "string",
@@ -64,7 +65,8 @@
         "sidegrid": {
           "type": "string",
           "description": "The oldest version of Sidegrid it works in.",
-          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "maxLength": 20
         },
         "packages": {
           "type": "object",
@@ -74,9 +76,11 @@
           },
           "additionalProperties": {
             "type": "string",
-            "pattern": "^\\d+\\.\\d+\\.\\d+$"
+            "pattern": "^\\d+\\.\\d+\\.\\d+$",
+            "maxLength": 20
           },
-          "description": "Other packages it uses, each with the oldest version that works."
+          "description": "Other packages it uses, each with the oldest version that works.",
+          "maxProperties": 32
         }
       },
       "additionalProperties": false
