@@ -283,10 +283,14 @@ fn alternatives(
                     .map(String::as_str)
                     .filter(|k| !keys.contains(k) && !common.contains(k))
                     .collect();
+                // Two letters off says more about a long word than about a short one.
                 let word = unknown
                     .iter()
                     .copied()
-                    .filter_map(|k| closest(k, keys.iter().copied()).map(|(far, _)| (far, k)))
+                    .filter_map(|k| {
+                        closest(k, keys.iter().copied())
+                            .map(|(far, _)| (far * 100 / k.len().max(1), k))
+                    })
                     .min_by_key(|(far, _)| *far)
                     .map(|(_, k)| k)
                     .or_else(|| unknown.first().copied());
