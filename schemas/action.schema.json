@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Action",
+  "description": "What happens on a touch, or when a rule says so.",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "page": {
+          "$ref": "template.schema.json",
+          "description": "Opens this page."
+        }
+      },
+      "required": [
+        "page"
+      ],
+      "additionalProperties": false,
+      "title": "OpenPage"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "screen": {
+          "$ref": "template.schema.json",
+          "description": "Shows another screen on this display."
+        }
+      },
+      "required": [
+        "screen"
+      ],
+      "additionalProperties": false,
+      "title": "ShowScreen"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "set": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "id.schema.json"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "description": "Changes the widget's own memory (my)."
+        }
+      },
+      "required": [
+        "set"
+      ],
+      "additionalProperties": false,
+      "title": "Remember"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "do": {
+          "$ref": "value-name.schema.json",
+          "description": "A command, such as this.restart or media.next. The command itself says whether it has to be held."
+        },
+        "with": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "description": "What the command needs to know. Text may hold values in braces."
+        }
+      },
+      "required": [
+        "do"
+      ],
+      "additionalProperties": false,
+      "title": "Command"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "$ref": "template.schema.json",
+                "description": "The text on the key."
+              },
+              "icon": {
+                "$ref": "icon.schema.json"
+              },
+              "tap": {
+                "$ref": "actions.schema.json"
+              }
+            },
+            "required": [
+              "tap"
+            ],
+            "additionalProperties": false,
+            "title": "Key"
+          },
+          "description": "Opens more keys to choose from.",
+          "minItems": 1,
+          "maxItems": 24
+        }
+      },
+      "required": [
+        "keys"
+      ],
+      "additionalProperties": false,
+      "title": "MoreKeys"
+    }
+  ]
+}

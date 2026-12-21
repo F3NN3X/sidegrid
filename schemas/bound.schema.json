@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bound",
+  "description": "An end of a scale: a number, the name of another value, or auto for one that follows the readings.",
+  "anyOf": [
+    {
+      "type": "number"
+    },
+    {
+      "type": "string",
+      "const": "auto"
+    },
+    {
+      "$ref": "value-name.schema.json"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ValueName",
+  "description": "The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open. A part can be filled in: this.games.{set.league}.",
+  "type": "string",
+  "minLength": 1,
+  "maxLength": 200,
+  "pattern": "^\\S+$"
+}

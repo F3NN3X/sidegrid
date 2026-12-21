@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Template",
+  "description": "Text with values in braces: \"{this.name}\", \"{item.at:ago}\", \"{this.used of this.total}\".",
+  "type": "string",
+  "maxLength": 400
+}

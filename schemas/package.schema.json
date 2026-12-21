@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Package",
+  "description": "sidegrid.json: who made it and what it needs. What's inside is what lies in the folders, and its id is the folder's name.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "The version of the format."
+    },
+    "title": {
+      "type": "string",
+      "description": "The name people see.",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "about": {
+      "type": "string",
+      "description": "One or two sentences.",
+      "maxLength": 300
+    },
+    "version": {
+      "type": "string",
+      "description": "Three numbers, such as 1.2.0. Higher is newer.",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z.-]+)?$"
+    },
+    "author": {
+      "type": "string",
+      "description": "Who made it.",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "license": {
+      "type": "string",
+      "description": "An SPDX name, such as MIT, or \"All rights reserved\".",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "homepage": {
+      "type": "string",
+      "description": "Where to read more.",
+      "pattern": "^https://\\S+$"
+    },
+    "credits": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 200
+      },
+      "description": "Fonts and pictures made by others, each with its licence."
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "$ref": "id.schema.json"
+      },
+      "description": "Words to find it by.",
+      "maxItems": 10
+    },
+    "needs": {
+      "type": "object",
+      "properties": {
+        "sidegrid": {
+          "type": "string",
+          "description": "The oldest version of Sidegrid it works in.",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "packages": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,48}\\.[a-z0-9-]{1,48}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          },
+          "description": "Other packages it uses, each with the oldest version that works."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "format",
+    "title",
+    "version",
+    "author",
+    "license"
+  ],
+  "additionalProperties": false
+}

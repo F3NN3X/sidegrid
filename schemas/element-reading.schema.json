@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ElementReading",
+  "description": "How a value is read, when it differs from what the value itself says.",
+  "type": "object",
+  "properties": {
+    "min": {
+      "$ref": "bound.schema.json"
+    },
+    "max": {
+      "$ref": "bound.schema.json"
+    },
+    "levels": {
+      "$ref": "levels.schema.json"
+    },
+    "format": {
+      "$ref": "value-format.schema.json"
+    },
+    "unit": {
+      "$ref": "unit.schema.json"
+    }
+  }
+}

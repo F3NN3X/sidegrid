@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Condition",
+  "description": "Something that is true or not. A name alone: there is one, and it isn't empty, off or 0. With ! in front: the opposite.",
+  "anyOf": [
+    {
+      "$ref": "value-name.schema.json"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "value": {
+          "$ref": "value-name.schema.json"
+        },
+        "is": {
+          "$ref": "#/$defs/one-or-more",
+          "description": "It is this, or one of these."
+        },
+        "not": {
+          "$ref": "#/$defs/one-or-more",
+          "description": "It is none of these."
+        },
+        "above": {
+          "$ref": "bound.schema.json",
+          "description": "More than this."
+        },
+        "below": {
+          "$ref": "bound.schema.json",
+          "description": "Less than this."
+        },
+        "has": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "The text or the list contains this."
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "additionalProperties": false,
+      "title": "Comparison",
+      "minProperties": 2
+    },
+    {
+      "type": "object",
+      "properties": {
+        "all": {
+          "type": "array",
+          "items": {
+            "$ref": "condition.schema.json"
+          },
+          "description": "Every one of these.",
+          "minItems": 1
+        }
+      },
+      "required": [
+        "all"
+      ],
+      "additionalProperties": false,
+      "title": "AllOf"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "any": {
+          "type": "array",
+          "items": {
+            "$ref": "condition.schema.json"
+          },
+          "description": "At least one of these.",
+          "minItems": 1
+        }
+      },
+      "required": [
+        "any"
+      ],
+      "additionalProperties": false,
+      "title": "AnyOf"
+    }
+  ],
+  "$defs": {
+    "scalar": {
+      "type": [
+        "string",
+        "number",
+        "boolean"
+      ]
+    },
+    "one-or-more": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/scalar"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/scalar"
+          },
+          "minItems": 1
+        }
+      ]
+    }
+  }
+}

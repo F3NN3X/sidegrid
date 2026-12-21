@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FillLayer",
+  "description": "One layer of a fill.",
+  "anyOf": [
+    {
+      "$ref": "color.schema.json"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "gradient": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "color.schema.json"
+              },
+              {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "$ref": "color.schema.json"
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  }
+                ],
+                "items": false,
+                "minItems": 2
+              }
+            ]
+          },
+          "description": "Colours, each with a place in per cent if you like.",
+          "minItems": 2
+        },
+        "angle": {
+          "$ref": "tunable.schema.json",
+          "description": "In degrees. 180 is downwards."
+        },
+        "radial": {
+          "type": "string",
+          "description": "A round one, and where: circle at 30% 20%.",
+          "maxLength": 60
+        }
+      },
+      "required": [
+        "gradient"
+      ],
+      "additionalProperties": false,
+      "title": "Gradient"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "enum": [
+            "hatch",
+            "lines",
+            "columns",
+            "dots",
+            "grid",
+            "checks"
+          ]
+        },
+        "color": {
+          "$ref": "color.schema.json"
+        },
+        "size": {
+          "$ref": "tunable.schema.json"
+        },
+        "width": {
+          "$ref": "tunable.schema.json"
+        }
+      },
+      "required": [
+        "pattern",
+        "color"
+      ],
+      "additionalProperties": false,
+      "title": "Pattern"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "string",
+          "description": "A file in images/."
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "cover",
+            "contain",
+            "repeat"
+          ]
+        },
+        "alpha": {
+          "$ref": "tunable.schema.json"
+        }
+      },
+      "required": [
+        "image"
+      ],
+      "additionalProperties": false,
+      "title": "ImageFill"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "drawing": {
+          "type": "string",
+          "description": "One of your drawings, as a tile."
+        },
+        "size": {
+          "$ref": "tunable.schema.json"
+        },
+        "alpha": {
+          "$ref": "tunable.schema.json"
+        }
+      },
+      "required": [
+        "drawing"
+      ],
+      "additionalProperties": false,
+      "title": "DrawingFill"
+    }
+  ]
+}

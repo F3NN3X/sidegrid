@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "title": "CPU",
+  "about": "How busy the processor is, with its temperature, power and speed.",
+  "icon": "cpu",
+  "view": {
+    "col": [
+      {
+        "heading": "CPU",
+        "icon": "cpu",
+        "note": "{cpu.name}"
+      },
+      {
+        "row": [
+          {
+            "gauge": "cpu.load",
+            "label": "Load",
+            "icon": "cpu",
+            "grow": 1
+          },
+          {
+            "col": [
+              {
+                "stat": "cpu.temp",
+                "label": "Temp",
+                "size": "L"
+              },
+              {
+                "divider": true,
+                "drop": 2
+              },
+              {
+                "stat": "cpu.power",
+                "label": "Power",
+                "id": "power",
+                "optional": "Power",
+                "drop": 2
+              },
+              {
+                "divider": true,
+                "drop": 3
+              },
+              {
+                "stat": "cpu.clock",
+                "label": "Clock",
+                "id": "clock",
+                "optional": "Clock",
+                "drop": 3
+              }
+            ],
+            "grow": 1,
+            "justify": "center"
+          }
+        ],
+        "grow": 2
+      },
+      {
+        "trend": "cpu.load",
+        "grow": 1,
+        "id": "graph",
+        "optional": "Graph",
+        "drop": 4
+      }
+    ]
+  }
+}

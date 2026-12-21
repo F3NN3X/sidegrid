@@ -1,8 +1,10 @@
-// The one check, here and on GitHub: types, lint, tests, build, a short browser run and the desktop app.
+// The one check, here and on GitHub: generated formats, types, lint, tests, build, a short browser run, the desktop app
+// and the built-in packages.
 // Runs every step also after one failed, prints a summary, and exits 1 when anything failed.
 import { spawnSync } from "node:child_process";
 
 const STEPS = [
+  ["formats", "node tools/formats.mjs --check"],
   ["types", "npx tsc"],
   ["lint", "npx biome ci --error-on-warnings"],
   ["tests", "npx vitest run --passWithNoTests --dir web --reporter=dot"],
@@ -11,6 +13,7 @@ const STEPS = [
   ["rust format", "cargo fmt --all --check"],
   ["rust lint", "cargo clippy --workspace --all-targets --locked --quiet -- -D warnings"],
   ["rust tests", "cargo test --workspace --locked --quiet"],
+  ["packages", "cargo run -q --locked -p sidegrid-formats --bin sidegrid -- check builtin --strict"],
 ];
 
 const results = STEPS.map(([name, command]) => {

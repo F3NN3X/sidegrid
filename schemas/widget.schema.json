@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Widget",
+  "description": "widget.json: which values to show and how they belong together. No colours, no sizes in pixels.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "The version of the format."
+    },
+    "title": {
+      "type": "string",
+      "description": "The name people see.",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "about": {
+      "type": "string",
+      "description": "What it shows, in a sentence.",
+      "maxLength": 300
+    },
+    "icon": {
+      "$ref": "icon-name.schema.json"
+    },
+    "needs": {
+      "$ref": "condition.schema.json",
+      "description": "Until this holds, the widget shows its idle text."
+    },
+    "idle": {
+      "$ref": "template.schema.json",
+      "description": "What to say when there's nothing to show."
+    },
+    "hint": {
+      "$ref": "template.schema.json",
+      "description": "What to do about it."
+    },
+    "view": {
+      "$ref": "element.schema.json"
+    }
+  },
+  "required": [
+    "format",
+    "title",
+    "icon",
+    "view"
+  ],
+  "additionalProperties": false
+}

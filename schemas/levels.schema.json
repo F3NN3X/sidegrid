@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Levels",
+  "description": "When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit. When danger is lower than warning, low is what's bad.",
+  "anyOf": [
+    {
+      "type": "string",
+      "enum": [
+        "load",
+        "temp",
+        "drive-temp",
+        "full"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "lit": {
+          "type": "number",
+          "description": "Worth a look."
+        },
+        "warning": {
+          "type": "number",
+          "description": "Not good."
+        },
+        "danger": {
+          "type": "number",
+          "description": "Wrong."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1
+    }
+  ]
+}

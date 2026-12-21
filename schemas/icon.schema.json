@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Icon",
+  "description": "An icon's name, or \"{item.kind}\" for one that follows a value.",
+  "anyOf": [
+    {
+      "$ref": "icon-name.schema.json"
+    },
+    {
+      "type": "string",
+      "pattern": "^\\{[^{}]+\\}$"
+    }
+  ]
+}

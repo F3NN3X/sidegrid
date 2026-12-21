@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TextStyle",
+  "description": "How text looks. The app decides how large it is.",
+  "type": "object",
+  "properties": {
+    "font": {
+      "type": "string",
+      "description": "A name from fonts, or mono."
+    },
+    "weight": {
+      "type": "number",
+      "description": "100 to 900.",
+      "minimum": 100,
+      "maximum": 900
+    },
+    "case": {
+      "type": "string",
+      "enum": [
+        "upper",
+        "lower",
+        "normal"
+      ]
+    },
+    "spacing": {
+      "$ref": "tunable.schema.json",
+      "description": "Between the letters, in em."
+    },
+    "slant": {
+      "type": "boolean",
+      "description": "Leaning."
+    },
+    "scale": {
+      "type": "number",
+      "description": "Its size against the other texts.",
+      "minimum": 0.8,
+      "maximum": 1.3
+    },
+    "fill": {
+      "$ref": "fill.schema.json"
+    },
+    "outline": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "$ref": "tunable.schema.json"
+        },
+        "color": {
+          "$ref": "color.schema.json"
+        }
+      },
+      "required": [
+        "width",
+        "color"
+      ],
+      "additionalProperties": false,
+      "title": "Outline"
+    },
+    "shadow": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "shadow.schema.json"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "shadow.schema.json"
+          },
+          "maxItems": 4
+        }
+      ],
+      "description": "null takes it away."
+    },
+    "glow": {
+      "type": "object",
+      "properties": {
+        "size": {
+          "$ref": "tunable.schema.json"
+        },
+        "color": {
+          "$ref": "color.schema.json"
+        }
+      },
+      "required": [
+        "size",
+        "color"
+      ],
+      "additionalProperties": false,
+      "title": "TextGlow"
+    },
+    "underline": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "color": {
+              "$ref": "color.schema.json"
+            },
+            "width": {
+              "$ref": "tunable.schema.json"
+            },
+            "style": {
+              "type": "string",
+              "enum": [
+                "solid",
+                "double",
+                "wavy",
+                "dotted"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "title": "Underline"
+        }
+      ],
+      "description": "null takes it away."
+    }
+  },
+  "additionalProperties": false
+}

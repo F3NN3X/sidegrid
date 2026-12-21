@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Colors",
+  "description": "Every colour of a theme, by role. Your own names start with my-.",
+  "type": "object",
+  "propertyNames": {
+    "anyOf": [
+      {
+        "$ref": "color-role.schema.json"
+      },
+      {
+        "type": "string",
+        "pattern": "^my-[a-z0-9-]{1,40}$"
+      }
+    ]
+  },
+  "additionalProperties": {
+    "$ref": "color-source.schema.json"
+  }
+}

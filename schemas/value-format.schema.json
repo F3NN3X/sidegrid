@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ValueFormat",
+  "description": "How a value is written. Left out, the unit decides.",
+  "type": "string",
+  "enum": [
+    "int",
+    "1",
+    "2",
+    "3",
+    "compact",
+    "signed",
+    "time",
+    "hours",
+    "days",
+    "ago",
+    "until",
+    "clock",
+    "seconds",
+    "short",
+    "day",
+    "weekday",
+    "date",
+    "d",
+    "h",
+    "m",
+    "s"
+  ]
+}

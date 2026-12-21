@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bar",
+  "description": "How full something is. The value needs a top.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    },
+    {
+      "$ref": "../element-reading.schema.json"
+    }
+  ],
+  "properties": {
+    "bar": {
+      "$ref": "../value-name.schema.json"
+    },
+    "upright": {
+      "type": "boolean",
+      "description": "Stands instead of lies."
+    }
+  },
+  "required": [
+    "bar"
+  ],
+  "unevaluatedProperties": false
+}

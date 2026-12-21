@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Shadow",
+  "description": "A shadow outside the box, or inside it.",
+  "type": "object",
+  "properties": {
+    "x": {
+      "$ref": "tunable.schema.json"
+    },
+    "y": {
+      "$ref": "tunable.schema.json"
+    },
+    "blur": {
+      "$ref": "tunable.schema.json"
+    },
+    "spread": {
+      "$ref": "tunable.schema.json"
+    },
+    "color": {
+      "$ref": "color.schema.json"
+    },
+    "inside": {
+      "type": "boolean",
+      "description": "Falls inward, for a sunken surface or a light upper edge."
+    }
+  },
+  "required": [
+    "color"
+  ],
+  "additionalProperties": false
+}

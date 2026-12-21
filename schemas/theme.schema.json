@@ -1,0 +1,687 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Theme",
+  "description": "theme.json: how everything looks. Only four colours are needed: screen, card, text and accent. What's left out comes from Classic.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "The version of the format."
+    },
+    "title": {
+      "type": "string",
+      "description": "The name people see.",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "about": {
+      "type": "string",
+      "description": "One sentence.",
+      "maxLength": 300
+    },
+    "colors": {
+      "$ref": "colors.schema.json",
+      "description": "The only place where colours are written."
+    },
+    "palette": {
+      "$ref": "id.schema.json",
+      "description": "What the colours above are called, when there are palettes."
+    },
+    "palettes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "id.schema.json"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "colors": {
+            "$ref": "colors.schema.json",
+            "description": "Only what changes."
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            "description": "Values for options, so a palette can change a drawing too."
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": false,
+        "title": "Palette"
+      },
+      "description": "Other sets of colours.",
+      "maxItems": 24
+    },
+    "fonts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "id.schema.json"
+          },
+          "file": {
+            "type": "string",
+            "description": "A woff2 in fonts/."
+          },
+          "weight": {
+            "type": "string",
+            "description": "400, or 100 900 for one with every weight.",
+            "pattern": "^\\d{3}( \\d{3})?$"
+          },
+          "slant": {
+            "type": "boolean",
+            "description": "The leaning version."
+          }
+        },
+        "required": [
+          "name",
+          "file"
+        ],
+        "additionalProperties": false,
+        "title": "Font"
+      },
+      "description": "body is used for everything you don't give another font.",
+      "maxItems": 12
+    },
+    "boxes": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "id.schema.json"
+      },
+      "additionalProperties": {
+        "$ref": "box.schema.json"
+      },
+      "description": "Boxes used in several places, by name."
+    },
+    "styles": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "style.schema.json"
+      },
+      "description": "By part, or part:state, or part:state:state. A state only says what differs."
+    },
+    "background": {
+      "type": "object",
+      "properties": {
+        "fill": {
+          "$ref": "fill.schema.json"
+        },
+        "drawing": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "maxItems": 4
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "title": "Background"
+    },
+    "icons": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "number",
+          "description": "The width of the lines.",
+          "minimum": 0.5,
+          "maximum": 4
+        }
+      },
+      "additionalProperties": false,
+      "title": "IconStyle"
+    },
+    "elements": {
+      "type": "object",
+      "properties": {
+        "heading": {
+          "type": "object",
+          "properties": {
+            "number": {
+              "type": "boolean",
+              "description": "01, 02 … in front of each title."
+            },
+            "rule": {
+              "type": "boolean",
+              "description": "A line after the title."
+            },
+            "icon": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "title": "HeadingStyle"
+        },
+        "gauge": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": [
+                "arc",
+                "ring",
+                "hex"
+              ]
+            },
+            "vary": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Several of your drawings, dealt out.",
+              "minItems": 2,
+              "maxItems": 6
+            }
+          },
+          "additionalProperties": false,
+          "title": "GaugeStyle"
+        },
+        "bar": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": [
+                "solid",
+                "cells"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "title": "BarStyle"
+        },
+        "trend": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": [
+                "area",
+                "line",
+                "steps",
+                "bars",
+                "dots",
+                "hand",
+                "segments"
+              ]
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 8
+            },
+            "fill": {
+              "type": "number",
+              "description": "How strong, 0 to 100.",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "grid": {
+              "type": "string",
+              "enum": [
+                "none",
+                "lines",
+                "dashed"
+              ]
+            },
+            "lead": {
+              "type": "string",
+              "enum": [
+                "none",
+                "dot",
+                "square"
+              ]
+            },
+            "color": {
+              "$ref": "color.schema.json",
+              "description": "While nothing is wrong."
+            },
+            "pitch": {
+              "type": "number",
+              "description": "For segments: px a step.",
+              "minimum": 2,
+              "maximum": 40
+            }
+          },
+          "additionalProperties": false,
+          "title": "TrendStyle"
+        },
+        "fader": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": [
+                "plain"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "title": "FaderStyle"
+        },
+        "toggle": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": [
+                "switch"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "title": "ToggleStyle"
+        },
+        "number": {
+          "type": "object",
+          "properties": {
+            "cells": {
+              "type": "boolean",
+              "description": "Every digit in a box of its own, that turns over."
+            },
+            "ghost": {
+              "type": "boolean",
+              "description": "Unlit digits behind it, as on an LCD."
+            }
+          },
+          "additionalProperties": false,
+          "title": "NumberStyle"
+        },
+        "lamp": {
+          "type": "object",
+          "properties": {
+            "pulse": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "on",
+                  "warning",
+                  "danger"
+                ]
+              },
+              "description": "When it pulses.",
+              "uniqueItems": true
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 10
+            }
+          },
+          "additionalProperties": false,
+          "title": "LampStyle"
+        },
+        "avatar": {
+          "type": "object",
+          "properties": {
+            "ratio": {
+              "type": "number",
+              "description": "Width over height.",
+              "minimum": 0.5,
+              "maximum": 2
+            }
+          },
+          "additionalProperties": false,
+          "title": "AvatarStyle"
+        },
+        "spectrum": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": [
+                "bars",
+                "segments",
+                "dots",
+                "line",
+                "mirror"
+              ]
+            },
+            "width": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "gap": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 30
+            },
+            "color": {
+              "$ref": "color.schema.json"
+            },
+            "off": {
+              "$ref": "color.schema.json"
+            },
+            "peak": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "title": "SpectrumStyle"
+        }
+      },
+      "additionalProperties": false,
+      "title": "ElementStyles"
+    },
+    "layouts": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "id.schema.json"
+      },
+      "additionalProperties": {
+        "$ref": "id.schema.json"
+      },
+      "description": "Picks an arrangement a widget offers."
+    },
+    "motion": {
+      "type": "object",
+      "properties": {
+        "arrival": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": [
+                "fade",
+                "rise",
+                "drop",
+                "scan",
+                "unfold",
+                "stamp",
+                "float",
+                "none"
+              ]
+            },
+            "ms": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2000
+            },
+            "stagger": {
+              "type": "number",
+              "description": "Between one card and the next.",
+              "minimum": 0,
+              "maximum": 400
+            }
+          },
+          "additionalProperties": false,
+          "title": "Arrival"
+        },
+        "titles": {
+          "type": "string",
+          "enum": [
+            "decode",
+            "none"
+          ]
+        },
+        "rows": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": [
+                "slide",
+                "fade",
+                "none"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "title": "RowMotion"
+        },
+        "value": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": [
+                "none",
+                "pop",
+                "roll",
+                "glitch",
+                "float"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "title": "ValueMotion"
+        },
+        "page": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "type": "string",
+              "enum": [
+                "fade",
+                "slide",
+                "wipe",
+                "turn",
+                "float",
+                "none"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "title": "PageMotion"
+        }
+      },
+      "additionalProperties": false,
+      "title": "Motion"
+    },
+    "effects": {
+      "type": "object",
+      "properties": {
+        "scanlines": {
+          "type": "object",
+          "properties": {
+            "strength": {
+              "$ref": "tunable.schema.json"
+            },
+            "every": {
+              "$ref": "tunable.schema.json"
+            },
+            "size": {
+              "$ref": "tunable.schema.json"
+            }
+          },
+          "additionalProperties": false,
+          "title": "ScanlinesEffect"
+        },
+        "vignette": {
+          "type": "object",
+          "properties": {
+            "strength": {
+              "$ref": "tunable.schema.json"
+            },
+            "every": {
+              "$ref": "tunable.schema.json"
+            },
+            "size": {
+              "$ref": "tunable.schema.json"
+            }
+          },
+          "additionalProperties": false,
+          "title": "VignetteEffect"
+        },
+        "grain": {
+          "type": "object",
+          "properties": {
+            "strength": {
+              "$ref": "tunable.schema.json"
+            },
+            "every": {
+              "$ref": "tunable.schema.json"
+            },
+            "size": {
+              "$ref": "tunable.schema.json"
+            }
+          },
+          "additionalProperties": false,
+          "title": "GrainEffect"
+        },
+        "glitch": {
+          "type": "object",
+          "properties": {
+            "strength": {
+              "$ref": "tunable.schema.json"
+            },
+            "every": {
+              "$ref": "tunable.schema.json"
+            },
+            "size": {
+              "$ref": "tunable.schema.json"
+            }
+          },
+          "additionalProperties": false,
+          "title": "GlitchEffect"
+        },
+        "flicker": {
+          "type": "object",
+          "properties": {
+            "strength": {
+              "$ref": "tunable.schema.json"
+            },
+            "every": {
+              "$ref": "tunable.schema.json"
+            },
+            "size": {
+              "$ref": "tunable.schema.json"
+            }
+          },
+          "additionalProperties": false,
+          "title": "FlickerEffect"
+        },
+        "own": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Shown to the user, who can switch it off.",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "file": {
+                "type": "string",
+                "description": "A script in effects/."
+              },
+              "layer": {
+                "type": "string",
+                "enum": [
+                  "behind",
+                  "cards",
+                  "over"
+                ],
+                "description": "behind the cards, on the cards under their text, or over everything."
+              },
+              "calm": {
+                "type": "boolean",
+                "description": "false leaves it out when the user wants less motion."
+              }
+            },
+            "required": [
+              "name",
+              "file",
+              "layer"
+            ],
+            "additionalProperties": false,
+            "title": "OwnEffect"
+          },
+          "description": "Your own, as scripts.",
+          "maxItems": 8
+        }
+      },
+      "additionalProperties": false,
+      "title": "Effects"
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "id.schema.json"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "default": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                }
+              },
+              "required": [
+                "value",
+                "title"
+              ],
+              "additionalProperties": false,
+              "title": "Choice"
+            },
+            "minItems": 2,
+            "maxItems": 12
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "default"
+        ],
+        "additionalProperties": false,
+        "title": "Option"
+      },
+      "description": "Settings the theme offers. Use one as \"{depth}\" anywhere.",
+      "maxItems": 16
+    }
+  },
+  "required": [
+    "format",
+    "title",
+    "colors"
+  ],
+  "additionalProperties": false
+}

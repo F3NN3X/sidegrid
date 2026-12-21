@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Number",
+  "description": "A value with its unit.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    },
+    {
+      "$ref": "../element-reading.schema.json"
+    }
+  ],
+  "properties": {
+    "number": {
+      "$ref": "../value-name.schema.json"
+    },
+    "bare": {
+      "type": "boolean",
+      "description": "Without the unit."
+    },
+    "align": {
+      "type": "string",
+      "enum": [
+        "start",
+        "center",
+        "end"
+      ],
+      "description": "Where it stands."
+    }
+  },
+  "required": [
+    "number"
+  ],
+  "unevaluatedProperties": false
+}

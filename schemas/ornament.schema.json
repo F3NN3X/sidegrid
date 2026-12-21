@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ornament",
+  "description": "Something small on a box.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "$ref": "id.schema.json",
+      "description": "Then the user can hide it, and that survives your updates."
+    },
+    "at": {
+      "type": "string",
+      "enum": [
+        "tl",
+        "t",
+        "tr",
+        "l",
+        "c",
+        "r",
+        "bl",
+        "b",
+        "br"
+      ],
+      "description": "Which place of the box it starts from."
+    },
+    "x": {
+      "$ref": "tunable.schema.json",
+      "description": "Inwards from that place."
+    },
+    "y": {
+      "$ref": "tunable.schema.json",
+      "description": "Inwards from that place."
+    },
+    "w": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "pattern": "^(\\d+(\\.\\d+)?%([+-]\\d+)?|\\{[a-z0-9-]+\\})$"
+        }
+      ],
+      "description": "In px, or 50%, or 100%-20."
+    },
+    "h": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "pattern": "^(\\d+(\\.\\d+)?%([+-]\\d+)?|\\{[a-z0-9-]+\\})$"
+        }
+      ],
+      "description": "In px, or 50%, or 100%-20."
+    },
+    "fill": {
+      "$ref": "fill.schema.json"
+    },
+    "line": {
+      "$ref": "line.schema.json"
+    },
+    "corners": {
+      "anyOf": [
+        {
+          "$ref": "corner.schema.json"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "corner.schema.json"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      ],
+      "description": "As for a box."
+    },
+    "box": {
+      "$ref": "box.schema.json",
+      "description": "A whole box of its own. Needs w and h."
+    },
+    "drawing": {
+      "type": "string",
+      "description": "One of your drawings."
+    },
+    "text": {
+      "type": "string",
+      "description": "A few words. {widget} is the card's name.",
+      "maxLength": 80
+    },
+    "font": {
+      "type": "string",
+      "description": "A name from fonts, or mono."
+    },
+    "size": {
+      "$ref": "tunable.schema.json"
+    },
+    "color": {
+      "$ref": "color.schema.json"
+    },
+    "spacing": {
+      "$ref": "tunable.schema.json"
+    },
+    "turn": {
+      "$ref": "tunable.schema.json"
+    },
+    "alpha": {
+      "$ref": "tunable.schema.json",
+      "description": "0 to 1."
+    },
+    "min": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "description": "Hidden on boxes smaller than this: width, height.",
+      "minItems": 2,
+      "maxItems": 2
+    }
+  },
+  "required": [
+    "at"
+  ],
+  "additionalProperties": false
+}

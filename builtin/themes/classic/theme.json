@@ -1,0 +1,446 @@
+{
+  "format": 1,
+  "title": "Classic",
+  "colors": {
+    "screen": "#0f1115",
+    "card": "#181b21",
+    "text": "#f2f4f7",
+    "accent": "#5aa9ff"
+  },
+  "palettes": [
+    {
+      "id": "light",
+      "title": "Light",
+      "colors": {
+        "screen": "#e9ebef",
+        "card": "#ffffff",
+        "text": "#15181d",
+        "accent": "#1f6fd6"
+      }
+    }
+  ],
+  "background": {
+    "fill": "screen"
+  },
+  "styles": {
+    "card": {
+      "box": {
+        "fill": "card",
+        "corners": 12,
+        "line": "line/60",
+        "pad": 14
+      }
+    },
+    "title": {
+      "text": {
+        "fill": "title",
+        "weight": 600
+      }
+    },
+    "note": {
+      "text": {
+        "fill": "label"
+      }
+    },
+    "icon": {
+      "text": {
+        "fill": "label"
+      }
+    },
+    "label": {
+      "text": {
+        "fill": "label"
+      }
+    },
+    "text": {
+      "text": {
+        "fill": "text"
+      }
+    },
+    "number": {
+      "text": {
+        "fill": "lit",
+        "weight": 600
+      }
+    },
+    "number:normal": {
+      "text": {
+        "fill": "text"
+      }
+    },
+    "number:warning": {
+      "text": {
+        "fill": "warning"
+      }
+    },
+    "number:danger": {
+      "text": {
+        "fill": "danger"
+      }
+    },
+    "number:missing": {
+      "text": {
+        "fill": "dim"
+      }
+    },
+    "unit": {
+      "text": {
+        "fill": "label",
+        "weight": 500
+      }
+    },
+    "bar": {
+      "box": {
+        "fill": "track",
+        "corners": 9
+      }
+    },
+    "bar-fill": {
+      "box": {
+        "fill": "level",
+        "corners": 9
+      }
+    },
+    "divider": {
+      "box": {
+        "fill": "line/60"
+      }
+    },
+    "row": {
+      "box": {
+        "corners": 6
+      }
+    },
+    "row:current": {
+      "box": {
+        "fill": "accent/18"
+      }
+    },
+    "row-head": {
+      "text": {
+        "weight": 600
+      }
+    },
+    "cell": {
+      "text": {
+        "fill": "label"
+      }
+    },
+    "chip": {
+      "box": {
+        "corners": 10,
+        "fill": "track"
+      },
+      "text": {
+        "fill": "text",
+        "weight": 600
+      }
+    },
+    "chip:ok": {
+      "box": {
+        "fill": "ok"
+      },
+      "text": {
+        "fill": "ink"
+      }
+    },
+    "chip:warning": {
+      "box": {
+        "fill": "warning"
+      },
+      "text": {
+        "fill": "ink"
+      }
+    },
+    "chip:danger": {
+      "box": {
+        "fill": "danger"
+      },
+      "text": {
+        "fill": "ink"
+      }
+    },
+    "button": {
+      "box": {
+        "fill": "track",
+        "corners": 10
+      }
+    },
+    "button:on": {
+      "box": {
+        "fill": "on"
+      },
+      "text": {
+        "fill": "ink"
+      }
+    },
+    "button:danger": {
+      "box": {
+        "fill": "danger"
+      },
+      "text": {
+        "fill": "ink"
+      }
+    },
+    "tab": {
+      "box": {
+        "corners": 14
+      }
+    },
+    "tab:current": {
+      "box": {
+        "fill": "accent/25"
+      }
+    },
+    "cover": {
+      "box": {
+        "corners": 8
+      }
+    },
+    "alert": {
+      "box": {
+        "fill": "card",
+        "corners": 14,
+        "line": {
+          "color": "line",
+          "width": 2
+        },
+        "shadow": {
+          "y": 8,
+          "blur": 24,
+          "color": "screen/80"
+        }
+      }
+    },
+    "alert:danger": {
+      "box": {
+        "line": {
+          "color": "danger",
+          "width": 2
+        }
+      }
+    },
+    "alert:warning": {
+      "box": {
+        "line": {
+          "color": "warning",
+          "width": 2
+        }
+      }
+    },
+    "island": {
+      "box": {
+        "fill": "card",
+        "corners": [
+          0,
+          0,
+          16,
+          16
+        ]
+      }
+    },
+    "digit:warning": {
+      "text": {
+        "fill": "warning"
+      }
+    },
+    "digit:danger": {
+      "text": {
+        "fill": "danger"
+      }
+    },
+    "digit:missing": {
+      "text": {
+        "fill": "dim"
+      }
+    },
+    "digit": {
+      "box": {
+        "fill": "track",
+        "corners": 3
+      },
+      "text": {
+        "fill": "lit"
+      }
+    },
+    "ghost": {
+      "text": {
+        "fill": "text/8"
+      }
+    },
+    "rule": {
+      "box": {
+        "fill": "line/60"
+      }
+    },
+    "index": {
+      "text": {
+        "fill": "accent"
+      }
+    },
+    "lamp": {
+      "box": {
+        "corners": "round 50%",
+        "fill": "off"
+      }
+    },
+    "lamp:ok": {
+      "box": {
+        "fill": "ok"
+      }
+    },
+    "lamp:on": {
+      "box": {
+        "fill": "on"
+      }
+    },
+    "lamp:warning": {
+      "box": {
+        "fill": "warning"
+      }
+    },
+    "lamp:danger": {
+      "box": {
+        "fill": "danger"
+      }
+    },
+    "avatar": {
+      "box": {
+        "corners": "squircle 50%",
+        "fill": "track"
+      }
+    },
+    "avatar:current": {
+      "box": {
+        "line": {
+          "color": "accent",
+          "width": 2
+        },
+        "pad": 3
+      }
+    },
+    "tile": {
+      "box": {
+        "fill": "text/6",
+        "corners": 8,
+        "pad": 8
+      }
+    },
+    "tile:current": {
+      "box": {
+        "fill": "accent"
+      },
+      "text": {
+        "fill": "ink",
+        "weight": 600
+      }
+    },
+    "tile:on": {
+      "box": {
+        "fill": "on"
+      },
+      "text": {
+        "fill": "ink"
+      }
+    },
+    "tile:warning": {
+      "box": {
+        "fill": "warning/18",
+        "line": {
+          "color": "warning",
+          "width": 1
+        }
+      }
+    },
+    "tile:danger": {
+      "box": {
+        "fill": "danger/18",
+        "line": {
+          "color": "danger",
+          "width": 1
+        }
+      }
+    },
+    "text:ok": {
+      "text": {
+        "fill": "ok"
+      }
+    },
+    "text:on": {
+      "text": {
+        "fill": "lit"
+      }
+    },
+    "text:warning": {
+      "text": {
+        "fill": "warning"
+      }
+    },
+    "text:danger": {
+      "text": {
+        "fill": "danger"
+      }
+    },
+    "text:off": {
+      "text": {
+        "fill": "dim"
+      }
+    },
+    "title:warning": {
+      "text": {
+        "fill": "warning"
+      }
+    },
+    "title:danger": {
+      "text": {
+        "fill": "danger"
+      }
+    }
+  },
+  "elements": {
+    "gauge": {
+      "style": "arc"
+    },
+    "bar": {
+      "style": "solid"
+    },
+    "trend": {
+      "style": "area",
+      "width": 2
+    },
+    "fader": {
+      "style": "plain"
+    },
+    "toggle": {
+      "style": "switch"
+    },
+    "number": {
+      "cells": false
+    },
+    "lamp": {
+      "pulse": [
+        "danger"
+      ],
+      "seconds": 1.8
+    },
+    "spectrum": {
+      "style": "bars",
+      "width": 14,
+      "gap": 3
+    }
+  },
+  "motion": {
+    "arrival": {
+      "style": "rise",
+      "ms": 420,
+      "stagger": 50
+    },
+    "value": {
+      "style": "pop"
+    },
+    "page": {
+      "style": "fade"
+    }
+  },
+  "about": "Calm and clear. What other themes leave out comes from here."
+}

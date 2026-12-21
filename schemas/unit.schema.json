@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unit",
+  "description": "The base unit of a number. Always this one, never a multiple: B/s and not KB/s. B counts in thousands, iB in 1024.",
+  "type": "string",
+  "enum": [
+    "%",
+    "°C",
+    "W",
+    "V",
+    "A",
+    "Hz",
+    "rpm",
+    "fps",
+    "B",
+    "iB",
+    "B/s",
+    "bit/s",
+    "s",
+    "ms",
+    "m/s",
+    "mm",
+    "hPa",
+    "usd",
+    "dB"
+  ]
+}

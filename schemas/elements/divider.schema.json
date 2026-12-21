@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Divider",
+  "description": "A thin line between two elements.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    }
+  ],
+  "properties": {
+    "divider": {
+      "const": true
+    }
+  },
+  "required": [
+    "divider"
+  ],
+  "unevaluatedProperties": false
+}

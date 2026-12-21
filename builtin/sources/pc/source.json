@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "title": "This PC",
+  "about": "What the sensors of this PC say.",
+  "values": {
+    "cpu.name": {
+      "type": "text",
+      "label": "Processor"
+    },
+    "cpu.load": {
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "levels": "load",
+      "history": true,
+      "label": "Processor load"
+    },
+    "cpu.temp": {
+      "unit": "°C",
+      "min": 20,
+      "max": 100,
+      "levels": "temp",
+      "history": true,
+      "label": "Processor temperature"
+    },
+    "cpu.power": {
+      "unit": "W",
+      "min": 0,
+      "max": "auto",
+      "history": true,
+      "label": "Processor power"
+    },
+    "cpu.clock": {
+      "unit": "Hz",
+      "min": 0,
+      "max": "auto",
+      "history": true,
+      "label": "Processor speed"
+    }
+  }
+}

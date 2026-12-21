@@ -1,7 +1,9 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["web/**", "tests/**", "tools/**", "*.ts", "*.json", "!package-lock.json"] },
+  "files": {
+    "includes": ["web/**", "tests/**", "tools/**", "*.ts", "*.json", "!package-lock.json", "!web/formats/types.ts"]
+  },
   "formatter": { "indentStyle": "space", "lineWidth": 120 },
   "linter": { "rules": { "preset": "recommended" } },
   "overrides": [
