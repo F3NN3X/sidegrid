@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireSignIn",
+  "description": "The answer to POST /api/connections/{id}/sign-in, and to GET while that is on: what the user has to do now. GET /api/connections says when it is done.",
+  "type": "object",
+  "properties": {
+    "page": {
+      "type": "string",
+      "description": "The service's page to open in a browser."
+    },
+    "code": {
+      "type": "string",
+      "description": "What to type in there. Left out: nothing."
+    },
+    "say": {
+      "type": "string",
+      "description": "What to do, in a sentence."
+    }
+  },
+  "required": [
+    "page",
+    "say"
+  ],
+  "additionalProperties": false
+}

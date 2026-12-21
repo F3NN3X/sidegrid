@@ -23,8 +23,7 @@ mod trash;
 mod versions;
 
 pub use aside::Aside;
-pub use backup::Made;
-pub use backup::TOLD;
+pub use backup::{KEPT_BY_SOURCE, Made, TOLD};
 pub use kind::{Doc, Kind};
 pub use replaced::Copy;
 pub use settings::settings;
@@ -494,6 +493,12 @@ impl Store {
         let _inside = self.enter_to_change()?;
         let file = self.root.join("state").join(name);
         self.change(|| disk::write(&self.root, &file, bytes).map_err(|e| disk::refused(&e)))
+    }
+
+    pub fn remove_own_file(&self, name: &str) -> Result<(), Refused> {
+        let _inside = self.enter_to_change()?;
+        let file = self.root.join("state").join(name);
+        self.change(|| disk::remove(&self.root, &file).map_err(|e| disk::refused(&e)))
     }
 
     /// Writes the document.

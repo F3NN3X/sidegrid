@@ -1,0 +1,191 @@
+//! The chats of the user's streams in one list, the newest at the end: Twitch's and YouTube's, with the connections of those two. It
+//! only reads, and only while a page shows it. What is said there is in memory alone: never on the disk, and never in the log.
+mod irc;
+mod twitch;
+mod window;
+mod youtube;
+
+use crate::accounts::while_same;
+use crate::connection::Connection;
+use crate::host::{Context, Run, Source};
+use crate::reading::{Reading, State, Stop};
+use crate::twitch::Began;
+use crate::youtube::Stage;
+use futures_util::future::join3;
+use serde_json::Value;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
+use tokio::sync::Notify;
+use window::{From, Window};
+
+/// Whose connections it reads with, in the order of [`From`].
+const SOURCES: [&str; 2] = ["twitch", "youtube"];
+/// However fast people write, the list goes out only so often.
+const BETWEEN: Duration = Duration::from_millis(250);
+const LOOK: Duration = Duration::from_secs(1);
+
+pub struct Chat {
+    stage: Arc<Stage>,
+    began: Began,
+}
+
+impl Chat {
+    pub(crate) fn new(stage: Arc<Stage>, began: Began) -> Self {
+        Self { stage, began }
+    }
+}
+
+impl Source for Chat {
+    fn id(&self) -> &'static str {
+        "chat"
+    }
+    fn declares(&self) -> &'static [&'static str] {
+        &["chat"]
+    }
+    fn run<'a>(&'a self, context: &'a Context) -> Run<'a> {
+        Box::pin(serve(context, self))
+    }
+}
+
+/// What is known of one of the two.
+#[derive(Default)]
+struct Side {
+    is_there: bool,
+    channel: Option<String>,
+    /// Why it isn't read.
+    trouble: Option<String>,
+}
+
+#[derive(Default)]
+struct Room {
+    window: Mutex<Window>,
+    sides: Mutex<[Side; 2]>,
+    /// Told when something is to be shown.
+    is_new: Notify,
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl Room {
+    fn change(&self, change: impl FnOnce(&mut Window)) {
+        change(&mut lock(&self.window));
+        self.is_new.notify_one();
+    }
+
+    fn side(&self, from: From, change: impl FnOnce(&mut Side)) {
+        change(&mut lock(&self.sides)[from as usize]);
+        self.is_new.notify_one();
+    }
+
+    fn call(&self, from: From, channel: Option<String>) {
+        self.side(from, |side| side.channel = channel);
+    }
+
+    fn trouble(&self, from: From, say: &str) {
+        self.side(from, |side| side.trouble = Some(say.to_string()));
+    }
+
+    fn is_fine(&self, from: From) {
+        self.side(from, |side| side.trouble = None);
+    }
+
+    /// Begins with another connection, or none: what was said with the last one goes.
+    fn begin(&self, from: From, saved: Option<&Connection>) {
+        let is_there = saved.is_some();
+        self.change(|window| window.clear(from));
+        self.side(from, |side| {
+            *side = Side {
+                is_there,
+                ..Side::default()
+            };
+        });
+    }
+
+    /// The values, and how the source is doing.
+    fn now(&self) -> (Vec<Reading>, State) {
+        let sides = lock(&self.sides);
+        let there: Vec<_> = sides.iter().filter(|side| side.is_there).collect();
+        let channels: Vec<_> = there.iter().filter_map(|s| s.channel.clone()).collect();
+        let troubles: Vec<_> = there.iter().filter_map(|s| s.trouble.clone()).collect();
+        let rows = if there.is_empty() {
+            Value::Null
+        } else {
+            lock(&self.window).rows()
+        };
+        let channel = (!channels.is_empty()).then(|| channels.join(" · "));
+        let values = vec![
+            Reading::new("chat", rows),
+            Reading::new("chat.channel", channel),
+        ];
+        let say = troubles.join(" ");
+        let state = if !there.is_empty() && troubles.len() == there.len() {
+            let code = "service".into();
+            State::Stopped { code, say }
+        } else {
+            let note = Some(say).filter(|say| !say.is_empty());
+            State::Ok { note }
+        };
+        (values, state)
+    }
+}
+
+fn is_shown(context: &Context) -> bool {
+    context.wanted("chat") || context.wanted("chat.channel")
+}
+
+async fn until_shown(context: &Context) {
+    while !is_shown(context) {
+        tokio::time::sleep(LOOK).await;
+    }
+}
+
+async fn serve(context: &Context, chat: &Chat) -> Result<(), Stop> {
+    let room = Room::default();
+    let all = join3(
+        follow(context, &room, chat, From::Twitch),
+        follow(context, &room, chat, From::YouTube),
+        show(context, &room),
+    );
+    tokio::select! {
+        biased;
+        () = context.stopped() => {}
+        _ = all => {}
+    }
+    Ok(())
+}
+
+/// Reads one of the two, with the connection it has now. Another connection there is nothing to the other one.
+async fn follow(context: &Context, room: &Room, chat: &Chat, from: From) {
+    let source = [SOURCES[from as usize]];
+    loop {
+        let saved = [context.connections_of(source[0]).into_iter().next()];
+        let own = saved[0].as_ref();
+        room.begin(from, own);
+        let work = async {
+            match from {
+                From::Twitch => twitch::run(context, room, &chat.began, own).await,
+                From::YouTube => youtube::run(context, room, &chat.stage, own).await,
+            }
+        };
+        while_same(context, &source, &saved, work).await;
+        if context.stopping() {
+            return;
+        }
+    }
+}
+
+async fn show(context: &Context, room: &Room) {
+    let mut told = None;
+    loop {
+        let (values, state) = room.now();
+        context.publish(values);
+        if told.as_ref() != Some(&state) {
+            context.state(state.clone());
+            told = Some(state);
+        }
+        tokio::time::sleep(BETWEEN).await;
+        room.is_new.notified().await;
+    }
+}

@@ -1,0 +1,276 @@
+//! Signing in to a service, and staying signed in: what is asked of Twitch, Google and Steam for that, and nothing of where a token is
+//! kept. That is the server's, which is the only one that has a refresh token. A source asks it for a token each time it needs one.
+//!
+//! Nothing here says what a token, a key or a code is: not in an error, and not in `Debug`.
+pub mod google;
+pub mod steam;
+pub mod twitch;
+
+use crate::connection::{Connection, Secret};
+use crate::host::Context;
+use crate::net::service::{Ask, Said};
+use crate::net::{Fail, Net, Pace};
+use serde_json::Value;
+use std::future::Future;
+use std::time::Duration;
+use tokio::time::{Instant, timeout};
+use url::Url;
+
+/// The secrets of a sign-in, by the names they are kept under.
+pub const ACCESS: &str = "access";
+pub const REFRESH: &str = "refresh";
+/// An answer to a sign-in is small.
+const LARGEST: usize = 256 * 1024;
+/// The longest that anything here takes, with the wait for its turn: when the server stops it waits for a token that is on its way.
+pub const LONGEST: Duration = Duration::from_secs(8);
+
+/// What a sign-in gives.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Tokens {
+    pub access: Secret,
+    pub refresh: Secret,
+    /// When the access token runs out by this PC's clock, in milliseconds since 1970.
+    pub until: i64,
+}
+
+/// Why there is no new token.
+#[derive(Debug, Clone, PartialEq)]
+pub enum NotRenewed {
+    /// The service takes the sign-in no more. Asking again changes nothing.
+    Refused,
+    /// It couldn't be asked: why, in a sentence.
+    Later(String),
+}
+
+/// Why a source gets no token.
+#[derive(Debug, Clone, PartialEq)]
+pub enum NoToken {
+    /// Nobody is signed in, or not any more.
+    SignedOut,
+    /// Not right now: why, in a sentence.
+    Later(String),
+}
+
+/// What the server made for one sign-in, so that only its own answer is taken.
+#[derive(Clone)]
+pub struct Ticket {
+    /// Where the browser comes back to, on this PC.
+    pub back: String,
+    pub state: String,
+    pub verifier: String,
+}
+
+/// Where each secret of a source goes: it is sealed for that address and no other. None for a source that keeps none here.
+pub fn goes_to(source: &str, secret: &str) -> Option<&'static str> {
+    Some(match (source, secret) {
+        ("twitch", ACCESS) => twitch::API,
+        ("twitch", REFRESH) => twitch::ID,
+        ("youtube", ACCESS) => google::API,
+        ("youtube", REFRESH | google::SECRET) => google::TOKEN,
+        ("steam", steam::KEY) => steam::API,
+        _ => return None,
+    })
+}
+
+/// New tokens for the refresh token of this connection. The old one may be worth nothing after this.
+pub async fn renew(
+    source: &str,
+    connection: &Connection,
+    refresh: &Secret,
+) -> Result<Tokens, NotRenewed> {
+    match source {
+        "twitch" => twitch::renew(refresh, Pace::Own).await,
+        "youtube" => google::renew(connection, refresh).await,
+        _ => Err(NotRenewed::Refused),
+    }
+}
+
+/// Tells the service that these are not wanted any more. Whether they are worth nothing now.
+pub async fn revoke(source: &str, tokens: &Tokens) -> bool {
+    let done = async {
+        match source {
+            "twitch" => twitch::revoke(tokens).await,
+            "youtube" => google::revoke(&tokens.refresh).await,
+            _ => true,
+        }
+    };
+    timeout(LONGEST, done).await.unwrap_or(false)
+}
+
+/// What the user can do themselves when that didn't work.
+pub fn not_revoked(source: &str) -> &'static str {
+    match source {
+        "twitch" => {
+            "Sidegrid couldn't sign you out at Twitch. You can do that there, under Connections."
+        }
+        _ => {
+            "Sidegrid couldn't sign you out at Google. You can do that in your Google Account, under linked apps."
+        }
+    }
+}
+
+fn now() -> i64 {
+    jiff::Timestamp::now().as_millisecond()
+}
+
+fn text<'a>(answer: &'a Value, name: &str) -> &'a str {
+    answer[name].as_str().unwrap_or_default()
+}
+
+/// The tokens in an answer. Without a new refresh token the old one stays.
+fn tokens(answer: &Value, old: Option<&Secret>) -> Option<Tokens> {
+    let is_one = |t: &&str| !t.is_empty() && t.bytes().all(|b| b.is_ascii_graphic());
+    let new = |name: &str| Some(text(answer, name)).filter(is_one).map(Secret::new);
+    let seconds = answer["expires_in"].as_i64().unwrap_or(3600);
+    Some(Tokens {
+        access: new("access_token")?,
+        refresh: new("refresh_token").or_else(|| old.cloned())?,
+        until: now() + seconds.clamp(60, 90 * 86_400) * 1000,
+    })
+}
+
+/// Sends a form to where a service signs in, or why it can't be reached. Half of the time is kept for the answer: a refresh that was
+/// sent and not waited for can cost the sign-in.
+async fn send(service: &str, url: &str, form: &[(&str, &str)], pace: Pace) -> Result<Said, String> {
+    let net = Net::shared()?;
+    let ask = Ask {
+        url: Url::parse(url).map_err(|_| "This address can't be used.")?,
+        headers: &[("Accept", "application/json")],
+        form: Some(form),
+        pace,
+        largest: LARGEST,
+        by: Some(Instant::now() + LONGEST / 2),
+    };
+    let said = timeout(LONGEST, net.service(&ask)).await;
+    let said = said.unwrap_or_else(|_| Err(Fail::Error("it did not answer in time".into())));
+    said.map_err(|fail| match pace {
+        Pace::Person => fail.once(service),
+        _ => fail.of(service),
+    })
+}
+
+/// What came of asking for new tokens.
+fn renewed(service: &str, said: &Said, old: &Secret) -> Result<Tokens, NotRenewed> {
+    let answer = said.json();
+    match said.status {
+        200 => tokens(&answer, Some(old)).ok_or_else(|| {
+            let say = format!("{service} answers with something that can't be used.");
+            NotRenewed::Later(say)
+        }),
+        // Only when it is the service that says so, and not something on the way to it.
+        400 | 401 if answer.is_object() => Err(NotRenewed::Refused),
+        status => {
+            let say = format!("{service} answers with an error ({status}). It is asked again.");
+            Err(NotRenewed::Later(say))
+        }
+    }
+}
+
+/// Why something that needs a token didn't work.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum Not {
+    /// The token isn't taken.
+    Token,
+    /// The server knows, and says so itself.
+    SignedOut,
+    /// It wasn't asked: a wait after the last failure is on.
+    Waiting,
+    /// The daily quota is used up.
+    Quota,
+    /// What was asked about is over.
+    Gone,
+    /// Why, in a sentence.
+    Said(String),
+}
+
+impl Not {
+    pub(crate) fn from_net(fail: &crate::net::Fail, service: &str) -> Self {
+        match fail {
+            crate::net::Fail::Wait(_) => Self::Waiting,
+            fail => Self::Said(fail.of(service)),
+        }
+    }
+}
+
+impl From<NoToken> for Not {
+    fn from(why: NoToken) -> Self {
+        match why {
+            NoToken::SignedOut => Self::SignedOut,
+            NoToken::Later(say) => Self::Said(say),
+        }
+    }
+}
+
+/// Asks with the token of a connection of `source`. When that isn't taken: once more with a new one.
+pub(crate) async fn with_token<T, F>(
+    context: &Context,
+    source: &str,
+    id: &str,
+    ask: impl Fn(Secret) -> F,
+) -> Result<T, Not>
+where
+    F: Future<Output = Result<T, Not>>,
+{
+    let mut token = context.token(source, id, None).await?;
+    for _ in 0..2 {
+        match ask(token.clone()).await {
+            Err(Not::Token) => token = context.token(source, id, Some(&token)).await?,
+            done => return done,
+        }
+    }
+    Err(Not::Waiting)
+}
+
+/// Does this for as long as the first connection of each source is the one in `saved`, which is what `work` goes by. None: one is another
+/// by now, or the source is to stop.
+pub(crate) async fn while_same<T>(
+    context: &Context,
+    sources: &[&str],
+    saved: &[Option<Connection>],
+    work: impl Future<Output = T>,
+) -> Option<T> {
+    let is_same = || {
+        let first = |source: &&str| context.connections_of(source).into_iter().next();
+        sources.iter().map(first).eq(saved.iter().cloned())
+    };
+    let other = async {
+        // Before it is looked at, so that no change falls in between.
+        let mut changes = context.changes();
+        while is_same() {
+            if changes.changed().await.is_err() {
+                std::future::pending::<()>().await;
+            }
+        }
+    };
+    tokio::select! {
+        biased;
+        () = context.stopped() => None,
+        () = other => None,
+        done = work => Some(done),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn a_refusal_is_the_services_own_and_an_old_refresh_token_stays() {
+        let said = |status, body: &str| Said {
+            status,
+            body: body.as_bytes().to_vec(),
+        };
+        let old = Secret::new("old");
+        let new = json!({ "access_token": "a", "expires_in": 3600 }).to_string();
+        let done = renewed("X", &said(200, &new), &old).expect("new ones");
+        assert!(done.refresh == old && done.until > now() + 3_500_000);
+        assert!(!format!("{done:?}").contains("old"));
+        let refused = renewed("X", &said(400, r#"{"error":"invalid_grant"}"#), &old);
+        assert_eq!(refused, Err(NotRenewed::Refused));
+        for (status, body) in [(400, "<html>"), (403, "{}"), (200, "{}")] {
+            let later = renewed("X", &said(status, body), &old);
+            assert!(matches!(later, Err(NotRenewed::Later(_))), "{status}");
+        }
+    }
+}

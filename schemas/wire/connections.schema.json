@@ -38,7 +38,7 @@
             "items": {
               "type": "string"
             },
-            "description": "The secrets it has, by the ids of their fields."
+            "description": "The secrets it has, by the ids of their fields, and what a sign-in gave."
           },
           "state": {
             "type": "string",
@@ -47,9 +47,14 @@
               "waiting",
               "off",
               "key",
+              "out",
               "wrong"
             ],
-            "description": "ok: it is read. waiting: nothing is known yet. off: the user turned it off. key: something has to be entered again. wrong: it doesn't work now."
+            "description": "ok: it is read. waiting: nothing is known yet. off: the user turned it off. key: something has to be entered again. out: nobody is signed in, or not any more. wrong: it doesn't work now."
+          },
+          "signIn": {
+            "const": true,
+            "description": "Somebody is signing in on the service's page now."
           },
           "say": {
             "type": "string",

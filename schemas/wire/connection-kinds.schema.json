@@ -28,6 +28,15 @@
             ],
             "description": "yours: the user types where it is. link: a private link, which is a secret itself. Left out: it has none."
           },
+          "signIn": {
+            "type": "string",
+            "enum": [
+              "code",
+              "browser",
+              "account"
+            ],
+            "description": "It is signed in to with POST /api/connections/{id}/sign-in. code: a code is typed in on the service's page. browser: its page sends the browser back. account: the page only says who the user is, and the field account can be filled in instead."
+          },
           "example": {
             "type": "string",
             "description": "What an address looks like."

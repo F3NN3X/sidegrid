@@ -1,9 +1,11 @@
 //! A saved connection, as its file has it and with its secrets opened: what the studio is told of it, and what its source is given.
-use super::kinds::{self, Address, LINK};
+use super::flow::Doing;
+use super::kinds::{self, Address, LINK, SignIn, place};
 use super::sealed::{For, Sealed};
-use super::typed::origin;
+use super::tokens::TOKENS;
 use crate::store::disk;
 use serde_json::{Map, Value, json};
+use sidegrid_sources::accounts::steam::ACCOUNT;
 use sidegrid_sources::{Connection, Secret, State};
 use std::collections::BTreeMap;
 
@@ -13,6 +15,12 @@ enum Lacks {
     /// A secret that is not there, or that doesn't open here.
     Key,
     Address,
+    /// Nobody signed in yet.
+    SignIn,
+    /// Somebody did, and it is over.
+    SignInAgain,
+    /// Who the user is, which a sign-in can say too.
+    Account,
     /// Nothing here knows what it belongs to.
     Kind,
 }
@@ -28,6 +36,8 @@ pub struct One {
     off: bool,
     version: String,
     lacks: Option<Lacks>,
+    /// What it is with what was typed for it, also when nobody is signed in. For signing in.
+    pub own: Option<Connection>,
     /// What its source is given. None while it is off or lacks something.
     pub ready: Option<Connection>,
 }
@@ -43,14 +53,19 @@ pub fn listed(connection: &Value) -> Vec<String> {
     all.filter_map(|s| s.as_str().map(str::to_string)).collect()
 }
 
-/// Another one each time what was typed for it is, also when that is only a key. Turned off or on it stays the same.
+/// Another one each time what was typed for it is, also when that is only a key. Turned off or on, or with other tokens, it stays the same.
 pub fn version(connection: &Value, sealed: &Sealed) -> String {
     let mut own = connection.clone();
+    let is_typed = |name: &str| !TOKENS.contains(&name);
     if let Some(own) = own.as_object_mut() {
         own.remove("off");
+        if let Some(secrets) = own.get_mut("secrets").and_then(Value::as_array_mut) {
+            secrets.retain(|name| name.as_str().is_none_or(is_typed));
+        }
     }
     let id = connection["id"].as_str().unwrap_or_default();
-    let all = json!([own, sealed.of(id).collect::<Vec<_>>()]);
+    let typed = sealed.of(id).filter(|(name, _)| is_typed(name));
+    let all = json!([own, typed.map(|(_, sealed)| sealed).collect::<Vec<_>>()]);
     disk::version(all.to_string().as_bytes())
 }
 
@@ -72,7 +87,8 @@ pub fn opened(
 
 impl One {
     /// `saved` is the connection as the store gives it: with what may be a secret taken out. That is never used, whoever wrote it.
-    pub fn open(saved: &Value, sealed: &Sealed) -> Self {
+    /// `is_in`: it has tokens.
+    pub fn open(saved: &Value, sealed: &Sealed, is_in: bool) -> Self {
         let mut one = Self {
             id: text(saved, "id"),
             belongs: text(saved, "for"),
@@ -83,20 +99,42 @@ impl One {
             off: saved["off"] == true,
             version: version(saved, sealed),
             lacks: None,
+            own: None,
             ready: None,
         };
         one.fields.retain(|_, value| !value.is_object());
         match one.secrets(sealed) {
             Err(lacks) => one.lacks = Some(lacks),
-            Ok(_) if one.off => {}
             Ok(secrets) => {
                 let (address, fields) = (one.address.as_deref(), one.fields.clone());
-                one.ready = Some(opened(&one.id, &one.title, address, fields, secrets));
+                one.own = Some(opened(&one.id, &one.title, address, fields, secrets));
+                one.lacks = one.lacks_sign_in(is_in);
             }
+        }
+        if one.lacks.is_none() && !one.off {
+            one.ready = one.own.clone();
         }
         one
     }
 
+    /// What was typed in a field that is a text.
+    pub fn field(&self, name: &str) -> String {
+        let text = self.fields.get(name).and_then(Value::as_str);
+        text.unwrap_or_default().to_string()
+    }
+
+    fn lacks_sign_in(&self, is_in: bool) -> Option<Lacks> {
+        let kind = kinds::of(&self.belongs)?;
+        let was_in = || self.secrets.iter().any(|s| TOKENS.contains(&s.as_str()));
+        match kind.sign_in? {
+            SignIn::Account => (!self.fields.contains_key(ACCOUNT)).then_some(Lacks::Account),
+            _ if is_in => None,
+            _ if was_in() => Some(Lacks::SignInAgain),
+            _ => Some(Lacks::SignIn),
+        }
+    }
+
+    /// What was typed, opened.
     fn secrets(&self, sealed: &Sealed) -> Result<BTreeMap<String, Secret>, Lacks> {
         let kind = kinds::of(&self.belongs).ok_or(Lacks::Kind)?;
         if kind.address == Address::Yours && self.address.is_none() {
@@ -108,33 +146,53 @@ impl One {
         {
             return Err(Lacks::Key);
         }
-        if self.secrets.is_empty() {
-            return Ok(BTreeMap::new());
-        }
-        let origin = self.address.as_deref().and_then(origin);
-        let origin = origin.ok_or(Lacks::Address)?;
-        let is_for = For {
-            belongs: &self.belongs,
-            connection: &self.id,
-            origin: &origin,
+        let open = |name: &String| {
+            let origin = place(&self.belongs, name, self.address.as_deref());
+            let is_for = For {
+                belongs: &self.belongs,
+                connection: &self.id,
+                origin: &origin.ok_or(Lacks::Address)?,
+            };
+            let secret = sealed.open(is_for, name).ok_or(Lacks::Key)?;
+            Ok((name.clone(), secret))
         };
-        let open = |name: &String| Some((name.clone(), sealed.open(is_for, name)?));
-        let all: Option<_> = self.secrets.iter().map(open).collect();
-        all.ok_or(Lacks::Key)
+        let typed = self.secrets.iter();
+        let typed = typed.filter(|name| !(kind.has_tokens() && TOKENS.contains(&name.as_str())));
+        typed.map(open).collect()
     }
 
-    /// As `WireConnection` has it. `state` is what its source said of it last.
-    pub fn told(&self, state: Option<State>) -> Value {
+    /// As `WireConnection` has it. `state` is what its source said of it last, and `doing` how signing in goes.
+    pub fn told(&self, state: Option<State>, doing: Option<Doing>) -> Value {
         let is_link = kinds::of(&self.belongs).is_some_and(|k| k.address == Address::Link);
         let (state, say) = match (self.lacks, state) {
             _ if self.off => ("off", None),
             (Some(Lacks::Key), _) if is_link => ("key", Some("Paste the link again.".to_string())),
             (Some(Lacks::Key), _) => ("key", Some("Enter the key again.".to_string())),
             (Some(Lacks::Address), _) => ("key", Some("Enter the address again.".to_string())),
+            (Some(Lacks::SignIn), _) => ("out", Some("Sign in.".to_string())),
+            (Some(Lacks::SignInAgain), _) => ("out", Some("Sign in again.".to_string())),
+            (Some(Lacks::Account), _) => {
+                let say = "Sign in, or fill in your profile's address.";
+                ("out", Some(say.to_string()))
+            }
             (Some(Lacks::Kind), _) => ("wrong", Some("What it belongs to isn't here.".to_string())),
             (None, None | Some(State::Waiting)) => ("waiting", None),
             (None, Some(State::Ok { note })) => ("ok", note),
             (None, Some(State::Stopped { say, .. })) => ("wrong", Some(say)),
+        };
+        let is_out = matches!(
+            self.lacks,
+            Some(Lacks::SignIn | Lacks::SignInAgain | Lacks::Account)
+        );
+        let say = match &doing {
+            Some(Doing::Waits) => Some("Waiting for you to sign in.".to_string()),
+            Some(Doing::Failed { why, .. }) if is_out => Some(why.clone()),
+            // A new sign-in in place of one that is still good.
+            Some(Doing::Failed { why, is_new: true }) if self.lacks.is_none() => {
+                let still = format!("{why} You are still signed in as before.");
+                Some(say.map_or(still.clone(), |say| format!("{say} {still}")))
+            }
+            _ => say,
         };
         let mut told = json!({
             "id": self.id, "title": self.title, "for": self.belongs, "version": self.version,
@@ -142,6 +200,9 @@ impl One {
         });
         if let Some(address) = &self.address {
             told["address"] = address.as_str().into();
+        }
+        if doing == Some(Doing::Waits) {
+            told["signIn"] = true.into();
         }
         if let Some(say) = say {
             told["say"] = say.into();

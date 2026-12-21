@@ -1,5 +1,6 @@
 //! The studio's window. Its page comes from the server, and is given the token here each time it is loaded: no route gives it out,
 //! and the page keeps it nowhere.
+use crate::browser;
 use crate::server::Keeper;
 use sidegrid_server::log;
 use sidegrid_server::run_file::Run;
@@ -73,7 +74,11 @@ fn create(app: &AppHandle, run: &Run) -> Result<(), Box<dyn std::error::Error>> 
                 let _ = window.eval(hand_over(&origin(app, &run), &run));
             }
         })
-        .on_new_window(|_, _| NewWindowResponse::Deny)
+        // Never a window of ours. A page to sign in on goes to the user's browser.
+        .on_new_window(|to, _| {
+            browser::open(&to);
+            NewWindowResponse::Deny
+        })
         .build()?;
     Ok(())
 }

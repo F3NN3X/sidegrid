@@ -1,0 +1,297 @@
+//! What happens to a sign-in, and to what is read with it, when things go wrong or change. With stand-ins: nothing here leaves this PC.
+#[path = "support/accounts.rs"]
+mod services;
+#[path = "support/studio.rs"]
+mod studio;
+mod support;
+
+use serde_json::{Value, json};
+use services::{Accounts, CLIENT_SECRET, ME, STEAM_KEY, accounts};
+use sidegrid_server::connections::Saved;
+use sidegrid_server::store::Store;
+use sidegrid_sources::accounts::NoToken;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+use studio::{STAND_IN, Studio};
+use support::Page;
+
+/// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The tests start it.
+#[test]
+fn the_server_with_a_stand_in() {
+    let Ok(at) = std::env::var(STAND_IN) else {
+        return;
+    };
+    sidegrid_sources::stand_in(at.parse().expect("an address"));
+    let _ = sidegrid_server::serve::run(None);
+}
+
+fn begin(studio: &Studio, id: &str) -> Value {
+    let path = format!("/api/connections/{id}/sign-in");
+    let (status, to_do) = studio.ask("POST", &path, &Value::Null);
+    assert_eq!(status, 200, "{to_do}");
+    to_do
+}
+
+/// Adds Twitch, and types the code in.
+fn twitch(studio: &Studio, accounts: &Accounts) -> String {
+    let id = studio.add(&json!({ "for": "twitch" }));
+    accounts.state().is_typed = true;
+    begin(studio, &id);
+    studio.until(&id, "ok");
+    id
+}
+
+fn google() -> Value {
+    json!({ "for": "youtube", "fields": { "client": "cid" }, "secrets": { "secret": CLIENT_SECRET } })
+}
+
+fn says(studio: &Studio, id: &str) -> String {
+    let all = studio.get("/api/connections");
+    let mut all = all["connections"].as_array().expect("a list").iter();
+    let own = all.find(|c| c["id"] == id).expect("it");
+    own["say"].as_str().unwrap_or_default().to_string()
+}
+
+fn has(list: &Value, text: &str) -> bool {
+    let rows = list.as_array().into_iter().flatten();
+    rows.filter(|row| row["text"] == text).count() == 1
+}
+
+#[test]
+fn the_chat_is_asked_while_shown_and_one_service_is_nothing_to_the_other() {
+    let accounts = accounts();
+    (accounts.state().chat, accounts.state().talk) = (vec!["m1 hi"], vec!["hello"]);
+    let studio = Studio::start("chats", accounts.at, "twitch,youtube,chat");
+    let twitch = twitch(&studio, &accounts);
+    let youtube = studio.add(&google());
+    let to_do = begin(&studio, &youtube);
+    let (state, code) = accounts.say_yes(to_do["page"].as_str().expect("a page"));
+    let back = format!("/sign-in/back?state={state}&code={code}");
+    assert_eq!(studio.server.ask("GET", &back, &[], b"").status, 303);
+    studio.until(&youtube, "ok");
+
+    // The broadcast is known, but nobody shows its chat.
+    let _page = Page::open(&studio.server, "twitch.*,youtube.*");
+    studio.value("twitch.viewers", &|v| *v == 42);
+    studio.value("youtube.viewers", &|v| *v == 7);
+    accounts.state().asked.push("now it is shown".into());
+    let _chat = Page::open(&studio.server, "chat");
+    studio.value("chat", &|v| has(v, "hi") && has(v, "hello"));
+    {
+        let state = accounts.state();
+        let at = |part: &str| state.asked.iter().position(|asked| asked.contains(part));
+        let shown = at("now it is shown").expect("marked");
+        assert!(at("liveChat").expect("asked") > shown);
+        assert!(at("the chat of Twitch").expect("asked") > shown);
+    }
+
+    // Twitch is another one: YouTube's chat goes on from where it was, with all that was said.
+    let first = || {
+        let state = accounts.state();
+        let asks = state.asked.iter().filter(|a| a.contains("liveChat"));
+        asks.filter(|a| !a.contains("pageToken")).count()
+    };
+    assert_eq!(first(), 1);
+    let nobody = json!({ "for": "twitch", "fields": { "channel": "nobody" } });
+    let path = format!("/api/connections/{twitch}");
+    assert_eq!(studio.ask("PUT", &path, &nobody).0, 204);
+    let say = studio.until(&twitch, "wrong");
+    assert_eq!(say, "There is no Twitch channel with this name.");
+    studio.value("chat", &|v| !has(v, "hi"));
+    studio.value("chat", &|v| has(v, "hello"));
+    assert_eq!(first(), 1);
+
+    // The day's quota is used up. The chat says so too, and nothing is asked any more, whatever is saved.
+    accounts.state().is_quota_used = true;
+    let path = format!("/api/connections/{youtube}");
+    let again = || {
+        let same = json!({ "for": "youtube", "fields": { "client": "cid" } });
+        assert_eq!(studio.ask("PUT", &path, &same).0, 204);
+        assert!(studio.until(&youtube, "wrong").contains("quota"));
+    };
+    again();
+    studio.value("services", &|v| {
+        let mut rows = v.as_array().into_iter().flatten();
+        let chat = rows.find(|row| row["id"] == "chat");
+        let note = chat.and_then(|row| row["note"].as_str());
+        note.is_some_and(|note| note.contains("quota is used up") && note.contains(':'))
+    });
+    let asked = accounts.state().count("/youtube");
+    again();
+    assert_eq!(accounts.state().count("/youtube"), asked);
+}
+
+#[test]
+fn a_code_outlives_an_outage_and_a_sign_in_ends_at_twitch_too() {
+    let accounts = accounts();
+    let studio = Studio::start("codes", accounts.at, "twitch");
+    let id = studio.add(&json!({ "for": "twitch" }));
+    accounts.state().answers = Some(500);
+    let to_do = begin(&studio, &id);
+    // The form was closed, and is open again.
+    let path = format!("/api/connections/{id}/sign-in");
+    assert_eq!(studio.get(&path), to_do);
+    let polls = || accounts.state().count("device_code");
+    studio.wait("it is asked again", || (polls() >= 2).then_some(()));
+    // Twitch is there again, and the user has typed it in.
+    (accounts.state().answers, accounts.state().is_typed) = (None, true);
+    studio.until(&id, "ok");
+    assert_eq!(studio.ask("GET", &path, &Value::Null).0, 404);
+
+    // A new sign-in is stopped by another one, and the old one goes on.
+    accounts.state().is_typed = false;
+    begin(&studio, &id);
+    let youtube = studio.add(&google());
+    begin(&studio, &youtube);
+    let say = studio.until(&id, "ok");
+    assert!(
+        say.contains("stopped") && say.contains("still signed in"),
+        "{say}"
+    );
+    // Not every error is a no.
+    let page = begin(&studio, &youtube)["page"].to_string();
+    let state = page
+        .split("state=")
+        .nth(1)
+        .and_then(|s| s.split('&').next());
+    let back = format!(
+        "/sign-in/back?state={}&error=server_error",
+        state.expect("one")
+    );
+    studio.server.ask("GET", &back, &[], b"");
+    assert_eq!(
+        says(&studio, &youtube),
+        "Google couldn't sign you in. Try again."
+    );
+
+    // The access token ran out: it is renewed once, so that there is something to take back.
+    accounts.state().run_out("tw");
+    let path = format!("/api/connections/{id}");
+    assert_eq!(
+        studio.ask("DELETE", &path, &Value::Null),
+        (204, Value::Null)
+    );
+    {
+        let state = accounts.state();
+        assert_eq!(state.count("grant_type=refresh_token"), 1);
+        let last = state.asked.iter().rfind(|a| a.contains("/oauth2/revoke"));
+        let given = state.given.iter().rfind(|t| t.starts_with("tw-access"));
+        assert!(
+            last.expect("asked")
+                .contains(given.expect("a token").as_str())
+        );
+    }
+
+    // Twitch doesn't do it. It is gone here all the same, and the user hears what is left to do.
+    let id = twitch(&studio, &accounts);
+    accounts.state().revoke_says = Some(500);
+    let (status, said) = studio.ask("DELETE", &format!("/api/connections/{id}"), &Value::Null);
+    let say = said["say"].as_str().unwrap_or_default();
+    assert!(
+        status == 200 && say.contains("under Connections"),
+        "{status} {say}"
+    );
+    let left = studio.get("/api/connections");
+    assert_eq!(left["connections"].as_array().map(Vec::len), Some(1));
+}
+
+#[test]
+fn what_was_played_is_kept_and_goes_with_its_connection() {
+    let accounts = accounts();
+    accounts.state().plays = Some("Dota 2");
+    let studio = Studio::start("played", accounts.at, "steam");
+    let steam =
+        json!({ "for": "steam", "fields": { "account": ME }, "secrets": { "key": STEAM_KEY } });
+    let id = studio.add(&steam);
+    let file = studio.server.root.join("state/source-steam.json");
+    let kept = || std::fs::read_to_string(&file).unwrap_or_default();
+    studio.wait("it is on the disk", || {
+        kept().contains("Dota 2").then_some(())
+    });
+    let _page = Page::open(&studio.server, "steam.*");
+    studio.value("steam.game", &|v| v == "Dota 2");
+
+    // A restore doesn't stop for it: a backup says that nothing was left out but the key.
+    let (_, made) = studio.ask("POST", "/api/backups", &Value::Null);
+    assert_eq!(made["left"], json!(["state/secrets.json"]));
+
+    // The key isn't taken any more, and what was read with it goes at once.
+    accounts.state().is_key_gone = true;
+    assert!(studio.until(&id, "wrong").contains("key"));
+    studio.value("steam.name", &Value::is_null);
+    assert!(kept().contains("Dota 2"));
+
+    assert_eq!(
+        studio
+            .ask("DELETE", &format!("/api/connections/{id}"), &Value::Null)
+            .0,
+        204
+    );
+    assert!(!file.exists());
+}
+
+#[test]
+fn a_stop_waits_for_a_token_that_is_on_its_way() {
+    let accounts = accounts();
+    let mut studio = Studio::start("stops", accounts.at, "twitch");
+    // Good for less than five minutes, so it is renewed as soon as somebody asks.
+    accounts.state().lasts = 200;
+    let _id = twitch(&studio, &accounts);
+    let file = studio.server.root.join("state/secrets.json");
+    let before = std::fs::read(&file).expect("there");
+    // Longer than a stop waits for anything else.
+    accounts.state().slow = Duration::from_millis(4500);
+    let _page = Page::open(&studio.server, "twitch.*");
+    let renews = || accounts.state().count("grant_type=refresh_token");
+    studio.wait("it is asked", || (renews() == 1).then_some(()));
+    let began = Instant::now();
+    assert_eq!(studio.ask("POST", "/api/stop", &Value::Null).0, 202);
+    studio.server.child.wait().expect("it ends");
+    assert!(began.elapsed() < Duration::from_secs(14));
+    let after = std::fs::read(&file).expect("there");
+    assert!(after != before, "the new token is on the disk");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_token_is_renewed_early_and_goes_with_its_client_but_not_with_a_newer_sign_in() {
+    let accounts = accounts();
+    sidegrid_sources::stand_in(accounts.at);
+    let root = std::env::temp_dir().join(format!("sidegrid-clients-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let own = Arc::new(Saved::new(Arc::new(Store::open(&root, "1"))));
+    let typed = |json: Value| serde_json::from_value(json).expect("typed");
+    let id = own.add(typed(google())).expect("added");
+    let sign_in = async || {
+        let to_do = Arc::clone(&own).sign_in(&id, 1).await.expect("begun");
+        let (state, code) = accounts.say_yes(&to_do.page);
+        let back = vec![("state".into(), state), ("code".into(), code)];
+        assert_eq!(Arc::clone(&own).came_back(back).await, Ok(()));
+    };
+    let token = async || Arc::clone(&own).token("youtube", &id, None).await;
+    let count = |part: &str| accounts.state().count(part);
+    let settled = async || own.settled(Instant::now(), Duration::from_secs(10)).await;
+
+    // It still works for 200 seconds, and there is a new one already.
+    accounts.state().lasts = 200;
+    sign_in().await;
+    accounts.state().lasts = 0;
+    token().await.expect("a token");
+    assert_eq!(count("grant_type=refresh_token"), 1);
+
+    // Google would take back the new one with the old one.
+    sign_in().await;
+    settled().await;
+    assert_eq!(count("/revoke"), 0);
+    token().await.expect("a token");
+
+    // They are of no use to another client.
+    let mut other = google();
+    other["fields"]["client"] = "other".into();
+    own.change(&id, typed(other)).expect("changed");
+    assert_eq!(token().await, Err(NoToken::SignedOut));
+    let on_disk = std::fs::read_to_string(root.join("state/secrets.json")).expect("there");
+    assert!(on_disk.contains("\"secret\"") && !on_disk.contains("\"refresh\""));
+    settled().await;
+    assert_eq!(count("/revoke"), 1);
+    let _ = std::fs::remove_dir_all(&root);
+}

@@ -1,7 +1,22 @@
 {
   "format": 1,
+  "keep": 180,
   "title": "Twitch",
   "about": "Whether your Twitch channel is live, and how many watch.",
+  "connection": {
+    "title": "Twitch",
+    "about": "Whether you are live, how many watch, and your chat. Sidegrid only reads.",
+    "signIn": "code",
+    "one": true,
+    "fields": [
+      {
+        "type": "text",
+        "id": "channel",
+        "title": "Channel",
+        "hint": "Whose stream and chat to show. Left empty: your own."
+      }
+    ]
+  },
   "values": {
     "twitch.channel": {
       "label": "Twitch channel",

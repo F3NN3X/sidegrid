@@ -1,5 +1,6 @@
 //! One run of the server: from the data folder to the last request.
 use crate::app::App;
+use crate::connections::{LAST_TOKEN, Saved};
 use crate::displays::Displays;
 use crate::folder::{self, Taken};
 use crate::history::{History, Writer};
@@ -16,9 +17,10 @@ use crate::{clock, log};
 use sidegrid_formats::types::{NetworkSettings, WireDataState};
 use std::io::Write;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, mpsc};
-use std::time::Duration;
-use tokio::time::MissedTickBehavior;
+use std::sync::mpsc::RecvTimeoutError;
+use std::sync::{Arc, Mutex, OnceLock, mpsc};
+use std::time::{Duration, Instant};
+use tokio::time::{MissedTickBehavior, timeout};
 
 /// How long open requests may take once the server is to stop.
 const LAST_REQUESTS: Duration = Duration::from_secs(3);
@@ -99,7 +101,8 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
     if by.is_some() {
         app.follow_first(app_process);
     }
-    let stopped = stop_with_session(&stop);
+    let tokens = Arc::new(OnceLock::new());
+    let stopped = stop_with_session(&stop, Arc::clone(&tokens));
     settle(&store);
     keep_restoring(&store);
     if in_use {
@@ -110,6 +113,9 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
     let writer = Writer::start(Arc::clone(&history));
     let sources = run::chosen();
     let values = Values::new(Arc::clone(&store), Arc::clone(&history), &sources);
+    values.saved.runs_in(runtime.handle().clone());
+    let saved = Arc::clone(&values.saved);
+    let _ = tokens.set(Arc::clone(&saved));
     let displays = Displays::new(Arc::clone(&store), Arc::clone(&values));
     let sources = Sources::start(sources, &values)
         .map_err(|e| cannot(format!("the sources cannot start: {e}")))?;
@@ -117,12 +123,15 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
     let (last, waits) = (stop.clone(), runtime.handle().clone());
     let sources = std::thread::spawn(move || {
         waits.block_on(last.wait());
+        let began = Instant::now();
         sources.stop();
+        began
     });
     let shared = Arc::new(Shared {
         store,
         guard,
         token: run.token.clone(),
+        port: run.port,
         started: clock::iso(clock::now()),
         app,
         stop,
@@ -135,7 +144,10 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
     });
     say_ready(&run, written.is_ok());
     runtime.block_on(until_stopped(listeners, shared));
-    let _ = sources.join();
+    let began = sources.join().unwrap_or_else(|_| Instant::now());
+    // A new token that is on its way is worth more than a fast end: the old one may work no more.
+    runtime.block_on(saved.settled(began, LAST_REQUESTS));
+    saved.look();
     writer.stop();
     runtime.shutdown_timeout(LAST_REQUESTS);
     run_file::remove(&root);
@@ -181,14 +193,18 @@ fn until_settings_are_free(store: &Store, used: Option<&NetworkSettings>) {
     store.note("settings", differs.then_some(NETWORK_LATER));
 }
 
-/// Windows ends the process as soon as its window has heard of the end, so that waits until what comes back here is dropped.
-fn stop_with_session(stop: &Stop) -> mpsc::Sender<()> {
+/// Windows ends the process as soon as its window has heard of the end, so that waits until what comes back here is dropped. It waits
+/// longer than for the last requests only for a token that is on its way.
+fn stop_with_session(stop: &Stop, tokens: Arc<OnceLock<Arc<Saved>>>) -> mpsc::Sender<()> {
     let (stopped, wait) = mpsc::channel();
     let (stop, wait) = (stop.clone(), Mutex::new(wait));
     session::watch(move || {
         stop.begin();
         if let Ok(wait) = wait.lock() {
-            let _ = wait.recv_timeout(LAST_REQUESTS);
+            let is_late = wait.recv_timeout(LAST_REQUESTS) == Err(RecvTimeoutError::Timeout);
+            if is_late && tokens.get().is_some_and(|saved| saved.is_busy()) {
+                let _ = wait.recv_timeout(LAST_TOKEN - LAST_REQUESTS);
+            }
         }
     });
     stopped
@@ -214,7 +230,7 @@ async fn until_stopped(listeners: Listeners, shared: Arc<Shared>) {
     let logic = logic.await;
     http::serve(listeners, shared, LAST_REQUESTS).await;
     // It still writes what the alerts said.
-    let _ = tokio::time::timeout(LAST_REQUESTS, logic).await;
+    let _ = timeout(LAST_REQUESTS, logic).await;
 }
 
 /// The line the app waits for. Nobody may be reading it. In a folder that can't be written to, or on a full disk, there is no run.json, and only whoever

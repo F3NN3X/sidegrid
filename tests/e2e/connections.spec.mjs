@@ -86,3 +86,46 @@ test("Enter searches for a place and saves nothing", async ({ page }) => {
   await expect(form.getByRole("alert")).toBeHidden();
   expect(saves).toEqual([]);
 });
+
+test("signing in shows where to go, and waits for it", async ({ page }) => {
+  await page.goto(server.studio());
+  await giveToken(page, token);
+  const row = page.getByRole("row", { name: "YouTube" });
+  await row.getByRole("button", { name: "Add" }).click();
+  const form = page.getByRole("form", { name: "YouTube" });
+  await expect(form.getByRole("button", { name: "Save" })).toBeHidden();
+  await form.getByRole("button", { name: "Sign in" }).click();
+  await expect(form.getByRole("alert")).toBeVisible();
+  await form.getByLabel("Client ID").fill("own-client");
+  await form.getByLabel("Client secret").fill("typed-key-5127");
+  await form.getByRole("button", { name: "Sign in" }).click();
+  // The page is Google's, so nothing here opens it.
+  const link = form.getByRole("link");
+  await expect(link).toHaveAttribute("href", /^https:\/\/accounts\.google\.com\/.*client_id=own-client/);
+  await expect(row).toContainText("Waiting for you to sign in.");
+  await expect(form.getByLabel("Client secret")).toHaveValue("");
+  await expect(form.getByRole("alert")).toBeHidden();
+
+  // Closed and opened again, it still says where to go.
+  const href = await link.getAttribute("href");
+  await form.getByRole("button", { name: "Close" }).click();
+  await row.getByRole("button", { name: "Change" }).click();
+  await expect(link).toHaveAttribute("href", href);
+
+  const state = new URL(await link.getAttribute("href")).searchParams.get("state");
+  const back = new URL("/sign-in/back", server.display());
+  expect((await page.request.get(back.href)).status()).toBe(400);
+  await expect(row).toContainText("Waiting for you to sign in.");
+  // The user said no there: Google sends no code.
+  back.search = new URLSearchParams({ state, error: "access_denied" }).toString();
+  const said = await page.request.get(back.href);
+  expect(said.status()).toBe(400);
+  // Nothing of what came is in the address of what the browser shows.
+  expect(said.url()).toBe(new URL("/sign-in/done", server.display()).href);
+  await expect(row).toContainText("You said no on Google's page.");
+  await expect(link).toBeHidden();
+
+  // Again: what was typed is kept, though nobody is signed in.
+  await form.getByRole("button", { name: "Sign in" }).click();
+  await expect(link).toBeVisible();
+});

@@ -1,7 +1,33 @@
 {
   "format": 1,
+  "keep": 300,
   "title": "Steam",
   "about": "Your Steam profile, friends, current game, achievements and library.",
+  "connection": {
+    "title": "Steam",
+    "about": "Your profile, your friends, your games and what you play now. A Steam key can't be limited to that. You can take it back at steamcommunity.com/dev/apikey.",
+    "signIn": "account",
+    "one": true,
+    "fields": [
+      {
+        "type": "secret",
+        "id": "key",
+        "title": "Web API key",
+        "required": true
+      },
+      {
+        "type": "text",
+        "id": "account",
+        "title": "Your profile",
+        "hint": "Its address, such as steamcommunity.com/id/you. Or sign in at Steam."
+      }
+    ],
+    "setup": [
+      "Open steamcommunity.com/dev/apikey, sign in there and make a key. As the domain you can type localhost.",
+      "Copy the key to here.",
+      "Steam shows friends and games only when your profile's privacy settings let everybody see them."
+    ]
+  },
   "values": {
     "steam.name": {
       "label": "Steam name",

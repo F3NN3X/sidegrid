@@ -360,6 +360,6 @@ async fn by_http_a_typed_address_goes_only_to_the_own_network() {
         assert_eq!(allow(public).await.unwrap_err().plain(), OPEN);
     }
     for fine in ["https://203.0.113.7/a.ics", "http://192.168.1.10/a.ics"] {
-        assert_eq!(allow(fine).await, Ok(()));
+        assert_eq!(allow(fine).await.map(|_| ()), Ok(()));
     }
 }

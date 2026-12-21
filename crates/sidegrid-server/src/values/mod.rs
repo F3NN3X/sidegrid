@@ -3,6 +3,7 @@
 pub mod about;
 pub mod commands;
 mod held;
+mod kept;
 pub mod known;
 pub mod message;
 pub mod pattern;
@@ -26,7 +27,9 @@ use pattern::{Asked, Pattern};
 use pictures::{Picture, Pictures};
 use serde_json::{Value, json};
 use sidegrid_formats::embedded_sources;
-use sidegrid_sources::{Connection, Described, Host, Notice, Reading, Source, State};
+use sidegrid_sources::{
+    Connection, Described, Host, Notice, Reading, Secret, Source, State, Token, Unread,
+};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
@@ -58,7 +61,9 @@ pub struct Values {
     history: Arc<History>,
     pub connections: Connections,
     /// What the user connected, for the sources that need it.
-    pub saved: Saved,
+    pub saved: Arc<Saved>,
+    /// Held while what a source keeps is written or taken away.
+    keeping: Mutex<()>,
     /// Told when a value or a state is another one, and apart from that when a meter is.
     pub slow: watch::Sender<()>,
     pub fast: watch::Sender<()>,
@@ -89,7 +94,8 @@ impl Values {
             pictures: Pictures::default(),
             settings: Mutex::default(),
             settings_file: Mutex::default(),
-            saved: Saved::new(Arc::clone(&store)),
+            saved: Arc::new(Saved::new(Arc::clone(&store))),
+            keeping: Mutex::default(),
             store,
             history,
             connections: Connections::default(),
@@ -293,6 +299,18 @@ impl Host for Values {
 
     fn connection(&self, source: &str, id: &str, state: State) {
         self.saved.say(source, id, state);
+    }
+
+    fn token<'a>(&'a self, source: &'a str, id: &'a str, refused: Option<&'a Secret>) -> Token<'a> {
+        Box::pin(Arc::clone(&self.saved).token(source, id, refused))
+    }
+
+    fn kept(&self, source: &str) -> Result<Option<Value>, Unread> {
+        self.read_kept(source)
+    }
+
+    fn keep(&self, source: &str, what: &Value) -> bool {
+        self.write_kept(source, what)
     }
 
     fn changed(&self) -> watch::Receiver<u64> {

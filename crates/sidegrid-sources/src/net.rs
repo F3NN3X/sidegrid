@@ -11,11 +11,14 @@
 //! - One request at a time to a host. After a failure the address that failed waits longer each time (up to an hour), longer still
 //!   when the host says so; only a 429, a 503 and no connection at all hold the whole host, so one dead link stops no other.
 //!   What a person asks for doesn't wait for that, unless the host asked for the wait. It is at most one ask in 2 s per address.
+//!   Signing in and staying signed in have a [`Pace`] of their own.
 //! - `ETag` and `If-Modified-Since` are sent back, so that a host can say that nothing changed.
 //!
 //! What is asked for is never in what an error says: an address can hold a key.
 pub mod pace;
 mod plain;
+pub mod service;
+pub mod socket;
 
 use reqwest::dns::{Addrs, Name, Resolve, Resolving};
 use std::collections::HashMap;
@@ -53,6 +56,17 @@ pub enum Reach {
     Public,
     /// An address that somebody typed. It may be on their own network, and only there by http.
     Typed,
+}
+
+/// What the waits after a failure are for who asks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pace {
+    /// Each of them is waited for.
+    Waits,
+    /// Somebody presses a button: only a wait that the host asked for counts.
+    Person,
+    /// Who asks knows itself how often. Only for as long as the host said is there a wait.
+    Own,
 }
 
 /// What a host said about a copy that was kept, to be sent back with the next request.
@@ -117,6 +131,8 @@ struct Spot {
     not_before: Option<Instant>,
     /// The host asked for this wait, so nobody goes around it.
     asked: bool,
+    /// Until when, as the host said itself.
+    named: Option<Instant>,
 }
 
 impl Spot {
@@ -126,6 +142,12 @@ impl Spot {
         (!time.is_zero()).then_some(Left { time, asked })
     }
 
+    /// What is left of the wait that the host said the time of.
+    fn named(&self) -> Option<Left> {
+        let time = self.named?.checked_duration_since(Instant::now())?;
+        (!time.is_zero()).then_some(Left { time, asked: true })
+    }
+
     fn failed(&mut self, asked: Option<Duration>, longest: Duration) {
         self.failures = self.failures.saturating_add(1);
         let wait = FIRST_WAIT
@@ -133,6 +155,7 @@ impl Spot {
             .max(asked.unwrap_or_default())
             .min(longest);
         self.not_before = Some(Instant::now() + wait);
+        self.named = asked.map(|asked| Instant::now() + asked.min(longest));
         self.asked = false;
     }
 }
@@ -262,7 +285,8 @@ impl Net {
         known: Option<&Validators>,
         largest: usize,
     ) -> Result<Answer, Fail> {
-        self.ask(url, reach, accept, known, largest, false).await
+        self.ask(url, reach, accept, known, largest, Pace::Waits)
+            .await
     }
 
     /// The same, now that a person asks for it: how it went before counts no more, but for a wait the host asked for.
@@ -274,7 +298,8 @@ impl Net {
         known: Option<&Validators>,
         largest: usize,
     ) -> Result<Answer, Fail> {
-        self.ask(url, reach, accept, known, largest, true).await
+        self.ask(url, reach, accept, known, largest, Pace::Person)
+            .await
     }
 
     async fn ask(
@@ -284,26 +309,38 @@ impl Net {
         accept: &str,
         known: Option<&Validators>,
         largest: usize,
-        by_person: bool,
+        pace: Pace,
     ) -> Result<Answer, Fail> {
         self.rule(url, reach)?;
+        let sent = self.fetch(url, reach, accept, known, largest);
+        self.in_turn(url, pace, sent).await
+    }
+
+    /// Asks once nobody else asks this host, unless a wait is on, and remembers how it went.
+    async fn in_turn<T>(
+        &self,
+        url: &Url,
+        pace: Pace,
+        sent: impl Future<Output = Result<T, (Fail, Held)>>,
+    ) -> Result<T, Fail> {
         let (host, address) = (gate_key(url), address_key(url));
+        let by_person = pace == Pace::Person;
         if by_person {
             self.forget(&host, &address);
         }
-        let gate = self.gate(&host, &address)?;
+        let gate = self.gate(&host, &address, pace)?;
         // One at a time to a host: a second caller waits here, and then finds out whether the first one failed.
         let _one = gate.lock().await;
         if by_person {
             self.forget(&host, &address);
         }
-        self.gate(&host, &address)?;
+        self.gate(&host, &address, pace)?;
         if by_person {
             pace::turn(&address).await;
         } else {
             pace::note(&address);
         }
-        let sent = tokio::time::timeout(TIMEOUT, self.fetch(url, reach, accept, known, largest))
+        let sent = tokio::time::timeout(TIMEOUT, sent)
             .await
             .unwrap_or_else(|_| {
                 Err((
@@ -367,17 +404,24 @@ impl Net {
     }
 
     /// The gate of a host, unless a wait after a failure of the host or of this address is still on.
-    fn gate(&self, host: &str, address: &str) -> Result<Arc<tokio::sync::Mutex<()>>, Fail> {
+    fn gate(
+        &self,
+        host: &str,
+        address: &str,
+        pace: Pace,
+    ) -> Result<Arc<tokio::sync::Mutex<()>>, Fail> {
         let mut hosts = self.hosts.lock().unwrap_or_else(PoisonError::into_inner);
         let origin = hosts.entry(host.to_string()).or_default();
         let spots = self.spots.lock().unwrap_or_else(PoisonError::into_inner);
-        match origin
-            .held
-            .wait()
-            .into_iter()
-            .chain(spots.get(address).and_then(Spot::wait))
-            .max()
-        {
+        let every = || {
+            let own = spots.get(address).and_then(Spot::wait);
+            origin.held.wait().into_iter().chain(own).max()
+        };
+        let left = match pace {
+            Pace::Own => origin.held.named(),
+            _ => every(),
+        };
+        match left {
             Some(left) => Err(Fail::Wait(left)),
             None => Ok(origin.gate.clone()),
         }
@@ -408,16 +452,7 @@ impl Net {
         let failed = |why: &str| (Fail::Error(why.to_string()), Held::default());
         let mut target = self.target(url);
         for hop in 0..=REDIRECTS {
-            // Only a name that cannot be looked up is an error here; the rest is a refusal.
-            self.allow(&target, reach).await.map_err(|f| {
-                let host = matches!(f, Fail::Error(_));
-                let held = Held {
-                    asked: None,
-                    host,
-                    no_connection: host,
-                };
-                (f, held)
-            })?;
+            self.allow(&target, reach).await.map_err(not_allowed)?;
             let mut request = self.client.get(target.clone()).header("Accept", accept);
             if let Some(known) = known {
                 if let Some(etag) = &known.etag {
@@ -427,14 +462,7 @@ impl Net {
                     request = request.header("If-Modified-Since", modified);
                 }
             }
-            let mut response = request.send().await.map_err(|e| {
-                let held = Held {
-                    asked: None,
-                    host: e.is_connect(),
-                    no_connection: e.is_connect(),
-                };
-                (Fail::Error(describe(&e)), held)
-            })?;
+            let mut response = request.send().await.map_err(not_sent)?;
             let status = response.status().as_u16();
             let header = |name: &str| {
                 response
@@ -461,13 +489,7 @@ impl Net {
                 304 if known.is_some() => return Ok(Answer::Same { good_for }),
                 200..=299 => {}
                 429 | 503 => {
-                    let asked = header("retry-after").and_then(|d| retry_after(&d));
-                    let held = Held {
-                        asked,
-                        host: true,
-                        no_connection: false,
-                    };
-                    return Err((Fail::Error(format!("HTTP {status}")), held));
+                    return Err(asked_to_wait(status, header("retry-after").as_deref()));
                 }
                 _ => return Err(failed(&format!("HTTP {status}"))),
             }
@@ -475,19 +497,7 @@ impl Net {
                 etag: header("etag"),
                 modified: header("last-modified"),
             };
-            if response
-                .content_length()
-                .is_some_and(|n| n > largest as u64)
-            {
-                return Err(failed("the answer is too large"));
-            }
-            let mut body = Vec::new();
-            while let Some(chunk) = response.chunk().await.map_err(|e| failed(&describe(&e)))? {
-                if body.len() + chunk.len() > largest {
-                    return Err(failed("the answer is too large"));
-                }
-                body.extend_from_slice(&chunk);
-            }
+            let body = read(&mut response, largest).await?;
             return Ok(Answer::New(Got {
                 body,
                 validators,
@@ -498,7 +508,7 @@ impl Net {
     }
 
     /// Looks the host up, once, and checks every address that it has. Only these are what the connection can go to.
-    async fn allow(&self, url: &Url, reach: Reach) -> Result<(), Fail> {
+    async fn allow(&self, url: &Url, reach: Reach) -> Result<Vec<IpAddr>, Fail> {
         let mut ips = match url.host() {
             Some(url::Host::Ipv4(ip)) => vec![IpAddr::V4(ip)],
             Some(url::Host::Ipv6(ip)) => vec![IpAddr::V6(ip)],
@@ -525,9 +535,9 @@ impl Net {
                 .0
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
-                .insert(name.to_ascii_lowercase(), ips);
+                .insert(name.to_ascii_lowercase(), ips.clone());
         }
-        Ok(())
+        Ok(ips)
     }
 
     fn may_reach(&self, ip: IpAddr, reach: Reach) -> bool {
@@ -536,6 +546,55 @@ impl Net {
         }
         may_reach(ip, reach)
     }
+}
+
+/// Only a name that cannot be looked up is an error here; the rest is a refusal.
+fn not_allowed(fail: Fail) -> (Fail, Held) {
+    let host = matches!(fail, Fail::Error(_));
+    let held = Held {
+        asked: None,
+        host,
+        no_connection: host,
+    };
+    (fail, held)
+}
+
+fn not_sent(error: reqwest::Error) -> (Fail, Held) {
+    let held = Held {
+        asked: None,
+        host: error.is_connect(),
+        no_connection: error.is_connect(),
+    };
+    (Fail::Error(describe(&error)), held)
+}
+
+/// A 429 or a 503, with its `Retry-After`: the whole host is left alone.
+fn asked_to_wait(status: u16, after: Option<&str>) -> (Fail, Held) {
+    let held = Held {
+        asked: after.and_then(retry_after),
+        host: true,
+        no_connection: false,
+    };
+    (Fail::Error(format!("HTTP {status}")), held)
+}
+
+/// The whole body, unless it is larger than this.
+async fn read(response: &mut reqwest::Response, largest: usize) -> Result<Vec<u8>, (Fail, Held)> {
+    let failed = |why: &str| (Fail::Error(why.to_string()), Held::default());
+    if response
+        .content_length()
+        .is_some_and(|n| n > largest as u64)
+    {
+        return Err(failed("the answer is too large"));
+    }
+    let mut body = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|e| failed(&describe(&e)))? {
+        if body.len() + chunk.len() > largest {
+            return Err(failed("the answer is too large"));
+        }
+        body.extend_from_slice(&chunk);
+    }
+    Ok(body)
 }
 
 /// Whether a redirect from `from` to `to` may be followed: the same host, by https, on the same port or from port 80 to 443.

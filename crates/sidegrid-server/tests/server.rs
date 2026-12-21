@@ -27,12 +27,14 @@ fn has_headers(reply: &Reply) {
 }
 
 /// What anyone can call. A new one is written down here too, or this fails.
-const ANYONE: [(&str, &str); 5] = [
+const ANYONE: [(&str, &str); 7] = [
     ("GET", "/"),
     ("GET", "/{*path}"),
     ("GET", "/api/status"),
     ("POST", "/api/pair"),
     ("GET", "/api/pair"),
+    ("GET", "/sign-in/back"),
+    ("GET", "/sign-in/done"),
 ];
 
 #[test]
@@ -50,6 +52,9 @@ fn anyone_can_call_these_and_no_others() {
             ("POST", _) => &[201],
             // Nobody waits with nothing.
             (_, "/api/pair") => &[404],
+            // Nobody signs in to anything, which the next page says.
+            (_, "/sign-in/back") => &[303],
+            (_, "/sign-in/done") => &[400],
             // The pages may not be built here.
             _ => &[200, 503],
         };

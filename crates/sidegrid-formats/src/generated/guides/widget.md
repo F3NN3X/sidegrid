@@ -1015,4 +1015,4 @@ A widget reads these by name.
 - **Twitch**: `twitch.channel`, `twitch.live`, `twitch.viewers`.
 - **Wave Link**: `wavelink.connected`, `wavelink.channels`, `wavelink.mixes`. Commands: `wavelink.level`.
 - **Weather**: `weather.place`, `weather.text`, `weather.kind`, `weather.temp`, `weather.feels`, `weather.wind`, `weather.gust`, `weather.humidity`, `weather.pressure`, `weather.rain`, `weather.low`, `weather.high`, `weather.temps`, `weather.days`, `weather.hours`.
-- **YouTube**: `youtube.live`, `youtube.viewers`.
+- **YouTube**: `youtube.channel`, `youtube.live`, `youtube.viewers`.

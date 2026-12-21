@@ -1,5 +1,6 @@
 //! What a source is given to work with, and what it gives back. The server fills in [`Host`]; the crate knows nothing of it.
-use crate::connection::Connection;
+use crate::accounts::NoToken;
+use crate::connection::{Connection, Secret};
 use crate::declared::Declared;
 use crate::reading::{Command, Described, Kind, Notice, Reading, State, Stop};
 use serde_json::Value;
@@ -47,6 +48,25 @@ pub trait Host: Send + Sync + 'static {
     }
     /// How one of them is doing, by its id.
     fn connection(&self, _source: &str, _id: &str, _state: State) {}
+    /// A token of a connection of `source` that is good now. `refused` is one that the service didn't take: then it is another one.
+    /// Asked each time one is needed, so nobody goes on with an old one. The refresh token is never given out.
+    fn token<'a>(
+        &'a self,
+        _source: &'a str,
+        _id: &'a str,
+        _refused: Option<&'a Secret>,
+    ) -> Token<'a> {
+        Box::pin(async { Err(NoToken::SignedOut) })
+    }
+    /// What the source kept the last time, on the disk. An error: it can't be read right now. The disk is waited for, so this and
+    /// [`Host::keep`] are never called from a task.
+    fn kept(&self, _source: &str) -> Result<Option<Value>, Unread> {
+        Ok(None)
+    }
+    /// Keeps this in the place of what was. Whether it is on the disk now.
+    fn keep(&self, _source: &str, _what: &Value) -> bool {
+        true
+    }
     /// A number that goes up whenever a connection or a setting changes, so that a source that waits can look again. The default
     /// never says so.
     fn changed(&self) -> watch::Receiver<u64> {
@@ -54,8 +74,14 @@ pub trait Host: Send + Sync + 'static {
     }
 }
 
+/// What a source kept can't be read right now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Unread;
+
 /// The largest picture a source may hand over.
 pub const PICTURE_LARGEST: usize = 4 * 1024 * 1024;
+
+pub type Token<'a> = Pin<Box<dyn Future<Output = Result<Secret, NoToken>> + Send + 'a>>;
 
 pub type Run<'a> = Pin<Box<dyn Future<Output = Result<(), Stop>> + Send + 'a>>;
 
@@ -195,6 +221,35 @@ impl Context {
         self.host.connections(self.source)
     }
 
+    /// The connections saved for another source, for one that reads more of the same account.
+    pub fn connections_of(&self, source: &str) -> Vec<Connection> {
+        self.host.connections(source)
+    }
+
+    /// A token for a connection of `source` that is good now, and another one when the service didn't take `refused`.
+    pub async fn token(
+        &self,
+        source: &str,
+        id: &str,
+        refused: Option<&Secret>,
+    ) -> Result<Secret, NoToken> {
+        self.host.token(source, id, refused).await
+    }
+
+    /// What the source kept the last time. An error: it can't be read right now, and nothing may be kept over it.
+    pub async fn kept(&self) -> Result<Option<Value>, Unread> {
+        let (host, source) = (Arc::clone(&self.host), self.source);
+        let kept = tokio::task::spawn_blocking(move || host.kept(source)).await;
+        kept.unwrap_or(Err(Unread))
+    }
+
+    /// Keeps this on the disk, for the next start. False when it couldn't be written.
+    pub async fn keep(&self, what: Value) -> bool {
+        let (host, source) = (Arc::clone(&self.host), self.source);
+        let kept = tokio::task::spawn_blocking(move || host.keep(source, &what)).await;
+        kept.unwrap_or(false)
+    }
+
     /// Says how one of them is doing: read, or not and why. What it says never has an address in it.
     pub fn connection(&self, id: &str, state: State) {
         self.host.connection(self.source, id, state);
@@ -205,6 +260,11 @@ impl Context {
         if self.changes.lock().await.changed().await.is_err() {
             std::future::pending::<()>().await;
         }
+    }
+
+    /// The same number for one who waits beside others: each has to have one of their own, or one takes the change from the other.
+    pub(crate) fn changes(&self) -> watch::Receiver<u64> {
+        self.host.changed()
     }
 
     /// The next thing somebody asked it to do; none when nobody can any more.

@@ -8,9 +8,11 @@
 #[cfg(all(feature = "stand-in", not(debug_assertions)))]
 compile_error!("the feature stand-in is for tests only: with it nothing is asked of the internet");
 
+pub mod accounts;
 mod audio;
 mod blocking;
 mod calendar;
+mod chat;
 mod clock;
 mod connection;
 mod declared;
@@ -25,19 +27,24 @@ mod recorder;
 mod run;
 mod scale;
 mod sensors;
+mod steam;
 mod ticker;
 mod timer;
+mod twitch;
 mod wavelink;
 mod weather;
 #[cfg(windows)]
 mod win;
+mod words;
+mod youtube;
 
 pub use audio::Audio;
 pub use calendar::Calendar;
+pub use chat::Chat;
 pub use clock::Clock;
 pub use connection::{Connection, Secret};
 pub use declared::Declared;
-pub use host::{Context, Host, Run, Source};
+pub use host::{Context, Host, Run, Source, Token, Unread};
 pub use machine::{Machine, NAMES as WINDOWS_NAMES};
 pub use media::Media;
 pub use net::Net;
@@ -49,9 +56,12 @@ pub use reading::{Command, Described, Kind, Notice, Reading, State, Stop, finite
 pub use recorder::Recorder;
 pub use run::{Asks, Running, start};
 pub use sensors::SensorApi;
+pub use steam::Steam;
 pub use timer::TimerSource;
+pub use twitch::Twitch;
 pub use wavelink::WaveLink;
 pub use weather::{Weather, find_places};
+pub use youtube::YouTube;
 
 use std::sync::Arc;
 
@@ -61,12 +71,16 @@ pub async fn attempt(source: &str, connection: &Connection) -> Result<(), String
         "weather" => weather::attempt(connection).await,
         "calendar" => calendar::attempt(connection).await,
         "obs" => obs::attempt(connection).await,
+        "steam" => steam::attempt(connection).await,
         _ => Err("This can't be tried.".into()),
     }
 }
 
 /// Every source that is written so far.
 pub fn all() -> Vec<Arc<dyn Source>> {
+    // YouTube and the chat are asked with one quota, and for the same broadcast.
+    let stage = Arc::new(youtube::Stage::default());
+    let began = twitch::Began::default();
     vec![
         Arc::new(Clock),
         Arc::new(SensorApi::default()),
@@ -79,5 +93,9 @@ pub fn all() -> Vec<Arc<dyn Source>> {
         Arc::new(Weather),
         Arc::new(Calendar),
         Arc::new(Obs),
+        Arc::new(Steam),
+        Arc::new(Twitch::new(Arc::clone(&began))),
+        Arc::new(YouTube::new(Arc::clone(&stage))),
+        Arc::new(Chat::new(stage, began)),
     ]
 }

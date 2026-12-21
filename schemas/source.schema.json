@@ -103,6 +103,15 @@
           ],
           "description": "yours: the user types where it is. link: a private link, which is a key itself. It is kept sealed, and only its host is shown."
         },
+        "signIn": {
+          "type": "string",
+          "enum": [
+            "code",
+            "browser",
+            "account"
+          ],
+          "description": "It is signed in to on the service's own page, and only Sidegrid's own sources have this. code: a code is typed in there. browser: its page sends the browser back. account: the page only says who the user is, and the field account can be filled in instead."
+        },
         "example": {
           "type": "string",
           "description": "What an address looks like.",
@@ -138,8 +147,7 @@
         }
       },
       "required": [
-        "title",
-        "address"
+        "title"
       ],
       "additionalProperties": false
     }
