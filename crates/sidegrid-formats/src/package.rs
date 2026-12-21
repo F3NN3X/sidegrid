@@ -1,8 +1,8 @@
 //! Walks a package folder: what is in it, where, and what each file says.
 use crate::explain;
-use crate::finding::{Finding, Report, Rule, Sink};
-use crate::names::{Catalog, Scope, device, is_id, reserved};
-use crate::{source, theme, widget};
+use crate::finding::{Finding, Level, Report, Rule, Sink};
+use crate::names::{Catalog, PLUGIN, Scope, device, is_id, reserved};
+use crate::{plugin, plugin_run, source, theme, widget};
 use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -87,7 +87,26 @@ pub fn check_package_with(root: &Path, extra: &[(&str, Value)]) -> Report {
     Report {
         package,
         findings: run.findings,
+        access: if kind == Root::Package {
+            crate::access::access(root)
+        } else {
+            Vec::new()
+        },
     }
+}
+
+/// The values and commands of a plugin as a source: each name has the plugin's in front, which no name a person writes has.
+fn as_source(plugin: &Value) -> Value {
+    let named = |key: &str| {
+        plugin
+            .get(key)
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+            .map(|(name, def)| (format!("{PLUGIN}.{name}"), def.clone()))
+            .collect::<serde_json::Map<String, Value>>()
+    };
+    serde_json::json!({ "values": named("values"), "commands": named("commands") })
 }
 
 fn folder_name(root: &Path) -> String {
@@ -97,11 +116,11 @@ fn folder_name(root: &Path) -> String {
         .unwrap_or_default()
 }
 
-struct Entry {
-    name: String,
-    path: PathBuf,
-    folder: bool,
-    link: bool,
+pub(crate) struct Entry {
+    pub name: String,
+    pub path: PathBuf,
+    pub folder: bool,
+    pub link: bool,
 }
 
 pub(crate) fn is_link(meta: &fs::Metadata) -> bool {
@@ -116,7 +135,7 @@ pub(crate) fn is_link(meta: &fs::Metadata) -> bool {
     meta.file_type().is_symlink()
 }
 
-fn entries(dir: &Path) -> Result<Vec<Entry>, String> {
+pub(crate) fn entries(dir: &Path) -> Result<Vec<Entry>, String> {
     let mut found: Vec<Entry> = fs::read_dir(dir)
         .map_err(|e| e.to_string())?
         .flatten()
@@ -238,6 +257,12 @@ impl Run<'_> {
             }
         }
 
+        // A plugin's values and commands are known to the widgets of its package as `this.`, and to nobody else.
+        let plugin_source = if kind == Root::Package {
+            self.plugin(&top)
+        } else {
+            None
+        };
         // Checking builtin itself, its own sources are the catalog; anywhere else it is the ones built into the binary.
         let own;
         let catalog = if kind == Root::Builtin {
@@ -245,27 +270,82 @@ impl Run<'_> {
             own = Catalog::from_sources(found.iter().map(|(id, doc)| (id.as_str(), doc)));
             self.sources_meet(&found, &own);
             &own
-        } else if self.extra.is_empty() {
+        } else if self.extra.is_empty() && plugin_source.is_none() {
             embedded_catalog()
         } else {
             let more = self.extra.iter().map(|(id, doc)| (*id, doc));
+            let plugin = plugin_source.iter().map(|doc| (PLUGIN, doc));
             own = Catalog::from_sources(
                 embedded_sources()
                     .iter()
                     .map(|(id, doc)| (id.as_str(), doc))
-                    .chain(more),
+                    .chain(more)
+                    .chain(plugin),
             );
             &own
         };
         let scope = Scope::new(catalog);
         self.items(&top, &WIDGETS, &mut |dir, doc, sink| {
-            widget::check(doc, dir, &scope, sink)
+            widget::check(doc, dir, &scope, plugin_source.is_some(), sink)
         });
         self.items(&top, &THEMES, &mut |dir, doc, sink| {
             theme::check(doc, dir, credited, sink)
         });
 
         self.scan(self.root, 0);
+    }
+
+    /// The plugin of the package: its file, its script and the answers saved for it. Gives its values and commands as a source
+    /// of their own, when the file reads.
+    fn plugin(&mut self, top: &[Entry]) -> Option<Value> {
+        let folder = top
+            .iter()
+            .find(|e| e.name == "plugin" && e.folder && !e.link)?;
+        if let Ok(inside) = entries(&folder.path) {
+            for other in inside
+                .iter()
+                .filter(|e| !e.link && !matches!(e.name.as_str(), "plugin.json" | "plugin.js"))
+            {
+                let mut sink = self.sink(&other.path);
+                sink.warning(
+                    Rule::Inside,
+                    "",
+                    format!("\"{}\" is not part of a plugin", other.name),
+                    "remove it",
+                );
+                self.take(sink);
+            }
+        }
+        let file = folder.path.join("plugin.json");
+        let mut sink = self.sink(&file);
+        let doc = if file.is_file() {
+            read_json(&file, &mut sink)
+        } else {
+            sink.error(
+                Rule::Complete,
+                "",
+                "the plugin has no plugin.json",
+                "add it: what the plugin asks for, and the values it brings",
+            );
+            None
+        };
+        let mut brought = None;
+        if let Some(doc) = &doc {
+            explain::check("Plugin", doc, &mut sink);
+            if !sink.capped {
+                let embedded = embedded_catalog();
+                plugin::check(doc, &|name| embedded.knows(name), &mut sink);
+                brought = Some(as_source(doc));
+            }
+        }
+        let valid = brought.is_some() && sink.findings.iter().all(|f| f.level != Level::Error);
+        self.take(sink);
+        if let (Some(doc), true) = (&doc, valid) {
+            for sink in plugin_run::run(self.root, doc) {
+                self.take(sink);
+            }
+        }
+        brought
     }
 
     /// What the sources say about each other: where a scale's end points, and a name two of them both declare.
@@ -479,7 +559,7 @@ fn check_id(name: &str, sink: &mut Sink) {
 }
 
 /// The file's text as JSON, or a finding that says where it breaks.
-fn read_json(path: &Path, sink: &mut Sink) -> Option<Value> {
+pub(crate) fn read_json(path: &Path, sink: &mut Sink) -> Option<Value> {
     let too_big = fs::metadata(path)
         .map(|m| m.len() > LARGEST_FILE)
         .unwrap_or(false);
@@ -533,7 +613,7 @@ fn read_json(path: &Path, sink: &mut Sink) -> Option<Value> {
     }
 }
 
-fn embedded_sources() -> &'static [(String, Value)] {
+pub(crate) fn embedded_sources() -> &'static [(String, Value)] {
     static SOURCES: OnceLock<Vec<(String, Value)>> = OnceLock::new();
     SOURCES.get_or_init(|| {
         embedded::BUILTIN_SOURCES
@@ -543,7 +623,7 @@ fn embedded_sources() -> &'static [(String, Value)] {
     })
 }
 
-fn embedded_catalog() -> &'static Catalog {
+pub(crate) fn embedded_catalog() -> &'static Catalog {
     static CATALOG: OnceLock<Catalog> = OnceLock::new();
     CATALOG.get_or_init(|| {
         Catalog::from_sources(

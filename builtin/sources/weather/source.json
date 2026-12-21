@@ -2,6 +2,33 @@
   "format": 1,
   "title": "Weather",
   "about": "The weather where you are: now, the next hours and the next days.",
+  "places": {
+    "title": "Place",
+    "fields": [
+      {
+        "type": "text",
+        "id": "place",
+        "title": "City or place",
+        "required": true
+      },
+      {
+        "type": "choice",
+        "id": "service",
+        "title": "Weather service",
+        "default": "met",
+        "options": [
+          {
+            "value": "met",
+            "title": "MET Norway"
+          },
+          {
+            "value": "open-meteo",
+            "title": "Open-Meteo"
+          }
+        ]
+      }
+    ]
+  },
   "values": {
     "weather.place": {
       "label": "Weather place",

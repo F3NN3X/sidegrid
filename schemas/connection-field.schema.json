@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ConnectionField",
+  "description": "Something the user fills in for a connection.",
+  "oneOf": [
+    {
+      "$ref": "fields/text.schema.json"
+    },
+    {
+      "$ref": "fields/secret.schema.json"
+    },
+    {
+      "$ref": "fields/number.schema.json"
+    },
+    {
+      "$ref": "fields/switch.schema.json"
+    },
+    {
+      "$ref": "fields/choice.schema.json"
+    },
+    {
+      "$ref": "fields/words.schema.json"
+    }
+  ]
+}

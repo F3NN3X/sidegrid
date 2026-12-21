@@ -8,16 +8,18 @@ mod settings;
 
 use crate::explain::join;
 use crate::finding::{Rule, Sink};
-use crate::names::{Scope, nearest};
+use crate::names::{PLUGIN, Scope, nearest};
 use info::Info;
 use resolve::Frame;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-pub fn check(doc: &Value, dir: &Path, scope: &Scope<'_>, sink: &mut Sink) {
-    let source = doc.get("source").and_then(Value::as_str);
-    if let Some(id) = source.filter(|id| !scope.has_source(id)) {
+/// `plugin`: the package has a plugin, whose values a widget without a `source` reads as `this.`.
+pub fn check(doc: &Value, dir: &Path, scope: &Scope<'_>, plugin: bool, sink: &mut Sink) {
+    let named = doc.get("source").and_then(Value::as_str);
+    let source = named.or(plugin.then_some(PLUGIN));
+    if let Some(id) = named.filter(|id| !scope.has_source(id)) {
         sink.error(
             Rule::Names,
             "source",
@@ -25,7 +27,7 @@ pub fn check(doc: &Value, dir: &Path, scope: &Scope<'_>, sink: &mut Sink) {
             "name one of Sidegrid's own sources, such as weather",
         );
     }
-    let source_missing = source.is_some_and(|id| !scope.has_source(id));
+    let source_missing = named.is_some_and(|id| !scope.has_source(id));
     let scope = scope.with_source(source);
     let script = doc.get("script").is_some();
     let mut check = Check {
@@ -33,6 +35,8 @@ pub fn check(doc: &Value, dir: &Path, scope: &Scope<'_>, sink: &mut Sink) {
         sink,
         source_missing,
         several: doc.get("several") == Some(&Value::Bool(true)),
+        own_plugin: plugin && named.is_none(),
+        per_connection: 0,
         script,
         draws: strings(doc.get("draws")),
         settings: HashMap::new(),
@@ -95,6 +99,10 @@ struct Check<'a> {
     scope: &'a Scope<'a>,
     sink: &'a mut Sink,
     several: bool,
+    /// `this.` is the package's plugin.
+    own_plugin: bool,
+    /// How many repeats over `connections` the walk is inside.
+    per_connection: usize,
     /// The source the widget names is not one there is, which has been said.
     source_missing: bool,
     script: bool,

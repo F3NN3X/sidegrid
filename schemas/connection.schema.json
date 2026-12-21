@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Connection",
+  "description": "Something the user adds: a server, an account or a place. The plugin runs once for each.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "id.schema.json"
+    },
+    "title": {
+      "type": "string",
+      "description": "What it is, such as Proxmox server.",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "about": {
+      "type": "string",
+      "description": "A sentence more.",
+      "maxLength": 300
+    },
+    "address": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "yours"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^https://[a-z0-9.-]+(:\\d+)?$"
+        }
+      ],
+      "description": "yours: the user types where it is, on their own network. Or a fixed https address."
+    },
+    "example": {
+      "type": "string",
+      "description": "With yours: what an address looks like.",
+      "maxLength": 100
+    },
+    "auth": {
+      "$ref": "auth.schema.json",
+      "description": "How it signs in. Left out: not at all."
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "$ref": "connection-field.schema.json"
+      },
+      "description": "What else the user fills in. Secrets are only used for signing in.",
+      "maxItems": 20
+    },
+    "limit": {
+      "type": "object",
+      "properties": {
+        "requests": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 86400
+        }
+      },
+      "required": [
+        "requests",
+        "seconds"
+      ],
+      "additionalProperties": false,
+      "title": "RequestLimit",
+      "description": "How much the service allows. The app holds the rest back."
+    },
+    "setup": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      },
+      "description": "How to get the key or turn it on, step by step.",
+      "maxItems": 12
+    },
+    "help": {
+      "type": "string",
+      "description": "A page that explains more.",
+      "pattern": "^https://\\S+$"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "address"
+  ],
+  "additionalProperties": false
+}

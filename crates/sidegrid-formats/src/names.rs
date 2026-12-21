@@ -60,6 +60,10 @@ pub fn list<'a>(words: impl IntoIterator<Item = &'a str>) -> String {
     text
 }
 
+/// What the plugin of a package is called among the sources. It has a space, so no name a person writes can reach it: a widget
+/// reads the plugin's values as `this.` only.
+pub const PLUGIN: &str = "the plugin";
+
 /// What one source brings: where it is from, and what it declares.
 struct Entry {
     source: String,
@@ -71,6 +75,8 @@ struct Entry {
 pub struct Catalog {
     values: BTreeMap<String, Entry>,
     commands: BTreeMap<String, Entry>,
+    /// The sources that can be read for several places, such as weather.
+    places: Vec<String>,
 }
 
 impl Catalog {
@@ -78,6 +84,9 @@ impl Catalog {
     pub fn from_sources<'a>(sources: impl IntoIterator<Item = (&'a str, &'a Value)>) -> Self {
         let mut catalog = Self::default();
         for (id, source) in sources {
+            if source.get("places").is_some() {
+                catalog.places.push(id.to_string());
+            }
             for (key, into) in [
                 ("values", &mut catalog.values),
                 ("commands", &mut catalog.commands),
@@ -102,7 +111,15 @@ impl Catalog {
         name: &str,
         owner: Option<&str>,
     ) -> Option<&'a Value> {
-        let owned = |e: &'a Entry| owner.is_none_or(|o| e.source == o).then_some(&e.def);
+        Self::find_entry(map, name, owner).map(|e| &e.def)
+    }
+
+    fn find_entry<'a>(
+        map: &'a BTreeMap<String, Entry>,
+        name: &str,
+        owner: Option<&str>,
+    ) -> Option<&'a Entry> {
+        let owned = |e: &'a Entry| owner.is_none_or(|o| e.source == o).then_some(e);
         map.get(name).and_then(owned).or_else(|| {
             let parts: Vec<&str> = name.split('.').collect();
             map.iter().find_map(|(pattern, entry)| {
@@ -115,12 +132,41 @@ impl Catalog {
     }
 
     pub fn names(&self) -> impl Iterator<Item = &str> {
-        self.values.keys().map(String::as_str)
+        self.values
+            .iter()
+            .filter(|(_, e)| e.source != PLUGIN)
+            .map(|(k, _)| k.as_str())
+    }
+
+    /// What a value of a source is, by the name it is read as in that source.
+    pub fn value_of(&self, name: &str, owner: Option<&str>) -> Option<(&str, &Value)> {
+        Self::find_entry(&self.values, name, owner)
+            .or_else(|| self.place(name, owner))
+            .map(|e| (e.source.as_str(), &e.def))
+    }
+
+    /// With a place in the middle: weather.berlin.temp is weather.temp, read for Berlin. Any word will do for the place.
+    fn place(&self, name: &str, owner: Option<&str>) -> Option<&Entry> {
+        let (source, rest) = name.split_once('.')?;
+        let (_, tail) = rest.split_once('.')?;
+        if !self.places.iter().any(|p| p == source) {
+            return None;
+        }
+        Self::find_entry(
+            &self.values,
+            &format!("{source}.{tail}"),
+            owner.or(Some(source)),
+        )
+    }
+
+    /// The source that brings a command, and what it is.
+    pub fn command_of(&self, name: &str) -> Option<(&str, &Value)> {
+        Self::find_entry(&self.commands, name, None).map(|e| (e.source.as_str(), &e.def))
     }
 
     /// Whether a value of this name is declared by any source.
     pub fn knows(&self, name: &str) -> bool {
-        Self::find(&self.values, name, None).is_some()
+        self.value_of(name, None).is_some()
     }
 
     pub fn has_source(&self, id: &str) -> bool {
@@ -174,8 +220,8 @@ impl<'a> Scope<'a> {
                 let source = self.source?;
                 Self::own(&self.catalog.values, rest, source)
             }
-            "set" | "my" | "item" | "up" | "n" | "pages" | "connections" => None,
-            _ => Catalog::find(&self.catalog.values, name, None),
+            "set" | "my" | "item" | "up" | "n" | "pkg" | "pages" | "connections" => None,
+            _ => self.catalog.value_of(name, None).map(|(_, def)| def),
         }
     }
 
@@ -185,6 +231,7 @@ impl<'a> Scope<'a> {
             Some(("this", rest)) => self
                 .source
                 .and_then(|s| Self::own(&self.catalog.commands, rest, s)),
+            Some(("pkg", _)) => None,
             _ => Catalog::find(&self.catalog.commands, name, None),
         }
     }
@@ -202,7 +249,7 @@ impl<'a> Scope<'a> {
         self.catalog.values.iter().any(|(declared, entry)| {
             let short = owner.and_then(|o| declared.strip_prefix(o)?.strip_prefix('.'));
             let d: Vec<&str> = short.unwrap_or(declared).split('.').collect();
-            owner.is_none_or(|o| entry.source == o)
+            owner.map_or(entry.source != PLUGIN, |o| entry.source == o)
                 && d.len() == parts.len()
                 && d.iter().zip(&parts).all(|(d, p)| part_fits(p, d))
         })
@@ -233,7 +280,11 @@ impl<'a> Scope<'a> {
     }
 
     pub fn command_names(&self) -> impl Iterator<Item = &'a str> {
-        self.catalog.commands.keys().map(String::as_str)
+        self.catalog
+            .commands
+            .iter()
+            .filter(|(_, e)| e.source != PLUGIN)
+            .map(|(k, _)| k.as_str())
     }
 }
 

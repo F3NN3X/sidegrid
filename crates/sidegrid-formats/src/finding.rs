@@ -143,6 +143,8 @@ impl Sink {
 pub struct Report {
     pub package: String,
     pub findings: Vec<Finding>,
+    /// What the package may do, worked out from its files.
+    pub access: Vec<crate::access::Access>,
 }
 
 impl Report {
@@ -177,6 +179,13 @@ impl Report {
             text.push_str(&format!("\n  {}\n", f.problem));
             if !f.fix.is_empty() {
                 text.push_str(&format!("  Fix: {}\n", f.fix));
+            }
+            text.push('\n');
+        }
+        if !self.access.is_empty() {
+            text.push_str("What the package may do:\n");
+            for a in &self.access {
+                text.push_str(&format!("  {}  {}\n", a.id, a.detail));
             }
             text.push('\n');
         }

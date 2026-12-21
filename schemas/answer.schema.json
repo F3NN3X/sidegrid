@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Answer",
+  "description": "dev/answer.json: saved answers, so a plugin can be tried without its server. Never packed. Made-up names and addresses only.",
+  "type": "object",
+  "properties": {
+    "connection": {
+      "$ref": "id.schema.json",
+      "description": "Which kind of connection it's for, when there are several kinds."
+    },
+    "fields": {
+      "type": "object",
+      "description": "What the user would have filled in. Never a real secret."
+    },
+    "answers": {
+      "type": "object",
+      "description": "Each path that is asked, with its answer. null when it isn't there."
+    }
+  },
+  "required": [
+    "answers"
+  ],
+  "additionalProperties": false
+}

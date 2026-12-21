@@ -381,6 +381,8 @@ impl Check<'_> {
         if let Some(text) = object.get("empty").and_then(Value::as_str) {
             self.template(text, &join(at, "empty"));
         }
+        let per_connection = object.get("repeat").and_then(Value::as_str) == Some("connections");
+        self.per_connection += usize::from(per_connection);
         self.frames.push(frame);
         if let Some(condition) = object.get("where") {
             self.condition(condition, &join(at, "where"));
@@ -414,6 +416,7 @@ impl Check<'_> {
             }
         }
         self.frames.pop();
+        self.per_connection -= usize::from(per_connection);
     }
 
     /// A field of a list's items that an element names, as at, to, lane or by.

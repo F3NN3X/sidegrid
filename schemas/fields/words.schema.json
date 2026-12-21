@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WordsField",
+  "description": "Several words, such as the symbols of a watchlist.",
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "words"
+    },
+    "id": {
+      "$ref": "../id.schema.json"
+    },
+    "title": {
+      "type": "string",
+      "description": "The name people see.",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "hint": {
+      "type": "string",
+      "description": "A sentence more.",
+      "maxLength": 200
+    },
+    "default": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 60
+      }
+    },
+    "max": {
+      "type": "integer",
+      "description": "At most this many.",
+      "minimum": 1,
+      "maximum": 100
+    }
+  },
+  "required": [
+    "type",
+    "id",
+    "title"
+  ],
+  "additionalProperties": false
+}

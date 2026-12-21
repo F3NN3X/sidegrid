@@ -81,7 +81,35 @@ impl Check<'_> {
         if self.summary_word(summary, at) {
             self.summary_history(&info, name, summary, at);
         }
+        self.joined(&info, name, at);
         Some(info)
+    }
+
+    /// A value of the plugin is one for each connection. A card that shows several says how they are joined, or draws one for each.
+    fn joined(&mut self, info: &Info, name: &str, at: &str) {
+        let one_each = self.own_plugin
+            && self.several
+            && self.per_connection == 0
+            && name.starts_with("this.")
+            && !info.together;
+        if !one_each {
+            return;
+        }
+        let fix = match info.kind {
+            Kind::Number => {
+                "add \"together\": \"sum\", \"max\", \"min\" or \"mean\" to the value in plugin.json, or show it inside \"repeat\": \"connections\""
+            }
+            Kind::Text | Kind::Word | Kind::Bool => {
+                "show it inside \"repeat\": \"connections\", where each connection has its own"
+            }
+            _ => return,
+        };
+        self.sink.error(
+            Rule::Meaning,
+            at,
+            format!("\"{name}\" is one for each connection, and this widget shows several"),
+            fix,
+        );
     }
 
     /// Whether what follows @ is a summary there is. Says so when not.

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Request",
+  "description": "One question to the connection: a path under its address. Fields and names in braces are filled in.",
+  "anyOf": [
+    {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "^[^\\s/\\\\:][^\\s\\\\]*$"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^[^\\s/\\\\:][^\\s\\\\]*$"
+        },
+        "optional": {
+          "type": "boolean",
+          "description": "Fine when it's not there. The answer is then null."
+        },
+        "as": {
+          "type": "string",
+          "enum": [
+            "json",
+            "text"
+          ],
+          "description": "How the answer is read. json when left out."
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false,
+      "title": "RequestOptions"
+    }
+  ]
+}

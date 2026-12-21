@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Auth",
+  "description": "How a connection signs in. The app does it. The plugin's code never sees the key.",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "bearer": {
+          "type": "string",
+          "description": "A token in the Authorization header: the id of a secret field."
+        }
+      },
+      "required": [
+        "bearer"
+      ],
+      "additionalProperties": false,
+      "title": "BearerAuth"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "basic": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "A name and a password: the ids of a text and a secret field.",
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "basic"
+      ],
+      "additionalProperties": false,
+      "title": "BasicAuth"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "headers": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 6,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,60}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": "Headers and what they hold, with fields in braces: { \"Authorization\": \"PVEAPIToken={user}={key}\" }."
+        }
+      },
+      "required": [
+        "headers"
+      ],
+      "additionalProperties": false,
+      "title": "HeaderAuth"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 6,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,60}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": "Words in the address and what they hold, with fields in braces: { \"apikey\": \"{key}\" }."
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false,
+      "title": "QueryAuth"
+    }
+  ]
+}
