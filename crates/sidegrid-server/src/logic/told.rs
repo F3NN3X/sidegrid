@@ -2,6 +2,7 @@
 use super::files::Screen;
 use crate::displays::may::May;
 use serde_json::{Map, Value, json};
+use sidegrid_formats::installed::Use;
 use sidegrid_logic::Text;
 use sidegrid_logic::alerts::Shown;
 use std::sync::Arc;
@@ -16,6 +17,8 @@ pub struct Told {
     pub may: Arc<May>,
     pub screen: Option<Arc<Screen>>,
     pub version: String,
+    /// Its own screen, when that isn't there: the name, its package, and whether that can be used.
+    pub gone: Option<(String, String, Use)>,
     /// The display's settings, without what is only this PC's.
     pub display: Value,
     /// The values that are its own.

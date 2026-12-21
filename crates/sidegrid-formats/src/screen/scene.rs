@@ -14,6 +14,8 @@ pub(crate) struct Around<'a> {
     pub in_package: bool,
     /// What a package says it needs. Only for a package.
     pub needs: Option<&'a BTreeSet<String>>,
+    /// What isn't in `packages` can't be used at all, and nothing of it is known or told.
+    pub is_all: bool,
 }
 
 /// One screen: its pages, and which packages it names.

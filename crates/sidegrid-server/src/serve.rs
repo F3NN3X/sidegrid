@@ -7,6 +7,7 @@ use crate::history::{History, Writer};
 use crate::http::{self, Shared, limits::Bodies};
 use crate::listen::{Listeners, listen};
 use crate::logic::{Logic, Parts};
+use crate::packages::Packages;
 use crate::pc::{process::Process, session};
 use crate::run_file::{self, Run};
 use crate::stop::Stop;
@@ -104,7 +105,8 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
     let tokens = Arc::new(OnceLock::new());
     let stopped = stop_with_session(&stop, Arc::clone(&tokens));
     settle(&store);
-    keep_restoring(&store);
+    let packages = Packages::open(Arc::clone(&store));
+    keep_restoring(&store, &packages);
     if in_use {
         let (store, network) = (Arc::clone(&store), settings.network);
         std::thread::spawn(move || until_settings_are_free(&store, network.as_ref()));
@@ -140,6 +142,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         history,
         displays: Arc::new(displays),
         logic: Arc::new(Logic::default()),
+        packages,
         pc: std::env::var("COMPUTERNAME").unwrap_or_default(),
     });
     say_ready(&run, written.is_ok());
@@ -168,13 +171,15 @@ fn settle(store: &Arc<Store>) {
     let _ = wait.recv();
 }
 
-/// A restore that came to a stop halfway goes on when the other program has let go, also one that is asked for later.
-fn keep_restoring(store: &Arc<Store>) {
-    let store = Arc::clone(store);
+/// A restore that came to a stop halfway goes on when the other program has let go, also one that is asked for later. So does a package
+/// that is changed.
+fn keep_restoring(store: &Arc<Store>, packages: &Arc<Packages>) {
+    let (store, packages) = (Arc::clone(store), Arc::clone(packages));
     std::thread::spawn(move || {
         loop {
             std::thread::sleep(RESTORE_AGAIN);
             store.go_on();
+            packages.go_on();
         }
     });
 }

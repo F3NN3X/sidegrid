@@ -60,11 +60,7 @@ struct Found {
 /// part of a package, and each of those is named. A file that is there is replaced only when it is a `.sidegrid` file, and only
 /// by a finished one.
 pub fn pack(folder: &Path, out: Option<&Path>, setup: &Setup) -> Result<Packed, Refused> {
-    let setup = setup.clone().folder(Folder::Package);
-    let report = check_package(folder, &setup);
-    if report.errors() > 0 {
-        return Err(Refused::Mistakes(report));
-    }
+    let (bytes, found, total) = checked(folder, setup)?;
     let id = folder_name(folder);
     let version = read_json(&folder.join("sidegrid.json"), &mut Sink::new(""))
         .and_then(|m| m.get("version").and_then(Value::as_str).map(str::to_string))
@@ -81,6 +77,28 @@ pub fn pack(folder: &Path, out: Option<&Path>, setup: &Setup) -> Result<Packed, 
         )
         .into());
     }
+    replace(&target, &bytes)?;
+    Ok(Packed {
+        file: target,
+        files: found.files.len(),
+        bytes: total,
+        left_out: found.left_out,
+    })
+}
+
+/// The bytes of the folder as a package, and nothing is written: for whoever installs it from there, just as from a file.
+pub fn packed(folder: &Path, setup: &Setup) -> Result<Vec<u8>, Refused> {
+    checked(folder, setup).map(|(bytes, ..)| bytes)
+}
+
+/// The bytes of the package, what went in, and what that comes to unpacked. They have been read back.
+fn checked(folder: &Path, setup: &Setup) -> Result<(Vec<u8>, Found, u64), Refused> {
+    let setup = setup.clone().folder(Folder::Package);
+    let report = check_package(folder, &setup);
+    if report.errors() > 0 {
+        return Err(Refused::Mistakes(report));
+    }
+    let id = folder_name(folder);
     let mut found = Found {
         files: Vec::new(),
         left_out: Vec::new(),
@@ -128,13 +146,7 @@ pub fn pack(folder: &Path, out: Option<&Path>, setup: &Setup) -> Result<Packed, 
             said.join("; ")
         ))
     })?;
-    replace(&target, &bytes)?;
-    Ok(Packed {
-        file: target,
-        files: found.files.len(),
-        bytes: total,
-        left_out: found.left_out,
-    })
+    Ok((bytes, found, total))
 }
 
 /// Writes a new file beside the target and moves it over the target, so a target is never half written.

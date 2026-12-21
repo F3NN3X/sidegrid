@@ -2,18 +2,19 @@
 //!
 //! Only what is a known part of a package, spelled exactly, comes in. Everything about an entry that the archive says is held
 //! to what is found when it is unpacked, or is not believed at all.
+use super::digest::digest;
 use super::entry::{folded, problem};
-use super::{Limits, PACKAGE};
+use super::{EXTENSION, Limits, PACKAGE};
 use crate::finding::{Level, Report, Rule, Sink};
 use crate::known::Known;
 use crate::package::{Folder, Setup, check_with, is_link};
 use std::collections::{BTreeSet, HashMap};
 use std::fs::{self, File};
-use std::io::{Cursor, Read, Seek, SeekFrom, Write};
+use std::io::{self, BufReader, Cursor, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
-use zip::{System, ZipArchive};
+use zip::{CompressionMethod, System, ZipArchive};
 
 const PREFIX: &str = "sidegrid-unpack-";
 const LOCK: &str = ".lock";
@@ -54,7 +55,6 @@ fn in_use(dir: &Path) -> bool {
         .is_none_or(|age| age < YOUNG)
 }
 
-/// Removes the folders that earlier runs left behind: those whose program is gone. A link is never followed or removed.
 /// Whether the name is exactly one this program gives: `sidegrid-unpack-<pid>-<nanos>-<n>`, and nothing else.
 fn ours(name: &str) -> bool {
     name.strip_prefix(PREFIX).is_some_and(|rest| {
@@ -66,11 +66,13 @@ fn ours(name: &str) -> bool {
     })
 }
 
-fn clear_old() {
+/// Removes the folders that earlier runs left behind in `parent`: those whose program is gone. A link is never followed or removed.
+/// Every unpacking does this first.
+pub fn clear_unpacked(parent: &Path) {
     if !cfg!(windows) {
         return;
     }
-    let Ok(all) = fs::read_dir(std::env::temp_dir()) else {
+    let Ok(all) = fs::read_dir(parent) else {
         return;
     };
     for found in all.flatten() {
@@ -89,13 +91,13 @@ fn clear_old() {
 
 impl Scratch {
     fn new() -> Result<Self, String> {
-        clear_old();
         Self::in_folder(&std::env::temp_dir())
     }
 
     /// In a folder of the caller's: the package is then unpacked where it is going to be, and moving it there is one rename.
     fn in_folder(parent: &Path) -> Result<Self, String> {
         static MADE: AtomicUsize = AtomicUsize::new(0);
+        clear_unpacked(parent);
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| d.as_nanos());
@@ -122,10 +124,13 @@ impl Drop for Scratch {
     }
 }
 
-/// A package unpacked and checked, as it is on disk: what was checked is what is installed. The folder is removed when this is
-/// dropped, unless it is moved to where it belongs.
+/// A package unpacked, as it is on disk: what is checked is what is installed. The folder is removed when this is dropped, unless it
+/// was moved to where it belongs.
 pub struct Unpacked {
+    /// What the file is called, for what is said about it.
+    name: String,
     root: PathBuf,
+    digest: String,
     _scratch: Scratch,
 }
 
@@ -135,21 +140,53 @@ impl Unpacked {
         &self.root
     }
 
-    /// Moves the package's folder to `target`, which must not be there (not as a file, a folder or a link). What is left of the
-    /// unpacking is removed. When it cannot be moved, it is given back with what went wrong.
-    pub fn move_to(self, target: &Path) -> Result<(), (Self, std::io::Error)> {
-        if fs::symlink_metadata(target).is_ok() {
-            let wrong = std::io::Error::new(
-                std::io::ErrorKind::AlreadyExists,
-                "the target is there already",
-            );
-            return Err((self, wrong));
-        }
-        match fs::rename(&self.root, target) {
-            Ok(()) => Ok(()),
-            Err(wrong) => Err((self, wrong)),
-        }
+    /// What it was when it was unpacked, as [`digest`](super::digest()) gives it.
+    pub fn digest(&self) -> &str {
+        &self.digest
     }
+
+    /// Whether it still is what was checked. Whoever keeps one while the user thinks asks this before it is moved.
+    pub fn is_unchanged(&self) -> bool {
+        digest(&self.root).is_ok_and(|now| now == self.digest)
+    }
+
+    /// Moves the package's folder to `target`, which must not be there (not as a file, a folder or a link). It can come back from there
+    /// as long as this is not dropped.
+    pub fn move_to(&self, target: &Path) -> io::Result<()> {
+        move_new(&self.root, target)
+    }
+
+    /// Takes the package's folder back from where it was moved to.
+    pub fn move_back(&self, from: &Path) -> io::Result<()> {
+        move_new(from, &self.root)
+    }
+
+    /// Everything wrong with it, and what it may do. `given` are the packages that are here: what this one uses of them is checked too.
+    pub fn check(&self, given: &[Known], setup: &Setup) -> Report {
+        let mut report = check_with(
+            &self.root,
+            &[],
+            given,
+            &setup.clone().folder(Folder::Package),
+        );
+        // A packed package has no dev/ to say that an answer file is missing from.
+        report
+            .findings
+            .retain(|f| !(f.level == Level::Note && f.file == "dev/answer.json"));
+        // What is said is about the file the user has.
+        for finding in &mut report.findings {
+            finding.file = format!("{}/{}", self.name, finding.file);
+        }
+        report
+    }
+}
+
+fn move_new(from: &Path, to: &Path) -> io::Result<()> {
+    if fs::symlink_metadata(to).is_ok() {
+        let wrong = "there is something at the place it goes to";
+        return Err(io::Error::new(io::ErrorKind::AlreadyExists, wrong));
+    }
+    fs::rename(from, to)
 }
 
 /// What is wrong with an archive, with what to do about it.
@@ -162,77 +199,47 @@ fn why(problem: impl Into<String>, fix: impl Into<String>) -> Why {
 /// Everything wrong with the package in this file, found by unpacking it into a folder of its own that is removed afterwards.
 /// The archive is not checked further when it cannot be unpacked.
 pub fn check_file(file: &Path, given: &[Known], setup: &Setup) -> Report {
-    check_unpacked(file, given, setup).0
+    let name = file.file_name().map(|n| n.to_string_lossy().to_string());
+    let unpack = |into: &Path| unpack(file, into, &PACKAGE);
+    let unpacked = unpacked(name.unwrap_or_default(), Scratch::new, unpack);
+    unpacked.map_or_else(|report| report, |package| package.check(given, setup))
 }
 
-/// The same, and the package as it was unpacked when nothing in the archive was refused, for whoever installs it.
-pub fn check_unpacked(file: &Path, given: &[Known], setup: &Setup) -> (Report, Option<Unpacked>) {
-    checked(file, given, setup, None)
+/// The package in these bytes, unpacked in a folder of the caller's, which is on the drive it is going to: so that `move_to` is a
+/// rename. Nothing is checked yet but the archive. When that is refused, it says why.
+pub fn unpack_in(bytes: &[u8], folder: &Path) -> Result<Unpacked, Report> {
+    let unpack = |into: &Path| unpack_bytes(bytes, into);
+    let scratch = || Scratch::in_folder(folder);
+    unpacked(format!("package.{EXTENSION}"), scratch, unpack)
 }
 
-/// The same, unpacked in a folder of the caller's, which is on the drive the package is going to: so that `move_to` is a rename.
-pub fn check_unpacked_in(
-    file: &Path,
-    given: &[Known],
-    setup: &Setup,
-    folder: &Path,
-) -> (Report, Option<Unpacked>) {
-    checked(file, given, setup, Some(folder))
-}
-
-fn checked(
-    file: &Path,
-    given: &[Known],
-    setup: &Setup,
-    folder: Option<&Path>,
-) -> (Report, Option<Unpacked>) {
-    let name = file
-        .file_name()
-        .map(|n| n.to_string_lossy().to_string())
-        .unwrap_or_default();
-    let stem = name.strip_suffix(".sidegrid").unwrap_or(&name).to_string();
+fn unpacked(
+    name: String,
+    scratch: impl FnOnce() -> Result<Scratch, String>,
+    unpack: impl FnOnce(&Path) -> Result<PathBuf, Vec<Why>>,
+) -> Result<Unpacked, Report> {
     let refused = |problems: Vec<Why>| {
         let mut sink = Sink::new(&name);
         for (problem, fix) in problems {
             sink.error(Rule::Inside, "", problem, fix);
         }
-        (
-            Report {
-                package: stem.clone(),
-                findings: sink.findings,
-                access: Vec::new(),
-            },
-            None,
-        )
+        let package = name.strip_suffix(".sidegrid").unwrap_or(&name);
+        Report {
+            package: package.to_string(),
+            findings: sink.findings,
+            access: Vec::new(),
+        }
     };
-    let made = match folder {
-        Some(folder) => Scratch::in_folder(folder),
-        None => Scratch::new(),
-    };
-    let scratch = match made {
-        Ok(scratch) => scratch,
-        Err(why) => return refused(vec![(why, String::new())]),
-    };
-    let root = match unpack(file, &scratch.path, &PACKAGE) {
-        Ok(root) => root,
-        Err(problems) => return refused(problems),
-    };
-    let setup = setup.clone().folder(Folder::Package);
-    let mut report = check_with(&root, &[], given, &setup);
-    // A packed package has no dev/ to say that an answer file is missing from.
-    report
-        .findings
-        .retain(|f| !(f.level == Level::Note && f.file == "dev/answer.json"));
-    // What is said is about the file the user has.
-    for finding in &mut report.findings {
-        finding.file = format!("{name}/{}", finding.file);
-    }
-    // What has errors in it is not given to anyone to install.
-    let unpacked = (report.errors() == 0).then_some(Unpacked {
+    let scratch = scratch().map_err(|why| refused(vec![(why, String::new())]))?;
+    let root = unpack(&scratch.path).map_err(refused)?;
+    // Before it is checked: what is changed while that goes on is seen when it is moved.
+    let digest = digest(&root).map_err(|e| refused(vec![(e.why, String::new())]))?;
+    Ok(Unpacked {
+        name,
         root,
+        digest,
         _scratch: scratch,
-    });
-    (report, unpacked)
+    })
 }
 
 /// The one folder of the archive, unpacked under `into`. When it cannot be, or should not be, each reason comes with what to do
@@ -276,22 +283,8 @@ fn opened(file: &Path, limits: &Limits) -> Result<(File, u64), Vec<Why>> {
 /// The bytes of a finished package, read as they would be read from a file, and checked as the package is checked: nothing is
 /// written but a folder that is removed. What is wrong with it, if anything.
 pub(super) fn verify(bytes: &[u8], setup: &Setup) -> Result<(), Vec<Why>> {
-    if bytes.len() as u64 > PACKAGE.file {
-        return Err(vec![why(
-            format!(
-                "the package is larger than {} MB, which is the most a package is",
-                PACKAGE.file / (1024 * 1024)
-            ),
-            "leave out what is not needed",
-        )]);
-    }
     let scratch = Scratch::new().map_err(|e| vec![why(e, "")])?;
-    let root = unpack_from(
-        Cursor::new(bytes),
-        bytes.len() as u64,
-        &scratch.path,
-        &PACKAGE,
-    )?;
+    let root = unpack_bytes(bytes, &scratch.path)?;
     let setup = setup.clone().folder(Folder::Package);
     let report = check_with(&root, &[], &[], &setup);
     let errors: Vec<Why> = report
@@ -305,6 +298,21 @@ pub(super) fn verify(bytes: &[u8], setup: &Setup) -> Result<(), Vec<Why>> {
     } else {
         Err(errors)
     }
+}
+
+/// The one folder of a package that is in memory, unpacked under `into`.
+fn unpack_bytes(bytes: &[u8], into: &Path) -> Result<PathBuf, Vec<Why>> {
+    let size = bytes.len() as u64;
+    if size > PACKAGE.file {
+        return Err(vec![why(
+            format!(
+                "the package is larger than {} MB, which is the most a package is",
+                PACKAGE.file / (1024 * 1024)
+            ),
+            "leave out what is not needed",
+        )]);
+    }
+    unpack_from(Cursor::new(bytes), size, into, &PACKAGE)
 }
 
 /// What the end record says, and where it is.
@@ -548,8 +556,28 @@ fn unpack_from<R: Read + Seek>(
             out.write_all(&buffer[..read])
                 .map_err(|e| vec![why(format!("cannot unpack {name}: {e}"), "")])?;
         }
+        drop(entry);
+        if !uses_all(&mut archive, index).unwrap_or(false) {
+            return Err(vec![why(
+                format!("{name} has something behind its data that is not a part of it"),
+                "pack the package again with sidegrid pack",
+            )]);
+        }
     }
     Ok(into.join(top))
+}
+
+/// Whether the data of an entry is as long as the entry says: what lies behind the end of it is read by nobody. It is an entry that was
+/// unpacked, so it is no longer than it may be.
+fn uses_all<R: Read + Seek>(archive: &mut ZipArchive<R>, index: usize) -> io::Result<bool> {
+    let entry = archive.by_index_raw(index)?;
+    let (stated, size) = (entry.compressed_size(), entry.size());
+    if entry.compression() == CompressionMethod::Stored {
+        return Ok(stated == size);
+    }
+    let mut data = flate2::bufread::DeflateDecoder::new(BufReader::new(entry));
+    io::copy(&mut data, &mut io::sink())?;
+    Ok(data.total_in() == stated)
 }
 
 fn too_much(size: u64, limits: &Limits) -> Why {

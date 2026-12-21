@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireMay",
+  "description": "One thing a package may do, as a person reads it.",
+  "type": "object",
+  "properties": {
+    "say": {
+      "type": "string",
+      "description": "What it is."
+    },
+    "more": {
+      "type": "string",
+      "description": "What is sent for it, to be written small under that."
+    }
+  },
+  "required": [
+    "say"
+  ],
+  "additionalProperties": false
+}

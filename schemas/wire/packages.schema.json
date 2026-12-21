@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WirePackages",
+  "description": "GET /api/packages: what is installed.",
+  "type": "object",
+  "properties": {
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WirePackage",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "description": "Empty: nobody knows."
+          },
+          "author": {
+            "type": "string",
+            "description": "Empty: nobody knows."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "missing",
+              "changed",
+              "unknown"
+            ],
+            "description": "ok: it is used. missing: it is on the list, and its files aren't here. changed: its files are not what the user said yes to, so it isn't used. unknown: its files are here, and it was never installed."
+          },
+          "say": {
+            "type": "string",
+            "description": "Why, in a sentence."
+          },
+          "kept": {
+            "type": "boolean",
+            "description": "Its plugin has kept something, which can go or stay when the package goes."
+          },
+          "may": {
+            "type": "array",
+            "items": {
+              "$ref": "may.schema.json"
+            },
+            "description": "What the user said yes to."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "version",
+          "author",
+          "state",
+          "kept",
+          "may"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "broken": {
+      "type": "string",
+      "description": "The list of them can't be read, so none is used: why, in a sentence. POST /api/package-list starts with an empty one."
+    }
+  },
+  "required": [
+    "packages"
+  ],
+  "additionalProperties": false
+}

@@ -584,6 +584,7 @@ export type Underline = null | UnderlineStyle;
  * via the `definition` "Tunable".
  */
 export type Tunable = number | string;
+export type WireLack = "missing" | "changed" | "busy" | "unfit";
 
 export interface Formats {}
 /**
@@ -7315,7 +7316,7 @@ export interface WireProblem {
    */
   left?: string[];
   /**
-   * With leaves-out: how many more there are.
+   * How many more there are: of what the backup doesn't have, or of findings.
    */
   more?: number;
 }
@@ -7399,6 +7400,22 @@ export interface WireHistory {
   min: number | null;
   mean: number | null;
   max: number | null;
+}
+/**
+ * POST /api/package-offers/<offer>.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireInstall".
+ */
+export interface WireInstall {
+  /**
+   * The user said yes to what it may do.
+   */
+  yes: boolean;
+  /**
+   * Whether what an earlier package of its name kept goes. Only when the offer has "kept"; left out, it goes as that says.
+   */
+  delete?: boolean;
 }
 /**
  * The answer to a code that was right.
@@ -7732,6 +7749,107 @@ export interface WireLivePower {
  */
 export interface WireLivePair {}
 /**
+ * One thing a package may do, as a person reads it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireMay".
+ */
+export interface WireMay {
+  /**
+   * What it is.
+   */
+  say: string;
+  /**
+   * What is sent for it, to be written small under that.
+   */
+  more?: string;
+}
+/**
+ * The answer to POST /api/packages, with the file of a package, and to POST /api/package-folder: what the user has to know. Nothing is installed yet.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireOffer".
+ */
+export interface WireOffer {
+  /**
+   * What to install it by: POST /api/package-offers/<offer>. DELETE lets go of it.
+   */
+  offer: string;
+  /**
+   * What the package is called: publisher.name.
+   */
+  id: string;
+  title: string;
+  version: string;
+  /**
+   * Who it says made it.
+   */
+  author: string;
+  about?: string;
+  /**
+   * It brings a plugin or a script, and nobody has signed it.
+   */
+  code: boolean;
+  /**
+   * no: it can go in as it is. yes: the user says yes first. hold: with a hold.
+   */
+  ask: "no" | "yes" | "hold";
+  /**
+   * What it may do, the most important first. For a newer one of what is installed: only what is new.
+   */
+  asks: WireMay[];
+  /**
+   * The packages that are installed and use this one, when it changes what they can do.
+   */
+  others: WireOfferOther[];
+  /**
+   * It is what is installed here, as somebody has changed it since.
+   */
+  changed?: boolean;
+  before?: WireOfferBefore;
+  kept?: WireOfferKept;
+}
+export interface WireOfferOther {
+  id: string;
+  title: string;
+  /**
+   * What it can do with this one that the user never said yes to. The yes is for this too.
+   */
+  asks: WireMay[];
+  /**
+   * false: it doesn't work with this one, and doesn't use it.
+   */
+  works: boolean;
+}
+/**
+ * What it takes the place of.
+ */
+export interface WireOfferBefore {
+  version: string;
+  author: string;
+  /**
+   * The one that was chosen is older than that.
+   */
+  older: boolean;
+}
+/**
+ * An earlier package of its name kept something that is still here. The user says whether that goes.
+ */
+export interface WireOfferKept {
+  /**
+   * Empty: nobody knows.
+   */
+  title: string;
+  /**
+   * Empty: nobody knows.
+   */
+  author: string;
+  /**
+   * What is chosen before the user chooses, and what happens when they don't.
+   */
+  delete: boolean;
+}
+/**
  * GET /api/screen: everything a display needs to draw what it shows, and nothing else.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -7772,9 +7890,72 @@ export interface WireOwnScreen {
     [k: string]: unknown;
   };
   /**
+   * The widgets and the themes it names that aren't there, by name, and the screen the display was given when that isn't: their package can't be used, or has them no more.
+   */
+  gone: string[];
+  /**
+   * The packages of what is gone that can't be used, by id. missing: it isn't installed. changed: its files were changed. busy: another program holds them. unfit: the package the screen is from doesn't work with the version that is here.
+   */
+  lacks: {
+    [k: string]: WireLack;
+  };
+  /**
    * The values it may ask for. A part that is only known while it runs is a *.
    */
   values: string[];
+}
+/**
+ * POST /api/package-folder: a package that is a folder on this PC.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WirePackageFolder".
+ */
+export interface WirePackageFolder {
+  /**
+   * Its whole path.
+   */
+  folder: string;
+}
+/**
+ * GET /api/packages: what is installed.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WirePackages".
+ */
+export interface WirePackages {
+  packages: WirePackage[];
+  /**
+   * The list of them can't be read, so none is used: why, in a sentence. POST /api/package-list starts with an empty one.
+   */
+  broken?: string;
+}
+export interface WirePackage {
+  id: string;
+  title: string;
+  /**
+   * Empty: nobody knows.
+   */
+  version: string;
+  /**
+   * Empty: nobody knows.
+   */
+  author: string;
+  /**
+   * ok: it is used. missing: it is on the list, and its files aren't here. changed: its files are not what the user said yes to, so it isn't used. unknown: its files are here, and it was never installed.
+   */
+  state: "ok" | "missing" | "changed" | "unknown";
+  /**
+   * Why, in a sentence.
+   */
+  say?: string;
+  /**
+   * Its plugin has kept something, which can go or stay when the package goes.
+   */
+  kept: boolean;
+  /**
+   * What the user said yes to.
+   */
+  may: WireMay[];
 }
 /**
  * The answer to POST /api/pair: what a new display or remote shows, and what it waits with.

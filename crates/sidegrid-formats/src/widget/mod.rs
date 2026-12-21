@@ -6,6 +6,7 @@ mod elements;
 mod info;
 mod resolve;
 mod settings;
+mod typed;
 mod uses;
 mod web;
 
@@ -23,7 +24,7 @@ use resolve::Frame;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-pub(crate) use uses::uses;
+pub(crate) use uses::{given, uses};
 
 /// `plugin`: the package has a plugin, whose values a widget without a `source` reads as `this.`.
 pub fn check(
@@ -55,6 +56,9 @@ pub fn check(
         plugin && named.is_none(),
     );
     check.declare(doc);
+    let name = dir.file_name().unwrap_or_default();
+    check.widget = Some(name.to_string_lossy().to_string());
+    check.typed_by_type(doc, "");
     check.condition_slot(doc, "needs");
     if doc.get("needs").is_some() && doc.get("idle").is_none() {
         check.sink.error(
@@ -88,6 +92,7 @@ pub fn check(
     }
     check.picks(doc);
     check.details(doc);
+    uses::kept(&mut check, doc);
     if !check.script {
         check.unused(doc);
     }
@@ -145,6 +150,10 @@ struct Check<'a> {
     chosen: Option<HashMap<String, Value>>,
     /// What a name stands for as a whole, as in `{my.shown}`.
     whole: HashSet<String>,
+    /// The widget's name, when it is one of the package being checked and not a card's.
+    widget: Option<String>,
+    /// The settings of it that can hold any text.
+    open: HashSet<String>,
 }
 
 impl<'a> Check<'a> {
@@ -182,6 +191,8 @@ impl<'a> Check<'a> {
             scene: None,
             chosen: None,
             whole: HashSet::new(),
+            widget: None,
+            open: HashSet::new(),
         }
     }
 }

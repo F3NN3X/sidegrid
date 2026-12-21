@@ -189,13 +189,28 @@ fn replaced(from: &'static str, to: &'static str, times: usize) -> impl Fn(Vec<u
 }
 
 /// Seven bytes of nothing between the first entry and the next: where one reader would not look, and another would.
-fn with_a_gap(mut bytes: Vec<u8>) -> Vec<u8> {
+fn with_a_gap(bytes: Vec<u8>) -> Vec<u8> {
+    with_more(bytes, false)
+}
+
+/// The same, and the first entry says that they are its own: behind the end of its data, where nobody looks.
+fn with_a_tail(bytes: Vec<u8>) -> Vec<u8> {
+    with_more(bytes, true)
+}
+
+fn with_more(mut bytes: Vec<u8>, inside: bool) -> Vec<u8> {
     let word = |b: &[u8], at: usize| usize::from(u16::from_le_bytes([b[at], b[at + 1]]));
     let long = |b: &[u8], at: usize| u32::from_le_bytes([b[at], b[at + 1], b[at + 2], b[at + 3]]);
     let end = bytes.len() - 22;
     let (directory, entries) = (long(&bytes, end + 16) as usize, word(&bytes, end + 10));
     let first_end = 30 + word(&bytes, 26) + word(&bytes, 28) + long(&bytes, 18) as usize;
     let mut at = directory;
+    if inside {
+        for size in [18, directory + 20] {
+            let longer = long(&bytes, size) + 7;
+            bytes[size..size + 4].copy_from_slice(&longer.to_le_bytes());
+        }
+    }
     for _ in 0..entries {
         let offset = long(&bytes, at + 42);
         if offset as usize >= first_end {
@@ -365,6 +380,11 @@ fn an_archive_made_to_hurt_is_refused_and_unpacks_nothing_that_stays() {
             "one after the other",
             Box::new(with_a_gap),
         ),
+        (
+            vec![file("acme.p/README.md"), file("acme.p/LICENSE")],
+            "behind its data",
+            Box::new(with_a_tail),
+        ),
         // The count in the end record is the count of entries, or the file is not read.
         (
             vec![file("acme.p/README.md")],
@@ -399,6 +419,8 @@ fn an_archive_made_to_hurt_is_refused_and_unpacks_nothing_that_stays() {
             Box::new(none),
         ),
     ];
+    let into = scratch.0.join("into");
+    fs::create_dir(&into).expect("a folder");
     for (n, (entries, text, patch)) in cases.into_iter().enumerate() {
         let mut entries = entries;
         entries.push(("acme.p/sidegrid.json", manifest.clone(), 0o644));
@@ -413,17 +435,14 @@ fn an_archive_made_to_hurt_is_refused_and_unpacks_nothing_that_stays() {
             "case {n}: wanted {text:?}, got:\n{}",
             report.to_text()
         );
+        // The same way into a folder that no other test uses, where what is left behind can be seen.
+        let bytes = fs::read(&path).expect("the archive");
+        drop(
+            sidegrid_formats::unpack_in(&bytes, &into).map(|package| package.check(&[], &setup())),
+        );
+        let left = fs::read_dir(&into).expect("its folder").count();
+        assert_eq!(left, 0, "case {n}: an unpacking folder was left behind");
     }
-    let left = fs::read_dir(std::env::temp_dir())
-        .expect("the temp folder")
-        .flatten()
-        .filter(|e| {
-            e.file_name()
-                .to_string_lossy()
-                .starts_with(&format!("sidegrid-unpack-{}-", std::process::id()))
-        })
-        .count();
-    assert_eq!(left, 0, "unpacking folders were left behind");
 }
 
 /// A folder that spells a part of a package with other letters is an error, and its listing is what decides.

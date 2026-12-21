@@ -2,18 +2,20 @@
 //!
 //! Packing gives the same bytes for the same files on every PC. Reading never trusts the archive: its names, its sizes and what
 //! its entries say they are are all checked here, and what it holds is counted as it is unpacked.
+mod digest;
 mod entry;
 mod read;
 mod write;
 
+pub use digest::{Unread, digest};
 pub use entry::problem as name_problem;
-pub use read::{Unpacked, check_archive, check_file, check_unpacked, check_unpacked_in, unpack};
-pub use write::{Packed, Refused, pack};
+pub use read::{Unpacked, check_archive, check_file, clear_unpacked, unpack, unpack_in};
+pub use write::{Packed, Refused, pack, packed};
 
 use crate::package::{DEEPEST, MOST_FOLDERS, belongs, belongs_folder};
 
 /// A package file larger than this is not opened.
-pub(crate) const LARGEST_FILE: u64 = 70 * 1024 * 1024;
+pub const LARGEST_FILE: u64 = 70 * 1024 * 1024;
 /// More files than this are not a package.
 pub(crate) const MOST_FILES: usize = 2000;
 /// A package unpacks to no more than this many bytes.

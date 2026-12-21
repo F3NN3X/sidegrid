@@ -30,6 +30,7 @@ pub use settings::settings;
 
 use crate::log;
 use health::Health;
+use restore::About;
 use serde_json::Value;
 use sidegrid_formats::types::WireDataState;
 use sidegrid_formats::{Finding, Level, Rule, check_document, hide_secrets, keep_secrets};
@@ -102,6 +103,8 @@ pub struct Restored {
     /// Where everything is that was replaced, from the data folder down.
     pub before: String,
     pub backup: String,
+    /// The packages the backup says there were.
+    pub packages: Vec<Value>,
 }
 
 pub struct Store {
@@ -187,6 +190,7 @@ impl Store {
                 ("state/last-good", 0),
                 ("state/replacing", 0),
                 ("drafts", 2),
+                ("packages/.sidegrid", 0),
                 ("backups", 0),
                 ("cache", 0),
             ];
@@ -313,6 +317,11 @@ impl Store {
             return Err(Refused::Halfway);
         }
         Ok(found)
+    }
+
+    /// Why something outside of this couldn't be done: Windows says "in use" also of a folder that can never be written to.
+    pub fn why(&self, e: &std::io::Error) -> Refused {
+        self.health.why(&self.root, disk::refused(e))
     }
 
     /// Does something that changes the folder, and says why when it can't be done.
@@ -480,6 +489,14 @@ impl Store {
     pub fn within<T>(&self, look: impl FnOnce(&Path) -> T) -> T {
         let _inside = self.enter();
         look(&self.root)
+    }
+
+    /// Does something while nobody else reads or writes a file of the folder. It has to be short: every display waits for it.
+    pub fn alone<T>(&self, work: impl FnOnce(&Path) -> Result<T, Refused>) -> Result<T, Refused> {
+        let _change = self.changes.read().unwrap_or_else(PoisonError::into_inner);
+        self.can_change()?;
+        let _alone = self.gate.write().unwrap_or_else(PoisonError::into_inner);
+        self.change(|| work(&self.root))
     }
 
     /// One of the server's own files in `state/`, which nobody else writes. None when there is none.
@@ -707,7 +724,7 @@ impl Store {
         let _one = lock(&self.making);
         self.can_change()?;
         let file = backup::find(&self.root, name)?;
-        let left = self.change(|| restore::unpack(&self.root, &file))?;
+        let About { left, packages } = self.change(|| restore::unpack(&self.root, &file))?;
         if !accept && left.iter().any(|left| left != SECRETS) {
             restore::forget(&self.root);
             return Err(Refused::LeavesOut(left));
@@ -729,6 +746,7 @@ impl Store {
         Ok(Restored {
             before,
             backup: made.name,
+            packages,
         })
     }
 }

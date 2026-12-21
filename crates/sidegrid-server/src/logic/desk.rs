@@ -5,6 +5,7 @@ use super::files::{Found, Screen};
 use super::look::View;
 use crate::values::known::Known;
 use serde_json::{Value, json};
+use sidegrid_formats::installed::Use;
 use sidegrid_formats::types::Island;
 use sidegrid_logic::alerts::Shown;
 use sidegrid_logic::pages::{Pages, REST, Setup, Why};
@@ -32,6 +33,8 @@ pub struct Desk {
     /// The screen it is given, when it has one of its own, and the one somebody chose since.
     own: Option<String>,
     chosen: Option<String>,
+    /// Why it doesn't show its own screen: the name of that, its package, and whether that can be used.
+    pub(super) gone: Option<(String, String, Use)>,
     away: Option<Away>,
     pub(super) screen: Option<Arc<Screen>>,
     pub pages: Pages,
@@ -55,6 +58,7 @@ impl Desk {
             display: Value::Null,
             own: None,
             chosen: None,
+            gone: None,
             away: None,
             screen: None,
             pages: Pages::new(Setup::new(Vec::new(), Vec::new())),
@@ -116,6 +120,8 @@ impl Desk {
             // Another key alone is nothing to look at.
             self.display = display.clone();
         }
+        let gone = own.and_then(|own| found.gone.get_key_value(own));
+        self.gone = gone.map(|(name, (package, why))| (name.clone(), package.clone(), *why));
         self.fit(found, now, false);
     }
 

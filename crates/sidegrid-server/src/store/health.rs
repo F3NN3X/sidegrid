@@ -33,7 +33,8 @@ impl Health {
         *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some((Instant::now(), state));
         match state {
             WireDataState::ReadOnly => Refused::ReadOnly,
-            _ => refused,
+            WireDataState::Full => Refused::Full,
+            WireDataState::Ok => refused,
         }
     }
 }

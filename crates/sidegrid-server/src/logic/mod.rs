@@ -15,6 +15,7 @@ mod time;
 pub mod told;
 
 pub use brain::{Act, MOST_MUTED, No};
+pub use files::words;
 
 use crate::displays::Displays;
 use crate::stop::Stop;

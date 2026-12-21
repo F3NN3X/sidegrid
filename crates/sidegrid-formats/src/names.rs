@@ -486,6 +486,62 @@ pub fn reserved(segment: &str) -> bool {
     matches!(segment, "sidegrid" | "mine" | "pkg")
 }
 
+/// Whether a folder with a name that ends like this looks like a file.
+pub fn is_file_end(short: &str) -> bool {
+    matches!(short, "json" | "sidegrid")
+}
+
+/// Whether a package can be called this: a publisher and a name, neither of them kept by Windows or by Sidegrid.
+pub fn is_package(name: &str) -> bool {
+    let fits = |part: &str| is_id(part) && !device(part) && !reserved(part);
+    name.split_once('.')
+        .is_some_and(|(publisher, short)| fits(publisher) && fits(short) && !is_file_end(short))
+}
+
+/// A letter as the one it can be taken for, in small letters. One that has several twins is always the same one of them.
+fn plain_letter(c: char) -> char {
+    let c = match u32::from(c) {
+        // The wide letters, and the letters for formulas: the same alphabet again and again.
+        n @ 0xff01..=0xff5e => char::from_u32(n - 0xfee0).unwrap_or(c),
+        n @ 0x1d400..=0x1d6a3 => {
+            let at = ((n - 0x1d400) % 52) as u8;
+            char::from(if at < 26 { b'a' + at } else { b'a' + at - 26 })
+        }
+        _ => c,
+    };
+    match c.to_lowercase().next().unwrap_or(c) {
+        'l' | '1' | '|' | '!' | 'í' | 'ì' | 'î' | 'ï' | 'ī' | 'ĩ' | 'ĭ' | 'į' | 'ǐ' | 'ı' | 'і'
+        | 'ї' | 'ӏ' | 'ι' | 'ί' | 'ł' | 'ĺ' | 'ľ' | 'ļ' | 'ⅰ' | 'ⅼ' | 'ɩ' | 'ɪ' => {
+            'i'
+        }
+        '5' | '$' | 'ś' | 'š' | 'ş' | 'ș' | 'ŝ' | 'ſ' | 'ѕ' | 'ꜱ' => 's',
+        'đ' | 'ď' | 'ɗ' | 'ḍ' | 'ԁ' | 'ⅾ' | 'ð' => 'd',
+        '3' | 'é' | 'è' | 'ê' | 'ë' | 'ē' | 'ĕ' | 'ė' | 'ę' | 'ě' | 'е' | 'ё' | 'ѐ' | 'є' | 'ε'
+        | 'έ' | '℮' | 'ҽ' => 'e',
+        '9' | 'ğ' | 'ģ' | 'ġ' | 'ĝ' | 'ǧ' | 'ɡ' | 'ց' | 'ɢ' => 'g',
+        'ř' | 'ŕ' | 'ŗ' | 'г' | 'ɾ' | 'ʀ' | 'ᴦ' => 'r',
+        '7' | '+' | 'ť' | 'ţ' | 'ț' | 'ŧ' | 'т' | 'τ' => 't',
+        'ħ' | 'ĥ' | 'һ' | 'н' | 'ʜ' => 'h',
+        'м' | 'ⅿ' | 'ᴍ' => 'm',
+        'ý' | 'ÿ' | 'ŷ' | 'у' | 'ү' | 'γ' | 'ʏ' => 'y',
+        c => c,
+    }
+}
+
+/// Whether a name says it is Sidegrid or Themely, in whatever letters, also with something before or after it.
+pub fn is_ours(name: &str) -> bool {
+    let plain = |text: &str| -> String {
+        let letters = text.chars().map(plain_letter);
+        // Two that look like one.
+        let text: String = letters.filter(|c| c.is_alphanumeric()).collect();
+        text.replace("rn", "m")
+    };
+    let name = plain(name);
+    ["sidegrid", "themely"]
+        .iter()
+        .any(|ours| name.contains(&plain(ours)))
+}
+
 /// The first word of a value's name says where it comes from, and these are taken.
 pub const SCOPES: [&str; 11] = [
     "this",

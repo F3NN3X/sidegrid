@@ -22,6 +22,27 @@ interface Told {
 /** Names with a part that is only known while it runs can't be asked for, but for a whole branch. */
 const canBeAsked = (name: string) => !name.slice(0, -1).includes("*");
 
+/** What the screen names and isn't there, in a sentence for each package, and for each thing its package has no more. */
+function missing({ gone, lacks }: WireOwnScreen): string[] {
+  const one = (name: string) => {
+    const [from = "", own = ""] = name.split("/");
+    if (!from.includes(".")) return `${name} is gone.`;
+    switch (lacks[from]) {
+      case "missing":
+        return `This screen needs the package ${from}. Install it in Sidegrid.`;
+      case "changed":
+        return `The files of the package ${from} were changed, so it isn't used. Look at it in Sidegrid.`;
+      case "unfit":
+        return `This screen isn't used with the version of ${from} that is installed. Sidegrid says what helps.`;
+      case "busy":
+        return `The package ${from} can't be read now: another program holds its files.`;
+      default:
+        return `${own} is not in ${from} any more.`;
+    }
+  };
+  return [...new Set(gone.map(one))];
+}
+
 /** What the display shows, as plain text: the screen itself is drawn later. `gone` is called when its key is no good any more. */
 export function Shown({ gone }: { gone: () => void }) {
   const live = useRef<Live>(undefined);
@@ -86,6 +107,9 @@ export function Shown({ gone }: { gone: () => void }) {
     <main>
       <h1>{own?.screen?.title ?? "No screen"}</h1>
       {status === "lost" && <p>Not connected.</p>}
+      {(own ? missing(own) : []).map((say) => (
+        <p key={say}>{say}</p>
+      ))}
       <p>
         Page: {pages.find((p) => p.id === page?.page)?.title ?? "none"} ({page?.why}
         {page?.locked && ", locked"})

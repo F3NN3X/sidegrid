@@ -5294,7 +5294,8 @@
         "version": {
           "type": "string",
           "description": "Three numbers, such as 1.2.0. Higher is newer.",
-          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z.-]+)?$"
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z.-]+)?$",
+          "maxLength": 40
         },
         "author": {
           "type": "string",
@@ -5335,7 +5336,8 @@
             "sidegrid": {
               "type": "string",
               "description": "The oldest version of Sidegrid it works in.",
-              "pattern": "^\\d+\\.\\d+\\.\\d+$"
+              "pattern": "^\\d+\\.\\d+\\.\\d+$",
+              "maxLength": 20
             },
             "packages": {
               "type": "object",
@@ -5345,9 +5347,11 @@
               },
               "additionalProperties": {
                 "type": "string",
-                "pattern": "^\\d+\\.\\d+\\.\\d+$"
+                "pattern": "^\\d+\\.\\d+\\.\\d+$",
+                "maxLength": 20
               },
-              "description": "Other packages it uses, each with the oldest version that works."
+              "description": "Other packages it uses, each with the oldest version that works.",
+              "maxProperties": 32
             }
           },
           "additionalProperties": false
@@ -11261,7 +11265,7 @@
             "more": {
               "type": "integer",
               "minimum": 1,
-              "description": "With leaves-out: how many more there are."
+              "description": "How many more there are: of what the backup doesn't have, or of findings."
             }
           },
           "required": [
@@ -11416,6 +11420,25 @@
         "min",
         "mean",
         "max"
+      ],
+      "additionalProperties": false
+    },
+    "WireInstall": {
+      "title": "WireInstall",
+      "description": "POST /api/package-offers/<offer>.",
+      "type": "object",
+      "properties": {
+        "yes": {
+          "type": "boolean",
+          "description": "The user said yes to what it may do."
+        },
+        "delete": {
+          "type": "boolean",
+          "description": "Whether what an earlier package of its name kept goes. Only when the offer has \"kept\"; left out, it goes as that says."
+        }
+      },
+      "required": [
+        "yes"
       ],
       "additionalProperties": false
     },
@@ -11917,6 +11940,171 @@
       ],
       "additionalProperties": false
     },
+    "WireMay": {
+      "title": "WireMay",
+      "description": "One thing a package may do, as a person reads it.",
+      "type": "object",
+      "properties": {
+        "say": {
+          "type": "string",
+          "description": "What it is."
+        },
+        "more": {
+          "type": "string",
+          "description": "What is sent for it, to be written small under that."
+        }
+      },
+      "required": [
+        "say"
+      ],
+      "additionalProperties": false
+    },
+    "WireOffer": {
+      "title": "WireOffer",
+      "description": "The answer to POST /api/packages, with the file of a package, and to POST /api/package-folder: what the user has to know. Nothing is installed yet.",
+      "type": "object",
+      "properties": {
+        "offer": {
+          "type": "string",
+          "description": "What to install it by: POST /api/package-offers/<offer>. DELETE lets go of it."
+        },
+        "id": {
+          "type": "string",
+          "description": "What the package is called: publisher.name."
+        },
+        "title": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string",
+          "description": "Who it says made it."
+        },
+        "about": {
+          "type": "string"
+        },
+        "code": {
+          "type": "boolean",
+          "description": "It brings a plugin or a script, and nobody has signed it."
+        },
+        "ask": {
+          "type": "string",
+          "enum": [
+            "no",
+            "yes",
+            "hold"
+          ],
+          "description": "no: it can go in as it is. yes: the user says yes first. hold: with a hold."
+        },
+        "asks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireMay"
+          },
+          "description": "What it may do, the most important first. For a newer one of what is installed: only what is new."
+        },
+        "others": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireOfferOther",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "asks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/WireMay"
+                },
+                "description": "What it can do with this one that the user never said yes to. The yes is for this too."
+              },
+              "works": {
+                "type": "boolean",
+                "description": "false: it doesn't work with this one, and doesn't use it."
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "asks",
+              "works"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The packages that are installed and use this one, when it changes what they can do."
+        },
+        "changed": {
+          "type": "boolean",
+          "description": "It is what is installed here, as somebody has changed it since."
+        },
+        "before": {
+          "type": "object",
+          "title": "WireOfferBefore",
+          "description": "What it takes the place of.",
+          "properties": {
+            "version": {
+              "type": "string"
+            },
+            "author": {
+              "type": "string"
+            },
+            "older": {
+              "type": "boolean",
+              "description": "The one that was chosen is older than that."
+            }
+          },
+          "required": [
+            "version",
+            "author",
+            "older"
+          ],
+          "additionalProperties": false
+        },
+        "kept": {
+          "type": "object",
+          "title": "WireOfferKept",
+          "description": "An earlier package of its name kept something that is still here. The user says whether that goes.",
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "Empty: nobody knows."
+            },
+            "author": {
+              "type": "string",
+              "description": "Empty: nobody knows."
+            },
+            "delete": {
+              "type": "boolean",
+              "description": "What is chosen before the user chooses, and what happens when they don't."
+            }
+          },
+          "required": [
+            "title",
+            "author",
+            "delete"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "offer",
+        "id",
+        "title",
+        "version",
+        "author",
+        "code",
+        "ask",
+        "asks",
+        "others"
+      ],
+      "additionalProperties": false
+    },
     "WireOwnScreen": {
       "title": "WireOwnScreen",
       "description": "GET /api/screen: everything a display needs to draw what it shows, and nothing else.",
@@ -11953,6 +12141,27 @@
           "additionalProperties": true,
           "description": "What the user changed in those themes, by name."
         },
+        "gone": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The widgets and the themes it names that aren't there, by name, and the screen the display was given when that isn't: their package can't be used, or has them no more."
+        },
+        "lacks": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "missing",
+              "changed",
+              "busy",
+              "unfit"
+            ],
+            "title": "WireLack"
+          },
+          "description": "The packages of what is gone that can't be used, by id. missing: it isn't installed. changed: its files were changed. busy: another program holds them. unfit: the package the screen is from doesn't work with the version that is here."
+        },
         "values": {
           "type": "array",
           "items": {
@@ -11967,7 +12176,97 @@
         "widgets",
         "themes",
         "changes",
+        "gone",
+        "lacks",
         "values"
+      ],
+      "additionalProperties": false
+    },
+    "WirePackageFolder": {
+      "title": "WirePackageFolder",
+      "description": "POST /api/package-folder: a package that is a folder on this PC.",
+      "type": "object",
+      "properties": {
+        "folder": {
+          "type": "string",
+          "description": "Its whole path."
+        }
+      },
+      "required": [
+        "folder"
+      ],
+      "additionalProperties": false
+    },
+    "WirePackages": {
+      "title": "WirePackages",
+      "description": "GET /api/packages: what is installed.",
+      "type": "object",
+      "properties": {
+        "packages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WirePackage",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string",
+                "description": "Empty: nobody knows."
+              },
+              "author": {
+                "type": "string",
+                "description": "Empty: nobody knows."
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "missing",
+                  "changed",
+                  "unknown"
+                ],
+                "description": "ok: it is used. missing: it is on the list, and its files aren't here. changed: its files are not what the user said yes to, so it isn't used. unknown: its files are here, and it was never installed."
+              },
+              "say": {
+                "type": "string",
+                "description": "Why, in a sentence."
+              },
+              "kept": {
+                "type": "boolean",
+                "description": "Its plugin has kept something, which can go or stay when the package goes."
+              },
+              "may": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/WireMay"
+                },
+                "description": "What the user said yes to."
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "version",
+              "author",
+              "state",
+              "kept",
+              "may"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "broken": {
+          "type": "string",
+          "description": "The list of them can't be read, so none is used: why, in a sentence. POST /api/package-list starts with an empty one."
+        }
+      },
+      "required": [
+        "packages"
       ],
       "additionalProperties": false
     },

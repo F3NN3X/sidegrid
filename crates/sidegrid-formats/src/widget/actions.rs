@@ -4,7 +4,7 @@ use super::info::Kind;
 use crate::explain::join;
 use crate::finding::Rule;
 use crate::names::{list, nearest};
-use crate::used::{Given, Sent};
+use crate::used::{Given, Sent, Typed};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
@@ -46,9 +46,18 @@ impl Check<'_> {
                 continue;
             };
             if key == "screen" {
+                self.typed_in(text, Typed::Screen);
                 let whole = self.whole_setting(text).map(super::plain);
                 let known = whole.or_else(|| (!text.contains('{')).then(|| text.to_string()));
-                self.reach.screens.extend(known);
+                let setting = text.strip_prefix("{set.").and_then(|t| t.strip_suffix('}'));
+                match setting.filter(|_| self.chosen.is_none()) {
+                    // What it is unless the user chooses another.
+                    Some(id) => {
+                        let can_be = self.set_values.get(id).into_iter().flatten();
+                        self.reach.screens.extend(can_be.cloned());
+                    }
+                    None => self.reach.screens.extend(known),
+                }
             }
             if text.contains('{') {
                 self.template(text, &join(at, key));

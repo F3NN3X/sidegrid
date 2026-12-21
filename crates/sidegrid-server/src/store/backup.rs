@@ -2,6 +2,7 @@
 //! made in, whatever the clock said.
 use super::{Doc, Kind, Refused, disk, secrets};
 use crate::clock;
+use crate::packages::for_backup;
 use serde_json::json;
 use sidegrid_formats::{Limits, belongs, check_archive, name_problem};
 use std::fs::File;
@@ -227,6 +228,7 @@ fn pack(
         "program": env!("CARGO_PKG_VERSION"),
         "made": clock::iso(clock::now()),
         "left": left,
+        "packages": for_backup(root),
     });
     zip.start_file(format!("{TOP}/{ABOUT}"), options)
         .map_err(zipped)?;

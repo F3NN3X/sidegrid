@@ -32,7 +32,13 @@ pub async fn restore(State(shared): App, Path(name): Path<String>, body: Bytes) 
     let said: Option<Value> = serde_json::from_slice(&body).ok();
     let accept = said.is_some_and(|s| s.get("accept") == Some(&Value::Bool(true)));
     let done = Arc::clone(&shared).files(move |store| store.restore(&name, accept));
-    let Restored { before, backup } = done.await?;
+    let Restored {
+        before,
+        backup,
+        packages,
+    } = done.await?;
+    let own = Arc::clone(&shared.packages);
+    let _ = tokio::task::spawn_blocking(move || own.expect(&packages)).await;
     shared.tell().await?;
     Ok(json(StatusCode::OK, &WireRestored { before, backup }))
 }

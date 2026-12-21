@@ -2,14 +2,14 @@
 use super::answer::Wrong;
 use super::{
     Shared, alerts, backups, connections, control, copies, display, drafts, files, history, live,
-    own, pages, pair, status, values,
+    own, packages, pages, pair, status, values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
 use crate::displays::{Caller, Displays};
 use axum::Router;
 use axum::body::Body;
-use axum::extract::{ConnectInfo, Request, State};
+use axum::extract::{ConnectInfo, DefaultBodyLimit, Request, State};
 use axum::handler::Handler;
 use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::middleware::{Next, from_fn_with_state};
@@ -33,6 +33,7 @@ pub enum Who {
 /// A document is never this large.
 const MOST: usize = 2 * 1024 * 1024;
 const MOST_PICTURE: usize = 20 * 1024 * 1024;
+const MOST_PACKAGE: usize = sidegrid_formats::LARGEST_FILE as usize;
 /// What a display or a remote says is short, but for the names of the values it asks for.
 const MOST_SAID: usize = 16 * 1024;
 const MOST_NAMES: usize = 512 * 1024;
@@ -88,10 +89,17 @@ const CONNECTION_OFF: &str = "/api/connections/{id}/off";
 const SIGN_IN: &str = "/api/connections/{id}/sign-in";
 const KINDS: &str = "/api/connection-kinds";
 const TRY: &str = "/api/connection-try";
+const PACKAGES: &str = "/api/packages";
+const PACKAGE: &str = "/api/packages/{id}";
+const PACKAGE_FOLDER: &str = "/api/package-folder";
+const PACKAGE_CHANGED: &str = "/api/packages/{id}/offer";
+const PACKAGE_LIST: &str = "/api/package-list";
+const OFFER: &str = "/api/package-offers/{name}";
 const ALERT_TEST: &str = "/api/alerts/{id}/test";
 const SCREEN_FILE: &str = "/api/screen/files/{name}";
 const LIBRARY: &str = "/api/library/{name}";
 const THEME_FILE: &str = "/api/themes/{package}/{theme}/{*file}";
+const WIDGET_FILE: &str = "/api/widgets/{package}/{id}/{*file}";
 
 pub fn table() -> Vec<Route> {
     use Who::{Anyone, Control, Display, ThisPc};
@@ -134,12 +142,26 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, KINDS, ThisPc, connections::kinds),
         route(Method::POST, TRY, ThisPc, connections::attempt),
         route(Method::GET, "/api/places", ThisPc, connections::places),
+        route(Method::GET, PACKAGES, ThisPc, packages::all),
+        route(Method::POST, PACKAGES, ThisPc, packages::offer).most(MOST_PACKAGE),
+        route(Method::POST, PACKAGE_FOLDER, ThisPc, packages::offer_folder),
+        route(
+            Method::POST,
+            PACKAGE_CHANGED,
+            ThisPc,
+            packages::offer_changed,
+        ),
+        route(Method::POST, PACKAGE_LIST, ThisPc, packages::start_over),
+        route(Method::POST, OFFER, ThisPc, packages::install),
+        route(Method::DELETE, OFFER, ThisPc, packages::forget),
+        route(Method::DELETE, PACKAGE, ThisPc, packages::remove),
         route(Method::GET, "/api/alerts", ThisPc, alerts::all),
         route(Method::POST, ALERT_TEST, ThisPc, alerts::test),
         route(Method::GET, "/api/screen", Display, display::screen),
         route(Method::GET, SCREEN_FILE, Display, display::file),
         route(Method::GET, LIBRARY, Display, display::library),
         route(Method::GET, THEME_FILE, Display, display::theme_file),
+        route(Method::GET, WIDGET_FILE, Display, display::widget_file),
         route(Method::POST, "/api/touch", Display, display::touch),
         route(Method::POST, "/api/seen", Display, alerts::seen),
         route(Method::POST, "/api/do", Display, display::command),
@@ -161,12 +183,14 @@ pub fn table() -> Vec<Route> {
 }
 
 pub fn router(shared: &Arc<Shared>) -> Router<Arc<Shared>> {
-    table().into_iter().fold(Router::new(), |router, route| {
+    let router = table().into_iter().fold(Router::new(), |router, route| {
         let rule = (Arc::clone(shared), route.who, route.most);
         // On the handler alone: what is not in the table is answered without a look at who asks.
         let handler = route.handler.route_layer(from_fn_with_state(rule, admit));
         router.route(route.path, handler)
-    })
+    });
+    // `admit` holds each body to what its route takes. axum has a limit of its own, which is less than a picture or a package.
+    router.layer(DefaultBodyLimit::disable())
 }
 
 /// Whether this PC itself asks: over IPv4, IPv6, or the one in the other.

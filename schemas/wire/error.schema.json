@@ -37,7 +37,7 @@
         "more": {
           "type": "integer",
           "minimum": 1,
-          "description": "With leaves-out: how many more there are."
+          "description": "How many more there are: of what the backup doesn't have, or of findings."
         }
       },
       "required": [

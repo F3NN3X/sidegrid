@@ -18,6 +18,24 @@ pub struct Used {
     pub sent: Vec<Sent>,
     /// The screens that are shown by a touch.
     pub screens: BTreeSet<String>,
+    /// The settings of the package's own widgets that whatever is typed in is read from, as `widget/setting`.
+    pub typed: BTreeSet<(Typed, String)>,
+}
+
+/// What is said of a widget that shows a page from its settings: a preset or a screen can choose one too.
+pub(crate) const PAGES: &str = "Shows web pages that you or the package choose.";
+
+/// What a text in a setting is read as.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Typed {
+    /// The name of a value.
+    Value,
+    Picture,
+    Screen,
+    /// A web page, or the host of one.
+    Page,
+    /// A part of an address whose host is written out.
+    Address,
 }
 
 /// A command as it is written in one place.

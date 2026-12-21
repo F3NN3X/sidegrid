@@ -176,10 +176,20 @@ fn a_package_may_do_what_its_files_say() {
             "script",
             "server:box",
             "signin:cloud@api.example.com",
+            // What the user types in the settings of its widgets.
+            "typed:address:all/label",
+            "typed:picture:all/photo",
+            "typed:value:all/show",
+            "typed:value:all/shown",
             "use:lab.level",
             "use:lab.mute",
             "use:lab.press",
             "use:lab.reset",
+            // The keys of Sidegrid's own Now playing, which is on its screen.
+            "use:media.back",
+            "use:media.next",
+            "use:media.play",
+            "use:media.seek",
             "web:example.com",
         ]
     );

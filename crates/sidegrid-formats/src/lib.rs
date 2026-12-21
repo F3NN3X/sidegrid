@@ -10,8 +10,10 @@ mod dups;
 mod effect;
 pub mod explain;
 pub mod finding;
+pub mod installed;
 pub mod known;
 mod levels;
+mod limit;
 pub mod names;
 mod pack;
 pub(crate) mod package;
@@ -33,8 +35,8 @@ pub use document::{Place, check_document};
 pub use finding::{Finding, Level, Report, Rule};
 pub use known::Known;
 pub use pack::{
-    EXTENSION, Limits, Packed, Refused, Unpacked, check_archive, check_file, check_unpacked,
-    check_unpacked_in, name_problem, pack, unpack,
+    EXTENSION, LARGEST_FILE, Limits, Packed, Refused, Unpacked, Unread, check_archive, check_file,
+    clear_unpacked, digest, name_problem, pack, packed, unpack, unpack_in,
 };
 pub use package::{
     Folder, Setup, access, belongs, check_package, check_package_with, check_with, embedded_sources,

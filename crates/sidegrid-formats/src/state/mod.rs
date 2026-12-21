@@ -112,6 +112,7 @@ pub(crate) fn check_one(root: &Path, name: &str, doc: &Value, sink: &mut Sink) {
         own: "mine",
         in_package: false,
         needs: None,
+        is_all: false,
     };
     let scene = Scene::new(&around, Vec::new());
     let scope = crate::names::Scope::new(embedded_catalog());

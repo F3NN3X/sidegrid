@@ -5,6 +5,7 @@ use crate::bundle;
 use crate::explain::{join, suggest};
 use crate::finding::Rule;
 use crate::names::{Scope, Slot, list, nearest, only_on_a_page, slots};
+use crate::used::Typed;
 use serde_json::Value;
 
 /// More than this many options to fill into one name are not tried one by one.
@@ -114,6 +115,9 @@ impl Check<'_> {
         for def in [def].into_iter().chain(fields) {
             let ends = ["min", "max"].map(|key| def.get(key).and_then(Value::as_str));
             for end in ends.into_iter().flatten().filter(|end| *end != "auto") {
+                if let Some(found) = self.scope.entry(end) {
+                    self.reach.value(found);
+                }
                 self.reach.names.insert(end.to_string());
             }
         }
@@ -293,14 +297,17 @@ impl Check<'_> {
                 "a plugin's value is pkg.publisher.name.connection.path".into(),
             ));
         };
-        if scene.around.in_package && connection != "*" {
-            return Err(Miss::Say(
-                "a ready-made screen names no connection: write * where it would be".into(),
-            ));
-        }
+        let names_one = scene.around.in_package && connection != "*";
+        let names_one = names_one.then(|| {
+            Miss::Say("a ready-made screen names no connection: write * where it would be".into())
+        });
         let package = format!("{publisher}.{short}");
         let Some(known) = scene.uses(&package) else {
-            return Ok(Info::any());
+            return match names_one {
+                Some(why) => Err(why),
+                None if scene.around.is_all => Err(Miss::Silent),
+                None => Ok(Info::any()),
+            };
         };
         let Some(values) = &known.values else {
             return Err(Miss::Say(
@@ -312,6 +319,16 @@ impl Check<'_> {
         };
         let inner = Scope::new(values);
         let prefix = format!("pkg.{package}.{connection}.");
+        let list = path.rsplitn(3, '.').nth(2);
+        let found = inner.entry(path).or_else(|| inner.entry(list?));
+        if let Some((_, key, def)) = found {
+            self.reach
+                .value(("", &format!("{}.{key}", known.source()), def));
+        }
+        // Not before the value was noted: where nobody hears what is wrong, a display would still be told it.
+        if let Some(why) = names_one {
+            return Err(why);
+        }
         match find(&inner, path) {
             Some(Err(Miss::Near(wanted))) => Err(Miss::Near(
                 wanted.into_iter().map(|w| format!("{prefix}{w}")).collect(),
@@ -455,10 +472,13 @@ impl Check<'_> {
         if !known {
             return None;
         }
+        if parts.as_slice() == [(0, raw.len())] {
+            // The name of a value that was picked: it is noted where it is picked.
+            self.whole.insert(raw[1..raw.len() - 1].to_string());
+            self.typed_in(raw, Typed::Value);
+        }
         if self.chosen.is_some() {
             if parts.as_slice() == [(0, raw.len())] {
-                // The name of a value that was picked: it is noted where it is picked.
-                self.whole.insert(raw[1..raw.len() - 1].to_string());
                 return Some(Info::any());
             }
             if ways.iter().flatten().any(Vec::is_empty) {

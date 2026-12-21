@@ -4,6 +4,7 @@ use crate::bundle;
 use crate::explain;
 use crate::finding::{Finding, Level, Report, Rule, Sink};
 use crate::known::Known;
+use crate::limit;
 use crate::names::{Catalog, PLUGIN, Scope, device, is_id, reserved};
 use crate::screen::{self, Around};
 use crate::used::Used;
@@ -14,6 +15,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
+use std::time::Duration;
 
 mod embedded {
     include!(concat!(env!("OUT_DIR"), "/catalog.rs"));
@@ -195,6 +197,8 @@ pub struct Setup {
     pub folder: Folder,
     /// Whether a plugin's script is run on its saved answers. Off, only what can be read from the files is checked.
     pub answers: bool,
+    /// How long it may take, for a package that nobody knows yet. One that takes longer is refused.
+    pub within: Option<Duration>,
 }
 
 impl Setup {
@@ -203,6 +207,7 @@ impl Setup {
             helper,
             folder: Folder::Package,
             answers: true,
+            within: None,
         }
     }
 
@@ -213,6 +218,11 @@ impl Setup {
 
     pub fn answers(mut self, answers: bool) -> Self {
         self.answers = answers;
+        self
+    }
+
+    pub fn within(mut self, within: Duration) -> Self {
+        self.within = Some(within);
         self
     }
 
@@ -260,7 +270,20 @@ pub fn check_with(root: &Path, extra: &[(&str, Value)], given: &[Known], setup: 
         manifest: Value::Null,
         access: Vec::new(),
     };
-    run.package(kind, &name);
+    let ((), in_time) = limit::within(setup.within, || run.package(kind, &name));
+    if !in_time {
+        // What wasn't looked at can hold anything.
+        run.access.clear();
+        let seconds = setup.within.unwrap_or_default().as_secs();
+        let mut sink = Sink::new(".");
+        sink.error(
+            Rule::Stop,
+            "",
+            format!("checking it took longer than {seconds} seconds, so it was stopped"),
+            "make it smaller",
+        );
+        run.take(sink);
+    }
     Report {
         package,
         findings: run.findings,
@@ -282,15 +305,15 @@ pub fn access(root: &Path, setup: &Setup) -> Result<Vec<Access>, Vec<Finding>> {
     Ok(report.access)
 }
 
-/// The values and commands of a plugin as a source: each name has the plugin's in front, which no name a person writes has.
-fn as_source(plugin: &Value) -> Value {
+/// The values and commands of a plugin as a source: each name has the source's in front, which no name a person writes can reach.
+pub(crate) fn as_source(plugin: &Value, source: &str) -> Value {
     let named = |key: &str| {
         plugin
             .get(key)
             .and_then(Value::as_object)
             .into_iter()
             .flatten()
-            .map(|(name, def)| (format!("{PLUGIN}.{name}"), def.clone()))
+            .map(|(name, def)| (format!("{source}.{name}"), def.clone()))
             .collect::<serde_json::Map<String, Value>>()
     };
     serde_json::json!({ "values": named("values"), "commands": named("commands") })
@@ -554,7 +577,7 @@ impl Run<'_> {
                 .is_some_and(|own| !own.is_empty());
             theme::check(doc, dir, credited, &widgets, sink)
         });
-        for (theme, doc) in &themes {
+        for (theme, doc) in themes.iter().take_while(|_| !limit::is_over()) {
             let dir = self.root.join("themes").join(theme);
             let classic = kind == Root::Builtin && theme == "classic";
             for sink in theme_files::check(self.root, &dir, doc, self.setup, classic) {
@@ -573,13 +596,19 @@ impl Run<'_> {
             own: own_id,
             in_package: kind == Root::Package,
             needs: needs.as_ref(),
+            is_all: false,
         };
         self.items(&top, &SCREENS, &mut |dir, doc, sink| {
             screen::check(doc, dir, &scope, &around, &mut used, sink)
         });
         if kind == Root::Package {
-            self.access =
-                crate::access::list(&self.manifest, self.plugin_doc.as_ref(), &used, scripts);
+            self.access = crate::access::list(
+                name,
+                &self.manifest,
+                self.plugin_doc.as_ref(),
+                &used,
+                scripts,
+            );
         }
 
         self.scan(self.root, &mut Vec::new());
@@ -638,7 +667,7 @@ impl Run<'_> {
             if !sink.capped {
                 let embedded = embedded_catalog();
                 plugin::check(doc, &|name| embedded.knows(name), &mut sink);
-                brought = Some(as_source(doc));
+                brought = Some(as_source(doc, PLUGIN));
             }
         }
         let valid = brought.is_some() && sink.findings.iter().all(|f| f.level != Level::Error);
@@ -699,7 +728,7 @@ impl Run<'_> {
                 files_svg(&part.path.join("files"), 0, &mut found);
             }
         }
-        for entry in found {
+        for entry in found.into_iter().take_while(|_| !limit::is_over()) {
             let mut sink = self.sink(&entry.path);
             theme_files::picture(&entry, &mut sink);
             self.take(sink);
@@ -860,6 +889,9 @@ impl Run<'_> {
             }
         };
         for item in items {
+            if limit::is_over() {
+                break;
+            }
             if item.link {
                 continue;
             }
@@ -1097,6 +1129,14 @@ pub(crate) fn check_id(name: &str, sink: &mut Sink) {
             );
         }
     }
+    if is_package && parts[1] == "json" {
+        sink.error(
+            Rule::Names,
+            "",
+            format!("\"{name}\" ends like a file, and a package is a folder"),
+            "use another name",
+        );
+    }
 }
 
 /// The file's text as JSON, or a finding that says where it breaks.
@@ -1219,6 +1259,8 @@ pub(crate) fn embedded_known() -> &'static Known {
             screens: read(embedded::BUILTIN_SCREENS).into_keys().collect(),
             values: None,
             plugin_problem: None,
+            plugin: None,
+            whole: OnceLock::new(),
         }
     })
 }

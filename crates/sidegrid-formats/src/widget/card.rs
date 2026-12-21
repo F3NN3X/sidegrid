@@ -284,7 +284,7 @@ fn tokens(value: &Value, into: &mut HashSet<String>) {
 }
 
 /// A walk with nothing declared, for what a screen says outside any card: a condition, an action, a name.
-fn bare<'a>(
+pub(super) fn bare<'a>(
     scope: &'a Scope<'a>,
     sink: &'a mut Sink,
     used: &'a mut Used,
