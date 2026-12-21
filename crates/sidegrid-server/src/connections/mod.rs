@@ -1,0 +1,225 @@
+//! What Sidegrid is connected to: `state/connections.json`, with the secrets apart from it and sealed. The sources get theirs from here,
+//! opened, and hear at once when one is another.
+//!
+//! A change writes the secrets first and the connection after it. A stop in between leaves a key that is held to another address than
+//! the connection has, or none: it doesn't open, and is asked for again. So neither file can send a key where it wasn't meant to go.
+mod change;
+pub mod kinds;
+mod one;
+mod sealed;
+#[cfg(test)]
+mod tests;
+mod typed;
+mod win;
+
+pub use typed::Typed;
+
+use crate::store::{Doc, Kind, Refused, SECRETS, Store};
+use one::One;
+use sealed::Sealed;
+use serde_json::{Value, json};
+use sidegrid_sources::{Connection, State};
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::SystemTime;
+use tokio::sync::watch;
+
+const FILES: [&str; 2] = ["state/connections.json", SECRETS];
+/// Said wherever they are asked for or changed. What is wrong with the file is not: that is a parser's.
+const UNREADABLE: &str = "Your connections can't be read. The file is kept as it is.";
+/// What a source stops with when it broke. What it said of its connections before that counts no more.
+const BROKE: [&str; 2] = ["crashed", "ended"];
+
+/// Why nothing was saved or tried.
+#[derive(Debug)]
+pub enum Not {
+    Missing,
+    /// There is one of it already, and never more.
+    One,
+    /// There are as many as there can be.
+    Most,
+    /// What was typed can't be used: why, and none of what it was.
+    Typed(String),
+    Files(Refused),
+}
+
+impl From<Refused> for Not {
+    fn from(why: Refused) -> Self {
+        Self::Files(why)
+    }
+}
+
+/// When each file was written, and how large it is.
+type Stamp = [Option<(SystemTime, u64)>; 2];
+
+pub struct Saved {
+    store: Arc<Store>,
+    /// Held by whoever reads or changes the files, with which ones were read last. None: they have to be read again.
+    files: Mutex<Option<Stamp>>,
+    /// Never held while something waits: the sources ask for it.
+    known: Mutex<Arc<Vec<One>>>,
+    /// What the sources said of their connections, by the source and the id.
+    said: Mutex<HashMap<(String, String), State>>,
+    /// How often each one was saved since the start, by its id.
+    saves: Mutex<HashMap<String, u64>>,
+    /// The connections' file is there and can't be used. What was read before goes on.
+    unreadable: AtomicBool,
+    /// Goes up when a connection is another one, and when the settings are.
+    pub changes: watch::Sender<u64>,
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Why the connections' file can't be used, for a person.
+fn plainly(why: Refused) -> Refused {
+    match why {
+        Refused::Broken(..) | Refused::Unusable(_) => Refused::Unusable(UNREADABLE.into()),
+        other => other,
+    }
+}
+
+fn doc() -> Doc {
+    Doc::new(Kind::Connections, None).expect("there is one")
+}
+
+impl Saved {
+    /// Reads the files. It can wait for the disk.
+    pub fn new(store: Arc<Store>) -> Self {
+        let saved = Self {
+            store,
+            files: Mutex::default(),
+            known: Mutex::default(),
+            said: Mutex::default(),
+            saves: Mutex::default(),
+            unreadable: AtomicBool::default(),
+            changes: watch::Sender::default(),
+        };
+        saved.look();
+        saved
+    }
+
+    pub fn changed(&self) {
+        self.changes.send_modify(|n| *n += 1);
+    }
+
+    /// Those a source can use now.
+    pub fn of(&self, source: &str) -> Vec<Connection> {
+        let known = Arc::clone(&lock(&self.known));
+        let own = known.iter().filter(|c| c.belongs == source);
+        own.filter_map(|c| c.ready.clone()).collect()
+    }
+
+    /// How a source says one of its connections is doing. One that is gone or can't be used is not spoken of any more.
+    pub fn say(&self, source: &str, id: &str, state: State) {
+        let known = lock(&self.known);
+        if known.iter().any(|c| c.id == id && c.ready.is_some()) {
+            lock(&self.said).insert((source.to_string(), id.to_string()), state);
+        }
+    }
+
+    /// How a source is doing itself.
+    pub fn say_source(&self, source: &str, state: &State) {
+        let is_over = match state {
+            State::Waiting => true,
+            State::Ok { .. } => false,
+            State::Stopped { code, .. } => BROKE.contains(&code.as_str()),
+        };
+        if is_over {
+            lock(&self.said).retain(|(of, _), _| of != source);
+        }
+    }
+
+    /// All of them for the studio, as `WireConnections` has them. `source` is how a source is doing, for what it said nothing of.
+    pub fn told(&self, source: impl Fn(&str) -> Option<State>) -> Value {
+        let known = Arc::clone(&lock(&self.known));
+        let said = lock(&self.said).clone();
+        let stopped = |of: &str| source(of).filter(|s| matches!(s, State::Stopped { .. }));
+        let one = |c: &One| {
+            let own = said.get(&(c.belongs.clone(), c.id.clone())).cloned();
+            c.told(own.or_else(|| stopped(&c.belongs)))
+        };
+        let mut told = json!({ "connections": known.iter().map(one).collect::<Vec<_>>() });
+        if self.unreadable.load(Ordering::Relaxed) {
+            told["note"] = UNREADABLE.into();
+        }
+        told
+    }
+
+    fn stamp(&self) -> Stamp {
+        FILES.map(|file| {
+            let file = std::fs::metadata(self.store.root().join(file)).ok()?;
+            Some((file.modified().ok()?, file.len()))
+        })
+    }
+
+    /// Reads the files again when they are others: by hand, or out of a backup. While they can't be read, all stays as it was.
+    pub fn look(&self) {
+        let mut read = lock(&self.files);
+        if read.is_none_or(|read| read != self.stamp()) {
+            let _ = self.read(&mut read);
+        }
+    }
+
+    /// For who holds `files`.
+    fn read(&self, read: &mut Option<Stamp>) -> Result<(), Refused> {
+        *read = None;
+        // Before they are read: what is written in between is seen the next time.
+        let stamp = self.stamp();
+        let all = self.stored()?;
+        // A key whose connection isn't in the file stays, sealed for its address: the file can be missing for a moment, put aside, or an
+        // older one from a backup. Only removing a connection takes its key.
+        let sealed = Sealed::read(&self.store)?;
+        let mut all: Vec<_> = all.iter().map(|c| One::open(c, &sealed)).collect();
+        let saves = lock(&self.saves).clone();
+        for one in &mut all {
+            if let Some(ready) = &mut one.ready {
+                ready.saves = saves.get(&one.id).copied().unwrap_or_default();
+            }
+        }
+        self.put(all);
+        *read = Some(stamp);
+        Ok(())
+    }
+
+    /// As the store tells them: what may be a secret is not in it.
+    fn stored(&self) -> Result<Vec<Value>, Refused> {
+        let found = self.store.read(&doc()).and_then(|found| {
+            let doc = serde_json::from_slice::<Value>(&found.json);
+            doc.map_err(|_| Refused::Unusable(UNREADABLE.into()))
+        });
+        let found = found.map_err(plainly);
+        match &found {
+            Ok(_) => self.note(false),
+            Err(Refused::Unusable(_) | Refused::Link) => self.note(true),
+            // It can be read again in a moment.
+            Err(_) => {}
+        }
+        let all = found?["connections"].as_array().cloned();
+        Ok(all.unwrap_or_default())
+    }
+
+    fn note(&self, unreadable: bool) {
+        self.unreadable.store(unreadable, Ordering::Relaxed);
+        let say = unreadable.then_some(UNREADABLE);
+        self.store.note("connections", say);
+    }
+
+    /// From here on these are the connections.
+    fn put(&self, all: Vec<One>) {
+        let mut known = lock(&self.known);
+        if **known == all {
+            return;
+        }
+        let is_same = |id: &str| {
+            let (mut old, mut new) = (known.iter(), all.iter());
+            old.find(|c| c.id == id) == new.find(|c| c.id == id)
+        };
+        lock(&self.said).retain(|(_, id), _| is_same(id));
+        *known = Arc::new(all);
+        drop(known);
+        self.changed();
+    }
+}

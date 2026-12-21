@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WirePlaces",
+  "description": "GET /api/places?name=: the places with this name. It is asked of Open-Meteo.",
+  "type": "object",
+  "properties": {
+    "places": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WirePlace",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "Such as Europe/Oslo."
+          }
+        },
+        "required": [
+          "name",
+          "latitude",
+          "longitude"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "places"
+  ],
+  "additionalProperties": false
+}

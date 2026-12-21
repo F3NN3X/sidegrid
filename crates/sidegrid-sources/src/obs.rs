@@ -2,7 +2,7 @@
 //! belongs to one socket; neither the request nor a pending reply survives reconnect.
 use crate::{
     Command, Connection, Context, Reading, Run, Secret, Source, State, finite,
-    net::{Reach, may_reach},
+    net::{Reach, may_reach, pace},
     ticker::every,
 };
 use base64::prelude::*;
@@ -65,7 +65,31 @@ impl Source for Obs {
     }
 }
 
+const AWAY: &str = "OBS doesn't answer. It may not be running, or its websocket server is off.";
+
+/// Asks once whether OBS lets this one in.
+pub(crate) async fn attempt(connection: &Connection) -> Result<(), String> {
+    pace::turn(&address_of(connection)).await;
+    match timeout(LIMIT, connect(connection)).await {
+        Ok(Ok(mut socket)) => {
+            let _ = timeout(LIMIT, socket.close(None)).await;
+            Ok(())
+        }
+        Ok(Err(Fail::Stays(why))) => Err(why.into()),
+        Ok(Err(Fail::Lost)) | Err(_) => Err(AWAY.into()),
+    }
+}
+
 async fn run(ctx: &Context, saved: Option<&Connection>) {
+    let tell = |state| {
+        if let Some(saved) = saved {
+            ctx.connection(&saved.id, state);
+        }
+    };
+    let stopped = |say: &str| State::Stopped {
+        code: "obs".to_owned(),
+        say: say.to_owned(),
+    };
     Live::default().publish(ctx, false);
     ctx.state(State::Ok { note: None });
     let mut beat = every(Duration::from_secs(5));
@@ -74,6 +98,8 @@ async fn run(ctx: &Context, saved: Option<&Connection>) {
         let Some(config) = saved else {
             return std::future::pending().await;
         };
+        // Saved over and over it would be asked each time.
+        pace::turn(&address_of(config)).await;
         timeout(LIMIT, connect(config))
             .await
             .unwrap_or(Err(Fail::Lost))
@@ -92,18 +118,18 @@ async fn run(ctx: &Context, saved: Option<&Connection>) {
     match result {
         Ok(mut socket) => {
             let mic = saved.and_then(|c| c.text("mic")).filter(|s| !s.is_empty());
+            tell(State::Ok { note: None });
             let _ = session(ctx, &mut socket, mic).await;
             Live::default().publish(ctx, false);
             ctx.state(State::Ok { note: None });
+            tell(stopped(AWAY));
         }
         Err(Fail::Stays(reason)) => {
             stays = true;
-            ctx.state(State::Stopped {
-                code: "obs".to_owned(),
-                say: reason.to_owned(),
-            });
+            ctx.state(stopped(reason));
+            tell(stopped(reason));
         }
-        Err(Fail::Lost) => {}
+        Err(Fail::Lost) => tell(stopped(AWAY)),
     }
     let wait = async {
         if stays {
@@ -152,13 +178,15 @@ fn socket_url(address: &str) -> Result<url::Url, &'static str> {
     Ok(url)
 }
 
+fn address_of(config: &Connection) -> String {
+    let address = config.address.as_ref();
+    let address = address.map_or("ws://127.0.0.1:4455", Secret::expose);
+    address.trim_end_matches('/').to_string()
+}
+
 async fn connect(config: &Connection) -> Result<Socket, Fail> {
     let invalid = Fail::Stays("Check the OBS websocket address.");
-    let address = config
-        .address
-        .as_ref()
-        .map_or("ws://127.0.0.1:4455", Secret::expose);
-    let url = socket_url(address).map_err(Fail::Stays)?;
+    let url = socket_url(&address_of(config)).map_err(Fail::Stays)?;
     // A local OBS socket is the exception to HTTP's loopback rule. Pin the
     // checked addresses by connecting to them directly, including for LAN hosts.
     let host = url.host_str().ok_or(Fail::Lost)?.trim_matches(['[', ']']);

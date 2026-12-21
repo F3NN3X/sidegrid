@@ -39,12 +39,21 @@ impl Server {
 
     /// On a folder that has something in it already.
     pub fn on(root: PathBuf) -> Self {
-        let mut child = command(&root).spawn().expect("started");
+        let command = command(&root);
+        Self::by(root, command)
+    }
+
+    /// Started this way. What comes before the line that says it is ready is another program's.
+    pub fn by(root: PathBuf, mut command: Command) -> Self {
+        let mut child = command.spawn().expect("started");
+        let mut out = BufReader::new(child.stdout.take().expect("its output"));
         let mut line = String::new();
-        BufReader::new(child.stdout.take().expect("its output"))
-            .read_line(&mut line)
-            .expect("a line");
-        let ready: Value = serde_json::from_str(&line).expect("JSON");
+        while !line.contains('{') {
+            line.clear();
+            assert_ne!(out.read_line(&mut line).expect("a line"), 0, "it is ready");
+        }
+        let ready = &line[line.find('{').expect("found")..];
+        let ready: Value = serde_json::from_str(ready).expect("JSON");
         assert_eq!(ready["pid"], child.id());
         let run = run_file::read(&root).expect("run.json");
         assert_eq!(ready["port"], run.port);

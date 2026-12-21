@@ -1,0 +1,88 @@
+import { createServer } from "node:net";
+import { expect, test } from "@playwright/test";
+import { giveToken, ownServer } from "./server.mjs";
+
+let server;
+let token;
+
+test.beforeAll(async () => {
+  test.setTimeout(600_000);
+  server = ownServer("obs");
+  token = await server.start();
+});
+
+test.afterAll(() => server?.remove());
+
+/** An address on this PC where nothing answers: never the owner's OBS. */
+async function nowhere() {
+  const listener = createServer();
+  await new Promise((done) => listener.listen(0, "127.0.0.1", done));
+  const { port } = listener.address();
+  await new Promise((done) => listener.close(done));
+  return `http://127.0.0.1:${port}`;
+}
+
+test("a connection is added, asks for its key again at another address, and goes", async ({ page }) => {
+  await page.goto(server.studio());
+  await giveToken(page, token);
+  const row = page.getByRole("row", { name: "OBS Studio" });
+  await row.getByRole("button", { name: "Add" }).click();
+  const form = page.getByRole("form", { name: "OBS Studio" });
+  await form.getByLabel("Address").fill("obs.example");
+  await form.getByLabel("Password").fill("typed-key-9041");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form.getByRole("alert")).toContainText("http://");
+  await form.getByLabel("Address").fill(await nowhere());
+  await form.getByRole("button", { name: "Try" }).click();
+  await expect(form.getByRole("alert")).toContainText("OBS doesn't answer");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form).toBeHidden();
+  await expect(row).toContainText("OBS doesn't answer");
+
+  await row.getByRole("button", { name: "Change" }).click();
+  await expect(form.getByLabel("Password")).toHaveValue("");
+  await form.getByLabel("Address").fill(await nowhere());
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(row).toContainText("Enter the key again.");
+
+  await row.getByRole("button", { name: "Change" }).click();
+  // What was typed stays when it is turned off, and there is no way to write over what somebody else changed.
+  await form.getByLabel("Microphone").fill("Desk mic");
+  await form.getByRole("button", { name: "Turn off" }).click();
+  await expect(form.getByRole("button", { name: "Turn on" })).toBeVisible();
+  await expect(form.getByLabel("Microphone")).toHaveValue("Desk mic");
+  const headers = { Authorization: `Bearer ${token}` };
+  const elsewhere = { for: "obs", address: await nowhere() };
+  const own = new URL("/api/connections/obs-studio", server.display()).href;
+  expect((await page.request.put(own, { headers, data: elsewhere })).status()).toBe(204);
+  await expect(form.getByRole("alert")).toContainText("changed somewhere else");
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(form.getByRole("alert").first()).toContainText("changed somewhere else");
+  await expect(form).toBeVisible();
+
+  await form.getByRole("button", { name: "Remove" }).click();
+  await row.getByRole("button", { name: "Keep" }).click();
+  await expect(row.getByRole("button", { name: "Change" })).toBeVisible();
+  await form.getByRole("button", { name: "Remove" }).click();
+  await row.getByRole("button", { name: "Remove" }).click();
+  await expect(row.getByRole("button", { name: "Add" })).toBeVisible();
+});
+
+test("Enter searches for a place and saves nothing", async ({ page }) => {
+  const saves = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/api/connections")) saves.push(request.url());
+  });
+  // Never the internet.
+  const places = [{ name: "Oslo", country: "Norway", latitude: 59.9, longitude: 10.7 }];
+  await page.route("**/api/places?*", (route) => route.fulfill({ json: { places } }));
+  await page.goto(server.studio());
+  await giveToken(page, token);
+  await page.getByRole("row", { name: "Place" }).getByRole("button", { name: "Add" }).click();
+  const form = page.getByRole("form", { name: "Place" });
+  await form.getByLabel("Place").fill("Oslo");
+  await form.getByLabel("Place").press("Enter");
+  await expect(form.getByRole("button", { name: "Oslo, Norway" })).toBeVisible();
+  await expect(form.getByRole("alert")).toBeHidden();
+  expect(saves).toEqual([]);
+});

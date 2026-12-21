@@ -320,3 +320,46 @@ async fn what_an_error_says_holds_no_address() {
         "{why}"
     );
 }
+
+#[tokio::test]
+async fn a_person_waits_only_for_what_the_host_asked_for() {
+    let net = Net::relaxed();
+    let (url, seen) = serve(vec![
+        reply("404 Gone", "", ""),
+        reply("404 Gone", "", ""),
+        reply("503 Wait", "", ""),
+    ])
+    .await;
+    let began = Instant::now();
+    for _ in 0..2 {
+        let done = net.get_now(&url, Reach::Typed, "*/*", None, 100).await;
+        assert_eq!(done.unwrap_err(), Fail::Error("HTTP 404".into()));
+    }
+    assert!(began.elapsed() >= pace::APART, "not one after the other");
+    // By itself it still waits, and doesn't say for how long.
+    let kept = net.get(&url, Reach::Typed, "*/*", None, 100).await;
+    let kept = kept.unwrap_err();
+    assert!(matches!(kept, Fail::Wait(_)));
+    assert!(!kept.plain().contains(|c: char| c.is_ascii_digit()));
+    for _ in 0..2 {
+        let done = net.get_now(&url, Reach::Typed, "*/*", None, 100).await;
+        let say = done.unwrap_err().plain();
+        assert_eq!(say, "The server asks to wait. Try again later.");
+    }
+    assert_eq!(seen.lock().unwrap().len(), 3);
+}
+
+#[tokio::test]
+async fn by_http_a_typed_address_goes_only_to_the_own_network() {
+    let net = Net::build(false).unwrap();
+    let allow = async |url: &str| net.allow(&Url::parse(url).unwrap(), Reach::Typed).await;
+    for public in [
+        "http://203.0.113.7/a.ics",
+        "http://[::ffff:cb00:7107]/a.ics",
+    ] {
+        assert_eq!(allow(public).await.unwrap_err().plain(), OPEN);
+    }
+    for fine in ["https://203.0.113.7/a.ics", "http://192.168.1.10/a.ics"] {
+        assert_eq!(allow(fine).await, Ok(()));
+    }
+}

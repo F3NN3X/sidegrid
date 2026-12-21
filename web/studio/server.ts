@@ -1,3 +1,5 @@
+import type { WireError } from "../formats/types.ts";
+
 // The studio's way to the server. The app gives this page a token each time it is loaded, and a new one when the server was started
 // again. It is only in the page's memory.
 let token: string | null = null;
@@ -20,4 +22,13 @@ export function ask(path: string, options: RequestInit = {}): Promise<Response> 
   const headers = new Headers(options.headers);
   headers.set("Authorization", `Bearer ${token ?? ""}`);
   return fetch(path, { ...options, headers });
+}
+
+/** Sends something as JSON. */
+export const send = (method: string, path: string, body: unknown) =>
+  ask(path, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+/** Why something was refused, in the server's words. */
+export async function whyNot(answer: Response): Promise<string> {
+  return ((await answer.json()) as WireError).error.say;
 }

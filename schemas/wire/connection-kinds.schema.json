@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireConnectionKinds",
+  "description": "GET /api/connection-kinds: what can be added.",
+  "type": "object",
+  "properties": {
+    "kinds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireConnectionKind",
+        "properties": {
+          "for": {
+            "type": "string",
+            "description": "What a connection of this kind belongs to."
+          },
+          "title": {
+            "type": "string"
+          },
+          "about": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string",
+            "enum": [
+              "yours",
+              "link"
+            ],
+            "description": "yours: the user types where it is. link: a private link, which is a secret itself. Left out: it has none."
+          },
+          "example": {
+            "type": "string",
+            "description": "What an address looks like."
+          },
+          "default": {
+            "type": "string",
+            "description": "The address that is filled in already."
+          },
+          "place": {
+            "type": "boolean",
+            "description": "It is a place, searched by name with GET /api/places. What was found goes in fields: place, latitude, longitude and timezone."
+          },
+          "one": {
+            "type": "boolean",
+            "description": "There is never more than one."
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "../connection-field.schema.json"
+            }
+          },
+          "setup": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "How to get the key or turn it on, step by step."
+          }
+        },
+        "required": [
+          "for",
+          "title",
+          "fields"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "kinds"
+  ],
+  "additionalProperties": false
+}

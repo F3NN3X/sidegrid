@@ -2,6 +2,17 @@
   "format": 1,
   "title": "Appointments",
   "about": "What is in your calendar today.",
+  "connection": {
+    "title": "Calendar",
+    "about": "Any calendar that gives a private link, such as Google's, Outlook's or iCloud's.",
+    "address": "link",
+    "example": "https://calendar.example.com/private/basic.ics",
+    "setup": [
+      "Open the settings of the calendar where you made it.",
+      "Copy its private address in iCal format. It ends in .ics most of the time.",
+      "Whoever has this link can read the calendar, so treat it as a password."
+    ]
+  },
   "values": {
     "calendar.events": {
       "label": "Appointments",

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireConnections",
+  "description": "GET /api/connections: what Sidegrid is connected to, and how each one is doing. Never a secret.",
+  "type": "object",
+  "properties": {
+    "connections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireConnection",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "for": {
+            "type": "string",
+            "description": "What it belongs to: for of its kind."
+          },
+          "version": {
+            "type": "string",
+            "description": "Another one when it was changed. For changing it: from which one that is."
+          },
+          "address": {
+            "type": "string",
+            "description": "Where it is. Of a private link, only the host."
+          },
+          "fields": {
+            "type": "object",
+            "description": "What was filled in, without secrets.",
+            "additionalProperties": true
+          },
+          "secrets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The secrets it has, by the ids of their fields."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "waiting",
+              "off",
+              "key",
+              "wrong"
+            ],
+            "description": "ok: it is read. waiting: nothing is known yet. off: the user turned it off. key: something has to be entered again. wrong: it doesn't work now."
+          },
+          "say": {
+            "type": "string",
+            "description": "Why, in a sentence."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "for",
+          "version",
+          "fields",
+          "secrets",
+          "state"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "note": {
+      "type": "string",
+      "description": "What is wrong with all of them, in a sentence: their file can't be read. Left out: nothing."
+    }
+  },
+  "required": [
+    "connections"
+  ],
+  "additionalProperties": false
+}

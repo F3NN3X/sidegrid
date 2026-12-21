@@ -3,6 +3,32 @@
   "keep": 12,
   "title": "OBS",
   "about": "OBS Studio: whether you are on air, with the scenes and the speed of the stream.",
+  "connection": {
+    "title": "OBS Studio",
+    "address": "yours",
+    "example": "http://127.0.0.1:4455",
+    "default": "http://127.0.0.1:4455",
+    "one": true,
+    "fields": [
+      {
+        "type": "secret",
+        "id": "password",
+        "title": "Password",
+        "hint": "Left empty when OBS asks for none."
+      },
+      {
+        "type": "text",
+        "id": "mic",
+        "title": "Microphone",
+        "hint": "What the microphone is called in OBS, to see and switch its mute."
+      }
+    ],
+    "setup": [
+      "In OBS, open Tools and then WebSocket Server Settings.",
+      "Turn the server on.",
+      "Choose Show Connect Info, and copy the password."
+    ]
+  },
   "values": {
     "obs.connected": {
       "label": "OBS is running",

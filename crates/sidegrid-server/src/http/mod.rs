@@ -2,6 +2,7 @@
 mod alerts;
 pub mod answer;
 mod backups;
+mod connections;
 mod control;
 mod copies;
 mod display;
@@ -76,6 +77,9 @@ impl Shared {
 impl Shared {
     /// Has the displays told of something that was saved.
     async fn tell(&self) -> Result<(), Wrong> {
+        // It can be the connections, or a backup with others. The sources are not waited for.
+        let values = Arc::clone(&self.values);
+        drop(tokio::task::spawn_blocking(move || values.saved.look()));
         if self.logic.saved().await {
             return Ok(());
         }

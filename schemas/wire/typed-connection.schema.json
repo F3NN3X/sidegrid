@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireTypedConnection",
+  "description": "The body of POST /api/connections, PUT /api/connections/{id} and POST /api/connection-try: what was typed.",
+  "type": "object",
+  "properties": {
+    "for": {
+      "type": "string",
+      "description": "What it belongs to: for of its kind."
+    },
+    "id": {
+      "$ref": "../id.schema.json",
+      "description": "For trying one that is saved: what isn't typed again is what is kept for it."
+    },
+    "version": {
+      "type": "string",
+      "description": "For changing one: the version it was opened with. When it is another one by now, nothing is saved."
+    },
+    "title": {
+      "type": "string",
+      "description": "The name people see. Left out: as it was, or the usual one.",
+      "maxLength": 60
+    },
+    "address": {
+      "type": "string",
+      "description": "Where it is. A link that is left out stays as it was.",
+      "maxLength": 2000
+    },
+    "fields": {
+      "type": "object",
+      "description": "All that is filled in, without secrets.",
+      "additionalProperties": true
+    },
+    "secrets": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 4000
+      },
+      "description": "The secrets that were typed. One that is left out stays as it was, as long as the address does. An empty one is none any more."
+    }
+  },
+  "required": [
+    "for"
+  ],
+  "additionalProperties": false
+}

@@ -28,14 +28,46 @@ pub(super) fn check(doc: &Value, root: &Path, sink: &mut Sink) {
     }
 }
 
-/// What the plugin that a connection belongs to declares: its fields, and which of them are secrets.
+/// What a found place has besides what is typed: where it is.
+const PLACE: [&str; 3] = ["latitude", "longitude", "timezone"];
+
+/// What a connection belongs to declares: its fields, and which of them are secrets.
+#[derive(Default)]
 struct Declared {
     fields: Vec<String>,
     secrets: Vec<String>,
+    /// Its address is a private link, so nothing but its host may be written in the file.
+    link: bool,
+    /// It is a plugin's: a secret it doesn't declare is a mistake.
+    plugin: bool,
 }
 
-/// What the connection belongs to, when something declares fields for it. A source of Sidegrid's own declares none, and what is
-/// secret is what the connection's own list says. Says so, as a note, when a plugin is not there to say.
+impl Declared {
+    fn of(fields: &[Value]) -> Self {
+        let id = |f: &Value| text(f, "id").to_string();
+        let secrets = fields.iter().filter(|f| text(f, "type") == "secret");
+        Self {
+            fields: fields.iter().map(id).collect(),
+            secrets: secrets.map(id).collect(),
+            ..Self::default()
+        }
+    }
+
+    /// Of a source of Sidegrid's own. One that has no connections declares nothing.
+    fn by(source: &Value) -> Option<Self> {
+        if let Some(connection) = source.get("connection") {
+            return Some(Self {
+                link: text(connection, "address") == "link",
+                ..Self::of(items(connection.get("fields")))
+            });
+        }
+        let mut place = Self::of(items(source.get("places")?.get("fields")));
+        place.fields.extend(PLACE.map(str::to_string));
+        Some(place)
+    }
+}
+
+/// What the connection belongs to, when that declares fields for it. Says so, as a note, when a plugin is not there to say.
 fn declared(belongs: &str, root: &Path, at: &str, sink: &mut Sink) -> Option<Declared> {
     let Some((package, kind)) = belongs.split_once('/') else {
         let all: Vec<&str> = embedded_sources()
@@ -50,7 +82,8 @@ fn declared(belongs: &str, root: &Path, at: &str, sink: &mut Sink) -> Option<Dec
                 suggest(belongs, &all),
             );
         }
-        return None;
+        let mut own = embedded_sources().iter();
+        return Declared::by(&own.find(|(id, _)| id == belongs)?.1);
     };
     let relative = format!("packages/{package}/plugin/plugin.json");
     let note = |sink: &mut Sink, problem: String| {
@@ -87,14 +120,9 @@ fn declared(belongs: &str, root: &Path, at: &str, sink: &mut Sink) -> Option<Dec
         );
         return None;
     };
-    let fields = items(found.get("fields"));
     Some(Declared {
-        fields: fields.iter().map(|f| text(f, "id").to_string()).collect(),
-        secrets: fields
-            .iter()
-            .filter(|f| text(f, "type") == "secret")
-            .map(|f| text(f, "id").to_string())
-            .collect(),
+        plugin: true,
+        ..Declared::of(items(found.get("fields")))
     })
 }
 
@@ -118,7 +146,15 @@ fn one(connection: &Value, at: &str, root: &Path, sink: &mut Sink) {
         .filter_map(Value::as_str)
         .collect();
     let declared = declared(text(connection, "for"), root, &join(at, "for"), sink);
-    if let Some(declared) = &declared {
+    if declared.as_ref().is_some_and(|d| d.link) && address.is_some_and(|a| !is_host(a)) {
+        sink.error(
+            Rule::Meaning,
+            &join(at, "address"),
+            "this link is a key itself, and it is written in this file",
+            "leave only the host here and enter the link again: secrets are kept sealed, somewhere else",
+        );
+    }
+    if let Some(declared) = declared.as_ref().filter(|d| d.plugin) {
         for (i, name) in kept.iter().enumerate() {
             if !declared.fields.iter().any(|f| f == name) {
                 let all: Vec<&str> = declared.fields.iter().map(String::as_str).collect();
@@ -171,13 +207,19 @@ fn one(connection: &Value, at: &str, root: &Path, sink: &mut Sink) {
     }
 }
 
+/// Whether an address is only how and to which host, and nothing behind it.
+fn is_host(address: &str) -> bool {
+    url::Url::parse(address)
+        .is_ok_and(|u| u.as_str() == format!("{}/", u.origin().ascii_serialization()))
+}
+
 /// What stands in the place of something that is kept and not shown.
 fn is_kept(value: &Value) -> bool {
     value.get("kept") == Some(&Value::Bool(true))
 }
 
 /// Puts `{ "kept": true }` in the place of everything in a connections.json that is not known to be harmless, and says where. A
-/// file changed by hand can hold a password anywhere. A field is shown when its plugin says that it is no secret, or when it
+/// file changed by hand can hold a password anywhere. A field is shown when what it belongs to says that it is no secret, or when it
 /// is a number or on or off and doesn't look like one.
 pub fn hide_secrets(doc: &mut Value, root: &Path) -> Vec<String> {
     let mut hidden = Vec::new();
@@ -189,6 +231,7 @@ pub fn hide_secrets(doc: &mut Value, root: &Path) -> Vec<String> {
             .filter_map(|s| s.as_str().map(str::to_string))
             .collect();
         let declared = declared(text(connection, "for"), root, "", &mut Sink::new(""));
+        let link = declared.as_ref().is_some_and(|d| d.link);
         let fields = connection.get_mut("fields").and_then(Value::as_object_mut);
         for (name, value) in fields.into_iter().flatten() {
             let shown = match &declared {
@@ -212,7 +255,8 @@ pub fn hide_secrets(doc: &mut Value, root: &Path) -> Vec<String> {
                     let login = !u.username().is_empty() || u.password().is_some();
                     // A key is often written behind the address.
                     !login && u.query().is_none() && u.fragment().is_none()
-                });
+                })
+                && (!link || address.as_str().is_some_and(is_host));
             if !plain {
                 *address = json!({ "kept": true });
                 hidden.push(join(&at, "address"));

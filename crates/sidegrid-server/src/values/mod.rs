@@ -13,6 +13,7 @@ pub mod run;
 mod tests;
 
 use crate::clock;
+use crate::connections::Saved;
 use crate::displays::may::May;
 use crate::history::History;
 use crate::live::Connections;
@@ -25,7 +26,7 @@ use pattern::{Asked, Pattern};
 use pictures::{Picture, Pictures};
 use serde_json::{Value, json};
 use sidegrid_formats::embedded_sources;
-use sidegrid_sources::{Described, Host, Notice, Reading, Source, State};
+use sidegrid_sources::{Connection, Described, Host, Notice, Reading, Source, State};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
@@ -56,6 +57,8 @@ pub struct Values {
     store: Arc<Store>,
     history: Arc<History>,
     pub connections: Connections,
+    /// What the user connected, for the sources that need it.
+    pub saved: Saved,
     /// Told when a value or a state is another one, and apart from that when a meter is.
     pub slow: watch::Sender<()>,
     pub fast: watch::Sender<()>,
@@ -86,6 +89,7 @@ impl Values {
             pictures: Pictures::default(),
             settings: Mutex::default(),
             settings_file: Mutex::default(),
+            saved: Saved::new(Arc::clone(&store)),
             store,
             history,
             connections: Connections::default(),
@@ -151,7 +155,10 @@ impl Values {
         let (settings, in_use) = self.store.settings(Duration::ZERO);
         *read = file.filter(|_| !in_use);
         let settings = serde_json::to_value(settings).unwrap_or_default();
-        *lock(&self.settings) = Arc::new(settings);
+        let before = std::mem::replace(&mut *lock(&self.settings), Arc::new(settings.clone()));
+        if *before != settings {
+            self.saved.changed();
+        }
     }
 
     /// Looks at everything there is now, with the time it is.
@@ -280,7 +287,20 @@ impl Host for Values {
         lock(&self.described).insert(source.to_string(), Arc::new(values));
     }
 
+    fn connections(&self, source: &str) -> Vec<Connection> {
+        self.saved.of(source)
+    }
+
+    fn connection(&self, source: &str, id: &str, state: State) {
+        self.saved.say(source, id, state);
+    }
+
+    fn changed(&self) -> watch::Receiver<u64> {
+        self.saved.changes.subscribe()
+    }
+
     fn state(&self, source: &str, state: State) {
+        self.saved.say_source(source, &state);
         // In one go, so what the services say is never older than what was said before it.
         self.change(|held, now| {
             if !held.state(source, state, now) {

@@ -77,6 +77,71 @@
       "additionalProperties": false,
       "title": "Places",
       "description": "For a source that can be read for several places, such as the weather. weather.temp is the first place's, weather.<place>.temp another's, and a widget with this source reads its card's place as this.temp."
+    },
+    "connection": {
+      "type": "object",
+      "title": "SourceConnection",
+      "description": "For a source that has to be told where something is, or how to get in, such as OBS.",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "What it is, such as OBS.",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "\\S"
+        },
+        "about": {
+          "type": "string",
+          "description": "A sentence more.",
+          "maxLength": 300
+        },
+        "address": {
+          "type": "string",
+          "enum": [
+            "yours",
+            "link"
+          ],
+          "description": "yours: the user types where it is. link: a private link, which is a key itself. It is kept sealed, and only its host is shown."
+        },
+        "example": {
+          "type": "string",
+          "description": "What an address looks like.",
+          "maxLength": 100
+        },
+        "default": {
+          "type": "string",
+          "description": "The address that is filled in already.",
+          "pattern": "^https?://\\S+$",
+          "maxLength": 100
+        },
+        "one": {
+          "type": "boolean",
+          "description": "There is never more than one."
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "connection-field.schema.json"
+          },
+          "description": "What else the user fills in.",
+          "maxItems": 20
+        },
+        "setup": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "description": "How to get the key or turn it on, step by step.",
+          "maxItems": 12
+        }
+      },
+      "required": [
+        "title",
+        "address"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

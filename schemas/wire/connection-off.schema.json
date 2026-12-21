@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireConnectionOff",
+  "description": "The body of PUT /api/connections/{id}/off.",
+  "type": "object",
+  "properties": {
+    "off": {
+      "type": "boolean",
+      "description": "true: it is not read for now."
+    }
+  },
+  "required": [
+    "off"
+  ],
+  "additionalProperties": false
+}

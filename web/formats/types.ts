@@ -5839,6 +5839,7 @@ export interface Source {
     [k: string]: Command1;
   };
   places?: Places;
+  connection?: SourceConnection;
 }
 /**
  * For a source that can be read for several places, such as the weather. weather.temp is the first place's, weather.<place>.temp another's, and a widget with this source reads its card's place as this.temp.
@@ -5930,6 +5931,284 @@ export interface Places {
         ConnectionField,
         ConnectionField
       ];
+}
+/**
+ * For a source that has to be told where something is, or how to get in, such as OBS.
+ */
+export interface SourceConnection {
+  /**
+   * What it is, such as OBS.
+   */
+  title: string;
+  /**
+   * A sentence more.
+   */
+  about?: string;
+  /**
+   * yours: the user types where it is. link: a private link, which is a key itself. It is kept sealed, and only its host is shown.
+   */
+  address: "yours" | "link";
+  /**
+   * What an address looks like.
+   */
+  example?: string;
+  /**
+   * The address that is filled in already.
+   */
+  default?: string;
+  /**
+   * There is never more than one.
+   */
+  one?: boolean;
+  /**
+   * What else the user fills in.
+   *
+   * @maxItems 20
+   */
+  fields?:
+    | []
+    | [ConnectionField]
+    | [ConnectionField, ConnectionField]
+    | [ConnectionField, ConnectionField, ConnectionField]
+    | [ConnectionField, ConnectionField, ConnectionField, ConnectionField]
+    | [ConnectionField, ConnectionField, ConnectionField, ConnectionField, ConnectionField]
+    | [ConnectionField, ConnectionField, ConnectionField, ConnectionField, ConnectionField, ConnectionField]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ]
+    | [
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField,
+        ConnectionField
+      ];
+  /**
+   * How to get the key or turn it on, step by step.
+   *
+   * @maxItems 12
+   */
+  setup?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string, string];
 }
 /**
  * How a part looks.
@@ -6660,6 +6939,15 @@ export interface Opening {
   for?: number;
 }
 /**
+ * The answer to POST /api/connections.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireAddedConnection".
+ */
+export interface WireAddedConnection {
+  id: string;
+}
+/**
  * GET /api/alerts: what is wrong now, and the last 200 there were, the newest first.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -6766,6 +7054,107 @@ export interface WireBackupFile {
    * How large the file is.
    */
   bytes: number;
+}
+/**
+ * GET /api/connection-kinds: what can be added.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireConnectionKinds".
+ */
+export interface WireConnectionKinds {
+  kinds: WireConnectionKind[];
+}
+export interface WireConnectionKind {
+  /**
+   * What a connection of this kind belongs to.
+   */
+  for: string;
+  title: string;
+  about?: string;
+  /**
+   * yours: the user types where it is. link: a private link, which is a secret itself. Left out: it has none.
+   */
+  address?: "yours" | "link";
+  /**
+   * What an address looks like.
+   */
+  example?: string;
+  /**
+   * The address that is filled in already.
+   */
+  default?: string;
+  /**
+   * It is a place, searched by name with GET /api/places. What was found goes in fields: place, latitude, longitude and timezone.
+   */
+  place?: boolean;
+  /**
+   * There is never more than one.
+   */
+  one?: boolean;
+  fields: ConnectionField[];
+  /**
+   * How to get the key or turn it on, step by step.
+   */
+  setup?: string[];
+}
+/**
+ * The body of PUT /api/connections/{id}/off.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireConnectionOff".
+ */
+export interface WireConnectionOff {
+  /**
+   * true: it is not read for now.
+   */
+  off: boolean;
+}
+/**
+ * GET /api/connections: what Sidegrid is connected to, and how each one is doing. Never a secret.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireConnections".
+ */
+export interface WireConnections {
+  connections: WireConnection[];
+  /**
+   * What is wrong with all of them, in a sentence: their file can't be read. Left out: nothing.
+   */
+  note?: string;
+}
+export interface WireConnection {
+  id: string;
+  title: string;
+  /**
+   * What it belongs to: for of its kind.
+   */
+  for: string;
+  /**
+   * Another one when it was changed. For changing it: from which one that is.
+   */
+  version: string;
+  /**
+   * Where it is. Of a private link, only the host.
+   */
+  address?: string;
+  /**
+   * What was filled in, without secrets.
+   */
+  fields: {
+    [k: string]: unknown;
+  };
+  /**
+   * The secrets it has, by the ids of their fields.
+   */
+  secrets: string[];
+  /**
+   * ok: it is read. waiting: nothing is known yet. off: the user turned it off. key: something has to be entered again. wrong: it doesn't work now.
+   */
+  state: "ok" | "waiting" | "off" | "key" | "wrong";
+  /**
+   * Why, in a sentence.
+   */
+  say?: string;
 }
 /**
  * The body of POST /api/control: what a remote changes. Whatever is left out stays as it is.
@@ -7447,6 +7836,26 @@ export interface WirePicture {
   picture: string;
 }
 /**
+ * GET /api/places?name=: the places with this name. It is asked of Open-Meteo.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WirePlaces".
+ */
+export interface WirePlaces {
+  places: WirePlace[];
+}
+export interface WirePlace {
+  name: string;
+  region?: string;
+  country?: string;
+  latitude: number;
+  longitude: number;
+  /**
+   * Such as Europe/Oslo.
+   */
+  timezone?: string;
+}
+/**
  * GET /api/remotes: what can control the displays with a key of its own.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -7603,6 +8012,56 @@ export interface WireTouch {
    * A tap on the mark: the rules don't wait any longer.
    */
   end?: boolean;
+}
+/**
+ * The answer to POST /api/connection-try. Nothing is saved.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireTried".
+ */
+export interface WireTried {
+  ok: boolean;
+  /**
+   * What came of it, in a sentence.
+   */
+  say: string;
+}
+/**
+ * The body of POST /api/connections, PUT /api/connections/{id} and POST /api/connection-try: what was typed.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireTypedConnection".
+ */
+export interface WireTypedConnection {
+  /**
+   * What it belongs to: for of its kind.
+   */
+  for: string;
+  id?: Id;
+  /**
+   * For changing one: the version it was opened with. When it is another one by now, nothing is saved.
+   */
+  version?: string;
+  /**
+   * The name people see. Left out: as it was, or the usual one.
+   */
+  title?: string;
+  /**
+   * Where it is. A link that is left out stays as it was.
+   */
+  address?: string;
+  /**
+   * All that is filled in, without secrets.
+   */
+  fields?: {
+    [k: string]: unknown;
+  };
+  /**
+   * The secrets that were typed. One that is left out stays as it was, as long as the address does. An empty one is none any more.
+   */
+  secrets?: {
+    [k: string]: string;
+  };
 }
 /**
  * What GET /api/values answers: every value there can be, and where each comes from. What they are now comes over the live connection.

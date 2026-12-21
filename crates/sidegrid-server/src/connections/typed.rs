@@ -1,0 +1,176 @@
+//! What somebody typed for a connection, held against what its kind asks for. What is said about it never has any of it in it.
+use super::kinds::{Address, Kind, LINK};
+use serde::Deserialize;
+use serde_json::{Map, Value};
+use sidegrid_sources::Secret;
+use std::collections::BTreeMap;
+use url::Url;
+
+const LONGEST: usize = 300;
+const LONGEST_SECRET: usize = 4000;
+const LONGEST_WORD: usize = 60;
+
+/// As `WireTypedConnection` has it. No `Debug`: anything in it can be a key that was typed in the wrong place.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Typed {
+    #[serde(rename = "for")]
+    pub belongs: String,
+    pub id: Option<String>,
+    /// What it was changed from.
+    pub version: Option<String>,
+    title: Option<String>,
+    address: Option<Secret>,
+    #[serde(default)]
+    fields: Map<String, Value>,
+    #[serde(default)]
+    secrets: BTreeMap<String, Secret>,
+}
+
+/// The same once it can be used.
+pub struct Good {
+    pub title: Option<String>,
+    /// What is written of the address. None: it has none, or a link wasn't typed again.
+    pub address: Option<String>,
+    pub fields: Map<String, Value>,
+    /// Those that were typed. An empty one is none any more.
+    pub secrets: BTreeMap<String, Secret>,
+}
+
+/// How, to which host and to which port: what a secret is held to.
+pub fn origin(address: &str) -> Option<String> {
+    let url = Url::parse(address).ok()?;
+    let (host, port) = (url.host_str()?, url.port_or_known_default()?);
+    Some(format!("{}://{host}:{port}", url.scheme()))
+}
+
+/// An address as it was typed or pasted, as what it means: a link to a calendar often starts with `webcal`, and OBS's with `ws`.
+fn parsed(typed: &str) -> Result<Url, String> {
+    let typed = typed.trim();
+    let mut same = [("webcal://", "https://"), ("ws://", "http://")].iter();
+    let other = same.find_map(|(from, to)| Some(format!("{to}{}", typed.strip_prefix(from)?)));
+    let url = Url::parse(other.as_deref().unwrap_or(typed)).ok();
+    let url = url.filter(|u| matches!(u.scheme(), "http" | "https") && u.host().is_some());
+    url.ok_or_else(|| "The address has to start with http:// or https://.".into())
+}
+
+/// An address that is written in the file, so there can be no key in it.
+fn plain(typed: &str) -> Result<String, String> {
+    let url = parsed(typed)?;
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err("Leave out what is before the @ in the address.".into());
+    }
+    if url.query().is_some() || url.fragment().is_some() {
+        return Err("Leave out what comes after the ? or # in the address.".into());
+    }
+    if !matches!(url.path(), "" | "/") {
+        return Err("Only the address, such as http://192.168.1.20:4455".into());
+    }
+    let text = url.as_str();
+    let text = text.strip_suffix('/').unwrap_or(text);
+    if text.len() > LONGEST {
+        return Err("The address is too long.".into());
+    }
+    Ok(text.to_string())
+}
+
+fn is_text(value: &str, longest: usize) -> bool {
+    value.chars().count() <= longest && !value.chars().any(char::is_control)
+}
+
+fn fits(field: &Value, value: &Value) -> bool {
+    match field["type"].as_str().unwrap_or_default() {
+        "text" => value.as_str().is_some_and(|v| is_text(v, LONGEST)),
+        "number" => value.as_f64().is_some_and(|v| {
+            field["min"].as_f64().is_none_or(|min| v >= min)
+                && field["max"].as_f64().is_none_or(|max| v <= max)
+        }),
+        "switch" => value.is_boolean(),
+        "choice" => {
+            let options = field["options"].as_array();
+            options.is_some_and(|all| all.iter().any(|o| o["value"] == *value))
+        }
+        "words" => value.as_array().is_some_and(|all| {
+            let most = field["max"].as_u64().unwrap_or(100);
+            let is_word = |w: &Value| w.as_str().is_some_and(|w| is_text(w, LONGEST_WORD));
+            all.len() as u64 <= most && all.iter().all(is_word)
+        }),
+        _ => false,
+    }
+}
+
+/// Where a place is, as a search gives it.
+fn is_where(name: &str, value: &Value) -> bool {
+    let within = |most: f64| value.as_f64().is_some_and(|v| v.abs() <= most);
+    match name {
+        "latitude" => within(90.0),
+        "longitude" => within(180.0),
+        "timezone" => value.as_str().is_some_and(|v| is_text(v, LONGEST_WORD)),
+        _ => false,
+    }
+}
+
+impl Typed {
+    pub fn check(self, kind: &Kind) -> Result<Good, String> {
+        let title = self.title.map(|t| t.trim().to_string());
+        let title = title.filter(|t| !t.is_empty());
+        if title.as_ref().is_some_and(|t| !is_text(t, LONGEST_WORD)) {
+            return Err("The name is too long.".into());
+        }
+        let mut secrets = self.secrets;
+        let is_known = |name: &String| name != LINK && kind.is_secret(name);
+        if !secrets.keys().all(is_known) {
+            return Err("There is a key for something that has none.".into());
+        }
+        let typed = self.address.filter(|a| !a.expose().trim().is_empty());
+        let address = match (kind.address, typed) {
+            (Address::None, None) | (Address::Link, None) => None,
+            (Address::None, Some(_)) => return Err("This has no address.".into()),
+            (Address::Yours, None) => return Err("Fill in the address.".into()),
+            (Address::Yours, Some(typed)) => Some(plain(typed.expose())?),
+            (Address::Link, Some(typed)) => {
+                let url = parsed(typed.expose())?;
+                secrets.insert(LINK.into(), Secret::new(url.as_str()));
+                Some(url.origin().ascii_serialization())
+            }
+        };
+        if !secrets
+            .values()
+            .all(|s| is_text(s.expose(), LONGEST_SECRET))
+        {
+            return Err("The key is too long, or has a line break in it.".into());
+        }
+        Ok(Good {
+            title,
+            address,
+            fields: fields(kind, self.fields)?,
+            secrets,
+        })
+    }
+}
+
+fn fields(kind: &Kind, mut typed: Map<String, Value>) -> Result<Map<String, Value>, String> {
+    let title = |field: &Value| field["title"].as_str().unwrap_or_default().to_string();
+    let plain = || kind.fields.iter().filter(|f| f["type"] != "secret");
+    typed.retain(|_, v| !v.is_null() && v.as_str().is_none_or(|t| !t.trim().is_empty()));
+    for (name, value) in &typed {
+        if kind.place && is_where(name, value) {
+            continue;
+        }
+        let Some(field) = plain().find(|f| f["id"] == name.as_str()) else {
+            return Err("There is a field that this doesn't have.".into());
+        };
+        if !fits(field, value) {
+            return Err(format!("\"{}\" can't be this.", title(field)));
+        }
+    }
+    let has = |name: &str| typed.contains_key(name);
+    if kind.place && !(has("latitude") && has("longitude")) {
+        return Err("Search for the place, and choose it from the list.".into());
+    }
+    let mut needed = plain().filter(|f| f["required"] == true);
+    match needed.find(|f| !f["id"].as_str().is_some_and(has)) {
+        Some(field) => Err(format!("Fill in \"{}\".", title(field))),
+        None => Ok(typed),
+    }
+}
