@@ -637,6 +637,12 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
             "exactly 1",
         ),
         mistake(Widget, vec![("/view", Some(json!("x")))], "view", "is text"),
+        mistake(
+            Widget,
+            vec![("/size/usual/height", Some(json!(100)))],
+            "size.usual.height",
+            "is less than the least (130)",
+        ),
         // Names and what they stand for
         mistake(
             Widget,

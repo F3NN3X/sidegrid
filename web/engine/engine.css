@@ -98,6 +98,42 @@
 .body > * {
   flex: 1;
 }
+.body > .too-small {
+  display: none;
+}
+/* What there is no room for isn't shown in part. */
+.body[data-too-small] {
+  place-items: center;
+}
+.body[data-too-small] > * {
+  display: none;
+}
+.body[data-too-small] > .too-small {
+  display: block;
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.1;
+  color: var(--text-label);
+}
+.idle {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+}
+/* What is there is known within a moment: until then nothing is said. */
+@media (prefers-reduced-motion: no-preference) {
+  .idle {
+    animation: said 0.2s 0.8s backwards;
+  }
+}
+@keyframes said {
+  from {
+    opacity: 0;
+  }
+}
 .trouble {
   height: 100%;
   display: grid;

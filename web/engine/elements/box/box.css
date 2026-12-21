@@ -23,6 +23,9 @@
 .row > .bar {
   align-self: center;
 }
+.col > * {
+  max-width: 100%;
+}
 :is(.row, .col)[data-align="start"] {
   align-items: flex-start;
 }

@@ -1,0 +1,195 @@
+// What a card is made of for its size, and what the page says of it. Everything here only reads.
+import type { Drop, Lack } from "./room";
+import { isAcross, itemsOf, partsOf } from "./rows";
+
+/** What a drawing and a graph keep of the size they have beside text of the normal size. */
+const [DRAWING, GRAPH] = [0.85, 0.7];
+/** A list with less to see than this has no room. */
+const LEAST_ROWS = 2;
+export const HEADING = "heading";
+
+export interface Parts {
+  body: HTMLElement;
+  /** What has to have room for all that is in it. */
+  boxes: Element[];
+  /** By what they have in common. Those that belong together have the same size, whichever of them is the long one. */
+  texts: Map<string, HTMLElement[]>;
+  /** What stands under a text and isn't meant to be larger than that, by what they have in common. */
+  under: [over: string, below: string][];
+  headings: HTMLElement[];
+  drops: Drop[];
+  drawings: HTMLElement[];
+  lists: HTMLElement[];
+  /** How many rows a list has to have room for to be worth it. */
+  leastRows: number;
+  /** Whether there is a message in one of the rows. */
+  hasMessages: boolean;
+}
+
+/**
+ * A text in a row that comes from a value and may take several lines. What it says decides no size, so it isn't among the texts: it is
+ * drawn at the size of its list, and ends where it has no more lines. In a field that is to be full it is a name like any other.
+ */
+const MESSAGE = ".rows:not([data-fill]) > .item .text[data-live][data-lines]";
+
+const groupOf = (text: Element, lists: Element[]) => {
+  const list = text.closest(".list");
+  const place = text.closest(".heading") ? HEADING : list ? lists.indexOf(list) : "";
+  return [text.getAttribute("data-part"), text.getAttribute("data-size"), place].join(" ");
+};
+
+const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
+/** The texts of a column that aren't smaller than the ones that follow them there. */
+function underIn(columns: Element[], lists: Element[]): Parts["under"] {
+  const size = (text: Element) => SIZES.indexOf(text.getAttribute("data-size") ?? "S");
+  return columns.flatMap((column) => {
+    const texts = [...column.children].filter((one) => one.matches(".text"));
+    return texts.flatMap((over, i) =>
+      texts
+        .slice(i + 1)
+        .filter((below) => size(below) <= size(over))
+        .map((below): [string, string] => [groupOf(over, lists), groupOf(below, lists)]),
+    );
+  });
+}
+
+export function partsIn(body: HTMLElement): Parts {
+  const all = <N extends Element = HTMLElement>(selector: string) => [...body.querySelectorAll<N>(selector)];
+  const lists = all(".list");
+  const texts = new Map<string, HTMLElement[]>();
+  for (const text of all(`.text:not(.more, ${MESSAGE})`)) {
+    const group = groupOf(text, lists);
+    texts.set(group, [...(texts.get(group) ?? []), text]);
+  }
+  return {
+    body,
+    boxes: [body, ...all(".row, .col, .number, .stat, .rows, .list[data-none], .idle")],
+    texts,
+    under: underIn(all(".col"), lists),
+    headings: all(".heading"),
+    drops: all("[data-drop]").map((node) => [Number(node.getAttribute("data-drop")), node]),
+    drawings: all(".gauge, .trend, .heat, .meter, .bar[data-upright]"),
+    lists,
+    leastRows: LEAST_ROWS,
+    hasMessages: body.querySelector(MESSAGE) !== null,
+  };
+}
+
+const inside = document.createRange();
+/** How many px of a text can't be seen. A part of a px is enough for the browser to put dots in the place of its last letters. */
+function cutOff(text: Element): number {
+  if (text.matches("[data-lines]")) {
+    const { clientWidth, clientHeight, scrollHeight } = text;
+    return scrollHeight > clientHeight + 2 ? clientWidth * (scrollHeight / clientHeight - 1) : 0;
+  }
+  inside.selectNodeContents(text);
+  const off = inside.getBoundingClientRect().right - text.getBoundingClientRect().right;
+  return off > 0.02 ? off : 0;
+}
+const isCut = (text: Element) => cutOff(text) > 0;
+
+/** The texts of these groups that aren't whole, and by how much. A part of a px is as bad as one. */
+export const cutsIn = ({ texts }: Parts, groups: string[]): Lack[] =>
+  groups
+    .flatMap((group) => texts.get(group) ?? [])
+    .map((node): Lack => ({ node, side: "Width", by: cutOff(node) }))
+    .filter(({ by }) => by > 0)
+    .map((lack) => ({ ...lack, by: lack.by + 1 }));
+
+/** The names of the texts that aren't whole. */
+export function cutIn({ texts }: Parts): Set<string> {
+  const cut = new Set<string>();
+  for (const [group, all] of texts) if (all.some(isCut)) cut.add(group);
+  return cut;
+}
+
+/** The least a text is drawn in, in px, as the sheets have it. */
+const LEAST_TEXT = 11;
+/** Whether some of these can be written smaller. */
+export const canShrink = ({ texts }: Parts, group: string) =>
+  (texts.get(group) ?? []).some((text) => Number.parseFloat(getComputedStyle(text).fontSize) > LEAST_TEXT);
+
+/** What says what a number is. Without it the number is of nothing, so it is the last that is cut. */
+export const isLabel = (group: string) => /^(label|title) /.test(group);
+/** How many of them aren't whole that the widget itself wrote. A name that comes from a value is as long as it is. */
+export const labelsCut = ({ texts }: Parts) =>
+  [...texts].flatMap(([group, all]) =>
+    isLabel(group) ? all.filter((text) => !text.matches("[data-live]") && isCut(text)) : [],
+  ).length;
+
+/** What keeps its size together with these: a title line, everything in the rows of a list, and else what they have in common. */
+export const holderOf = (group: string) => {
+  const [, , place] = group.split(" ");
+  if (place === HEADING) return HEADING;
+  return /^\d+$/.test(place) ? `list ${place}` : group;
+};
+
+/** The labels of which some take two lines: the others take the room of two, so that what is below them is on one line. */
+export const tallIn = ({ texts }: Parts) =>
+  [...texts].flatMap(([group, all]) => {
+    if (!isLabel(group) || all.length < 2 || !all[0].matches("[data-lines]")) return [];
+    const heights = all.map((text) => text.clientHeight).filter((height) => height > 0);
+    return Math.max(...heights) > Math.min(...heights) * 1.5 ? [group] : [];
+  });
+
+/** What sticks out of its box. How many rows a list shows isn't settled yet when `isOpen`. */
+export const lacksIn = ({ boxes }: Parts, isOpen: boolean): Lack[] =>
+  boxes.flatMap((box) => {
+    // Rows are told to the px: they are counted again at the size that is found, and none may go then.
+    const isRows = box.matches(".rows");
+    const lacks: Lack[] = [
+      { node: box, side: "Width", by: box.scrollWidth - box.clientWidth },
+      { node: box, side: "Height", by: box.scrollHeight - box.clientHeight + (isRows ? 1 : -1) },
+    ];
+    // Rows that go out below are counted, or can be scrolled to.
+    const isAlong =
+      isRows &&
+      ((isOpen && !box.matches("[data-across=all]")) || box.parentElement?.getAttribute("data-overflow") === "scroll");
+    return lacks.filter(({ side, by }) => by > 1 && !(isAlong && side === "Height"));
+  });
+
+/** The lists that show fewer rows than are worth a list. */
+export const shortIn = ({ lists, leastRows }: Parts, rows: number[]): Lack[] =>
+  lists.flatMap((list, i) => {
+    if (list.offsetParent === null || rows[i] >= Math.min(itemsOf(list).length, leastRows)) return [];
+    return [{ node: list, side: "Height", by: Math.max(leastOfList(leastRows)(list) - list.clientHeight, 2) }];
+  });
+
+/** The height a list has to have to show so many rows, all its rows drawn. */
+export const leastOfList = (rows: number) => (list: HTMLElement) => {
+  const [items, { body, more }] = [itemsOf(list), partsOf(list)];
+  if (items.length === 0) return list.offsetHeight;
+  if (isAcross(list)) return body.scrollHeight;
+  if (rows === 0) return items[0].offsetTop;
+  const { offsetTop, offsetHeight } = items[Math.min(items.length, rows) - 1];
+  return offsetTop + offsetHeight + (items.length > rows ? (more?.offsetHeight ?? 0) : 0);
+};
+
+/** How many places of a field that is to be full aren't there, or aren't whole, such as the last weeks of a month. */
+export const placesLost = ({ lists }: Parts, rows: number[]) =>
+  lists.reduce((lost, list, i) => {
+    if (!list.querySelector(":scope > [data-fill]")) return lost;
+    const items = itemsOf(list);
+    return (
+      lost + items.length - rows[i] + items.filter((item) => [...item.querySelectorAll(".text")].some(isCut)).length
+    );
+  }, 0);
+
+/** Of a text that is cut, less than this part says nothing any more. */
+const LEAST_SEEN = 1 / 3;
+/** Whether there is a text of which nearly nothing can be seen. */
+export const isUseless = ({ texts }: Parts) =>
+  [...texts.values()].flat().some((text) => {
+    const [off, { clientWidth }] = [cutOff(text), text];
+    return off > 0 && clientWidth / (clientWidth + off) < LEAST_SEEN;
+  });
+
+/** The least each drawing keeps of its size, however large the text beside it can become. */
+export const leastOf = ({ drawings }: Parts) =>
+  drawings.map((node): [width: number, height: number] => {
+    const least = node.matches(".trend, .heat") ? GRAPH : DRAWING;
+    return [node.offsetWidth * least, node.offsetHeight * least];
+  });
+
+export const holdsSize = ({ drawings }: Parts, least: [number, number][]) =>
+  drawings.every((node, i) => node.offsetWidth >= least[i][0] && node.offsetHeight >= least[i][1]);

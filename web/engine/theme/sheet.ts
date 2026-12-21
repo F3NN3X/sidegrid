@@ -1,6 +1,6 @@
 // A theme as one style sheet for the whole stage. Every value goes in as one property, made of checked numbers and names: nothing of a
 // theme is ever put into the text of a sheet.
-import type { Box, Color, Fill, Line, Shadow, Style, TextStyle, Theme } from "../../formats/types";
+import type { Box, Color, Colors, Fill, Line, Shadow, Style, TextStyle, Theme } from "../../formats/types";
 import { own } from "../own";
 import { mix, type Palette, READ, readOn, resolve } from "./colors";
 
@@ -126,12 +126,19 @@ function rule(sheet: CSSStyleSheet, selector: string): CSSStyleDeclaration {
   return (sheet.cssRules[at] as CSSStyleRule).style;
 }
 
-function putStyle(sheet: CSSStyleSheet, key: string, style: Style, palette: Palette) {
+/** Where the parts are that a sheet is for: anywhere on the stage, or on the cards with this number, which are parts themselves. */
+const places = (me: string, card: number | undefined) =>
+  card === undefined ? me : `:is([data-colors="${card}"]${me}, [data-colors="${card}"] ${me})`;
+
+function putStyle(sheet: CSSStyleSheet, key: string, style: Style, palette: Palette, card?: number) {
   const [part, ...states] = key.split(":");
   if (!PARTS.has(part) || !states.every((state) => STATES.has(state))) return;
   const me = `[data-part="${part}"]${states.map((state) => `[data-state~="${state}"]`).join("")}`;
-  const own = rule(sheet, me);
+  const own = rule(sheet, places(me, card));
   if (style.box) putBox(own, style.box, palette);
+  // A card can be less solid than the theme has it.
+  const solid = part === "card" && own.getPropertyValue("background-color");
+  if (solid) own.setProperty("background-color", `color-mix(in srgb, ${solid} var(--solid, 100%), transparent)`);
   // An icon is a shape, not text.
   if (style.text) putText(own, style.text, part === "icon" ? "shape" : "text", palette);
   if (!HOLDERS.has(part)) return;
@@ -140,23 +147,24 @@ function putStyle(sheet: CSSStyleSheet, key: string, style: Style, palette: Pale
   if (background) putReadable(own, palette, background);
   // What a state says of text is so for all of the text in it, but for a chip, which has a box of its own.
   if (style.text && states.length > 0)
-    putText(rule(sheet, `${me} [data-part]:not([data-part="chip"])`), style.text, "text", palette);
+    putText(rule(sheet, `${places(me, card)} [data-part]:not([data-part="chip"])`), style.text, "text", palette);
 }
 
 /** The colours a theme has with one of its palettes. */
-export function paletteOf(theme: Theme, id: string | undefined): Palette {
+export function paletteOf(theme: Theme, id: string | undefined, own?: Colors): Palette {
   const chosen = theme.palettes?.find((palette) => palette.id === id);
-  return resolve({ ...theme.colors, ...chosen?.colors });
+  return resolve({ ...theme.colors, ...chosen?.colors, ...own });
 }
 
-export function themeSheet(theme: Theme, palette: Palette): CSSStyleSheet {
+/** The sheet of a stage, or of the cards on it with this number. */
+export function themeSheet(theme: Theme, palette: Palette, card?: number): CSSStyleSheet {
   const sheet = new CSSStyleSheet();
-  const all = rule(sheet, ".stage");
+  const all = rule(sheet, card === undefined ? ".stage" : `[data-colors="${card}"]`);
   for (const [name, color] of Object.entries(palette))
     if (/^[a-z][a-z0-9-]*$/.test(name)) all.setProperty(`--own-${name}`, color);
   putReadable(all, palette, palette.card);
-  const fill = plain(theme.background?.fill);
-  setAll(all, { "background-color": paint(fill ?? "screen", "own", palette), color: "var(--text-text)" });
-  for (const [key, style] of Object.entries(theme.styles ?? {})) putStyle(sheet, key, style, palette);
+  const fill = card === undefined ? (plain(theme.background?.fill) ?? "screen") : undefined;
+  setAll(all, { "background-color": fill && paint(fill, "own", palette), color: "var(--text-text)" });
+  for (const [key, style] of Object.entries(theme.styles ?? {})) putStyle(sheet, key, style, palette, card);
   return sheet;
 }

@@ -3,6 +3,7 @@
   "title": "Chat",
   "about": "The newest messages of your stream chat.",
   "icon": "chat",
+  "size": { "min": { "width": 220, "height": 160 }, "usual": { "width": 360, "height": 420 } },
   "needs": "chat",
   "idle": "It's quiet in here",
   "view": {

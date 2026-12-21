@@ -3,6 +3,7 @@
   "title": "Drives",
   "about": "Each drive with how full it is, the free space and the temperature.",
   "icon": "server",
+  "size": { "min": { "width": 340, "height": 110 }, "usual": { "width": 420, "height": 240 } },
   "needs": "drives",
   "idle": "No drives found",
   "view": {
@@ -27,7 +28,7 @@
               "bar": "item.load",
               "size": "S"
             },
-            "grow": 2
+            "grow": 1
           },
           {
             "cell": {

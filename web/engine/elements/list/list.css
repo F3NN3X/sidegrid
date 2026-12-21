@@ -1,0 +1,119 @@
+.list {
+  --gap: 8px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+.cell > * {
+  flex: 0 1 auto;
+}
+/* A list gives way before what stands beside it: it can say how many more there are. */
+.col > .list {
+  flex: 0 1 auto;
+}
+.row > .list {
+  flex: 1;
+}
+.rows {
+  display: grid;
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  gap: var(--gap);
+  overflow: hidden;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.rows > .item {
+  display: flex;
+}
+.rows > .item > * {
+  flex: 1;
+}
+.rows > .item[data-beyond] {
+  display: none;
+}
+.rows[data-across="count"] {
+  grid-template-columns: repeat(var(--across, 1), minmax(0, 1fr));
+}
+.rows[data-across="auto"] {
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--wide, 120px), 100%), 1fr));
+}
+.rows[data-across="all"] {
+  flex: 1;
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-content: stretch;
+}
+.rows[data-fill] {
+  flex: 1;
+  align-content: stretch;
+  grid-auto-rows: minmax(min-content, 1fr);
+}
+[data-overflow="scroll"] > .rows {
+  overflow-y: auto;
+  scrollbar-width: none;
+  touch-action: pan-y;
+}
+
+/* A place in a field is as large as the field gives it, so it needs no edge of its own. */
+.rows[data-fill] > .item > [data-part="tile"] {
+  padding-block: 2px;
+}
+/* What stands in a list with nothing in it. */
+.list[data-none] {
+  min-height: auto;
+  overflow: visible;
+}
+.list > .text:not(.more) {
+  margin: auto;
+}
+
+/* Out of the way until it is needed, and there to be measured. */
+.list > .more {
+  position: absolute;
+  inset-block-end: 0;
+  visibility: hidden;
+  padding-block-start: 2px;
+  --text: 1;
+}
+.list > .more[data-shown] {
+  position: static;
+  visibility: visible;
+}
+
+.table > .rows {
+  gap: 6px 0;
+}
+.rows > .line {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.line > .cell {
+  display: flex;
+  align-items: center;
+}
+.line > .cell + .cell {
+  padding-inline-start: 12px;
+}
+.line > .cell[data-align="center"] {
+  justify-content: center;
+}
+.line > .cell[data-align="end"] {
+  justify-content: flex-end;
+}
+.cell > .bar,
+.cell > .heat,
+.cell > .meter {
+  flex: 1;
+}
+/* In a row a number is as large as the text beside it. */
+.cell > .number:not([data-size]) {
+  --size: 14px;
+  --number: var(--text);
+}

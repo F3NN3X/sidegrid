@@ -8,6 +8,15 @@
 .heading > .text {
   --size: 14px;
 }
+.heading > .letters {
+  display: grid;
+  place-items: center;
+  font-size: 0.8em;
+  font-weight: 700;
+}
+.heading > .text[data-small] {
+  --size: 12px;
+}
 .heading > [data-part="note"] {
   --size: 12px;
   margin-inline-start: auto;

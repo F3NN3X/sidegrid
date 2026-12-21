@@ -44,7 +44,8 @@ export function figure(node: Element, scope: Scope, isBare = false): (now: Shown
     const [text, own] = now.widest();
     const isOther = [say(room, text), say(roomUnit, isBare ? "" : own)].includes(true);
     mark(node, "data-length", String(text.length + (isBare ? 0 : own.length / 2)));
-    if (!isFirst && (isAnother || isOther)) scope.reshaped();
+    if (!isFirst && isAnother) scope.reshaped();
+    else if (!isFirst && isOther) scope.learnt();
   };
 }
 
@@ -58,13 +59,7 @@ export function NumberElement({ spec, scope }: { spec: NumberSpec; scope: Scope 
     return (look: Look) => update(read(look), readState(look));
   };
   return (
-    <div
-      className="number"
-      {...common(spec)}
-      data-size={spec.size ?? "M"}
-      data-align={spec.align}
-      ref={scope.write(start)}
-    >
+    <div className="number" {...common(spec)} data-size={spec.size} data-align={spec.align} ref={scope.write(start)}>
       <Figure />
     </div>
   );

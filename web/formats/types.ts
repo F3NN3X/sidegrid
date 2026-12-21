@@ -883,7 +883,7 @@ export interface Art {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -1009,7 +1009,7 @@ export interface Bar {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -1065,7 +1065,7 @@ export interface Blocks {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -1467,7 +1467,7 @@ export interface Button {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -1629,7 +1629,7 @@ export interface Chart {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -1786,7 +1786,7 @@ export interface Clock {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -1824,7 +1824,7 @@ export interface Col {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -1885,7 +1885,7 @@ export interface Row {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -1946,7 +1946,7 @@ export interface Heading {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -1984,7 +1984,7 @@ export interface Text {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -2032,7 +2032,7 @@ export interface Number {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -2081,7 +2081,7 @@ export interface Stat {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -2128,7 +2128,7 @@ export interface Symbol {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -2168,7 +2168,7 @@ export interface Lamp {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -2204,7 +2204,7 @@ export interface Gauge {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -2247,7 +2247,7 @@ export interface Rings {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -2312,7 +2312,7 @@ export interface Range {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -2361,7 +2361,7 @@ export interface Meter {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -2401,7 +2401,7 @@ export interface Spectrum {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -2437,7 +2437,7 @@ export interface Trend {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -2523,7 +2523,7 @@ export interface Heat {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -2573,7 +2573,7 @@ export interface Share {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -2610,7 +2610,7 @@ export interface Swatch {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -2646,7 +2646,7 @@ export interface Repeat {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -2691,7 +2691,7 @@ export interface Repeat {
    */
   gap?: number;
   /**
-   * With auto: how wide each is at least, in px.
+   * With auto or all: how wide each is at least, in px.
    */
   wide?: number;
 }
@@ -2717,7 +2717,7 @@ export interface Table {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -2826,7 +2826,7 @@ export interface Column {
    */
   align?: "start" | "center" | "end";
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -2856,7 +2856,7 @@ export interface Timeline {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -2901,7 +2901,7 @@ export interface Image {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -2958,7 +2958,7 @@ export interface Video {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -3003,7 +3003,7 @@ export interface Web {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -3039,7 +3039,7 @@ export interface Fader {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -3088,7 +3088,7 @@ export interface Toggle {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -3132,7 +3132,7 @@ export interface Divider {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -3168,7 +3168,7 @@ export interface Draw {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -3949,7 +3949,7 @@ export interface ElementCommon {
   grow?: number;
   if?: Condition;
   /**
-   * May go when there's no room. The highest number goes first.
+   * May go when there's no room. The highest number goes first, and only what makes room goes.
    */
   drop?: number;
   /**
@@ -6825,6 +6825,7 @@ export interface Widget {
    */
   about?: string;
   icon: IconName;
+  size?: WidgetSize;
   needs?: Condition;
   idle?: Template;
   hint?: Template;
@@ -6900,6 +6901,30 @@ export interface Widget {
     | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id]
     | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id]
     | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id];
+}
+/**
+ * How large a card with this widget is, in px, edges included.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WidgetSize".
+ */
+export interface WidgetSize {
+  min?: WidgetSizeRoom;
+  usual?: WidgetSizeRoom;
+}
+/**
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WidgetSizeRoom".
+ */
+export interface WidgetSizeRoom {
+  /**
+   * In px.
+   */
+  width: number;
+  /**
+   * In px.
+   */
+  height: number;
 }
 /**
  * A name for a set of settings.

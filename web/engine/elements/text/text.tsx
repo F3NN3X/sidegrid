@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { ElementCommon, Text } from "../../../formats/types";
 import type { Scope } from "../../scope";
 import type { Look } from "../../values/readers";
@@ -29,7 +30,7 @@ export function Line({ part, template, size = "S", align, lines, state, isExtra,
       mark(node, "data-empty", isExtra && known === 0 ? "" : undefined);
       mark(node, "data-state", states(...readState(look)));
       // Each of its values changes how long it is once: when it is there for the first time.
-      if (knew !== undefined && known > knew) scope.reshaped();
+      if (knew !== undefined && known > knew) scope.learnt();
       knew = Math.max(knew ?? 0, known);
     };
   };
@@ -38,7 +39,7 @@ export function Line({ part, template, size = "S", align, lines, state, isExtra,
     <span
       className="text"
       {...rest}
-      style={lines && lines > 1 ? { ...rest?.style, WebkitLineClamp: lines } : rest?.style}
+      style={lines && lines > 1 ? ({ ...rest?.style, "--lines": lines } as CSSProperties) : rest?.style}
       data-part={part}
       data-size={size}
       data-align={align}

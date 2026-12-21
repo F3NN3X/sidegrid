@@ -3,6 +3,7 @@
   "title": "CPU",
   "about": "How busy the processor is, with its temperature, power and speed.",
   "icon": "cpu",
+  "size": { "min": { "width": 220, "height": 130 }, "usual": { "width": 440, "height": 300 } },
   "view": {
     "col": [
       {

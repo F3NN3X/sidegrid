@@ -32,7 +32,7 @@
     },
     "drop": {
       "type": "integer",
-      "description": "May go when there's no room. The highest number goes first.",
+      "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
       "minimum": 1,
       "maximum": 20
     },

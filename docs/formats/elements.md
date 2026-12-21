@@ -101,7 +101,7 @@ What every element may have.
 | `size` | `XS`, `S`, `M`, `L`, `XL` or `XXL` | A step, not pixels. The app makes everything as large as the card allows. | no |
 | `grow` | number (0 to 20) | Its share of the room that is left. | no |
 | `if` | [Condition](conditions-and-actions.md#condition) | Shown only while this holds. | no |
-| `drop` | whole number (1 to 20) | May go when there's no room. The highest number goes first. | no |
+| `drop` | whole number (1 to 20) | May go when there's no room. The highest number goes first, and only what makes room goes. | no |
 | `state` | [StateWord](README.md#stateword), [ValueName](README.md#valuename) or object of [Condition](conditions-and-actions.md#condition), by name | What it means right now: a word, a value that holds one, or a condition per word. | no |
 
 ## ElementBox
@@ -427,7 +427,7 @@ It starts with the word `repeat`.
 | `across` | whole number (1 to 24), `auto` or `all` or [ValueName](README.md#valuename) | How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other. | no |
 | `fill` | `true` or `false` | Shares all the height there is. | no |
 | `gap` | number (0 to 40) | The space between them. | no |
-| `wide` | number (16 to 1000) | With auto: how wide each is at least, in px. | no |
+| `wide` | number (16 to 1000) | With auto or all: how wide each is at least, in px. | no |
 
 It also takes everything in [ElementCommon](#elementcommon) and [ElementList](#elementlist).
 
@@ -468,7 +468,7 @@ One column of a table.
 | `cell` | [Element](#element) | What stands in it. item is the row. | yes |
 | `head` | [Template](README.md#template) | The words above it. | no |
 | `align` | `start`, `center` or `end` | Where the content stands. | no |
-| `drop` | whole number (1 to 20) | May go when there's no room. The highest number goes first. | no |
+| `drop` | whole number (1 to 20) | May go when there's no room. The highest number goes first, and only what makes room goes. | no |
 | `grow` | number (0 to 20) | Its share of the room that is left. Left out, it's as wide as what stands in it. | no |
 
 ## Timeline

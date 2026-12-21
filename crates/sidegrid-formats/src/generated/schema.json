@@ -525,7 +525,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -769,7 +769,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -879,7 +879,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -1124,7 +1124,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -1396,7 +1396,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -1697,7 +1697,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -1778,7 +1778,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -1993,7 +1993,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -2659,7 +2659,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -2731,7 +2731,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -2978,7 +2978,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -3367,7 +3367,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -3721,7 +3721,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -3851,7 +3851,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -3930,7 +3930,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -4159,7 +4159,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -4555,7 +4555,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -4821,7 +4821,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -4911,7 +4911,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -6182,7 +6182,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -6270,7 +6270,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -6378,7 +6378,7 @@
         },
         "wide": {
           "type": "number",
-          "description": "With auto: how wide each is at least, in px.",
+          "description": "With auto or all: how wide each is at least, in px.",
           "minimum": 16,
           "maximum": 1000
         }
@@ -6467,7 +6467,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -6572,7 +6572,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -7633,7 +7633,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -7874,7 +7874,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -7946,7 +7946,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -8082,7 +8082,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -8241,7 +8241,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -8326,7 +8326,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -8466,7 +8466,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -9560,7 +9560,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -9673,7 +9673,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -9823,7 +9823,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -10315,7 +10315,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -10403,7 +10403,7 @@
         },
         "drop": {
           "type": "integer",
-          "description": "May go when there's no room. The highest number goes first.",
+          "description": "May go when there's no room. The highest number goes first, and only what makes room goes.",
           "minimum": 1,
           "maximum": 20
         },
@@ -10460,6 +10460,9 @@
         },
         "icon": {
           "$ref": "#/$defs/IconName"
+        },
+        "size": {
+          "$ref": "#/$defs/WidgetSize"
         },
         "needs": {
           "$ref": "#/$defs/Condition",
@@ -10697,6 +10700,45 @@
         "format",
         "title",
         "icon"
+      ],
+      "additionalProperties": false
+    },
+    "WidgetSize": {
+      "title": "WidgetSize",
+      "description": "How large a card with this widget is, in px, edges included.",
+      "type": "object",
+      "properties": {
+        "min": {
+          "$ref": "#/$defs/WidgetSizeRoom",
+          "description": "The least width and height it is made for. A smaller card shows it as long as it can still be read, and then says that it is too small."
+        },
+        "usual": {
+          "$ref": "#/$defs/WidgetSizeRoom",
+          "description": "The width and height it looks its best in."
+        }
+      },
+      "minProperties": 1,
+      "additionalProperties": false
+    },
+    "WidgetSizeRoom": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "number",
+          "description": "In px.",
+          "minimum": 1,
+          "maximum": 4000
+        },
+        "height": {
+          "type": "number",
+          "description": "In px.",
+          "minimum": 1,
+          "maximum": 4000
+        }
+      },
+      "required": [
+        "width",
+        "height"
       ],
       "additionalProperties": false
     },

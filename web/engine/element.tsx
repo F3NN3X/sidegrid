@@ -1,5 +1,5 @@
 // One element of a widget: which one it is, and whether it is there now.
-import { type ComponentType, memo, type ReactNode, useLayoutEffect, useMemo, useState } from "react";
+import { type ComponentType, memo, type ReactNode, useLayoutEffect, useMemo } from "react";
 import type { Condition, ElementCommon, Element as Spec } from "../formats/types";
 import { BarElement } from "./elements/bar/bar";
 import { Col, Row } from "./elements/box/box";
@@ -7,12 +7,18 @@ import { common } from "./elements/common";
 import { DividerElement } from "./elements/divider/divider";
 import { GaugeElement } from "./elements/gauge/gauge";
 import { HeadingElement } from "./elements/heading/heading";
+import { HeatElement } from "./elements/heat/heat";
+import { RepeatElement } from "./elements/list/repeat";
+import { TableElement } from "./elements/list/table";
+import { MeterElement } from "./elements/meter/meter";
 import { NumberElement } from "./elements/number/number";
+import { RangeElement } from "./elements/range/range";
 import { StatElement } from "./elements/stat/stat";
 import { SymbolElement } from "./elements/symbol/symbol";
 import { TextElement } from "./elements/text/text";
 import { TrendElement } from "./elements/trend/trend";
 import { own } from "./own";
+import { useRead } from "./read";
 import type { Scope } from "./scope";
 
 /** What went wrong with a card, in words for whoever looks at it. */
@@ -32,12 +38,18 @@ const KINDS: Record<string, Kind> = {
   gauge: GaugeElement,
   trend: TrendElement,
   symbol: SymbolElement,
+  repeat: RepeatElement,
+  table: TableElement,
+  range: RangeElement,
+  heat: HeatElement,
+  meter: MeterElement,
 };
 
 /** Elements there are, and that aren't drawn yet. */
 const LATER =
-  `art blocks button chart clock draw fader heat image lamp meter range repeat rings share spectrum swatch table timeline
-toggle video web`.split(/\s+/);
+  `art blocks button chart clock draw fader image lamp rings share spectrum swatch timeline toggle video web`.split(
+    /\s+/,
+  );
 const said = new Set<string>();
 
 /** The place of an element that isn't drawn yet. */
@@ -49,15 +61,19 @@ function Later({ spec, name }: { spec: ElementCommon; name: string }) {
   return <div data-later={name} {...common(spec)} />;
 }
 
-/** Its parts are there only while a condition holds. */
-function While({ when, scope, children }: { when: Condition; scope: Scope; children: ReactNode }) {
+/** Its parts are there only while a condition holds, and otherwise what is there instead. */
+export function While({ when, scope, instead = null, children }: Conditional) {
   const read = useMemo(() => scope.condition(when), [scope, when]);
-  // Known before anything is drawn, so nothing comes in later that was there from the start.
-  const [holds, setHolds] = useState(() => scope.now(read));
-  useLayoutEffect(() => scope.add((look) => setHolds(read(look))), [scope, read]);
+  const holds = useRead(scope, read);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the card has other parts each time it turns.
   useLayoutEffect(scope.reshaped, [holds, scope]);
-  return holds ? children : null;
+  return holds ? children : instead;
+}
+interface Conditional {
+  when: Condition;
+  scope: Scope;
+  instead?: ReactNode;
+  children: ReactNode;
 }
 
 export const Element = memo(function Element({ spec, scope }: { spec: Spec; scope: Scope }) {

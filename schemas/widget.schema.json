@@ -23,6 +23,9 @@
     "icon": {
       "$ref": "icon-name.schema.json"
     },
+    "size": {
+      "$ref": "widget-size.schema.json"
+    },
     "needs": {
       "$ref": "condition.schema.json",
       "description": "Until this holds, the widget shows its idle text."

@@ -1,0 +1,12 @@
+.range {
+  position: relative;
+}
+.range > [data-part="bar-fill"] {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--from, 0) * (100% - var(--size)));
+  /* As wide as it is high at least, so a day with one temperature is a dot. */
+  inset-inline-end: calc((1 - var(--to, 0)) * (100% - var(--size)));
+  height: auto;
+  transform: none;
+}

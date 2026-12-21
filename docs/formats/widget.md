@@ -12,6 +12,7 @@
   "title": "Value",
   "about": "One value, any way you like: a number, a gauge, a bar or a graph.",
   "icon": "cpu",
+  "size": { "min": { "width": 120, "height": 90 }, "usual": { "width": 240, "height": 150 } },
   "settings": [
     { "type": "value", "id": "value", "title": "Value", "default": "cpu.load" },
     { "type": "text", "id": "name", "title": "Name", "default": "" },
@@ -82,6 +83,7 @@ widget.json: which values to show and how they belong together. No colours, no s
 | `title` | text | The name people see. | yes |
 | `about` | text | What it shows, in a sentence. | no |
 | `icon` | [IconName](README.md#iconname) | The icons that come with Sidegrid. | yes |
+| `size` | [WidgetSize](#widgetsize) | How large a card with this widget is, in px, edges included. | no |
 | `needs` | [Condition](conditions-and-actions.md#condition) | Until this holds, the widget shows its idle text. | no |
 | `idle` | [Template](README.md#template) | What to say when there's nothing to show. | no |
 | `hint` | [Template](README.md#template) | What to do about it. | no |
@@ -99,6 +101,15 @@ widget.json: which values to show and how they belong together. No colours, no s
 | `script` | `view.js` | The view comes from this script instead. | no |
 | `reads` | list of [ValueName](README.md#valuename) | With a script: every value it reads. | no |
 | `draws` | list of [Id](README.md#id) | With a script: the drawings it makes, for the element draw. | no |
+
+## WidgetSize
+
+How large a card with this widget is, in px, edges included.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `min` | object | The least width and height it is made for. A smaller card shows it as long as it can still be read, and then says that it is too small. | no |
+| `usual` | object | The width and height it looks its best in. | no |
 
 ## Backdrop
 

@@ -73,6 +73,7 @@ pub fn check(
             check.template(text, key);
         }
     }
+    check.size(doc);
     check.settings(doc);
     check.presets(doc);
     check.script(doc, dir);
@@ -95,6 +96,28 @@ pub fn check(
     uses::kept(&mut check, doc);
     if !check.script {
         check.unused(doc);
+    }
+}
+
+impl Check<'_> {
+    /// The size it looks its best in is never less than the least it is made for.
+    fn size(&mut self, doc: &Value) {
+        for side in ["width", "height"] {
+            let of = |which: &str| {
+                doc.pointer(&format!("/size/{which}/{side}"))
+                    .and_then(Value::as_f64)
+            };
+            if let (Some(min), Some(usual)) = (of("min"), of("usual"))
+                && usual < min
+            {
+                self.sink.error(
+                    Rule::Meaning,
+                    &format!("size.usual.{side}"),
+                    format!("the usual {side} ({usual}) is less than the least ({min})"),
+                    "make \"usual\" at least as large as \"min\"",
+                );
+            }
+        }
     }
 }
 
