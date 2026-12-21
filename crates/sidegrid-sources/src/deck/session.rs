@@ -355,8 +355,8 @@ impl Session<'_> {
         let deck = self.desk.deck(self.id);
         let deck = deck.filter(|d| is_same(&d.name, &name));
         if is_new {
-            // Renamed or forgotten while it was made, it has no keys yet.
-            let leaves = deck.is_none();
+            // Renamed or forgotten while it was made. One that is only missing from what is wanted stays.
+            let leaves = deck.is_none() && self.desk.apps.leaves_unmade(self.id);
             self.desk.apps.has(self.id, &name, &app, leaves);
             if leaves {
                 return self.delete(&app).await;
