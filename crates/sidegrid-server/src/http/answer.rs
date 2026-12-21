@@ -204,7 +204,7 @@ pub fn json(status: StatusCode, body: &impl Serialize) -> Response {
 }
 
 /// JSON that is written already.
-pub fn raw_json(status: StatusCode, body: Vec<u8>) -> Response {
+pub fn raw_json(status: StatusCode, body: impl IntoResponse) -> Response {
     let mut answer = (status, body).into_response();
     let kind = HeaderValue::from_static("application/json; charset=utf-8");
     answer.headers_mut().insert(header::CONTENT_TYPE, kind);

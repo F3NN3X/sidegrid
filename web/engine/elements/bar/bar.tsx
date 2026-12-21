@@ -16,7 +16,11 @@ export function BarElement({ spec, scope }: { spec: Bar; scope: Scope }) {
   const start = (node: HTMLDivElement) => {
     const fill = node.firstElementChild as HTMLElement;
     const [read, readState] = [scope.value(spec.bar, spec), scope.states(spec.state)];
-    return (look: Look) => update(node, fill, read(look), readState(look));
+    return (look: Look) => {
+      const [now, given] = [read(look), readState(look)];
+      update(node, fill, now, given);
+      scope.means(node, now.state, ...given);
+    };
   };
   return (
     <div

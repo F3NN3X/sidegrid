@@ -11,7 +11,11 @@ export function useStated(state: Repeat["state"], scope: Scope) {
     if (state === undefined) return undefined;
     return scope.write((node: HTMLDivElement) => {
       const read = scope.states(state);
-      return (look) => mark(node, "data-state", read(look).join(" ") || undefined);
+      return (look) => {
+        const now = read(look);
+        mark(node, "data-state", now.join(" ") || undefined);
+        scope.means(node, ...now);
+      };
     });
   }, [state, scope]);
 }

@@ -15,7 +15,7 @@ use std::path::Path;
 /// All the files of a theme together, over this, are a warning.
 const LARGEST_THEME: u64 = 5_000_000;
 /// A script is not read when it is larger than this.
-const LARGEST_SCRIPT: u64 = 256 * 1024;
+pub(crate) const LARGEST_SCRIPT: u64 = 256 * 1024;
 
 /// `dir` is the theme's folder in the package at `root`. `complete` is whether it must draw everything the app asks a theme for.
 pub(crate) fn check(
@@ -79,6 +79,19 @@ fn head(path: &Path, most: u64) -> Vec<u8> {
 
 /// A picture is no larger than this on a side.
 const MOST_PIXELS: u32 = 8_192;
+
+/// What a picture that is made of pixels says it is by the end of its name, and whether it is that. None for any other name.
+pub(crate) fn raster(end: &str, bytes: &[u8]) -> Option<(bool, &'static str)> {
+    match end {
+        "png" => Some((bytes.starts_with(b"\x89PNG\r\n\x1a\n"), "png")),
+        "jpg" | "jpeg" => Some((bytes.starts_with(&[0xff, 0xd8, 0xff]), "jpg")),
+        "webp" => Some((
+            bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP"),
+            "webp",
+        )),
+        _ => None,
+    }
+}
 
 /// Width and height of a picture, from its header.
 fn pixels(bytes: &[u8], kind: &str) -> Option<(u32, u32)> {
@@ -352,12 +365,7 @@ impl Files<'_> {
             let ext = entry.name.rsplit_once('.').map_or("", |(_, e)| e);
             let bytes = head(&entry.path, 256 * 1024);
             let picture = match ext {
-                "png" => Some((bytes.starts_with(b"\x89PNG\r\n\x1a\n"), "png")),
-                "jpg" | "jpeg" => Some((bytes.starts_with(&[0xff, 0xd8, 0xff]), "jpg")),
-                "webp" => Some((
-                    bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP"),
-                    "webp",
-                )),
+                "png" | "jpg" | "jpeg" | "webp" => raster(ext, &bytes),
                 "svg" => {
                     match read_text(&entry.path, drawing::LARGEST as u64) {
                         Ok(text) => drawing::check(&text, Kind::Picture, &self.colours, &mut sink),

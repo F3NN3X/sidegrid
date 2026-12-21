@@ -1,9 +1,9 @@
 // Draws a page of a screen, the same on a display, in the studio and in a preview. It lives in a shadow root of its own: no style from
 // outside reaches in, and none gets out.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { ThemeChoice, Widget } from "../formats/types";
-import { Card, type Dress, Place } from "./card";
+import type { Screen, Widget } from "../formats/types";
+import { Card, Place } from "./card";
 import { Fitter } from "./fit/fit";
 import { type Item, place } from "./grid/place";
 import { whyGone } from "./missing";
@@ -11,7 +11,9 @@ import { useSame, useSames } from "./same";
 import type { Shared } from "./scope";
 import { engineSheet } from "./sheet";
 import type { Drawn, Source } from "./source";
-import { ownColors, sheetOf } from "./theme/classic";
+import { cardSheet } from "./theme/sheet";
+import type { Outfit } from "./theme/wardrobe";
+import { useScene } from "./theme/worn";
 import { Known } from "./values/known";
 import type { Placed } from "./values/names";
 import { together } from "./values/past";
@@ -75,19 +77,29 @@ function useParts({ own, known, units }: Drawn, items: Item[]) {
   };
 }
 
-/** What each card has of its own beside the theme's, and the sheets for that. */
-function useDress(items: Item[], theme: ThemeChoice | undefined) {
-  const all = useMemo(
-    () =>
-      items.flatMap(({ card: { id, colors, opacity } }) => {
-        const own = theme && colors && Object.keys(colors).length > 0 ? ownColors(theme, colors) : undefined;
-        return [{ id, sheet: own?.sheet, dress: { opacity, colors: own?.id } }];
-      }),
-    [items, theme],
-  );
-  const dresses = useSames<Dress>(() => all.map(({ id, dress }) => [id, dress]), all);
-  const sheets = useMemo(() => [...new Set(all.flatMap(({ sheet }) => sheet ?? []))], [all]);
-  return { dresses, sheets };
+/** The sheet of each card that has something of its own beside the theme's, by its number, and all of those. */
+function useDress(items: Item[], screen: Screen | undefined, outfit: Outfit | undefined) {
+  return useMemo(() => {
+    const [dresses, sheets] = [new Map<string, number>(), new Set<CSSStyleSheet>()];
+    const said: string[] = [];
+    if (!outfit) return { dresses, sheets, said };
+    for (const { card } of items) {
+      const { id, colors, surface, opacity = screen?.cards?.opacity } = card;
+      try {
+        const made = cardSheet(outfit.whole, outfit.families, { colors, surface, opacity });
+        if (!made) continue;
+        dresses.set(id, made.id);
+        sheets.add(made.sheet);
+        said.push(
+          ...made.lost.map((name) => `The colour ${name} of the card ${id} isn't known here, so it is the theme's.`),
+        );
+      } catch (error) {
+        // The others go on.
+        said.push(`The card ${id} is as the theme has it, since its own look can't be drawn: ${error}`);
+      }
+    }
+    return { dresses, sheets, said };
+  }, [items, screen, outfit]);
 }
 
 /** A place for each card, and an empty one for each that was there before these and isn't any more, until the next ones come. */
@@ -110,44 +122,87 @@ function useShared(source: Source, readers: Readers | undefined, fitter: Fitter)
   }, [source, readers, fitter]);
 }
 
-/** Puts the theme's sheet on. Another theme has other sizes, but another palette of the same one doesn't. */
-function useTheme(root: ShadowRoot | undefined, theme: ThemeChoice | undefined, own: CSSStyleSheet[], fitter: Fitter) {
-  const sheet = useMemo(() => theme && sheetOf(theme), [theme]);
-  const use = typeof theme === "object" ? theme.use : theme;
+/** Puts the theme on: one sheet that all cards share, and those of the cards that differ. No card is built again for it. */
+function useTheme(
+  root: ShadowRoot | undefined,
+  outfit: Outfit | undefined,
+  { sheets: own, said }: { sheets: Set<CSSStyleSheet>; said: string[] },
+  { fitter, worn }: { fitter: Fitter; worn?: (outfit: Outfit) => void },
+) {
   useLayoutEffect(() => {
-    if (root && sheet) root.adoptedStyleSheets = [engineSheet(), sheet, ...own];
-  }, [root, sheet, own]);
-  useLayoutEffect(() => fitter.wears(use ?? ""), [use, fitter]);
+    if (!root || !outfit) return;
+    root.adoptedStyleSheets = [engineSheet(), outfit.sheet, ...own];
+    fitter.wears(outfit.shape);
+  }, [root, outfit, own, fitter]);
+  useEffect(() => {
+    if (!outfit) return;
+    const all = [...outfit.said, ...said];
+    for (const line of all) console.info(`${outfit.use}: ${line}`);
+    worn?.({ ...outfit, said: all });
+  }, [outfit, said, worn]);
 }
 
-/**
- * `drawn` is another object only when something of it is another. `page` is the id of the page to show: the first one until somebody says
- * which.
- */
-export function Stage({ source, drawn, page }: { source: Source; drawn: Drawn; page?: string }) {
+interface Given {
+  source: Source;
+  /** Another object only when something of it is another. */
+  drawn: Drawn;
+  /** The id of the page to show: the first one until somebody says which. */
+  page?: string;
+  /** Hears what the page wears each time that is something else, and what of it isn't as somebody wanted it. */
+  worn?: (outfit: Outfit) => void;
+}
+const NOTHING: Item[] = [];
+
+const madeOf = ({ source, drawn, page }: Given) => [source, drawn, page];
+
+/** One that can't be drawn says so, and is tried again with the next screen or page: a display is never blank for good. */
+export class Stage extends Component<Given, { error?: unknown; of: unknown[] }> {
+  state: { error?: unknown; of: unknown[] } = { of: madeOf(this.props) };
+  static getDerivedStateFromError = (error: unknown) => ({ error });
+  static getDerivedStateFromProps(props: Given, { of }: { of: unknown[] }) {
+    const now = madeOf(props);
+    return now.every((one, i) => one === of[i]) ? null : { error: undefined, of: now };
+  }
+  componentDidCatch(error: unknown) {
+    console.error("The page can't be drawn:", error);
+  }
+  render() {
+    if (this.state.error === undefined) return <Whole {...this.props} />;
+    return (
+      <div className="host" style={{ display: "grid", placeContent: "center" }}>
+        This page can't be drawn.
+      </div>
+    );
+  }
+}
+
+function Whole({ source, drawn: asked, page, worn }: Given) {
   const { host, root, size } = useRoot();
   const readers = useReaders(source);
   const fitter = useMemo(() => new Fitter((runs) => host.current?.setAttribute("data-fits", String(runs))), [host]);
   const shared = useShared(source, readers, fitter);
 
+  const scene = useScene(source, asked, page);
+  const { drawn, shown, outfit } = scene ?? { drawn: asked };
   const { own } = drawn;
   const { screen } = own;
-  const shown = screen?.pages.find((one) => one.id === page) ?? screen?.pages[0];
-  const theme = shown?.theme ?? screen?.theme;
-  const items = useMemo(() => (screen && shown && size ? place(screen, shown, size) : []), [screen, shown, size]);
+  const items = useMemo(() => (screen && shown && size ? place(screen, shown, size) : NOTHING), [screen, shown, size]);
   const { cards, boxes, widgets, units, known } = useParts(drawn, items);
-  const { dresses, sheets } = useDress(items, theme);
+  const dress = useDress(items, screen, outfit);
   const places = usePlaces(items);
-  useTheme(root, theme, sheets, fitter);
+  useTheme(root, outfit, dress, { fitter, worn });
+  // Dealt out one after the other.
+  const variants = outfit?.whole.styles.get("card")?.vary?.length;
 
-  const draw = ({ card: { id, widget: name }, floats }: Item) => {
-    const [card, box, dress] = [cards.get(id), boxes.get(id), dresses.get(id)];
+  const draw = ({ card: { id, widget: name }, floats }: Item, i: number) => {
+    const [card, box] = [cards.get(id), boxes.get(id)];
     // A pinned rail has its room already, and is drawn later.
-    if (!name || !card || !box || !dress || !shared) return null;
+    if (!name || !card || !box || !shared) return null;
     const given = {
       card,
       box,
-      dress,
+      dress: dress.dresses.get(id),
+      vary: variants && i % variants,
       floats,
       units,
       known,
@@ -163,8 +218,9 @@ export function Stage({ source, drawn, page }: { source: Source; drawn: Drawn; p
         shared &&
         createPortal(
           <div className="stage" data-page={shown?.id}>
-            {places.map(({ id, item }) => (
-              <Place key={id}>{item && draw(item)}</Place>
+            <div className="frame" data-part="screen" />
+            {places.map(({ id, item }, i) => (
+              <Place key={id}>{item && draw(item, i)}</Place>
             ))}
           </div>,
           root,

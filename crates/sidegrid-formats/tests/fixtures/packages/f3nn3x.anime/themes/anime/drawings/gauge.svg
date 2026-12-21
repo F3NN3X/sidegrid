@@ -1,0 +1,8 @@
+<svg viewBox="0 0 100 100">
+  <path data-show="danger" data-loop="pulse 1.6" data-at="50 50" d="M98.0 50.0L92.2 58.4L94.3 68.4L85.8 73.9L83.9 83.9L73.9 85.8L68.4 94.3L58.4 92.2L50.0 98.0L41.6 92.2L31.6 94.3L26.1 85.8L16.1 83.9L14.2 73.9L5.7 68.4L7.8 58.4L2.0 50.0L7.8 41.6L5.7 31.6L14.2 26.1L16.1 16.1L26.1 14.2L31.6 5.7L41.6 7.8L50.0 2.0L58.4 7.8L68.4 5.7L73.9 14.2L83.9 16.1L85.8 26.1L94.3 31.6L92.2 41.6Z" fill="none" stroke="danger" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M24.5 75.5A36 36 0 1 1 75.5 75.5" fill="none" stroke="line" stroke-width="18" stroke-linecap="round"/>
+  <path d="M24.5 75.5A36 36 0 1 1 75.5 75.5" fill="none" stroke="track" stroke-width="11" stroke-linecap="round"/>
+  <path data-stroke="value" d="M24.5 75.5A36 36 0 1 1 75.5 75.5" fill="none" stroke="level" stroke-width="11" stroke-linecap="round"/>
+  <rect data-slot="number" x="25" y="34" width="50" height="26"/>
+  <rect data-slot="label" x="31" y="62" width="38" height="11"/>
+</svg>

@@ -37,6 +37,7 @@ use crate::packages::Packages;
 use crate::plugins::Plugins;
 use crate::stop::Stop;
 use crate::store::{Refused, Store};
+use crate::themes::Themes;
 use crate::values::Values;
 use answer::Wrong;
 use axum::Router;
@@ -70,6 +71,7 @@ pub struct Shared {
     pub packages: Arc<Packages>,
     pub plugins: Arc<Plugins>,
     pub agents: Arc<Agents>,
+    pub themes: Arc<Themes>,
     /// What Windows calls this PC.
     pub pc: String,
 }

@@ -28,6 +28,8 @@ import type { Stats } from "./values/stats";
 const FROM_NOW = new Set(["ago", "until", "short", "d", "h", "m", "s"]);
 /** The minutes of a graph, as minutes.schema.json has them. */
 const [LEAST, MOST] = [1, 43_200];
+/** The longest text a widget remembers, as template.schema.json has it: one made of itself would be longer with every touch. */
+const LONGEST = 400;
 
 /** What all cards of a stage share, the same as long as it is there. */
 export interface Shared {
@@ -57,6 +59,8 @@ export interface Told {
   learnt: () => void;
   added: () => void;
   recount: () => void;
+  /** What something on it means now. Undefined: it has gone, with all that was in it. */
+  means: (node: Element, words: readonly string[] | undefined) => void;
 }
 
 /** Something that can be read each time one of its values is another. */
@@ -133,8 +137,22 @@ export class Scope {
    * is another.
    */
   write<N extends Element>(start: (node: N) => (look: Look) => void) {
-    return (node: N | null) => (node ? this.add(start(node)) : undefined);
+    return (node: N | null) => {
+      if (!node) return undefined;
+      const stop = this.add(start(node));
+      return () => {
+        stop();
+        this.#told.means(node, undefined);
+      };
+    };
   }
+
+  /** Says what a node means now. The whole card is as bad as the worst on it. */
+  means = (node: Element, ...words: (string | undefined)[]) =>
+    this.#told.means(
+      node,
+      words.filter((word) => word !== undefined),
+    );
 
   /** A value, ready to draw. */
   value(raw: string, differs: Differs = {}): Read<Shown> {
@@ -315,7 +333,8 @@ export class Scope {
 
   #remember(id: string, value: string | number | boolean) {
     // Text may hold values in braces.
-    const now = typeof value === "string" && value.includes("{") ? this.now(this.text(value)).text : value;
+    const now =
+      typeof value === "string" && value.includes("{") ? this.now(this.text(value)).text.slice(0, LONGEST) : value;
     if (this.#my.get(id) === now) return;
     this.#my.set(id, now);
     this.#readers.changed(this.names.mine(id));

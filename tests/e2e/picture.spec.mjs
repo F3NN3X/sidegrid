@@ -57,6 +57,44 @@ test("every widget has room for what it shows, from its least size on", async ({
   expect(failed).toEqual([]);
 });
 
+/** The themes the checker is tried on, as their packages have them. */
+const THEMES = ["f3nn3x.cyberspec/cyberspec", "f3nn3x.anime/anime"];
+/**
+ * What a theme that writes wider has no room for: the theme, the widget, its size and what, and with which values. It is held to exactly
+ * these, so one more is a fault, and one that is gone is taken off the list.
+ */
+const NO_ROOM = JSON.parse(readFileSync("tests/e2e/picture.no-room.json", "utf8"));
+const ROOMY = new Set(["dropped", "cut", "too small"]);
+
+test("every widget is drawn in the other themes, with all the theme says that the page knows", async ({ page }) => {
+  test.setTimeout(300_000);
+  const [failed, noRoom] = [[], new Map()];
+  const sort = (theme, widget, said) => {
+    for (const one of said) {
+      if (one.what === "plain") continue;
+      if (!ROOMY.has(one.what)) failed.push(one);
+      else {
+        const key = `${theme} ${widget} ${one.size} ${one.what}`;
+        noRoom.set(key, (noRoom.get(key) ?? new Set()).add(one.sample));
+      }
+    }
+  };
+  page.on("pageerror", (error) => failed.push(error.message));
+  page.on("console", (message) => message.type() === "error" && failed.push(message.text()));
+  for (const theme of THEMES) {
+    const name = theme.split("/")[1];
+    for (const widget of widgets) {
+      const said = await drawn(page, `${widget}-${name}`, `widget=sidegrid/${widget}&theme=${theme}`);
+      sort(name, widget, said);
+    }
+    const said = await drawn(page, `desk-${name}`, `desk=1&samples=usual&theme=${theme}`);
+    sort(name, "desk", said);
+  }
+  expect(failed).toEqual([]);
+  expect([...noRoom].map(([key, samples]) => `${key}: ${[...samples].sort().join(", ")}`).sort()).toEqual(NO_ROOM);
+  expect(await wrong(page, "desk-classic", "desk=1&samples=usual")).toEqual([]);
+});
+
 test("only what makes room is dropped, and never a graph for a long name", async ({ page }) => {
   const gone = async (widget, size, samples) => {
     const said = await drawn(page, `${widget}-${size}`, `widget=sidegrid/${widget}&sizes=${size}&samples=${samples}`);

@@ -1,0 +1,109 @@
+{
+  "format": 1,
+  "title": "Anime",
+  "about": "A cel-shaded title card: bright panels in a thick rounded outline, speed lines and halftone, a solid tab for each title and heavy round numerals. Sakura, Shonen, Sora and the night hangar of Mecha.",
+  "colors": {
+    "screen": "#FBE9F0", "card": "#FFEAF1", "line": "#1E2240", "text": "#1E2240", "label": "#4F4B69", "title": "text", "dim": "#4F4B69",
+    "accent": "#C2187E", "lit": "accent", "ink": "#FFFFFF", "shadow": "#1E2240", "track": "#F5D3E0",
+    "ok": "#1D7A4A", "warning": "#8C4A00", "danger": "#D0182E", "info": "#1D5FD0",
+    "on": "accent", "off": { "from": "track", "toward": "label", "by": 25 },
+    "series-1": "accent", "series-2": "text", "series-3": "info", "series-4": { "from": "info", "toward": "accent", "by": 50 }, "series-5": "label", "series-6": { "from": "accent", "toward": "card", "by": 55 },
+    "my-rim": "#FFFAFC", "my-hi": "#FFF3F7", "my-glow": "#E3EEFF", "my-sun": "#FFC21A", "my-sky": "#5BA8F5", "my-glint": "#FFFFFF"
+  },
+  "palette": "sakura",
+  "palettes": [
+    { "id": "shonen", "title": "Shonen", "colors": {
+      "screen": "#FDEBC8", "card": "#FFEFCF", "line": "#2A1C12", "text": "#2A1C12", "label": "#6A5240", "dim": "#6A5240", "accent": "#B04B00", "lit": "#BE4609", "shadow": "#2A1C12", "track": "#F3DFB6",
+      "ok": "#2D6E1E", "warning": "#8A4A00", "danger": "#CF0F3E", "info": "#1D5FD0", "my-rim": "#FFFBEF", "my-hi": "#FFFBEF", "my-glow": "#FFE3B0", "my-sun": "#FFB800" } },
+    { "id": "sora", "title": "Sora", "colors": {
+      "screen": "#DCE9FA", "card": "#E4F0FF", "line": "#152246", "text": "#152246", "label": "#4E5C7E", "dim": "#4E5C7E", "accent": "#1D5FD0", "lit": "#1D5FD0", "series-4": "#E8590C", "shadow": "#152246", "track": "#CFE0F7",
+      "ok": "#16714A", "warning": "#8A5200", "danger": "#C8203A", "info": "#0E7490", "my-rim": "#F8FBFF", "my-hi": "#F8FBFF", "my-glow": "#E4F0FF", "my-sun": "#FFC21A" } },
+    { "id": "mecha", "title": "Mecha", "values": { "flutter": "spark" }, "colors": {
+      "screen": "#0F1330", "card": "#171C3A", "line": "#0A0D1E", "text": "#F2F4FF", "label": "#AEB4D8", "dim": "#AEB4D8", "accent": "#FFC21A", "lit": "#FFC21A", "ink": "#0A0D1E", "shadow": "#000000", "track": "#2A3260",
+      "ok": "#6FE3A0", "warning": "#FF9A3C", "danger": "#FF5A6A", "info": "#7FB2FF", "on": "accent", "my-rim": "#232A52", "my-hi": "#232A52", "my-glow": "#1B2150", "my-sun": "#FFC21A", "my-sky": "#7FB2FF" } }
+  ],
+  "fonts": [
+    { "name": "body", "file": "nunito-600.woff2", "weight": "400 600" }, { "name": "body", "file": "nunito-800.woff2", "weight": "700 900" },
+    { "name": "display", "file": "mochiy-pop-one-400.woff2", "weight": "100 900" }
+  ],
+  "options": [
+    { "id": "episode", "title": "Text on the frame", "default": "TO BE CONTINUED" },
+    { "id": "flutter", "title": "What drifts behind the cards", "default": "petal", "choices": [{ "value": "petal", "title": "Petals" }, { "value": "spark", "title": "Sparks" }, { "value": "none", "title": "Nothing" }] }
+  ],
+  "boxes": {
+    "cel": { "corners": "round 18", "line": { "color": "line", "width": 3 }, "shadow": [{ "x": 0, "y": 0, "blur": 0, "spread": 4, "inside": true, "color": "my-rim" }, { "x": 3, "y": 4, "blur": 0, "color": "shadow/30" }] }
+  },
+  "background": {
+    "fill": [
+      { "gradient": [{ "color": "my-hi", "at": 0 }, { "color": "my-hi/0", "at": 60 }], "radial": "ellipse at 15% 0%" },
+      { "gradient": [{ "color": "my-glow", "at": 0 }, { "color": "my-glow/0", "at": 60 }], "radial": "ellipse at 100% 100%" },
+      "screen"
+    ],
+    "drawing": "sparkles"
+  },
+  "styles": {
+    "screen": { "box": { "corners": "round 30", "line": { "color": "line", "width": 5 },
+      "decor": [
+        { "name": "sparkle-corner", "at": "tl", "x": 12, "y": 12, "w": 26, "h": 26, "drawing": "sparkle" },
+        { "name": "to-be-continued", "at": "br", "x": 34, "y": 0, "w": 170, "h": 20, "fill": "accent", "corners": ["round 10", "round 10", "square", "square"], "text": "{episode}", "font": "display", "color": "ink", "size": 11, "spacing": 0.06 }
+      ] } },
+    "card": { "box": { "use": "cel", "pad": 16, "corners": "round 20",
+      "fill": [{ "gradient": [{ "color": "my-rim", "at": 0 }, { "color": "card", "at": 100 }], "angle": 170 }, "card"],
+      "decor": [
+        { "name": "speed-lines", "at": "tr", "x": 0, "y": 0, "w": "46%", "h": "100%", "drawing": "speed", "alpha": 0.1 },
+        { "name": "halftone", "at": "br", "x": 6, "y": 6, "w": "40%", "h": "50%", "fill": { "pattern": "dots", "color": "accent/16", "size": 8, "width": 1.2 }, "min": [220, 120] },
+        { "name": "sparkle", "at": "tr", "x": 12, "y": 10, "w": 14, "h": 14, "drawing": "sparkle", "min": [260, 160] }
+      ] } },
+    "card:warning": { "box": { "line": { "color": "warning", "width": 3 } } },
+    "card:danger": { "box": { "line": { "color": "danger", "width": 4 }, "shadow": [{ "x": 0, "y": 0, "blur": 0, "spread": 4, "inside": true, "color": "my-rim" }, { "x": 4, "y": 5, "blur": 0, "color": "danger/45" }],
+      "fill": [{ "pattern": "lines", "color": "danger/10", "size": 9, "width": 2 }, { "gradient": [{ "color": "my-rim", "at": 0 }, { "color": "card", "at": 100 }], "angle": 170 }, "card"] } },
+    "heading": { "box": { "pad": [1, 14, 1, 10], "corners": ["round 12", "round 12", "round 12", "round 4"], "fill": "accent", "line": { "color": "line", "width": 2.5 } }, "text": { "fill": "ink", "weight": 800 } },
+    "heading:warning": { "box": { "fill": "warning" } },
+    "heading:danger": { "box": { "fill": "danger" } },
+    "title": { "text": { "case": "upper", "spacing": 0.06, "weight": 800 } },
+    "note": { "text": { "weight": 700 } },
+    "icon": { "text": { "fill": "accent" } },
+    "label": { "text": { "case": "upper", "spacing": 0.06, "weight": 700 } },
+    "number": { "text": { "font": "display", "fill": "lit", "weight": 400, "shadow": { "x": 2, "y": 2, "blur": 0, "color": "line" } } },
+    "number:dial": { "text": { "fill": "text", "shadow": { "x": 1, "y": 1, "blur": 0, "color": "card" } } },
+    "decimals": { "text": { "scale": 0.8 } },
+    "unit": { "text": { "fill": "text", "weight": 800 } }, "unit:warning": { "text": { "fill": "text" } }, "unit:danger": { "text": { "fill": "text" } }, "unit:dial": { "text": { "fill": "text" } }, "unit:big": { "text": { "fill": "text" } },
+    "bar": { "box": { "corners": "round 50%", "fill": "track", "line": { "color": "line", "width": 2.5 } } },
+    "bar-fill": { "box": { "corners": "round 50%", "fill": "accent" } },
+    "bar-fill:warning": { "box": { "fill": "warning" } }, "bar-fill:danger": { "box": { "fill": "danger" } },
+    "divider": { "box": { "fill": "line/20" } },
+    "row": { "box": { "corners": 0, "line": { "color": "line/30", "style": "dotted", "sides": ["bottom"] } } },
+    "row:current": { "box": { "corners": "round 10", "fill": "accent", "line": { "color": "line", "width": 2 } }, "text": { "fill": "ink", "weight": 800 } },
+    "row:danger": { "box": { "fill": "danger/15" } },
+    "cell": { "text": { "weight": 700 } },
+    "chip": { "box": { "corners": "round 50%", "fill": "track", "line": { "color": "line", "width": 2 } }, "text": { "case": "upper", "spacing": 0.06, "weight": 800 } },
+    "chip:ok": { "box": { "fill": ["ok/18", "card"] }, "text": { "fill": "ok" } },
+    "chip:warning": { "box": { "fill": "warning" }, "text": { "fill": "ink" } },
+    "chip:danger": { "box": { "fill": "danger" }, "text": { "fill": "ink" } },
+    "button": { "box": { "corners": "round 14", "fill": "card", "line": { "color": "line", "width": 2.5 }, "shadow": { "x": 0, "y": 3, "blur": 0, "color": "shadow/40" } }, "text": { "weight": 800 } },
+    "button:on": { "box": { "fill": "accent" }, "text": { "fill": "ink" } },
+    "button:pressed": { "box": { "fill": "accent/70", "shadow": { "x": 0, "y": 0, "blur": 0, "color": "shadow/40" } }, "text": { "fill": "ink" } },
+    "tab": { "box": { "corners": ["round 12", "round 12", "square", "square"], "fill": "card", "line": { "color": "line", "width": 2.5 } }, "text": { "weight": 800 } },
+    "tab:current": { "box": { "fill": "accent" }, "text": { "fill": "ink" } },
+    "tab:pressed": { "box": { "fill": "accent/70" }, "text": { "fill": "ink" } },
+    "avatar": { "box": { "corners": "round 50%", "fill": "track", "line": { "color": "line", "width": 3 }, "pad": 3 } },
+    "avatar:current": { "box": { "line": { "color": "accent", "width": 4 }, "pad": 4 } },
+    "cover": { "box": { "corners": "round 14", "line": { "color": "line", "width": 3 } } },
+    "alert": { "box": { "use": "cel", "fill": "danger" }, "text": { "fill": "ink", "weight": 800 } },
+    "island": { "box": { "corners": "round 50%", "fill": "accent", "line": { "color": "line", "width": 3 } }, "text": { "fill": "ink", "weight": 800 } },
+    "trend": { "box": { "line": { "color": "line/20", "sides": ["bottom"] } } }
+  },
+  "icons": { "width": 2.5 },
+  "elements": {
+    "trend": { "style": "area", "width": 2.5, "fill": 12, "grid": "dashed", "lead": "dot" },
+    "lamp": { "pulse": ["danger"], "seconds": 1.6 },
+    "spectrum": { "style": "bars", "width": 14, "gap": 5, "peak": true, "off": "accent/14" }
+  },
+  "motion": { "arrival": { "style": "stamp", "ms": 420, "stagger": 70 }, "rows": { "style": "fade" }, "value": { "style": "pop" }, "page": { "style": "slide" } },
+  "effects": {
+    "own": [
+      { "name": "Petals", "file": "petals.js", "layer": "behind", "calm": false },
+      { "name": "Impact lines", "file": "impact.js", "layer": "over", "calm": false }
+    ]
+  }
+}

@@ -94,6 +94,7 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
         if (i === 0 && !spec.roles) mark(drawings[i], "data-role", one.now.role);
       });
       mark(node, "data-old", first.isOld ? "" : undefined);
+      scope.means(node, first.state);
       axis(places, scale, first, scope);
     };
   };

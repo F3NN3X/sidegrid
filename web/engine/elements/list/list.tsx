@@ -32,8 +32,10 @@ function useRoom(listed: Listed, scope: Scope) {
     const room = roomOf(list.current as HTMLDivElement);
     const had = before.current;
     before.current = drawn;
-    if (had !== undefined && (drawn === had || drawn > room)) scope.added();
-    else scope.reshaped();
+    if (had === undefined || (drawn !== had && drawn <= room)) scope.reshaped();
+    // Others in the place of those that were hidden can have room now.
+    else if (room !== Number.POSITIVE_INFINITY) scope.recount();
+    else scope.added();
   }, [listed, drawn, scope]);
   useCount(list, listed, scope);
   return list;
@@ -90,6 +92,7 @@ export function List({ name, spec, scope, kind, head, start, rest, children }: L
   return (
     <div
       className={`list ${kind}`}
+      data-part="list"
       {...common(spec)}
       data-overflow={overflow}
       data-rows={listed.all}

@@ -154,6 +154,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         packages,
         plugins,
         agents: Arc::new(agents),
+        themes: Arc::default(),
         pc: std::env::var("COMPUTERNAME").unwrap_or_default(),
     });
     say_ready(&run, written.is_ok());

@@ -55,7 +55,8 @@
 [role="button"]:active {
   filter: brightness(1.25);
 }
-[role="button"]:focus-visible {
+/* Over the line a theme may have there. */
+.card [role="button"][tabindex]:focus-visible {
   outline: 2px solid var(--shape-accent);
   outline-offset: -2px;
 }

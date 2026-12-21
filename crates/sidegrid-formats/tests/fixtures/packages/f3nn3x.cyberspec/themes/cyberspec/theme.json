@@ -1,0 +1,100 @@
+{
+  "format": 1,
+  "title": "Cyberspec",
+  "about": "A head-up display after Cyberspec by Agnel Nieves: cut corners, hatched bands, hex gauges and a radar behind the cards. Six palettes.",
+  "colors": {
+    "screen": "#07070C", "card": "#0E0E17", "line": "accent", "accent": "#FF3B45",
+    "text": { "from": "accent", "toward": "#ffffff", "by": 86 },
+    "label": { "from": "accent", "toward": "#ffffff", "by": 18 },
+    "dim": { "from": "accent", "toward": "#8a8a9a", "by": 60 },
+    "title": "accent", "lit": "#5EF6FF", "ink": "#0B0B12", "track": "#1B3A42",
+    "ok": "#2BF59A", "warning": "#FFD23F", "danger": "#FF3B45", "info": "#5EF6FF",
+    "on": "lit", "off": { "from": "dim", "toward": "screen", "by": 45 },
+    "series-1": "lit", "series-2": "accent", "series-3": "text", "series-4": { "from": "lit", "toward": "accent", "by": 50 }, "series-5": "dim", "series-6": "label"
+  },
+  "palette": "crimson",
+  "palettes": [
+    { "id": "voltage", "title": "Voltage", "colors": { "accent": "#F4CE23" } },
+    { "id": "toxin", "title": "Toxin", "colors": { "accent": "#40EF7C" } },
+    { "id": "ice", "title": "Ice", "colors": { "accent": "#41D9F8", "series-4": "#9D8CFF", "series-6": "#FF8FB1" } },
+    { "id": "ultraviolet", "title": "Ultraviolet", "colors": { "accent": "#B96AFF", "series-6": "#7DFFB0" } },
+    { "id": "monochrome", "title": "Monochrome", "colors": { "accent": "#C6C6C6", "lit": "#F2F2F2", "track": "#33333d", "ok": "#9a9a9a", "warning": "#C4C4C4", "danger": "#FF5F5F", "info": "#E3E3E3", "on": "#F2F2F2", "series-1": "#F4F4F4", "series-2": "#D4D4D4", "series-3": "#B4B4B4", "series-4": "#949494", "series-5": "#747474", "series-6": "#545454" } }
+  ],
+  "fonts": [
+    { "name": "body", "file": "rajdhani-500.woff2", "weight": "100 600" }, { "name": "body", "file": "rajdhani-700.woff2", "weight": "700 900" },
+    { "name": "mono", "file": "jetbrains-mono-500.woff2", "weight": "100 900" }, { "name": "titles", "file": "kode-mono-600.woff2", "weight": "100 900" }
+  ],
+  "options": [
+    { "id": "caption", "title": "Caption above each card", "default": "MB-RX // REV 3 // NODE 3F:A2" },
+    { "id": "deck", "title": "Text on the frame", "default": "CYBERSPEC // DECK 07" },
+    { "id": "now", "title": "What's on now", "default": "lit", "choices": [{ "value": "lit", "title": "Lit" }, { "value": "accent", "title": "Accent" }, { "value": "warning", "title": "Yellow, like the original" }] },
+    { "id": "scan", "title": "Scan lines", "default": 0.1, "choices": [{ "value": 0.1, "title": "Faint" }, { "value": 0.22, "title": "Strong" }, { "value": 0.4, "title": "Old screen" }] }
+  ],
+  "background": { "fill": [{ "pattern": "grid", "color": "accent/7", "size": 22 }, "screen"], "drawing": "radar" },
+  "styles": {
+    "screen": { "box": { "corners": ["cut 48", "square", "cut 48", "square"], "line": "accent/55",
+      "decor": [
+        { "at": "bl", "x": 64, "y": 0, "w": 250, "h": 16, "fill": "accent", "corners": ["cut 8", "cut 8", "square", "square"], "name": "deck-text", "text": "{deck}", "font": "mono", "color": "ink", "size": 11 },
+        { "name": "reticle", "at": "tr", "x": 8, "y": 8, "w": 18, "h": 18, "drawing": "reticle" }, { "name": "ruler", "at": "br", "x": 60, "y": 4, "w": 120, "h": 8, "fill": { "pattern": "columns", "color": "accent/50", "size": 8 } }
+      ] } },
+    "card": { "box": {
+      "pad": 16, "corners": ["square", "cut 18", "square", "cut 18"], "line": "accent/55", "glow": { "size": 10, "color": "accent/30" },
+      "fill": [{ "pattern": "dots", "color": "accent/22", "size": 22, "width": 0.8 }, { "gradient": ["accent/8", "accent/3"] }, "card"],
+      "decor": [
+        { "name": "hatched-band", "at": "tl", "x": 0, "y": 0, "w": 9, "h": "100%", "fill": { "pattern": "hatch", "color": "accent/45", "size": 6, "width": 2 }, "corners": ["square", "square", "square", "cut 9"] },
+        { "name": "tab", "at": "tl", "x": 0, "y": -5, "w": 56, "h": 5, "fill": "accent" },
+        { "name": "caption", "at": "tl", "x": 64, "y": -13, "text": "{caption}", "font": "mono", "size": 11, "color": "label", "min": [290, 120] },
+        { "name": "reticle", "at": "tr", "x": 22, "y": 8, "w": 14, "h": 14, "drawing": "reticle", "min": [260, 160] },
+        { "name": "ruler", "at": "br", "x": 10, "y": 3, "w": 88, "h": 5, "fill": { "pattern": "columns", "color": "accent/50", "size": 8 }, "min": [260, 160] }
+      ] } },
+    "card:warning": { "box": { "line": "warning/80", "glow": { "size": 14, "color": "warning/40" } } },
+    "card:danger": { "box": { "line": { "color": "danger", "width": 2 }, "glow": { "size": 18, "color": "danger/60" } } },
+    "heading": { "box": { "pad": [0, 12, 0, 6], "line": { "color": "accent/40", "sides": ["bottom"] } } },
+    "heading:warning": { "box": { "fill": [{ "pattern": "lines", "color": "ink/10", "size": 3 }, "warning"], "corners": ["square", "square", "notch 8", "square"], "line": null }, "text": { "fill": "ink" } },
+    "heading:danger": { "box": { "fill": [{ "pattern": "lines", "color": "ink/10", "size": 3 }, "danger"], "corners": ["square", "square", "notch 8", "square"], "line": null }, "text": { "fill": "ink" } },
+    "title": { "text": { "font": "titles", "case": "upper", "spacing": 0.03, "scale": 0.95 } },
+    "note": { "text": { "font": "mono", "case": "upper", "spacing": 0.04, "scale": 0.86 } },
+    "icon": { "text": { "fill": "accent" } },
+    "label": { "text": { "case": "upper", "spacing": 0.06, "weight": 500 } },
+    "number": { "text": { "font": "mono", "fill": "lit", "glow": { "size": 10, "color": "lit/35" }, "weight": 500 } },
+    "number:warning": { "text": { "glow": { "size": 10, "color": "warning/35" } } }, "number:danger": { "text": { "glow": { "size": 10, "color": "danger/35" } } },
+    "number:normal": { "text": { "fill": "lit" } },
+    "number:big": { "box": { "line": { "color": "accent/45", "sides": ["bottom"] } } },
+    "decimals": { "text": { "scale": 0.45 } },
+    "unit": { "text": { "font": "mono", "case": "upper", "spacing": 0.06 } },
+    "bar": { "box": { "corners": 0, "fill": { "pattern": "hatch", "color": "accent/30", "size": 6 } } },
+    "divider": { "box": { "fill": "accent/30" } },
+    "row": { "box": { "line": { "color": "accent/22", "sides": ["bottom"] }, "corners": 0 } },
+    "row:current": { "box": { "fill": [{ "pattern": "lines", "color": "ink/10", "size": 3 }, "{now}"], "corners": ["square", "square", "notch 8", "square"], "line": null }, "text": { "fill": "ink", "weight": 700 } },
+    "row:danger": { "box": { "fill": "danger/18" } },
+    "cell": { "text": { "case": "upper", "spacing": 0.08, "font": "mono" } },
+    "chip": { "box": { "corners": ["square", "square", "cut 5", "square"], "fill": "track", "line": "lit/55" }, "text": { "case": "upper", "spacing": 0.08, "weight": 700 } },
+    "chip:ok": { "box": { "fill": ["ok/14", "card"], "line": "ok/60" }, "text": { "fill": "ok" } },
+    "chip:warning": { "box": { "fill": [{ "pattern": "lines", "color": "ink/10", "size": 3 }, "warning"], "line": null }, "text": { "fill": "ink" } },
+    "chip:danger": { "box": { "fill": [{ "pattern": "lines", "color": "ink/10", "size": 3 }, "danger"], "line": null }, "text": { "fill": "ink" } },
+    "chip:info": { "box": { "fill": ["info/14", "card"], "line": "info/60" }, "text": { "fill": "info" } },
+    "button": { "box": { "corners": ["square", "cut 10", "square", "cut 10"], "fill": "accent/8", "line": "accent/55" } },
+    "button:on": { "box": { "fill": [{ "pattern": "lines", "color": "ink/9", "size": 3 }, "lit"] }, "text": { "fill": "ink" } },
+    "tab": { "box": { "corners": ["square", "cut 10", "square", "square"], "line": "accent/35", "fill": "card" } },
+    "tab:current": { "box": { "fill": "lit" }, "text": { "fill": "ink" } },
+    "button:pressed": { "box": { "fill": [{ "pattern": "hatch", "color": "ink/18", "size": 6, "width": 2 }, "accent"], "glow": { "size": 18, "color": "accent/70" } }, "text": { "fill": "ink" } },
+    "button:on:pressed": { "box": { "fill": [{ "pattern": "hatch", "color": "ink/18", "size": 6, "width": 2 }, "lit"], "glow": { "size": 18, "color": "lit/70" } }, "text": { "fill": "ink" } },
+    "tab:pressed": { "box": { "fill": "accent/55", "glow": { "size": 14, "color": "accent/70" } } },
+    "lamp": { "box": { "corners": "cut 50% 25%" } },
+    "lamp:ok": { "box": { "glow": { "size": 8, "color": "ok" } } }, "lamp:warning": { "box": { "glow": { "size": 10, "color": "warning" } } }, "lamp:danger": { "box": { "glow": { "size": 14, "color": "danger" } } },
+    "avatar": { "box": { "corners": "cut 50% 25%", "fill": "track", "line": "accent/70", "pad": 3 } },
+    "avatar:current": { "box": { "line": { "color": "lit", "width": 2 }, "glow": { "size": 12, "color": "lit/60" }, "pad": 4 } },
+    "spectrum": { "box": { "line": { "color": "accent/30", "sides": ["bottom"] } } },
+    "cover": { "box": { "corners": 0, "line": "accent/60" } },
+    "alert": { "box": { "corners": ["square", "cut 18", "square", "cut 18"], "fill": [{ "pattern": "lines", "color": "ink/9", "size": 3 }, "danger"], "line": null }, "text": { "fill": "ink" } },
+    "alert:danger": { "box": { "line": null }, "text": { "fill": "ink" } },
+    "island": { "box": { "corners": ["square", "square", "cut 12", "cut 12"], "fill": "accent" }, "text": { "fill": "ink", "case": "upper", "spacing": 0.06, "weight": 700 } },
+    "trend": { "box": { "line": { "color": "accent/30", "sides": ["bottom"] } } }
+  },
+  "elements": { "gauge": { "style": "hex" }, "trend": { "style": "area", "width": 1.5, "fill": 12, "grid": "dashed", "lead": "square" }, "lamp": { "pulse": ["ok", "on", "warning", "danger"], "seconds": 1.8 }, "spectrum": { "style": "segments", "width": 18, "gap": 4, "peak": true, "off": "accent/14" } },
+  "motion": { "arrival": { "style": "scan", "ms": 480, "stagger": 60 }, "titles": "decode", "rows": { "style": "slide" }, "value": { "style": "glitch" }, "page": { "style": "wipe" } },
+  "effects": {
+    "scanlines": { "strength": "{scan}", "every": 3 }, "vignette": { "strength": 0.2 }, "glitch": { "every": 24 },
+    "own": [{ "name": "Scan bar and traces", "file": "hud.js", "layer": "over" }]
+  }
+}

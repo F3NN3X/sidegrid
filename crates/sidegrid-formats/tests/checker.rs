@@ -1,8 +1,8 @@
 //! The checker against the built-in files, and against the mistakes it exists to catch.
 use serde_json::{Value, json};
 use sidegrid_formats::{
-    Folder, Helper, Known, Setup, access, asks_again, check_package, check_package_with,
-    check_state, check_with, contrast, drawing::Kind, types,
+    Folder, Helper, Known, Place, Setup, access, asks_again, check_document, check_package,
+    check_package_with, check_state, check_with, contrast, drawing::Kind, types,
 };
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -2102,6 +2102,29 @@ fn colours_are_worked_out_as_the_page_does() {
             );
         }
     }
+}
+
+/// The colours of a card or of the user that stand for none in a theme: the page keeps what is below, and the checker says which.
+#[test]
+fn colours_that_are_none_are_told_as_the_page_does() {
+    let cases = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/cases/recolored.json");
+    for case in read(&cases).as_array().expect("a list of cases") {
+        let map = |key: &str| case[key].as_object().expect("colours");
+        let lost = contrast::lost(map("colors"), map("over"));
+        assert_eq!(json!(lost), case["lost"], "{}", case["name"]);
+    }
+    let screen = json!({
+        "format": 1, "title": "Desk", "size": { "width": 800, "height": 480 }, "grid": { "columns": 4, "rows": 2 },
+        "theme": "sidegrid/classic",
+        "pages": [{ "id": "one", "title": "One", "cards": [{
+            "id": "cpu", "widget": "sidegrid/cpu", "at": [0, 0, 4, 2],
+            "colors": { "accent": "danger", "text": "my-sun", "card": "my-nothing", "lit": "on", "on": "lit" }
+        }] }]
+    });
+    let found = check_document(&std::env::temp_dir(), Place::Screen("desk"), &screen);
+    let at: Vec<&str> = found.iter().map(|f| f.at.as_str()).collect();
+    let of = |name: &str| format!("pages[0].cards[0].colors.{name}");
+    assert_eq!(at, [of("card"), of("lit"), of("on")], "{found:?}");
 }
 
 /// One file of the fixture theme, written over, and what the finding about it says.

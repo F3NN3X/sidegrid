@@ -1,0 +1,5 @@
+<svg viewBox="0 0 200 200">
+  <path d="M50 136Q18 136 18 108Q18 84 44 82Q50 52 86 50Q120 48 130 74Q162 72 170 102Q176 136 146 136Z" fill="dim" stroke="line" stroke-width="5" stroke-linejoin="round"/>
+  <path data-loop="pulse 2" data-at="110 160" d="M112 108L84 156H104L90 192L134 140H112L126 108Z" fill="my-sun" stroke="line" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M52 150L46 166M152 150L146 166" stroke="my-sky" stroke-width="5" stroke-linecap="round"/>
+</svg>

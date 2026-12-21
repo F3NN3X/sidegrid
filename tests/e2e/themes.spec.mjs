@@ -1,0 +1,257 @@
+import { cpSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test } from "@playwright/test";
+import { madeUpPc } from "./made-up.mjs";
+
+const FIXTURES = "crates/sidegrid-formats/tests/fixtures/packages";
+/** One of the user's own, with files that aren't what their names say. */
+const odd = {
+  format: 1,
+  title: "Odd",
+  colors: { screen: "#000000", card: "#111111", text: "#eeeeee", accent: "#5aa9ff" },
+  fonts: [{ name: "body", file: "fake.woff2" }],
+};
+/** What no checker lets through, as if the server had a fault: nothing of it may reach a sheet as it is. */
+const worse = {
+  colors: { screen: "#000000", card: "#111111", text: "#eeeeee", accent: "url(http://out.test/a)", lit: "nothing" },
+  background: { fill: { gradient: ["card", "text"], radial: "circle at 1px 1px), url(http://out.test/b" } },
+  styles: {
+    card: { box: { pad: 1e308, corners: "round 99999999", fill: "url(http://out.test/c)", line: "text/999" } },
+    title: { text: { spacing: 1e9, weight: -5, font: "body" } },
+    "card:hologram": { box: { fill: "text" } },
+    nothing: { text: { fill: "text" } },
+  },
+};
+const svg = (inside) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">${inside}</svg>`;
+
+const card = (id, widget, at) => ({ id, widget: `sidegrid/${widget}`, at });
+const cards = [
+  card("glance", "glance", [0, 0, 12, 2]),
+  card("cpu", "cpu", [0, 2, 6, 4]),
+  card("history", "history", [6, 2, 6, 4]),
+];
+const screen = {
+  format: 1,
+  title: "Desk",
+  size: { width: 1280, height: 480 },
+  grid: { columns: 12, rows: 6, gap: 8, pad: 8 },
+  theme: "mine/cyberspec",
+  pages: [
+    { id: "one", title: "One", cards },
+    { id: "two", title: "Two", theme: "mine/anime", cards: cards.map((one) => ({ ...one, id: `${one.id}-2` })) },
+    { id: "odd", title: "Odd", theme: "mine/odd", cards: cards.map((one) => ({ ...one, id: `${one.id}-3` })) },
+  ],
+};
+
+let pc;
+let saved;
+const said = [];
+const outside = [];
+
+test.beforeAll(async () => {
+  test.setTimeout(600_000);
+  pc = await madeUpPc();
+  const themes = join(pc.server.folder, "mine/themes");
+  for (const name of ["anime", "cyberspec"])
+    cpSync(join(FIXTURES, `f3nn3x.${name}/themes/${name}`), join(themes, name), { recursive: true });
+  const own = join(themes, "odd");
+  mkdirSync(join(own, "fonts"), { recursive: true });
+  mkdirSync(join(own, "drawings"));
+  writeFileSync(join(own, "theme.json"), JSON.stringify(odd));
+  writeFileSync(join(own, "fonts/fake.woff2"), "wOF2<script>alert(1)</script>");
+  writeFileSync(join(own, "drawings/run.svg"), svg('<script>alert(1)</script><path d="M0 0h9" onclick="alert(2)"/>'));
+  writeFileSync(
+    join(own, "drawings/out.svg"),
+    svg('<image href="http://out.test/d.png"/><use href="http://out.test/e#f"/>'),
+  );
+  await pc.start();
+});
+test.afterAll(() => pc?.remove());
+
+async function put(changed) {
+  const etag = saved ? { "if-match": saved } : { "if-none-match": "*" };
+  const answer = await pc.ask("PUT", "api/files/screens/desk", changed, etag);
+  saved = answer.headers.get("etag");
+}
+
+/** How the stage looks now: the font of its titles, and the fill of a card. */
+const looks = (page, id = "cpu") =>
+  page.locator(`[data-card="${id}"]`).evaluate((node) => {
+    const title = node.querySelector('[data-part="title"]');
+    return `${getComputedStyle(title).fontFamily} ${getComputedStyle(node).backgroundImage}`;
+  });
+const fits = async (page) => Number(await page.locator(".host").getAttribute("data-fits"));
+/** Everything in a card, each with a mark; and how many of them there still are. */
+const mark = (node) => {
+  const all = [...node.querySelectorAll("*")];
+  for (const one of all) one.marked = true;
+  return all.length;
+};
+const marked = (node) => [...node.querySelectorAll("*")].filter((one) => one.marked).length;
+
+test("a display wears its pages' themes, changes them without building a card again, and keeps nothing of them", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  page.on("console", (message) => said.push(`${message.type()}: ${message.text()}`));
+  page.on("pageerror", (error) => said.push(`error: ${error.message}`));
+  page.on("request", (request) => {
+    if (!request.url().startsWith(pc.server.display())) outside.push(request.url());
+  });
+  const asked = [];
+  page.on("request", (request) => request.url().includes("/api/themes/") && asked.push(request.url()));
+  await page.route("**/api/themes/mine/odd?*", async (route) => {
+    const answer = await route.fetch();
+    const whole = await answer.json();
+    await route.fulfill({ response: answer, json: { ...whole, theme: { ...whole.theme, ...worse } } });
+  });
+  await page.setViewportSize(screen.size);
+  await put(screen);
+  await page.goto(pc.server.display());
+  const code = await page.getByRole("heading", { name: /^[A-Z]{6}$/ }).textContent();
+  await pc.letIn(code, "Tablet", "mine/desk");
+  const cpu = page.locator('[data-card="cpu"]');
+  await expect(cpu.locator(".body[data-fitted]")).toHaveCount(1);
+  const cyberspec = await looks(page);
+  expect(cyberspec).toMatch(/sidegrid-\d/);
+
+  // The other page's theme was made ready while nothing else happened.
+  await expect.poll(() => asked.some((url) => url.includes("/api/themes/mine/anime?"))).toBe(true);
+
+  // Another theme, while the values go on: the same nodes, and one search for sizes.
+  const [all, ran] = [await cpu.evaluate(mark), await fits(page)];
+  pc.now.load = 61;
+  await put({ ...screen, theme: "mine/anime" });
+  await expect.poll(() => looks(page)).not.toBe(cyberspec);
+  pc.now.load = 62;
+  await expect(cpu.locator('.value:not(.room) [data-part="number"]').first()).toHaveText("62");
+  expect(await cpu.evaluate(marked)).toBe(all);
+  expect(await fits(page)).toBe(ran + 1);
+  // Another palette of it changes no size.
+  const anime = await looks(page);
+  await put({ ...screen, theme: { use: "mine/anime", palette: "mecha" } });
+  await expect
+    .poll(() => cpu.evaluate((node) => getComputedStyle(node).backgroundColor))
+    .toContain("0.0901961 0.109804 0.227451");
+  expect(await fits(page)).toBe(ran + 1);
+  expect(await cpu.evaluate(marked)).toBe(all);
+
+  // A page in another theme comes up whole, in that theme.
+  await put(screen);
+  await expect.poll(() => looks(page)).toBe(cyberspec);
+  await page.getByRole("button", { name: "Two" }).click();
+  await expect(page.locator('[data-card="cpu-2"] .body[data-fitted]')).toHaveCount(1);
+  expect(await looks(page, "cpu-2")).toBe(anime);
+
+  // What a theme can't be is left out, and nothing of it runs or asks anybody for anything.
+  await page.getByRole("button", { name: "Odd" }).click();
+  await expect(page.locator('[data-card="cpu-3"] .body[data-fitted]')).toHaveCount(1);
+  await expect.poll(() => said.some((line) => line.includes("fake.woff2 is no font"))).toBe(true);
+  expect(said.filter((line) => /^error|Content Security Policy|Refused/.test(line))).toEqual([]);
+  expect(outside).toEqual([]);
+
+  // 200 times another theme, and nothing is left of those.
+  await page.getByRole("button", { name: "One" }).click();
+  const client = await page.context().newCDPSession(page);
+  const left = async () => {
+    await client.send("HeapProfiler.collectGarbage");
+    const { metrics } = await client.send("Performance.getMetrics");
+    const metric = (name) => metrics.find((one) => one.name === name).value;
+    const own = await page.evaluate(() => ({
+      sheets: document.querySelector(".host").shadowRoot.adoptedStyleSheets.length,
+      fonts: [...document.fonts].length,
+    }));
+    return { ...own, nodes: metric("Nodes"), listeners: metric("JSEventListeners") };
+  };
+  await client.send("Performance.enable");
+  const wear = ["mine/anime", { use: "mine/cyberspec", palette: "ice" }, "sidegrid/classic", "mine/cyberspec"];
+  const change = async (i) => {
+    const before = await looks(page);
+    await put({ ...screen, theme: wear[i % wear.length], title: `Desk ${i}` });
+    await expect.poll(() => looks(page)).not.toBe(before);
+  };
+  for (let i = 0; i < wear.length; i++) await change(i);
+  const before = await left();
+  for (let i = 0; i < 200; i++) await change(i);
+  expect(await left()).toEqual(before);
+  expect(await fits(page)).toBeGreaterThan(ran);
+});
+
+/** A display of its own for a test, that shows the page of this theme when it starts. */
+async function displayOf(page, theme) {
+  await page.setViewportSize(screen.size);
+  await put({ ...screen, theme, pages: screen.pages.slice(0, 1) });
+  await page.goto(pc.server.display());
+  const code = await page.getByRole("heading", { name: /^[A-Z]{6}$/ }).textContent();
+  await pc.letIn(code, "Tablet", "mine/desk");
+}
+
+test("a bold font that comes late has all sizes found again", async ({ page }) => {
+  let come;
+  const waits = new Promise((done) => {
+    come = done;
+  });
+  await page.route("**/fonts/nunito-800.woff2?*", async (route) => {
+    await waits;
+    await route.continue();
+  });
+  await displayOf(page, "mine/anime");
+  // The page doesn't wait for it: the text is in the other face of the same font.
+  await expect(page.locator('[data-card="cpu"] .body[data-fitted]')).toHaveCount(1);
+  const ran = await fits(page);
+  come();
+  await expect.poll(() => fits(page)).toBe(ran + 1);
+});
+
+test("a theme that comes late is worn, also while its font can't be had", async ({ page }) => {
+  await page.route("**/api/themes/mine/anime?*", async (route) => {
+    const answer = await route.fetch();
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.fulfill({ response: answer });
+  });
+  await page.route("**/themes/mine/anime/fonts/**", (route) => route.fulfill({ status: 503 }));
+  await displayOf(page, "sidegrid/classic");
+  await expect(page.locator('[data-card="cpu"] .body[data-fitted]')).toHaveCount(1);
+  const classic = await looks(page);
+  await put({ ...screen, theme: "mine/anime" });
+  await expect.poll(() => looks(page)).not.toBe(classic);
+});
+
+test("a theme or a screen that isn't what it should be leaves no display blank", async ({ page }) => {
+  const chain = Object.fromEntries(Array.from({ length: 20_000 }, (_, i) => [`my-${i}`, `my-${i + 1}`]));
+  const box = (box) => ({ styles: { card: { box } } });
+  const wrongs = [
+    { styles: null },
+    { styles: { card: { vary: 5 } } },
+    { palettes: {}, styles: 5 },
+    box({ shadow: [null] }),
+    { colors: { ...odd.colors, ...chain } },
+    { fonts: [null, 5] },
+  ];
+  let [wrong, isBroken] = [wrongs[0], false];
+  await page.route("**/api/themes/mine/odd?*", async (route) => {
+    const answer = await route.fetch();
+    const whole = await answer.json();
+    await route.fulfill({ response: answer, json: { ...whole, theme: { ...whole.theme, ...wrong } } });
+  });
+  await page.route("**/api/screen", async (route) => {
+    const answer = await route.fetch();
+    const own = await answer.json();
+    if (isBroken) own.screen.grid = null;
+    await route.fulfill({ response: answer, json: own });
+  });
+  const fitted = page.locator('[data-card="cpu"] .body[data-fitted]');
+  await displayOf(page, "mine/odd");
+  for (wrong of wrongs) {
+    await page.reload();
+    await expect(fitted, JSON.stringify(wrong).slice(0, 80)).toHaveCount(1);
+  }
+
+  // What nobody thought of is said, and the next screen is drawn again.
+  isBroken = true;
+  await put({ ...screen, theme: "mine/odd", title: "Broken" });
+  await expect(page.getByText("This page can't be drawn.")).toBeVisible();
+  isBroken = false;
+  await put({ ...screen, theme: "sidegrid/classic" });
+  await expect(fitted).toHaveCount(1);
+});

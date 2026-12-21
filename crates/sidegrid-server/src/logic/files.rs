@@ -3,6 +3,7 @@
 use crate::displays::Displays;
 use crate::displays::may::May;
 use crate::store::{Doc, Kind, Refused, Store, disk};
+use crate::themes;
 use crate::values::Values;
 use serde_json::{Map, Value, json};
 use sidegrid_formats::installed::{self, INSTALLED, Use};
@@ -30,6 +31,8 @@ pub struct Screen {
     /// Another one when anything of it is.
     pub version: String,
     pub shown: Shown,
+    /// The version of each theme it wears.
+    pub themes: BTreeMap<String, String>,
     /// What the user changed in its themes, by their names.
     pub changes: Map<String, Value>,
     pub may: Arc<May>,
@@ -72,7 +75,8 @@ fn stamps(root: &Path, name: &str, shown: &Shown) -> Stamps {
     files.extend(widgets.map(|f| f.join("widget.json")));
     let themes = shown.themes.keys();
     files.extend(themes.clone().map(|n| changes_file(root, n)));
-    files.extend(themes.filter_map(|n| Some(part(n, "themes")?.join("theme.json"))));
+    // One of the user's own can be drawn differently without another theme.json.
+    files.extend(themes.flat_map(|n| themes::files_of(root, n)));
     let with_stamp = files.into_iter().map(|file| {
         let stamp = stamp(&file);
         (file, stamp)
@@ -137,10 +141,15 @@ fn read(store: &Store, name: &str, units: &Value) -> Result<Option<Screen>, Refu
     let parts = shown.widgets.keys().chain(shown.themes.keys());
     let packages = parts.filter_map(|part| Some(part.split_once('/')?.0));
     let packages = store.within(|root| installed::folders(root, packages));
+    let worn = shown.themes.keys();
+    let worn = store.within(|root| {
+        let one = |name: &String| (name.clone(), themes::version(root, name));
+        worn.map(one).collect::<BTreeMap<_, _>>()
+    });
     let all = json!([
         doc,
         shown.widgets,
-        shown.themes,
+        worn,
         changes,
         shown.gone,
         words(&shown.lacks),
@@ -176,6 +185,7 @@ fn read(store: &Store, name: &str, units: &Value) -> Result<Option<Screen>, Refu
         island,
         undecided,
         stamps: stamps(store.root(), name, &shown),
+        themes: worn,
         changes,
         shown,
     }))

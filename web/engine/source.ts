@@ -1,6 +1,6 @@
 // What a stage is given to draw. The engine asks for nothing itself and knows no address: a display hands it the live ones, a preview
 // samples.
-import type { WireDo, WireHistory, WireOwnScreen, WireUnits, WireValue } from "../formats/types";
+import type { WireDo, WireHistory, WireOwnScreen, WireTheme, WireUnits, WireValue } from "../formats/types";
 
 /** The values, as a live connection has them (see values/live.ts). */
 export interface Values {
@@ -19,6 +19,14 @@ export interface Clock {
   every(ms: number, tick: () => void): () => void;
 }
 
+/** A theme by its name, as it was when the screen said its version, with what was chosen for it. */
+export interface ThemeAsked {
+  use: string;
+  version?: string;
+  palette?: string;
+  options?: Record<string, string | number>;
+}
+
 /** What stays the same as long as the stage is there. */
 export interface Source {
   values: Values;
@@ -29,6 +37,10 @@ export interface Source {
   wonder(name: string): void;
   /** A file by the name a screen, a theme or a widget has for it. Undefined when it isn't there. */
   file(name: string): Promise<Blob | undefined>;
+  /** A theme whole, or why nobody can wear it. Undefined when it isn't there. It fails when it can be tried again. */
+  theme(asked: ThemeAsked): Promise<WireTheme | { why: string } | undefined>;
+  /** A file of a theme by its name in the theme's folder. Undefined when it isn't there. It fails when it can be tried again. */
+  themeFile(asked: Pick<ThemeAsked, "use" | "version">, file: string): Promise<Blob | undefined>;
   /** Sends a command. False when it wasn't done. */
   run(command: WireDo): Promise<boolean>;
 }

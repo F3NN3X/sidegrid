@@ -47,7 +47,8 @@
   visibility: hidden;
 }
 .value > [data-part="unit"] {
-  font-size: max(0.45em, 11px);
+  --scale: 0.45;
+  font-size: max(calc(var(--scale) * 1em), 11px);
   margin-inline-start: 0.25em;
 }
 .value > [data-part="unit"]:empty {

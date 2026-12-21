@@ -2,6 +2,7 @@
 //! whether the colours that mean something look different. The rules of `resolve` and `read_on` are the ones the page uses to draw
 //! (`tests/cases/colors.json` holds the cases both have to give the same answer to).
 use crate::finding::{Rule, Sink};
+use crate::package::embedded_known;
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -206,6 +207,51 @@ pub fn too_deep(raw: &Map<String, Value>) -> Option<String> {
     worked.too_deep
 }
 
+/// The names in `over` that stand for no colour when it lies over `under`: each names one that is nobody's, or ends up at itself. The page
+/// keeps what is below for these (`tests/cases/recolored.json`). A role that `under` leaves out has a colour too, worked out of the others.
+pub fn lost(under: &Map<String, Value>, over: &Map<String, Value>) -> Vec<String> {
+    // Those of these names that are a colour over `below`, and those that aren't.
+    let split = |below: &Map<String, Value>, names: Vec<String>| -> (Vec<String>, Vec<String>) {
+        let mut all = below.clone();
+        all.extend(names.iter().map(|name| (name.clone(), over[name].clone())));
+        let mut worked = Worked::default();
+        names
+            .into_iter()
+            .partition(|name| written(name, &all, &mut worked).0.is_some())
+    };
+    let (found, rest) = split(under, over.keys().cloned().collect());
+    if rest.is_empty() {
+        return Vec::new();
+    }
+    let mut all = under.clone();
+    all.extend(
+        found
+            .into_iter()
+            .map(|name| (name.clone(), over[&name].clone())),
+    );
+    let base = resolve(&all).map(|r| r.colors).unwrap_or_default();
+    let base = base.into_iter().map(|(k, v)| (k, v.into())).collect();
+    split(&base, rest).1
+}
+
+/// What a card or a change can name in a theme, with this palette: all it wrote, and what Classic lends to every theme.
+pub(crate) fn nameable(theme: &Value, palette: Option<&str>) -> Map<String, Value> {
+    let classic = embedded_known().themes.get("classic");
+    let classic = classic.and_then(|c| c.get("colors")?.as_object());
+    let lent = classic
+        .into_iter()
+        .flatten()
+        .filter(|(k, _)| k.starts_with("my-"));
+    let mut all: Map<String, Value> = lent.map(|(k, v)| (k.clone(), v.clone())).collect();
+    let palettes = theme.get("palettes").and_then(Value::as_array);
+    let chosen = palettes
+        .into_iter()
+        .flatten()
+        .find(|p| palette.is_some() && p.get("id").and_then(Value::as_str) == palette);
+    all.extend(written_colors(theme, chosen));
+    all
+}
+
 /// The full set of roles from what a theme wrote, which must hold the four it needs. What is left out is worked out from those.
 /// `None` when one of the four is missing or is not a colour: the format check says so.
 pub fn resolve(raw: &Map<String, Value>) -> Option<Resolved> {
@@ -314,7 +360,7 @@ pub fn read_on(
 }
 
 /// What the theme wrote under `colors`, with a palette's own on top.
-fn written_colors(doc: &Value, palette: Option<&Value>) -> Map<String, Value> {
+pub(crate) fn written_colors(doc: &Value, palette: Option<&Value>) -> Map<String, Value> {
     let mut all = doc
         .get("colors")
         .and_then(Value::as_object)

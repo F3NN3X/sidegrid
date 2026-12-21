@@ -1,0 +1,6 @@
+<svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
+  <g fill="none" stroke="lit/14"><circle cx="1130" cy="590" r="110"/><circle cx="1130" cy="590" r="70"/><circle cx="1130" cy="590" r="30"/><path d="M1020 590H1240M1130 480V700"/></g>
+  <g data-loop="spin 12" data-at="1130 590"><path d="M1130 590L1240 590A110 110 0 0 0 1207.800 512.200Z" fill="lit/10"/><path d="M1130 590L1240 590" stroke="lit/35"/></g>
+  <g fill="none" stroke="dim/18"><path d="M24 120H140L170 150V320M24 600H200L230 570H420M1256 60H1080L1050 90V200"/></g>
+  <g fill="none" stroke="lit/35" stroke-width="1.500" stroke-dasharray="16 224" stroke-linecap="square"><path data-loop="stream 4" d="M24 120H140L170 150V320"/><path data-loop="stream 5" d="M24 600H200L230 570H420"/><path data-loop="stream 6" d="M1256 60H1080L1050 90V200"/></g>
+</svg>

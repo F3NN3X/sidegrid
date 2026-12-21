@@ -26,9 +26,12 @@ export function Line({ part, template, size = "S", align, lines, state, isExtra,
     let knew: number | undefined;
     return (look: Look) => {
       const { text, known } = read(look);
-      say(node, text);
+      // A row that isn't seen can have room once it says less: the rows are counted again.
+      if (say(node, text) && lines && lines > 1 && node.closest("[data-beyond]")) scope.recount();
       mark(node, "data-empty", isExtra && known === 0 ? "" : undefined);
-      mark(node, "data-state", states(...readState(look)));
+      const now = readState(look);
+      mark(node, "data-state", states(...now));
+      scope.means(node, ...now);
       // Each of its values changes how long it is once: when it is there for the first time.
       if (knew !== undefined && known > knew) scope.learnt();
       knew = Math.max(knew ?? 0, known);

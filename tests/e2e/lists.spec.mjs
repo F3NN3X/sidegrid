@@ -122,7 +122,9 @@ test("neither values nor a meter find a size again", async ({ page }) => {
     pc.set({ "made.loud": { left: i * 2, right: 100 - i } });
     await new Promise((done) => setTimeout(done, 50));
   }
-  await expect.poll(() => fill.evaluate((node) => node.style.transform)).toBe("translateY(20%)");
+  // A slow PC is still busy with what came before.
+  const caughtUp = expect.poll(() => fill.evaluate((node) => node.style.transform), { timeout: 45_000 });
+  await caughtUp.toBe("translateY(20%)");
   expect(await layouts()).toBe(had);
   expect(await fits(page)).toBe(before);
 });

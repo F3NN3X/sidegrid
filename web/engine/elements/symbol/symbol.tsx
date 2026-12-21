@@ -16,7 +16,9 @@ export function SymbolElement({ spec, scope }: { spec: SymbolSpec; scope: Scope 
     return (look: Look) => {
       const value = read ? read(look).value : spin;
       const speed = value === true ? 30 : typeof value === "number" ? value : 0;
-      mark(node, "data-state", states(...readState(look)));
+      const now = readState(look);
+      mark(node, "data-state", states(...now));
+      scope.means(node, ...now);
       mark(node, "data-spins", speed > 0 ? "" : undefined);
       if (speed > 0) node.style.setProperty("--round", `${Math.max(60_000 / speed, ROUND)}ms`);
     };

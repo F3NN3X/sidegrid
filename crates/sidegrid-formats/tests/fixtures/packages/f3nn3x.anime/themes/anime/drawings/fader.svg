@@ -1,0 +1,10 @@
+<svg viewBox="0 0 60 180">
+  <rect x="22" y="8" width="16" height="164" rx="8" fill="line"/>
+  <rect x="25" y="11" width="10" height="158" rx="5" fill="track"/>
+  <rect data-fill="up" x="25" y="11" width="10" height="158" rx="5" fill="level"/>
+  <g data-move="0 -140">
+    <g data-show="pressed"><circle cx="30" cy="158" r="21" fill="accent/30"/></g>
+    <circle cx="30" cy="158" r="14" fill="card" stroke="line" stroke-width="3"/>
+    <path d="M30 150L32 156L38 158L32 160L30 166L28 160L22 158L28 156Z" fill="accent"/>
+  </g>
+</svg>

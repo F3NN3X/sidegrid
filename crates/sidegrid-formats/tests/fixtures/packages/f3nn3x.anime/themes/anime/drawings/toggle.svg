@@ -1,0 +1,6 @@
+<svg viewBox="0 0 72 40">
+  <rect x="2" y="2" width="68" height="36" rx="18" fill="track" stroke="line" stroke-width="3"/>
+  <rect data-show="on" x="2" y="2" width="68" height="36" rx="18" fill="accent" stroke="line" stroke-width="3"/>
+  <g data-show="off"><circle cx="20" cy="20" r="11" fill="card" stroke="line" stroke-width="3"/><path d="M15 17Q20 13 25 17" fill="none" stroke="line/40" stroke-width="2" stroke-linecap="round"/></g>
+  <g data-show="on"><circle cx="52" cy="20" r="11" fill="card" stroke="line" stroke-width="3"/><path d="M47 20L51 24L58 15" fill="none" stroke="accent" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>
