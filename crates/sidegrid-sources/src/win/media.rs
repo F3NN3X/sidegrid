@@ -57,13 +57,14 @@ impl Drop for Guard {
 impl Machine for System {
     fn open(&self) -> Result<Link, Stop> {
         let (tracks, seen) = watch::channel(None);
+        let busy = super::Busy::new();
         let (wake, events) = channel();
         let stop = Arc::new(AtomicBool::new(false));
         let thread = {
-            let (wake, stop) = (wake.clone(), stop.clone());
+            let (wake, stop, thread_busy) = (wake.clone(), stop.clone(), busy.clone());
             std::thread::Builder::new()
                 .name("media-session".into())
-                .spawn(move || run(&tracks, &events, &wake, &stop))
+                .spawn(move || run(&tracks, &events, &wake, &stop, &thread_busy))
         };
         thread.map_err(|e| Stop::new("thread", e.to_string()))?;
         let send = {
@@ -75,6 +76,7 @@ impl Machine for System {
         Ok(Link {
             tracks: seen,
             send,
+            hung: Box::new(move || busy.hung(super::HUNG)),
             guard: Box::new(Guard { stop, wake }),
         })
     }
@@ -127,10 +129,12 @@ fn waker<S: RuntimeType + 'static, A: RuntimeType + 'static>(
     })
 }
 
-/// The result of `op`, or None when it fails or is not done in `limit` (it is then cancelled).
-fn wait<T: RuntimeType + 'static>(
+/// The result of `op`, or None when it fails or is not done in `limit` (it is then cancelled). While it waits, `busy` is told every
+/// second that the thread is alive, so a wait that is longer than what a call may last is not taken for a call that hangs.
+pub(super) fn wait<T: RuntimeType + 'static>(
     op: windows::core::Result<IAsyncOperation<T>>,
     limit: Duration,
+    busy: Option<&super::Busy>,
 ) -> Option<T> {
     let op = op.ok()?;
     let (done, finished) = channel::<()>();
@@ -139,9 +143,20 @@ fn wait<T: RuntimeType + 'static>(
         Ok(())
     }))
     .ok()?;
-    if finished.recv_timeout(limit).is_err() {
-        let _ = op.Cancel();
-        return None;
+    let end = std::time::Instant::now() + limit;
+    loop {
+        if let Some(busy) = busy {
+            busy.begin();
+        }
+        let left = end.saturating_duration_since(std::time::Instant::now());
+        match finished.recv_timeout(left.min(Duration::from_secs(1))) {
+            Ok(()) => break,
+            Err(_) if left > Duration::from_secs(1) => {}
+            Err(_) => {
+                let _ = op.Cancel();
+                return None;
+            }
+        }
     }
     op.GetResults().ok()
 }
@@ -160,15 +175,19 @@ fn app_name(id: &str) -> String {
     id.trim().to_string()
 }
 
-fn read_cover(props: &Properties) -> Option<Vec<u8>> {
-    let stream = wait(props.Thumbnail().ok()?.OpenReadAsync(), CALL_LIMIT)?;
+fn read_cover(props: &Properties, busy: &super::Busy) -> Option<Vec<u8>> {
+    let stream = wait(
+        props.Thumbnail().ok()?.OpenReadAsync(),
+        CALL_LIMIT,
+        Some(busy),
+    )?;
     let size = stream.Size().ok()?;
     if size == 0 || size > COVER_LARGEST {
         return None;
     }
     let input: IInputStream = stream.cast().ok()?;
     let reader = DataReader::CreateDataReader(&input).ok()?;
-    let loaded = wait(reader.LoadAsync(size as u32), CALL_LIMIT)? as usize;
+    let loaded = wait(reader.LoadAsync(size as u32), CALL_LIMIT, Some(busy))? as usize;
     let mut bytes = vec![0u8; loaded];
     reader.ReadBytes(&mut bytes).ok()?;
     Some(bytes)
@@ -183,8 +202,8 @@ struct Covers {
 }
 
 /// The session as it is now; None when the system could not say.
-fn read(session: &Session, id: &str, covers: &mut Covers) -> Option<Track> {
-    let props = wait(session.TryGetMediaPropertiesAsync(), CALL_LIMIT)?;
+fn read(session: &Session, id: &str, covers: &mut Covers, busy: &super::Busy) -> Option<Track> {
+    let props = wait(session.TryGetMediaPropertiesAsync(), CALL_LIMIT, Some(busy))?;
     let (title, artist, album) = (
         text(props.Title()),
         text(props.Artist()),
@@ -228,7 +247,7 @@ fn read(session: &Session, id: &str, covers: &mut Covers) -> Option<Track> {
     let held = covers.held.as_ref().map(|b| cover::hash(b));
     match covers
         .track
-        .step(&key, &album_of, held, || read_cover(&props))
+        .step(&key, &album_of, held, || read_cover(&props, busy))
     {
         Change::Keep => {}
         Change::Set(bytes) => {
@@ -286,6 +305,7 @@ fn run(
     events: &mpsc::Receiver<Wake>,
     wake: &Sender<Wake>,
     stop: &AtomicBool,
+    busy: &super::Busy,
 ) {
     // SAFETY: keeps the process's multithreaded COM apartment alive for good, once, so there is nothing to undo per thread.
     static COM: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
@@ -295,7 +315,9 @@ fn run(
     // The system's media controls can be slow to answer, or not up yet at sign-in: asked again after a growing wait.
     let mut tries = 0u32;
     let manager = loop {
-        if let Some(manager) = wait(Manager::RequestAsync(), CALL_LIMIT * 2) {
+        if let Some(manager) =
+            busy.call(|| wait(Manager::RequestAsync(), CALL_LIMIT * 2, Some(busy)))
+        {
             break manager;
         }
         let until = std::time::Instant::now()
@@ -334,9 +356,9 @@ fn run(
             }
             Err(mpsc::RecvTimeoutError::Disconnected) => break,
         }
-        let current = manager.GetCurrentSession().ok();
+        let current = busy.call(|| manager.GetCurrentSession().ok());
         let present = current.is_some();
-        let current_id = current.as_ref().map(|s| text(s.SourceAppUserModelId()));
+        let current_id = busy.call(|| current.as_ref().map(|s| text(s.SourceAppUserModelId())));
         let same = followed
             .as_ref()
             .zip(current.as_ref())
@@ -344,18 +366,20 @@ fn run(
         if !same || failed {
             // The old handlers go before the new ones come.
             drop(followed.take());
-            followed = current
-                .zip(current_id)
-                .and_then(|(s, id)| Followed::new(s, id, wake).ok());
+            followed = busy.call(|| {
+                current
+                    .zip(current_id)
+                    .and_then(|(s, id)| Followed::new(s, id, wake).ok())
+            });
         }
         for a in acts.drain(..) {
             if let Some(f) = &followed {
-                act(&f.session, a);
+                busy.call(|| act(&f.session, a));
             }
         }
         let read = followed
             .as_ref()
-            .and_then(|f| read(&f.session, &f.id, &mut covers));
+            .and_then(|f| busy.call(|| read(&f.session, &f.id, &mut covers, busy)));
         // A session that is there but cannot be followed or read keeps what was shown, and is tried again after a second.
         failed = present && read.is_none();
         if !present {

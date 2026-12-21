@@ -1,6 +1,6 @@
 //! What a source is given to work with, and what it gives back. The server fills in [`Host`]; the crate knows nothing of it.
 use crate::declared::Declared;
-use crate::reading::{Command, Described, Kind, Reading, State, Stop};
+use crate::reading::{Command, Described, Kind, Notice, Reading, State, Stop};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
@@ -36,6 +36,10 @@ pub trait Host: Send + Sync + 'static {
     ) -> Option<String> {
         None
     }
+    /// A notification of Windows that is new. What it says is never logged.
+    fn notice(&self, _source: &str, _notice: Notice) {}
+    /// A notification that was handed over has gone.
+    fn notice_gone(&self, _source: &str, _id: &str) {}
 }
 
 /// The largest picture a source may hand over.
@@ -109,7 +113,12 @@ impl Context {
 
     fn drop_once(&self, name: &str, why: &str) {
         if lock(&self.dropped).insert(name.to_string()) {
-            self.log(&format!("{name} is dropped: {why}"));
+            // The declared name, not the one that came: made-up names can hold the name of a device.
+            let label = self
+                .declared
+                .pattern(name)
+                .unwrap_or("a value that is not declared");
+            self.log(&format!("{label} is dropped: {why}"));
         }
     }
 
@@ -137,6 +146,14 @@ impl Context {
 
     pub fn log(&self, line: &str) {
         self.host.log(self.source, line);
+    }
+
+    pub fn notice(&self, notice: Notice) {
+        self.host.notice(self.source, notice);
+    }
+
+    pub fn notice_gone(&self, id: &str) {
+        self.host.notice_gone(self.source, id);
     }
 
     /// Whether a page listens to a name under `pattern`, such as `audio.devices`.

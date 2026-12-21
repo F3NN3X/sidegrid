@@ -40,6 +40,7 @@ async fn what_plays_is_published_and_the_position_moves_on_by_itself() {
     let link = Link {
         tracks: seen,
         send: Box::new(move |act| acts.send(act).unwrap()),
+        hung: Box::new(|| false),
         guard: Box::new(()),
     };
     let host = Arc::new(Recorder::new());
@@ -100,5 +101,34 @@ async fn what_plays_is_published_and_the_position_moves_on_by_itself() {
             .iter()
             .any(|l| l.contains("media.seek: it needs a number"))
     );
+    running.stop().await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_call_that_hangs_makes_the_source_say_waiting_and_ok_when_it_is_back() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let hung = Arc::new(AtomicBool::new(false));
+    let (_tracks, seen) = watch::channel(None);
+    let link = Link {
+        tracks: seen,
+        send: Box::new(|_| {}),
+        hung: Box::new({
+            let hung = hung.clone();
+            move || hung.load(Ordering::SeqCst)
+        }),
+        guard: Box::new(()),
+    };
+    let host = Arc::new(Recorder::new());
+    let running = start(
+        Arc::new(Media::on(Made(Mutex::new(Some(link))))),
+        host.clone(),
+    );
+    settle().await;
+    hung.store(true, Ordering::SeqCst);
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    assert!(matches!(host.states().last(), Some((_, State::Waiting))));
+    hung.store(false, Ordering::SeqCst);
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    assert!(matches!(host.states().last(), Some((_, State::Ok { .. }))));
     running.stop().await;
 }

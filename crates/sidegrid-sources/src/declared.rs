@@ -78,6 +78,19 @@ impl Declared {
         }
     }
 
+    /// The declared name that a name is: itself, or the one with `*` that it fits. What it is called when something is said of it.
+    pub fn pattern(&self, name: &str) -> Option<&str> {
+        self.values
+            .get_key_value(name)
+            .map(|(k, _)| k.as_str())
+            .or_else(|| {
+                self.values
+                    .keys()
+                    .find(|pattern| matches(pattern, name))
+                    .map(String::as_str)
+            })
+    }
+
     /// The definition of a name: its own, or the one with `*` that fits.
     pub fn find(&self, name: &str) -> Option<&Value> {
         self.values.get(name).or_else(|| {
@@ -125,7 +138,13 @@ fn matches(pattern: &str, name: &str) -> bool {
 }
 
 fn fits(kind: &str, def: &Value, value: &Value) -> Result<(), String> {
-    let wrong = |wanted: &str| Err(format!("it is declared as {wanted}, and this is {value}"));
+    // What kind of thing it is is said, never the thing itself: it may be a title, a name of a device, anything.
+    let wrong = |wanted: &str| {
+        Err(format!(
+            "it is declared as {wanted}, and this is {}",
+            kind_of(value)
+        ))
+    };
     match kind {
         "number" | "time" if !value.is_number() => wrong(kind),
         "text" | "id" | "picture" | "video" | "color" if !value.is_string() => wrong(kind),
@@ -134,13 +153,25 @@ fn fits(kind: &str, def: &Value, value: &Value) -> Result<(), String> {
             None => wrong("a word"),
             Some(word) => match def.get("states").and_then(Value::as_object) {
                 Some(states) if !states.contains_key(word) => {
-                    Err(format!("\"{word}\" is not one of its words"))
+                    Err("it is not one of its words".into())
                 }
                 _ => Ok(()),
             },
         },
         "list" => list(def, value),
         _ => Ok(()),
+    }
+}
+
+/// What a value is, in a word.
+fn kind_of(value: &Value) -> &'static str {
+    match value {
+        Value::Null => "nothing",
+        Value::Bool(_) => "a bool",
+        Value::Number(_) => "a number",
+        Value::String(_) => "text",
+        Value::Array(_) => "a list",
+        Value::Object(_) => "an object",
     }
 }
 
@@ -161,12 +192,12 @@ fn list(def: &Value, value: &Value) -> Result<(), String> {
         };
         match row.get(key) {
             Some(id) if !id.is_null() && !seen.contains(&id) => seen.push(id),
-            Some(id) if !id.is_null() => return Err(format!("two rows have the {key} {id}")),
+            Some(id) if !id.is_null() => return Err(format!("two rows have the same {key}")),
             _ => return Err(format!("a row has no {key}")),
         }
         for (field, value) in row {
             let Some(field_def) = fields.get(field) else {
-                return Err(format!("\"{field}\" is not a field of the list"));
+                return Err("a row has a field that the list does not have".into());
             };
             if value.is_null() {
                 continue;

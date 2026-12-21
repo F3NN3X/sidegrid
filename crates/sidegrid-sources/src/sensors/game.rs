@@ -1,4 +1,4 @@
-//! `game.*` and the display's refresh rate, from the frame-rate plugin that Rust Panel and InfoPanel bring.
+//! `game.*`, from the frame-rate plugin that Rust Panel and InfoPanel bring.
 use super::units::Said;
 use super::wire::Sensor;
 use crate::reading::Reading;
@@ -18,7 +18,6 @@ pub fn readings(sensors: &[Sensor], said: &Said) -> Vec<Reading> {
             "game.frametime",
             "game.limit",
             "game.why",
-            "display.hz",
         ]
         .into_iter()
         .map(Reading::empty)
@@ -44,7 +43,7 @@ pub fn readings(sensors: &[Sensor], said: &Said) -> Vec<Reading> {
     let fps = number("fps", "fps");
     let running = fps.is_some();
     let limit = text("gpu-limit").filter(|_| running);
-    let mut out = vec![
+    let out = vec![
         Reading::new("game.running", running),
         text("window-title").filter(|_| running).map_or_else(
             || Reading::empty("game.name"),
@@ -85,10 +84,6 @@ pub fn readings(sensors: &[Sensor], said: &Said) -> Vec<Reading> {
             |t| Reading::new("game.why", t),
         ),
     ];
-    out.push(number("refresh-rate", "Hz").map_or_else(
-        || Reading::empty("display.hz"),
-        |v| Reading::number("display.hz", v),
-    ));
     out
 }
 

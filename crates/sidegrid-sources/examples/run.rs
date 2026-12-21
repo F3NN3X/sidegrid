@@ -50,7 +50,16 @@ async fn main() {
     for (source, (readings, calls)) in counts {
         println!("{source}: {readings} readings in {calls} calls");
     }
-    for prefix in ["audio.", "media.", "wavelink.", "timer."] {
+    for prefix in [
+        "audio.",
+        "media.",
+        "wavelink.",
+        "timer.",
+        "programs",
+        "net.cards",
+        "display.",
+        "pc.uptime",
+    ] {
         let of: Vec<_> = values
             .iter()
             .filter(|(n, _)| n.starts_with(prefix))

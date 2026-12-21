@@ -4,6 +4,7 @@
 use super::capture::{Loopback, Meter};
 use super::endpoints::Sound;
 use super::notify::{Msg, Waker};
+use super::{Busy, HUNG};
 use crate::audio::spectrum::{self, WINDOW};
 use crate::audio::{Act, Channel, Kind, Levels, Link, Machine, Measure};
 use crate::reading::Stop;
@@ -48,15 +49,16 @@ impl Drop for Guard {
 
 impl Machine for System {
     fn open(&self) -> Result<Link, Stop> {
+        let busy = Busy::new();
         let (channels, seen) = watch::channel(None);
         let (levels, heard) = watch::channel(Levels::default());
         let (wake, inbox) = channel();
         let stop = Arc::new(AtomicBool::new(false));
         {
-            let (wake, stop) = (wake.clone(), stop.clone());
+            let (wake, stop, thread_busy) = (wake.clone(), stop.clone(), busy.clone());
             std::thread::Builder::new()
                 .name("audio-windows".into())
-                .spawn(move || run(&channels, &levels, &inbox, &wake, &stop))
+                .spawn(move || run(&channels, &levels, &inbox, &wake, &stop, &thread_busy))
                 .map_err(|e| Stop::new("thread", e.to_string()))?;
         }
         let (send_to, measure_to) = (Mutex::new(wake.clone()), Mutex::new(wake.clone()));
@@ -71,6 +73,7 @@ impl Machine for System {
             measure: Box::new(move |on| {
                 let _ = measure_to.lock().map(|w| w.send(Msg::Measure(on)));
             }),
+            hung: Box::new(move || busy.hung(HUNG)),
             guard: Box::new(Guard { stop, wake }),
         })
     }
@@ -86,7 +89,8 @@ struct Measuring {
     last: Option<Instant>,
     /// When what could not be opened is tried again, by channel id.
     retry: HashMap<String, Instant>,
-    loopback_retry: Option<Instant>,
+    /// The output that could not be opened, and when it is tried again: another output starts at once.
+    loopback_retry: Option<(String, Instant)>,
 }
 
 impl Measuring {
@@ -147,23 +151,32 @@ impl Measuring {
             .and_then(|c| c.id.split_once(':'))
             .map(|(_, id)| id.to_string());
         if self.loopback.as_ref().map(|(id, _)| id) != playing.as_ref() {
-            if self.loopback_retry.is_some_and(|at| at > Instant::now()) {
+            if self
+                .loopback_retry
+                .as_ref()
+                .is_some_and(|(id, at)| Some(id) == playing.as_ref() && *at > Instant::now())
+            {
                 return Vec::new();
             }
             self.samples.clear();
+            let playing_id = playing.clone();
             self.loopback = playing.and_then(|id| {
                 let loopback = Loopback::open(&sound.device(&id)?)?;
                 Some((id, loopback))
             });
-            self.loopback_retry = self.loopback.is_none().then(|| Instant::now() + RETRY);
+            self.loopback_retry = match (&self.loopback, playing_id) {
+                (None, Some(id)) => Some((id, Instant::now() + RETRY)),
+                _ => None,
+            };
         }
-        let Some((_, loopback)) = &self.loopback else {
+        let Some((id, loopback)) = &self.loopback else {
             return Vec::new();
         };
+        let id_before = id.clone();
         let before = self.samples.len();
         if !loopback.drain(&mut self.samples) {
             self.loopback = None;
-            self.loopback_retry = Some(Instant::now() + RETRY);
+            self.loopback_retry = Some((id_before, Instant::now() + RETRY));
             return Vec::new();
         }
         // A loopback sends nothing while nothing plays: the time that went by is silence.
@@ -185,23 +198,29 @@ fn run(
     inbox: &Receiver<Msg>,
     wake: &Sender<Msg>,
     stop: &AtomicBool,
+    busy: &Busy,
 ) {
     // SAFETY: balanced by the CoUninitialize below, on this same thread.
-    if unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_err() {
+    if busy
+        .call(|| unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) })
+        .is_err()
+    {
         return;
     }
     {
         // SAFETY: the enumerator lives on this thread only, and so does everything taken from it.
-        let enumerator: Option<IMMDeviceEnumerator> =
-            unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) }.ok();
+        let enumerator: Option<IMMDeviceEnumerator> = busy
+            .call(|| unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) })
+            .ok();
         if let Some(enumerator) = enumerator {
             let waker = Waker(wake.clone());
             let client: IMMNotificationClient = waker.clone().into();
             // SAFETY: a COM call on this thread's interface.
-            let registered =
-                unsafe { enumerator.RegisterEndpointNotificationCallback(&client) }.is_ok();
+            let registered = busy
+                .call(|| unsafe { enumerator.RegisterEndpointNotificationCallback(&client) })
+                .is_ok();
             let mut sound = Sound::new(enumerator, waker);
-            listen(&mut sound, channels, levels, inbox, stop);
+            listen(&mut sound, channels, levels, inbox, stop, busy);
             // SAFETY: the same call, undoing the one above, while every object is still alive.
             if registered {
                 let _ = unsafe {
@@ -223,9 +242,10 @@ fn listen(
     levels: &watch::Sender<Levels>,
     inbox: &Receiver<Msg>,
     stop: &AtomicBool,
+    busy: &Busy,
 ) {
     let mut measuring = Measuring::default();
-    let mut now = sound.read();
+    let mut now = busy.call(|| sound.read());
     channels.send_replace(Some(now.clone()));
     let mut next_level = Instant::now();
     // The first levels after the meters go on are sent even if they equal the last.
@@ -240,7 +260,8 @@ fn listen(
         };
         let wait = until.saturating_duration_since(Instant::now());
         let mut dirty = false;
-        match inbox.recv_timeout(wait) {
+        let received = inbox.recv_timeout(wait);
+        match received {
             Ok(first) => {
                 let mut messages = vec![first];
                 std::thread::sleep(Duration::from_millis(30));
@@ -252,7 +273,7 @@ fn listen(
                         Msg::Act(act, at)
                             if at.elapsed() <= STALE || matches!(act, Act::Mute { .. }) =>
                         {
-                            sound.apply(&act);
+                            busy.call(|| sound.apply(&act));
                             dirty = true;
                         }
                         Msg::Act(..) => {}
@@ -271,7 +292,7 @@ fn listen(
             dirty = true;
         }
         if dirty {
-            let read = sound.read();
+            let read = busy.call(|| sound.read());
             if read != now {
                 now = read;
                 channels.send_replace(Some(now.clone()));
@@ -279,7 +300,7 @@ fn listen(
         }
         if measuring.on != Measure::default() && Instant::now() >= next_level {
             next_level = Instant::now() + LEVEL_EVERY;
-            let heard = measuring.levels(sound, &now);
+            let heard = busy.call(|| measuring.levels(sound, &now));
             if std::mem::take(&mut first_levels) {
                 levels.send_replace(heard);
             } else {

@@ -84,6 +84,8 @@ pub struct Link {
     pub levels: watch::Receiver<Levels>,
     pub send: Box<dyn Fn(Act) + Send + Sync>,
     pub measure: Box<dyn Fn(Measure) + Send + Sync>,
+    /// Whether a call into Windows has hung for a while.
+    pub hung: Box<dyn Fn() -> bool + Send + Sync>,
     /// Kept for as long as the link is, and stops what runs behind it when it goes.
     pub guard: Box<dyn Send + Sync>,
 }
@@ -220,7 +222,8 @@ impl<M: Machine> Source for Audio<M> {
                 .unwrap_or_default();
             let mut measuring = Measure::default();
             let mut off_since = (None::<Instant>, None::<Instant>);
-            let mut wanted = tokio::time::interval(WANTED_EVERY);
+            let mut wanted = crate::ticker::every(WANTED_EVERY);
+            let mut waiting = false;
             context.publish(channel_readings(&channels));
             context.state(State::Ok { note: None });
             loop {
@@ -255,6 +258,12 @@ impl<M: Machine> Source for Audio<M> {
                         None => return Ok(()),
                     },
                     _ = wanted.tick() => {
+                        // A call that hangs makes the source say so, and ok when it is back.
+                        let hung = (link.hung)();
+                        if hung != waiting {
+                            waiting = hung;
+                            context.state(if hung { State::Waiting } else { State::Ok { note: None } });
+                        }
                         let (meters, spectrum) = (context.wanted("audio.devices"), context.wanted("audio.spectrum"));
                         let before = measuring;
                         let (m, sp) = (
