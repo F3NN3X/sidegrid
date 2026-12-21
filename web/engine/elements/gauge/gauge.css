@@ -1,0 +1,51 @@
+.gauge {
+  position: relative;
+  min-width: 72px;
+  min-height: 72px;
+  container-type: size;
+}
+.gauge > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-width: 7;
+}
+.gauge .track {
+  stroke: var(--own-track);
+}
+.gauge .filled {
+  stroke: var(--shape-level);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+}
+.gauge > .middle {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.gauge .number {
+  justify-content: center;
+  font-size: calc(min(24, 110 / var(--length, 4)) * 1cqmin);
+}
+.gauge .number > .value {
+  justify-self: center;
+}
+.gauge .text {
+  font-size: max(11px, 8.5cqmin);
+  max-width: 62cqmin;
+}
+@container (max-width: 95px) or (max-height: 95px) {
+  .gauge .middle > .text {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gauge .filled {
+    transition: stroke-dashoffset 0.4s;
+  }
+}

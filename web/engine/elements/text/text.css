@@ -1,0 +1,45 @@
+.text {
+  --size: 13px;
+  display: block;
+  font-size: max(11px, calc(var(--size) * var(--text)));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.text[data-size="XS"] {
+  --size: 11px;
+}
+.text[data-size="M"] {
+  --size: 16px;
+}
+.text[data-size="L"] {
+  --size: 22px;
+}
+.text[data-size="XL"] {
+  --size: 32px;
+}
+.text[data-size="XXL"] {
+  --size: 48px;
+}
+.text[data-align="start"] {
+  text-align: start;
+}
+.text[data-align="center"] {
+  text-align: center;
+}
+.text[data-align="end"] {
+  text-align: end;
+}
+.text[data-lines] {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+}
+.text[data-part="chip"] {
+  align-self: center;
+  padding: 0.25em 0.7em;
+}
+/* A name with no room for all of it: larger, there would be even less of it. */
+.text[data-cut] {
+  font-size: max(11px, calc(var(--size) * min(var(--text), 1)));
+}

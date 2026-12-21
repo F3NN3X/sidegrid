@@ -1,0 +1,44 @@
+.bar {
+  --size: 14px;
+  height: calc(var(--size) * var(--heading));
+  overflow: hidden;
+}
+.bar[data-size="XS"] {
+  --size: 5px;
+}
+.bar[data-size="S"] {
+  --size: 8px;
+}
+.bar[data-size="L"] {
+  --size: 22px;
+}
+.bar[data-size="XL"] {
+  --size: 32px;
+}
+.bar[data-size="XXL"] {
+  --size: 48px;
+}
+.row > .bar {
+  flex: 1;
+}
+.bar > [data-part="bar-fill"] {
+  height: 100%;
+  transform: translateX(calc((var(--share, 0) - 1) * 100%));
+}
+.bar[data-upright] {
+  width: calc(var(--size) * var(--heading));
+  height: auto;
+  min-height: 40px;
+  align-self: stretch;
+}
+.row > .bar[data-upright] {
+  flex: none;
+}
+.bar[data-upright] > [data-part="bar-fill"] {
+  transform: translateY(calc((1 - var(--share, 0)) * 100%));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar > [data-part="bar-fill"] {
+    transition: transform 0.4s;
+  }
+}

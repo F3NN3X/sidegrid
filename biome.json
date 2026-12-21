@@ -21,6 +21,26 @@
           }
         }
       }
+    },
+    {
+      "includes": ["web/engine/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/screen/**", "**/studio/**", "**/ui/**"],
+                    "message": "The engine knows nothing of who shows it."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

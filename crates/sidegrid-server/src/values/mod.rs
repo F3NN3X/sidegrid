@@ -13,6 +13,7 @@ mod rows;
 pub mod run;
 #[cfg(test)]
 mod tests;
+mod units;
 
 use crate::agents::Requests;
 use crate::clock;
@@ -189,6 +190,11 @@ impl Values {
         if *before != settings {
             self.saved.changed();
         }
+    }
+
+    /// How numbers and times are written, as `WireUnits`.
+    pub fn units(&self) -> Value {
+        units::units(|key| self.setting(&format!("units.{key}")))
     }
 
     /// Looks at everything there is now, with the time it is.

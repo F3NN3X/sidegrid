@@ -1,0 +1,6 @@
+{
+  "load": { "warning": 85, "danger": 95 },
+  "temp": { "warning": 75, "danger": 88 },
+  "drive-temp": { "warning": 55, "danger": 65 },
+  "full": { "warning": 80, "danger": 92 }
+}

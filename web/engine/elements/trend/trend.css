@@ -1,0 +1,73 @@
+.trend {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 40px;
+  container-type: size;
+}
+.trend .graph {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 8px;
+}
+.trend .plot {
+  flex: 1;
+  position: relative;
+}
+.trend svg {
+  position: absolute;
+  inset: 2px 0 1px;
+  width: 100%;
+  height: calc(100% - 3px);
+  overflow: visible;
+}
+.trend .line {
+  fill: none;
+  stroke: var(--shape-level);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.trend .area {
+  fill: var(--shape-level);
+  opacity: 0.14;
+}
+.trend .axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: end;
+  font-size: max(11px, calc(11px * var(--text)));
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.trend .foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.trend .named {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.trend .named::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--shape-level);
+}
+/* In little height the line alone says the most. */
+@container (max-height: 90px) {
+  .trend .foot {
+    display: none;
+  }
+}
+@container (max-height: 60px) {
+  .trend .axis {
+    display: none;
+  }
+}

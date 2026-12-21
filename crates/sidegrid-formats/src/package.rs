@@ -486,6 +486,7 @@ impl Run<'_> {
             } else {
                 TOP_FILES.contains(&entry.name.as_str())
                     || is_notice(&entry.name)
+                    || (kind == Root::Builtin && entry.name == "levels.json")
                     || WRITER_FILES.contains(&entry.name.as_str())
             };
             if !entry.link && !known && !entry.name.to_ascii_lowercase().ends_with(".css") {

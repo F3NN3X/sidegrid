@@ -102,8 +102,8 @@ pub fn words(lacks: &BTreeMap<String, Use>) -> Value {
     Value::Object(words.collect())
 }
 
-/// Reads a screen with everything of it. None when there is none.
-fn read(store: &Store, name: &str) -> Result<Option<Screen>, Refused> {
+/// Reads a screen with everything of it. None when there is none. `units` is how its numbers are written.
+fn read(store: &Store, name: &str, units: &Value) -> Result<Option<Screen>, Refused> {
     let found = match name.strip_prefix("mine/") {
         Some(id) => {
             let doc = Doc::new(Kind::Screens, Some(id))?;
@@ -144,7 +144,8 @@ fn read(store: &Store, name: &str) -> Result<Option<Screen>, Refused> {
         changes,
         shown.gone,
         words(&shown.lacks),
-        packages
+        packages,
+        units
     ]);
     let pages = doc["pages"].as_array().into_iter().flatten();
     let rules = doc["rules"].as_array().into_iter().flatten();
@@ -318,7 +319,7 @@ impl Files {
         if !saved && old.as_ref().is_some_and(is_same) {
             return old;
         }
-        match read(&self.store, name) {
+        match read(&self.store, name, &self.values.units()) {
             Ok(Some(new)) => match old {
                 // The same with new stamps: nobody has to be told.
                 Some(old) if old.version == new.version && old.stamps == new.stamps => Some(old),

@@ -58,15 +58,14 @@ test("a display is let in by its code, and shows what the rules, a finger and th
   await expect(studio.getByRole("row", { name: "Tablet" })).toContainText("Connected");
   await studio.getByLabel("Screen of Tablet").selectOption("mine/desk");
 
-  await expect(page.getByRole("heading", { name: "Desk" })).toBeVisible();
-  await expect(page.getByText("Page: First (start)")).toBeVisible();
+  const shown = (id) => page.locator(`.stage[data-page="${id}"]`);
+  await expect(shown("one")).toBeVisible();
   await expect(page.getByText("How far the day is")).toBeVisible();
 
   await put("/api/files/screens/desk", { ...screen, rules });
-  await expect(page.getByText("Page: Second (rule)")).toBeVisible();
+  await expect(shown("two")).toBeVisible();
   await page.getByRole("button", { name: "First" }).click();
-  await expect(page.getByText("Page: First (touch)")).toBeVisible();
-  await expect(page.getByText("The rules wait until")).toBeVisible();
+  await expect(shown("one")).toBeVisible();
 
   await put("/api/files/alerts", { format: 1, alerts });
   const alert = page.getByRole("alert");
@@ -78,7 +77,7 @@ test("a display is let in by its code, and shows what the rules, a finger and th
   await server.kill();
   await expect(page.getByText("Not connected.")).toBeVisible();
   token = await server.start();
-  await expect(page.getByText("Page: Second (rule)")).toBeVisible({ timeout: 15_000 });
+  await expect(shown("two")).toBeVisible({ timeout: 15_000 });
   await expect(alert).toContainText("It is late");
 
   await giveToken(studio, token);
