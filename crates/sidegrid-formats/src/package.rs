@@ -243,6 +243,7 @@ impl Run<'_> {
         let catalog = if kind == Root::Builtin {
             let found = self.items(&top, &SOURCES, &mut |_, doc, sink| source::check(doc, sink));
             own = Catalog::from_sources(found.iter().map(|(id, doc)| (id.as_str(), doc)));
+            self.sources_meet(&found, &own);
             &own
         } else if self.extra.is_empty() {
             embedded_catalog()
@@ -265,6 +266,36 @@ impl Run<'_> {
         });
 
         self.scan(self.root, 0);
+    }
+
+    /// What the sources say about each other: where a scale's end points, and a name two of them both declare.
+    fn sources_meet(&mut self, found: &[(String, Value)], catalog: &Catalog) {
+        let mut owner: std::collections::HashMap<(&str, &str), &str> =
+            std::collections::HashMap::new();
+        for (id, doc) in found {
+            let mut sink = Sink::new(format!("sources/{id}/source.json"));
+            source::bounds(doc, &|name| catalog.knows(name), &mut sink);
+            for kind in ["values", "commands"] {
+                for name in doc
+                    .get(kind)
+                    .and_then(Value::as_object)
+                    .into_iter()
+                    .flatten()
+                    .map(|(k, _)| k.as_str())
+                {
+                    if let Some(first) = owner.insert((kind, name), id.as_str()) {
+                        let word = kind.trim_end_matches('s');
+                        sink.error(
+                            Rule::Names,
+                            &format!("{kind}.{name}"),
+                            format!("the {word} \"{name}\" is also in the source \"{first}\""),
+                            "each name belongs to one source",
+                        );
+                    }
+                }
+            }
+            self.take(sink);
+        }
     }
 
     fn link(&mut self, entry: &Entry) {

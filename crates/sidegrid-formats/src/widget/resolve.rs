@@ -7,7 +7,6 @@ use crate::finding::Rule;
 use crate::names::{Slot, list, nearest, slots};
 use serde_json::Value;
 
-const STATES: [&str; 6] = ["ok", "info", "warning", "danger", "on", "off"];
 /// More than this many options to fill into one name are not tried one by one.
 const MOST_COMBINATIONS: usize = 64;
 
@@ -34,6 +33,8 @@ impl Frame {
 
 /// Why a name is not known: it has a fix of its own, or there are names to suggest instead.
 enum Miss {
+    /// Said already, where the cause is.
+    Silent,
     Say(String),
     Near(Vec<String>),
 }
@@ -46,17 +47,15 @@ impl Check<'_> {
 
     /// As `name`, where a few other words are also fine and are suggested too.
     pub(super) fn name_in(&mut self, raw: &str, at: &str, words: &[&str]) -> Option<Info> {
-        if raw.contains('{') {
-            return self.filled(raw, at);
+        let (name, summary) = split_summary(raw);
+        if name.contains(['{', '}']) {
+            return self.filled(name, summary, at);
         }
-        let (name, summary) = match raw.split_once('@') {
-            Some((name, suffix)) => (name, Some(suffix)),
-            None => (raw, None),
-        };
         let info = match self.lookup(name) {
             Ok(info) => info,
             Err(miss) => {
                 let fix = match miss {
+                    Miss::Silent => return None,
                     Miss::Say(fix) => fix,
                     Miss::Near(mut wanted) => {
                         wanted.extend(words.iter().map(|w| w.to_string()));
@@ -79,24 +78,41 @@ impl Check<'_> {
                 return None;
             }
         };
-        if let Some(summary) = summary {
-            if !matches!(summary, "min" | "mean" | "max") {
+        if self.summary_word(summary, at) {
+            self.summary_history(&info, name, summary, at);
+        }
+        Some(info)
+    }
+
+    /// Whether what follows @ is a summary there is. Says so when not.
+    fn summary_word(&mut self, summary: Option<&str>, at: &str) -> bool {
+        match summary {
+            Some(word) if !matches!(word, "min" | "mean" | "max") => {
                 self.sink.error(
                     Rule::Names,
                     at,
-                    format!("\"@{summary}\" is not a summary of the readings"),
+                    format!("\"@{word}\" is not a summary of the readings"),
                     "use @min, @mean or @max",
                 );
-            } else if !info.history && info.kind != Kind::Any {
-                self.sink.error(
-                    Rule::Meaning,
-                    at,
-                    format!("\"{raw}\" needs readings kept, and \"{name}\" keeps none"),
-                    "add \"history\": true to the value in its source",
-                );
+                false
             }
+            _ => true,
         }
-        Some(info)
+    }
+
+    /// A summary of the readings needs readings kept.
+    fn summary_history(&mut self, info: &Info, name: &str, summary: Option<&str>, at: &str) {
+        if let Some(summary) = summary
+            && !info.history
+            && info.kind != Kind::Any
+        {
+            self.sink.error(
+                Rule::Meaning,
+                at,
+                format!("\"{name}@{summary}\" needs readings kept, and \"{name}\" keeps none"),
+                "add \"history\": true to the value in its source",
+            );
+        }
     }
 
     /// What a name stands for. The first word says where it comes from.
@@ -110,7 +126,7 @@ impl Check<'_> {
                     self.my.keys().map(|k| format!("my.{k}")).collect()
                 };
                 let found = if first == "set" {
-                    self.settings.get(rest).map(|(i, _)| i.clone())
+                    self.settings.get(rest).map(|(i, _, _)| i.clone())
                 } else {
                     self.my.get(rest).cloned()
                 };
@@ -187,6 +203,9 @@ impl Check<'_> {
             }
         }
         let this = name.starts_with("this.");
+        if this && self.source_missing {
+            return Err(Miss::Silent);
+        }
         let wanted: Vec<String> = if this {
             if self.scope.this_names().is_empty() {
                 return Err(Miss::Say(
@@ -224,9 +243,11 @@ impl Check<'_> {
                 Err(Miss::Say("n is a number and has no parts".into()))
             };
         }
-        if rest.is_empty() && first == "item" {
+        if rest.is_empty() {
             return match frame {
-                Frame::Rows(_) => Err(Miss::Say("item is a whole row: use item.<field>".into())),
+                Frame::Rows(_) => Err(Miss::Say(format!(
+                    "{first} is a whole row: use {first}.<field>"
+                ))),
                 _ => Ok(Info::any()),
             };
         }
@@ -249,7 +270,7 @@ impl Check<'_> {
 
     /// A name with something filled in, as in this.games.{set.league}: it is only known when it runs, unless the choice
     /// is written out here, and then each way it can come out has to be a name.
-    fn filled(&mut self, raw: &str, at: &str) -> Option<Info> {
+    fn filled(&mut self, raw: &str, summary: Option<&str>, at: &str) -> Option<Info> {
         let mut parts: Vec<(usize, usize)> = Vec::new();
         let mut depth = 0usize;
         let mut start = 0usize;
@@ -262,7 +283,16 @@ impl Check<'_> {
                     depth += 1;
                 }
                 '}' => {
-                    depth = depth.checked_sub(1)?;
+                    let Some(open) = depth.checked_sub(1) else {
+                        self.sink.error(
+                            Rule::Format,
+                            at,
+                            "the braces of this name don't fit: a } without a { before it",
+                            "a part filled in goes in braces, as in this.games.{set.league}",
+                        );
+                        return None;
+                    };
+                    depth = open;
                     if depth == 0 {
                         parts.push((start, i + 1));
                     }
@@ -289,7 +319,7 @@ impl Check<'_> {
                 inner
                     .strip_prefix("set.")
                     .and_then(|id| self.settings.get(id))
-                    .and_then(|(_, options)| options.clone()),
+                    .and_then(|(_, options, _)| options.clone()),
             );
         }
         if !known {
@@ -314,6 +344,9 @@ impl Check<'_> {
         for name in &mut names {
             name.push_str(&raw[at_end..]);
         }
+        if !self.summary_word(summary, at) {
+            return None;
+        }
         let mut result = None;
         for name in &names {
             let found = if name.contains('*') {
@@ -321,6 +354,9 @@ impl Check<'_> {
             } else {
                 self.lookup(name).ok()
             };
+            if let Some(info) = &found {
+                self.summary_history(info, name, summary, at);
+            }
             match found {
                 Some(info) => result = Some(if names.len() == 1 { info } else { Info::any() }),
                 None => {
@@ -407,7 +443,15 @@ impl Check<'_> {
 
     pub(super) fn bound(&mut self, bound: &Value, at: &str) {
         if let Some(name) = bound.as_str().filter(|n| *n != "auto") {
-            self.name(name, at);
+            self.number_name(name, at);
+        }
+    }
+
+    /// A name that has to be a number, a setting of type number or a picked value.
+    pub(super) fn number_name(&mut self, name: &str, at: &str) {
+        let word = at.rsplit('.').next().unwrap_or(at);
+        if let Some(info) = self.name(name, at) {
+            self.require(&info, &[Kind::Number], "is a number", word, name, at);
         }
     }
 
@@ -463,8 +507,8 @@ impl Check<'_> {
     /// What a state says: a word, a value that holds one, or a condition per word.
     pub(super) fn state(&mut self, object: &serde_json::Map<String, Value>, at: &str) {
         match object.get("state") {
-            Some(Value::String(word)) if !STATES.contains(&word.as_str()) => {
-                self.name_in(word, &join(at, "state"), &STATES);
+            Some(Value::String(word)) if !states().contains(&word.as_str()) => {
+                self.name_in(word, &join(at, "state"), &states());
             }
             Some(Value::Object(by_word)) => {
                 for (word, condition) in by_word {
@@ -474,4 +518,27 @@ impl Check<'_> {
             _ => {}
         }
     }
+}
+
+/// The split of a name at the @ that starts a summary, outside any braces.
+fn split_summary(raw: &str) -> (&str, Option<&str>) {
+    let mut depth = 0usize;
+    let mut at = None;
+    for (i, c) in raw.char_indices() {
+        match c {
+            '{' => depth += 1,
+            '}' => depth = depth.saturating_sub(1),
+            '@' if depth == 0 => at = Some(i),
+            _ => {}
+        }
+    }
+    match at {
+        Some(i) => (&raw[..i], Some(&raw[i + 1..])),
+        None => (raw, None),
+    }
+}
+
+/// The words a state can be, as the schema has them.
+fn states() -> Vec<&'static str> {
+    super::elements::words_of("/$defs/StateWord/enum")
 }

@@ -57,7 +57,7 @@
           "text": "{item.name}"
         },
         "head": "Friend",
-        "fill": 2
+        "grow": 2
       },
       {
         "cell": {
@@ -65,7 +65,7 @@
           "state": "item.state"
         },
         "head": "Status",
-        "fill": 1
+        "grow": 1
       },
       {
         "cell": {
@@ -73,8 +73,8 @@
           "style": "label"
         },
         "head": "Playing",
-        "fill": 1,
-        "drop": 1
+        "drop": 1,
+        "grow": 1
       },
       {
         "cell": {

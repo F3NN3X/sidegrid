@@ -13,7 +13,6 @@
       },
       {
         "repeat": "wavelink.channels",
-        "across": true,
         "grow": 1,
         "gap": 10,
         "as": {
@@ -50,7 +49,8 @@
             }
           ],
           "gap": 4
-        }
+        },
+        "across": "all"
       }
     ]
   }

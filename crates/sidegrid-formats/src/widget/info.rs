@@ -117,6 +117,7 @@ impl Info {
                 ..Self::new(Kind::Number)
             },
             "choice" if flag("many") => Self::new(Kind::List),
+            "choice" if numbers(setting) => Self::new(Kind::Number),
             "choice" | "text" | "icon" => Self::new(Kind::Text),
             "time" => Self::new(Kind::Time),
             "values" => Self::new(Kind::List),
@@ -177,4 +178,15 @@ impl Info {
     pub fn field_names(&self) -> impl Iterator<Item = &str> {
         self.fields.iter().flatten().map(|(n, _)| n.as_str())
     }
+}
+
+/// A choice whose options are all numbers is a number.
+fn numbers(setting: &Value) -> bool {
+    let options = setting.get("options").and_then(Value::as_array);
+    options.is_some_and(|all| {
+        !all.is_empty()
+            && all
+                .iter()
+                .all(|o| o.get("value").is_some_and(Value::is_number))
+    })
 }

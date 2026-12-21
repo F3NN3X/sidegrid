@@ -26,7 +26,6 @@
   ],
   "view": {
     "repeat": "set.values",
-    "columns": "set.columns",
     "fill": true,
     "gap": 8,
     "grow": 1,
@@ -44,6 +43,7 @@
       "box": "tile",
       "justify": "center",
       "gap": 2
-    }
+    },
+    "across": "set.columns"
   }
 }

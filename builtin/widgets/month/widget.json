@@ -30,55 +30,17 @@
         ]
       },
       {
-        "row": [
-          {
-            "text": "M",
-            "style": "label",
-            "grow": 1,
-            "align": "center"
-          },
-          {
-            "text": "T",
-            "style": "label",
-            "grow": 1,
-            "align": "center"
-          },
-          {
-            "text": "W",
-            "style": "label",
-            "grow": 1,
-            "align": "center"
-          },
-          {
-            "text": "T",
-            "style": "label",
-            "grow": 1,
-            "align": "center"
-          },
-          {
-            "text": "F",
-            "style": "label",
-            "grow": 1,
-            "align": "center"
-          },
-          {
-            "text": "S",
-            "style": "label",
-            "grow": 1,
-            "align": "center"
-          },
-          {
-            "text": "S",
-            "style": "label",
-            "grow": 1,
-            "align": "center"
-          }
-        ],
-        "gap": 4
+        "repeat": "calendar.weekdays",
+        "across": "all",
+        "gap": 4,
+        "as": {
+          "text": "{item.name}",
+          "style": "label",
+          "align": "center"
+        }
       },
       {
         "repeat": "calendar.days",
-        "columns": 7,
         "fill": true,
         "gap": 4,
         "grow": 1,
@@ -90,10 +52,11 @@
               "align": "center"
             }
           ],
-          "box": "tile",
+          "box": "plain",
           "state": "item.state",
           "justify": "center"
-        }
+        },
+        "across": 7
       }
     ],
     "gap": 6

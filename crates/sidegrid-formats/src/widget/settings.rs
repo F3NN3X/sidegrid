@@ -52,7 +52,11 @@ impl Check<'_> {
             .get("type")
             .and_then(Value::as_str)
             .unwrap_or_default();
+        self.options(setting, at);
         if let Some(default) = setting.get("default") {
+            if kind == "action" {
+                self.action(default, &join(at, "default"));
+            }
             let here = join(at, "default");
             if let Err(why) = self.fits(setting, default, false) {
                 self.sink.error(
@@ -123,6 +127,20 @@ impl Check<'_> {
             }
             self.setting(field, &here);
         }
+        let size = setting
+            .get("default")
+            .and_then(Value::as_array)
+            .map_or(0, Vec::len);
+        if let Some(max) = setting.get("max").and_then(Value::as_u64)
+            && size as u64 > max
+        {
+            self.sink.error(
+                Rule::Meaning,
+                &join(at, "default"),
+                format!("the default has {size} items, and the list takes at most {max}"),
+                "remove some, or raise \"max\"",
+            );
+        }
         for (i, item) in setting
             .get("default")
             .and_then(Value::as_array)
@@ -143,6 +161,9 @@ impl Check<'_> {
                         Self::fix_for(key, &ids),
                     ),
                     Some(field) => {
+                        if self.fits(field, value, true).is_ok() {
+                            self.content(field, value, &join(&here, key));
+                        }
                         if let Err(why) = self.fits(field, value, true) {
                             self.sink.error(
                                 Rule::Meaning,
@@ -190,6 +211,9 @@ impl Check<'_> {
                         );
                     }
                     Some(setting) => {
+                        if self.fits(setting, value, true).is_ok() {
+                            self.content(setting, value, &here);
+                        }
                         if let Err(why) = self.fits(setting, value, true) {
                             self.sink.error(
                                 Rule::Meaning,
@@ -201,6 +225,55 @@ impl Check<'_> {
                     }
                 }
             }
+        }
+    }
+
+    /// What a value of a setting holds that has to be right: an action is walked like a touch, a value has to exist.
+    fn content(&mut self, setting: &Value, value: &Value, at: &str) {
+        match setting.get("type").and_then(Value::as_str) {
+            Some("action") => self.action(value, at),
+            Some("value") => {
+                if let Some(name) = value.as_str().filter(|n| !n.is_empty()) {
+                    self.name(name, at);
+                }
+            }
+            Some("values") => {
+                for (i, name) in value
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .enumerate()
+                {
+                    self.name(name, &format!("{at}[{i}]"));
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// No option twice.
+    fn options(&mut self, setting: &Value, at: &str) {
+        let mut seen: Vec<&Value> = Vec::new();
+        for (i, option) in setting
+            .get("options")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .enumerate()
+        {
+            let Some(value) = option.get("value") else {
+                continue;
+            };
+            if seen.contains(&value) {
+                self.sink.error(
+                    Rule::Names,
+                    &format!("{}[{i}].value", join(at, "options")),
+                    format!("\"{}\" is an option twice", super::plain(value)),
+                    "give each option its own value",
+                );
+            }
+            seen.push(value);
         }
     }
 

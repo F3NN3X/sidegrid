@@ -20,14 +20,14 @@
             "cell": {
               "text": "{item.name}"
             },
-            "fill": 1
+            "grow": 1
           },
           {
             "cell": {
               "bar": "item.load",
               "size": "S"
             },
-            "fill": 2
+            "grow": 2
           },
           {
             "cell": {

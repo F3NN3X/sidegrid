@@ -25,11 +25,13 @@ pub fn check(doc: &Value, dir: &Path, scope: &Scope<'_>, sink: &mut Sink) {
             "name one of Sidegrid's own sources, such as weather",
         );
     }
+    let source_missing = source.is_some_and(|id| !scope.has_source(id));
     let scope = scope.with_source(source);
     let script = doc.get("script").is_some();
     let mut check = Check {
         scope: &scope,
         sink,
+        source_missing,
         several: doc.get("several") == Some(&Value::Bool(true)),
         script,
         draws: strings(doc.get("draws")),
@@ -93,10 +95,12 @@ struct Check<'a> {
     scope: &'a Scope<'a>,
     sink: &'a mut Sink,
     several: bool,
+    /// The source the widget names is not one there is, which has been said.
+    source_missing: bool,
     script: bool,
     draws: Vec<String>,
     /// Settings by id, with the words of a choice written out, made safe to build a name from.
-    settings: HashMap<String, (Info, Option<Vec<String>>)>,
+    settings: HashMap<String, (Info, Option<Vec<String>>, String)>,
     my: HashMap<String, Info>,
     /// The lists being walked, the innermost last.
     frames: Vec<Frame>,
@@ -125,9 +129,15 @@ impl Check<'_> {
                     .map(|v| safe(&plain(v)))
                     .collect()
             });
-            self.settings
-                .entry(id.to_string())
-                .or_insert((Info::of_setting(setting), options));
+            self.settings.entry(id.to_string()).or_insert((
+                Info::of_setting(setting),
+                options,
+                setting
+                    .get("type")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_string(),
+            ));
         }
         for (id, start) in doc
             .get("my")

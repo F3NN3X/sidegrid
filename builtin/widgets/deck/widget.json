@@ -7,7 +7,6 @@
   "idle": "No Stream Deck is connected",
   "view": {
     "repeat": "deck.keys",
-    "columns": "deck.columns",
     "fill": true,
     "gap": 10,
     "grow": 1,
@@ -27,6 +26,7 @@
           "key": "{item.id}"
         }
       }
-    }
+    },
+    "across": "deck.columns"
   }
 }

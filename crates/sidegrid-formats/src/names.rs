@@ -118,6 +118,11 @@ impl Catalog {
         self.values.keys().map(String::as_str)
     }
 
+    /// Whether a value of this name is declared by any source.
+    pub fn knows(&self, name: &str) -> bool {
+        Self::find(&self.values, name, None).is_some()
+    }
+
     pub fn has_source(&self, id: &str) -> bool {
         self.values
             .values()

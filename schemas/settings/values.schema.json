@@ -29,7 +29,8 @@
       "type": "array",
       "items": {
         "$ref": "../value-name.schema.json"
-      }
+      },
+      "maxItems": 60
     },
     "max": {
       "type": "integer",

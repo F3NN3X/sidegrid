@@ -1122,8 +1122,12 @@
           "description": "Along the direction they lie in."
         },
         "box": {
-          "const": "tile",
-          "description": "A surface of its own."
+          "type": "string",
+          "enum": [
+            "tile",
+            "plain"
+          ],
+          "description": "A surface of its own. plain shows it only while it has a state, such as today in a month."
         },
         "tint": {
           "$ref": "#/$defs/ValueName",
@@ -1271,12 +1275,6 @@
           "$ref": "#/$defs/Template",
           "description": "The words above it."
         },
-        "fill": {
-          "type": "number",
-          "description": "Takes the room that is left. With several, the larger number takes more.",
-          "minimum": 0,
-          "maximum": 20
-        },
         "align": {
           "type": "string",
           "enum": [
@@ -1290,6 +1288,12 @@
           "type": "integer",
           "description": "May go when there's no room. The highest number goes first.",
           "minimum": 1,
+          "maximum": 20
+        },
+        "grow": {
+          "type": "number",
+          "description": "Its share of the room that is left. Left out, it's as wide as what stands in it.",
+          "minimum": 0,
           "maximum": 20
         }
       },
@@ -1320,11 +1324,42 @@
             "$ref": "#/$defs/Id"
           },
           "additionalProperties": {
-            "type": "string",
-            "enum": [
-              "text",
-              "number",
-              "bool"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "number",
+                  "bool"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "text",
+                      "number",
+                      "bool"
+                    ]
+                  },
+                  "optional": {
+                    "type": "boolean",
+                    "description": "Fine without."
+                  },
+                  "about": {
+                    "type": "string",
+                    "description": "What it is.",
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false,
+                "title": "Parameter"
+              }
             ]
           },
           "description": "What it needs to know."
@@ -1746,8 +1781,12 @@
           "description": "Along the direction they lie in."
         },
         "box": {
-          "const": "tile",
-          "description": "A surface of its own."
+          "type": "string",
+          "enum": [
+            "tile",
+            "plain"
+          ],
+          "description": "A surface of its own. plain shows it only while it has a state, such as today in a month."
         },
         "tint": {
           "$ref": "#/$defs/ValueName",
@@ -3086,7 +3125,8 @@
           "type": "array",
           "items": {
             "type": "object"
-          }
+          },
+          "maxItems": 100
         }
       },
       "required": [
@@ -3792,7 +3832,7 @@
           "minItems": 2,
           "maxItems": 2
         },
-        "of": {
+        "within": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/ValueName"
@@ -3804,7 +3844,7 @@
       },
       "required": [
         "range",
-        "of"
+        "within"
       ],
       "additionalProperties": false
     },
@@ -3922,7 +3962,7 @@
           "$ref": "#/$defs/Element",
           "description": "What each item looks like. Inside it, item is the one being drawn."
         },
-        "columns": {
+        "across": {
           "anyOf": [
             {
               "type": "integer",
@@ -3930,23 +3970,17 @@
               "maximum": 24
             },
             {
-              "const": "auto"
+              "type": "string",
+              "enum": [
+                "auto",
+                "all"
+              ]
             },
             {
               "$ref": "#/$defs/ValueName"
             }
           ],
-          "description": "How many side by side. auto fits as many as min allows."
-        },
-        "min": {
-          "type": "number",
-          "description": "With auto: how wide each is at least, in px.",
-          "minimum": 16,
-          "maximum": 1000
-        },
-        "across": {
-          "type": "boolean",
-          "description": "All on one line."
+          "description": "How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other."
         },
         "fill": {
           "type": "boolean",
@@ -3957,6 +3991,12 @@
           "description": "The space between them.",
           "minimum": 0,
           "maximum": 40
+        },
+        "wide": {
+          "type": "number",
+          "description": "With auto: how wide each is at least, in px.",
+          "minimum": 16,
+          "maximum": 1000
         }
       },
       "required": [
@@ -4159,8 +4199,12 @@
           "description": "Along the direction they lie in."
         },
         "box": {
-          "const": "tile",
-          "description": "A surface of its own."
+          "type": "string",
+          "enum": [
+            "tile",
+            "plain"
+          ],
+          "description": "A surface of its own. plain shows it only while it has a state, such as today in a month."
         },
         "tint": {
           "$ref": "#/$defs/ValueName",
@@ -6793,7 +6837,8 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/ValueName"
-          }
+          },
+          "maxItems": 60
         },
         "max": {
           "type": "integer",
@@ -7135,7 +7180,7 @@
         "details": {
           "type": "object",
           "properties": {
-            "of": {
+            "open": {
               "type": "string",
               "description": "What remembers which one is open, such as my.open.",
               "pattern": "^my\\.[a-z0-9-]+$"
@@ -7190,7 +7235,7 @@
             }
           },
           "required": [
-            "of",
+            "open",
             "from",
             "title",
             "view"

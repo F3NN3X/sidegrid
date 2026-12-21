@@ -29,7 +29,6 @@
           },
           {
             "repeat": "agents.claude.limits",
-            "across": true,
             "grow": 2,
             "as": {
               "row": [
@@ -63,7 +62,8 @@
               "gap": 16
             },
             "id": "limits",
-            "optional": "Limits"
+            "optional": "Limits",
+            "across": "all"
           },
           {
             "table": "agents.sessions",
@@ -84,7 +84,7 @@
                 "cell": {
                   "text": "{item.name}"
                 },
-                "fill": 1
+                "grow": 1
               },
               {
                 "cell": {
@@ -227,7 +227,7 @@
                   "cell": {
                     "text": "{item.name}"
                   },
-                  "fill": 1
+                  "grow": 1
                 },
                 {
                   "cell": {

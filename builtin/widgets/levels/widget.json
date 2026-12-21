@@ -16,7 +16,6 @@
   ],
   "view": {
     "repeat": "wavelink.channels",
-    "across": true,
     "grow": 1,
     "gap": 12,
     "where": {
@@ -40,6 +39,7 @@
       ],
       "align": "center",
       "gap": 4
-    }
+    },
+    "across": "all"
   }
 }

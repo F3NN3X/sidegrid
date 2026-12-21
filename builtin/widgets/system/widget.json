@@ -89,14 +89,14 @@
           {
             "stat": "cpu.power",
             "label": "Power",
-            "id": "cpu-cpu-power",
+            "id": "cpu-power",
             "optional": "CPU power",
             "drop": 1
           },
           {
             "stat": "cpu.clock",
             "label": "Clock",
-            "id": "cpu-cpu-clock",
+            "id": "cpu-clock",
             "optional": "CPU clock",
             "drop": 2
           },
@@ -155,14 +155,14 @@
           {
             "stat": "gpu.power",
             "label": "Power",
-            "id": "gpu-gpu-power",
+            "id": "gpu-power",
             "optional": "GPU power",
             "drop": 1
           },
           {
             "stat": "gpu.clock",
             "label": "Clock",
-            "id": "gpu-gpu-clock",
+            "id": "gpu-clock",
             "optional": "GPU clock",
             "drop": 2
           },
@@ -221,14 +221,14 @@
           {
             "stat": "mem.free",
             "label": "Free",
-            "id": "mem-memory-free",
+            "id": "mem-free",
             "optional": "Memory free",
             "drop": 1
           },
           {
             "stat": "page.load",
             "label": "Page file",
-            "id": "mem-page-file",
+            "id": "page-file",
             "optional": "Page file",
             "drop": 2
           },
@@ -287,14 +287,14 @@
           {
             "stat": "gpu.vram.free",
             "label": "Free",
-            "id": "vram-vram-free",
+            "id": "vram-free",
             "optional": "VRAM free",
             "drop": 1
           },
           {
             "stat": "gpu.fan",
             "label": "Fan",
-            "id": "vram-gpu-fan",
+            "id": "gpu-fan",
             "optional": "GPU fan",
             "drop": 2
           },
@@ -361,14 +361,14 @@
                 {
                   "stat": "cpu.power",
                   "label": "Power",
-                  "id": "cpu-cpu-power",
+                  "id": "cpu-power",
                   "optional": "CPU power",
                   "drop": 1
                 },
                 {
                   "stat": "cpu.clock",
                   "label": "Clock",
-                  "id": "cpu-cpu-clock",
+                  "id": "cpu-clock",
                   "optional": "CPU clock",
                   "drop": 2
                 },
@@ -427,14 +427,14 @@
                 {
                   "stat": "gpu.power",
                   "label": "Power",
-                  "id": "gpu-gpu-power",
+                  "id": "gpu-power",
                   "optional": "GPU power",
                   "drop": 1
                 },
                 {
                   "stat": "gpu.clock",
                   "label": "Clock",
-                  "id": "gpu-gpu-clock",
+                  "id": "gpu-clock",
                   "optional": "GPU clock",
                   "drop": 2
                 },
@@ -499,14 +499,14 @@
                 {
                   "stat": "mem.free",
                   "label": "Free",
-                  "id": "mem-memory-free",
+                  "id": "mem-free",
                   "optional": "Memory free",
                   "drop": 1
                 },
                 {
                   "stat": "page.load",
                   "label": "Page file",
-                  "id": "mem-page-file",
+                  "id": "page-file",
                   "optional": "Page file",
                   "drop": 2
                 },
@@ -565,14 +565,14 @@
                 {
                   "stat": "gpu.vram.free",
                   "label": "Free",
-                  "id": "vram-vram-free",
+                  "id": "vram-free",
                   "optional": "VRAM free",
                   "drop": 1
                 },
                 {
                   "stat": "gpu.fan",
                   "label": "Fan",
-                  "id": "vram-gpu-fan",
+                  "id": "gpu-fan",
                   "optional": "GPU fan",
                   "drop": 2
                 },

@@ -62,11 +62,11 @@
       "format": "1"
     },
     "weather.low": {
-      "label": "Lowest temperature of the days",
+      "label": "Lowest temperature in the coming days",
       "unit": "°C"
     },
     "weather.high": {
-      "label": "Highest temperature of the days",
+      "label": "Highest temperature in the coming days",
       "unit": "°C"
     },
     "weather.temps": {

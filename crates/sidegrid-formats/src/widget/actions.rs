@@ -63,6 +63,26 @@ impl Check<'_> {
             if let Some(text) = value.as_str().filter(|t| t.contains('{')) {
                 self.template(text, &join(&join(at, "set"), id));
             }
+            // What it remembers keeps its type.
+            if let Some(kept) = self.my.get(id).map(|m| m.kind) {
+                let given = match value {
+                    Value::Bool(_) => Kind::Bool,
+                    Value::Number(_) => Kind::Number,
+                    _ => Kind::Text,
+                };
+                if given != kept {
+                    self.sink.error(
+                        Rule::Meaning,
+                        &join(&join(at, "set"), id),
+                        format!(
+                            "\"my.{id}\" holds {}, and this sets it to {}",
+                            kept.word(),
+                            given.word()
+                        ),
+                        "write it as the memory starts out",
+                    );
+                }
+            }
         }
         if let Some(name) = parts.get("do").and_then(Value::as_str) {
             let with = parts.get("with").and_then(Value::as_object);
@@ -173,7 +193,11 @@ impl Check<'_> {
             }
         }
         for key in known {
-            let added = adds_value && key == "value";
+            let optional = needs
+                .and_then(|n| n.get(key))
+                .and_then(|p| p.get("optional"))
+                == Some(&Value::Bool(true));
+            let added = (adds_value && key == "value") || optional;
             if !added && !given.contains(&key) {
                 self.sink.error(
                     Rule::Complete,
@@ -188,7 +212,10 @@ impl Check<'_> {
             }
         }
         for (key, value) in with.into_iter().flatten() {
-            let wanted = needs.and_then(|n| n.get(key)).and_then(Value::as_str);
+            let param = needs.and_then(|n| n.get(key));
+            let wanted = param
+                .and_then(|p| p.get("type").or(Some(p)))
+                .and_then(Value::as_str);
             let here = join(&with_at, key);
             if let Some(text) = value.as_str().filter(|t| t.contains('{')) {
                 self.template(text, &here);

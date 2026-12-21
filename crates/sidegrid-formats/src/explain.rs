@@ -387,7 +387,16 @@ fn tagged(forms: &[Form<'_>], instance: &Value, thing: &str, at: &str, sink: &mu
         return false;
     }
     let Some(object) = instance.as_object() else {
-        return false;
+        sink.error(
+            Rule::Format,
+            at,
+            format!(
+                "this is {}, and a {thing} is an object with a \"type\"",
+                kind_of(instance)
+            ),
+            format!("use one of: {}", list(tags.iter().copied())),
+        );
+        return true;
     };
     match object.get("type") {
         None => sink.error(

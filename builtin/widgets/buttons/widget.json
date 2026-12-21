@@ -58,7 +58,6 @@
   ],
   "view": {
     "repeat": "set.buttons",
-    "columns": "set.columns",
     "fill": true,
     "gap": 10,
     "grow": 1,
@@ -79,6 +78,7 @@
       "justify": "center",
       "gap": 6,
       "tap": "item.do"
-    }
+    },
+    "across": "set.columns"
   }
 }

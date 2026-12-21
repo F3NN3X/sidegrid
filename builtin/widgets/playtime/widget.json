@@ -44,7 +44,7 @@
             "cell": {
               "text": "{item.name}"
             },
-            "fill": 1
+            "grow": 1
           },
           {
             "cell": {

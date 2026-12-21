@@ -164,7 +164,7 @@
     "details": {
       "type": "object",
       "properties": {
-        "of": {
+        "open": {
           "type": "string",
           "description": "What remembers which one is open, such as my.open.",
           "pattern": "^my\\.[a-z0-9-]+$"
@@ -219,7 +219,7 @@
         }
       },
       "required": [
-        "of",
+        "open",
         "from",
         "title",
         "view"

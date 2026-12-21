@@ -51,7 +51,7 @@
             ],
             "gap": 8,
             "if": "cpu.load",
-            "id": "cpu-load",
+            "id": "cpu",
             "optional": "Processor load",
             "drop": 3
           },
@@ -67,7 +67,7 @@
             ],
             "gap": 8,
             "if": "gpu.load",
-            "id": "gpu-load",
+            "id": "gpu",
             "optional": "Graphics load",
             "drop": 4
           },
@@ -83,7 +83,7 @@
             ],
             "gap": 8,
             "if": "mem.load",
-            "id": "mem-load",
+            "id": "memory",
             "optional": "Memory load",
             "drop": 5
           }

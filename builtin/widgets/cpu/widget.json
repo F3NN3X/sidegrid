@@ -32,7 +32,7 @@
               {
                 "stat": "cpu.power",
                 "label": "Power",
-                "id": "power",
+                "id": "cpu-power",
                 "optional": "Power",
                 "drop": 2
               },
@@ -43,7 +43,7 @@
               {
                 "stat": "cpu.clock",
                 "label": "Clock",
-                "id": "clock",
+                "id": "cpu-clock",
                 "optional": "Clock",
                 "drop": 3
               }
@@ -57,7 +57,7 @@
       {
         "trend": "cpu.load",
         "grow": 1,
-        "id": "graph",
+        "id": "cpu-graph",
         "optional": "Graph",
         "drop": 4
       }

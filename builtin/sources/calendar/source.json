@@ -45,7 +45,7 @@
       "private": true
     },
     "calendar.next.at": {
-      "label": "Time to the next appointment",
+      "label": "Time of the next appointment",
       "type": "time",
       "format": "until",
       "private": true

@@ -352,7 +352,7 @@
           "cpu.load",
           "cpu.temp"
         ],
-        "of": [
+        "within": [
           "cpu.power",
           "cpu.clock"
         ]
@@ -428,9 +428,6 @@
       },
       {
         "repeat": "lab.items",
-        "columns": 3,
-        "min": 80,
-        "across": true,
         "fill": true,
         "gap": 4,
         "where": {
@@ -481,7 +478,9 @@
               }
             }
           ]
-        }
+        },
+        "across": 3,
+        "wide": 80
       },
       {
         "repeat": "set.shown",
@@ -528,8 +527,8 @@
               "text": "{item.name}"
             },
             "head": "Name",
-            "fill": 2,
-            "align": "start"
+            "align": "start",
+            "grow": 2
           },
           {
             "cell": {
@@ -545,8 +544,8 @@
               "gauge": "item.temp"
             },
             "align": "center",
-            "fill": 0,
-            "drop": 2
+            "drop": 2,
+            "grow": 0
           }
         ]
       },
@@ -739,7 +738,7 @@
     }
   ],
   "details": {
-    "of": "my.open",
+    "open": "my.open",
     "from": "lab.items",
     "title": "{item.name}",
     "view": {

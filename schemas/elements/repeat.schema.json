@@ -20,7 +20,7 @@
       "$ref": "../element.schema.json",
       "description": "What each item looks like. Inside it, item is the one being drawn."
     },
-    "columns": {
+    "across": {
       "anyOf": [
         {
           "type": "integer",
@@ -28,23 +28,17 @@
           "maximum": 24
         },
         {
-          "const": "auto"
+          "type": "string",
+          "enum": [
+            "auto",
+            "all"
+          ]
         },
         {
           "$ref": "../value-name.schema.json"
         }
       ],
-      "description": "How many side by side. auto fits as many as min allows."
-    },
-    "min": {
-      "type": "number",
-      "description": "With auto: how wide each is at least, in px.",
-      "minimum": 16,
-      "maximum": 1000
-    },
-    "across": {
-      "type": "boolean",
-      "description": "All on one line."
+      "description": "How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other."
     },
     "fill": {
       "type": "boolean",
@@ -55,6 +49,12 @@
       "description": "The space between them.",
       "minimum": 0,
       "maximum": 40
+    },
+    "wide": {
+      "type": "number",
+      "description": "With auto: how wide each is at least, in px.",
+      "minimum": 16,
+      "maximum": 1000
     }
   },
   "required": [

@@ -4,6 +4,7 @@ use super::info::Kind;
 use super::resolve::Frame;
 use crate::explain::join;
 use crate::finding::Rule;
+use crate::names::{Slot, slots};
 use serde_json::Value;
 use std::path::Path;
 
@@ -93,15 +94,28 @@ impl Check<'_> {
 
     /// A condition that reads anything but settings would make the layout jump.
     fn only_settings(&mut self, condition: &Value, at: &str) {
-        let mut names: Vec<&str> = Vec::new();
+        let mut names: Vec<String> = Vec::new();
         collect(condition, &mut names);
-        for name in names.into_iter().filter(|n| !n.starts_with("set.")) {
-            self.sink.error(
-                Rule::Meaning,
-                at,
-                format!("\"{name}\" is not a setting, and a pick reads settings only"),
-                "a value that changes would make the layout jump: use a setting",
-            );
+        for name in names {
+            let Some(id) = name.strip_prefix("set.") else {
+                self.sink.error(
+                    Rule::Meaning,
+                    at,
+                    format!("\"{name}\" is not a setting, and a pick reads settings only"),
+                    "a value that changes would make the layout jump: use a setting",
+                );
+                continue;
+            };
+            if let Some((_, _, kind)) = self.settings.get(id)
+                && matches!(kind.as_str(), "value" | "values" | "list")
+            {
+                self.sink.error(
+                    Rule::Meaning,
+                    at,
+                    format!("\"{name}\" is a setting of type {kind}, and a pick can't read one"),
+                    "use a setting of type switch, number, choice, text or time",
+                );
+            }
         }
     }
 
@@ -110,7 +124,7 @@ impl Check<'_> {
         let Some(details) = doc.get("details") else {
             return;
         };
-        if let Some(of) = details.get("of").and_then(Value::as_str) {
+        if let Some(of) = details.get("open").and_then(Value::as_str) {
             let id = of.strip_prefix("my.").unwrap_or(of);
             if self.my.contains_key(id) {
                 self.used.insert(format!("my.{id}"));
@@ -119,7 +133,7 @@ impl Check<'_> {
                 let known: Vec<&str> = known.iter().map(String::as_str).collect();
                 self.sink.error(
                     Rule::Names,
-                    "details.of",
+                    "details.open",
                     format!("the widget remembers nothing called \"{of}\""),
                     Self::fix_for(of, &known),
                 );
@@ -163,12 +177,13 @@ impl Check<'_> {
     }
 }
 
-fn collect<'a>(condition: &'a Value, names: &mut Vec<&'a str>) {
+/// The names a condition reads, also those written into what it is compared with.
+fn collect(condition: &Value, names: &mut Vec<String>) {
     match condition {
-        Value::String(name) => names.push(name.strip_prefix('!').unwrap_or(name)),
+        Value::String(name) => names.push(name.strip_prefix('!').unwrap_or(name).to_string()),
         Value::Object(parts) => {
             if let Some(name) = parts.get("value").and_then(Value::as_str) {
-                names.push(name);
+                names.push(name.to_string());
             }
             for key in ["above", "below"] {
                 if let Some(name) = parts
@@ -176,7 +191,22 @@ fn collect<'a>(condition: &'a Value, names: &mut Vec<&'a str>) {
                     .and_then(Value::as_str)
                     .filter(|n| *n != "auto")
                 {
-                    names.push(name);
+                    names.push(name.to_string());
+                }
+            }
+            for key in ["is", "not", "has"] {
+                let compared = match parts.get(key) {
+                    Some(Value::Array(items)) => items.iter().collect(),
+                    Some(one) => vec![one],
+                    None => Vec::new(),
+                };
+                for text in compared.into_iter().filter_map(Value::as_str) {
+                    for slot in slots(text).into_iter().flatten() {
+                        match slot {
+                            Slot::Value { name, .. } => names.push(name),
+                            Slot::Of(a, b) => names.extend([a, b]),
+                        }
+                    }
                 }
             }
             for part in ["all", "any"]

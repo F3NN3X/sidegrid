@@ -277,7 +277,7 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
         ),
         mistake(
             Widget,
-            vec![("/view/col/2/id", Some(json!("power")))],
+            vec![("/view/col/2/id", Some(json!("cpu-power")))],
             "view.col[2].id",
             "used twice",
         ),
@@ -484,9 +484,55 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
         ),
         mistake(
             Everything,
-            vec![("/details/of", Some(json!("my.opne")))],
-            "details.of",
+            vec![("/details/open", Some(json!("my.opne")))],
+            "details.open",
             "did you mean \"my.open\"",
+        ),
+        // Round one of the review
+        mistake(
+            Everything,
+            vec![("/view/col/1/state", Some(json!("dangr")))],
+            "view.col[1].state",
+            "did you mean \"danger\"",
+        ),
+        mistake(
+            Everything,
+            vec![("/view/col/6/number", Some(json!("this.games.set.league}")))],
+            "view.col[6].number",
+            "a } without a {",
+        ),
+        mistake(
+            Everything,
+            vec![(
+                "/view/col/6/number",
+                Some(json!("this.games.{set.league}@min")),
+            )],
+            "view.col[6].number",
+            "needs readings kept",
+        ),
+        mistake(
+            Everything,
+            vec![("/settings/11/default", Some(json!({ "do": "lab.levl" })))],
+            "settings[11].default.do",
+            "did you mean \"lab.level\"",
+        ),
+        mistake(
+            Everything,
+            vec![("/pick/1/if", Some(json!({ "value": "set.show" })))],
+            "pick[1].if",
+            "can't read one",
+        ),
+        mistake(
+            Everything,
+            vec![("/view/col/11/rings", Some(json!(["cpu.load", "my.page"])))],
+            "view.col[11].rings",
+            "needs a top",
+        ),
+        mistake(
+            Everything,
+            vec![("/view/col/26/columns/0/optional", Some(json!("Name")))],
+            "view.col[26].columns[0].optional",
+            "needs an \"id\"",
         ),
         // Themes
         mistake(

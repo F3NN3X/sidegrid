@@ -2,19 +2,28 @@
 use super::Check;
 use super::info::{Info, Kind};
 use super::resolve::Frame;
+use crate::bundle;
 use crate::explain::join;
 use crate::finding::Rule;
 use crate::levels;
 use serde_json::{Map, Value};
+use std::sync::OnceLock;
 
 type Object = Map<String, Value>;
 
-const ELEMENTS: [&str; 33] = [
-    "col", "row", "heading", "text", "number", "stat", "symbol", "lamp", "gauge", "rings", "bar",
-    "range", "meter", "spectrum", "trend", "chart", "heat", "blocks", "share", "swatch", "repeat",
-    "table", "timeline", "clock", "image", "video", "art", "web", "button", "fader", "toggle",
-    "divider", "draw",
-];
+/// The first word of each kind of element, as the schema has them.
+fn elements() -> &'static [String] {
+    static WORDS: OnceLock<Vec<String>> = OnceLock::new();
+    WORDS.get_or_init(|| {
+        let kinds = bundle::at("/$defs/Element/oneOf").and_then(Value::as_array);
+        kinds
+            .into_iter()
+            .flatten()
+            .filter_map(|k| bundle::at(k.get("$ref")?.as_str()?.trim_start_matches('#')))
+            .filter_map(|def| def.get("required")?.get(0)?.as_str().map(str::to_string))
+            .collect()
+    })
+}
 /// Elements whose first word is the name of a value.
 const NAMED: [&str; 20] = [
     "number", "stat", "lamp", "gauge", "bar", "meter", "spectrum", "chart", "heat", "share",
@@ -29,7 +38,11 @@ impl Check<'_> {
         let Some(object) = element.as_object() else {
             return;
         };
-        let Some(kind) = ELEMENTS.iter().copied().find(|k| object.contains_key(*k)) else {
+        let Some(kind) = elements()
+            .iter()
+            .map(String::as_str)
+            .find(|k| object.contains_key(*k))
+        else {
             return;
         };
         for key in ["col", "row"] {
@@ -64,7 +77,7 @@ impl Check<'_> {
             levels::check(levels, &join(at, "levels"), self.sink);
         }
         if let Some(Value::String(name)) = object.get("minutes") {
-            self.name(name, &join(at, "minutes"));
+            self.number_name(name, &join(at, "minutes"));
         }
         if let Some(condition) = object.get("if") {
             self.condition(condition, &join(at, "if"));
@@ -245,24 +258,26 @@ impl Check<'_> {
 
     /// A gauge, a bar or a ring needs something to be a share of.
     fn needs_top(&mut self, object: &Object, values: &[(Info, String)], kind: &str, at: &str) {
-        let numbers: Vec<&(Info, String)> = values.iter().filter(|(i, _)| i.is(&NUMBERS)).collect();
-        let top =
-            object.contains_key("max") || numbers.iter().any(|(i, _)| i.top || i.kind == Kind::Any);
-        if !top && let Some((_, name)) = numbers.first() {
-            self.sink.error(
-                Rule::Meaning,
-                at,
-                format!("a {kind} needs a top, and \"{name}\" has none"),
-                "add \"max\" to the element, or to the value in its source",
-            );
+        if object.contains_key("max") {
+            return;
+        }
+        for (info, name) in values.iter().filter(|(i, _)| i.is(&NUMBERS)) {
+            if !info.top && info.kind != Kind::Any {
+                self.sink.error(
+                    Rule::Meaning,
+                    at,
+                    format!("a {kind} needs a top, and \"{name}\" has none"),
+                    "add \"max\" to the element, or to the value in its source",
+                );
+            }
         }
     }
 
     /// Rings and the two ends of a range: several numbers.
     fn several_numbers(&mut self, kind: &str, object: &Object, at: &str) {
         let mut found: Vec<(Info, String)> = Vec::new();
-        for key in [kind, "of"] {
-            if key == "of" && kind != "range" {
+        for key in [kind, "within"] {
+            if key == "within" && kind != "range" {
                 continue;
             }
             for (i, name) in object
@@ -356,12 +371,12 @@ impl Check<'_> {
         }
         let frame = Frame::of(list);
         if let Some(Value::String(limit)) = object.get("limit") {
-            self.name(limit, &join(at, "limit"));
+            self.number_name(limit, &join(at, "limit"));
         }
-        if let Some(Value::String(columns)) = object.get("columns").filter(|_| kind == "repeat")
-            && columns != "auto"
+        if let Some(Value::String(across)) = object.get("across")
+            && !words_of("/$defs/Repeat/properties/across/anyOf/1/enum").contains(&across.as_str())
         {
-            self.name(columns, &join(at, "columns"));
+            self.number_name(across, &join(at, "across"));
         }
         if let Some(text) = object.get("empty").and_then(Value::as_str) {
             self.template(text, &join(at, "empty"));
@@ -388,6 +403,9 @@ impl Check<'_> {
             .enumerate()
         {
             let here = format!("{}[{i}]", join(at, "columns"));
+            if let Some(column) = column.as_object() {
+                self.identity(column, &here);
+            }
             if let Some(head) = column.get("head").and_then(Value::as_str) {
                 self.template(head, &join(&here, "head"));
             }
@@ -557,4 +575,12 @@ impl Check<'_> {
             self.condition(condition, &join(at, "if"));
         }
     }
+}
+
+/// The words a schema allows at a place, such as the ones that stand for a number of columns.
+pub(super) fn words_of(pointer: &str) -> Vec<&'static str> {
+    bundle::at(pointer)
+        .and_then(Value::as_array)
+        .map(|words| words.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default()
 }

@@ -96,7 +96,6 @@
           },
           {
             "repeat": "this.hours",
-            "across": true,
             "limit": 8,
             "as": {
               "col": [
@@ -118,7 +117,8 @@
             "grow": 1,
             "id": "hours",
             "optional": "Hours",
-            "drop": 1
+            "drop": 1,
+            "across": "all"
           },
           {
             "table": "this.days",
@@ -148,12 +148,12 @@
                     "item.low",
                     "item.high"
                   ],
-                  "of": [
+                  "within": [
                     "this.low",
                     "this.high"
                   ]
                 },
-                "fill": 1
+                "grow": 1
               },
               {
                 "cell": {
@@ -224,7 +224,6 @@
         },
         {
           "repeat": "this.days",
-          "across": true,
           "limit": "set.days",
           "grow": 1,
           "as": {
@@ -249,7 +248,8 @@
             "align": "center",
             "justify": "center",
             "gap": 4
-          }
+          },
+          "across": "all"
         }
       ],
       "gap": 6

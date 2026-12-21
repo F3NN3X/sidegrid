@@ -44,7 +44,8 @@
       "type": "array",
       "items": {
         "type": "object"
-      }
+      },
+      "maxItems": 100
     }
   },
   "required": [

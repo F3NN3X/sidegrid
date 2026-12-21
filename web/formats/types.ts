@@ -1350,9 +1350,9 @@ export interface Col {
    */
   justify?: "start" | "center" | "end" | "between";
   /**
-   * A surface of its own.
+   * A surface of its own. plain shows it only while it has a state, such as today in a month.
    */
-  box?: "tile";
+  box?: "tile" | "plain";
   tint?: ValueName;
   backdrop?: Backdrop;
   tap?: Actions;
@@ -1411,9 +1411,9 @@ export interface Row {
    */
   justify?: "start" | "center" | "end" | "between";
   /**
-   * A surface of its own.
+   * A surface of its own. plain shows it only while it has a state, such as today in a month.
    */
-  box?: "tile";
+  box?: "tile" | "plain";
   tint?: ValueName;
   backdrop?: Backdrop;
   tap?: Actions;
@@ -1838,7 +1838,7 @@ export interface Range {
    * @minItems 2
    * @maxItems 2
    */
-  of: [ValueName, ValueName];
+  within: [ValueName, ValueName];
 }
 /**
  * How loud something is, left and right, live.
@@ -2180,17 +2180,9 @@ export interface Repeat {
   repeat: ValueName;
   as: Element;
   /**
-   * How many side by side. auto fits as many as min allows.
+   * How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other.
    */
-  columns?: number | "auto" | ValueName;
-  /**
-   * With auto: how wide each is at least, in px.
-   */
-  min?: number;
-  /**
-   * All on one line.
-   */
-  across?: boolean;
+  across?: number | ("auto" | "all") | ValueName;
   /**
    * Shares all the height there is.
    */
@@ -2199,6 +2191,10 @@ export interface Repeat {
    * The space between them.
    */
   gap?: number;
+  /**
+   * With auto: how wide each is at least, in px.
+   */
+  wide?: number;
 }
 /**
  * Rows that line up.
@@ -2327,10 +2323,6 @@ export interface Column {
   cell: Element;
   head?: Template;
   /**
-   * Takes the room that is left. With several, the larger number takes more.
-   */
-  fill?: number;
-  /**
    * Where the content stands.
    */
   align?: "start" | "center" | "end";
@@ -2338,6 +2330,10 @@ export interface Column {
    * May go when there's no room. The highest number goes first.
    */
   drop?: number;
+  /**
+   * Its share of the room that is left. Left out, it's as wide as what stands in it.
+   */
+  grow?: number;
 }
 /**
  * Things that last, on a time scale with a line for now. Those that overlap get a lane each.
@@ -2729,12 +2725,23 @@ export interface Command1 {
    * What it needs to know.
    */
   with?: {
-    [k: string]: "text" | "number" | "bool";
+    [k: string]: "text" | "number" | "bool" | Parameter;
   };
   /**
    * Has to be held, or touched twice. A widget can't leave that out.
    */
   confirm?: "hold" | "twice";
+}
+export interface Parameter {
+  type: "text" | "number" | "bool";
+  /**
+   * Fine without.
+   */
+  optional?: boolean;
+  /**
+   * What it is.
+   */
+  about?: string;
 }
 /**
  * What an element that holds others may have.
@@ -2756,9 +2763,9 @@ export interface ElementBox {
    */
   justify?: "start" | "center" | "end" | "between";
   /**
-   * A surface of its own.
+   * A surface of its own. plain shows it only while it has a state, such as today in a month.
    */
-  box?: "tile";
+  box?: "tile" | "plain";
   tint?: ValueName;
   backdrop?: Backdrop;
 }
@@ -3022,6 +3029,9 @@ export interface ValuesSetting {
    */
   hint?: string;
   if?: Condition;
+  /**
+   * @maxItems 60
+   */
   default: ValueName[];
   /**
    * At most this many.
@@ -3113,6 +3123,9 @@ export interface ListSetting {
    * At most this many.
    */
   max?: number;
+  /**
+   * @maxItems 100
+   */
   default: {}[];
 }
 /**
@@ -3864,7 +3877,7 @@ export interface Details {
   /**
    * What remembers which one is open, such as my.open.
    */
-  of: string;
+  open: string;
   from: ValueName;
   title: Template;
   view: Element;

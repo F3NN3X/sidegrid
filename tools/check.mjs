@@ -28,7 +28,10 @@ function run([name, command]) {
     const child = spawn(command, { shell: true, stdio: ["ignore", "pipe", "pipe"] });
     child.stdout.on("data", (part) => output.push(part));
     child.stderr.on("data", (part) => output.push(part));
+    let finished = false;
     const finish = (ok, note = "") => {
+      if (finished) return;
+      finished = true;
       console.log(`\n== ${name}: ${command}\n${Buffer.concat(output)}${note}`);
       done({ name, ok, seconds: ((Date.now() - start) / 1000).toFixed(1) });
     };

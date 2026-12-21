@@ -26,7 +26,7 @@
       "max": 100
     },
     "calendar.days": {
-      "label": "This month",
+      "label": "Days of this month",
       "type": "list",
       "key": "n",
       "fields": {
@@ -43,6 +43,19 @@
             "on": "on",
             "off": "off"
           }
+        }
+      }
+    },
+    "calendar.weekdays": {
+      "label": "Weekday letters",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
         }
       }
     },

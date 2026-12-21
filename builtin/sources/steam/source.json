@@ -73,7 +73,7 @@
       "type": "text"
     },
     "steam.status": {
-      "label": "Game status",
+      "label": "What Steam says about the game",
       "type": "text"
     },
     "steam.session": {
@@ -176,7 +176,7 @@
       "format": "hours"
     },
     "steam.recent.sessions": {
-      "label": "Games in two weeks",
+      "label": "Sessions in two weeks",
       "format": "int"
     },
     "steam.games": {
