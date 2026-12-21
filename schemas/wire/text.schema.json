@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireText",
+  "description": "A text with the values it names, as they were at one moment. The page writes the numbers, as the user set them.",
+  "type": "object",
+  "properties": {
+    "template": {
+      "type": "string",
+      "description": "The text, with each value in braces as {name} or {name:format}."
+    },
+    "values": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireNamed",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "description": "Null: it was not known."
+          },
+          "unit": {
+            "type": "string",
+            "description": "The base unit of a number."
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "template",
+    "values"
+  ],
+  "additionalProperties": false
+}

@@ -3435,6 +3435,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "sidegrid-formats",
+ "sidegrid-logic",
  "sidegrid-sources",
  "tokio",
  "url",

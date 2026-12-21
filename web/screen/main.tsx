@@ -1,8 +1,50 @@
+import { useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./screen.css";
+import { hasKey, pair } from "./server.ts";
+import { Shown } from "./shown.tsx";
+
+/** Another page can have this one in it many times, or where nobody sees it: then it asks for a code only when somebody wants one. */
+const isFramed = window.self !== window.top;
+
+/** The code to type in the studio, until somebody has. */
+function Pairing({ done }: { done: () => void }) {
+  const [wanted, setWanted] = useState(!isFramed);
+  const [waits, setWaits] = useState<{ code: string; pc: string }>();
+  const [trouble, setTrouble] = useState("");
+  useEffect(() => {
+    if (!wanted) return;
+    const stop = new AbortController();
+    const show = (code: string, pc: string) => {
+      setWaits({ code, pc });
+      setTrouble("");
+    };
+    void pair(show, setTrouble, stop.signal).then(() => !stop.signal.aborted && done());
+    return () => stop.abort();
+  }, [done, wanted]);
+  return (
+    <main>
+      {!wanted && (
+        <button type="button" onClick={() => setWanted(true)}>
+          Show a code
+        </button>
+      )}
+      {waits && <p>Type this code in Sidegrid on {waits.pc}:</p>}
+      {waits && <h1>{waits.code}</h1>}
+      {trouble && <p>{trouble}</p>}
+    </main>
+  );
+}
 
 function Screen() {
-  return <main>No screen yet</main>;
+  const [paired, setPaired] = useState(hasKey);
+  const done = useCallback(() => setPaired(true), []);
+  // The key stays in the address until there is another: a page that is loaded again tries it once more.
+  const gone = useCallback(() => setPaired(false), []);
+  return paired ? <Shown gone={gone} /> : <Pairing done={done} />;
 }
+
+// Another key in the address is another display.
+window.addEventListener("hashchange", () => location.reload());
 
 createRoot(document.getElementById("app") as HTMLElement).render(<Screen />);

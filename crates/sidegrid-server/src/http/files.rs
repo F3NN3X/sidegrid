@@ -47,12 +47,13 @@ async fn write(shared: Arc<Shared>, doc: Doc, headers: &HeaderMap, body: Bytes) 
         MadeFrom::Nothing => StatusCode::CREATED,
         MadeFrom::Version(_) => StatusCode::OK,
     };
-    let write = shared.files(move |store| store.write(&doc, &body, &from));
+    let write = Arc::clone(&shared).files(move |store| store.write(&doc, &body, &from));
     let Saved {
         version,
         findings: found,
         copy,
     } = write.await?;
+    shared.tell().await.map_err(|late| late.at(&version))?;
     let saved = WireSaved {
         version: version.clone(),
         findings: findings(found),
@@ -105,7 +106,9 @@ pub async fn save(
 pub async fn delete(State(shared): App, Path((kind, id)): Name, headers: HeaderMap) -> Answer {
     let doc = Doc::new(Kind::named(&kind)?, Some(&id))?;
     let from = made_from(&headers)?;
-    shared.files(move |store| store.delete(&doc, &from)).await?;
+    let delete = Arc::clone(&shared).files(move |store| store.delete(&doc, &from));
+    delete.await?;
+    shared.tell().await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 

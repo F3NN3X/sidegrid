@@ -9,12 +9,12 @@ use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindowBuilder};
 const WINDOW: &str = "studio";
 const BACKGROUND: tauri::window::Color = tauri::window::Color(9, 9, 11, 255);
 
-/// Where the pages are: the server's own, or vite's while they are being worked on.
+/// Where the studio is: a name of its own on the server, so a display's page has another origin, or vite's while they are being worked on.
 fn origin(app: &AppHandle, run: &Run) -> String {
     let dev = app.config().build.dev_url.as_ref();
     match dev.filter(|_| app.state::<Keeper>().dev) {
         Some(url) => url.origin().ascii_serialization(),
-        None => format!("http://127.0.0.1:{}", run.port),
+        None => format!("http://studio.localhost:{}", run.port),
     }
 }
 

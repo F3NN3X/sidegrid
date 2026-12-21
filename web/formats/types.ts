@@ -5462,6 +5462,7 @@ export interface Settings {
   network?: NetworkSettings;
   updates?: UpdateSettings;
   safety?: SafetySettings;
+  notices?: NoticeSettings;
   /**
    * Writes more down, for finding a fault. Left out: false.
    */
@@ -5790,6 +5791,17 @@ export interface Signer {
    * @minItems 1
    */
   publishers?: [Id, ...Id[]];
+}
+/**
+ * Windows' notifications, for alerts. Left out: they are not read.
+ */
+export interface NoticeSettings {
+  /**
+   * The programs whose notifications Sidegrid may read, by the names Windows has. Left out: none, and no notification is read.
+   *
+   * @maxItems 60
+   */
+  apps?: string[];
 }
 /**
  * source.json: the values and commands of something Sidegrid itself reads. The same shape a plugin uses.
@@ -6648,6 +6660,79 @@ export interface Opening {
   for?: number;
 }
 /**
+ * GET /api/alerts: what is wrong now, and the last 200 there were, the newest first.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireAlertsNow".
+ */
+export interface WireAlertsNow {
+  open: WireOpenAlert[];
+  history: WireAlertsNowRow[];
+}
+export interface WireOpenAlert {
+  /**
+   * For POST /api/seen.
+   */
+  id: string;
+  alert: string;
+  title: string;
+  severity: Severity;
+  text: WireText;
+  since: number;
+  test: boolean;
+}
+/**
+ * A text with the values it names, as they were at one moment. The page writes the numbers, as the user set them.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireText".
+ */
+export interface WireText {
+  /**
+   * The text, with each value in braces as {name} or {name:format}.
+   */
+  template: string;
+  values: WireNamed[];
+}
+export interface WireNamed {
+  name: string;
+  /**
+   * Null: it was not known.
+   */
+  value: {
+    [k: string]: unknown;
+  };
+  /**
+   * The base unit of a number.
+   */
+  unit?: string;
+}
+/**
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireAlertsNowRow".
+ */
+export interface WireAlertsNowRow {
+  alert: string;
+  title: string;
+  severity: Severity;
+  text: WireText;
+  /**
+   * In milliseconds since 1970, as the other times.
+   */
+  started: number;
+  ended?: number;
+  seen?: number;
+  /**
+   * How it ended, when nobody had seen it.
+   */
+  why?: "over" | "expired" | "unknown" | "replaced" | "quiet" | "off" | "removed" | "stopped";
+  /**
+   * It came in quiet hours or while muted: only here.
+   */
+  quiet: boolean;
+  test: boolean;
+}
+/**
  * A backup that was made.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -6681,6 +6766,106 @@ export interface WireBackupFile {
    * How large the file is.
    */
   bytes: number;
+}
+/**
+ * The body of POST /api/control: what a remote changes. Whatever is left out stays as it is.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireControl".
+ */
+export interface WireControl {
+  display?: Id;
+  page?: Id;
+  screen?: PartName;
+  /**
+   * true: shows the display's own screen again.
+   */
+  own?: boolean;
+  /**
+   * How bright, in per cent.
+   */
+  dim?: number;
+  /**
+   * Shows or hides the island.
+   */
+  island?: boolean;
+  /**
+   * Mutes all alerts for so many minutes, or until it is told false.
+   */
+  mute?: boolean | number;
+}
+/**
+ * GET /api/displays: every display, and how it is doing.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireDisplays".
+ */
+export interface WireDisplays {
+  displays: WireDisplay[];
+  /**
+   * Until when the alerts are muted, in milliseconds since 1970. Left out: they are not.
+   */
+  muted?: number;
+}
+export interface WireDisplay {
+  id: string;
+  title: string;
+  /**
+   * It has a key.
+   */
+  paired: boolean;
+  /**
+   * How many pages are connected with it now.
+   */
+  connections: number;
+  /**
+   * The screen it shows now. Left out: none.
+   */
+  screen?: string;
+  page: string;
+  /**
+   * The pages of that screen.
+   */
+  pages: WirePage[];
+  /**
+   * Its page is locked.
+   */
+  locked: boolean;
+  /**
+   * Until when its rules wait, in milliseconds since 1970.
+   */
+  waits?: number;
+  brightness: number;
+  /**
+   * Its island can be seen.
+   */
+  island: boolean;
+}
+export interface WirePage {
+  id: string;
+  title: string;
+}
+/**
+ * The body of POST /api/do: a command, as an action has it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireDo".
+ */
+export interface WireDo {
+  /**
+   * The command, such as media.next.
+   */
+  do: string;
+  /**
+   * What it needs to know.
+   */
+  with?: {
+    [k: string]: string | number | boolean;
+  };
+  /**
+   * It was held, or touched twice, as the command asks.
+   */
+  confirmed?: boolean;
 }
 /**
  * Work that is not saved yet.
@@ -6815,7 +7000,19 @@ export interface WireHistory {
   max: number | null;
 }
 /**
- * What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds.
+ * The answer to a code that was right.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLetIn".
+ */
+export interface WireLetIn {
+  /**
+   * Of the display or the remote.
+   */
+  id: string;
+}
+/**
+ * What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, pair) come at once, and all of them when it connects.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireLive".
@@ -6826,6 +7023,12 @@ export interface WireLive {
   sources?: WireLiveSources;
   names?: WireLiveNames;
   stale?: WireLiveStale;
+  page?: WireLivePage;
+  screen?: WireLiveScreen;
+  alert?: WireLiveAlert;
+  island?: WireLiveIsland;
+  power?: WireLivePower;
+  pair?: WireLivePair;
 }
 /**
  * The first event: who this connection is, for POST /api/live/<connection>/names, and how it speaks. The first values and sources events follow with everything there is.
@@ -6966,6 +7169,272 @@ export interface WireLiveStale {
   seq: number;
 }
 /**
+ * Which page a display shows.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLivePage".
+ */
+export interface WireLivePage {
+  /**
+   * The id of the page that is shown. Empty when there is no screen.
+   */
+  page: string;
+  /**
+   * What it comes from.
+   */
+  why: "start" | "rule" | "touch" | "key" | "alert";
+  /**
+   * With rule: its id.
+   */
+  rule?: string;
+  /**
+   * Until when the rules wait after a touch, in milliseconds since 1970. Left out: they don't.
+   */
+  waits?: number;
+  /**
+   * The page is locked: no rule and no finger changes it.
+   */
+  locked: boolean;
+}
+/**
+ * The screen a display shows, or something it is drawn with, is another one.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLiveScreen".
+ */
+export interface WireLiveScreen {
+  /**
+   * Which screen. Left out: there is none.
+   */
+  name?: string;
+  /**
+   * Another one when anything of it changed: then the page reads GET /api/screen again.
+   */
+  version: string;
+}
+/**
+ * What a display shows of the alerts.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLiveAlert".
+ */
+export interface WireLiveAlert {
+  show?: WireAlert;
+  /**
+   * The cards that light up, for every alert that is open.
+   */
+  lit: WireLit[];
+}
+/**
+ * The one that is shown over the page. Left out: none.
+ */
+export interface WireAlert {
+  /**
+   * This time of the alert, for POST /api/seen.
+   */
+  id: string;
+  /**
+   * Which alert.
+   */
+  alert: string;
+  title: string;
+  severity: Severity;
+  text: WireText;
+  look: WireAlertLook;
+  /**
+   * When it began, in milliseconds since 1970.
+   */
+  since: number;
+  /**
+   * Milliseconds it is still shown. Left out: until somebody has seen it.
+   */
+  left?: number;
+  /**
+   * Somebody tries it out.
+   */
+  test: boolean;
+}
+/**
+ * As the alerts file has it, with what is left out filled in.
+ */
+export interface WireAlertLook {
+  style: string;
+  at: string;
+  behind: string;
+  size: string;
+  seconds: number;
+}
+export interface WireLit {
+  severity: Severity;
+  /**
+   * These cards.
+   */
+  cards?: string[];
+  /**
+   * The cards that show one of these values.
+   */
+  values?: string[];
+}
+/**
+ * What the island of a display says.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLiveIsland".
+ */
+export interface WireLiveIsland {
+  /**
+   * Somebody has hidden the island.
+   */
+  hidden: boolean;
+  show?: WireIslandShow;
+}
+/**
+ * Left out: nothing happens, and it shows what it does then.
+ */
+export interface WireIslandShow {
+  /**
+   * An alert, or one of the island's own rules.
+   */
+  from: "alert" | "rule";
+  /**
+   * Of the alert (for POST /api/seen) or of the rule.
+   */
+  id: string;
+  severity?: Severity;
+  text: WireText;
+  /**
+   * Since when it is shown, in milliseconds since 1970.
+   */
+  since: number;
+}
+/**
+ * How bright a display is.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLivePower".
+ */
+export interface WireLivePower {
+  /**
+   * In per cent.
+   */
+  brightness: number;
+  /**
+   * It is dimmed because nobody touched it.
+   */
+  idle: boolean;
+}
+/**
+ * The display was sent away: its key is no good any more, and the connection ends.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLivePair".
+ */
+export interface WireLivePair {}
+/**
+ * GET /api/screen: everything a display needs to draw what it shows, and nothing else.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireOwnScreen".
+ */
+export interface WireOwnScreen {
+  /**
+   * As the screen event has it.
+   */
+  version: string;
+  /**
+   * Left out: there is no screen.
+   */
+  name?: string;
+  /**
+   * What the display itself is set to, without its key and without what is only this PC's.
+   */
+  display: {
+    [k: string]: unknown;
+  };
+  screen?: Screen;
+  /**
+   * The widgets on it, by name.
+   */
+  widgets: {
+    [k: string]: unknown;
+  };
+  /**
+   * The themes it wears, by name.
+   */
+  themes: {
+    [k: string]: unknown;
+  };
+  /**
+   * What the user changed in those themes, by name.
+   */
+  changes: {
+    [k: string]: unknown;
+  };
+  /**
+   * The values it may ask for. A part that is only known while it runs is a *.
+   */
+  values: string[];
+}
+/**
+ * The answer to POST /api/pair: what a new display or remote shows, and what it waits with.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WirePair".
+ */
+export interface WirePair {
+  /**
+   * Six letters, to be typed in the studio.
+   */
+  code: string;
+  /**
+   * For GET /api/pair, as Authorization: Bearer. Never shown.
+   */
+  secret: string;
+  /**
+   * How long the code is good.
+   */
+  seconds: number;
+  /**
+   * What this PC is called.
+   */
+  pc: string;
+}
+/**
+ * The answer to GET /api/pair: 202 while nobody has typed the code, and 200 once, with the key.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WirePaired".
+ */
+export interface WirePaired {
+  /**
+   * What it was let in as.
+   */
+  as: "display" | "remote";
+  /**
+   * Its id.
+   */
+  id: string;
+  /**
+   * What it shows with every request, as Authorization: Bearer. It is given once and kept nowhere.
+   */
+  key: string;
+}
+/**
+ * The body of POST /api/displays/pair and POST /api/remotes/pair: the code that a display or a remote shows.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WirePairing".
+ */
+export interface WirePairing {
+  /**
+   * Six letters, in any case.
+   */
+  code: string;
+  display?: Id;
+  title?: string;
+  screen?: PartName;
+}
+/**
  * The answer to a picture that was kept.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -6976,6 +7445,23 @@ export interface WirePicture {
    * What a screen calls it: files/ and its name.
    */
   picture: string;
+}
+/**
+ * GET /api/remotes: what can control the displays with a key of its own.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireRemotes".
+ */
+export interface WireRemotes {
+  remotes: WireRemote[];
+}
+export interface WireRemote {
+  id: string;
+  title: string;
+  /**
+   * When it was paired, such as 2026-01-31T18:30:00Z.
+   */
+  since: string;
 }
 /**
  * The answer to a backup that was put back.
@@ -7024,6 +7510,18 @@ export interface WireSeen {
    * Where the text is, as the status says it.
    */
   copy: string;
+}
+/**
+ * The body of POST /api/seen: somebody has seen this alert.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSeenAlert".
+ */
+export interface WireSeenAlert {
+  /**
+   * This time of the alert.
+   */
+  id: string;
 }
 /**
  * How the server is doing.
@@ -7087,6 +7585,24 @@ export interface WireCopy {
    * Where the text is now, in the data folder.
    */
   now: string;
+}
+/**
+ * The body of POST /api/touch: a finger on a display. With nothing in it, the rules wait from now on.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireTouch".
+ */
+export interface WireTouch {
+  page?: Id;
+  /**
+   * A key opened the page, and not a finger that swiped.
+   */
+  key?: boolean;
+  screen?: PartName;
+  /**
+   * A tap on the mark: the rules don't wait any longer.
+   */
+  end?: boolean;
 }
 /**
  * What GET /api/values answers: every value there can be, and where each comes from. What they are now comes over the live connection.

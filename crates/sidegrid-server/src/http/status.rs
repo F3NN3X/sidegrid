@@ -1,7 +1,7 @@
 //! `/api/status`: that the server runs, and which version. How it is doing is only told to the app and the studio.
 use super::Shared;
 use super::answer::{Answer, json};
-use super::table::{Who, may};
+use super::table::is_app;
 use axum::extract::{ConnectInfo, State};
 use axum::http::{HeaderMap, StatusCode};
 use sidegrid_formats::types::{WireAside, WireCopy, WireData, WireStatus};
@@ -18,7 +18,7 @@ pub async fn status(
         started: None,
         data: None,
     };
-    if may(Who::ThisPc, from.ip(), &headers, &shared.token).is_ok() {
+    if is_app(from.ip(), &headers, &shared.token) {
         status.started = Some(shared.started.clone());
         let data = shared.files(|store| {
             let told = |a: crate::store::Aside| WireAside {

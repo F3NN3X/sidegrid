@@ -1,0 +1,313 @@
+//! What the logic is made of, from the files: the displays, the alerts, and the screens that are shown, each with what it takes to
+//! draw it and what a display that shows it may see. It is read when it was saved, and looked at now and then for a change by hand.
+use crate::displays::Displays;
+use crate::displays::may::May;
+use crate::store::{Doc, Kind, Refused, Store, disk};
+use crate::values::Values;
+use serde_json::{Map, Value, json};
+use sidegrid_formats::names::only_on_a_page;
+use sidegrid_formats::screen::{self, Shown, part_folder};
+use sidegrid_formats::types::{Alerts, Condition, Island, Rule};
+use sidegrid_logic::names_in;
+use sidegrid_sources::Host;
+use std::collections::{BTreeSet, HashMap};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::SystemTime;
+
+/// What a display shows that has no screen of its own, when the user has none either.
+const STARTER: &str = "sidegrid/starter";
+
+pub struct Page {
+    pub id: String,
+    pub title: String,
+    pub island: bool,
+}
+
+pub struct Screen {
+    pub name: String,
+    /// Another one when anything of it is.
+    pub version: String,
+    pub shown: Shown,
+    /// What the user changed in its themes, by their names.
+    pub changes: Map<String, Value>,
+    pub may: Arc<May>,
+    pub pages: Vec<Page>,
+    pub rules: Vec<Rule>,
+    pub island: Option<Island>,
+    /// The rules of its pages and its island that ask for what only a page knows. They are off.
+    undecided: Vec<String>,
+    stamps: Stamps,
+}
+
+/// When each file was written and how large it is: another one is another file.
+type Stamps = Vec<(PathBuf, Option<(SystemTime, u64)>)>;
+
+fn stamp(path: &Path) -> Option<(SystemTime, u64)> {
+    let about = std::fs::metadata(path).ok()?;
+    Some((about.modified().ok()?, about.len()))
+}
+
+fn stamps(root: &Path, name: &str, shown: &Shown) -> Stamps {
+    let part = |name: &str, kind: &str| part_folder(root, name, kind);
+    let mut files = vec![root.join("mine/widgets"), root.join("mine/themes")];
+    files.extend(part(name, "screens").map(|f| f.join("screen.json")));
+    let widgets = shown.widgets.keys().filter_map(|n| part(n, "widgets"));
+    files.extend(widgets.map(|f| f.join("widget.json")));
+    let themes = shown.themes.keys();
+    files.extend(themes.clone().map(|n| changes_file(root, n)));
+    files.extend(themes.filter_map(|n| Some(part(n, "themes")?.join("theme.json"))));
+    let with_stamp = files.into_iter().map(|file| {
+        let stamp = stamp(&file);
+        (file, stamp)
+    });
+    with_stamp.collect()
+}
+
+fn changes_file(root: &Path, theme: &str) -> PathBuf {
+    root.join("mine/changes").join(format!("{theme}.json"))
+}
+
+fn text(value: &Value, key: &str) -> String {
+    value[key].as_str().unwrap_or_default().to_string()
+}
+
+/// Whether a condition asks for what only a page knows: the readings that are kept, or what its display does. Those are not looked up
+/// here, so nothing can be decided by them.
+fn is_undecided(condition: &Condition) -> bool {
+    names_in(condition).iter().any(|name| only_on_a_page(name))
+}
+
+/// Reads a screen with everything of it. None when there is none.
+fn read(store: &Store, name: &str) -> Result<Option<Screen>, Refused> {
+    let found = match name.strip_prefix("mine/") {
+        Some(id) => {
+            let doc = Doc::new(Kind::Screens, Some(id))?;
+            let found = match store.read(&doc) {
+                Err(Refused::Missing) => return Ok(None),
+                found => found?,
+            };
+            let doc = serde_json::from_slice(&found.json)
+                .map_err(|e| Refused::Unusable(e.to_string()))?;
+            Some(store.within(|root| screen::shown(root, doc)))
+        }
+        None => store.within(|root| screen::screen(root, name)),
+    };
+    let Some(shown) = found else {
+        return Ok(None);
+    };
+    let mut changes = Map::new();
+    for theme in shown.themes.keys() {
+        let doc = Doc::new(Kind::Changes, Some(theme))?;
+        match store.read(&doc) {
+            Ok(found) => {
+                let found = serde_json::from_slice(&found.json).unwrap_or_default();
+                changes.insert(theme.clone(), found);
+            }
+            Err(Refused::Missing | Refused::Broken(..)) => {}
+            Err(why) => return Err(why),
+        }
+    }
+    let doc = &shown.screen;
+    let all = json!([doc, shown.widgets, shown.themes, changes]);
+    let pages = doc["pages"].as_array().into_iter().flatten();
+    let rules = doc["rules"].as_array().into_iter().flatten();
+    let rules = rules.filter_map(|r| serde_json::from_value(r.clone()).ok());
+    let mut rules: Vec<Rule> = rules.collect();
+    let mut island: Option<Island> = serde_json::from_value(doc["island"].clone()).ok();
+    let mut undecided = Vec::new();
+    for rule in rules.iter_mut().filter(|r| is_undecided(&r.when)) {
+        rule.off = Some(true);
+        undecided.push(rule.id.to_string());
+    }
+    let of_island = island.iter_mut().flat_map(|island| &mut island.rules);
+    for rule in of_island.filter(|r| is_undecided(&r.when)) {
+        rule.off = Some(true);
+        undecided.push(rule.id.to_string());
+    }
+    let one = |page: &Value| Page {
+        id: text(page, "id"),
+        title: text(page, "title"),
+        island: page["island"] != false,
+    };
+    Ok(Some(Screen {
+        name: name.to_string(),
+        version: disk::version(all.to_string().as_bytes()),
+        may: Arc::new(May::of(&shown, &changes)),
+        pages: pages.map(one).collect(),
+        rules,
+        island,
+        undecided,
+        stamps: stamps(store.root(), name, &shown),
+        changes,
+        shown,
+    }))
+}
+
+/// Everything the logic goes by, as it is in the files.
+#[derive(Clone)]
+pub struct Found {
+    pub displays: Arc<Vec<Value>>,
+    pub alerts: Arc<Alerts>,
+    /// What a display without a choice of its own shows.
+    pub usual: String,
+    pub screens: HashMap<String, Arc<Screen>>,
+}
+
+impl Found {
+    /// Whether it is the very same.
+    pub fn is(&self, other: &Self) -> bool {
+        let same = |(name, screen): (&String, &Arc<Screen>)| {
+            let own = other.screens.get(name);
+            own.is_some_and(|own| Arc::ptr_eq(own, screen))
+        };
+        Arc::ptr_eq(&self.displays, &other.displays)
+            && Arc::ptr_eq(&self.alerts, &other.alerts)
+            && self.usual == other.usual
+            && self.screens.len() == other.screens.len()
+            && self.screens.iter().all(same)
+    }
+}
+
+impl Default for Found {
+    fn default() -> Self {
+        let alerts = serde_json::from_value(json!({ "format": 1, "alerts": [] }));
+        Self {
+            displays: Arc::default(),
+            alerts: Arc::new(alerts.expect("no alerts have their shape")),
+            usual: STARTER.to_string(),
+            screens: HashMap::new(),
+        }
+    }
+}
+
+#[derive(Clone)]
+pub struct Files {
+    store: Arc<Store>,
+    values: Arc<Values>,
+    displays: Arc<Displays>,
+    alerts_version: Option<Option<String>>,
+    /// The alerts that ask for what only a page knows. They are off.
+    undecided: Vec<String>,
+    /// The alerts and rules it has said that of.
+    said: BTreeSet<String>,
+    pub found: Found,
+}
+
+impl Files {
+    pub fn new(store: Arc<Store>, values: Arc<Values>, displays: Arc<Displays>) -> Self {
+        Self {
+            store,
+            values,
+            displays,
+            alerts_version: None,
+            undecided: Vec::new(),
+            said: BTreeSet::new(),
+            found: Found::default(),
+        }
+    }
+
+    /// Looks at the files. `more` are screens that are shown beside those the displays are given. `saved`: something was, so all of it
+    /// is read. What can't be read now stays as it was.
+    pub fn look(&mut self, more: &BTreeSet<String>, saved: bool) {
+        self.displays.read();
+        self.found.displays = self.displays.all();
+        self.alerts();
+        self.values.read_settings();
+        self.found.usual = self.usual().unwrap_or_else(|| self.fits());
+        let own = self.found.displays.iter();
+        let own = own.filter_map(|d| d["screen"].as_str().map(str::to_string));
+        let go = self.found.alerts.alerts.iter();
+        let go = go.filter_map(|a| Some(a.go.as_ref()?.screen.as_ref()?.to_string()));
+        let mut names: BTreeSet<String> = own.chain(go).chain(more.iter().cloned()).collect();
+        names.insert(self.found.usual.clone());
+        let mut old = std::mem::take(&mut self.found.screens);
+        for name in names {
+            if let Some(screen) = self.screen(&name, old.remove(&name), saved) {
+                self.found.screens.insert(name, screen);
+            }
+        }
+        // The screen the settings say can be gone.
+        for name in [self.fits(), STARTER.to_string()] {
+            if self.found.screens.contains_key(&self.found.usual) {
+                break;
+            }
+            if let Some(screen) = self.screen(&name, old.remove(&name), saved) {
+                self.found.screens.insert(name.clone(), screen);
+                self.found.usual = name;
+            }
+        }
+        self.say_undecided();
+    }
+
+    /// Says once of each rule that asks for what the server doesn't know that it never holds.
+    fn say_undecided(&mut self) {
+        let screens = self.found.screens.values();
+        let of_one = |s: &Arc<Screen>| {
+            let rules = s.undecided.iter();
+            let rules = rules.map(|id| format!("the rule \"{id}\" of {}", s.name));
+            rules.collect::<Vec<_>>()
+        };
+        let mut all: Vec<_> = screens.flat_map(of_one).collect();
+        let alerts = self.undecided.iter();
+        all.extend(alerts.map(|id| format!("the alert \"{id}\"")));
+        for of in all {
+            if self.said.insert(of.clone()) {
+                crate::log::say(&format!(
+                    "{of} asks for something that only a page knows, so it never holds"
+                ));
+            }
+        }
+    }
+
+    fn screen(&self, name: &str, old: Option<Arc<Screen>>, saved: bool) -> Option<Arc<Screen>> {
+        let is_same = |s: &Arc<Screen>| s.stamps.iter().all(|(file, was)| stamp(file) == *was);
+        if !saved && old.as_ref().is_some_and(is_same) {
+            return old;
+        }
+        match read(&self.store, name) {
+            Ok(Some(new)) => match old {
+                // The same with new stamps: nobody has to be told.
+                Some(old) if old.version == new.version && old.stamps == new.stamps => Some(old),
+                _ => Some(Arc::new(new)),
+            },
+            Ok(None) | Err(Refused::Name) => None,
+            Err(_) => old,
+        }
+    }
+
+    fn alerts(&mut self) {
+        let doc = Doc::new(Kind::Alerts, None).expect("there is one");
+        let Ok(found) = self.store.read(&doc) else {
+            return;
+        };
+        if self.alerts_version.as_ref() == Some(&found.version) {
+            return;
+        }
+        if let Ok(mut alerts) = serde_json::from_slice::<Alerts>(&found.json) {
+            self.undecided.clear();
+            for alert in &mut alerts.alerts {
+                if alert.when.iter().chain(&alert.until).any(is_undecided) {
+                    alert.off = Some(true);
+                    self.undecided.push(alert.id.to_string());
+                }
+            }
+            self.found.alerts = Arc::new(alerts);
+            self.alerts_version = Some(found.version);
+        }
+    }
+
+    /// The screen the settings say. None when they say "the one that fits".
+    fn usual(&self) -> Option<String> {
+        let chosen = self.values.setting("screen")?;
+        let chosen = chosen.as_str().filter(|s| *s != "fit")?;
+        Some(chosen.to_string())
+    }
+
+    /// The first the user has that can be shown.
+    fn fits(&self) -> String {
+        let own = self.store.list(Kind::Screens).unwrap_or_default();
+        let first = own.iter().find(|s| s.title.is_some());
+        first.map_or(STARTER.to_string(), |s| format!("mine/{}", s.id))
+    }
+}

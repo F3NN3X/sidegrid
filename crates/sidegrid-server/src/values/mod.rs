@@ -1,7 +1,9 @@
 //! What is known now: the values the sources publish, held once, with what each one is. The sources are given [`Values`] as their
 //! host, and the live connections take what is new from it.
-mod about;
+pub mod about;
+pub mod commands;
 mod held;
+pub mod known;
 pub mod message;
 pub mod pattern;
 mod pictures;
@@ -11,6 +13,7 @@ pub mod run;
 mod tests;
 
 use crate::clock;
+use crate::displays::may::May;
 use crate::history::History;
 use crate::live::Connections;
 use crate::log;
@@ -18,19 +21,21 @@ use crate::store::Store;
 use about::About;
 use held::{Held, Told};
 use message::Listener;
-use pattern::Pattern;
+use pattern::{Asked, Pattern};
 use pictures::{Picture, Pictures};
 use serde_json::{Value, json};
 use sidegrid_formats::embedded_sources;
-use sidegrid_sources::{Described, Host, Reading, Source, State};
+use sidegrid_sources::{Described, Host, Notice, Reading, Source, State};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
-use tokio::sync::watch;
+use tokio::sync::{Mutex as Taken, mpsc, watch};
 
 /// What the server itself says, as a source of its own.
 const APP: &str = "app";
-const FILLS: &[&str] = &["services"];
+const FILLS: &[&str] = &["services", "alerts", "app"];
+/// So many notifications can wait for the alerts to look at them.
+const NOTICES: usize = 32;
 /// A line that a source writes in the log is never longer.
 const LONGEST_LINE: usize = 300;
 /// What a source stops with when what it reads isn't on this PC, or doesn't run.
@@ -54,6 +59,12 @@ pub struct Values {
     /// Told when a value or a state is another one, and apart from that when a meter is.
     pub slow: watch::Sender<()>,
     pub fast: watch::Sender<()>,
+    /// The names that rules, alerts and islands read. They are wanted also when no page is open.
+    standing: Mutex<Arc<Asked>>,
+    commands: commands::Commands,
+    notices: mpsc::Sender<Notice>,
+    /// Taken by whoever looks at them.
+    pub new_notices: Arc<Taken<mpsc::Receiver<Notice>>>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -66,6 +77,7 @@ impl Values {
         let mut readers: Vec<_> = sources.iter().map(|s| (s.id(), s.declares())).collect();
         readers.push((APP, FILLS));
         let ids: Vec<_> = readers.iter().map(|(id, _)| *id).collect();
+        let (notices, new_notices) = mpsc::channel(NOTICES);
         let values = Arc::new(Self {
             held: Mutex::new(Held::new(Arc::clone(&about), &ids, Instant::now())),
             about,
@@ -79,6 +91,10 @@ impl Values {
             connections: Connections::default(),
             slow: watch::Sender::new(()),
             fast: watch::Sender::new(()),
+            standing: Mutex::default(),
+            commands: commands::Commands::default(),
+            notices,
+            new_notices: Arc::new(Taken::new(new_notices)),
         });
         values.read_settings();
         values.state(APP, State::Ok { note: None });
@@ -115,7 +131,8 @@ impl Values {
 
     /// Has the names go that are empty and that no page asks for. To be called now and then.
     pub fn let_go(&self) {
-        let pages = self.connections.asked();
+        let mut pages = self.connections.asked();
+        pages.push(Arc::clone(&lock(&self.standing)));
         let mut held = lock(&self.held);
         held.let_go(Instant::now(), |name| pages.iter().any(|p| p.fits(name)));
         if !held.is_full {
@@ -143,10 +160,53 @@ impl Values {
         look(&held, clock::millis(), Instant::now())
     }
 
-    /// All of now for these names, as `WireLiveValues`.
-    pub fn now(&self, names: Vec<Pattern>) -> Vec<u8> {
+    /// Has the sources read these all the time.
+    pub fn stand(&self, names: Vec<Pattern>) {
+        *lock(&self.standing) = Arc::new(names.into());
+    }
+
+    /// How each source is doing.
+    pub fn states(&self) -> Vec<(&'static str, State)> {
+        self.look(|held, _, _| held.states(0).map(|(id, s)| (id, s.clone())).collect())
+    }
+
+    /// The source that runs here and reads this value.
+    pub fn reader_of(&self, name: &str) -> Option<&'static str> {
+        let source = about::source_of(name)?;
+        let found = self
+            .readers
+            .iter()
+            .find(|(_, fills)| fills.contains(&source));
+        found.map(|(id, _)| *id)
+    }
+
+    /// The alerts that are open now, as a value of their own.
+    pub fn open_alerts(&self, rows: Vec<Value>) {
+        self.publish(APP, vec![Reading::new("alerts", rows)]);
+    }
+
+    /// The base unit of a value, or of a field of one of a list by its key.
+    pub fn unit(&self, name: &str) -> Option<String> {
+        let own = self.about.traits(name).unit;
+        let field = || {
+            let (list, _, field) = known::row_of(name)?;
+            self.about.traits(list).units.get(field).cloned()
+        };
+        let made = || {
+            let described = lock(&self.described);
+            let mut made = described.values().flat_map(|all| all.iter());
+            made.find(|d| d.name == name)?.unit.map(str::to_string)
+        };
+        own.or_else(field).or_else(made)
+    }
+
+    /// All of now for these names, as `WireLiveValues`. `may` is what a display may see.
+    pub fn now(&self, names: Vec<Pattern>, may: Option<Arc<May>>) -> Vec<u8> {
         let mut news = self.look(|held, at, now| {
             let mut listener = Listener::default();
+            if let Some(may) = may {
+                listener.only(held, may);
+            }
             listener.ask(held, Arc::new(names.into()));
             listener.all(held, at, now)
         });
@@ -167,8 +227,8 @@ impl Values {
         self.about.traits(name).keep
     }
 
-    pub fn find_picture(&self, version: &str) -> Option<Arc<Picture>> {
-        self.pictures.find(version)
+    pub fn find_picture(&self, version: &str, may: impl Fn(&str) -> bool) -> Option<Arc<Picture>> {
+        self.pictures.find(version, may)
     }
 
     /// The sources as values of their own, so a widget can show which ones answer.
@@ -246,7 +306,9 @@ impl Host for Values {
     }
 
     fn wanted(&self, _source: &str, pattern: &str) -> bool {
-        Pattern::read(pattern).is_some_and(|pattern| self.connections.want(&pattern))
+        Pattern::read(pattern).is_some_and(|pattern| {
+            self.connections.want(&pattern) || lock(&self.standing).names_some(&pattern)
+        })
     }
 
     fn picture(
@@ -258,5 +320,10 @@ impl Host for Values {
     ) -> Option<String> {
         let version = self.pictures.keep(name, bytes, media_type);
         Some(format!("/api/picture/{version}"))
+    }
+
+    fn notice(&self, _source: &str, notice: Notice) {
+        // One too many at once is left out: nobody could read them all.
+        let _ = self.notices.try_send(notice);
     }
 }

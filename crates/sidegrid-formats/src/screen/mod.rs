@@ -3,8 +3,10 @@ mod grid;
 mod island;
 mod pinned;
 mod scene;
+mod uses;
 
 pub(crate) use scene::{Around, Scene};
+pub use uses::{Shown, Uses, part_folder, screen, shown};
 
 use crate::explain::{join, suggest};
 use crate::finding::{Rule, Sink};
@@ -129,7 +131,7 @@ impl<'r> Run<'r> {
             let at = format!("rules[{i}]");
             ids.push((join(&at, "id"), text(rule, "id").to_string()));
             if let Some(when) = rule.get("when") {
-                widget::condition(
+                widget::rule_condition(
                     when,
                     self.scope,
                     self.scene,

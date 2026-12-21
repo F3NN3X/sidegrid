@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WirePaired",
+  "description": "The answer to GET /api/pair: 202 while nobody has typed the code, and 200 once, with the key.",
+  "type": "object",
+  "properties": {
+    "as": {
+      "type": "string",
+      "enum": [
+        "display",
+        "remote"
+      ],
+      "description": "What it was let in as."
+    },
+    "id": {
+      "type": "string",
+      "description": "Its id."
+    },
+    "key": {
+      "type": "string",
+      "description": "What it shows with every request, as Authorization: Bearer. It is given once and kept nowhere."
+    }
+  },
+  "required": [
+    "as",
+    "id",
+    "key"
+  ],
+  "additionalProperties": false
+}

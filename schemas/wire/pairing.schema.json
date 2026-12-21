@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WirePairing",
+  "description": "The body of POST /api/displays/pair and POST /api/remotes/pair: the code that a display or a remote shows.",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "maxLength": 20,
+      "description": "Six letters, in any case."
+    },
+    "display": {
+      "$ref": "../id.schema.json",
+      "description": "The display it is: that gets another key, and whatever had the last one is sent away. Left out: a new one."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "\\S"
+    },
+    "screen": {
+      "$ref": "../part-name.schema.json",
+      "description": "What a new display shows. Left out: what the settings say."
+    }
+  },
+  "required": [
+    "code"
+  ],
+  "additionalProperties": false
+}

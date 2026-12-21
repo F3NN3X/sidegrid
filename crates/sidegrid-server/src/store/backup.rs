@@ -28,8 +28,11 @@ pub const STATE: [&str; 4] = [
 ];
 const CONNECTIONS: &str = STATE[2];
 /// What the app writes in `state/` for itself: nobody misses it in a backup.
-const OWN: [&str; 8] = [
+const OWN: [&str; 10] = [
     "run.json",
+    // A key belongs to this PC, and what an alert said can be private.
+    "remotes.json",
+    "alert-history.json",
     "program.json",
     "days.json",
     "trash",

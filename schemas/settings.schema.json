@@ -328,6 +328,24 @@
       "additionalProperties": false,
       "title": "SafetySettings"
     },
+    "notices": {
+      "type": "object",
+      "title": "NoticeSettings",
+      "properties": {
+        "apps": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": "The programs whose notifications Sidegrid may read, by the names Windows has. Left out: none, and no notification is read.",
+          "maxItems": 60
+        }
+      },
+      "additionalProperties": false,
+      "description": "Windows' notifications, for alerts. Left out: they are not read."
+    },
     "debug": {
       "type": "boolean",
       "description": "Writes more down, for finding a fault. Left out: false."

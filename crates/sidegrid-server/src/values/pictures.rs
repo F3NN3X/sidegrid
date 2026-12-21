@@ -36,9 +36,13 @@ impl Pictures {
         version
     }
 
-    pub fn find(&self, version: &str) -> Option<Arc<Picture>> {
+    /// `may` says for the name of a value whether whoever asks may see it.
+    pub fn find(&self, version: &str, may: impl Fn(&str) -> bool) -> Option<Arc<Picture>> {
         let all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let mut all = all.values().flatten();
+        let mut all = all
+            .iter()
+            .filter(|(name, _)| may(name))
+            .flat_map(|(_, p)| p);
         all.find(|p| p.version == version).cloned()
     }
 }
@@ -54,12 +58,15 @@ mod tests {
             .map(|n| pictures.keep("a", vec![n], "image/png"))
             .collect();
         pictures.keep("b", vec![9], "image/png");
-        assert!(pictures.find(&versions[0]).is_none());
-        assert!(pictures.find(&versions[1]).is_some());
-        assert_eq!(pictures.find(&versions[2]).expect("kept").bytes, [2][..]);
+        assert!(pictures.find(&versions[0], |_| true).is_none());
+        assert!(pictures.find(&versions[1], |_| true).is_some());
+        assert_eq!(
+            pictures.find(&versions[2], |_| true).expect("kept").bytes,
+            [2][..]
+        );
         pictures.keep("a", vec![1], "image/png");
         assert!(
-            pictures.find(&versions[2]).is_some(),
+            pictures.find(&versions[2], |_| true).is_some(),
             "the same one again pushes none out"
         );
     }

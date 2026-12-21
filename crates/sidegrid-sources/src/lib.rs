@@ -42,7 +42,7 @@ pub use notices::Notices;
 pub use obs::Obs;
 pub use reading::{Command, Described, Kind, Notice, Reading, State, Stop, finite};
 pub use recorder::Recorder;
-pub use run::{Running, start};
+pub use run::{Asks, Running, start};
 pub use sensors::SensorApi;
 pub use timer::TimerSource;
 pub use wavelink::WaveLink;

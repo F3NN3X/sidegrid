@@ -3,6 +3,7 @@ use super::answer::Wrong;
 use super::headers;
 use super::patient::{Patient, Writing, lend};
 use super::places::{House, Place};
+use crate::listen::Listeners;
 use crate::stop::Stop;
 use axum::Router;
 use axum::body::{Body, Bytes, HttpBody};
@@ -20,7 +21,6 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::task::{Context, Poll};
 use std::time::Duration;
-use tokio::net::TcpListener;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio::task::JoinSet;
 use tokio::time::timeout;
@@ -154,7 +154,7 @@ async fn through(State(door): State<Door>, request: Request, next: Next) -> Resp
 
 /// Answers until the server is to stop. What is being answered then has this long to end.
 pub async fn serve(
-    listener: TcpListener,
+    listeners: Listeners,
     router: Router,
     has_token: HasToken,
     stop: Stop,
@@ -167,7 +167,7 @@ pub async fn serve(
         let (stream, from) = tokio::select! {
             () = stop.wait() => break,
             Some(_) = open.join_next() => continue,
-            accepted = listener.accept() => match accepted {
+            accepted = listeners.accept() => match accepted {
                 Ok(accepted) => accepted,
                 Err(_) => {
                     // Out of something for now. It would be asked again at once.
@@ -203,7 +203,7 @@ pub async fn serve(
             }
         });
     }
-    drop(listener);
+    drop(listeners);
     let _ = timeout(last, async { while open.join_next().await.is_some() {} }).await;
 }
 

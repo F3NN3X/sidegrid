@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WirePair",
+  "description": "The answer to POST /api/pair: what a new display or remote shows, and what it waits with.",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "description": "Six letters, to be typed in the studio."
+    },
+    "secret": {
+      "type": "string",
+      "description": "For GET /api/pair, as Authorization: Bearer. Never shown."
+    },
+    "seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How long the code is good."
+    },
+    "pc": {
+      "type": "string",
+      "description": "What this PC is called."
+    }
+  },
+  "required": [
+    "code",
+    "secret",
+    "seconds",
+    "pc"
+  ],
+  "additionalProperties": false
+}

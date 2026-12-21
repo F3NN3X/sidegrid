@@ -1,22 +1,11 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { connectLive, type Live } from "../engine/values/live.ts";
-import type { WireValue, WireValueList } from "../formats/types.ts";
+import { written } from "../engine/values/written.ts";
+import type { WireValueList } from "../formats/types.ts";
 import { ask, onServer } from "./server.ts";
 
 /** How often what is shown is brought up to now, and the list asked for again when a name came that it lacks. */
 const EVERY = 500;
-
-const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
-
-/** A value as plain text, with its unit. */
-function written(value: unknown, info: WireValue): string {
-  if (value === null || value === undefined) return "–";
-  if (info.type === "time") return new Date(Number(value)).toLocaleString();
-  if (typeof value === "boolean") return value ? "On" : "Off";
-  if (typeof value === "number") return `${number.format(value)} ${info.unit ?? info.suffix ?? ""}`.trim();
-  if (Array.isArray(value)) return `${value.length} ${info.type === "series" ? "numbers" : "rows"}`;
-  return info.map?.[String(value)] ?? String(value);
-}
 
 function ago(age: number): string {
   const seconds = Math.round(age / 1000);

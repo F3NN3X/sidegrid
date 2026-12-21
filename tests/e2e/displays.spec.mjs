@@ -1,0 +1,87 @@
+import { expect, test } from "@playwright/test";
+import { giveToken, ownServer } from "./server.mjs";
+
+let server;
+
+test.beforeAll(() => {
+  test.setTimeout(600_000);
+  server = ownServer("clock");
+});
+
+test.afterAll(() => server?.remove());
+
+const card = { id: "day", widget: "sidegrid/value", at: [0, 0, 1, 1], settings: { value: "clock.day" } };
+const screen = {
+  format: 1,
+  title: "Desk",
+  size: { width: 800, height: 480 },
+  grid: { columns: 4, rows: 2 },
+  theme: "sidegrid/classic",
+  pages: [
+    { id: "one", title: "First", cards: [card] },
+    { id: "two", title: "Second", cards: [] },
+  ],
+};
+// The day has always begun, so both hold.
+const always = { value: "clock.day", above: -1 };
+const rules = [{ id: "always", when: always, page: "two", for: 0 }];
+const alerts = [{ id: "late", title: "It is late", severity: "danger", when: always, look: { seconds: 0 } }];
+
+test("a display is let in by its code, and shows what the rules, a finger and the alerts say", async ({
+  page,
+  context,
+}) => {
+  let token = await server.start();
+  const put = async (path, data) => {
+    const headers = { Authorization: `Bearer ${token}` };
+    const { origin } = new URL(server.display());
+    const etag = (await page.request.get(origin + path, { headers })).headers().etag;
+    const which = etag ? { "If-Match": etag } : { "If-None-Match": "*" };
+    const answer = await page.request.put(origin + path, { headers: { ...headers, ...which }, data });
+    expect(answer.ok(), await answer.text()).toBe(true);
+  };
+  await put("/api/files/screens/desk", screen);
+
+  await page.goto(server.display());
+  const code = page.getByRole("heading", { name: /^[A-Z]{6}$/ });
+  const typed = await code.textContent();
+  // Loaded again, it waits with the same one.
+  await page.reload();
+  await expect(code).toHaveText(typed);
+
+  const studio = await context.newPage();
+  await studio.goto(server.studio());
+  await giveToken(studio, token);
+  await studio.getByLabel("Code").fill(typed.toLowerCase());
+  await studio.getByLabel("Name").fill("Tablet");
+  await studio.getByRole("button", { name: "Let in" }).click();
+  await expect(studio.getByRole("row", { name: "Tablet" })).toContainText("Connected");
+  await studio.getByLabel("Screen of Tablet").selectOption("mine/desk");
+
+  await expect(page.getByRole("heading", { name: "Desk" })).toBeVisible();
+  await expect(page.getByText("Page: First (start)")).toBeVisible();
+  await expect(page.getByText("How far the day is")).toBeVisible();
+
+  await put("/api/files/screens/desk", { ...screen, rules });
+  await expect(page.getByText("Page: Second (rule)")).toBeVisible();
+  await page.getByRole("button", { name: "First" }).click();
+  await expect(page.getByText("Page: First (touch)")).toBeVisible();
+  await expect(page.getByText("The rules wait until")).toBeVisible();
+
+  await put("/api/files/alerts", { format: 1, alerts });
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("It is late");
+  await alert.getByRole("button", { name: "Seen" }).click();
+  await expect(alert).toBeHidden();
+
+  // It is back by itself, at the page the rules say, and what still holds is said once more.
+  await server.kill();
+  await expect(page.getByText("Not connected.")).toBeVisible();
+  token = await server.start();
+  await expect(page.getByText("Page: Second (rule)")).toBeVisible({ timeout: 15_000 });
+  await expect(alert).toContainText("It is late");
+
+  await giveToken(studio, token);
+  await studio.getByRole("button", { name: "Send away" }).click();
+  await expect(page.getByRole("heading", { name: /^[A-Z]{6}$/ })).toBeVisible();
+});

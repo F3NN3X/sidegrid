@@ -4,7 +4,9 @@ use super::info::Kind;
 use crate::explain::join;
 use crate::finding::Rule;
 use crate::names::{list, nearest};
+use crate::used::{Given, Sent};
 use serde_json::{Map, Value};
+use std::collections::BTreeMap;
 
 impl Check<'_> {
     pub(super) fn action(&mut self, action: &Value, at: &str) {
@@ -43,6 +45,11 @@ impl Check<'_> {
             let Some(text) = parts.get(key).and_then(Value::as_str) else {
                 continue;
             };
+            if key == "screen" {
+                let whole = self.whole_setting(text).map(super::plain);
+                let known = whole.or_else(|| (!text.contains('{')).then(|| text.to_string()));
+                self.reach.screens.extend(known);
+            }
             if text.contains('{') {
                 self.template(text, &join(at, key));
             } else if let Some(scene) = self.scene {
@@ -141,6 +148,33 @@ impl Check<'_> {
         }
     }
 
+    /// The setting that a text is as a whole, when the card's settings are known.
+    fn whole_setting(&self, text: &str) -> Option<&Value> {
+        let id = text.strip_prefix("{set.")?.strip_suffix('}')?;
+        self.chosen.as_ref()?.get(id)
+    }
+
+    /// The command as it is sent from here. What is filled in while it runs can be anything.
+    fn sent(&self, command: &str, with: Option<&Map<String, Value>>, adds_value: bool) -> Sent {
+        let given = |value: &Value| match value.as_str().filter(|t| t.contains('{')) {
+            Some(text) => self
+                .whole_setting(text)
+                .map_or(Given::Any, |value| Given::This(value.clone())),
+            None => Given::This(value.clone()),
+        };
+        let with = with.into_iter().flatten();
+        let mut with: BTreeMap<String, Given> = with
+            .map(|(key, value)| (key.clone(), given(value)))
+            .collect();
+        if adds_value {
+            with.insert("value".to_string(), Given::Any);
+        }
+        Sent {
+            command: command.to_string(),
+            with,
+        }
+    }
+
     /// A command of a source, with what it needs to know and nothing it doesn't.
     fn command(
         &mut self,
@@ -185,6 +219,8 @@ impl Check<'_> {
         };
         if let Some(found) = self.scope.command_entry(name) {
             self.reach.command(found, &self.scope.source_title(found.0));
+            let sent = self.sent(found.1, with, adds_value);
+            self.reach.sent.push(sent);
         }
         let needs = def.get("with").and_then(Value::as_object);
         let known: Vec<&str> = needs

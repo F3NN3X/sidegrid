@@ -1,0 +1,322 @@
+//! One display as the logic knows it: the screen it shows, its page, its alerts, its island and how bright it is. It decides nothing
+//! itself: the machines do, and this gives them what they ask for.
+use super::brain::{Act, No};
+use super::files::{Found, Screen};
+use super::look::View;
+use crate::values::known::Known;
+use serde_json::{Value, json};
+use sidegrid_formats::types::Island;
+use sidegrid_logic::alerts::Shown;
+use sidegrid_logic::pages::{Pages, REST, Setup, Why};
+use sidegrid_logic::{island, stage::Stage};
+use std::collections::BTreeSet;
+use std::sync::Arc;
+
+/// An alert that shows another screen, with the page it opens there.
+struct Open {
+    alert: String,
+    screen: String,
+    page: String,
+    back: bool,
+}
+
+/// While an alert shows another screen: the pages of the one that lies under it.
+struct Away {
+    under: Pages,
+    open: Vec<Open>,
+}
+
+pub struct Desk {
+    pub id: String,
+    pub(super) display: Value,
+    /// The screen it is given, when it has one of its own, and the one somebody chose since.
+    own: Option<String>,
+    chosen: Option<String>,
+    away: Option<Away>,
+    pub(super) screen: Option<Arc<Screen>>,
+    pub pages: Pages,
+    pub stage: Stage,
+    pub(super) island: island::Machine,
+    pub(super) hidden: bool,
+    pub(super) brightness: Option<f64>,
+    pub(super) touched: u64,
+    /// The alerts it shows now.
+    pub(super) shown: Vec<String>,
+}
+
+fn no_island() -> Island {
+    serde_json::from_value(json!({ "off": true })).expect("an island that is off has its shape")
+}
+
+impl Desk {
+    pub fn new(id: &str, now: u64) -> Self {
+        Self {
+            id: id.to_string(),
+            display: Value::Null,
+            own: None,
+            chosen: None,
+            away: None,
+            screen: None,
+            pages: Pages::new(Setup::new(Vec::new(), Vec::new())),
+            stage: Stage::new("", false),
+            island: island::Machine::new(no_island()),
+            hidden: false,
+            brightness: None,
+            touched: now,
+            shown: Vec::new(),
+        }
+    }
+
+    /// The name of the screen it shows. Empty when there is none.
+    fn name(&self) -> &str {
+        self.screen.as_ref().map_or("", |screen| &screen.name)
+    }
+
+    /// The screen it is to show: what an alert opened, what somebody chose, its own, or the usual one, whichever of them is there.
+    fn find(&self, found: &Found) -> Option<Arc<Screen>> {
+        let away = self.away.as_ref().and_then(|away| away.open.last());
+        let away = away.map(|open| &open.screen);
+        let mut names = away.into_iter().chain(&self.chosen).chain(&self.own);
+        let is_there = names.find_map(|name| found.screens.get(name));
+        is_there
+            .or_else(|| found.screens.get(&found.usual))
+            .cloned()
+    }
+
+    /// The screens it needs beside the one it is given.
+    pub fn needs(&self, names: &mut BTreeSet<String>) {
+        names.extend(self.chosen.clone());
+        let away = self.away.iter().flat_map(|away| &away.open);
+        names.extend(away.map(|open| open.screen.clone()));
+    }
+
+    fn setup(&self) -> Setup {
+        let Some(screen) = &self.screen else {
+            return Setup::new(Vec::new(), Vec::new());
+        };
+        let pages: Vec<String> = screen.pages.iter().map(|p| p.id.clone()).collect();
+        let fixed = self.display["page"].as_str().map(str::to_string);
+        Setup {
+            fixed: fixed.filter(|page| pages.contains(page)),
+            rules_on: self.display["rules"] != false,
+            rest: self.display["rest"].as_f64().unwrap_or(REST),
+            ..Setup::new(pages, screen.rules.clone())
+        }
+    }
+
+    /// The files are others: the display as it is set now, and the screens there are.
+    pub fn set(&mut self, display: &Value, found: &Found, now: u64) {
+        let own = display["screen"].as_str();
+        if self.own.as_deref() != own {
+            // It was given another one, and that is what it shows.
+            self.own = own.map(str::to_string);
+            self.chosen = None;
+        }
+        if self.display != *display {
+            // Another key alone is nothing to look at.
+            self.display = display.clone();
+        }
+        self.fit(found, now, false);
+    }
+
+    /// Shows the screen it is to show, as that is now. `new`: from its start, also when it is the same.
+    fn fit(&mut self, found: &Found, now: u64, new: bool) {
+        let screen = self.find(found);
+        let name = |s: &Option<Arc<Screen>>| s.as_ref().map(|s| s.name.clone());
+        let is_other = name(&screen) != name(&self.screen);
+        self.screen = screen;
+        if new || is_other {
+            self.pages = Pages::new(self.setup());
+        } else {
+            self.pages.replace(self.setup(), now);
+        }
+        let island = self.screen.as_ref().and_then(|s| s.island.clone());
+        self.island.set(island.unwrap_or_else(no_island));
+        self.stand();
+    }
+
+    /// The stage knows which screen it is on, and whether that has an island on this page.
+    pub(super) fn stand(&mut self) {
+        let has_island = self.display["island"] != false
+            && !self.hidden
+            && self.screen.as_ref().is_some_and(|screen| {
+                let page = &self.pages.state().page;
+                let page = screen.pages.iter().find(|p| p.id == *page);
+                screen.island.as_ref().is_some_and(|i| i.off != Some(true))
+                    && page.is_none_or(|p| p.island)
+            });
+        let name = self.name().to_string();
+        self.stage.set(&name, has_island);
+    }
+
+    pub(super) fn is_for(&self, alert: &Shown) -> bool {
+        alert.screens.is_empty() || alert.screens.iter().any(|s| s == self.name())
+    }
+
+    /// An alert began: when it opens a page, this display goes there.
+    pub fn began(&mut self, alert: &Shown, found: &Found, now: u64) {
+        let Some(go) = alert.go.as_ref().filter(|_| self.is_for(alert)) else {
+            return;
+        };
+        let is_fixed = self.display["page"].is_string();
+        match go.screen.as_ref().filter(|s| *s != self.name()) {
+            Some(screen) if !is_fixed && found.screens.contains_key(screen) => {
+                let open = Open {
+                    alert: alert.id.clone(),
+                    screen: screen.clone(),
+                    page: go.page.clone(),
+                    back: go.back,
+                };
+                let new = Pages::new(self.setup());
+                let under = std::mem::replace(&mut self.pages, new);
+                match &mut self.away {
+                    Some(away) => away.open.push(open),
+                    None => {
+                        self.away = Some(Away {
+                            under,
+                            open: vec![open],
+                        });
+                    }
+                }
+                self.fit(found, now, true);
+                self.pages.alert_go(now, &alert.id, &go.page, go.back);
+            }
+            Some(_) => {}
+            None => _ = self.pages.alert_go(now, &alert.id, &go.page, go.back),
+        }
+    }
+
+    /// An alert is over, or somebody has seen it.
+    pub fn over(&mut self, alert: &str, found: &Found, now: u64) {
+        self.pages.alert_over(now, alert);
+        let Some(away) = &mut self.away else {
+            return;
+        };
+        away.under.alert_over(now, alert);
+        let Some(at) = away.open.iter().position(|open| open.alert == alert) else {
+            return;
+        };
+        let was_last = at + 1 == away.open.len();
+        let gone = away.open.remove(at);
+        if !was_last {
+            return;
+        }
+        if let Some(open) = away.open.last() {
+            let (alert, page, back) = (open.alert.clone(), open.page.clone(), open.back);
+            self.fit(found, now, true);
+            self.pages.alert_go(now, &alert, &page, back);
+        } else if gone.back {
+            let away = self.away.take().map(|away| away.under);
+            self.screen = self.find(found);
+            self.pages = away.unwrap_or_else(|| Pages::new(self.setup()));
+            self.fit(found, now, false);
+        } else {
+            self.chosen = Some(gone.screen);
+            self.away = None;
+        }
+    }
+
+    /// Somebody touched it: what an alert shows stays, as if it had been chosen.
+    fn stay(&mut self, now: u64) {
+        self.touched = now;
+        if let Some(open) = self.away.take().and_then(|mut away| away.open.pop()) {
+            self.chosen = Some(open.screen);
+        }
+    }
+
+    pub fn touch(&mut self, now: u64) {
+        self.stay(now);
+        self.pages.touch(now);
+    }
+
+    /// Whether it can do this while it shows this screen. A screen that is chosen takes the place of that one.
+    pub fn can(
+        &self,
+        act: &Act,
+        screen: &mut Option<Arc<Screen>>,
+        found: &Found,
+    ) -> Result<(), No> {
+        let has = |page: &str| {
+            let mut pages = screen.iter().flat_map(|s| &s.pages);
+            pages.any(|p| p.id == page)
+        };
+        match act {
+            Act::Screen(Some(name)) => {
+                *screen = Some(Arc::clone(found.screens.get(name).ok_or(No::Missing)?));
+            }
+            Act::Screen(None) => {
+                let own = self.own.as_ref().and_then(|own| found.screens.get(own));
+                *screen = own.or_else(|| found.screens.get(&found.usual)).cloned();
+            }
+            Act::Page { .. } | Act::Next | Act::Back => {
+                if matches!(act, Act::Page { page, .. } if !has(page)) {
+                    return Err(No::Missing);
+                }
+                if self.display["page"].as_str().is_some_and(has) {
+                    return Err(No::Fixed);
+                }
+                // Another screen starts unlocked.
+                let is_same = screen.as_ref().is_some_and(|s| s.name == self.name());
+                if is_same && self.pages.state().locked {
+                    return Err(No::Locked);
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    pub fn choose(&mut self, page: &str, by: Why, now: u64) {
+        self.stay(now);
+        self.pages.choose(now, page, by);
+    }
+
+    /// The page after this one, or before it, all the way round.
+    pub fn turn(&mut self, on: bool, now: u64) {
+        let Some(screen) = self.screen.clone().filter(|s| !s.pages.is_empty()) else {
+            return;
+        };
+        let (count, page) = (screen.pages.len(), &self.pages.state().page);
+        let at = screen.pages.iter().position(|p| p.id == *page).unwrap_or(0);
+        let to = if on { at + 1 } else { at + count - 1 } % count;
+        self.choose(&screen.pages[to].id, Why::Key, now);
+    }
+
+    /// Shows another screen; None: its own again.
+    pub fn show(&mut self, screen: Option<&str>, found: &Found, now: u64) {
+        self.touched = now;
+        self.away = None;
+        let other = screen.filter(|s| self.own.as_deref() != Some(*s));
+        self.chosen = other.map(str::to_string);
+        self.fit(found, now, false);
+    }
+
+    /// `known`: its rules count from now on, whatever they waited for.
+    pub fn end_wait(&mut self, known: &Known, now: u64) {
+        self.touched = now;
+        let own = self.own_values();
+        self.pages.end_wait(now, &View { known, own });
+    }
+
+    pub fn lock(&mut self, now: u64) {
+        self.touched = now;
+        let is_locked = self.pages.state().locked;
+        self.pages.lock(now, !is_locked);
+    }
+
+    pub fn dim(&mut self, brightness: f64, now: u64) {
+        self.touched = now;
+        self.brightness = Some(brightness.clamp(0.0, 100.0));
+    }
+
+    /// Shows or hides the island; None: the other way than it is.
+    pub fn island(&mut self, on: Option<bool>) {
+        self.hidden = !on.unwrap_or(self.hidden);
+        self.stand();
+    }
+
+    /// Whether it shows this alert now.
+    pub fn shows(&self, alert: &str) -> bool {
+        self.shown.iter().any(|id| id == alert)
+    }
+}

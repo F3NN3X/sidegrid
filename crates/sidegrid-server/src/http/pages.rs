@@ -1,8 +1,12 @@
 //! The built pages and what they load: in a release build from the program itself, in a debug build from `dist/`.
 use super::answer::{Answer, Wrong};
-use axum::http::{StatusCode, Uri, header};
+use super::guard;
+use super::table::is_this_pc;
+use axum::extract::ConnectInfo;
+use axum::http::{HeaderMap, StatusCode, Uri, header};
 use axum::response::IntoResponse;
 use std::borrow::Cow;
+use std::net::SocketAddr;
 
 /// Their names change with what is in them, so a browser can keep them.
 const HASHED: &str = "assets/";
@@ -31,14 +35,14 @@ pub fn is_studio(path: &str) -> bool {
 }
 
 /// Whether each part of the path is a plain name, so it cannot lead out of the folder.
-fn is_plain(name: &str) -> bool {
+pub(super) fn is_plain(name: &str) -> bool {
     name.split('/').all(|part| {
         let fits = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-');
         !part.is_empty() && !part.starts_with('.') && part.chars().all(fits)
     })
 }
 
-fn kind(name: &str) -> &'static str {
+pub(super) fn kind(name: &str) -> &'static str {
     match name.rsplit('.').next().unwrap_or_default() {
         "html" => "text/html; charset=utf-8",
         "js" => "text/javascript; charset=utf-8",
@@ -54,11 +58,22 @@ fn kind(name: &str) -> &'static str {
     }
 }
 
-/// A file a page loads, or the page itself: the studio's below `/studio`, and a display's anywhere else.
-pub async fn page(uri: Uri) -> Answer {
+/// A file a page loads, or the page itself: the studio's below `/studio`, and a display's anywhere else. The studio has a name of its
+/// own, on this PC only, and a display's page has none of it.
+pub async fn page(
+    ConnectInfo(from): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    uri: Uri,
+) -> Answer {
     let path = uri.path();
     if is_api(path) {
         return Err(Wrong::missing());
+    }
+    let host = headers.get(header::HOST).and_then(|h| h.to_str().ok());
+    let at_studio = host.is_some_and(guard::is_studio) && is_this_pc(from.ip());
+    if is_studio(path) && !at_studio {
+        let say = "The studio opens in the Sidegrid app.";
+        return Err(Wrong::new(StatusCode::FORBIDDEN, "studio", say));
     }
     let name = path.trim_start_matches('/');
     let last = name.rsplit('/').next().unwrap_or_default();
@@ -75,7 +90,7 @@ pub async fn page(uri: Uri) -> Answer {
         ];
         return Ok((headers, body.into_owned()).into_response());
     }
-    let name = if is_studio(path) {
+    let name = if at_studio {
         "studio/index.html"
     } else {
         "screen/index.html"

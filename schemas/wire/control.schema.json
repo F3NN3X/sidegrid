@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireControl",
+  "description": "The body of POST /api/control: what a remote changes. Whatever is left out stays as it is.",
+  "type": "object",
+  "properties": {
+    "display": {
+      "$ref": "../id.schema.json",
+      "description": "Which display. Left out: all of them."
+    },
+    "page": {
+      "$ref": "../id.schema.json",
+      "description": "Opens this page. The rules wait, as after a touch."
+    },
+    "screen": {
+      "$ref": "../part-name.schema.json",
+      "description": "Shows this screen, until the server starts again or the display is given another."
+    },
+    "own": {
+      "type": "boolean",
+      "description": "true: shows the display's own screen again."
+    },
+    "dim": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "How bright, in per cent."
+    },
+    "island": {
+      "type": "boolean",
+      "description": "Shows or hides the island."
+    },
+    "mute": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10080
+        }
+      ],
+      "description": "Mutes all alerts for so many minutes, or until it is told false."
+    }
+  },
+  "additionalProperties": false
+}

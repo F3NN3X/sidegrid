@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireDisplays",
+  "description": "GET /api/displays: every display, and how it is doing.",
+  "type": "object",
+  "properties": {
+    "displays": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireDisplay",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "paired": {
+            "type": "boolean",
+            "description": "It has a key."
+          },
+          "connections": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many pages are connected with it now."
+          },
+          "screen": {
+            "type": "string",
+            "description": "The screen it shows now. Left out: none."
+          },
+          "page": {
+            "type": "string"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "title": "WirePage",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "title"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The pages of that screen."
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "Its page is locked."
+          },
+          "waits": {
+            "type": "integer",
+            "description": "Until when its rules wait, in milliseconds since 1970."
+          },
+          "brightness": {
+            "type": "number"
+          },
+          "island": {
+            "type": "boolean",
+            "description": "Its island can be seen."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "paired",
+          "connections",
+          "page",
+          "pages",
+          "locked",
+          "brightness",
+          "island"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "muted": {
+      "type": "integer",
+      "description": "Until when the alerts are muted, in milliseconds since 1970. Left out: they are not."
+    }
+  },
+  "required": [
+    "displays"
+  ],
+  "additionalProperties": false
+}

@@ -1,7 +1,9 @@
 //! `/api/history`: the readings of one value over a time, and taking all of them away.
 use super::answer::{Answer, Wrong, json};
+use super::live::not_on_it;
 use super::{Shared, asked};
-use axum::extract::State;
+use crate::displays::Caller;
+use axum::extract::{Extension, State};
 use axum::http::{StatusCode, Uri};
 use axum::response::IntoResponse;
 use std::sync::Arc;
@@ -13,8 +15,11 @@ type App = State<Arc<Shared>>;
 const LEAST: f64 = 1.0;
 const MOST: f64 = 43_200.0;
 
-pub async fn read(State(shared): App, uri: Uri) -> Answer {
+pub async fn read(State(shared): App, Extension(caller): Extension<Caller>, uri: Uri) -> Answer {
     let name = asked(&uri, "name").unwrap_or_default();
+    if shared.may(&caller).is_some_and(|may| !may.value(&name)) {
+        return Err(not_on_it());
+    }
     if !shared.values.has_history(&name) {
         let say = "No readings are kept of a value with this name.";
         return Err(Wrong::new(StatusCode::NOT_FOUND, "no-history", say));

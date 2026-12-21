@@ -306,6 +306,20 @@ pub(crate) fn condition(
     bare(scope, sink, used, scene).condition(condition, at);
 }
 
+/// The same for a rule of the pages.
+pub(crate) fn rule_condition(
+    condition: &Value,
+    scope: &Scope<'_>,
+    scene: &Scene<'_>,
+    at: &str,
+    used: &mut Used,
+    sink: &mut Sink,
+) {
+    let mut check = bare(scope, sink, used, scene);
+    check.decides = true;
+    check.condition(condition, at);
+}
+
 pub(crate) fn action(
     action: &Value,
     scope: &Scope<'_>,
@@ -341,6 +355,7 @@ pub(crate) fn alert_condition(
     let mut check = bare(scope, sink, used, scene);
     check.alerts = Some(false);
     check.happens = true;
+    check.decides = true;
     check.condition(condition, at);
 }
 
@@ -355,6 +370,7 @@ pub(crate) fn moment_condition(
 ) {
     let mut check = bare(scope, sink, used, scene);
     check.happens = true;
+    check.decides = true;
     check.condition(condition, at);
 }
 

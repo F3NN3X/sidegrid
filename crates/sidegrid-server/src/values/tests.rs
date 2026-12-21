@@ -1,5 +1,6 @@
 //! What a page hears of values that change, grow old and come back.
 use super::*;
+use crate::displays::Caller;
 use crate::http::Writing;
 use crate::live;
 use crate::stop::Stop;
@@ -166,7 +167,7 @@ fn rows_that_were_missed_make_the_same_list() {
     }
 }
 
-fn server(name: &str) -> (Arc<Values>, std::path::PathBuf) {
+pub(super) fn server(name: &str) -> (Arc<Values>, std::path::PathBuf) {
     let root = std::env::temp_dir().join(format!("sidegrid-values-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let store = Arc::new(Store::open(&root, "2.0.0"));
@@ -191,7 +192,14 @@ async fn whoever_reads_slowly_gets_one_message_with_all_it_missed() {
     let (values, root) = server("slow");
     let (writing, stop) = (Arc::new(Writing::default()), Stop::default());
     let names = Pattern::read_all(["cpu.load", "audio.spectrum"].into_iter()).expect("names");
-    let mut feed = live::connect(&values, names, Arc::clone(&writing), stop.clone()).expect("room");
+    let mut feed = live::connect(
+        &values,
+        names,
+        (Caller::App, None),
+        Arc::clone(&writing),
+        stop.clone(),
+    )
+    .expect("room");
     let open = feed.next().await.expect("open");
     let connection = events(&open, "open")[0]["connection"]
         .as_str()
@@ -263,15 +271,25 @@ async fn whoever_reads_slowly_gets_one_message_with_all_it_missed() {
 
     values
         .connections
-        .ask(&connection, 1, Vec::new())
+        .ask(&connection, &Caller::App, 1, Vec::new())
         .ok()
         .expect("taken");
     assert!(!values.wanted("audio", "audio.spectrum"), "at once");
-    assert!(values.connections.ask(&connection, 1, Vec::new()).is_err());
+    assert!(
+        values
+            .connections
+            .ask(&connection, &Caller::App, 1, Vec::new())
+            .is_err()
+    );
     stop.begin();
     assert!(feed.next().await.is_none());
     drop(feed);
-    assert!(values.connections.ask(&connection, 2, Vec::new()).is_err());
+    assert!(
+        values
+            .connections
+            .ask(&connection, &Caller::App, 2, Vec::new())
+            .is_err()
+    );
     values.history.close();
     let _ = std::fs::remove_dir_all(&root);
 }
@@ -286,10 +304,13 @@ fn the_services_are_what_they_are_declared_to_be() {
     values.state("clock", ok());
     values.state("sensor-api", stopped("not-found"));
     values.state("audio", stopped("thread"));
-    let now = values.now(vec![
-        Pattern::Name("services".into()),
-        Pattern::Name("services.ok".into()),
-    ]);
+    let now = values.now(
+        vec![
+            Pattern::Name("services".into()),
+            Pattern::Name("services.ok".into()),
+        ],
+        None,
+    );
     let now = json(serde_json::from_slice(&now).expect("JSON"))["set"].clone();
     assert_eq!(now["services.ok"], 1);
     let rows = now["services"].as_array().expect("rows");

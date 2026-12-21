@@ -3,6 +3,7 @@
 // The one place this crate calls Windows itself. Every handle and block of memory is made and let go in the same file, and
 // every result is checked.
 pub mod file;
+pub mod local_time;
 pub mod port;
 pub mod private_file;
 pub mod process;

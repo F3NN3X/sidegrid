@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireOwnScreen",
+  "description": "GET /api/screen: everything a display needs to draw what it shows, and nothing else.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "string",
+      "description": "As the screen event has it."
+    },
+    "name": {
+      "type": "string",
+      "description": "Left out: there is no screen."
+    },
+    "display": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "What the display itself is set to, without its key and without what is only this PC's."
+    },
+    "screen": {
+      "$ref": "../screen.schema.json"
+    },
+    "widgets": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "The widgets on it, by name."
+    },
+    "themes": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "The themes it wears, by name."
+    },
+    "changes": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "What the user changed in those themes, by name."
+    },
+    "values": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The values it may ask for. A part that is only known while it runs is a *."
+    }
+  },
+  "required": [
+    "version",
+    "display",
+    "widgets",
+    "themes",
+    "changes",
+    "values"
+  ],
+  "additionalProperties": false
+}

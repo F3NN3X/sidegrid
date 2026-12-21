@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireRemotes",
+  "description": "GET /api/remotes: what can control the displays with a key of its own.",
+  "type": "object",
+  "properties": {
+    "remotes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireRemote",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "since": {
+            "type": "string",
+            "description": "When it was paired, such as 2026-01-31T18:30:00Z."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "since"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "remotes"
+  ],
+  "additionalProperties": false
+}
