@@ -1,0 +1,354 @@
+[
+  { "about": "a name alone: a number that is not 0", "when": "a", "values": { "a": 5 }, "is": true },
+  { "about": "a name alone: 0 is not", "when": "a", "values": { "a": 0 }, "is": false },
+  { "about": "a name alone: a text", "when": "a", "values": { "a": "x" }, "is": true },
+  { "about": "a name alone: an empty text is not", "when": "a", "values": { "a": "" }, "is": false },
+  { "about": "a name alone: true", "when": "a", "values": { "a": true }, "is": true },
+  { "about": "a name alone: false is not", "when": "a", "values": { "a": false }, "is": false },
+  { "about": "a name alone: a list with a row", "when": "a", "values": { "a": [{ "id": "x" }] }, "is": true },
+  { "about": "a name alone: an empty list is not", "when": "a", "values": { "a": [] }, "is": false },
+  { "about": "a name alone: not known", "when": "a", "values": {}, "is": false },
+  { "about": "a name alone: empty (null) is not known", "when": "a", "values": { "a": null }, "is": false },
+  { "about": "a negated name: the opposite of a number", "when": "!a", "values": { "a": 5 }, "is": false },
+  { "about": "a negated name: 0", "when": "!a", "values": { "a": 0 }, "is": true },
+  { "about": "a negated name: an empty list", "when": "!a", "values": { "a": [] }, "is": true },
+  { "about": "a negated name: not known is true too", "when": "!a", "values": {}, "is": true },
+  { "about": "a negated name: empty (null) is true too", "when": "!a", "values": { "a": null }, "is": true },
+
+  { "about": "is: a number", "when": { "value": "a", "is": 5 }, "values": { "a": 5 }, "is": true },
+  { "about": "is: another number", "when": { "value": "a", "is": 5 }, "values": { "a": 6 }, "is": false },
+  {
+    "about": "is: a text that is a number is not one",
+    "when": { "value": "a", "is": 5 },
+    "values": { "a": "5" },
+    "is": false
+  },
+  { "about": "is: a number is not that text", "when": { "value": "a", "is": "5" }, "values": { "a": 5 }, "is": false },
+  {
+    "about": "is: a text, case matters",
+    "when": { "value": "a", "is": "Play" },
+    "values": { "a": "play" },
+    "is": false
+  },
+  { "about": "is: a text, the same", "when": { "value": "a", "is": "play" }, "values": { "a": "play" }, "is": true },
+  { "about": "is: one of several", "when": { "value": "a", "is": ["x", "y"] }, "values": { "a": "y" }, "is": true },
+  { "about": "is: none of several", "when": { "value": "a", "is": ["x", "y"] }, "values": { "a": "z" }, "is": false },
+  { "about": "is: a switch", "when": { "value": "a", "is": false }, "values": { "a": false }, "is": true },
+  { "about": "is: a switch is not 0", "when": { "value": "a", "is": false }, "values": { "a": 0 }, "is": false },
+  { "about": "is: not known", "when": { "value": "a", "is": 5 }, "values": {}, "is": false },
+  { "about": "is: a list is none of them", "when": { "value": "a", "is": 1 }, "values": { "a": [1] }, "is": false },
+
+  { "about": "not: another", "when": { "value": "a", "not": "gauge" }, "values": { "a": "bar" }, "is": true },
+  { "about": "not: the same", "when": { "value": "a", "not": "gauge" }, "values": { "a": "gauge" }, "is": false },
+  { "about": "not: none of several", "when": { "value": "a", "not": ["x", "y"] }, "values": { "a": "z" }, "is": true },
+  { "about": "not: one of several", "when": { "value": "a", "not": ["x", "y"] }, "values": { "a": "x" }, "is": false },
+  { "about": "not: a text is not that number", "when": { "value": "a", "not": 5 }, "values": { "a": "5" }, "is": true },
+  { "about": "not: not known is false, not too", "when": { "value": "a", "not": "x" }, "values": {}, "is": false },
+  {
+    "about": "not: empty (null) is not known",
+    "when": { "value": "a", "not": "x" },
+    "values": { "a": null },
+    "is": false
+  },
+
+  { "about": "above: more", "when": { "value": "a", "above": 90 }, "values": { "a": 91 }, "is": true },
+  { "about": "above: the same is not more", "when": { "value": "a", "above": 90 }, "values": { "a": 90 }, "is": false },
+  { "about": "above: less", "when": { "value": "a", "above": 90 }, "values": { "a": 10 }, "is": false },
+  {
+    "about": "above: a text that is a number is not one",
+    "when": { "value": "a", "above": 5 },
+    "values": { "a": "10" },
+    "is": false
+  },
+  { "about": "above: not known", "when": { "value": "a", "above": 5 }, "values": {}, "is": false },
+  {
+    "about": "above: another value as the bound",
+    "when": { "value": "a", "above": "b" },
+    "values": { "a": 7, "b": 5 },
+    "is": true
+  },
+  {
+    "about": "above: another value that is more",
+    "when": { "value": "a", "above": "b" },
+    "values": { "a": 3, "b": 5 },
+    "is": false
+  },
+  {
+    "about": "above: a bound that is not known",
+    "when": { "value": "a", "above": "b" },
+    "values": { "a": 7 },
+    "is": false
+  },
+  {
+    "about": "above: a bound that is a text",
+    "when": { "value": "a", "above": "b" },
+    "values": { "a": 7, "b": "5" },
+    "is": false
+  },
+  {
+    "about": "above: auto is not an end",
+    "when": { "value": "a", "above": "auto" },
+    "values": { "a": 7 },
+    "is": false
+  },
+  { "about": "below: less", "when": { "value": "a", "below": 20 }, "values": { "a": 10 }, "is": true },
+  { "about": "below: the same is not less", "when": { "value": "a", "below": 20 }, "values": { "a": 20 }, "is": false },
+  { "about": "below: not known", "when": { "value": "a", "below": 20 }, "values": {}, "is": false },
+  {
+    "about": "below: another value as the bound",
+    "when": { "value": "a", "below": "b" },
+    "values": { "a": 1, "b": 5 },
+    "is": true
+  },
+  {
+    "about": "below: a bound that is not known",
+    "when": { "value": "a", "below": "b" },
+    "values": { "a": 1 },
+    "is": false
+  },
+  {
+    "about": "below: auto is not an end",
+    "when": { "value": "a", "below": "auto" },
+    "values": { "a": 1 },
+    "is": false
+  },
+  {
+    "about": "above and below: inside",
+    "when": { "value": "a", "above": 10, "below": 20 },
+    "values": { "a": 15 },
+    "is": true
+  },
+  {
+    "about": "above and below: outside",
+    "when": { "value": "a", "above": 10, "below": 20 },
+    "values": { "a": 25 },
+    "is": false
+  },
+
+  {
+    "about": "has: a text contains",
+    "when": { "value": "a", "has": "tea" },
+    "values": { "a": "a cup of tea" },
+    "is": true
+  },
+  {
+    "about": "has: upper and lower case do not matter",
+    "when": { "value": "a", "has": "TEA" },
+    "values": { "a": "a cup of Tea" },
+    "is": true
+  },
+  {
+    "about": "has: a text that does not contain",
+    "when": { "value": "a", "has": "coffee" },
+    "values": { "a": "a cup of tea" },
+    "is": false
+  },
+  {
+    "about": "has: a number looked for in a text",
+    "when": { "value": "a", "has": 12 },
+    "values": { "a": "ab12" },
+    "is": true
+  },
+  {
+    "about": "has: a number value has nothing in it",
+    "when": { "value": "a", "has": 1 },
+    "values": { "a": 12 },
+    "is": false
+  },
+  {
+    "about": "has: a list, by the text of a row",
+    "when": { "value": "a", "has": "wait" },
+    "values": { "a": [{ "id": "s1", "name": "Waiting for you" }] },
+    "is": true
+  },
+  {
+    "about": "has: a list, by the key of a row",
+    "when": { "value": "a", "has": "S1" },
+    "values": { "a": [{ "id": "s1", "name": "x" }] },
+    "is": true
+  },
+  {
+    "about": "has: a list, a row that has not",
+    "when": { "value": "a", "has": "zzz" },
+    "values": { "a": [{ "id": "s1", "name": "x" }] },
+    "is": false
+  },
+  { "about": "has: a list of texts", "when": { "value": "a", "has": "b" }, "values": { "a": ["a", "B"] }, "is": true },
+  { "about": "has: an empty list", "when": { "value": "a", "has": "b" }, "values": { "a": [] }, "is": false },
+  { "about": "has: not known", "when": { "value": "a", "has": "b" }, "values": {}, "is": false },
+
+  { "about": "missing: not known", "when": { "value": "a", "missing": true }, "values": {}, "is": true },
+  { "about": "missing: empty (null)", "when": { "value": "a", "missing": true }, "values": { "a": null }, "is": true },
+  { "about": "missing: known", "when": { "value": "a", "missing": true }, "values": { "a": 0 }, "is": false },
+  {
+    "about": "missing: with another test it is never both",
+    "when": { "value": "a", "missing": true, "not": 5 },
+    "values": {},
+    "is": false
+  },
+
+  {
+    "about": "several in one: all of them",
+    "when": { "value": "a", "above": 1, "below": 10, "not": 5 },
+    "values": { "a": 6 },
+    "is": true
+  },
+  {
+    "about": "several in one: one of them fails",
+    "when": { "value": "a", "above": 1, "below": 10, "not": 5 },
+    "values": { "a": 5 },
+    "is": false
+  },
+
+  {
+    "about": "all: every one",
+    "when": { "all": ["a", { "value": "b", "above": 1 }] },
+    "values": { "a": 1, "b": 2 },
+    "is": true
+  },
+  {
+    "about": "all: one is not",
+    "when": { "all": ["a", { "value": "b", "above": 1 }] },
+    "values": { "a": 0, "b": 2 },
+    "is": false
+  },
+  { "about": "all: none given", "when": { "all": [] }, "values": {}, "is": true },
+  { "about": "any: one of them", "when": { "any": ["a", "b"] }, "values": { "b": 1 }, "is": true },
+  { "about": "any: none", "when": { "any": ["a", "b"] }, "values": { "a": 0 }, "is": false },
+  { "about": "any: none given", "when": { "any": [] }, "values": {}, "is": false },
+  {
+    "about": "nested: any inside all, with a negated name",
+    "when": { "all": [{ "any": ["a", "!b"] }, "c"] },
+    "values": { "c": 1 },
+    "is": true
+  },
+
+  {
+    "about": "changes: the value differs from the last look",
+    "when": { "value": "a", "changes": true },
+    "values": { "a": "b" },
+    "before": { "a": "a" },
+    "is": true
+  },
+  {
+    "about": "changes: the same as the last look",
+    "when": { "value": "a", "changes": true },
+    "values": { "a": "a" },
+    "before": { "a": "a" },
+    "is": false
+  },
+  {
+    "about": "changes: the first time it is seen",
+    "when": { "value": "a", "changes": true },
+    "values": { "a": "a" },
+    "before": {},
+    "is": false
+  },
+  {
+    "about": "changes: no last look at all",
+    "when": { "value": "a", "changes": true },
+    "values": { "a": "a" },
+    "is": false
+  },
+  {
+    "about": "changes: coming back from not known",
+    "when": { "value": "a", "changes": true },
+    "values": { "a": 1 },
+    "before": { "a": null },
+    "is": false
+  },
+  {
+    "about": "changes: becoming not known",
+    "when": { "value": "a", "changes": true },
+    "values": {},
+    "before": { "a": 1 },
+    "is": false
+  },
+  {
+    "about": "changes: a number, 1 and 1.0 are one",
+    "when": { "value": "a", "changes": true },
+    "values": { "a": 1.0 },
+    "before": { "a": 1 },
+    "is": false
+  },
+  {
+    "about": "changes: a list that is another list",
+    "when": { "value": "a", "changes": true },
+    "values": { "a": [{ "id": "x", "n": 2 }] },
+    "before": { "a": [{ "id": "x", "n": 1 }] },
+    "is": true
+  },
+  {
+    "about": "changes: a list that is the same list",
+    "when": { "value": "a", "changes": true },
+    "values": { "a": [{ "id": "x", "n": 1 }] },
+    "before": { "a": [{ "id": "x", "n": 1 }] },
+    "is": false
+  },
+  {
+    "about": "changes: with another test, both must hold",
+    "when": { "value": "a", "changes": true, "is": "b" },
+    "values": { "a": "b" },
+    "before": { "a": "a" },
+    "is": true
+  },
+  {
+    "about": "changes: with another test that fails",
+    "when": { "value": "a", "changes": true, "is": "c" },
+    "values": { "a": "b" },
+    "before": { "a": "a" },
+    "is": false
+  },
+
+  {
+    "about": "has: a number written as a text, 1.0 is 1",
+    "when": { "value": "a", "has": 1.0 },
+    "values": { "a": "ab1c" },
+    "is": true
+  },
+  {
+    "about": "has: a number written as a text, 0.1",
+    "when": { "value": "a", "has": 0.1 },
+    "values": { "a": "x0.1y" },
+    "is": true
+  },
+  {
+    "about": "has: a number written as a text, 1e-7",
+    "when": { "value": "a", "has": 1e-7 },
+    "values": { "a": "x1e-7y" },
+    "is": true
+  },
+  {
+    "about": "has: a number written as a text, 1e21",
+    "when": { "value": "a", "has": 1e21 },
+    "values": { "a": "x1e+21y" },
+    "is": true
+  },
+  {
+    "about": "has: 1e21 is not its digits",
+    "when": { "value": "a", "has": 1e21 },
+    "values": { "a": "x1000000000000000000000y" },
+    "is": false
+  },
+  {
+    "about": "has: a number in a list of numbers, 1e-7",
+    "when": { "value": "a", "has": 1e-7 },
+    "values": { "a": [1e-7] },
+    "is": true
+  },
+  {
+    "about": "has: a number in a row, below 1e21",
+    "when": { "value": "a", "has": 123456789012345680000 },
+    "values": { "a": [{ "n": 123456789012345680000 }] },
+    "is": true
+  },
+  { "about": "names: a name", "when": "a.b", "values": {}, "names": ["a.b"], "is": false },
+  { "about": "names: a negated name", "when": "!a.b", "values": {}, "names": ["a.b"], "is": true },
+  {
+    "about": "names: a comparison and a bound that is a value, once each",
+    "when": { "all": [{ "value": "a", "above": "b", "below": "auto" }, { "any": ["b", "!c"] }] },
+    "values": {},
+    "names": ["a", "b", "c"],
+    "is": false
+  }
+]
