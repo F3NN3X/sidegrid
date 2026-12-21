@@ -6,6 +6,8 @@ use std::time::Duration;
 
 /// The longest message either side writes or reads.
 pub const MOST_MESSAGE: usize = 10 * 1024 * 1024;
+/// How many levels a message puts around a value from a script, at most: `{"call":{"last":{"cpu": …}}}`.
+const AROUND: usize = 3;
 
 /// Text with what could mislead a reader taken out: control characters, and the characters that turn text round.
 pub fn clean(text: &str) -> String {
@@ -24,15 +26,19 @@ pub fn clean(text: &str) -> String {
         .collect()
 }
 
-pub fn write(to: &mut impl Write, message: &Json) -> io::Result<()> {
-    let mut text = message.to_string();
-    if text.len() > MOST_MESSAGE {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            "message too long",
-        ));
+/// A message as it is sent, or none when the other side would not read it: it is too long, or takes too much to hold.
+pub fn line(message: &Json) -> Option<String> {
+    if !crate::count::fits(message, AROUND) {
+        return None;
     }
+    let mut text = message.to_string();
     text.push('\n');
+    (text.len() <= MOST_MESSAGE).then_some(text)
+}
+
+pub fn write(to: &mut impl Write, message: &Json) -> io::Result<()> {
+    let text = line(message)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "message too long"))?;
     to.write_all(text.as_bytes())?;
     to.flush()
 }
@@ -71,7 +77,7 @@ pub fn read(from: &mut impl BufRead) -> io::Result<Option<Json>> {
     // Counted as it is parsed, so a message with more parts than anyone sends fails before it is all built, whoever wrote it.
     let text = std::str::from_utf8(&line)
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))?;
-    crate::engine::counted(text)
+    crate::count::counted(text, AROUND)
         .map(Some)
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))
 }
@@ -120,5 +126,18 @@ pub fn trouble_from_wire(wire: &Json) -> Trouble {
             "the helper said something that is not understood: {}",
             clean(&text())
         )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A message with more parts than anyone sends fails as it is read.
+    #[test]
+    fn a_message_with_too_many_parts_is_not_read() {
+        let many = format!("[{}]", vec!["1"; 300_000].join(","));
+        assert!(read(&mut io::Cursor::new(format!("{many}\n"))).is_err());
+        assert!(read(&mut io::Cursor::new("{\"a\":[1,2]}\n")).is_ok());
     }
 }

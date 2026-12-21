@@ -8,23 +8,52 @@
 //! deadline of its own. The helper's messages are counted as they are read and held to the limits again, because the helper
 //! is the one that runs the script.
 //!
-//! What the process itself is held to, on Windows: a job (memory of the whole process, no other process, ends with the host),
-//! an empty environment, a folder of its own, a list of the handles it may inherit that is its two pipes, and the first of
-//! these that will run it, which [`Script::shut`] tells: an AppContainer with no capabilities (no files of the user's, no
-//! network); a restricted low-integrity token with restricting SIDs (reads and writes only what Everyone and Users may, which
-//! excludes the user's own files; no privileges; but the network is not stopped on purpose); or a low-integrity token alone
-//! (writes nothing a normal program owns, but READS the user's files and has their network). The first needs the program to
-//! be readable by "all application packages", as under Program Files; the second needs it readable by Users. Elsewhere the
-//! helper has the job-less deadline only, and nothing of this.
+//! The process is shut in for a script that has broken out of QuickJS and does what it likes there. On Windows it is held to:
+//!
+//! - an AppContainer of its package's own, of the less privileged kind and with no capabilities: no file, folder or registry key
+//!   of the user's, no network, not the internet and not what listens on this PC, and no other helper, nor the host. What Windows
+//!   keeps for the container is closed to it, so it leaves nothing there for the next one;
+//! - no system calls to win32k: no clipboard, screen, window or keys;
+//! - no code made while it runs, and no library that is not Microsoft's;
+//! - a token that starts no other process;
+//! - a job: a cap on the memory of the process, one process, one processor's worth of time at a priority below normal, and an end
+//!   with the host's;
+//! - its two pipes, and none of the host's other handles; an environment with nothing of the host's in it; an empty folder that it
+//!   cannot use.
+//!
+//! There is no lesser way: where it cannot be shut in like this, the script does not run and the error says why. The host reads
+//! one answer for each thing it says, sends nothing more to a helper that does not read, and ends one that says something or uses
+//! more than a second of processor time when nothing was asked of it ([`Script::look`]).
+//!
+//! What a script that has taken the helper over can still do:
+//!
+//! - read what Windows opens to every AppContainer, also the less privileged: most of the Windows folder, and what some programs
+//!   have in Program Files, so it can tell some of what is installed;
+//! - know the user's name, which is in the path of its folder, and the user's and its own ids, which are in its token;
+//! - take memory past its cap, as sections (memory that is made to be shared). Windows counts those to no process and no job, so
+//!   nothing here stops them: only the PC's own memory and page file do, until the helper is ended, which gives it all back;
+//! - use one processor for as long as a call may take, and a second of it after each;
+//! - share memory by name with other helpers of the same package that run at the same moment;
+//! - talk to the parts of Windows that answer every AppContainer, and to the kernel, where a fault in Windows would let it out;
+//! - lie in its answers: they are held to their limits, and are no truer than the script.
+//!
+//! Elsewhere than on Windows a helper has its deadline only, and nothing of this.
+mod count;
 mod engine;
+mod helper;
 mod job;
 mod launch;
 mod outside;
+mod pause;
 mod serve;
 mod wire;
 
-pub use launch::Shut;
-pub use outside::{Helper, Script};
+pub use helper::Helper;
+#[cfg(all(windows, feature = "probe"))]
+pub use launch::probe;
+pub use launch::{remove_all_containers, remove_container};
+pub use outside::Script;
+pub use pause::{Failures, pause_after};
 pub use serve::serve;
 pub use wire::clean;
 
@@ -39,6 +68,9 @@ pub(crate) const LARGEST_JSON: usize = 8 * 1024 * 1024;
 pub(crate) const MOST_ASKS: usize = 200;
 /// What `notes` may hold between calls.
 pub const MOST_NOTES: usize = 64 * 1024;
+
+/// The letters a value may be called by, and an export.
+pub(crate) const LONGEST_NAME: usize = 200;
 
 /// What a script is held to. Breaking one is an error that names it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -145,7 +177,11 @@ impl fmt::Display for Trouble {
                 f,
                 "the notes are {bytes} bytes, and at most {MOST_NOTES} are kept"
             ),
-            Self::Big => f.write_str("the script returned or asked with more than 8 MB"),
+            Self::Big => write!(
+                f,
+                "the script returned or asked with more than 8 MB, or more than {} parts",
+                count::MOST_PARTS
+            ),
             Self::Asks => write!(
                 f,
                 "the script asked more than {MOST_ASKS} times in one call"

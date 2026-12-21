@@ -49,8 +49,9 @@ fn main() -> ExitCode {
 
 /// How scripts are run: by this same program, started again.
 fn setup() -> Result<Setup, ExitCode> {
-    match Helper::this_program(SCRIPT_HELPER) {
-        Ok(helper) => Ok(Setup::new(helper)),
+    // The command leaves nothing of itself on the PC, so what a script is shut in goes when it is done.
+    match Helper::this_program("sidegrid check", SCRIPT_HELPER) {
+        Ok(helper) => Ok(Setup::new(helper.passing())),
         Err(why) => Err(cannot(&format!(
             "cannot find the command itself to run scripts with: {why}"
         ))),

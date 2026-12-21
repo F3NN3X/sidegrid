@@ -7,10 +7,16 @@ use std::io::{self, BufReader, Write};
 use std::process::ExitCode;
 use std::time::Duration;
 
-/// Serves a script until the host closes the pipe. The host starts it, sends `load` and then `call`s, and answers its asks.
+/// Serves a script until the host closes the pipe. It says it is ready, which tells the host that it runs shut in as it is, and
+/// only then does the host send `load` and then `call`s, and answers its asks.
 pub fn serve() -> ExitCode {
     let mut input = BufReader::new(io::stdin().lock());
     let mut output = io::stdout().lock();
+    if wire::write(&mut output, &json!({ "ready": true })).is_err() {
+        return ExitCode::from(2);
+    }
+    #[cfg(feature = "probe")]
+    probe::misbehave_if_told(&mut input, &mut output);
     let mut engine: Option<Engine> = None;
     loop {
         let message = match wire::read(&mut input) {
@@ -24,6 +30,7 @@ pub fn serve() -> ExitCode {
             if wire::write(&mut output, &reply).is_err() {
                 return ExitCode::from(2);
             }
+            probe::after(probe, &mut output);
             continue;
         }
         let reply = if let Some(load) = message.get("load") {
@@ -144,18 +151,4 @@ fn run_call(
 
 /// What the helper can reach, by trying. Only in a build made for the test that wants to know.
 #[cfg(feature = "probe")]
-mod probe {
-    use serde_json::{Value as Json, json};
-    use std::net::{SocketAddr, TcpStream};
-    use std::time::Duration;
-
-    pub fn tried(what: &Json) -> Json {
-        let path = what["path"].as_str().unwrap_or_default();
-        let net: SocketAddr = "1.1.1.1:443".parse().expect("an address");
-        json!({
-            "read": std::fs::read(path).is_ok(),
-            "write": std::fs::write(format!("{path}.written"), b"x").is_ok(),
-            "net": TcpStream::connect_timeout(&net, Duration::from_millis(1500)).is_ok(),
-        })
-    }
-}
+mod probe;
