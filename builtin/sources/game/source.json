@@ -19,7 +19,7 @@
       "label": "Frame rate",
       "unit": "fps",
       "min": 0,
-      "max": "auto",
+      "max": "display.hz",
       "history": true
     },
     "game.low": {

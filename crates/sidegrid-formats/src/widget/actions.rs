@@ -63,8 +63,11 @@ impl Check<'_> {
             if let Some(text) = value.as_str().filter(|t| t.contains('{')) {
                 self.template(text, &join(&join(at, "set"), id));
             }
-            // What it remembers keeps its type.
-            if let Some(kept) = self.my.get(id).map(|m| m.kind) {
+            // What it remembers keeps its type. A text that is one whole name brings that value's own.
+            let whole = value.as_str().is_some_and(|t| {
+                t.starts_with('{') && t.ends_with('}') && t.matches('{').count() == 1
+            });
+            if let Some(kept) = self.my.get(id).map(|m| m.kind).filter(|_| !whole) {
                 let given = match value {
                     Value::Bool(_) => Kind::Bool,
                     Value::Number(_) => Kind::Number,

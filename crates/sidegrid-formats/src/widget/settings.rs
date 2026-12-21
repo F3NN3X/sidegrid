@@ -248,6 +248,17 @@ impl Check<'_> {
                     self.name(name, &format!("{at}[{i}]"));
                 }
             }
+            Some("list") => {
+                let fields = setting.get("fields").and_then(Value::as_array);
+                for (i, item) in value.as_array().into_iter().flatten().enumerate() {
+                    for field in fields.into_iter().flatten() {
+                        let id = field.get("id").and_then(Value::as_str).unwrap_or_default();
+                        if let Some(held) = item.get(id) {
+                            self.content(field, held, &format!("{at}[{i}].{id}"));
+                        }
+                    }
+                }
+            }
             _ => {}
         }
     }

@@ -347,6 +347,10 @@ impl Check<'_> {
         if !self.summary_word(summary, at) {
             return None;
         }
+        // An unknown source has been said once already.
+        if raw.starts_with("this.") && matches!(self.lookup(&names[0]), Err(Miss::Silent)) {
+            return None;
+        }
         let mut result = None;
         for name in &names {
             let found = if name.contains('*') {

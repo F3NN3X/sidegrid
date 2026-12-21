@@ -71,7 +71,8 @@
     },
     "weather.temps": {
       "label": "Temperature, next 24 hours",
-      "type": "series"
+      "type": "series",
+      "unit": "°C"
     },
     "weather.days": {
       "label": "Forecast, by day",
