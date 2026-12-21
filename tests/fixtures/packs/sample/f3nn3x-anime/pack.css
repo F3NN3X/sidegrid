@@ -1,5 +1,0 @@
-* { font-family: pack-f3nn3x-anime, Nunito, system-ui, sans-serif; }
-[data-part="num"] { font-family: pack-f3nn3x-anime-display, "Mochiy Pop One", system-ui, sans-serif; }
-[data-part="num"] { color: #E8203A; text-shadow: 2px 2px 0 #1E2240; }
-[data-part="label"], [data-part="header"] { letter-spacing: 0.06em; }
-[data-part="chip"] { border-radius: 32px; }
