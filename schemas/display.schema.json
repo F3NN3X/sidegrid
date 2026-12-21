@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Display",
+  "description": "One place that shows a screen: a monitor, a tablet, a small panel or a web page in another program.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "id.schema.json"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "\\S"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "window",
+        "page"
+      ],
+      "description": "window: Sidegrid's own full-screen window on a monitor. page: a web page anywhere."
+    },
+    "monitor": {
+      "type": "string",
+      "description": "With window: which monitor, by the name Windows gives it. Needed with window.",
+      "maxLength": 200
+    },
+    "screen": {
+      "$ref": "part-name.schema.json",
+      "description": "What it shows. Left out: the one the settings say."
+    },
+    "page": {
+      "$ref": "id.schema.json",
+      "description": "Always this page. Left out: the screen's pages as its rules and the finger choose."
+    },
+    "rules": {
+      "type": "boolean",
+      "description": "false: rules don't change its page. Left out: true."
+    },
+    "rest": {
+      "type": "number",
+      "description": "Minutes rules wait after a touch. 5 when left out.",
+      "minimum": 0,
+      "maximum": 120
+    },
+    "dots": {
+      "type": "boolean",
+      "description": "Shows which page it's on, and lets a finger swipe between them. Left out: false."
+    },
+    "cursor": {
+      "type": "boolean",
+      "description": "false: no mouse pointer. Left out: true."
+    },
+    "pinned": {
+      "type": "boolean",
+      "description": "false: the pinned layer isn't shown. Left out: true."
+    },
+    "island": {
+      "type": "boolean",
+      "description": "false: no island. Left out: true."
+    },
+    "effects": {
+      "type": "string",
+      "enum": [
+        "all",
+        "calm",
+        "none"
+      ],
+      "description": "How much the effects of a theme are drawn. Left out: all."
+    },
+    "fps": {
+      "type": "integer",
+      "description": "At most this many pictures a second. Left out: 60.",
+      "minimum": 5,
+      "maximum": 240
+    },
+    "blur": {
+      "type": "boolean",
+      "description": "false: nothing is blurred. Left out: true."
+    },
+    "glide": {
+      "type": "boolean",
+      "description": "false: gauges jump instead of glide. Left out: true."
+    },
+    "glow": {
+      "type": "boolean",
+      "description": "false: graphs don't glow. Left out: true."
+    },
+    "brightness": {
+      "type": "number",
+      "description": "In per cent. Left out: 100.",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "idle": {
+      "type": "object",
+      "properties": {
+        "minutes": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1440
+        },
+        "brightness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "minutes",
+        "brightness"
+      ],
+      "additionalProperties": false,
+      "title": "IdleDim",
+      "description": "Dims when nobody has touched it. Left out: it does not dim."
+    },
+    "shift": {
+      "type": "boolean",
+      "description": "Moves the picture a little now and then, for panels that burn in. Left out: false."
+    },
+    "refresh": {
+      "type": "boolean",
+      "description": "Loads again every night. Left out: true."
+    },
+    "answer": {
+      "type": "boolean",
+      "description": "An agent may be answered from it. Left out: false."
+    },
+    "press": {
+      "type": "boolean",
+      "description": "It may press Stream Deck keys. Left out: false."
+    },
+    "touch": {
+      "$ref": "touch-tuning.schema.json",
+      "description": "How its fingers are read. Left out: the usual."
+    },
+    "panel": {
+      "type": "object",
+      "properties": {
+        "port": {
+          "type": "string",
+          "description": "The USB port.",
+          "maxLength": 200
+        },
+        "width": {
+          "type": "number",
+          "description": "Of the panel, in px. Left out: what the panel says.",
+          "minimum": 1
+        },
+        "height": {
+          "type": "number",
+          "description": "Of the panel, in px. Left out: what the panel says.",
+          "minimum": 1
+        },
+        "turn": {
+          "type": "integer",
+          "enum": [
+            0,
+            90,
+            180,
+            270
+          ],
+          "description": "How far it is turned. Left out: 0."
+        },
+        "flipX": {
+          "type": "boolean",
+          "description": "Left out: false."
+        },
+        "flipY": {
+          "type": "boolean",
+          "description": "Left out: false."
+        }
+      },
+      "required": [
+        "port"
+      ],
+      "additionalProperties": false,
+      "title": "TouchPanel",
+      "description": "A touch panel Windows doesn't handle itself. Left out: it is not one."
+    },
+    "key": {
+      "type": "string",
+      "description": "What its address is recognised by. Never shown again. Left out: none, so it is known by its name.",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "kind"
+  ],
+  "additionalProperties": false
+}

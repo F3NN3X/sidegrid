@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AlertLook",
+  "description": "How an alert is shown.",
+  "type": "object",
+  "properties": {
+    "style": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "island",
+        "card",
+        "banner",
+        "full"
+      ],
+      "description": "auto takes the island where there is one, and a card elsewhere. Left out: auto."
+    },
+    "at": {
+      "type": "string",
+      "enum": [
+        "tl",
+        "t",
+        "tr",
+        "l",
+        "c",
+        "r",
+        "bl",
+        "b",
+        "br"
+      ],
+      "description": "Where a card or a banner stands. Left out: t, the top middle."
+    },
+    "behind": {
+      "type": "string",
+      "enum": [
+        "nothing",
+        "dim",
+        "blur"
+      ],
+      "description": "What happens to the page behind it. Left out: nothing."
+    },
+    "size": {
+      "type": "string",
+      "enum": [
+        "S",
+        "M",
+        "L"
+      ],
+      "description": "How big it is. Left out: M."
+    },
+    "seconds": {
+      "type": "number",
+      "description": "How long it stays. 0: until somebody has seen it. Left out: 8.",
+      "minimum": 0,
+      "maximum": 3600
+    }
+  },
+  "additionalProperties": false
+}

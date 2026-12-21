@@ -24,6 +24,42 @@
   "cards": { "opacity": 90 },
   "font": "Atkinson Hyperlegible",
   "template": true,
+  "island": {
+    "off": false,
+    "idle": ["time", "date", "values", "next"],
+    "values": [{ "value": "cpu.load", "label": "CPU", "icon": "cpu" }],
+    "turn": 5,
+    "edge": "top",
+    "shape": "pill",
+    "offset": 8,
+    "size": "M",
+    "scale": 1.1,
+    "reserve": false,
+    "colors": { "back": "#000000", "text": "accent" },
+    "opacity": 90,
+    "line": "thin",
+    "shadow": true,
+    "font": "Atkinson Hyperlegible",
+    "weight": 600,
+    "seconds": false,
+    "motion": "lively",
+    "group": true,
+    "close": 30,
+    "rules": [
+      {
+        "id": "playing",
+        "title": "A game runs",
+        "when": "game.running",
+        "for": 2,
+        "show": "{game.name}",
+        "icon": "cpu",
+        "open": { "text": "{game.name}" },
+        "tap": { "page": "extra" },
+        "hold": { "page": "main" },
+        "off": false
+      }
+    ]
+  },
   "pages": [
     {
       "id": "main",

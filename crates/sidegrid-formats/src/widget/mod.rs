@@ -13,7 +13,10 @@ use crate::finding::{Rule, Sink};
 use crate::names::{PLUGIN, Scope, nearest};
 use crate::screen::Scene;
 use crate::used::Used;
-pub(crate) use card::{action, card, condition, value_name};
+pub(crate) use card::{
+    action, alert_condition, alert_template, card, condition, element, moment_condition, template,
+    value_name,
+};
 use info::Info;
 use resolve::Frame;
 use serde_json::Value;
@@ -127,6 +130,11 @@ struct Check<'a> {
     /// Where each element id and each optional name was first used in the arrangement being walked.
     ids: HashMap<String, String>,
     optional: HashMap<String, String>,
+    /// Set when the walk is over what an alert says: its conditions may ask for a change, and its text may use `alert.` and,
+    /// when the alert is for a notification (the value), `notice.`.
+    alerts: Option<bool>,
+    /// It may ask what has just changed: an alert, or a rule of the island that shows for some seconds.
+    happens: bool,
     /// Set when the widget is a card on a screen: what the screen holds, and where it is.
     scene: Option<&'a Scene<'a>>,
 }
@@ -160,6 +168,8 @@ impl<'a> Check<'a> {
             used: HashSet::new(),
             ids: HashMap::new(),
             optional: HashMap::new(),
+            alerts: None,
+            happens: false,
             scene: None,
         }
     }

@@ -21,7 +21,9 @@ mod embedded {
 /// Files bigger than this are not read.
 const LARGEST_FILE: u64 = 4 * 1024 * 1024;
 /// Folders nested deeper than this are an error.
-const DEEPEST: usize = 8;
+pub(crate) const DEEPEST: usize = 8;
+/// A package has no more folders than this.
+pub(crate) const MOST_FOLDERS: usize = 500;
 
 const TOP_FILES: [&str; 5] = [
     "sidegrid.json",
@@ -30,6 +32,8 @@ const TOP_FILES: [&str; 5] = [
     "icon.svg",
     "preview.png",
 ];
+/// What may lie in a package's folder for whoever writes it, and is not part of the package: it is not packed.
+const WRITER_FILES: [&str; 1] = ["AGENTS.md"];
 const TOP_FOLDERS: [&str; 4] = ["plugin", "widgets", "themes", "screens"];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -71,6 +75,102 @@ const SOURCES: Kind = Kind {
     title: "Source",
     beside: &[],
 };
+
+/// The extensions a file may have in each folder a part holds, apart from its own file: anything else is not part of a package.
+fn extensions(folder: &str) -> &'static [&'static str] {
+    match folder {
+        "files" | "images" => &["webp", "png", "jpg", "jpeg", "svg", "mp4", "webm"],
+        "fonts" => &["woff2", "txt"],
+        "drawings" | "icons" => &["svg"],
+        "effects" => &["js"],
+        _ => &[],
+    }
+}
+
+fn kind_of(folder: &str) -> Option<&'static Kind> {
+    [&WIDGETS, &THEMES, &SCREENS]
+        .into_iter()
+        .find(|k| k.folder == folder)
+}
+
+/// Whether a file at this place, given by the names from the package's folder down and spelled exactly, is part of a package.
+/// What is not (`dev/`, hidden files, a file with an extension its folder doesn't take, anything the format has no place for)
+/// is not packed, and an archive that has it is refused.
+pub(crate) fn belongs(parts: &[&str]) -> bool {
+    if parts.iter().any(|p| p.starts_with('.')) {
+        return false;
+    }
+    match parts {
+        [file] => TOP_FILES.contains(file) || is_notice(file),
+        ["plugin", file] => matches!(*file, "plugin.json" | "plugin.js"),
+        [folder, _item, rest @ ..] if !rest.is_empty() => {
+            let Some(kind) = kind_of(folder) else {
+                return false;
+            };
+            match rest {
+                [file] if *file == kind.file => true,
+                [file] if kind.beside.contains(file) => *file == "view.js",
+                [first, .., file] if kind.beside.contains(first) => {
+                    let extension = file.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase());
+                    extension.is_some_and(|e| extensions(first).contains(&e.as_str()))
+                }
+                _ => false,
+            }
+        }
+        _ => false,
+    }
+}
+
+/// Whether a folder at this place may be in a package, even with nothing in it.
+pub(crate) fn belongs_folder(parts: &[&str]) -> bool {
+    if parts.iter().any(|p| p.starts_with('.')) {
+        return false;
+    }
+    match parts {
+        [] => true,
+        [folder] => TOP_FOLDERS.contains(folder),
+        ["plugin", ..] => false,
+        [folder, _item] => kind_of(folder).is_some(),
+        [folder, _item, first, ..] => kind_of(folder).is_some_and(|k| k.beside.contains(first)),
+    }
+}
+
+/// Whether `name` is one of the `known` names spelled with other letter case: Windows opens the one as the other.
+fn twin(name: &str, known: &[&str]) -> bool {
+    known
+        .iter()
+        .any(|k| *k != name && k.eq_ignore_ascii_case(name))
+}
+
+/// Whether `rel` (names joined with /) is there below `base`, as the listings of the folders say it, spelled exactly: a path
+/// that Windows would open in spite of its letter case does not count. The last name is a file, and the others folders.
+pub(crate) fn exact_file(base: &Path, rel: &str) -> bool {
+    exact(base, rel, false)
+}
+
+/// The same for a folder.
+pub(crate) fn exact_folder(base: &Path, rel: &str) -> bool {
+    exact(base, rel, true)
+}
+
+fn exact(base: &Path, rel: &str, folder: bool) -> bool {
+    let parts: Vec<&str> = rel.split('/').collect();
+    let mut dir = base.to_path_buf();
+    for (i, part) in parts.iter().enumerate() {
+        let wanted = folder || i + 1 < parts.len();
+        let Ok(all) = entries(&dir) else {
+            return false;
+        };
+        let Some(found) = all
+            .into_iter()
+            .find(|e| e.name == *part && !e.link && e.folder == wanted)
+        else {
+            return false;
+        };
+        dir = found.path;
+    }
+    true
+}
 
 /// Which folder this is, as the caller says. A folder is the user's own, or Sidegrid's, only when the caller says so: its name
 /// is what anyone can choose, so it says nothing.
@@ -193,7 +293,7 @@ fn as_source(plugin: &Value) -> Value {
     serde_json::json!({ "values": named("values"), "commands": named("commands") })
 }
 
-fn folder_name(root: &Path) -> String {
+pub(crate) fn folder_name(root: &Path) -> String {
     let full = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
     full.file_name()
         .map(|n| n.to_string_lossy().to_string())
@@ -205,6 +305,8 @@ pub(crate) struct Entry {
     pub path: PathBuf,
     pub folder: bool,
     pub link: bool,
+    /// Hidden or a system file: by its name, or by the attributes Windows keeps.
+    pub hidden: bool,
 }
 
 pub(crate) fn is_link(meta: &fs::Metadata) -> bool {
@@ -219,14 +321,28 @@ pub(crate) fn is_link(meta: &fs::Metadata) -> bool {
     meta.file_type().is_symlink()
 }
 
+fn is_hidden(name: &str, meta: &fs::Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        if meta.file_attributes() & 0x6 != 0 {
+            return true;
+        }
+    }
+    let _ = meta;
+    name.starts_with('.')
+}
+
 pub(crate) fn entries(dir: &Path) -> Result<Vec<Entry>, String> {
     let mut found: Vec<Entry> = fs::read_dir(dir)
         .map_err(|e| e.to_string())?
         .flatten()
         .filter_map(|e| {
             let meta = fs::symlink_metadata(e.path()).ok()?;
+            let name = e.file_name().to_string_lossy().to_string();
             Some(Entry {
-                name: e.file_name().to_string_lossy().to_string(),
+                hidden: is_hidden(&name, &meta),
+                name,
                 path: e.path(),
                 folder: meta.is_dir(),
                 link: is_link(&meta),
@@ -341,15 +457,36 @@ impl Run<'_> {
                     || (kind == Root::Builtin && entry.name == "sources")
             } else {
                 TOP_FILES.contains(&entry.name.as_str())
+                    || is_notice(&entry.name)
+                    || WRITER_FILES.contains(&entry.name.as_str())
             };
             if !entry.link && !known && !entry.name.to_ascii_lowercase().ends_with(".css") {
                 let mut sink = Sink::new(&entry.name);
-                sink.warning(
-                    Rule::Inside,
-                    "",
-                    format!("\"{}\" is not part of a package", entry.name),
-                    "remove it, or put it in dev/",
-                );
+                let names: Vec<&str> = TOP_FOLDERS
+                    .iter()
+                    .chain(&TOP_FILES)
+                    .chain(&WRITER_FILES)
+                    .copied()
+                    .chain(["dev"])
+                    .collect();
+                if twin(&entry.name, &names) {
+                    sink.error(
+                        Rule::Names,
+                        "",
+                        format!(
+                            "\"{}\" is a part of a package spelled with other letters: Windows would open it as the one it looks like, and nothing else would",
+                            entry.name
+                        ),
+                        "spell it exactly as the format does, in small letters",
+                    );
+                } else {
+                    sink.warning(
+                        Rule::Inside,
+                        "",
+                        format!("\"{}\" is not part of a package", entry.name),
+                        "remove it, or put it in dev/",
+                    );
+                }
                 self.take(sink);
             }
         }
@@ -425,7 +562,7 @@ impl Run<'_> {
                 crate::access::list(&self.manifest, self.plugin_doc.as_ref(), &used, scripts);
         }
 
-        self.scan(self.root, 0);
+        self.scan(self.root, &mut Vec::new());
     }
 
     /// The plugin of the package: its file, its script and the answers saved for it. Gives its values and commands as a source
@@ -440,18 +577,31 @@ impl Run<'_> {
                 .filter(|e| !e.link && !matches!(e.name.as_str(), "plugin.json" | "plugin.js"))
             {
                 let mut sink = self.sink(&other.path);
-                sink.warning(
-                    Rule::Inside,
-                    "",
-                    format!("\"{}\" is not part of a plugin", other.name),
-                    "remove it",
-                );
+                if twin(&other.name, &["plugin.json", "plugin.js"]) {
+                    sink.error(
+                        Rule::Names,
+                        "",
+                        format!("\"{}\" is spelled with other letters than the plugin's file it looks like", other.name),
+                        "spell it exactly: plugin.json or plugin.js, in small letters",
+                    );
+                } else {
+                    sink.warning(
+                        Rule::Inside,
+                        "",
+                        format!("\"{}\" is not part of a plugin", other.name),
+                        "remove it",
+                    );
+                }
                 self.take(sink);
             }
         }
         let file = folder.path.join("plugin.json");
         let mut sink = self.sink(&file);
-        let doc = if file.is_file() {
+        let listed = entries(&folder.path).is_ok_and(|all| {
+            all.iter()
+                .any(|e| e.name == "plugin.json" && !e.folder && !e.link)
+        });
+        let doc = if listed {
             read_json(&file, &mut sink)
         } else {
             sink.error(
@@ -568,16 +718,31 @@ impl Run<'_> {
             for other in inside.iter().filter(|e| e.name != kind.file) {
                 if !other.link && !kind.beside.contains(&other.name.as_str()) {
                     let mut sink = self.sink(&other.path);
-                    sink.warning(
-                        Rule::Inside,
-                        "",
-                        format!(
-                            "\"{}\" is not part of a {}",
-                            other.name,
-                            kind.title.to_lowercase()
-                        ),
-                        "remove it",
-                    );
+                    let mut known = kind.beside.to_vec();
+                    known.push(kind.file);
+                    if twin(&other.name, &known) {
+                        sink.error(
+                            Rule::Names,
+                            "",
+                            format!(
+                                "\"{}\" is spelled with other letters than the part of a {} it looks like",
+                                other.name,
+                                kind.title.to_lowercase()
+                            ),
+                            "spell it exactly, in small letters",
+                        );
+                    } else {
+                        sink.warning(
+                            Rule::Inside,
+                            "",
+                            format!(
+                                "\"{}\" is not part of a {}",
+                                other.name,
+                                kind.title.to_lowercase()
+                            ),
+                            "remove it",
+                        );
+                    }
                     self.take(sink);
                 }
             }
@@ -610,9 +775,11 @@ impl Run<'_> {
         kept
     }
 
-    /// What no part of a package may hold, at any depth: a link, a stylesheet, a folder that goes too deep.
-    fn scan(&mut self, dir: &Path, depth: usize) {
+    /// What no part of a package may hold, at any depth: a link, a stylesheet, a folder that goes too deep, and what would not be
+    /// packed: a hidden file, or a file its folder doesn't take.
+    fn scan(&mut self, dir: &Path, parts: &mut Vec<String>) {
         let Ok(found) = entries(dir) else { return };
+        let depth = parts.len();
         for entry in found {
             if depth == 0 && entry.name == "dev" {
                 continue;
@@ -629,7 +796,9 @@ impl Run<'_> {
                 );
                 self.take(sink);
             } else if entry.folder {
-                self.scan(&entry.path, depth + 1);
+                parts.push(entry.name.clone());
+                self.scan(&entry.path, parts);
+                parts.pop();
             } else if entry.name.to_ascii_lowercase().ends_with(".css") {
                 let mut sink = self.sink(&entry.path);
                 sink.error(
@@ -639,13 +808,48 @@ impl Run<'_> {
                     "describe the look in theme.json instead",
                 );
                 self.take(sink);
+            } else if depth >= 3 || entry.hidden {
+                // The files of the top and of a part's own folder are said to be unknown where the folder is listed.
+                let mut names: Vec<&str> = parts.iter().map(String::as_str).collect();
+                names.push(&entry.name);
+                let in_known = depth >= 3
+                    && kind_of(&parts[0]).is_some()
+                    && kind_of(&parts[0]).is_some_and(|k| k.beside.contains(&parts[2].as_str()));
+                if (in_known || entry.hidden) && !belongs(&names) {
+                    let mut sink = self.sink(&entry.path);
+                    sink.warning(
+                        Rule::Inside,
+                        "",
+                        if entry.hidden {
+                            "a hidden file is left out when the package is packed".to_string()
+                        } else {
+                            format!(
+                                "a file like \"{}\" is not taken in {}/, and is left out when the package is packed",
+                                entry.name, parts[2]
+                            )
+                        },
+                        "remove it, or put it in dev/",
+                    );
+                    self.take(sink);
+                }
             }
         }
     }
 }
 
+/// `LICENSE-<name>.txt`: the notice of work of others that the package holds.
+fn is_notice(name: &str) -> bool {
+    name.strip_prefix("LICENSE-")
+        .and_then(|n| n.strip_suffix(".txt"))
+        .is_some_and(|n| {
+            !n.is_empty()
+                && n.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+        })
+}
+
 /// The same rule everywhere: the `Id` schema. A package is two of them with a dot between.
-fn check_id(name: &str, sink: &mut Sink) {
+pub(crate) fn check_id(name: &str, sink: &mut Sink) {
     let parts: Vec<&str> = name.split('.').collect();
     let is_package = sink.file == ".";
     let fits = if is_package {
@@ -727,8 +931,25 @@ pub(crate) fn read_json(path: &Path, sink: &mut Sink) -> Option<Value> {
         );
         return None;
     };
-    match serde_json::from_str(text.trim_start_matches('\u{feff}')) {
-        Ok(doc) => Some(doc),
+    let text = text.trim_start_matches('\u{feff}');
+    match serde_json::from_str(text) {
+        Ok(doc) => {
+            if let Some((place, key)) = crate::dups::first(text) {
+                let where_ = if place.is_empty() {
+                    "the file's first level".to_string()
+                } else {
+                    place.clone()
+                };
+                sink.error(
+                    Rule::Format,
+                    &place,
+                    format!("the key \"{key}\" is written twice in {where_}: a reader may take the first and another the last"),
+                    "keep one of them",
+                );
+                return None;
+            }
+            Some(doc)
+        }
         Err(e) => {
             let said = e.to_string();
             let said = said.split(" at line ").next().unwrap_or(&said);
@@ -751,6 +972,17 @@ pub(crate) fn embedded_sources() -> &'static [(String, Value)] {
     static SOURCES: OnceLock<Vec<(String, Value)>> = OnceLock::new();
     SOURCES.get_or_init(|| {
         embedded::BUILTIN_SOURCES
+            .iter()
+            .filter_map(|(id, text)| Some((id.to_string(), serde_json::from_str(text).ok()?)))
+            .collect()
+    })
+}
+
+/// The screens built in, by id.
+pub(crate) fn embedded_screens() -> &'static std::collections::BTreeMap<String, Value> {
+    static SCREENS: OnceLock<std::collections::BTreeMap<String, Value>> = OnceLock::new();
+    SCREENS.get_or_init(|| {
+        embedded::BUILTIN_SCREENS
             .iter()
             .filter_map(|(id, text)| Some((id.to_string(), serde_json::from_str(text).ok()?)))
             .collect()

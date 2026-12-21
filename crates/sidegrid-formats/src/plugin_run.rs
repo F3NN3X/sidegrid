@@ -2,7 +2,7 @@
 use crate::explain::join;
 use crate::finding::{Level, Rule, Sink};
 use crate::names::nearest;
-use crate::package::{entries, read_json};
+use crate::package::{entries, exact_file, exact_folder, read_json};
 use crate::path::fill_path;
 use crate::widget::safe;
 use serde_json::{Map, Value};
@@ -90,7 +90,10 @@ pub fn run(root: &Path, doc: &Value, helper: &Helper) -> Vec<Sink> {
 /// plugin.js read, loaded, and held to the asks: one exported function for each, and nothing else.
 fn read_script(root: &Path, doc: &Value, helper: &Helper, sink: &mut Sink) -> Option<Script> {
     let path = root.join(SCRIPT);
-    let Ok(meta) = fs::metadata(&path) else {
+    let Some(meta) = fs::metadata(&path)
+        .ok()
+        .filter(|_| exact_file(root, SCRIPT))
+    else {
         sink.error(
             Rule::Complete,
             "",
@@ -177,6 +180,10 @@ fn answer_files(root: &Path) -> Vec<(String, std::path::PathBuf)> {
     let Ok(found) = entries(&root.join("dev")) else {
         return Vec::new();
     };
+    // `DEV/` is not `dev/`: Windows opens it as that, and nothing else lists it so.
+    if !exact_folder(root, "dev") {
+        return Vec::new();
+    }
     found
         .into_iter()
         .filter(|e| !e.folder && !e.link)

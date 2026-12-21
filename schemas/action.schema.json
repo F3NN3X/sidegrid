@@ -15,7 +15,8 @@
         "page"
       ],
       "additionalProperties": false,
-      "title": "OpenPage"
+      "title": "OpenPage",
+      "description": "Opens a page of the screen."
     },
     {
       "type": "object",
@@ -29,7 +30,8 @@
         "screen"
       ],
       "additionalProperties": false,
-      "title": "ShowScreen"
+      "title": "ShowScreen",
+      "description": "Shows another screen."
     },
     {
       "type": "object",
@@ -54,7 +56,8 @@
         "set"
       ],
       "additionalProperties": false,
-      "title": "Remember"
+      "title": "Remember",
+      "description": "Changes what the widget remembers."
     },
     {
       "type": "object",
@@ -79,7 +82,8 @@
         "do"
       ],
       "additionalProperties": false,
-      "title": "Command"
+      "title": "Command",
+      "description": "Sends a command."
     },
     {
       "type": "object",
@@ -115,7 +119,8 @@
         "keys"
       ],
       "additionalProperties": false,
-      "title": "MoreKeys"
+      "title": "MoreKeys",
+      "description": "Shows more keys to choose from."
     }
   ]
 }

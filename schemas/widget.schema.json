@@ -12,7 +12,8 @@
       "type": "string",
       "description": "The name people see.",
       "minLength": 1,
-      "maxLength": 60
+      "maxLength": 60,
+      "pattern": "\\S"
     },
     "about": {
       "type": "string",
@@ -64,7 +65,9 @@
           "title": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 40
+            "maxLength": 40,
+            "description": "The name people see.",
+            "pattern": "\\S"
           },
           "set": {
             "type": "object",
@@ -77,7 +80,8 @@
           "set"
         ],
         "additionalProperties": false,
-        "title": "Preset"
+        "title": "Preset",
+        "description": "A name for a set of settings."
       },
       "description": "Ready-made choices of settings.",
       "maxItems": 24
@@ -193,7 +197,8 @@
                 "type": "string",
                 "description": "The name people see, to switch it off.",
                 "minLength": 1,
-                "maxLength": 60
+                "maxLength": 60,
+                "pattern": "\\S"
               },
               "when": {
                 "$ref": "condition.schema.json",

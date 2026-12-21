@@ -14,7 +14,8 @@
       "type": "string",
       "description": "The name people see.",
       "minLength": 1,
-      "maxLength": 60
+      "maxLength": 60,
+      "pattern": "\\S"
     },
     "hint": {
       "type": "string",
@@ -26,20 +27,25 @@
       "description": "Only shown while this holds."
     },
     "default": {
-      "type": "number"
+      "type": "number",
+      "description": "What it is until somebody changes it."
     },
     "min": {
-      "type": "number"
+      "type": "number",
+      "description": "The lowest it can be."
     },
     "max": {
-      "type": "number"
+      "type": "number",
+      "description": "The highest it can be."
     },
     "step": {
       "type": "number",
-      "exclusiveMinimum": 0
+      "exclusiveMinimum": 0,
+      "description": "How far one press goes."
     },
     "unit": {
-      "$ref": "../unit.schema.json"
+      "$ref": "../unit.schema.json",
+      "description": "Shown after the number."
     }
   },
   "required": [

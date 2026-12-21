@@ -1,5 +1,6 @@
 //! What a screen.json says that the schema cannot: that every page, widget, theme, value and file it names is there, and nothing lies on anything else.
 mod grid;
+mod island;
 mod pinned;
 mod scene;
 
@@ -63,6 +64,7 @@ pub(crate) fn check(
     run.pages();
     run.rules();
     run.pinned();
+    run.island();
     let ids = std::mem::take(&mut run.ids);
     run.unique("card or pinned item", &ids);
     run.pictures(doc, "");
@@ -322,7 +324,7 @@ impl<'r> Run<'r> {
 
     fn picture(&mut self, name: &str, at: &str) {
         if let Some(file) = name.strip_prefix("files/") {
-            if !self.dir.join("files").join(file).is_file() {
+            if !crate::package::exact_file(self.dir, &format!("files/{file}")) {
                 self.sink.error(
                     Rule::Complete,
                     at,

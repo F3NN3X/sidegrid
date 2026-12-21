@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Alert",
+  "description": "Something that calls for attention when it happens.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "id.schema.json"
+    },
+    "title": {
+      "type": "string",
+      "description": "Its name, and what it says when there's no text.",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "\\S"
+    },
+    "severity": {
+      "$ref": "severity.schema.json"
+    },
+    "when": {
+      "$ref": "condition.schema.json",
+      "description": "What has to hold."
+    },
+    "notice": {
+      "type": "object",
+      "properties": {
+        "apps": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "description": "Only from these programs. Left out: all that are allowed.",
+          "maxItems": 60
+        },
+        "without": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "description": "Never from these. Left out: none are left out.",
+          "maxItems": 60
+        },
+        "has": {
+          "type": "string",
+          "description": "The title or the text contains this. Left out: any.",
+          "maxLength": 120
+        }
+      },
+      "additionalProperties": false,
+      "title": "NoticeFilter",
+      "description": "Instead of when: a Windows notification."
+    },
+    "for": {
+      "type": "number",
+      "description": "Seconds it has to hold first. Left out: 0, it comes at once.",
+      "minimum": 0,
+      "maximum": 86400
+    },
+    "until": {
+      "$ref": "condition.schema.json",
+      "description": "Over when this holds. Left out: as soon as when no longer does. Keeps an alert from going on and off round a limit."
+    },
+    "again": {
+      "type": "number",
+      "description": "Seconds after it's over before it may come back. Left out: 0, it may come back at once.",
+      "minimum": 0,
+      "maximum": 86400
+    },
+    "text": {
+      "$ref": "template.schema.json",
+      "description": "What it says. {alert.value}, {alert.title}, and for a notification {notice.app}, {notice.title} and {notice.text}. Left out: the title."
+    },
+    "look": {
+      "$ref": "alert-look.schema.json",
+      "description": "Where it differs from the usual. Left out: the usual one of all alerts."
+    },
+    "highlight": {
+      "anyOf": [
+        {
+          "const": "auto"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "id.schema.json"
+          },
+          "minItems": 1,
+          "maxItems": 40
+        }
+      ],
+      "description": "Cards that light up: those that show the value (auto), or these. Left out: nothing lights up."
+    },
+    "go": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "$ref": "id.schema.json",
+          "description": "The page to open."
+        },
+        "screen": {
+          "$ref": "part-name.schema.json",
+          "description": "Another screen, shown on the display for this. Left out: the page of the screen a display shows, where that has one."
+        },
+        "back": {
+          "type": "boolean",
+          "description": "Goes back to where the display was once the alert is over or somebody has seen it."
+        }
+      },
+      "required": [
+        "page"
+      ],
+      "additionalProperties": false,
+      "title": "AlertPage",
+      "description": "The page the displays go to when it comes. Left out: the displays stay where they are."
+    },
+    "screens": {
+      "type": "array",
+      "items": {
+        "$ref": "part-name.schema.json"
+      },
+      "description": "Only on these screens. Left out: on all.",
+      "minItems": 1
+    },
+    "off": {
+      "type": "boolean",
+      "description": "Kept, but not used. Left out: false, it is used."
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "severity"
+  ],
+  "additionalProperties": false
+}

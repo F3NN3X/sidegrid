@@ -37,7 +37,7 @@ const NAMES: [&str; 9] = [
 ];
 
 /// Characters that turn text round, so what is read is not what is there.
-fn turns_text(c: char) -> bool {
+pub(crate) fn turns_text(c: char) -> bool {
     matches!(c, '\u{ad}'
             | '\u{61c}'
             | '\u{200b}'..='\u{200f}'

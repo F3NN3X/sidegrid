@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CommandParameter",
+  "description": "One thing a command needs to know: its type as a word, or the type with more.",
+  "anyOf": [
+    {
+      "type": "string",
+      "enum": [
+        "text",
+        "number",
+        "bool"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "text",
+            "number",
+            "bool"
+          ]
+        },
+        "optional": {
+          "type": "boolean",
+          "description": "Fine without."
+        },
+        "about": {
+          "type": "string",
+          "description": "What it is.",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "title": "Parameter"
+    }
+  ]
+}

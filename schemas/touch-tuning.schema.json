@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TouchTuning",
+  "description": "How fingers are read on one display.",
+  "type": "object",
+  "properties": {
+    "slop": {
+      "type": "number",
+      "description": "How far a tap may move, in px.",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "hold": {
+      "type": "number",
+      "description": "How long a hold is, in ms.",
+      "minimum": 150,
+      "maximum": 3000
+    },
+    "swipe": {
+      "type": "number",
+      "description": "How far a swipe is, in px.",
+      "minimum": 10,
+      "maximum": 1000
+    },
+    "flick": {
+      "type": "number",
+      "description": "How fast a flick is, in px a second.",
+      "minimum": 50,
+      "maximum": 5000
+    },
+    "together": {
+      "type": "number",
+      "description": "How close in time several fingers count as one touch, in ms.",
+      "minimum": 0,
+      "maximum": 500
+    },
+    "predict": {
+      "type": "number",
+      "description": "How far ahead a finger is guessed, in ms.",
+      "minimum": 0,
+      "maximum": 60
+    },
+    "show": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "dots",
+          "strip",
+          "actions"
+        ]
+      },
+      "description": "For finding out what's wrong with a touch screen: dots where fingers are, a strip with what was read, and the actions touches led to.",
+      "maxItems": 3,
+      "uniqueItems": true
+    }
+  },
+  "additionalProperties": false
+}

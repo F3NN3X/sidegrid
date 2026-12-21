@@ -80,7 +80,7 @@
           "pattern": "^\\{[a-z0-9-]+\\}$"
         }
       ],
-      "description": "How unsteadily it's drawn, 1 to 3."
+      "description": "How unsteadily it's drawn: 0 is steady, up to 3."
     },
     "turn": {
       "anyOf": [
@@ -118,7 +118,7 @@
           "pattern": "^\\{[a-z0-9-]+\\}$"
         }
       ],
-      "description": "Blurs what's behind it, 1 to 24."
+      "description": "Blurs what's behind it: 0 is not at all, up to 24."
     },
     "decor": {
       "type": "array",

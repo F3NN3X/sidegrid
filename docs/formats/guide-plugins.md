@@ -1,0 +1,96 @@
+# Making a plugin
+
+A plugin brings values from a server or an account. It does not draw anything: widgets show its values. What a plugin may do is read from `plugin.json` alone, without running it.
+
+## How to work
+
+1. `sidegrid new plugin acme.status` makes a package folder that already passes `sidegrid check`. The name is `publisher.name`: small letters, digits and dashes, with a dot between.
+2. Say in `plugin/plugin.json` what the plugin connects to, what it asks, and which values it brings.
+3. Write `plugin/plugin.js`: one function for each ask, with the same name, that turns the answers into values.
+4. Save an answer in `dev/answer.json` (made-up names and addresses only, never a real key; it is never packed). `check` runs your function on it and holds what it returns against `plugin.json`.
+5. Make a widget for the values (see the guide to widgets), and run `sidegrid check <folder> --strict` before you share.
+
+## A small plugin
+
+`plugin/plugin.json`: a connection the user adds, one ask every ten seconds, and three values.
+
+```json
+{
+  "format": 1,
+  "connections": [
+    {
+      "id": "server",
+      "title": "Status server",
+      "address": "https://status.example.com",
+      "auth": { "bearer": "token" },
+      "fields": [{ "type": "secret", "id": "token", "title": "Token" }],
+      "setup": ["Open the server's settings.", "Make a token and copy it."]
+    }
+  ],
+  "asks": {
+    "overview": { "every": 10, "get": { "overview": "api/overview" } }
+  },
+  "values": {
+    "name": { "label": "Name", "type": "text" },
+    "cpu": { "label": "Processor", "unit": "%", "min": 0, "max": 100, "levels": "load", "history": true },
+    "health": {
+      "label": "Health",
+      "type": "word",
+      "states": { "ok": "ok", "degraded": "warning", "broken": "danger" },
+      "map": { "ok": "Fine", "degraded": "Slow", "broken": "Broken" }
+    }
+  }
+}
+```
+
+`plugin/plugin.js`:
+
+```js
+// Turns the answers into values. The app signs in and asks; this only reads what came back.
+export function overview({ overview }) {
+  return {
+    name: overview.name,
+    cpu: overview.cpu * 100,
+    health: overview.health,
+  };
+}
+```
+
+`dev/answer.json`:
+
+```json
+{
+  "fields": {},
+  "answers": { "api/overview": { "name": "Demo server", "cpu": 0.12, "health": "ok" } }
+}
+```
+
+A widget in the same package then reads the values as `this.cpu`, `this.name` and `this.health`.
+
+## How it fits together
+
+- The app signs in and asks, from `connections` and `asks`. The plugin's code never sees a key, and reaches nothing but what `plugin.json` lists.
+- The function named like an ask gets the answers by the names in `get`. A second argument has more: the `fields` the user filled in, the `last` answers of earlier asks, `ask` for a question that depends on an answer (listed under `then`), and `notes` to remember things between calls.
+- It returns an object with the names of `values`. What is not known is `null`, never 0 and never "N/A".
+- A list value declares every field of its items and names the one that names an item with `key`.
+- A name with `*` in it, such as `temp.*`, stands for values that come in kinds; publish only the kinds you have.
+- A command is a `commands` entry: the app sends it, so what it does can be read in `plugin.json`. Say with `confirm` whether it has to be held or touched twice.
+
+## What makes a good plugin
+
+- Each value has a `label`, because people choose values by name, and its base `unit`: `B/s`, never "MB/s". The widget shows it in whatever size fits.
+- Say what the value ranges over with `min` and `max` (a number, or the name of another value), so a gauge or a bar knows its top. Give `levels` where a colour is worth it.
+- Keep readings for graphs with `history: true`.
+- Words for people belong here, as a value of their own, such as a count and its noun, so a widget never shows "1 drives". Say a state as a `word` with `states`, so it has a colour and a word.
+- A value is worked out once, here. Widgets only choose and arrange.
+- Ask as little and as seldom as the values need: `every` is in seconds, and `limit` holds the rest back.
+- Ask for no address you don't need: `hosts` lists what pictures and clips come from.
+- Never put a key in a file. A secret is a `secret` field and is used only for signing in.
+
+## Common mistakes
+
+- Returning a name `plugin.json` does not declare. `check` suggests the right one.
+- A value of another kind than declared: text where a number is declared.
+- A word without an entry under `states`.
+- A real key, address or name in `dev/answer.json`.
+- A function whose name is not the name of an ask.

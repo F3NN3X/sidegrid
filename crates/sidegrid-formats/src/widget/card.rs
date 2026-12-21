@@ -328,3 +328,72 @@ pub(crate) fn value_name(
 ) {
     bare(scope, sink, used, scene).name(name, at);
 }
+
+/// A condition of an alert: the only place that may ask for a change.
+pub(crate) fn alert_condition(
+    condition: &Value,
+    scope: &Scope<'_>,
+    scene: &Scene<'_>,
+    at: &str,
+    used: &mut Used,
+    sink: &mut Sink,
+) {
+    let mut check = bare(scope, sink, used, scene);
+    check.alerts = Some(false);
+    check.happens = true;
+    check.condition(condition, at);
+}
+
+/// The same for a rule of the island, which may ask what has just changed too.
+pub(crate) fn moment_condition(
+    condition: &Value,
+    scope: &Scope<'_>,
+    scene: &Scene<'_>,
+    at: &str,
+    used: &mut Used,
+    sink: &mut Sink,
+) {
+    let mut check = bare(scope, sink, used, scene);
+    check.happens = true;
+    check.condition(condition, at);
+}
+
+/// What a text says in braces, as a card or a rule says it.
+pub(crate) fn template(
+    text: &str,
+    scope: &Scope<'_>,
+    scene: &Scene<'_>,
+    at: &str,
+    used: &mut Used,
+    sink: &mut Sink,
+) {
+    bare(scope, sink, used, scene).template(text, at);
+}
+
+/// The same for an alert's text, which may name what the alert holds, and what a notification holds when `notice` says it is for
+/// one.
+pub(crate) fn alert_template(
+    text: &str,
+    notice: bool,
+    scope: &Scope<'_>,
+    scene: &Scene<'_>,
+    at: &str,
+    used: &mut Used,
+    sink: &mut Sink,
+) {
+    let mut check = bare(scope, sink, used, scene);
+    check.alerts = Some(notice);
+    check.template(text, at);
+}
+
+/// An element, as the open form of the island has one: it reads Sidegrid's values and has no settings of its own.
+pub(crate) fn element(
+    element: &Value,
+    scope: &Scope<'_>,
+    scene: &Scene<'_>,
+    at: &str,
+    used: &mut Used,
+    sink: &mut Sink,
+) {
+    bare(scope, sink, used, scene).element(element, at);
+}

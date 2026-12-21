@@ -1,0 +1,344 @@
+<!-- Generated from schemas/ by tools/docs.mjs. Generated, never edited. -->
+
+# The widget file
+
+`widgets/<name>/widget.json` says which values to show and how they belong together, with no colours and no sizes in pixels. A widget has exactly one of `view` (what it shows, written as elements) and `script` (a `view.js` that gives the whole view).
+
+## An example
+
+```json
+{
+  "format": 1,
+  "title": "Value",
+  "about": "One value, any way you like: a number, a gauge, a bar or a graph.",
+  "icon": "cpu",
+  "settings": [
+    { "type": "value", "id": "value", "title": "Value", "default": "cpu.load" },
+    { "type": "text", "id": "name", "title": "Name", "default": "" },
+    {
+      "type": "choice",
+      "id": "style",
+      "title": "Show as",
+      "default": "number",
+      "options": [
+        { "value": "number", "title": "Number" },
+        { "value": "gauge", "title": "Gauge" },
+        { "value": "bar", "title": "Bar" },
+        { "value": "graph", "title": "Graph" }
+      ]
+    },
+    {
+      "type": "number",
+      "id": "minutes",
+      "title": "Minutes in the graph",
+      "min": 1,
+      "max": 30,
+      "default": 5
+    }
+  ],
+  "presets": [
+    { "id": "gauge", "title": "Gauge", "set": { "style": "gauge" } },
+    { "id": "graph", "title": "Graph", "set": { "style": "graph" } }
+  ],
+  "view": {
+    "col": [
+      { "text": "{set.value:label}", "style": "label", "if": "!set.name" },
+      { "text": "{set.name}", "style": "label", "if": "set.name" },
+      {
+        "gauge": "{set.value}",
+        "label": "",
+        "grow": 1,
+        "if": { "value": "set.style", "is": "gauge" }
+      },
+      {
+        "number": "{set.value}",
+        "size": "XXL",
+        "grow": 1,
+        "if": { "value": "set.style", "not": "gauge" }
+      },
+      { "bar": "{set.value}", "size": "M", "if": { "value": "set.style", "is": "bar" } },
+      {
+        "trend": "{set.value}",
+        "minutes": "set.minutes",
+        "grow": 1,
+        "if": { "value": "set.style", "is": "graph" }
+      }
+    ]
+  }
+}
+```
+
+From `builtin/widgets/value/widget.json`.
+
+Back to [the index](README.md).
+
+## Widget
+
+widget.json: which values to show and how they belong together. No colours, no sizes in pixels.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `format` | `1` | The version of the format. | yes |
+| `title` | text | The name people see. | yes |
+| `about` | text | What it shows, in a sentence. | no |
+| `icon` | [IconName](README.md#iconname) | The icons that come with Sidegrid. | yes |
+| `needs` | [Condition](conditions-and-actions.md#condition) | Until this holds, the widget shows its idle text. | no |
+| `idle` | [Template](README.md#template) | What to say when there's nothing to show. | no |
+| `hint` | [Template](README.md#template) | What to do about it. | no |
+| `source` | [Id](README.md#id) | A source of Sidegrid's own that can have several places, such as weather. Its values are then read as this. | no |
+| `several` | `true` or `false` | The card can show several connections at once. Lists are joined. | no |
+| `backdrop` | [Backdrop](#backdrop) | A picture from the data, behind the content. | no |
+| `settings` | list of [Setting](#setting) | What the user can choose. | no |
+| `presets` | list of [Preset](#preset) | Ready-made choices of settings. | no |
+| `my` | object of text, number or `true` or `false`, by name | The widget's own memory, with what it starts as. Read it as my. and its name. | no |
+| `rest` | number (5 to 3600) | Seconds without a touch before my goes back to the start. | no |
+| `view` | [Element](elements.md#element) | What the widget shows. | no |
+| `layouts` | object of [Element](elements.md#element), by name | Other arrangements, by name. pick or a theme chooses them. | no |
+| `pick` | list of [Pick](#pick) | Which arrangement to use. The first that fits counts, otherwise view. | no |
+| `details` | [Details](#details) | More about one item of a list. The app decides whether it opens in the card or over the page. | no |
+| `script` | `view.js` | The view comes from this script instead. | no |
+| `reads` | list of [ValueName](README.md#valuename) | With a script: every value it reads. | no |
+| `draws` | list of [Id](README.md#id) | With a script: the drawings it makes, for the element draw. | no |
+
+## Backdrop
+
+A picture from the data, behind the content. The app keeps the text on it readable.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `image` | [ValueName](README.md#valuename) | The value with the picture. | no |
+| `video` | [ValueName](README.md#valuename) | The value with the video. | no |
+| `if` | [Condition](conditions-and-actions.md#condition) | Only while this holds. | no |
+| `drift` | `true` or `false` | Moves slowly. Stands still when the user wants less movement. | no |
+
+## Setting
+
+Something the user can choose for a widget. Read it as set. and its id.
+
+| Starts with | Form | What it is |
+| --- | --- | --- |
+| `type: switch` | [SwitchSetting](#switchsetting) | On or off. |
+| `type: number` | [NumberSetting](#numbersetting) | A number. |
+| `type: choice` | [ChoiceSetting](#choicesetting) | One of several, or several with many. |
+| `type: text` | [TextSetting](#textsetting) | Text. |
+| `type: time` | [TimeSetting](#timesetting) | A date and a time. |
+| `type: value` | [ValueSetting](#valuesetting) | A value the user picks. |
+| `type: values` | [ValuesSetting](#valuessetting) | Several values the user picks. |
+| `type: icon` | [IconSetting](#iconsetting) | An icon. |
+| `type: picture` | [PictureSetting](#picturesetting) | A picture of the user's own. |
+| `type: action` | [ActionSetting](#actionsetting) | What a touch does. |
+| `type: list` | [ListSetting](#listsetting) | A list the user fills in, such as keys. |
+
+Every one of them also has:
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `id` | [Id](README.md#id) | A name: small letters, digits and dashes, at most 48, not starting with a dash. | yes |
+| `title` | text | The name people see. | yes |
+| `hint` | text | A sentence more. | no |
+| `if` | [Condition](conditions-and-actions.md#condition) | Only shown while this holds. | no |
+
+## SwitchSetting
+
+On or off.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `type` | `switch` | Always `switch`. | yes |
+| `default` | `true` or `false` | — | yes |
+
+It also has the fields every form of [Setting](#setting) has.
+
+## NumberSetting
+
+A number.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `type` | `number` | Always `number`. | yes |
+| `default` | number | What it is until somebody changes it. | yes |
+| `min` | number | The lowest it can be. | no |
+| `max` | number | The highest it can be. | no |
+| `step` | number | How far one press goes. | no |
+| `unit` | [Unit](README.md#unit) | Shown after the number. | no |
+
+It also has the fields every form of [Setting](#setting) has.
+
+## ChoiceSetting
+
+One of several, or several with many. Either written here, or taken from a list.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `type` | `choice` | Always `choice`. | yes |
+| `default` | text or number or list of text or number | What is chosen until somebody changes it. | yes |
+| `options` | list of [SettingOption](#settingoption) | What there is to choose from. | no |
+| `from` | [ValueName](README.md#valuename) | A list to choose from, such as the graphics cards. | no |
+| `auto` | `true` or `false` | Adds Auto, which lets Sidegrid choose. Its value is "auto". | no |
+| `many` | `true` or `false` | Several may be chosen. | no |
+
+It also has the fields every form of [Setting](#setting) has.
+
+## SettingOption
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `value` | text or number | — | yes |
+| `title` | text | — | yes |
+
+## TextSetting
+
+Text.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `type` | `text` | Always `text`. | yes |
+| `default` | text | — | yes |
+| `max` | whole number (1 to 2000) | At most this many letters. | no |
+
+It also has the fields every form of [Setting](#setting) has.
+
+## TimeSetting
+
+A date and a time.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `type` | `time` | Always `time`. | yes |
+| `default` | text | Such as 2027-01-01T00:00, in this PC's time, or empty. | yes |
+
+It also has the fields every form of [Setting](#setting) has.
+
+## ValueSetting
+
+A value the user picks.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `type` | `value` | Always `value`. | yes |
+| `default` | text | A value's name, or empty. | yes |
+| `only` | list of `number`, `text`, `word`, `bool`, `time`, `list`, `series`, `picture`, `video`, `color` or `meter` | Only values of these types. | no |
+
+It also has the fields every form of [Setting](#setting) has.
+
+## ValuesSetting
+
+Several values the user picks.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `type` | `values` | Always `values`. | yes |
+| `default` | list of [ValueName](README.md#valuename) | — | yes |
+| `max` | whole number (1 to 60) | At most this many. | no |
+
+It also has the fields every form of [Setting](#setting) has.
+
+## IconSetting
+
+An icon.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `type` | `icon` | Always `icon`. | yes |
+| `default` | [IconName](README.md#iconname) or `""` | — | yes |
+
+It also has the fields every form of [Setting](#setting) has.
+
+## PictureSetting
+
+A picture of the user's own.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `type` | `picture` | Always `picture`. | yes |
+
+It also has the fields every form of [Setting](#setting) has.
+
+## ActionSetting
+
+What a touch does.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `type` | `action` | Always `action`. | yes |
+| `default` | [Actions](conditions-and-actions.md#actions) | One action, several that follow each other, or the name of a setting or field that holds them. | no |
+
+It also has the fields every form of [Setting](#setting) has.
+
+## ListSetting
+
+A list the user fills in, such as keys.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `type` | `list` | Always `list`. | yes |
+| `fields` | list of [ListField](#listfield) | What each item has. | yes |
+| `max` | whole number (1 to 100) | At most this many. | no |
+| `default` | list of object | — | yes |
+
+It also has the fields every form of [Setting](#setting) has.
+
+## ListField
+
+What each item of a list setting has.
+
+| Starts with | Form | What it is |
+| --- | --- | --- |
+| `type: switch` | [SwitchSetting](#switchsetting) | On or off. |
+| `type: number` | [NumberSetting](#numbersetting) | A number. |
+| `type: choice` | [ChoiceSetting](#choicesetting) | One of several, or several with many. |
+| `type: text` | [TextSetting](#textsetting) | Text. |
+| `type: time` | [TimeSetting](#timesetting) | A date and a time. |
+| `type: value` | [ValueSetting](#valuesetting) | A value the user picks. |
+| `type: values` | [ValuesSetting](#valuessetting) | Several values the user picks. |
+| `type: icon` | [IconSetting](#iconsetting) | An icon. |
+| `type: picture` | [PictureSetting](#picturesetting) | A picture of the user's own. |
+| `type: action` | [ActionSetting](#actionsetting) | What a touch does. |
+
+## Preset
+
+A name for a set of settings.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `id` | [Id](README.md#id) | A name: small letters, digits and dashes, at most 48, not starting with a dash. | yes |
+| `title` | text | The name people see. | yes |
+| `set` | object | Settings and their values. | yes |
+
+## Pick
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `below` | [CardSize](#cardsize) | For cards smaller than this. | no |
+| `if` | [Condition](conditions-and-actions.md#condition) | Only about settings: a value that changes would make the layout jump. | no |
+| `use` | [Id](README.md#id) | A name from layouts, or view. | yes |
+
+## CardSize
+
+For cards smaller than this.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `width` | number (at least 1) | In px. | no |
+| `height` | number (at least 1) | In px. | no |
+
+## Details
+
+More about one item of a list. The app decides whether it opens in the card or over the page.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `open` | text | What remembers which one is open, such as my.open. | yes |
+| `from` | [ValueName](README.md#valuename) | The list it is one of. | yes |
+| `title` | [Template](README.md#template) | The title. The app adds the button that closes it. | yes |
+| `view` | [Element](elements.md#element) | What is shown about it. item is the one that's open. | yes |
+| `opens` | list of [Opening](#opening) | Rules that open one by themselves. | no |
+
+## Opening
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `id` | [Id](README.md#id) | A name: small letters, digits and dashes, at most 48, not starting with a dash. | yes |
+| `title` | text | The name people see, to switch it off. | yes |
+| `when` | [Condition](conditions-and-actions.md#condition) | Opens each item this starts to hold for. | yes |
+| `for` | number (5 to 120) | Seconds it stays open. 20 when left out. | no |

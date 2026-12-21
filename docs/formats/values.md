@@ -1,0 +1,482 @@
+<!-- Generated from schemas/ by tools/docs.mjs. Generated, never edited. -->
+
+# Values
+
+A value is one thing that is known, such as the load of the processor; a plugin or Sidegrid itself brings it and a widget shows it.
+
+## An example
+
+A source with two values and a command.
+
+```json
+{
+  "format": 1,
+  "title": "Music",
+  "values": {
+    "media.title": { "label": "Track title", "type": "text" },
+    "media.position": {
+      "label": "Place in the track",
+      "unit": "s",
+      "min": 0,
+      "max": "media.length",
+      "format": "time"
+    }
+  },
+  "commands": {
+    "media.seek": { "title": "Go to a place in the track", "with": { "value": "number" } }
+  }
+}
+```
+
+From `builtin/sources/media/source.json`, cut down.
+
+## Reading a value by name
+
+A widget reads a value by its name. Where the name starts says where the value comes from:
+
+| Name | Is |
+| --- | --- |
+| `cpu.load`, `now` | A value of Sidegrid's own, from the list at the end of this page |
+| `this.cpu` | A value of the plugin in the widget's own package, from the connection the card was given. A widget with a `source` reads that source's values this way too |
+| `set.hot` | A setting of the widget, by its id |
+| `my.open` | The widget's own memory, from `my` in widget.json |
+| `item.name` | A field of the item being drawn, inside `repeat` and `table` |
+| `this.drives.disk-1.temp` | One field of one item of a list, by the item's key |
+| `this.games.{set.league}` | A name with a part filled in from another value |
+
+In a text, a value stands in braces: `"{this.name}"`. After a colon comes how it is written, with one of the words of [ValueFormat](README.md#valueformat) such as `{item.at:ago}` or `{cpu.temp:1}`; `{set.value:label}` is the name people see for a value, and `{this.drives:count}` is how many items a list has. A name in braces is only read in a text; an element that shows a value takes the bare name.
+
+Back to [the index](README.md).
+
+## Value
+
+What is known about a value before it has been read: its type, unit, scale and name.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `label` | text | The name people see when they choose a value. | no |
+| `type` | `number`, `text`, `word`, `bool`, `time`, `list`, `series`, `picture`, `video`, `color`, `meter` or `id` | Left out, it's a number. time is milliseconds since 1970. Default: `number`. | no |
+| `unit` | [Unit](README.md#unit) | The base unit of a number. | no |
+| `min` | number, `auto` or [ValueName](README.md#valuename) | The lowest it can be. | no |
+| `max` | number, `auto` or [ValueName](README.md#valuename) | The highest it can be. A gauge or a bar needs one. | no |
+| `levels` | [Levels](#levels) | When a number is worth a colour. | no |
+| `format` | [ValueFormat](README.md#valueformat) | How a value is written. | no |
+| `states` | object of [StateWord](README.md#stateword), by name | What each word means. | no |
+| `map` | object of text, by name | What people read for each word. | no |
+| `history` | `true` or `false` | Keeps its readings, for graphs and for @min, @mean and @max. | no |
+| `together` | `sum`, `max`, `min` or `mean` | How it's joined when a widget shows several connections. | no |
+| `private` | `true` or `false` | Asks before a widget from a package may show it. For notifications, appointments and agents. | no |
+| `key` | [Id](README.md#id) | For a list: the field that names an item. | no |
+| `fields` | object of [Value](#value), by name | For a list: what each item has. | no |
+
+## Levels
+
+When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit.
+
+It is one of:
+
+- `load`, `temp`, `drive-temp` or `full`
+- an object, with the fields below
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `lit` | number | Worth a look. | no |
+| `warning` | number | Not good. | no |
+| `danger` | number | Wrong. | no |
+| `low` | `true` | Low is what's bad: each level starts at its number and goes down. | no |
+
+## Source
+
+source.json: the values and commands of something Sidegrid itself reads. The same shape a plugin uses.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `format` | `1` | The version of the format. | yes |
+| `title` | text | The name people see. | yes |
+| `about` | text | What it brings. | no |
+| `values` | object of [Value](#value), by name | Every value, by name. | no |
+| `commands` | object of [Command](#command), by name | Every command, by name. | no |
+| `places` | [Places](#places) | For a source that can be read for several places, such as the weather. weather.temp is the first place's, weather.\<place>.temp another's, and a widget with this source reads its card's place as this.temp. | no |
+
+## Command
+
+Something a plugin or Sidegrid can do.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `title` | text | What it does, as on a key. | yes |
+| `about` | text | A sentence more. | no |
+| `with` | object of [CommandParameter](plugin.md#commandparameter), by name | What it needs to know. | no |
+| `confirm` | `hold` or `twice` | Has to be held, or touched twice. A widget can't leave that out. | no |
+
+## Places
+
+For a source that can be read for several places, such as the weather. weather.temp is the first place's, weather.\<place>.temp another's, and a widget with this source reads its card's place as this.temp.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `title` | text | What one is called, such as Place or Computer. | yes |
+| `fields` | list of [ConnectionField](plugin.md#connectionfield) | What the user fills in for each. | yes |
+
+## The values Sidegrid brings
+
+These are the values of Sidegrid's own sources. A widget reads them by name.
+
+### Coding agents
+
+Claude and Codex: sessions, limits and tokens.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `agents.sessions` | Coding agents | list of items with id, name, agent, model, state, since, context, cost |
+| `agents.limits` | Agent limits | list of items with id, agent, name, used, resets |
+| `agents.claude.limits` | Claude limits | list of items with name, used, resets |
+| `agents.claude.today` | Claude tokens today | number |
+| `agents.claude.week` | Claude tokens this week | number |
+| `agents.claude.days` | Claude tokens by day | list of items with day, tokens |
+| `agents.claude.models` | Claude tokens by model | list of items with name, tokens, share |
+| `agents.claude.projects` | Claude tokens by project | list of items with name, tokens, share |
+| `agents.waiting` | Agents waiting for an answer | number |
+
+### Alerts
+
+The notifications and warnings of this PC.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `alerts` | Alerts | list of items with id, name, text, state, from, to, shown |
+
+### This display
+
+What a display is doing, and what a key on it can change.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `screen.page` | Page that is shown | id |
+| `screen.locked` | Page lock | bool |
+| `screen.paused` | Rules waiting after a touch | bool |
+| `screen.brightness` | Brightness of the display | number, % |
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `screen.lock` | Lock or unlock the page | nothing |
+| `screen.next` | Next page | nothing |
+| `screen.back` | Previous page | nothing |
+| `screen.dim` | Set the brightness | value (number) |
+| `screen.island` | Show or hide the island | nothing |
+| `screen.mute` | Mute alerts, or hear them again | minutes (number) |
+
+### Sound
+
+Sound outputs, microphones and apps with a volume, and how loud it is.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `audio.spectrum` | Sound by pitch | series |
+| `audio.device` | Output in use | text |
+| `audio.outputs` | Sound outputs | list of items with id, name, kind, level, muted, state |
+| `audio.inputs` | Microphones | list of items with id, name, kind, level, muted, state |
+| `audio.apps` | Apps with sound | list of items with id, name, kind, level, muted, state |
+| `audio.channels` | Everything with a volume | list of items with id, name, kind, level, muted, state |
+| `audio.devices` | Sound levels | list of items with id, name, meter, peak, level |
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `audio.level` | Set a volume | channel (text), value (number) |
+| `audio.mute` | Mute or unmute | channel (text) |
+| `audio.solo` | Mute everything else | channel (text) |
+| `audio.use` | Use this output | channel (text) |
+
+### Batteries
+
+The batteries of mice, keyboards, headsets and other devices.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `batteries` | Batteries | list of items with name, kind, note, state, level |
+
+### Appointments
+
+What is in your calendar today.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `calendar.events` | Appointments | list of items with id, title, place, start, end, state |
+| `calendar.next` | Next appointment | text |
+| `calendar.next.at` | Time of the next appointment | time |
+| `calendar.next.near` | How near the next appointment is | number, % |
+
+### Chat
+
+The messages of your stream chat.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `chat` | Chat messages | list of items with id, name, text, tint, at |
+| `chat.channel` | Chat channel | text |
+
+### Clock
+
+The time, how far the day, week and year are, and the parts of this month.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `now` | The time | time |
+| `clock.day` | How far the day is | number, % |
+| `clock.week` | How far the week is | number, % |
+| `clock.year` | How far the year is | number, % |
+| `calendar.days` | Days of this month | list of items with n, state |
+| `calendar.weekdays` | Weekday letters | list of items with id, name |
+| `calendar.month` | Month and year | text |
+| `calendar.week` | Week number | number |
+
+### Stream Deck
+
+The keys of a connected Stream Deck.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `deck.name` | Stream Deck name | text |
+| `deck.columns` | Stream Deck columns | number |
+| `deck.page` | Stream Deck page | number |
+| `deck.pages` | Stream Deck pages | number |
+| `deck.keys` | Stream Deck keys | list of items with id, title, picture |
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `deck.press` | Press a key | key (text) |
+
+### Game
+
+The game being played: frame rate, frame times and what holds it back.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `game.running` | A game is running | bool |
+| `game.name` | Game being played | text |
+| `game.since` | Playing since | time |
+| `game.fps` | Frame rate | number, fps |
+| `game.low` | Frame rate, 1 % low | number, fps |
+| `game.worst` | Frame rate, 0.1 % low | number, fps |
+| `game.frametime` | Frame time | number, ms |
+| `game.limit` | What holds the game back | word: cpu, gpu, memory, heat, power, none |
+| `game.why` | Why it is held back | text |
+| `game.spread` | Frame times, sorted | list of items with from, share, state |
+
+### Music
+
+What is playing, in whatever app plays it.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `media.title` | Track title | text |
+| `media.artist` | Artist | text |
+| `media.album` | Album | text |
+| `media.app` | Music app | text |
+| `media.cover` | Cover | picture |
+| `media.playing` | Music is playing | bool |
+| `media.length` | Track length | number, s |
+| `media.position` | Place in the track | number, s |
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `media.play` | Play or pause | nothing |
+| `media.next` | Next track | nothing |
+| `media.back` | Previous track | nothing |
+| `media.seek` | Go to a place in the track | value (number) |
+
+### OBS
+
+OBS Studio: whether you are on air, with the scenes and the speed of the stream.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `obs.connected` | OBS is running | bool |
+| `obs.streaming` | Streaming | bool |
+| `obs.recording` | Recording | bool |
+| `obs.state` | On air | word: live, recording, off |
+| `obs.since` | On air since | time |
+| `obs.bitrate` | Stream speed | number, bit/s |
+| `obs.fps` | Stream frame rate | number, fps |
+| `obs.dropped` | Frames lost | number, % |
+| `obs.muted` | Microphone muted in OBS | bool |
+| `obs.scenes` | Scenes | list of items with id, name, state |
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `obs.scene` | Show a scene | scene (text) |
+| `obs.mic` | Mute the microphone in OBS | nothing |
+| `obs.replay` | Save the replay | nothing |
+| `obs.stream` | Start or stop the stream | nothing |
+
+### This PC
+
+What the sensors of this PC say: processor, graphics card, memory, drives, network, fans, power and programs.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `pc.name` | This PC | text |
+| `pc.uptime` | Time since start | number, s |
+| `cpu.name` | Processor | text |
+| `cpu.load` | Processor load | number, % |
+| `cpu.temp` | Processor temperature | number, °C |
+| `cpu.power` | Processor power | number, W |
+| `cpu.clock` | Processor speed | number, Hz |
+| `cpu.peak` | Busiest core | number, % |
+| `cpu.cores` | Processor cores | list of items with id, load |
+| `gpu.name` | Graphics card | text |
+| `gpu.load` | Graphics card load | number, % |
+| `gpu.temp` | Graphics card temperature | number, °C |
+| `gpu.memtemp` | Graphics memory temperature | number, °C |
+| `gpu.power` | Graphics card power | number, W |
+| `gpu.clock` | Graphics card speed | number, Hz |
+| `gpu.fan` | Graphics card fan | number, rpm |
+| `gpu.vram` | Graphics memory used | number, iB |
+| `gpu.vram.total` | Graphics memory | number, iB |
+| `gpu.vram.load` | Graphics memory load | number, % |
+| `gpu.vram.free` | Graphics memory free | number, iB |
+| `mem.load` | Memory load | number, % |
+| `mem.used` | Memory used | number, iB |
+| `mem.free` | Memory free | number, iB |
+| `mem.total` | Memory | number, iB |
+| `page.load` | Page file load | number, % |
+| `page.used` | Page file used | number, iB |
+| `page.total` | Page file | number, iB |
+| `net.name` | Network adapter | text |
+| `net.down` | Download speed | number, B/s |
+| `net.up` | Upload speed | number, B/s |
+| `net.down.total` | Downloaded since start | number, B |
+| `net.up.total` | Uploaded since start | number, B |
+| `net.use` | Adapter use | number, % |
+| `net.adapters` | Network adapters | list of items with name, down, up |
+| `net.cards` | Network cards | list of items with name, state, speed, ip4, ip6 |
+| `drives` | Drives | list of items with name, model, load, used, free, total, temp, life, read, write, busy, written, hours, spare, limit |
+| `drives.read` | All drives, reading | number, B/s |
+| `drives.write` | All drives, writing | number, B/s |
+| `drives.hottest` | Hottest drive | number, °C |
+| `temps` | Temperatures | list of items with name, temp, kind |
+| `power.total` | Processor and graphics power | number, W |
+| `power.parts` | Power by part | list of items with name, power, limit |
+| `fans` | Fans | list of items with name, speed, duty |
+| `programs` | Programs | list of items with name, cpu, memory, count |
+| `programs.count` | Processes | number |
+| `programs.threads` | Threads | number |
+| `display.hz` | Refresh rate | number, Hz |
+| `display.size` | Resolution | text |
+
+### Services
+
+Where Sidegrid gets its values from, and whether each one answers.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `services` | Services | list of items with id, name, state, note |
+| `services.ok` | Services that answer | number |
+
+### Steam
+
+Your Steam profile, friends, current game, achievements and library.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `steam.name` | Steam name | text |
+| `steam.picture` | Steam picture | picture |
+| `steam.level` | Steam level | number |
+| `steam.state` | Steam status | word: Online, In game, In-Game, Away, Snooze, Busy, Offline |
+| `steam.friends` | Steam friends | list of items with name, state, game, seen |
+| `steam.online` | Friends online | number |
+| `steam.total` | Friends in all | number |
+| `steam.playing` | Friends in a game | number |
+| `steam.game` | Current game | text |
+| `steam.status` | What Steam says about the game | text |
+| `steam.session` | Time in this session | text |
+| `steam.played` | Time in this game | number, s |
+| `steam.average` | Average session | text |
+| `steam.banner` | Game banner | picture |
+| `steam.logo` | Game logo | picture |
+| `steam.poster` | Game poster | picture |
+| `steam.icon` | Game icon | picture |
+| `steam.unlocked` | Achievements unlocked | number |
+| `steam.all` | Achievements in the game | number |
+| `steam.achievements` | Achievements done | number, % |
+| `steam.latest` | Latest achievement | text |
+| `steam.latest.picture` | Latest achievement picture | picture |
+| `steam.today` | Played today | number, s |
+| `steam.most` | Most played lately | text |
+| `steam.news` | Game news | list of items with game, title, date |
+| `steam.recent` | Recent games | list of items with name, two, all |
+| `steam.recent.time` | Played in two weeks | number, s |
+| `steam.recent.sessions` | Sessions in two weeks | number |
+| `steam.games` | Games owned | number |
+| `steam.lifetime` | Played in all | number, s |
+
+### Timer
+
+A timer that counts down.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `timer.length` | Timer length | number, s |
+| `timer.left` | Time left | number, s |
+| `timer.state` | Timer state | word: running, paused, done, off |
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `timer.start` | Start a timer | minutes (number) |
+| `timer.pause` | Pause or go on | nothing |
+| `timer.stop` | Stop the timer | nothing |
+
+### Twitch
+
+Whether your Twitch channel is live, and how many watch.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `twitch.channel` | Twitch channel | text |
+| `twitch.live` | Live on Twitch | bool |
+| `twitch.viewers` | Twitch viewers | number |
+
+### Wave Link
+
+The channels and mixes of Elgato Wave Link.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `wavelink.connected` | Wave Link is running | bool |
+| `wavelink.channels` | Wave Link channels | list of items with id, name, level, db, muted, meter, apps |
+| `wavelink.mixes` | Wave Link mixes | list of items with id, name, level, db, muted, meter, apps |
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `wavelink.level` | Set a Wave Link volume | channel (text), value (number) |
+
+### Weather
+
+The weather where you are: now, the next hours and the next days.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `weather.place` | Weather place | text |
+| `weather.text` | Weather in words | text |
+| `weather.kind` | Weather kind | word:  |
+| `weather.temp` | Outside temperature | number, °C |
+| `weather.feels` | Feels like | number, °C |
+| `weather.wind` | Wind speed | number, m/s |
+| `weather.gust` | Wind gusts | number, m/s |
+| `weather.humidity` | Humidity | number, % |
+| `weather.pressure` | Air pressure | number, hPa |
+| `weather.rain` | Rain today | number, mm |
+| `weather.low` | Lowest temperature in the coming days | number, °C |
+| `weather.high` | Highest temperature in the coming days | number, °C |
+| `weather.temps` | Temperature, next 24 hours | series, °C |
+| `weather.days` | Forecast, by day | list of items with date, kind, high, low, rain |
+| `weather.hours` | Forecast, by hour | list of items with time, kind, temp, chance |
+
+### YouTube
+
+Whether your YouTube stream is live, and how many watch.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `youtube.live` | Live on YouTube | bool |
+| `youtube.viewers` | YouTube viewers | number |

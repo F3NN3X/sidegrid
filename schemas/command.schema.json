@@ -8,7 +8,8 @@
       "type": "string",
       "description": "What it does, as on a key.",
       "minLength": 1,
-      "maxLength": 60
+      "maxLength": 60,
+      "pattern": "\\S"
     },
     "about": {
       "type": "string",
@@ -21,43 +22,7 @@
         "$ref": "id.schema.json"
       },
       "additionalProperties": {
-        "anyOf": [
-          {
-            "type": "string",
-            "enum": [
-              "text",
-              "number",
-              "bool"
-            ]
-          },
-          {
-            "type": "object",
-            "properties": {
-              "type": {
-                "type": "string",
-                "enum": [
-                  "text",
-                  "number",
-                  "bool"
-                ]
-              },
-              "optional": {
-                "type": "boolean",
-                "description": "Fine without."
-              },
-              "about": {
-                "type": "string",
-                "description": "What it is.",
-                "maxLength": 200
-              }
-            },
-            "required": [
-              "type"
-            ],
-            "additionalProperties": false,
-            "title": "Parameter"
-          }
-        ]
+        "$ref": "command-parameter.schema.json"
       },
       "description": "What it needs to know."
     },

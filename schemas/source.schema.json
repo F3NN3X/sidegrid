@@ -12,7 +12,8 @@
       "type": "string",
       "description": "The name people see.",
       "minLength": 1,
-      "maxLength": 60
+      "maxLength": 60,
+      "pattern": "\\S"
     },
     "about": {
       "type": "string",
@@ -50,7 +51,8 @@
           "type": "string",
           "description": "What one is called, such as Place or Computer.",
           "minLength": 1,
-          "maxLength": 40
+          "maxLength": 40,
+          "pattern": "\\S"
         },
         "fields": {
           "type": "array",

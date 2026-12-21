@@ -30,7 +30,7 @@ impl Check<'_> {
         if !script {
             return;
         }
-        if !dir.join("view.js").is_file() {
+        if !crate::package::exact_file(dir, "view.js") {
             self.sink.error(
                 Rule::Complete,
                 "script",

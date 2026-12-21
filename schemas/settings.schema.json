@@ -1,0 +1,351 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Settings",
+  "description": "state/settings.json: how the app itself behaves.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "The version of the format."
+    },
+    "start": {
+      "type": "object",
+      "properties": {
+        "login": {
+          "type": "boolean",
+          "description": "Starts with Windows, in the tray. Left out: true."
+        },
+        "open": {
+          "type": "boolean",
+          "description": "Opens the studio at start. Left out: true."
+        },
+        "server": {
+          "type": "boolean",
+          "description": "Starts the displays' server at start. Left out: true."
+        },
+        "tray": {
+          "type": "boolean",
+          "description": "Closing the window leaves it running in the tray. Left out: true."
+        },
+        "bounds": {
+          "type": "boolean",
+          "description": "Remembers the size and place of its windows. Left out: true."
+        },
+        "studio": {
+          "type": "string",
+          "enum": [
+            "window",
+            "edge",
+            "browser"
+          ],
+          "description": "Where the studio opens. Left out: window."
+        }
+      },
+      "additionalProperties": false,
+      "title": "StartSettings"
+    },
+    "look": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "dark",
+            "light",
+            "windows"
+          ],
+          "description": "Dark, light, or as Windows has it. Left out: windows."
+        },
+        "zoom": {
+          "type": "number",
+          "description": "In per cent. Left out: 100.",
+          "minimum": 50,
+          "maximum": 200
+        },
+        "language": {
+          "type": "string",
+          "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+          "description": "Left out: the language of Windows."
+        },
+        "quiet": {
+          "type": "boolean",
+          "description": "Less movement in the studio when it isn't in front. Left out: true."
+        },
+        "free": {
+          "type": "number",
+          "description": "Minutes until a hidden studio is closed to free memory. 0: never. Left out: 10.",
+          "minimum": 0,
+          "maximum": 1440
+        },
+        "refresh": {
+          "type": "string",
+          "enum": [
+            "idle",
+            "night",
+            "never"
+          ],
+          "description": "When the studio loads again to free memory. Left out: idle."
+        }
+      },
+      "additionalProperties": false,
+      "title": "LookSettings"
+    },
+    "units": {
+      "type": "object",
+      "properties": {
+        "temperature": {
+          "type": "string",
+          "enum": [
+            "C",
+            "F"
+          ],
+          "description": "Left out: C."
+        },
+        "wind": {
+          "type": "string",
+          "enum": [
+            "m/s",
+            "km/h",
+            "mph",
+            "kn"
+          ],
+          "description": "Left out: m/s."
+        },
+        "clock": {
+          "type": "string",
+          "enum": [
+            "24",
+            "12",
+            "windows"
+          ],
+          "description": "Left out: windows, as Windows has it."
+        },
+        "seconds": {
+          "type": "boolean",
+          "description": "Whether a clock shows seconds. Left out: true."
+        },
+        "date": {
+          "type": "string",
+          "description": "The language dates are written in. Left out: the language of Windows.",
+          "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+        },
+        "week": {
+          "type": "string",
+          "enum": [
+            "monday",
+            "sunday",
+            "saturday",
+            "windows"
+          ],
+          "description": "The first day of the week. Left out: windows, as Windows has it."
+        }
+      },
+      "additionalProperties": false,
+      "title": "UnitSettings"
+    },
+    "network": {
+      "type": "object",
+      "properties": {
+        "others": {
+          "type": "boolean",
+          "description": "Other devices on the network may connect. Left out: false."
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 65535,
+          "description": "Where the server listens. Left out: 3922, or 3932 in the preview app."
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9.-]{1,253}$"
+          },
+          "description": "Other names this PC is reached by. Left out: none.",
+          "maxItems": 20
+        },
+        "edit": {
+          "type": "boolean",
+          "description": "Another PC may edit, after pairing. Left out: false."
+        },
+        "restart": {
+          "type": "boolean",
+          "description": "false: the server isn't started again after a crash. Left out: true."
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "address": {
+              "type": "string",
+              "pattern": "^https?://\\S+$",
+              "maxLength": 300
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "rust-panel",
+                "infopanel",
+                "other"
+              ],
+              "description": "What it is. Left out: Sidegrid finds out by asking it."
+            }
+          },
+          "required": [
+            "address"
+          ],
+          "additionalProperties": false,
+          "title": "DataApi",
+          "description": "Where the readings come from. Left out: the first source that is found."
+        }
+      },
+      "additionalProperties": false,
+      "title": "NetworkSettings"
+    },
+    "updates": {
+      "type": "object",
+      "properties": {
+        "channel": {
+          "type": "string",
+          "enum": [
+            "stable",
+            "beta"
+          ],
+          "description": "Left out: stable."
+        },
+        "check": {
+          "type": "boolean",
+          "description": "Looks for updates at start. Left out: true."
+        },
+        "download": {
+          "type": "boolean",
+          "description": "Downloads them in the background. Left out: false."
+        },
+        "packages": {
+          "type": "boolean",
+          "description": "Packages update by themselves. Left out: false."
+        }
+      },
+      "additionalProperties": false,
+      "title": "UpdateSettings"
+    },
+    "safety": {
+      "type": "object",
+      "properties": {
+        "commands": {
+          "type": "boolean",
+          "description": "Keys may start programs you have approved. Left out: false."
+        },
+        "approved": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "id.schema.json"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "\\S"
+              },
+              "run": {
+                "type": "string",
+                "description": "The program.",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              "with": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 1000
+                },
+                "description": "What it's started with.",
+                "maxItems": 40
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "run"
+            ],
+            "additionalProperties": false,
+            "title": "Program"
+          },
+          "maxItems": 200,
+          "description": "Left out: none."
+        },
+        "try": {
+          "type": "boolean",
+          "description": "Only writes down what would have been started. Left out: false."
+        },
+        "stream": {
+          "type": "boolean",
+          "description": "Keys may start and stop the stream in OBS. Left out: false."
+        },
+        "agents": {
+          "type": "boolean",
+          "description": "Agents may be answered from a display. Left out: false."
+        },
+        "signers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "\\S"
+              },
+              "key": {
+                "type": "string",
+                "description": "Their public key.",
+                "pattern": "^[A-Za-z0-9+/_-]{40,120}={0,2}$"
+              },
+              "publishers": {
+                "type": "array",
+                "items": {
+                  "$ref": "id.schema.json"
+                },
+                "minItems": 1,
+                "description": "Which publishers' packages this key signs. Left out: every publisher this key signs."
+              }
+            },
+            "required": [
+              "title",
+              "key"
+            ],
+            "additionalProperties": false,
+            "title": "Signer"
+          },
+          "description": "Others whose packages with plugins you trust. Left out: none.",
+          "maxItems": 50
+        }
+      },
+      "additionalProperties": false,
+      "title": "SafetySettings"
+    },
+    "debug": {
+      "type": "boolean",
+      "description": "Writes more down, for finding a fault. Left out: false."
+    },
+    "screen": {
+      "anyOf": [
+        {
+          "const": "fit"
+        },
+        {
+          "$ref": "part-name.schema.json"
+        }
+      ],
+      "description": "What a display without a choice of its own shows: the one that fits best, or always this. Left out: fit."
+    }
+  },
+  "required": [
+    "format"
+  ],
+  "additionalProperties": false
+}

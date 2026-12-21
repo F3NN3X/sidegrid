@@ -18,7 +18,8 @@
             "page"
           ],
           "additionalProperties": false,
-          "title": "OpenPage"
+          "title": "OpenPage",
+          "description": "Opens a page of the screen."
         },
         {
           "type": "object",
@@ -32,7 +33,8 @@
             "screen"
           ],
           "additionalProperties": false,
-          "title": "ShowScreen"
+          "title": "ShowScreen",
+          "description": "Shows another screen."
         },
         {
           "type": "object",
@@ -57,7 +59,8 @@
             "set"
           ],
           "additionalProperties": false,
-          "title": "Remember"
+          "title": "Remember",
+          "description": "Changes what the widget remembers."
         },
         {
           "type": "object",
@@ -82,7 +85,8 @@
             "do"
           ],
           "additionalProperties": false,
-          "title": "Command"
+          "title": "Command",
+          "description": "Sends a command."
         },
         {
           "type": "object",
@@ -118,7 +122,8 @@
             "keys"
           ],
           "additionalProperties": false,
-          "title": "MoreKeys"
+          "title": "MoreKeys",
+          "description": "Shows more keys to choose from."
         }
       ]
     },
@@ -137,7 +142,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "hint": {
           "type": "string",
@@ -179,6 +185,257 @@
           "description": "A setting of type action, or an item field that holds one, such as item.do."
         }
       ]
+    },
+    "Alert": {
+      "title": "Alert",
+      "description": "Something that calls for attention when it happens.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "description": "Its name, and what it says when there's no text.",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "\\S"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "when": {
+          "$ref": "#/$defs/Condition",
+          "description": "What has to hold."
+        },
+        "notice": {
+          "type": "object",
+          "properties": {
+            "apps": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "description": "Only from these programs. Left out: all that are allowed.",
+              "maxItems": 60
+            },
+            "without": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "description": "Never from these. Left out: none are left out.",
+              "maxItems": 60
+            },
+            "has": {
+              "type": "string",
+              "description": "The title or the text contains this. Left out: any.",
+              "maxLength": 120
+            }
+          },
+          "additionalProperties": false,
+          "title": "NoticeFilter",
+          "description": "Instead of when: a Windows notification."
+        },
+        "for": {
+          "type": "number",
+          "description": "Seconds it has to hold first. Left out: 0, it comes at once.",
+          "minimum": 0,
+          "maximum": 86400
+        },
+        "until": {
+          "$ref": "#/$defs/Condition",
+          "description": "Over when this holds. Left out: as soon as when no longer does. Keeps an alert from going on and off round a limit."
+        },
+        "again": {
+          "type": "number",
+          "description": "Seconds after it's over before it may come back. Left out: 0, it may come back at once.",
+          "minimum": 0,
+          "maximum": 86400
+        },
+        "text": {
+          "$ref": "#/$defs/Template",
+          "description": "What it says. {alert.value}, {alert.title}, and for a notification {notice.app}, {notice.title} and {notice.text}. Left out: the title."
+        },
+        "look": {
+          "$ref": "#/$defs/AlertLook",
+          "description": "Where it differs from the usual. Left out: the usual one of all alerts."
+        },
+        "highlight": {
+          "anyOf": [
+            {
+              "const": "auto"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Id"
+              },
+              "minItems": 1,
+              "maxItems": 40
+            }
+          ],
+          "description": "Cards that light up: those that show the value (auto), or these. Left out: nothing lights up."
+        },
+        "go": {
+          "type": "object",
+          "properties": {
+            "page": {
+              "$ref": "#/$defs/Id",
+              "description": "The page to open."
+            },
+            "screen": {
+              "$ref": "#/$defs/PartName",
+              "description": "Another screen, shown on the display for this. Left out: the page of the screen a display shows, where that has one."
+            },
+            "back": {
+              "type": "boolean",
+              "description": "Goes back to where the display was once the alert is over or somebody has seen it."
+            }
+          },
+          "required": [
+            "page"
+          ],
+          "additionalProperties": false,
+          "title": "AlertPage",
+          "description": "The page the displays go to when it comes. Left out: the displays stay where they are."
+        },
+        "screens": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PartName"
+          },
+          "description": "Only on these screens. Left out: on all.",
+          "minItems": 1
+        },
+        "off": {
+          "type": "boolean",
+          "description": "Kept, but not used. Left out: false, it is used."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "severity"
+      ],
+      "additionalProperties": false
+    },
+    "AlertLook": {
+      "title": "AlertLook",
+      "description": "How an alert is shown.",
+      "type": "object",
+      "properties": {
+        "style": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "island",
+            "card",
+            "banner",
+            "full"
+          ],
+          "description": "auto takes the island where there is one, and a card elsewhere. Left out: auto."
+        },
+        "at": {
+          "type": "string",
+          "enum": [
+            "tl",
+            "t",
+            "tr",
+            "l",
+            "c",
+            "r",
+            "bl",
+            "b",
+            "br"
+          ],
+          "description": "Where a card or a banner stands. Left out: t, the top middle."
+        },
+        "behind": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "dim",
+            "blur"
+          ],
+          "description": "What happens to the page behind it. Left out: nothing."
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "S",
+            "M",
+            "L"
+          ],
+          "description": "How big it is. Left out: M."
+        },
+        "seconds": {
+          "type": "number",
+          "description": "How long it stays. 0: until somebody has seen it. Left out: 8.",
+          "minimum": 0,
+          "maximum": 3600
+        }
+      },
+      "additionalProperties": false
+    },
+    "Alerts": {
+      "title": "Alerts",
+      "description": "state/alerts.json: every alert, and how they are shown.",
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": 1,
+          "description": "The version of the format."
+        },
+        "off": {
+          "type": "boolean",
+          "description": "No alerts at all. Left out: false."
+        },
+        "look": {
+          "$ref": "#/$defs/AlertLook",
+          "description": "The usual look. Left out: auto, at t, behind nothing, size M, 8 seconds."
+        },
+        "quiet": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string",
+              "description": "Such as 22:00.",
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+            },
+            "to": {
+              "type": "string",
+              "description": "May be the next morning.",
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+            },
+            "severity": {
+              "$ref": "#/$defs/Severity",
+              "description": "Still shown when at least this serious. The others only go in the history. Left out: danger, so only the most serious."
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ],
+          "additionalProperties": false,
+          "title": "QuietHours",
+          "description": "Hours when alerts keep quiet. Left out: there are none."
+        },
+        "alerts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Alert"
+          },
+          "maxItems": 300
+        }
+      },
+      "required": [
+        "format",
+        "alerts"
+      ],
+      "additionalProperties": false
     },
     "Answer": {
       "title": "Answer",
@@ -455,10 +712,12 @@
       "type": "object",
       "properties": {
         "image": {
-          "$ref": "#/$defs/ValueName"
+          "$ref": "#/$defs/ValueName",
+          "description": "The value with the picture."
         },
         "video": {
-          "$ref": "#/$defs/ValueName"
+          "$ref": "#/$defs/ValueName",
+          "description": "The value with the video."
         },
         "if": {
           "$ref": "#/$defs/Condition",
@@ -776,7 +1035,7 @@
               "pattern": "^\\{[a-z0-9-]+\\}$"
             }
           ],
-          "description": "How unsteadily it's drawn, 1 to 3."
+          "description": "How unsteadily it's drawn: 0 is steady, up to 3."
         },
         "turn": {
           "anyOf": [
@@ -814,7 +1073,7 @@
               "pattern": "^\\{[a-z0-9-]+\\}$"
             }
           ],
-          "description": "Blurs what's behind it, 1 to 24."
+          "description": "Blurs what's behind it: 0 is not at all, up to 24."
         },
         "decor": {
           "type": "array",
@@ -972,7 +1231,8 @@
         "title": {
           "type": "string",
           "description": "Another title. Empty for none.",
-          "maxLength": 80
+          "maxLength": 80,
+          "pattern": "\\S"
         },
         "icon": {
           "$ref": "#/$defs/AnyIcon"
@@ -1256,7 +1516,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "hint": {
           "type": "string",
@@ -1277,7 +1538,8 @@
               "title": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 60
+                "maxLength": 60,
+                "pattern": "\\S"
               }
             },
             "required": [
@@ -1315,7 +1577,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "hint": {
           "type": "string",
@@ -1343,7 +1606,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "description": "What is chosen until somebody changes it."
         },
         "options": {
           "type": "array",
@@ -1359,7 +1623,8 @@
               "title": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 60
+                "maxLength": 60,
+                "pattern": "\\S"
               }
             },
             "required": [
@@ -1370,7 +1635,8 @@
             "title": "SettingOption"
           },
           "minItems": 2,
-          "maxItems": 40
+          "maxItems": 40,
+          "description": "What there is to choose from."
         },
         "from": {
           "$ref": "#/$defs/ValueName",
@@ -1752,7 +2018,8 @@
           "type": "string",
           "description": "What it does, as on a key.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "about": {
           "type": "string",
@@ -1765,43 +2032,7 @@
             "$ref": "#/$defs/Id"
           },
           "additionalProperties": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "text",
-                  "number",
-                  "bool"
-                ]
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "enum": [
-                      "text",
-                      "number",
-                      "bool"
-                    ]
-                  },
-                  "optional": {
-                    "type": "boolean",
-                    "description": "Fine without."
-                  },
-                  "about": {
-                    "type": "string",
-                    "description": "What it is.",
-                    "maxLength": 200
-                  }
-                },
-                "required": [
-                  "type"
-                ],
-                "additionalProperties": false,
-                "title": "Parameter"
-              }
-            ]
+            "$ref": "#/$defs/CommandParameter"
           },
           "description": "What it needs to know."
         },
@@ -1818,6 +2049,47 @@
         "title"
       ],
       "additionalProperties": false
+    },
+    "CommandParameter": {
+      "title": "CommandParameter",
+      "description": "One thing a command needs to know: its type as a word, or the type with more.",
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "text",
+            "number",
+            "bool"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "text",
+                "number",
+                "bool"
+              ]
+            },
+            "optional": {
+              "type": "boolean",
+              "description": "Fine without."
+            },
+            "about": {
+              "type": "string",
+              "description": "What it is.",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false,
+          "title": "Parameter"
+        }
+      ]
     },
     "Condition": {
       "title": "Condition",
@@ -1854,6 +2126,14 @@
                 "number"
               ],
               "description": "The text or the list contains this."
+            },
+            "missing": {
+              "const": true,
+              "description": "Nobody knows it: the source stopped, or never said."
+            },
+            "changes": {
+              "const": true,
+              "description": "It has just become something else. For alerts, and for the island's rules."
             }
           },
           "required": [
@@ -1861,7 +2141,8 @@
           ],
           "additionalProperties": false,
           "title": "Comparison",
-          "minProperties": 2
+          "minProperties": 2,
+          "description": "What a value is, held against something. More than one of these: all of them."
         },
         {
           "type": "object",
@@ -1879,7 +2160,8 @@
             "all"
           ],
           "additionalProperties": false,
-          "title": "AllOf"
+          "title": "AllOf",
+          "description": "True when all of them are."
         },
         {
           "type": "object",
@@ -1897,7 +2179,8 @@
             "any"
           ],
           "additionalProperties": false,
-          "title": "AnyOf"
+          "title": "AnyOf",
+          "description": "True when at least one of them is."
         }
       ]
     },
@@ -1934,7 +2217,8 @@
           "type": "string",
           "description": "What it is, such as Proxmox server.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "about": {
           "type": "string",
@@ -2042,6 +2326,66 @@
         }
       ]
     },
+    "Connections": {
+      "title": "Connections",
+      "description": "state/connections.json: everything Sidegrid is connected to.",
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": 1,
+          "description": "The version of the format."
+        },
+        "connections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SavedConnection"
+          },
+          "maxItems": 300
+        },
+        "values": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/ValueName"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "hidden": {
+                "type": "boolean"
+              },
+              "levels": {
+                "$ref": "#/$defs/Levels"
+              },
+              "unit": {
+                "$ref": "#/$defs/Unit"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "number",
+                  "text",
+                  "word",
+                  "bool",
+                  "time"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "title": "ValueNote"
+          },
+          "description": "What the user changed about a value everywhere: its name, its limits."
+        }
+      },
+      "required": [
+        "format",
+        "connections"
+      ],
+      "additionalProperties": false
+    },
     "Corner": {
       "title": "Corner",
       "description": "squircle 12, round 12, cut 12, notch 12, scoop 12 or square. A number alone is round. A share of the box: cut 50% 25%.",
@@ -2060,6 +2404,222 @@
           "pattern": "^(square|(squircle|round|cut|notch|scoop) (\\d+(\\.\\d+)?|\\{[a-z0-9-]+\\})%?( (\\d+(\\.\\d+)?|\\{[a-z0-9-]+\\})%?)?)$"
         }
       ]
+    },
+    "Display": {
+      "title": "Display",
+      "description": "One place that shows a screen: a monitor, a tablet, a small panel or a web page in another program.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "\\S"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "window",
+            "page"
+          ],
+          "description": "window: Sidegrid's own full-screen window on a monitor. page: a web page anywhere."
+        },
+        "monitor": {
+          "type": "string",
+          "description": "With window: which monitor, by the name Windows gives it. Needed with window.",
+          "maxLength": 200
+        },
+        "screen": {
+          "$ref": "#/$defs/PartName",
+          "description": "What it shows. Left out: the one the settings say."
+        },
+        "page": {
+          "$ref": "#/$defs/Id",
+          "description": "Always this page. Left out: the screen's pages as its rules and the finger choose."
+        },
+        "rules": {
+          "type": "boolean",
+          "description": "false: rules don't change its page. Left out: true."
+        },
+        "rest": {
+          "type": "number",
+          "description": "Minutes rules wait after a touch. 5 when left out.",
+          "minimum": 0,
+          "maximum": 120
+        },
+        "dots": {
+          "type": "boolean",
+          "description": "Shows which page it's on, and lets a finger swipe between them. Left out: false."
+        },
+        "cursor": {
+          "type": "boolean",
+          "description": "false: no mouse pointer. Left out: true."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "false: the pinned layer isn't shown. Left out: true."
+        },
+        "island": {
+          "type": "boolean",
+          "description": "false: no island. Left out: true."
+        },
+        "effects": {
+          "type": "string",
+          "enum": [
+            "all",
+            "calm",
+            "none"
+          ],
+          "description": "How much the effects of a theme are drawn. Left out: all."
+        },
+        "fps": {
+          "type": "integer",
+          "description": "At most this many pictures a second. Left out: 60.",
+          "minimum": 5,
+          "maximum": 240
+        },
+        "blur": {
+          "type": "boolean",
+          "description": "false: nothing is blurred. Left out: true."
+        },
+        "glide": {
+          "type": "boolean",
+          "description": "false: gauges jump instead of glide. Left out: true."
+        },
+        "glow": {
+          "type": "boolean",
+          "description": "false: graphs don't glow. Left out: true."
+        },
+        "brightness": {
+          "type": "number",
+          "description": "In per cent. Left out: 100.",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "idle": {
+          "type": "object",
+          "properties": {
+            "minutes": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 1440
+            },
+            "brightness": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "minutes",
+            "brightness"
+          ],
+          "additionalProperties": false,
+          "title": "IdleDim",
+          "description": "Dims when nobody has touched it. Left out: it does not dim."
+        },
+        "shift": {
+          "type": "boolean",
+          "description": "Moves the picture a little now and then, for panels that burn in. Left out: false."
+        },
+        "refresh": {
+          "type": "boolean",
+          "description": "Loads again every night. Left out: true."
+        },
+        "answer": {
+          "type": "boolean",
+          "description": "An agent may be answered from it. Left out: false."
+        },
+        "press": {
+          "type": "boolean",
+          "description": "It may press Stream Deck keys. Left out: false."
+        },
+        "touch": {
+          "$ref": "#/$defs/TouchTuning",
+          "description": "How its fingers are read. Left out: the usual."
+        },
+        "panel": {
+          "type": "object",
+          "properties": {
+            "port": {
+              "type": "string",
+              "description": "The USB port.",
+              "maxLength": 200
+            },
+            "width": {
+              "type": "number",
+              "description": "Of the panel, in px. Left out: what the panel says.",
+              "minimum": 1
+            },
+            "height": {
+              "type": "number",
+              "description": "Of the panel, in px. Left out: what the panel says.",
+              "minimum": 1
+            },
+            "turn": {
+              "type": "integer",
+              "enum": [
+                0,
+                90,
+                180,
+                270
+              ],
+              "description": "How far it is turned. Left out: 0."
+            },
+            "flipX": {
+              "type": "boolean",
+              "description": "Left out: false."
+            },
+            "flipY": {
+              "type": "boolean",
+              "description": "Left out: false."
+            }
+          },
+          "required": [
+            "port"
+          ],
+          "additionalProperties": false,
+          "title": "TouchPanel",
+          "description": "A touch panel Windows doesn't handle itself. Left out: it is not one."
+        },
+        "key": {
+          "type": "string",
+          "description": "What its address is recognised by. Never shown again. Left out: none, so it is known by its name.",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "Displays": {
+      "title": "Displays",
+      "description": "state/displays.json: every display and what it shows.",
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": 1,
+          "description": "The version of the format."
+        },
+        "displays": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Display"
+          },
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "format",
+        "displays"
+      ],
+      "additionalProperties": false
     },
     "Divider": {
       "title": "Divider",
@@ -2519,7 +3079,7 @@
     },
     "ElementTouch": {
       "title": "ElementTouch",
-      "description": "What a finger does.",
+      "description": "What a finger does. What can be touched needs \"box\": \"tile\".",
       "type": "object",
       "properties": {
         "tap": {
@@ -3283,7 +3843,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "hint": {
           "type": "string",
@@ -3315,7 +3876,7 @@
     },
     "Id": {
       "title": "Id",
-      "description": "A name inside a package: small letters, digits and dashes, at most 48.",
+      "description": "A name: small letters, digits and dashes, at most 48, not starting with a dash.",
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]{0,47}$"
     },
@@ -3438,6 +3999,281 @@
       "required": [
         "image"
       ],
+      "additionalProperties": false
+    },
+    "Island": {
+      "title": "Island",
+      "description": "The Dynamic Island of a screen: a small sign that opens when something happens. It lies over the page unless you reserve room.",
+      "type": "object",
+      "properties": {
+        "off": {
+          "type": "boolean",
+          "description": "Whether it is off. Left out: false."
+        },
+        "idle": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "line",
+                "hidden"
+              ]
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "time",
+                  "date",
+                  "values",
+                  "next"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 4,
+              "uniqueItems": true
+            }
+          ],
+          "description": "What it shows when nothing happens: line (a line), hidden (nothing at all until something happens), or a list of what to show. Left out: [time]."
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/ValueName"
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 12,
+                "description": "Left out: the value's own name."
+              },
+              "icon": {
+                "$ref": "#/$defs/AnyIcon",
+                "description": "Left out: the value's own."
+              },
+              "levels": {
+                "$ref": "#/$defs/Levels",
+                "description": "Left out: the value's own."
+              }
+            },
+            "required": [
+              "value"
+            ],
+            "additionalProperties": false,
+            "title": "IslandValue"
+          },
+          "description": "With values: which. Left out: none.",
+          "maxItems": 3
+        },
+        "turn": {
+          "type": "number",
+          "description": "Seconds each of them is shown. 0 or left out: side by side.",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "edge": {
+          "type": "string",
+          "enum": [
+            "top",
+            "bottom",
+            "left",
+            "right"
+          ],
+          "description": "Which edge it sits on. Left out: top."
+        },
+        "shape": {
+          "type": "string",
+          "enum": [
+            "pill",
+            "notch"
+          ],
+          "description": "notch sits on the edge, pill floats. Left out: pill."
+        },
+        "offset": {
+          "type": "number",
+          "description": "From the edge, in px, for a pill. Left out: 8.",
+          "minimum": 0,
+          "maximum": 64
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "S",
+            "M",
+            "L"
+          ],
+          "description": "How big it is. Left out: M."
+        },
+        "scale": {
+          "type": "number",
+          "description": "Finer than size. Left out: 1.",
+          "minimum": 0.8,
+          "maximum": 1.5
+        },
+        "reserve": {
+          "type": "boolean",
+          "description": "Makes room for it, so nothing lies under it. Left out: false."
+        },
+        "colors": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "theme",
+                "black"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "back": {
+                  "$ref": "#/$defs/FreeColor"
+                },
+                "text": {
+                  "$ref": "#/$defs/FreeColor"
+                }
+              },
+              "required": [
+                "back",
+                "text"
+              ],
+              "additionalProperties": false,
+              "title": "IslandColors"
+            }
+          ],
+          "description": "As the theme has it, black, or your own. Left out: theme."
+        },
+        "opacity": {
+          "type": "number",
+          "description": "In per cent. Below 100 what's behind it is blurred. Left out: 100.",
+          "minimum": 30,
+          "maximum": 100
+        },
+        "line": {
+          "type": "string",
+          "enum": [
+            "none",
+            "thin",
+            "glow"
+          ],
+          "description": "The line round it. Left out: none."
+        },
+        "shadow": {
+          "type": "boolean",
+          "description": "Whether it casts a shadow. Left out: true."
+        },
+        "font": {
+          "type": "string",
+          "description": "A font of your own. Left out: the theme's.",
+          "maxLength": 80
+        },
+        "weight": {
+          "type": "number",
+          "minimum": 100,
+          "maximum": 900,
+          "description": "How heavy the letters are. Left out: 600."
+        },
+        "seconds": {
+          "type": "boolean",
+          "description": "Seconds in the clock. Left out: as everywhere else."
+        },
+        "clock": {
+          "type": "string",
+          "enum": [
+            "12",
+            "24"
+          ],
+          "description": "The hours of its clock. Left out: as everywhere else."
+        },
+        "motion": {
+          "type": "string",
+          "enum": [
+            "lively",
+            "smooth",
+            "none"
+          ],
+          "description": "How it moves. Left out: lively."
+        },
+        "group": {
+          "type": "boolean",
+          "description": "Notices of one kind become one, with a number. Left out: false."
+        },
+        "close": {
+          "type": "number",
+          "description": "Seconds an alert that waits for somebody keeps it open. Then it's a mark. 0 or left out: until a touch.",
+          "minimum": 0,
+          "maximum": 600
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/Id"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "\\S"
+              },
+              "when": {
+                "$ref": "#/$defs/Condition"
+              },
+              "for": {
+                "type": "number",
+                "description": "Seconds it has to hold first. Left out: 0.",
+                "minimum": 0,
+                "maximum": 3600
+              },
+              "seconds": {
+                "type": "number",
+                "description": "How long it shows, then it's gone, also when it still holds. Needed with \"changes\", which is true for a moment only.",
+                "minimum": 1,
+                "maximum": 600
+              },
+              "show": {
+                "$ref": "#/$defs/Template",
+                "description": "What it says."
+              },
+              "icon": {
+                "$ref": "#/$defs/AnyIcon",
+                "description": "Left out: none."
+              },
+              "open": {
+                "$ref": "#/$defs/Element",
+                "description": "What it looks like when it's open. Left out: it does not open."
+              },
+              "tap": {
+                "$ref": "#/$defs/Actions",
+                "description": "What a tap does. Left out: nothing."
+              },
+              "hold": {
+                "$ref": "#/$defs/Actions",
+                "description": "What a hold does. Left out: nothing."
+              },
+              "off": {
+                "type": "boolean",
+                "description": "Whether it is off. Left out: false."
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "when",
+              "show"
+            ],
+            "additionalProperties": false,
+            "title": "IslandRule"
+          },
+          "description": "When it shows something by itself, the first that holds first: music, a game, a timer, an agent that waits. Left out: none.",
+          "maxItems": 40
+        }
+      },
       "additionalProperties": false
     },
     "Lamp": {
@@ -3662,7 +4498,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "hint": {
           "type": "string",
@@ -3910,7 +4747,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "hint": {
           "type": "string",
@@ -3952,7 +4790,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "hint": {
           "type": "string",
@@ -3964,20 +4803,25 @@
           "description": "Only shown while this holds."
         },
         "default": {
-          "type": "number"
+          "type": "number",
+          "description": "What it is until somebody changes it."
         },
         "min": {
-          "type": "number"
+          "type": "number",
+          "description": "The lowest it can be."
         },
         "max": {
-          "type": "number"
+          "type": "number",
+          "description": "The highest it can be."
         },
         "step": {
           "type": "number",
-          "exclusiveMinimum": 0
+          "exclusiveMinimum": 0,
+          "description": "How far one press goes."
         },
         "unit": {
-          "$ref": "#/$defs/Unit"
+          "$ref": "#/$defs/Unit",
+          "description": "Shown after the number."
         }
       },
       "required": [
@@ -4190,7 +5034,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "about": {
           "type": "string",
@@ -4281,7 +5126,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 40
+          "maxLength": 40,
+          "pattern": "\\S"
         },
         "icon": {
           "$ref": "#/$defs/AnyIcon"
@@ -4312,6 +5158,10 @@
           },
           "description": "The widgets on it.",
           "maxItems": 80
+        },
+        "island": {
+          "type": "boolean",
+          "description": "false: no island on this page."
         }
       },
       "required": [
@@ -4416,7 +5266,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "hint": {
           "type": "string",
@@ -4484,7 +5335,8 @@
         "title": {
           "type": "string",
           "description": "Another title. Empty for none.",
-          "maxLength": 80
+          "maxLength": 80,
+          "pattern": "\\S"
         },
         "icon": {
           "$ref": "#/$defs/AnyIcon"
@@ -4768,7 +5620,8 @@
           "type": "string",
           "description": "What it does, as on a key.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "about": {
           "type": "string",
@@ -4781,43 +5634,7 @@
             "$ref": "#/$defs/Id"
           },
           "additionalProperties": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "text",
-                  "number",
-                  "bool"
-                ]
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "enum": [
-                      "text",
-                      "number",
-                      "bool"
-                    ]
-                  },
-                  "optional": {
-                    "type": "boolean",
-                    "description": "Fine without."
-                  },
-                  "about": {
-                    "type": "string",
-                    "description": "What it is.",
-                    "maxLength": 200
-                  }
-                },
-                "required": [
-                  "type"
-                ],
-                "additionalProperties": false,
-                "title": "Parameter"
-              }
-            ]
+            "$ref": "#/$defs/CommandParameter"
           },
           "description": "What it needs to know."
         },
@@ -5628,6 +6445,62 @@
       ],
       "additionalProperties": false
     },
+    "SavedConnection": {
+      "title": "SavedConnection",
+      "description": "A connection the user has made. Secrets are kept elsewhere, sealed.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see.",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "\\S"
+        },
+        "for": {
+          "type": "string",
+          "description": "What it belongs to: a source of Sidegrid's own, or a package and its kind of connection.",
+          "pattern": "^([a-z0-9][a-z0-9-]*|[a-z0-9-]+\\.[a-z0-9-]+/[a-z0-9-]+)$"
+        },
+        "address": {
+          "type": "string",
+          "pattern": "^https?://\\S+$",
+          "maxLength": 300
+        },
+        "fields": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Id"
+          },
+          "description": "What was filled in, without secrets."
+        },
+        "secrets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "description": "The secret fields that are kept."
+        },
+        "certificate": {
+          "type": "string",
+          "description": "The server's own certificate that was accepted, by its fingerprint.",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "off": {
+          "type": "boolean",
+          "description": "Not read for now."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "for"
+      ],
+      "additionalProperties": false
+    },
     "Screen": {
       "title": "Screen",
       "description": "screen.json: a set of pages made for one shape of display.",
@@ -5641,7 +6514,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "about": {
           "type": "string",
@@ -5678,12 +6552,14 @@
             "columns": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 96
+              "maximum": 96,
+              "description": "How many side by side."
             },
             "rows": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 96
+              "maximum": 96,
+              "description": "How many under each other."
             },
             "gap": {
               "type": "number",
@@ -5703,7 +6579,8 @@
             "rows"
           ],
           "additionalProperties": false,
-          "title": "Grid"
+          "title": "Grid",
+          "description": "What the cards are laid out on: columns and rows of the same size."
         },
         "fit": {
           "type": "string",
@@ -5730,7 +6607,8 @@
             }
           },
           "additionalProperties": false,
-          "title": "AllCards"
+          "title": "AllCards",
+          "description": "What holds for every card of the screen, unless the card says otherwise."
         },
         "font": {
           "type": "string",
@@ -5765,6 +6643,9 @@
           },
           "description": "What stays while the pages change.",
           "maxItems": 40
+        },
+        "island": {
+          "$ref": "#/$defs/Island"
         }
       },
       "required": [
@@ -5887,7 +6768,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "hint": {
           "type": "string",
@@ -5957,6 +6839,366 @@
         {
           "$ref": "#/$defs/ListSetting"
         }
+      ]
+    },
+    "Settings": {
+      "title": "Settings",
+      "description": "state/settings.json: how the app itself behaves.",
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": 1,
+          "description": "The version of the format."
+        },
+        "start": {
+          "type": "object",
+          "properties": {
+            "login": {
+              "type": "boolean",
+              "description": "Starts with Windows, in the tray. Left out: true."
+            },
+            "open": {
+              "type": "boolean",
+              "description": "Opens the studio at start. Left out: true."
+            },
+            "server": {
+              "type": "boolean",
+              "description": "Starts the displays' server at start. Left out: true."
+            },
+            "tray": {
+              "type": "boolean",
+              "description": "Closing the window leaves it running in the tray. Left out: true."
+            },
+            "bounds": {
+              "type": "boolean",
+              "description": "Remembers the size and place of its windows. Left out: true."
+            },
+            "studio": {
+              "type": "string",
+              "enum": [
+                "window",
+                "edge",
+                "browser"
+              ],
+              "description": "Where the studio opens. Left out: window."
+            }
+          },
+          "additionalProperties": false,
+          "title": "StartSettings"
+        },
+        "look": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "dark",
+                "light",
+                "windows"
+              ],
+              "description": "Dark, light, or as Windows has it. Left out: windows."
+            },
+            "zoom": {
+              "type": "number",
+              "description": "In per cent. Left out: 100.",
+              "minimum": 50,
+              "maximum": 200
+            },
+            "language": {
+              "type": "string",
+              "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+              "description": "Left out: the language of Windows."
+            },
+            "quiet": {
+              "type": "boolean",
+              "description": "Less movement in the studio when it isn't in front. Left out: true."
+            },
+            "free": {
+              "type": "number",
+              "description": "Minutes until a hidden studio is closed to free memory. 0: never. Left out: 10.",
+              "minimum": 0,
+              "maximum": 1440
+            },
+            "refresh": {
+              "type": "string",
+              "enum": [
+                "idle",
+                "night",
+                "never"
+              ],
+              "description": "When the studio loads again to free memory. Left out: idle."
+            }
+          },
+          "additionalProperties": false,
+          "title": "LookSettings"
+        },
+        "units": {
+          "type": "object",
+          "properties": {
+            "temperature": {
+              "type": "string",
+              "enum": [
+                "C",
+                "F"
+              ],
+              "description": "Left out: C."
+            },
+            "wind": {
+              "type": "string",
+              "enum": [
+                "m/s",
+                "km/h",
+                "mph",
+                "kn"
+              ],
+              "description": "Left out: m/s."
+            },
+            "clock": {
+              "type": "string",
+              "enum": [
+                "24",
+                "12",
+                "windows"
+              ],
+              "description": "Left out: windows, as Windows has it."
+            },
+            "seconds": {
+              "type": "boolean",
+              "description": "Whether a clock shows seconds. Left out: true."
+            },
+            "date": {
+              "type": "string",
+              "description": "The language dates are written in. Left out: the language of Windows.",
+              "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+            },
+            "week": {
+              "type": "string",
+              "enum": [
+                "monday",
+                "sunday",
+                "saturday",
+                "windows"
+              ],
+              "description": "The first day of the week. Left out: windows, as Windows has it."
+            }
+          },
+          "additionalProperties": false,
+          "title": "UnitSettings"
+        },
+        "network": {
+          "type": "object",
+          "properties": {
+            "others": {
+              "type": "boolean",
+              "description": "Other devices on the network may connect. Left out: false."
+            },
+            "port": {
+              "type": "integer",
+              "minimum": 1024,
+              "maximum": 65535,
+              "description": "Where the server listens. Left out: 3922, or 3932 in the preview app."
+            },
+            "names": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9.-]{1,253}$"
+              },
+              "description": "Other names this PC is reached by. Left out: none.",
+              "maxItems": 20
+            },
+            "edit": {
+              "type": "boolean",
+              "description": "Another PC may edit, after pairing. Left out: false."
+            },
+            "restart": {
+              "type": "boolean",
+              "description": "false: the server isn't started again after a crash. Left out: true."
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "address": {
+                  "type": "string",
+                  "pattern": "^https?://\\S+$",
+                  "maxLength": 300
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "rust-panel",
+                    "infopanel",
+                    "other"
+                  ],
+                  "description": "What it is. Left out: Sidegrid finds out by asking it."
+                }
+              },
+              "required": [
+                "address"
+              ],
+              "additionalProperties": false,
+              "title": "DataApi",
+              "description": "Where the readings come from. Left out: the first source that is found."
+            }
+          },
+          "additionalProperties": false,
+          "title": "NetworkSettings"
+        },
+        "updates": {
+          "type": "object",
+          "properties": {
+            "channel": {
+              "type": "string",
+              "enum": [
+                "stable",
+                "beta"
+              ],
+              "description": "Left out: stable."
+            },
+            "check": {
+              "type": "boolean",
+              "description": "Looks for updates at start. Left out: true."
+            },
+            "download": {
+              "type": "boolean",
+              "description": "Downloads them in the background. Left out: false."
+            },
+            "packages": {
+              "type": "boolean",
+              "description": "Packages update by themselves. Left out: false."
+            }
+          },
+          "additionalProperties": false,
+          "title": "UpdateSettings"
+        },
+        "safety": {
+          "type": "object",
+          "properties": {
+            "commands": {
+              "type": "boolean",
+              "description": "Keys may start programs you have approved. Left out: false."
+            },
+            "approved": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/Id"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "pattern": "\\S"
+                  },
+                  "run": {
+                    "type": "string",
+                    "description": "The program.",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  "with": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 1000
+                    },
+                    "description": "What it's started with.",
+                    "maxItems": 40
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "run"
+                ],
+                "additionalProperties": false,
+                "title": "Program"
+              },
+              "maxItems": 200,
+              "description": "Left out: none."
+            },
+            "try": {
+              "type": "boolean",
+              "description": "Only writes down what would have been started. Left out: false."
+            },
+            "stream": {
+              "type": "boolean",
+              "description": "Keys may start and stop the stream in OBS. Left out: false."
+            },
+            "agents": {
+              "type": "boolean",
+              "description": "Agents may be answered from a display. Left out: false."
+            },
+            "signers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "pattern": "\\S"
+                  },
+                  "key": {
+                    "type": "string",
+                    "description": "Their public key.",
+                    "pattern": "^[A-Za-z0-9+/_-]{40,120}={0,2}$"
+                  },
+                  "publishers": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/Id"
+                    },
+                    "minItems": 1,
+                    "description": "Which publishers' packages this key signs. Left out: every publisher this key signs."
+                  }
+                },
+                "required": [
+                  "title",
+                  "key"
+                ],
+                "additionalProperties": false,
+                "title": "Signer"
+              },
+              "description": "Others whose packages with plugins you trust. Left out: none.",
+              "maxItems": 50
+            }
+          },
+          "additionalProperties": false,
+          "title": "SafetySettings"
+        },
+        "debug": {
+          "type": "boolean",
+          "description": "Writes more down, for finding a fault. Left out: false."
+        },
+        "screen": {
+          "anyOf": [
+            {
+              "const": "fit"
+            },
+            {
+              "$ref": "#/$defs/PartName"
+            }
+          ],
+          "description": "What a display without a choice of its own shows: the one that fits best, or always this. Left out: fit."
+        }
+      },
+      "required": [
+        "format"
+      ],
+      "additionalProperties": false
+    },
+    "Severity": {
+      "title": "Severity",
+      "description": "How serious it is.",
+      "type": "string",
+      "enum": [
+        "info",
+        "warning",
+        "danger"
       ]
     },
     "Shadow": {
@@ -6140,7 +7382,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "about": {
           "type": "string",
@@ -6178,7 +7421,8 @@
               "type": "string",
               "description": "What one is called, such as Place or Computer.",
               "minLength": 1,
-              "maxLength": 40
+              "maxLength": 40,
+              "pattern": "\\S"
             },
             "fields": {
               "type": "array",
@@ -6501,7 +7745,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "hint": {
           "type": "string",
@@ -6547,7 +7792,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "hint": {
           "type": "string",
@@ -6907,7 +8153,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "hint": {
           "type": "string",
@@ -6944,7 +8191,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "hint": {
           "type": "string",
@@ -7091,7 +8339,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "about": {
           "type": "string",
@@ -7117,7 +8366,8 @@
               "title": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 40
+                "maxLength": 40,
+                "pattern": "\\S"
               },
               "colors": {
                 "$ref": "#/$defs/Colors",
@@ -7871,7 +9121,8 @@
               "title": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 60
+                "maxLength": 60,
+                "pattern": "\\S"
               },
               "default": {
                 "type": [
@@ -7893,7 +9144,8 @@
                     "title": {
                       "type": "string",
                       "minLength": 1,
-                      "maxLength": 40
+                      "maxLength": 40,
+                      "pattern": "\\S"
                     }
                   },
                   "required": [
@@ -7981,7 +9233,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "hint": {
           "type": "string",
@@ -8209,6 +9462,64 @@
         "toggle",
         "do"
       ],
+      "additionalProperties": false
+    },
+    "TouchTuning": {
+      "title": "TouchTuning",
+      "description": "How fingers are read on one display.",
+      "type": "object",
+      "properties": {
+        "slop": {
+          "type": "number",
+          "description": "How far a tap may move, in px.",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "hold": {
+          "type": "number",
+          "description": "How long a hold is, in ms.",
+          "minimum": 150,
+          "maximum": 3000
+        },
+        "swipe": {
+          "type": "number",
+          "description": "How far a swipe is, in px.",
+          "minimum": 10,
+          "maximum": 1000
+        },
+        "flick": {
+          "type": "number",
+          "description": "How fast a flick is, in px a second.",
+          "minimum": 50,
+          "maximum": 5000
+        },
+        "together": {
+          "type": "number",
+          "description": "How close in time several fingers count as one touch, in ms.",
+          "minimum": 0,
+          "maximum": 500
+        },
+        "predict": {
+          "type": "number",
+          "description": "How far ahead a finger is guessed, in ms.",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "show": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "dots",
+              "strip",
+              "actions"
+            ]
+          },
+          "description": "For finding out what's wrong with a touch screen: dots where fingers are, a strip with what was read, and the actions touches led to.",
+          "maxItems": 3,
+          "uniqueItems": true
+        }
+      },
       "additionalProperties": false
     },
     "Trend": {
@@ -8608,7 +9919,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "hint": {
           "type": "string",
@@ -8668,7 +9980,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "hint": {
           "type": "string",
@@ -8874,7 +10187,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "about": {
           "type": "string",
@@ -8926,7 +10240,9 @@
               "title": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 40
+                "maxLength": 40,
+                "description": "The name people see.",
+                "pattern": "\\S"
               },
               "set": {
                 "type": "object",
@@ -8939,7 +10255,8 @@
               "set"
             ],
             "additionalProperties": false,
-            "title": "Preset"
+            "title": "Preset",
+            "description": "A name for a set of settings."
           },
           "description": "Ready-made choices of settings.",
           "maxItems": 24
@@ -9055,7 +10372,8 @@
                     "type": "string",
                     "description": "The name people see, to switch it off.",
                     "minLength": 1,
-                    "maxLength": 60
+                    "maxLength": 60,
+                    "pattern": "\\S"
                   },
                   "when": {
                     "$ref": "#/$defs/Condition",
@@ -9134,7 +10452,8 @@
           "type": "string",
           "description": "The name people see.",
           "minLength": 1,
-          "maxLength": 60
+          "maxLength": 60,
+          "pattern": "\\S"
         },
         "hint": {
           "type": "string",
