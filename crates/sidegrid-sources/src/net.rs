@@ -7,11 +7,16 @@
 //!   once, every address it gives is checked, and the connection goes to one of those: the name is never looked up again by the
 //!   connection, so it cannot give another answer then.
 //! - At most 3 redirects, each only to the same host and only by https (the same port, or port 80 to 443).
+//! - What somebody typed goes by http only to their own network: on the way to a public address anybody could read it.
 //! - One request at a time to a host. After a failure the address that failed waits longer each time (up to an hour), longer still
 //!   when the host says so; only a 429, a 503 and no connection at all hold the whole host, so one dead link stops no other.
+//!   What a person asks for doesn't wait for that, unless the host asked for the wait. It is at most one ask in 2 s per address.
 //! - `ETag` and `If-Modified-Since` are sent back, so that a host can say that nothing changed.
 //!
 //! What is asked for is never in what an error says: an address can hold a key.
+pub mod pace;
+mod plain;
+
 use reqwest::dns::{Addrs, Name, Resolve, Resolving};
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
@@ -38,12 +43,15 @@ const LONGEST_NO_CONNECTION: Duration = Duration::from_secs(900);
 /// A wait that ended this long ago is forgotten, so that the addresses of links that were removed do not stay.
 const FORGET_AFTER: Duration = Duration::from_secs(7200);
 
+/// Why a typed address isn't asked by http when it is a public one.
+const OPEN: &str = "This link isn't encrypted. Use the one that starts with https.";
+
 /// Who sent the address.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Reach {
     /// A service of the program's own choosing: https, and not a private network.
     Public,
-    /// An address that somebody typed: https or http, and it may be on their own network.
+    /// An address that somebody typed. It may be on their own network, and only there by http.
     Typed,
 }
 
@@ -72,10 +80,18 @@ pub enum Answer {
     },
 }
 
+/// What is left of a wait.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Left {
+    time: Duration,
+    /// The host asked for it (429, 503).
+    asked: bool,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Fail {
     /// Not asked: the last answer was a failure and the wait is not over.
-    Wait(Duration),
+    Wait(Left),
     /// Not asked: the address is not one that may be reached.
     Refused(&'static str),
     /// Asked, and it went wrong. The text says what, never where.
@@ -85,7 +101,9 @@ pub enum Fail {
 impl std::fmt::Display for Fail {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Wait(time) => write!(f, "waiting {} s after a failure", time.as_secs()),
+            Self::Wait(left) => {
+                write!(f, "waiting {} s after a failure", left.time.as_secs())
+            }
             Self::Refused(why) => f.write_str(why),
             Self::Error(why) => f.write_str(why),
         }
@@ -97,13 +115,15 @@ impl std::fmt::Display for Fail {
 struct Spot {
     failures: u32,
     not_before: Option<Instant>,
+    /// The host asked for this wait, so nobody goes around it.
+    asked: bool,
 }
 
 impl Spot {
-    fn wait(&self) -> Option<Duration> {
-        self.not_before
-            .and_then(|until| until.checked_duration_since(Instant::now()))
-            .filter(|left| !left.is_zero())
+    fn wait(&self) -> Option<Left> {
+        let time = self.not_before?.checked_duration_since(Instant::now())?;
+        let asked = self.asked;
+        (!time.is_zero()).then_some(Left { time, asked })
     }
 
     fn failed(&mut self, asked: Option<Duration>, longest: Duration) {
@@ -113,6 +133,7 @@ impl Spot {
             .max(asked.unwrap_or_default())
             .min(longest);
         self.not_before = Some(Instant::now() + wait);
+        self.asked = false;
     }
 }
 
@@ -159,6 +180,19 @@ pub struct Net {
     spots: Mutex<HashMap<String, Spot>>,
     /// Only a test turns the rules about http and this PC off, to reach a stand-in server on it.
     relaxed: bool,
+    /// Where a test has everything go that isn't on this PC.
+    #[cfg(feature = "stand-in")]
+    instead: Option<SocketAddr>,
+}
+
+/// From here on nothing leaves this PC: what is asked of any host is asked of this one. For tests, before anything is asked.
+#[cfg(feature = "stand-in")]
+pub fn stand_in(at: SocketAddr) {
+    let net = Net::build(true).map(|mut net| {
+        net.instead = Some(at);
+        Arc::new(net)
+    });
+    assert!(SHARED.set(net).is_ok(), "nothing was asked before");
 }
 
 /// The crypto of rustls is chosen once for the process.
@@ -201,7 +235,22 @@ impl Net {
             hosts: Mutex::default(),
             spots: Mutex::default(),
             relaxed,
+            #[cfg(feature = "stand-in")]
+            instead: None,
         })
+    }
+
+    /// The address that is really asked.
+    fn target(&self, url: &Url) -> Url {
+        #[cfg(feature = "stand-in")]
+        if let Some(at) = self.instead {
+            let mut url = url.clone();
+            let _ = url.set_scheme("http");
+            let _ = url.set_ip_host(at.ip());
+            let _ = url.set_port(Some(at.port()));
+            return url;
+        }
+        url.clone()
     }
 
     /// Asks for `url`. `known` is what the last answer said, when there was one; an answer of more than `largest` bytes is refused.
@@ -213,12 +262,47 @@ impl Net {
         known: Option<&Validators>,
         largest: usize,
     ) -> Result<Answer, Fail> {
+        self.ask(url, reach, accept, known, largest, false).await
+    }
+
+    /// The same, now that a person asks for it: how it went before counts no more, but for a wait the host asked for.
+    pub async fn get_now(
+        &self,
+        url: &Url,
+        reach: Reach,
+        accept: &str,
+        known: Option<&Validators>,
+        largest: usize,
+    ) -> Result<Answer, Fail> {
+        self.ask(url, reach, accept, known, largest, true).await
+    }
+
+    async fn ask(
+        &self,
+        url: &Url,
+        reach: Reach,
+        accept: &str,
+        known: Option<&Validators>,
+        largest: usize,
+        by_person: bool,
+    ) -> Result<Answer, Fail> {
         self.rule(url, reach)?;
         let (host, address) = (gate_key(url), address_key(url));
+        if by_person {
+            self.forget(&host, &address);
+        }
         let gate = self.gate(&host, &address)?;
         // One at a time to a host: a second caller waits here, and then finds out whether the first one failed.
         let _one = gate.lock().await;
+        if by_person {
+            self.forget(&host, &address);
+        }
         self.gate(&host, &address)?;
+        if by_person {
+            pace::turn(&address).await;
+        } else {
+            pace::note(&address);
+        }
         let sent = tokio::time::timeout(TIMEOUT, self.fetch(url, reach, accept, known, largest))
             .await
             .unwrap_or_else(|_| {
@@ -243,11 +327,9 @@ impl Net {
                 } else {
                     LONGEST_WAIT
                 };
-                hosts
-                    .entry(host)
-                    .or_default()
-                    .held
-                    .failed(held.asked, longest);
+                let spot = &mut hosts.entry(host).or_default().held;
+                spot.failed(held.asked, longest);
+                spot.asked = !held.no_connection;
             }
             Err((Fail::Error(_), held)) => {
                 let now = Instant::now();
@@ -261,6 +343,16 @@ impl Net {
         sent.map_err(|(fail, _)| fail)
     }
 
+    /// Lets go of the waits of this address and its host that the host didn't ask for.
+    fn forget(&self, host: &str, address: &str) {
+        let mut hosts = self.hosts.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut spots = self.spots.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(origin) = hosts.get_mut(host).filter(|origin| !origin.held.asked) {
+            origin.held = Spot::default();
+        }
+        spots.remove(address);
+    }
+
     /// How long nothing will be asked of `url` after its last failure, as the wait of the address or of its host says.
     pub fn waiting(&self, url: &Url) -> Option<Duration> {
         let hosts = self.hosts.lock().unwrap_or_else(PoisonError::into_inner);
@@ -271,6 +363,7 @@ impl Net {
             .into_iter()
             .chain(spots.get(&address_key(url)).and_then(Spot::wait))
             .max()
+            .map(|left| left.time)
     }
 
     /// The gate of a host, unless a wait after a failure of the host or of this address is still on.
@@ -313,7 +406,7 @@ impl Net {
         largest: usize,
     ) -> Result<Answer, (Fail, Held)> {
         let failed = |why: &str| (Fail::Error(why.to_string()), Held::default());
-        let mut target = url.clone();
+        let mut target = self.target(url);
         for hop in 0..=REDIRECTS {
             // Only a name that cannot be looked up is an error here; the rest is a refusal.
             self.allow(&target, reach).await.map_err(|f| {
@@ -406,7 +499,7 @@ impl Net {
 
     /// Looks the host up, once, and checks every address that it has. Only these are what the connection can go to.
     async fn allow(&self, url: &Url, reach: Reach) -> Result<(), Fail> {
-        let ips = match url.host() {
+        let mut ips = match url.host() {
             Some(url::Host::Ipv4(ip)) => vec![IpAddr::V4(ip)],
             Some(url::Host::Ipv6(ip)) => vec![IpAddr::V6(ip)],
             Some(url::Host::Domain(name)) => {
@@ -420,6 +513,12 @@ impl Net {
         };
         if ips.is_empty() || ips.iter().any(|ip| !self.may_reach(*ip, reach)) {
             return Err(Fail::Refused("it is not an address that may be reached"));
+        }
+        if url.scheme() == "http" && !self.relaxed {
+            ips.retain(|ip| private(inside(*ip)));
+            if ips.is_empty() {
+                return Err(Fail::Refused(OPEN));
+            }
         }
         if let Some(url::Host::Domain(name)) = url.host() {
             self.pinned
@@ -517,14 +616,7 @@ fn is_metadata(ip: IpAddr) -> bool {
 /// Whether a connection may go to an address: never this PC, an address that leads nowhere, a link-local one or a metadata one; a
 /// public service not to a private network either.
 pub fn may_reach(ip: IpAddr, reach: Reach) -> bool {
-    // An address inside another (`::ffff:127.0.0.1`, `64:ff9b::7f00:1`) is judged as the one inside.
-    let ip = match ip {
-        IpAddr::V6(v6) => v6
-            .to_ipv4_mapped()
-            .or_else(|| nat64(v6))
-            .map_or(ip, IpAddr::V4),
-        v4 => v4,
-    };
+    let ip = inside(ip);
     if is_metadata(ip) {
         return false;
     }
@@ -549,6 +641,17 @@ pub fn may_reach(ip: IpAddr, reach: Reach) -> bool {
         return false;
     }
     reach == Reach::Typed || !private(ip)
+}
+
+/// An address inside another (`::ffff:127.0.0.1`, `64:ff9b::7f00:1`) is judged as the one inside.
+fn inside(ip: IpAddr) -> IpAddr {
+    match ip {
+        IpAddr::V6(v6) => v6
+            .to_ipv4_mapped()
+            .or_else(|| nat64(v6))
+            .map_or(ip, IpAddr::V4),
+        v4 => v4,
+    }
 }
 
 /// The IPv4 address inside one of the well-known NAT64 prefix (`64:ff9b::/96`).

@@ -5,6 +5,9 @@
 //! A [`Source`] runs as a task of its own, so none can hold up another, and is started again when it ends or crashes. It
 //! knows nothing of the server: what it needs is a [`Host`], which the server fills in. A reading that is not what its
 //! source.json declares is dropped and logged once. Not known is a null reading, never 0.
+#[cfg(all(feature = "stand-in", not(debug_assertions)))]
+compile_error!("the feature stand-in is for tests only: with it nothing is asked of the internet");
+
 mod audio;
 mod blocking;
 mod calendar;
@@ -38,6 +41,8 @@ pub use host::{Context, Host, Run, Source};
 pub use machine::{Machine, NAMES as WINDOWS_NAMES};
 pub use media::Media;
 pub use net::Net;
+#[cfg(feature = "stand-in")]
+pub use net::stand_in;
 pub use notices::Notices;
 pub use obs::Obs;
 pub use reading::{Command, Described, Kind, Notice, Reading, State, Stop, finite};
@@ -49,6 +54,16 @@ pub use wavelink::WaveLink;
 pub use weather::{Weather, find_places};
 
 use std::sync::Arc;
+
+/// Asks once with a connection that isn't saved. When it doesn't work: why, in a sentence, and never what was typed.
+pub async fn attempt(source: &str, connection: &Connection) -> Result<(), String> {
+    match source {
+        "weather" => weather::attempt(connection).await,
+        "calendar" => calendar::attempt(connection).await,
+        "obs" => obs::attempt(connection).await,
+        _ => Err("This can't be tried.".into()),
+    }
+}
 
 /// Every source that is written so far.
 pub fn all() -> Vec<Arc<dyn Source>> {

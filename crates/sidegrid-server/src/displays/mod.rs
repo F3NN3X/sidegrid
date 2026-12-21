@@ -91,7 +91,7 @@ fn doc() -> Doc {
 }
 
 /// A name for a new one, made from its title: small letters, digits and dashes, and not one that is there.
-fn new_id(title: &str, front: &str, taken: impl Fn(&str) -> bool) -> String {
+pub fn new_id(title: &str, front: &str, taken: impl Fn(&str) -> bool) -> String {
     let plain = title.to_lowercase();
     let words = plain.split(|c: char| !c.is_ascii_alphanumeric());
     let words: Vec<_> = words.filter(|w| !w.is_empty()).collect();

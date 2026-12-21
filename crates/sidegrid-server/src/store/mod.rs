@@ -125,6 +125,8 @@ type Inside<'a> = RwLockReadGuard<'a, ()>;
 
 /// How long a start waits for the mark of a restore that another program holds.
 const MARK_PATIENCE: Duration = Duration::from_millis(if cfg!(test) { 200 } else { 10_000 });
+/// The keys of the connections, sealed for this PC alone.
+pub const SECRETS: &str = "state/secrets.json";
 const CHECK_AGAIN: Duration = Duration::from_millis(300);
 /// The settings the server last started with or saved, for when their own file can't be read.
 const LAST_GOOD: &str = "state/last-good/settings.json";
@@ -258,6 +260,13 @@ impl Store {
     pub fn put_aside(&self, file: &Path, why: &str, last: usize) -> std::io::Result<()> {
         aside::put(&self.root, file, file, why)?;
         aside::keep_last(&self.root, file, last);
+        Ok(())
+    }
+
+    /// Takes away what was put aside of this file, by its path from the data folder down.
+    pub fn drop_aside(&self, file: &str) -> Result<(), Refused> {
+        let _inside = self.enter_to_change()?;
+        aside::keep_last(&self.root, &self.root.join(file), 0);
         Ok(())
     }
 
@@ -598,10 +607,19 @@ impl Store {
         let new = parsed(json)?;
         let known = old.map(|old| check_document(&self.root, doc.place(), old));
         let known = known.unwrap_or_default();
-        let is_known = |f: &Finding| known.iter().any(|k| k.at == f.at && k.problem == f.problem);
         let is_wrong = |f: &Finding| f.level == Level::Error;
         let look = || {
             let mut findings = check_document(&self.root, doc.place(), &new);
+            // Each counts once, wherever in its list it is now: taking one away moves those after it.
+            let mut known: Vec<_> = known
+                .iter()
+                .map(|k| (unnumbered(&k.at), &k.problem))
+                .collect();
+            let mut is_known = |f: &Finding| {
+                let own = (unnumbered(&f.at), &f.problem);
+                let found = known.iter().position(|k| *k == own);
+                found.map(|i| known.swap_remove(i)).is_some()
+            };
             let stays = |f: &&mut Finding| kept.contains(&f.at) || is_known(f);
             for finding in findings.iter_mut().filter(stays) {
                 finding.level = Level::Warning;
@@ -679,13 +697,13 @@ impl Store {
     }
 
     /// Puts a backup in the place of everything the user has, after making a backup of that. When the backup doesn't have all there
-    /// was, it only goes on with `accept`.
+    /// was, it only goes on with `accept`. The keys are in no backup and stay as they are, so they alone are nothing to ask about.
     pub fn restore(&self, name: &str, accept: bool) -> Result<Restored, Refused> {
         let _one = lock(&self.making);
         self.can_change()?;
         let file = backup::find(&self.root, name)?;
         let left = self.change(|| restore::unpack(&self.root, &file))?;
-        if !left.is_empty() && !accept {
+        if !accept && left.iter().any(|left| left != SECRETS) {
             restore::forget(&self.root);
             return Err(Refused::LeavesOut(left));
         }
@@ -708,6 +726,14 @@ impl Store {
             backup: made.name,
         })
     }
+}
+
+/// A place in a document without the numbers in its lists.
+fn unnumbered(at: &str) -> String {
+    at.split('[')
+        .map(|part| part.trim_start_matches(|c: char| c.is_ascii_digit()))
+        .collect::<Vec<_>>()
+        .join("[")
 }
 
 fn parsed(json: &[u8]) -> Result<Value, Refused> {

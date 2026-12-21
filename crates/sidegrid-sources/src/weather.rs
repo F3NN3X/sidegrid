@@ -16,6 +16,7 @@ pub struct Weather;
 // Keep a failed place for the same three hours as source.json, even when another succeeds.
 const KEEP: Duration = Duration::from_secs(10_800);
 const POLL: Duration = Duration::from_secs(900);
+const LARGEST: usize = 512 * 1024;
 /// What a service's `Expires` may stretch the wait to.
 const EXPIRES: Duration = Duration::from_secs(7200);
 
@@ -486,9 +487,9 @@ pub async fn find_places(name: &str, language: &str) -> Result<Vec<Value>, Strin
         return Err("Too many weather requests. Try again later.".into());
     }
     let Answer::New(got) = Net::shared()?
-        .get(&url, Reach::Public, "application/json", None, 65536)
+        .get_now(&url, Reach::Public, "application/json", None, 65536)
         .await
-        .map_err(|e| e.to_string())?
+        .map_err(|e| e.plain())?
     else {
         return Ok(vec![]);
     };
@@ -519,6 +520,23 @@ struct Cached {
     hour: i64,
     confirmed: Option<Instant>,
     failed: bool,
+    /// Why, when it failed.
+    why: String,
+    /// Somebody saved it, and waits to see whether it works.
+    by_person: bool,
+}
+
+const NO_PLACE: &str = "Search for the place again, and choose it from the list.";
+const BUSY: &str = "Too much was asked of the weather services. It goes on by itself later.";
+const UNREADABLE: &str = "The weather service answers with something that can't be read.";
+
+/// Asks once for a place that isn't saved.
+pub(crate) async fn attempt(connection: &Connection) -> Result<(), String> {
+    let net = Net::shared()?;
+    let mut place = Cached::new(connection);
+    place.by_person = true;
+    let done = place.refresh(&net).await;
+    done.map(|_| ()).map_err(|_| place.why)
 }
 
 /// When to ask again after an answer: the service's `Expires` counts for two hours at most.
@@ -537,33 +555,61 @@ impl Cached {
             hour: 0,
             confirmed: None,
             failed: false,
+            why: String::new(),
+            by_person: false,
         }
+    }
+
+    /// Saved again: it is asked right away. While it is the same place, what is known of it stays.
+    fn saved_again(self, connection: &Connection) -> Self {
+        let url = |c: &Connection| Place::from(c).map(|p| p.url());
+        let is_same = url(&self.connection) == url(connection);
+        let new = Self {
+            by_person: true,
+            ..Self::new(connection)
+        };
+        if !is_same {
+            return new;
+        }
+        Self {
+            known: self.known,
+            body: self.body,
+            values: self.values,
+            confirmed: self.confirmed,
+            ..new
+        }
+    }
+
+    /// Keeps why it failed, and gives how long until it is tried again.
+    fn no(&mut self, why: impl Into<String>, wait: Duration) -> Duration {
+        self.why = why.into();
+        wait
     }
 
     /// Asks the service. How long until it is time to ask again, or until to try again after a failure.
     async fn refresh(&mut self, net: &Net) -> Result<Duration, Duration> {
-        let p = Place::from(&self.connection).ok_or(POLL)?;
+        let Some(p) = Place::from(&self.connection) else {
+            return Err(self.no(NO_PLACE, POLL));
+        };
         if !slot(false) {
-            return Err(POLL);
+            return Err(self.no(BUSY, POLL));
         }
         let url = p.url();
         let now = Timestamp::now().as_second();
-        let answer = net
-            .get(
-                &url,
-                Reach::Public,
-                "application/json",
-                self.known.as_ref(),
-                512 * 1024,
-            )
-            .await;
-        // After a failure the net says when it will ask again: not before its own wait is over.
-        let Ok(answer) = answer else {
-            return Err(net.waiting(&url).unwrap_or(POLL));
+        let (reach, accept, known) = (Reach::Public, "application/json", self.known.as_ref());
+        let answer = if self.by_person {
+            net.get_now(&url, reach, accept, known, LARGEST).await
+        } else {
+            net.get(&url, reach, accept, known, LARGEST).await
         };
+        // After a failure the net says when it will ask again: not before its own wait is over.
+        let answer =
+            answer.map_err(|fail| self.no(fail.plain(), net.waiting(&url).unwrap_or(POLL)))?;
         let good_for = match answer {
             Answer::New(got) => {
-                forecast(&got.body, &p, now, &TimeZone::system()).ok_or(POLL)?;
+                if forecast(&got.body, &p, now, &TimeZone::system()).is_none() {
+                    return Err(self.no(UNREADABLE, POLL));
+                }
                 self.body = Some(got.body);
                 self.known = Some(got.validators);
                 got.good_for
@@ -573,6 +619,17 @@ impl Cached {
         self.confirmed = Some(Instant::now());
         self.work(now);
         Ok(ask_again(good_for))
+    }
+
+    fn state(&self) -> State {
+        if self.failed {
+            State::Stopped {
+                code: "weather.fetch".into(),
+                say: self.why.clone(),
+            }
+        } else {
+            State::Ok { note: None }
+        }
     }
 
     /// Works the values out from the last answer for the hour of `unix`.
@@ -591,6 +648,26 @@ impl Cached {
             v
         });
     }
+}
+
+/// What is known of these places. One that is new or was saved again is asked for by a person, but for those there are at the start.
+fn cache_of(
+    connections: &[Connection],
+    mut old: HashMap<String, Cached>,
+    is_start: bool,
+) -> HashMap<String, Cached> {
+    let one = |c: &Connection| {
+        let item = match old.remove(&c.id) {
+            Some(item) if item.connection == *c => item,
+            Some(item) => item.saved_again(c),
+            None => Cached {
+                by_person: !is_start,
+                ..Cached::new(c)
+            },
+        };
+        (c.id.clone(), item)
+    };
+    connections.iter().map(one).collect()
 }
 
 /// What the places publish: each as `weather.<id>.*`, the first also as `weather.*`. A place that was not confirmed within
@@ -632,9 +709,11 @@ impl Source for Weather {
             let net = Net::shared().map_err(|e| Stop::new("network", e))?;
             let mut cache = HashMap::<String, Cached>::new();
             let mut last = BTreeMap::<String, Value>::new();
+            let mut is_start = true;
             'places: loop {
                 let connections = ctx.connections();
-                cache.retain(|_, entry| connections.contains(&entry.connection));
+                cache = cache_of(&connections, cache, is_start);
+                is_start = false;
                 let mut due = Instant::now() + KEEP;
                 let mut failed = false;
                 let mut renewed = false;
@@ -643,7 +722,9 @@ impl Source for Weather {
                 due = due
                     .min(Instant::now() + Duration::from_secs(3600 - unix.rem_euclid(3600) as u64));
                 for c in &connections {
-                    let item = cache.entry(c.id.clone()).or_insert_with(|| Cached::new(c));
+                    let Some(item) = cache.get_mut(&c.id) else {
+                        continue;
+                    };
                     if item.next <= Instant::now() {
                         let result = {
                             let refresh = item.refresh(&net);
@@ -661,9 +742,11 @@ impl Source for Weather {
                                 }
                             }
                         };
+                        item.by_person = false;
                         item.failed = result.is_err();
                         renewed |= result.is_ok();
                         item.next = Instant::now() + result.unwrap_or_else(|wait| wait);
+                        ctx.connection(&c.id, item.state());
                     }
                     // Also after a failed request: the old answer must not show hours that are past.
                     if item.hour != unix.div_euclid(3600) {

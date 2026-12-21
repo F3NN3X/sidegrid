@@ -1,6 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import type { Displays as Document, Settings, WireDisplays, WireFiles, WireRemotes } from "../formats/types.ts";
-import { ask, onServer } from "./server.ts";
+import { ask, onServer, whyNot } from "./server.ts";
 
 const EVERY = 2000;
 const NEW = "new display";
@@ -88,7 +88,7 @@ export function Displays() {
     try {
       const answer = await doing;
       done = answer.ok;
-      setSaid(done ? "" : ((await answer.json()) as { say: string }).say);
+      setSaid(done ? "" : await whyNot(answer));
     } catch {
       setSaid("The server doesn't answer.");
     }

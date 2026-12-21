@@ -32,6 +32,8 @@ const DAY: Duration = Duration::from_secs(86_400);
 const SETTINGS_PATIENCE: Duration = Duration::from_secs(10);
 const SETTINGS_AGAIN: Duration = Duration::from_secs(2);
 const RESTORE_AGAIN: Duration = Duration::from_secs(5);
+/// How often it is looked whether the connections are others than the server wrote.
+const CONNECTIONS_LOOK: Duration = Duration::from_secs(2);
 const SETTINGS_IN_USE: &str =
     "Another program holds the settings, so the last ones that were read are used.";
 const NETWORK_LATER: &str = "The network settings were changed while another program held them. They count when Sidegrid starts again.";
@@ -201,6 +203,7 @@ async fn until_stopped(listeners: Listeners, shared: Arc<Shared>) {
     });
     tokio::spawn(clear_daily(Arc::clone(&shared)));
     tokio::spawn(look_at_ages(Arc::clone(&shared)));
+    tokio::spawn(look_at_connections(Arc::clone(&shared)));
     // Before the first request, so a display that is there finds itself.
     let parts = Parts {
         store: Arc::clone(&shared.store),
@@ -234,6 +237,17 @@ async fn clear_daily(shared: Arc<Shared>) {
         days.tick().await;
         let shared = Arc::clone(&shared);
         let _ = tokio::task::spawn_blocking(move || shared.store.clear()).await;
+    }
+}
+
+/// Apart from the ages: Windows opens the secrets, and nothing else waits for that.
+async fn look_at_connections(shared: Arc<Shared>) {
+    let mut looks = tokio::time::interval(CONNECTIONS_LOOK);
+    looks.set_missed_tick_behavior(MissedTickBehavior::Delay);
+    loop {
+        looks.tick().await;
+        let shared = Arc::clone(&shared);
+        let _ = tokio::task::spawn_blocking(move || shared.values.saved.look()).await;
     }
 }
 

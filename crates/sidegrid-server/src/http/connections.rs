@@ -1,0 +1,115 @@
+//! `/api/connections`: what Sidegrid is connected to, for the studio. A key goes in here and never comes out again.
+use super::answer::{Answer, Wrong, json};
+use super::{Shared, asked, said};
+use crate::connections::{Not, Saved, Typed, kinds as all_kinds};
+use axum::body::Bytes;
+use axum::extract::{Path, State};
+use axum::http::{StatusCode, Uri};
+use axum::response::IntoResponse;
+use serde_json::{Value, json as value};
+use sidegrid_formats::types::{WireAddedConnection, WireConnectionOff, WirePlace, WirePlaces};
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::time::timeout;
+
+type App = State<Arc<Shared>>;
+
+/// How long whoever tries something or searches waits at most.
+const PATIENCE: Duration = Duration::from_secs(25);
+const LATE: &str = "It didn't answer in time.";
+
+impl From<Not> for Wrong {
+    fn from(why: Not) -> Self {
+        let no = |status, code, say: &str| Self::new(status, code, say);
+        match why {
+            Not::Files(why) => why.into(),
+            Not::Missing => Self::missing(),
+            Not::One => {
+                let say = "This is connected already. Change that one.";
+                no(StatusCode::CONFLICT, "one", say)
+            }
+            Not::Most => {
+                let say = "There are as many connections as there can be.";
+                no(StatusCode::CONFLICT, "most", say)
+            }
+            Not::Typed(say) => no(StatusCode::UNPROCESSABLE_ENTITY, "typed", &say),
+        }
+    }
+}
+
+/// What was typed. Why it can't be read isn't said: that would have a part of it in it, and it can be a key.
+fn typed(body: &[u8]) -> Result<Typed, Wrong> {
+    serde_json::from_slice(body).map_err(|_| Wrong::of(StatusCode::BAD_REQUEST))
+}
+
+/// Runs something that reads or writes the files where it holds up no other request.
+async fn files<T: Send + 'static>(
+    shared: Arc<Shared>,
+    work: impl FnOnce(&Saved) -> Result<T, Not> + Send + 'static,
+) -> Result<T, Wrong> {
+    let done = tokio::task::spawn_blocking(move || work(&shared.values.saved)).await;
+    done.map_err(|_| Wrong::failed())?.map_err(Wrong::from)
+}
+
+pub async fn all(State(shared): App) -> Answer {
+    let states = shared.values.states();
+    let state = |source: &str| {
+        let own = states.iter().find(|(id, _)| *id == source);
+        own.map(|(_, state)| state.clone())
+    };
+    Ok(json(StatusCode::OK, &shared.values.saved.told(state)))
+}
+
+pub async fn kinds() -> Answer {
+    let kinds: Vec<_> = all_kinds::all().map(|kind| kind.told()).collect();
+    Ok(json(StatusCode::OK, &value!({ "kinds": kinds })))
+}
+
+pub async fn add(State(shared): App, body: Bytes) -> Answer {
+    let typed = typed(&body)?;
+    let id = files(shared, move |saved| saved.add(typed)).await?;
+    Ok(json(StatusCode::CREATED, &WireAddedConnection { id }))
+}
+
+pub async fn change(State(shared): App, Path(id): Path<String>, body: Bytes) -> Answer {
+    let typed = typed(&body)?;
+    files(shared, move |saved| saved.change(&id, typed)).await?;
+    Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+pub async fn remove(State(shared): App, Path(id): Path<String>) -> Answer {
+    files(shared, move |saved| saved.remove(&id)).await?;
+    Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+pub async fn off(State(shared): App, Path(id): Path<String>, body: Bytes) -> Answer {
+    let WireConnectionOff { off } = said(&body)?;
+    files(shared, move |saved| saved.turn_off(&id, off)).await?;
+    Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+/// Asks once with what was typed, and saves nothing.
+pub async fn attempt(State(shared): App, body: Bytes) -> Answer {
+    let typed = typed(&body)?;
+    let (source, connection) = files(shared, move |saved| saved.typed(typed)).await?;
+    let done = timeout(PATIENCE, sidegrid_sources::attempt(&source, &connection)).await;
+    let done = done.unwrap_or_else(|_| Err(LATE.into()));
+    let ok = done.is_ok();
+    let say = done.err().unwrap_or_else(|| "It works.".into());
+    Ok(json(StatusCode::OK, &value!({ "ok": ok, "say": say })))
+}
+
+/// The places with a name. It goes out only here, when somebody searches.
+pub async fn places(uri: Uri) -> Answer {
+    let name = asked(&uri, "name").unwrap_or_default();
+    let found = timeout(PATIENCE, sidegrid_sources::find_places(&name, "en")).await;
+    let found = found.unwrap_or_else(|_| Err(LATE.into()));
+    let found = found.map_err(|why| Wrong::new(StatusCode::BAD_GATEWAY, "places", why))?;
+    let read = |mut place: Value| {
+        // Not every place has a region.
+        place.as_object_mut()?.retain(|_, part| !part.is_null());
+        serde_json::from_value::<WirePlace>(place).ok()
+    };
+    let places = found.into_iter().filter_map(read).collect();
+    Ok(json(StatusCode::OK, &WirePlaces { places }))
+}

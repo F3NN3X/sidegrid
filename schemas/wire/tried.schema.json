@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireTried",
+  "description": "The answer to POST /api/connection-try. Nothing is saved.",
+  "type": "object",
+  "properties": {
+    "ok": {
+      "type": "boolean"
+    },
+    "say": {
+      "type": "string",
+      "description": "What came of it, in a sentence."
+    }
+  },
+  "required": [
+    "ok",
+    "say"
+  ],
+  "additionalProperties": false
+}

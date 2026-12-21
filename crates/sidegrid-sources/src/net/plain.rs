@@ -1,0 +1,37 @@
+//! What a failure comes down to for whoever typed the address: a sentence, and never where it was.
+use super::{Fail, OPEN};
+
+/// For a wait the host asked for. How long is not said: it is kept, and would be wrong a second later.
+const ASKED_TO_WAIT: &str = "The server asks to wait. Try again later.";
+
+impl Fail {
+    pub fn plain(&self) -> String {
+        let what = match self {
+            Self::Wait(left) if left.asked => ASKED_TO_WAIT,
+            Self::Wait(_) => "It didn't work a moment ago. It is asked again by itself.",
+            Self::Refused(why) if *why == OPEN => OPEN,
+            Self::Refused(_) => {
+                "Sidegrid doesn't go to this address: it is this PC itself, or one that leads nowhere."
+            }
+            Self::Error(why) => match why.strip_prefix("HTTP ").unwrap_or(why) {
+                "401" | "403" => "It doesn't let Sidegrid in: the key or the link isn't right.",
+                "404" | "410" => "It answers, but there is nothing at this address.",
+                "429" | "503" => ASKED_TO_WAIT,
+                "the name was not found" => "There is nothing with this name. Look at the address.",
+                "it could not be reached" => {
+                    "It can't be reached. Look at the address and the network."
+                }
+                "it did not answer in time" => "It didn't answer in time.",
+                "it redirects to another host, or away from https" => {
+                    "It sends Sidegrid on to another address. Use that one."
+                }
+                "the answer is too large" => "What it answers is too large.",
+                code if code.parse::<u16>().is_ok() => {
+                    return format!("It answers with an error ({code}).");
+                }
+                _ => "It answers with something that can't be used.",
+            },
+        };
+        what.to_string()
+    }
+}

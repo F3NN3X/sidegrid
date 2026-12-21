@@ -1,8 +1,8 @@
 //! Every route there is, with who may call it. The router is made from this list, so there is no route that is not in it.
 use super::answer::Wrong;
 use super::{
-    Shared, alerts, backups, control, copies, display, drafts, files, history, live, own, pages,
-    pair, status, values,
+    Shared, alerts, backups, connections, control, copies, display, drafts, files, history, live,
+    own, pages, pair, status, values,
 };
 use crate::displays::keys::same;
 use crate::displays::{Caller, Displays};
@@ -81,6 +81,11 @@ const NAMES: &str = "/api/live/{connection}/names";
 const HISTORY: &str = "/api/history";
 const DISPLAY_KEY: &str = "/api/displays/{id}/key";
 const REMOTE: &str = "/api/remotes/{id}";
+const CONNECTIONS: &str = "/api/connections";
+const CONNECTION: &str = "/api/connections/{id}";
+const CONNECTION_OFF: &str = "/api/connections/{id}/off";
+const KINDS: &str = "/api/connection-kinds";
+const TRY: &str = "/api/connection-try";
 const ALERT_TEST: &str = "/api/alerts/{id}/test";
 const SCREEN_FILE: &str = "/api/screen/files/{name}";
 const LIBRARY: &str = "/api/library/{name}";
@@ -115,6 +120,14 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, "/api/remotes", ThisPc, pair::remotes),
         route(Method::POST, "/api/remotes/pair", ThisPc, pair::remote),
         route(Method::DELETE, REMOTE, ThisPc, pair::send_remote_away),
+        route(Method::GET, CONNECTIONS, ThisPc, connections::all),
+        route(Method::POST, CONNECTIONS, ThisPc, connections::add),
+        route(Method::PUT, CONNECTION, ThisPc, connections::change),
+        route(Method::DELETE, CONNECTION, ThisPc, connections::remove),
+        route(Method::PUT, CONNECTION_OFF, ThisPc, connections::off),
+        route(Method::GET, KINDS, ThisPc, connections::kinds),
+        route(Method::POST, TRY, ThisPc, connections::attempt),
+        route(Method::GET, "/api/places", ThisPc, connections::places),
         route(Method::GET, "/api/alerts", ThisPc, alerts::all),
         route(Method::POST, ALERT_TEST, ThisPc, alerts::test),
         route(Method::GET, "/api/screen", Display, display::screen),

@@ -1,11 +1,13 @@
 //! What somebody saved for a source: a place for the weather, a calendar's address, the way into OBS. Nothing here can show a secret
 //! by accident: a [`Secret`] prints as `…` in `Debug`, so no log line and no state made from one carries it.
+use serde::Deserialize;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::fmt;
 
 /// A text that must not be shown: a password, a key, an address that holds one.
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq, Deserialize)]
+#[serde(transparent)]
 pub struct Secret(String);
 
 impl Secret {
@@ -35,6 +37,8 @@ pub struct Connection {
     /// What was filled in, without secrets.
     pub fields: Map<String, Value>,
     pub secrets: BTreeMap<String, Secret>,
+    /// How often it was saved while the server runs. Saved again it is another one, also with the same in it: whoever saves wants it tried.
+    pub saves: u64,
 }
 
 impl Connection {
@@ -45,6 +49,7 @@ impl Connection {
             address: None,
             fields: Map::new(),
             secrets: BTreeMap::new(),
+            saves: 0,
         }
     }
 

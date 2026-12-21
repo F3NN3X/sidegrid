@@ -39,6 +39,9 @@ impl Source for Calendar {
 struct Feed {
     id: String,
     address: Option<Secret>,
+    saves: u64,
+    /// Somebody saved it, and waits to see whether it works.
+    by_person: bool,
     known: Option<Validators>,
     events: Option<Arc<Vec<ical::Event>>>,
     upcoming: Vec<Occurrence>,
@@ -46,6 +49,23 @@ struct Feed {
     ran_out: bool,
     due: Option<Instant>,
     failed: bool,
+    /// Why, when it failed.
+    why: String,
+}
+
+impl Feed {
+    fn state(&self) -> State {
+        if self.failed {
+            State::Stopped {
+                code: "calendar.fetch".into(),
+                say: self.why.clone(),
+            }
+        } else if self.due.is_none() {
+            State::Waiting
+        } else {
+            State::Ok { note: None }
+        }
+    }
 }
 
 /// What a fetch brought: the events, and what the host said about them.
@@ -54,33 +74,47 @@ struct Fetched {
     known: Validators,
 }
 
-/// Asks for a feed. After a failure: how long until it is tried again, which is the net's own wait (longer after each failure).
+const NO_LINK: &str = "This is not a link that can be used.";
+const NO_CALENDAR: &str =
+    "What is there is no calendar. Use the link in iCal format, which mostly ends in .ics.";
+
+/// Asks once for a calendar that isn't saved.
+pub(crate) async fn attempt(connection: &Connection) -> Result<(), String> {
+    let net = Net::shared()?;
+    let done = fetch(&net, connection.address.clone(), None, None, true).await;
+    done.map(|_| ()).map_err(|(why, _)| why)
+}
+
+/// Asks for a feed. After a failure: why, and how long until it is tried again, which is the net's own wait (longer after each
+/// failure).
 async fn fetch(
     net: &Net,
     address: Option<Secret>,
     known: Option<Validators>,
     events: Option<Arc<Vec<ical::Event>>>,
-) -> Result<Fetched, Duration> {
-    let url = address
-        .and_then(|a| Url::parse(a.expose()).ok())
-        .ok_or(FETCH)?;
-    let answer = net
-        .get(&url, Reach::Typed, "text/calendar", known.as_ref(), LIMIT)
-        .await;
-    let Ok(answer) = answer else {
-        return Err(net.waiting(&url).unwrap_or(FETCH));
+    by_person: bool,
+) -> Result<Fetched, (String, Duration)> {
+    let no = |why: &str| (why.to_string(), FETCH);
+    let url = address.and_then(|a| Url::parse(a.expose()).ok());
+    let url = url.ok_or_else(|| no(NO_LINK))?;
+    let (reach, accept, known_now) = (Reach::Typed, "text/calendar", known.as_ref());
+    let answer = if by_person {
+        net.get_now(&url, reach, accept, known_now, LIMIT).await
+    } else {
+        net.get(&url, reach, accept, known_now, LIMIT).await
     };
+    let answer = answer.map_err(|fail| (fail.plain(), net.waiting(&url).unwrap_or(FETCH)))?;
     match answer {
         Answer::Same { .. } => Ok(Fetched {
-            events: events.ok_or(FETCH)?,
-            known: known.ok_or(FETCH)?,
+            events: events.ok_or_else(|| no(NO_CALENDAR))?,
+            known: known.ok_or_else(|| no(NO_CALENDAR))?,
         }),
         Answer::New(got) => {
             let events = tokio::task::spawn_blocking(move || read(&got.body))
                 .await
                 .ok()
                 .flatten()
-                .ok_or(FETCH)?;
+                .ok_or_else(|| no(NO_CALENDAR))?;
             Ok(Fetched {
                 events,
                 known: got.validators,
@@ -120,7 +154,34 @@ fn same(connections: &[Connection], feeds: &[Feed]) -> bool {
         && connections
             .iter()
             .zip(feeds)
-            .all(|(c, f)| c.id == f.id && c.address == f.address)
+            .all(|(c, f)| c.id == f.id && c.address == f.address && c.saves == f.saves)
+}
+
+/// The feeds of these connections. One that is there already goes on with what it has. Saved again it keeps its events, and is asked
+/// right away.
+fn feeds_of(connections: Vec<Connection>, mut old: Vec<Feed>, is_start: bool) -> Vec<Feed> {
+    let feed = |connection: Connection| {
+        let is_it = |f: &Feed| f.id == connection.id && f.address == connection.address;
+        let known = old.iter().position(is_it).map(|i| old.swap_remove(i));
+        match known {
+            Some(feed) if feed.saves == connection.saves => feed,
+            Some(feed) => Feed {
+                saves: connection.saves,
+                by_person: true,
+                due: None,
+                failed: false,
+                ..feed
+            },
+            None => Feed {
+                id: connection.id,
+                address: connection.address,
+                saves: connection.saves,
+                by_person: !is_start,
+                ..Feed::default()
+            },
+        }
+    };
+    connections.into_iter().map(feed).collect()
 }
 
 async fn serve(context: &Context) -> Result<(), Stop> {
@@ -129,23 +190,10 @@ async fn serve(context: &Context) -> Result<(), Stop> {
     let mut tick = tokio::time::interval(MINUTE);
     tick.set_missed_tick_behavior(MissedTickBehavior::Skip);
     let epoch = tick.tick().await;
+    let mut is_start = true;
     loop {
-        let mut old = std::mem::take(&mut feeds);
-        for connection in context.connections() {
-            feeds.push(
-                match old
-                    .iter()
-                    .position(|feed| feed.id == connection.id && feed.address == connection.address)
-                {
-                    Some(index) => old.swap_remove(index),
-                    None => Feed {
-                        id: connection.id,
-                        address: connection.address,
-                        ..Feed::default()
-                    },
-                },
-            );
-        }
+        feeds = feeds_of(context.connections(), feeds, is_start);
+        is_start = false;
         publish(context, &feeds);
         // A slow subscription must not keep the other calendars or the countdown waiting.
         let started = Instant::now();
@@ -153,12 +201,15 @@ async fn serve(context: &Context) -> Result<(), Stop> {
             .iter()
             .enumerate()
             .filter(|(_, f)| f.due.is_none_or(|t| t <= Instant::now()))
-            .map(|(i, f)| (i, f.address.clone(), f.known.clone(), f.events.clone()))
+            .map(|(i, f)| {
+                let (known, events) = (f.known.clone(), f.events.clone());
+                (i, f.address.clone(), known, events, f.by_person)
+            })
             .collect();
         let mut pending = stream::iter(requests)
-            .map(|(i, address, known, events)| {
+            .map(|(i, address, known, events, by_person)| {
                 let net = net.clone();
-                async move { (i, fetch(&net, address, known, events).await) }
+                async move { (i, fetch(&net, address, known, events, by_person).await) }
             })
             .buffer_unordered(3)
             .fuse();
@@ -174,6 +225,7 @@ async fn serve(context: &Context) -> Result<(), Stop> {
                 }
                 Some((i, result)) = pending.next() => {
                     let feed = &mut feeds[i];
+                    feed.by_person = false;
                     match result {
                         Ok(got) => {
                             // Keep the cadence aligned to the minute tick despite scheduling jitter.
@@ -183,9 +235,10 @@ async fn serve(context: &Context) -> Result<(), Stop> {
                             feed.known = Some(got.known);
                             feed.events = Some(got.events);
                         }
-                        Err(wait) => {
+                        Err((why, wait)) => {
                             feed.due = Some(Instant::now() + wait);
                             feed.failed = true;
+                            feed.why = why;
                         }
                     }
                     work_out(feed).await;
@@ -211,6 +264,9 @@ fn publish(context: &Context, feeds: &[Feed]) {
         .max(0.0);
     context.publish(readings(feeds, near, Timestamp::now().as_millisecond()));
     context.state(state_of(feeds));
+    for feed in feeds {
+        context.connection(&feed.id, feed.state());
+    }
 }
 
 /// The values at `now` (ms) for the calendars as they are: `near` is minutes. A calendar that has never answered says nothing, which

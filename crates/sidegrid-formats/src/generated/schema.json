@@ -7708,6 +7708,71 @@
           "additionalProperties": false,
           "title": "Places",
           "description": "For a source that can be read for several places, such as the weather. weather.temp is the first place's, weather.<place>.temp another's, and a widget with this source reads its card's place as this.temp."
+        },
+        "connection": {
+          "type": "object",
+          "title": "SourceConnection",
+          "description": "For a source that has to be told where something is, or how to get in, such as OBS.",
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "What it is, such as OBS.",
+              "minLength": 1,
+              "maxLength": 60,
+              "pattern": "\\S"
+            },
+            "about": {
+              "type": "string",
+              "description": "A sentence more.",
+              "maxLength": 300
+            },
+            "address": {
+              "type": "string",
+              "enum": [
+                "yours",
+                "link"
+              ],
+              "description": "yours: the user types where it is. link: a private link, which is a key itself. It is kept sealed, and only its host is shown."
+            },
+            "example": {
+              "type": "string",
+              "description": "What an address looks like.",
+              "maxLength": 100
+            },
+            "default": {
+              "type": "string",
+              "description": "The address that is filled in already.",
+              "pattern": "^https?://\\S+$",
+              "maxLength": 100
+            },
+            "one": {
+              "type": "boolean",
+              "description": "There is never more than one."
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ConnectionField"
+              },
+              "description": "What else the user fills in.",
+              "maxItems": 20
+            },
+            "setup": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "description": "How to get the key or turn it on, step by step.",
+              "maxItems": 12
+            }
+          },
+          "required": [
+            "title",
+            "address"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -10580,6 +10645,20 @@
       ],
       "additionalProperties": false
     },
+    "WireAddedConnection": {
+      "title": "WireAddedConnection",
+      "description": "The answer to POST /api/connections.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
     "WireAlertsNow": {
       "title": "WireAlertsNow",
       "description": "GET /api/alerts: what is wrong now, and the last 200 there were, the newest first.",
@@ -10751,6 +10830,173 @@
       },
       "required": [
         "backups"
+      ],
+      "additionalProperties": false
+    },
+    "WireConnectionKinds": {
+      "title": "WireConnectionKinds",
+      "description": "GET /api/connection-kinds: what can be added.",
+      "type": "object",
+      "properties": {
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireConnectionKind",
+            "properties": {
+              "for": {
+                "type": "string",
+                "description": "What a connection of this kind belongs to."
+              },
+              "title": {
+                "type": "string"
+              },
+              "about": {
+                "type": "string"
+              },
+              "address": {
+                "type": "string",
+                "enum": [
+                  "yours",
+                  "link"
+                ],
+                "description": "yours: the user types where it is. link: a private link, which is a secret itself. Left out: it has none."
+              },
+              "example": {
+                "type": "string",
+                "description": "What an address looks like."
+              },
+              "default": {
+                "type": "string",
+                "description": "The address that is filled in already."
+              },
+              "place": {
+                "type": "boolean",
+                "description": "It is a place, searched by name with GET /api/places. What was found goes in fields: place, latitude, longitude and timezone."
+              },
+              "one": {
+                "type": "boolean",
+                "description": "There is never more than one."
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/ConnectionField"
+                }
+              },
+              "setup": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "How to get the key or turn it on, step by step."
+              }
+            },
+            "required": [
+              "for",
+              "title",
+              "fields"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "kinds"
+      ],
+      "additionalProperties": false
+    },
+    "WireConnectionOff": {
+      "title": "WireConnectionOff",
+      "description": "The body of PUT /api/connections/{id}/off.",
+      "type": "object",
+      "properties": {
+        "off": {
+          "type": "boolean",
+          "description": "true: it is not read for now."
+        }
+      },
+      "required": [
+        "off"
+      ],
+      "additionalProperties": false
+    },
+    "WireConnections": {
+      "title": "WireConnections",
+      "description": "GET /api/connections: what Sidegrid is connected to, and how each one is doing. Never a secret.",
+      "type": "object",
+      "properties": {
+        "connections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireConnection",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "for": {
+                "type": "string",
+                "description": "What it belongs to: for of its kind."
+              },
+              "version": {
+                "type": "string",
+                "description": "Another one when it was changed. For changing it: from which one that is."
+              },
+              "address": {
+                "type": "string",
+                "description": "Where it is. Of a private link, only the host."
+              },
+              "fields": {
+                "type": "object",
+                "description": "What was filled in, without secrets.",
+                "additionalProperties": true
+              },
+              "secrets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The secrets it has, by the ids of their fields."
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "waiting",
+                  "off",
+                  "key",
+                  "wrong"
+                ],
+                "description": "ok: it is read. waiting: nothing is known yet. off: the user turned it off. key: something has to be entered again. wrong: it doesn't work now."
+              },
+              "say": {
+                "type": "string",
+                "description": "Why, in a sentence."
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "for",
+              "version",
+              "fields",
+              "secrets",
+              "state"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "note": {
+          "type": "string",
+          "description": "What is wrong with all of them, in a sentence: their file can't be read. Left out: nothing."
+        }
+      },
+      "required": [
+        "connections"
       ],
       "additionalProperties": false
     },
@@ -11799,6 +12045,51 @@
       ],
       "additionalProperties": false
     },
+    "WirePlaces": {
+      "title": "WirePlaces",
+      "description": "GET /api/places?name=: the places with this name. It is asked of Open-Meteo.",
+      "type": "object",
+      "properties": {
+        "places": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WirePlace",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "region": {
+                "type": "string"
+              },
+              "country": {
+                "type": "string"
+              },
+              "latitude": {
+                "type": "number"
+              },
+              "longitude": {
+                "type": "number"
+              },
+              "timezone": {
+                "type": "string",
+                "description": "Such as Europe/Oslo."
+              }
+            },
+            "required": [
+              "name",
+              "latitude",
+              "longitude"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "places"
+      ],
+      "additionalProperties": false
+    },
     "WireRemotes": {
       "title": "WireRemotes",
       "description": "GET /api/remotes: what can control the displays with a key of its own.",
@@ -12079,6 +12370,71 @@
           "description": "A tap on the mark: the rules don't wait any longer."
         }
       },
+      "additionalProperties": false
+    },
+    "WireTried": {
+      "title": "WireTried",
+      "description": "The answer to POST /api/connection-try. Nothing is saved.",
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "say": {
+          "type": "string",
+          "description": "What came of it, in a sentence."
+        }
+      },
+      "required": [
+        "ok",
+        "say"
+      ],
+      "additionalProperties": false
+    },
+    "WireTypedConnection": {
+      "title": "WireTypedConnection",
+      "description": "The body of POST /api/connections, PUT /api/connections/{id} and POST /api/connection-try: what was typed.",
+      "type": "object",
+      "properties": {
+        "for": {
+          "type": "string",
+          "description": "What it belongs to: for of its kind."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "For trying one that is saved: what isn't typed again is what is kept for it."
+        },
+        "version": {
+          "type": "string",
+          "description": "For changing one: the version it was opened with. When it is another one by now, nothing is saved."
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see. Left out: as it was, or the usual one.",
+          "maxLength": 60
+        },
+        "address": {
+          "type": "string",
+          "description": "Where it is. A link that is left out stays as it was.",
+          "maxLength": 2000
+        },
+        "fields": {
+          "type": "object",
+          "description": "All that is filled in, without secrets.",
+          "additionalProperties": true
+        },
+        "secrets": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "description": "The secrets that were typed. One that is left out stays as it was, as long as the address does. An empty one is none any more."
+        }
+      },
+      "required": [
+        "for"
+      ],
       "additionalProperties": false
     },
     "WireValueList": {

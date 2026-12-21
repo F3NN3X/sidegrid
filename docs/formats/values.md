@@ -98,6 +98,7 @@ source.json: the values and commands of something Sidegrid itself reads. The sam
 | `values` | object of [Value](#value), by name | Every value, by name. | no |
 | `commands` | object of [Command](#command), by name | Every command, by name. | no |
 | `places` | [Places](#places) | For a source that can be read for several places, such as the weather. weather.temp is the first place's, weather.\<place>.temp another's, and a widget with this source reads its card's place as this.temp. | no |
+| `connection` | [SourceConnection](#sourceconnection) | For a source that has to be told where something is, or how to get in, such as OBS. | no |
 
 ## Command
 
@@ -118,6 +119,21 @@ For a source that can be read for several places, such as the weather. weather.t
 | --- | --- | --- | --- |
 | `title` | text | What one is called, such as Place or Computer. | yes |
 | `fields` | list of [ConnectionField](plugin.md#connectionfield) | What the user fills in for each. | yes |
+
+## SourceConnection
+
+For a source that has to be told where something is, or how to get in, such as OBS.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `title` | text | What it is, such as OBS. | yes |
+| `about` | text | A sentence more. | no |
+| `address` | `yours` or `link` | yours: the user types where it is. link: a private link, which is a key itself. It is kept sealed, and only its host is shown. | yes |
+| `example` | text | What an address looks like. | no |
+| `default` | a web address starting with `http://` or `https://` | The address that is filled in already. | no |
+| `one` | `true` or `false` | There is never more than one. | no |
+| `fields` | list of [ConnectionField](plugin.md#connectionfield) | What else the user fills in. | no |
+| `setup` | list of text | How to get the key or turn it on, step by step. | no |
 
 ## The values Sidegrid brings
 

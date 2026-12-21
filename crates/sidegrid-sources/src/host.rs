@@ -45,6 +45,8 @@ pub trait Host: Send + Sync + 'static {
     fn connections(&self, _source: &str) -> Vec<Connection> {
         Vec::new()
     }
+    /// How one of them is doing, by its id.
+    fn connection(&self, _source: &str, _id: &str, _state: State) {}
     /// A number that goes up whenever a connection or a setting changes, so that a source that waits can look again. The default
     /// never says so.
     fn changed(&self) -> watch::Receiver<u64> {
@@ -191,6 +193,11 @@ impl Context {
     /// The connections saved for this source.
     pub fn connections(&self) -> Vec<Connection> {
         self.host.connections(self.source)
+    }
+
+    /// Says how one of them is doing: read, or not and why. What it says never has an address in it.
+    pub fn connection(&self, id: &str, state: State) {
+        self.host.connection(self.source, id, state);
     }
 
     /// Waits until a connection or a setting has changed since the last time this came back. Never, where the host does not say.

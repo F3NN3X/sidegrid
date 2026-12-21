@@ -7,6 +7,10 @@ publish = false
 [lib]
 name = "sidegrid_sources"
 
+[features]
+# For the tests of the server: everything that would go out goes to a stand-in on this PC. Never in what is shipped.
+stand-in = []
+
 [dependencies]
 # Only the plain http that the sensor API speaks; rustls is there for the sources that reach outside, with the ring provider
 # (no C build), installed once in sensors/mod.rs.
