@@ -5,6 +5,7 @@ use sidegrid_formats::{
 };
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Plugin scripts run in the `sidegrid` command itself, started with its hidden first argument.
 fn setup() -> Setup {
@@ -446,8 +447,14 @@ fn edit(doc: &mut Value, pointer: &str, to: Option<Value>) {
 }
 
 /// A package folder in a scratch place, holding one file. `builtin` for a source, which only that has.
+/// The place is new each time: tests run beside each other, and the same case number in two of them must not meet.
 fn package(case: usize, file: File, text: &str) -> PathBuf {
-    let root = std::env::temp_dir().join(format!("sidegrid-checker-{}-{case}", std::process::id()));
+    static MADE: AtomicUsize = AtomicUsize::new(0);
+    let made = MADE.fetch_add(1, Ordering::Relaxed);
+    let root = std::env::temp_dir().join(format!(
+        "sidegrid-checker-{}-{case}-{made}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&root);
     let (folder, path) = match file {
         File::Widget => ("f3nn3x.demo", "widgets/cpu/widget.json"),
