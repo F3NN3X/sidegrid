@@ -1,5 +1,6 @@
 {
   "format": 1,
+  "keep": 10800,
   "title": "Weather",
   "about": "The weather where you are: now, the next hours and the next days.",
   "places": {

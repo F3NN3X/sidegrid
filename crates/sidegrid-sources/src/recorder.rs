@@ -1,10 +1,12 @@
 //! A [`Host`] that keeps what it is given, for tests and for trying the sources without the server.
+use crate::connection::Connection;
 use crate::host::Host;
 use crate::reading::{Described, Notice, Reading, State};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
+use tokio::sync::watch;
 
 #[derive(Default)]
 struct Kept {
@@ -20,12 +22,15 @@ struct Kept {
     picture_count: usize,
     notices: Vec<Notice>,
     notices_gone: Vec<String>,
+    connections: Vec<(String, Connection)>,
 }
 
 #[derive(Default)]
 pub struct Recorder {
     kept: Mutex<Kept>,
-    settings: BTreeMap<String, Value>,
+    settings: Mutex<BTreeMap<String, Value>>,
+    /// Goes up when a connection or a setting is set, as the server's does when one changes.
+    changes: watch::Sender<u64>,
     /// Nothing is wanted when it is set.
     unwanted: AtomicBool,
 }
@@ -46,8 +51,30 @@ impl Recorder {
     }
 
     pub fn with_setting(mut self, path: &str, value: Value) -> Self {
-        self.settings.insert(path.to_string(), value);
+        self.settings
+            .get_mut()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(path.to_string(), value);
         self
+    }
+
+    /// A setting that changes while the sources run.
+    pub fn set_setting(&self, path: &str, value: Value) {
+        self.settings
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(path.to_string(), value);
+        self.changes.send_modify(|n| *n += 1);
+    }
+
+    /// The connections that the source `for_source` has: all of its, replaced by these.
+    pub fn set_connections(&self, for_source: &str, connections: Vec<Connection>) {
+        let mut kept = self.kept();
+        kept.connections.retain(|(of, _)| of != for_source);
+        kept.connections
+            .extend(connections.into_iter().map(|c| (for_source.to_string(), c)));
+        drop(kept);
+        self.changes.send_modify(|n| *n += 1);
     }
 
     fn kept(&self) -> MutexGuard<'_, Kept> {
@@ -113,7 +140,11 @@ impl Host for Recorder {
     }
 
     fn setting(&self, path: &str) -> Option<Value> {
-        self.settings.get(path).cloned()
+        self.settings
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(path)
+            .cloned()
     }
 
     fn log(&self, source: &str, line: &str) {
@@ -144,5 +175,18 @@ impl Host for Recorder {
 
     fn notice_gone(&self, _source: &str, id: &str) {
         self.kept().notices_gone.push(id.to_string());
+    }
+
+    fn connections(&self, source: &str) -> Vec<Connection> {
+        self.kept()
+            .connections
+            .iter()
+            .filter(|(of, _)| of == source)
+            .map(|(_, c)| c.clone())
+            .collect()
+    }
+
+    fn changed(&self) -> watch::Receiver<u64> {
+        self.changes.subscribe()
     }
 }

@@ -1,0 +1,322 @@
+//! The way out against a stand-in server on this PC (the only thing a test may reach), and the rules about addresses.
+use super::*;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpListener;
+
+/// Answers each request with the next of `answers` (a whole response each); the requests it got come back as text.
+async fn serve(answers: Vec<String>) -> (Url, Arc<Mutex<Vec<String>>>) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = Url::parse(&format!(
+        "http://127.0.0.1:{}/",
+        listener.local_addr().unwrap().port()
+    ))
+    .unwrap();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let kept = seen.clone();
+    tokio::spawn(async move {
+        for answer in answers {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut buffer = [0u8; 4096];
+            let n = stream.read(&mut buffer).await.unwrap_or(0);
+            kept.lock()
+                .unwrap()
+                .push(String::from_utf8_lossy(&buffer[..n]).to_lowercase());
+            let _ = stream.write_all(answer.as_bytes()).await;
+        }
+    });
+    (url, seen)
+}
+
+fn reply(status: &str, headers: &str, body: &str) -> String {
+    format!(
+        "HTTP/1.1 {status}\r\n{headers}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    )
+}
+
+#[test]
+fn the_rules_about_addresses() {
+    let ip = |s: &str| s.parse::<IpAddr>().unwrap();
+    // Never, for anybody: this PC, nowhere, link-local, the metadata of a cloud, however it is written.
+    for never in [
+        "127.0.0.1",
+        "0.0.0.0",
+        "169.254.169.254",
+        "169.254.1.1",
+        "224.0.0.1",
+        "255.255.255.255",
+        "100.100.100.200",
+        "168.63.129.16",
+        "::1",
+        "::",
+        "fe80::1",
+        "ff02::1",
+        "fd00:ec2::254",
+        "::ffff:127.0.0.1",
+        "::ffff:a9fe:a9fe",
+        "::7f00:1",
+        "64:ff9b::7f00:1",
+        "64:ff9b:1::7f00:1",
+        "64:ff9b:1::a9fe:a9fe",
+        "64:ff9b:1::c0a8:10a",
+    ] {
+        for reach in [Reach::Public, Reach::Typed] {
+            assert!(!may_reach(ip(never), reach), "{never}");
+        }
+    }
+    // A home network: for what somebody typed, not for a service.
+    for own in [
+        "10.1.2.3",
+        "172.16.0.1",
+        "172.31.255.255",
+        "192.168.1.10",
+        "100.64.0.1",
+        "fd12::1",
+        "::ffff:192.168.1.10",
+    ] {
+        assert!(may_reach(ip(own), Reach::Typed), "{own}");
+        assert!(!may_reach(ip(own), Reach::Public), "{own}");
+    }
+    // NAT64: the IPv4 address inside is the one that is judged.
+    assert!(may_reach(ip("64:ff9b::5db8:d822"), Reach::Public));
+    assert!(!may_reach(ip("64:ff9b::a9fe:a9fe"), Reach::Typed));
+    assert!(may_reach(ip("64:ff9b::c0a8:10a"), Reach::Typed));
+    assert!(!may_reach(ip("64:ff9b::c0a8:10a"), Reach::Public));
+    for out in ["93.184.216.34", "172.32.0.1", "100.128.0.1", "2606:4700::1"] {
+        for reach in [Reach::Public, Reach::Typed] {
+            assert!(may_reach(ip(out), reach), "{out}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_service_is_never_asked_by_http_nor_an_address_that_may_not_be_reached() {
+    let net = Net::build(false).unwrap();
+    let get = |url: &str, reach| {
+        let url = Url::parse(url).unwrap();
+        let net = &net;
+        async move { net.get(&url, reach, "*/*", None, 1000).await }
+    };
+    assert!(matches!(
+        get("http://example.test/a", Reach::Public).await,
+        Err(Fail::Refused(_))
+    ));
+    assert!(matches!(
+        get("ftp://example.test/a", Reach::Typed).await,
+        Err(Fail::Refused(_))
+    ));
+    for typed in [
+        "http://127.0.0.1:1/",
+        "http://[::1]:1/",
+        "https://169.254.169.254/latest/meta-data/",
+        "http://[::ffff:7f00:1]/",
+    ] {
+        assert!(
+            matches!(get(typed, Reach::Typed).await, Err(Fail::Refused(_))),
+            "{typed}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_kept_copy_is_confirmed_by_the_host_and_too_large_an_answer_is_refused() {
+    let net = Net::relaxed();
+    let (url, seen) = serve(vec![
+        reply(
+            "200 OK",
+            "ETag: \"v1\"\r\nLast-Modified: Sun, 06 Nov 1994 08:49:37 GMT\r\n",
+            "hello",
+        ),
+        reply("304 Not Modified", "", ""),
+        reply("200 OK", "", "much more than ten bytes"),
+    ])
+    .await;
+    let Ok(Answer::New(got)) = net.get(&url, Reach::Public, "text/plain", None, 100).await else {
+        panic!("a new answer")
+    };
+    assert_eq!(got.body, b"hello");
+    assert_eq!(got.validators.etag.as_deref(), Some("\"v1\""));
+    let Ok(Answer::Same { .. }) = net
+        .get(
+            &url,
+            Reach::Public,
+            "text/plain",
+            Some(&got.validators),
+            100,
+        )
+        .await
+    else {
+        panic!("the same")
+    };
+    let sent = seen.lock().unwrap()[1].clone();
+    assert!(
+        sent.contains("if-none-match: \"v1\"")
+            && sent.contains("if-modified-since: sun, 06 nov 1994"),
+        "{sent}"
+    );
+    assert!(
+        sent.contains("user-agent: sidegrid/") && sent.contains("github.com/f3nn3x/sidegrid"),
+        "{sent}"
+    );
+    assert_eq!(
+        net.get(&url, Reach::Public, "*/*", None, 10)
+            .await
+            .unwrap_err(),
+        Fail::Error("the answer is too large".into())
+    );
+}
+
+#[tokio::test]
+async fn a_redirect_leaves_neither_the_host_nor_https() {
+    let net = Net::relaxed();
+    let (url, _) = serve(vec![reply("302 Found", "Location: /elsewhere\r\n", "")]).await;
+    // The same host, but by http: not followed.
+    assert!(matches!(
+        net.get(&url, Reach::Typed, "*/*", None, 100).await,
+        Err(Fail::Error(_))
+    ));
+}
+
+#[test]
+fn the_rule_about_redirects() {
+    let url = |s: &str| Url::parse(s).unwrap();
+    let follows = |from: &str, to: &str| may_follow(&url(from), &url(to));
+    // By https to the same host: on the same port, or from 80 to 443.
+    assert!(follows("https://a.test/x", "https://A.test/y"));
+    assert!(follows("http://a.test/x", "https://a.test/x"));
+    assert!(follows("http://a.test:80/x", "https://a.test:443/x"));
+    assert!(follows("https://a.test:8443/x", "https://a.test:8443/y"));
+    // Not to another host, another port, or away from https.
+    assert!(!follows("https://a.test/x", "https://b.test/x"));
+    assert!(!follows("https://a.test/x", "https://sub.a.test/x"));
+    assert!(!follows("https://a.test/x", "https://a.test:8443/x"));
+    assert!(!follows("http://a.test:8080/x", "https://a.test/x"));
+    assert!(!follows("http://a.test/x", "https://a.test:8443/x"));
+    assert!(!follows("https://a.test/x", "http://a.test/x"));
+    assert!(!follows("http://a.test/x", "http://a.test/y"));
+}
+
+#[tokio::test]
+async fn each_failure_waits_longer_and_a_host_that_says_so_is_waited_for_longer_still() {
+    let net = Net::relaxed();
+    let (url, _) = serve(vec![
+        reply("500 Oops", "", ""),
+        reply("500 Oops", "", ""),
+        reply("500 Oops", "", ""),
+    ])
+    .await;
+    let key = address_key(&url);
+    let wait_now = || {
+        let spots = net.spots.lock().unwrap();
+        spots[&key].not_before.unwrap() - Instant::now()
+    };
+    let end_wait = || net.spots.lock().unwrap().get_mut(&key).unwrap().not_before = None;
+    assert!(net.get(&url, Reach::Typed, "*/*", None, 100).await.is_err());
+    assert!(wait_now() > Duration::from_secs(25) && wait_now() <= Duration::from_secs(30));
+    // While it lasts nothing is asked.
+    assert!(matches!(
+        net.get(&url, Reach::Typed, "*/*", None, 100).await,
+        Err(Fail::Wait(_))
+    ));
+    end_wait();
+    assert!(net.get(&url, Reach::Typed, "*/*", None, 100).await.is_err());
+    assert!(wait_now() > Duration::from_secs(55) && wait_now() <= Duration::from_secs(60));
+    end_wait();
+    assert!(net.get(&url, Reach::Typed, "*/*", None, 100).await.is_err());
+    assert!(wait_now() > Duration::from_secs(115) && wait_now() <= Duration::from_secs(120));
+}
+
+#[tokio::test]
+async fn a_host_that_says_so_holds_every_address_for_as_long_as_it_asks_but_an_hour_at_most() {
+    let net = Net::relaxed();
+    let (url, _) = serve(vec![reply("503 Wait", "Retry-After: 7200\r\n", "")]).await;
+    assert!(net.get(&url, Reach::Typed, "*/*", None, 100).await.is_err());
+    let left = net.hosts.lock().unwrap()[&gate_key(&url)]
+        .held
+        .not_before
+        .unwrap()
+        - Instant::now();
+    assert!(left > Duration::from_secs(3500) && left <= LONGEST_WAIT);
+    // Another address on the same host waits too.
+    let other = url.join("/other").unwrap();
+    assert!(matches!(
+        net.get(&other, Reach::Typed, "*/*", None, 100).await,
+        Err(Fail::Wait(_))
+    ));
+}
+
+#[tokio::test]
+async fn one_dead_address_does_not_stop_another_on_the_same_host() {
+    let net = Net::relaxed();
+    let (url, seen) = serve(vec![
+        reply("404 Gone", "", ""),
+        reply("200 OK", "", "alive"),
+    ])
+    .await;
+    let dead = url.join("/dead.ics").unwrap();
+    let live = url.join("/live.ics").unwrap();
+    assert!(
+        net.get(&dead, Reach::Typed, "*/*", None, 100)
+            .await
+            .is_err()
+    );
+    assert!(matches!(
+        net.get(&dead, Reach::Typed, "*/*", None, 100).await,
+        Err(Fail::Wait(_))
+    ));
+    let Ok(Answer::New(got)) = net.get(&live, Reach::Typed, "*/*", None, 100).await else {
+        panic!("the other address is asked")
+    };
+    assert_eq!(got.body, b"alive");
+    assert_eq!(seen.lock().unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn no_connection_holds_the_whole_host() {
+    let net = Net::relaxed();
+    // Nothing listens on a port that was just free.
+    let port = {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        listener.local_addr().unwrap().port()
+    };
+    let a = Url::parse(&format!("http://127.0.0.1:{port}/a")).unwrap();
+    let b = Url::parse(&format!("http://127.0.0.1:{port}/b")).unwrap();
+    assert!(net.get(&a, Reach::Typed, "*/*", None, 100).await.is_err());
+    assert!(matches!(
+        net.get(&b, Reach::Typed, "*/*", None, 100).await,
+        Err(Fail::Wait(_))
+    ));
+}
+
+#[tokio::test]
+async fn the_connection_goes_only_to_the_addresses_that_were_checked() {
+    let net = Net::relaxed();
+    let url = Url::parse("http://LocalHost:9/").unwrap();
+    net.allow(&url, Reach::Typed).await.unwrap();
+    {
+        let pinned = net.pinned.0.lock().unwrap();
+        let ips = &pinned["localhost"];
+        assert!(!ips.is_empty() && ips.iter().all(|ip| ip.is_loopback()));
+        // A name that was never looked up is not there to connect to; an address needs no name.
+        assert!(!pinned.contains_key("example.test"));
+    }
+    net.allow(&Url::parse("http://127.0.0.1:9/").unwrap(), Reach::Typed)
+        .await
+        .unwrap();
+    assert_eq!(net.pinned.0.lock().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn what_an_error_says_holds_no_address() {
+    let net = Net::relaxed();
+    let url = Url::parse("http://127.0.0.1:1/private/secretkey").unwrap();
+    let why = net
+        .get(&url, Reach::Typed, "*/*", None, 100)
+        .await
+        .unwrap_err()
+        .to_string();
+    assert!(
+        !why.contains("secretkey") && !why.contains("127.0.0.1"),
+        "{why}"
+    );
+}
