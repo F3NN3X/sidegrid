@@ -14,3 +14,66 @@ main {
   place-content: center;
   min-height: 100vh;
 }
+
+/* The page is drawn over all of the display, in a root of its own that nothing here reaches. */
+.host {
+  position: fixed;
+  inset: 0;
+}
+
+/* The keys for the pages have their own room under it. */
+nav {
+  position: fixed;
+  inset: auto 0 0;
+  height: 60px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  overflow-x: auto;
+}
+
+nav + .host {
+  bottom: 60px;
+}
+
+nav button {
+  min-width: 88px;
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: #18181b;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+
+nav button[aria-current] {
+  background: #3f3f46;
+  color: #ededf0;
+}
+
+/* What the display itself has to say, over the page. */
+aside {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+
+nav ~ aside {
+  bottom: 76px;
+}
+
+aside p {
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #27272a;
+  color: #ededf0;
+  box-shadow: 0 2px 12px #0008;
+}

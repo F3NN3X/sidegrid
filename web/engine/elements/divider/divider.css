@@ -1,0 +1,7 @@
+[data-part="divider"] {
+  height: 1px;
+}
+.row > [data-part="divider"] {
+  width: 1px;
+  height: auto;
+}

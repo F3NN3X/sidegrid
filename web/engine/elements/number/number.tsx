@@ -1,0 +1,71 @@
+import type { Number as NumberSpec } from "../../../formats/types";
+import type { Scope, Shown } from "../../scope";
+import type { Look } from "../../values/readers";
+import { mark, say, states } from "../../write";
+import { common } from "../common";
+
+/**
+ * A value with its unit. Behind it, unseen, stands the widest it can become: a number that changes never moves what is beside it, and
+ * never needs another size.
+ */
+export function Figure() {
+  return (
+    <>
+      <span className="value">
+        <span data-part="number" />
+        <span data-part="unit" />
+      </span>
+      <span className="value room" aria-hidden="true">
+        <span />
+        <span data-part="unit" />
+      </span>
+    </>
+  );
+}
+
+/** What writes a value into a node that holds a figure. */
+export function figure(node: Element, scope: Scope, isBare = false): (now: Shown, given?: string[]) => void {
+  const [number, unit, room, roomUnit] = node.querySelectorAll(".value > span");
+  let of: string | undefined;
+  let knew = 0;
+  return (now, given = []) => {
+    say(number, now.text);
+    say(unit, isBare ? "" : now.unit);
+    mark(number, "data-state", states(now.state, ...given));
+    mark(node, "data-role", now.role);
+    mark(node, "data-old", now.isOld ? "" : undefined);
+    // How wide it can become is told by the value and by its highest, each once: when it is there for the first time. After that
+    // nothing it says changes a size.
+    const knows = Number(now.state !== "missing") + Number(now.ends.high !== undefined);
+    if (of === now.name && knows <= knew) return;
+    const isFirst = of === undefined;
+    const isAnother = of !== now.name;
+    [of, knew] = [now.name, knows];
+    const [text, own] = now.widest();
+    const isOther = [say(room, text), say(roomUnit, isBare ? "" : own)].includes(true);
+    mark(node, "data-length", String(text.length + (isBare ? 0 : own.length / 2)));
+    if (!isFirst && (isAnother || isOther)) scope.reshaped();
+  };
+}
+
+export function NumberElement({ spec, scope }: { spec: NumberSpec; scope: Scope }) {
+  const start = (node: HTMLDivElement) => {
+    const [read, readState, update] = [
+      scope.value(spec.number, spec),
+      scope.states(spec.state),
+      figure(node, scope, spec.bare),
+    ];
+    return (look: Look) => update(read(look), readState(look));
+  };
+  return (
+    <div
+      className="number"
+      {...common(spec)}
+      data-size={spec.size ?? "M"}
+      data-align={spec.align}
+      ref={scope.write(start)}
+    >
+      <Figure />
+    </div>
+  );
+}

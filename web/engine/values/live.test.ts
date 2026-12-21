@@ -235,6 +235,24 @@ describe("the live connection", () => {
     await until("it is asked for again", () => server.posted.length === 2);
   });
 
+  it("goes on asking for the others when the server refuses some, and doesn't say which", async () => {
+    const server = fakeServer();
+    const bad = ["n7", "n23"];
+    server.answers.post = (body) =>
+      new Response(null, {
+        status: (body as unknown as { names: string[] }).names.some((n) => bad.includes(n)) ? 403 : 204,
+      });
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    live = connectLive({ url: URL, fetch: server.fetch });
+    const all = Array.from({ length: 30 }, (_, i) => `n${i}`);
+    for (const name of all) live.listen(name, () => {});
+    const good = all.filter((name) => !bad.includes(name)).sort();
+    await until("all the good ones", () => String(server.posted.at(-1)?.body.names) === String(good));
+    expect(server.posted.length).toBeLessThan(25);
+    expect(errors).toHaveBeenCalledTimes(2);
+    errors.mockRestore();
+  });
+
   it("lets go of each name after its own while", async () => {
     const server = fakeServer();
     live = connectLive({ url: URL, fetch: server.fetch, now: () => 0, keepUnwanted: 300 });

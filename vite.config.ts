@@ -1,10 +1,11 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { icons } from "./tools/icons.mjs";
 
 /** Two pages: the studio in the app, and the page a display opens. What they ask goes on to the server, on port 3932. */
 export default defineConfig({
   root: "web",
-  plugins: [react()],
+  plugins: [react(), icons()],
   build: {
     outDir: "../dist",
     emptyOutDir: true,

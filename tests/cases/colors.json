@@ -123,6 +123,11 @@
         "toward": "screen",
         "by": 50
       },
+      "my-grey": {
+        "from": "#000000",
+        "toward": "#ffffff",
+        "by": 20
+      },
       "on": "my-brass",
       "ink": "#ffffff"
     },
@@ -136,6 +141,7 @@
         "label": "#85888b",
         "my-brass": "#b5a642",
         "my-dark-brass": "#635c2b",
+        "my-grey": "#333333",
         "on": "#b5a642",
         "ink": "#ffffff",
         "line": "#45484b",

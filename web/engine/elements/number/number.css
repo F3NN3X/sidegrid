@@ -1,0 +1,62 @@
+.number {
+  --size: 24px;
+  display: grid;
+  align-content: center;
+  justify-content: start;
+  font-size: max(13px, calc(var(--size) * var(--number)));
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.number[data-size="XS"] {
+  --size: 14px;
+}
+.number[data-size="S"] {
+  --size: 18px;
+}
+.number[data-size="L"] {
+  --size: 40px;
+}
+.number[data-size="XL"] {
+  --size: 60px;
+}
+.number[data-size="XXL"] {
+  --size: 90px;
+}
+.number[data-align="center"] {
+  justify-content: center;
+}
+.number[data-align="end"] {
+  justify-content: end;
+}
+/* The number, and unseen behind it the widest it can become. */
+.number > .value {
+  grid-area: 1 / 1;
+  /* A font's own box is taller than its line. */
+  overflow: clip;
+  min-width: max-content;
+  justify-self: inherit;
+}
+.number[data-align="center"] > .value {
+  justify-self: center;
+}
+.number[data-align="end"] > .value {
+  justify-self: end;
+}
+.number > .room {
+  visibility: hidden;
+}
+.value > [data-part="unit"] {
+  font-size: max(0.45em, 11px);
+  margin-inline-start: 0.25em;
+}
+.value > [data-part="unit"]:empty {
+  display: none;
+}
+/* Beside something else, a number stands at the edge and has its spare room before it. */
+.row > * + .number:not([data-align]) {
+  justify-content: end;
+}
+.row > * + .number:not([data-align]) > .value {
+  justify-self: end;
+}

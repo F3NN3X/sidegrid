@@ -1,73 +1,62 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { whyGone } from "../engine/missing.ts";
+import type { Drawn } from "../engine/source.ts";
+import { Stage } from "../engine/stage.tsx";
 import { connectLive, type Live, type LiveStatus } from "../engine/values/live.ts";
-import { filled, written } from "../engine/values/written.ts";
-import type {
-  WireLiveAlert,
-  WireLiveIsland,
-  WireLivePage,
-  WireLivePower,
-  WireOwnScreen,
-  WireValue,
-  WireValueList,
-} from "../formats/types.ts";
+import { filled } from "../engine/values/written.ts";
+import type { Screen, WireLiveAlert, WireLivePage, WireOwnScreen, WireValue, WireValueList } from "../formats/types.ts";
+import { seldom } from "./seldom.ts";
 import { ask, send } from "./server.ts";
+import { sourceOf } from "./source.ts";
 
-interface Told {
-  page?: WireLivePage;
-  alert?: WireLiveAlert;
-  island?: WireLiveIsland;
-  power?: WireLivePower;
+/** What is told of the screen and the values, unless it's the same as before: then nothing is drawn again. */
+function newer(before: Drawn | undefined, own: WireOwnScreen, known: WireValue[]): Drawn {
+  const isSame = before?.own.version === own.version && JSON.stringify(before.known) === JSON.stringify(known);
+  return isSame ? before : { own, known, units: own.units };
 }
 
-/** Names with a part that is only known while it runs can't be asked for, but for a whole branch. */
-const canBeAsked = (name: string) => !name.slice(0, -1).includes("*");
-
-/** What the screen names and isn't there, in a sentence for each package, and for each thing its package has no more. */
-function missing({ gone, lacks }: WireOwnScreen): string[] {
-  const one = (name: string) => {
-    const [from = "", own = ""] = name.split("/");
-    if (!from.includes(".")) return `${name} is gone.`;
-    switch (lacks[from]) {
-      case "missing":
-        return `This screen needs the package ${from}. Install it in Sidegrid.`;
-      case "changed":
-        return `The files of the package ${from} were changed, so it isn't used. Look at it in Sidegrid.`;
-      case "unfit":
-        return `This screen isn't used with the version of ${from} that is installed. Sidegrid says what helps.`;
-      case "busy":
-        return `The package ${from} can't be read now: another program holds its files.`;
-      default:
-        return `${own} is not in ${from} any more.`;
-    }
-  };
-  return [...new Set(gone.map(one))];
+/** What each value is, or undefined when nobody can say it now. */
+async function readKnown(): Promise<WireValue[] | undefined> {
+  const values = await ask("/api/values");
+  return values.ok ? ((await values.json()) as WireValueList).values : undefined;
 }
 
-/** What the display shows, as plain text: the screen itself is drawn later. `gone` is called when its key is no good any more. */
-export function Shown({ gone }: { gone: () => void }) {
-  const live = useRef<Live>(undefined);
-  const [own, setOwn] = useState<WireOwnScreen>();
-  const [known, setKnown] = useState<WireValue[]>([]);
-  const [told, setTold] = useState<Told>({});
+/** The live connection, what it draws and what it says, until the display is sent away. */
+function useShown(gone: () => void) {
+  const [live, setLive] = useState<Live>();
+  const [drawn, setDrawn] = useState<Drawn>();
+  const [page, setPage] = useState<WireLivePage>();
+  const [alert, setAlert] = useState<WireLiveAlert>();
   const [status, setStatus] = useState<LiveStatus>("connecting");
   const last = useRef(0);
-  const [, setTick] = useState(0);
+  const reads = useRef(0);
 
   const read = useCallback(async () => {
     const mine = ++last.current;
+    reads.current++;
     try {
-      const [screen, values] = await Promise.all([ask("/api/screen"), ask("/api/values")]);
-      if (!screen.ok || !values.ok) return;
+      const [screen, known] = await Promise.all([ask("/api/screen"), readKnown()]);
+      if (!screen.ok || !known) return;
       const own = (await screen.json()) as WireOwnScreen;
-      const list = (await values.json()) as WireValueList;
       // Asked for again since: what comes then is newer than this.
-      if (mine !== last.current) return;
-      setOwn(own);
-      setKnown(list.values);
+      if (mine === last.current) setDrawn((before) => newer(before, own, known));
     } catch {
       // The connection is gone too, and it is read again when that is back.
+    } finally {
+      reads.current--;
     }
   }, []);
+  const wondering = useMemo(
+    () =>
+      seldom(async () => {
+        const mine = last.current;
+        const known = await readKnown().catch(() => undefined);
+        if (known && mine === last.current) setDrawn((before) => before && newer(before, before.own, known));
+        return known?.map((value) => value.id) ?? [];
+      }),
+    [],
+  );
+  useEffect(() => wondering.stop, [wondering]);
 
   useEffect(() => {
     const connection = connectLive({
@@ -76,79 +65,76 @@ export function Shown({ gone }: { gone: () => void }) {
         const answer = await ask(String(path), options);
         if (answer.status === 401) gone();
         // It asked for what another screen names: this one has other values.
-        if (answer.status === 403) void read();
+        if (answer.status === 403 && reads.current === 0) void read();
         return answer;
       },
     });
-    live.current = connection;
-    const tell = (more: Told) => setTold((before) => ({ ...before, ...more }));
     connection.on("screen", () => void read());
-    connection.on("page", (page) => tell({ page }));
-    connection.on("alert", (alert) => tell({ alert }));
-    connection.on("island", (island) => tell({ island }));
-    connection.on("power", (power) => tell({ power }));
+    connection.on("page", setPage);
+    connection.on("alert", setAlert);
     connection.on("pair", gone);
     connection.onStatus(setStatus);
+    setLive(connection);
     return () => connection.close();
   }, [gone, read]);
+  const source = useMemo(() => live && sourceOf(live, wondering.wonder), [live, wondering]);
+  return { source, drawn, page, alert, status };
+}
 
-  useEffect(() => {
-    const again = () => setTick((tick) => tick + 1);
-    const stops = own?.values.filter(canBeAsked).map((name) => live.current?.listen(name, again));
-    return () => {
-      for (const stop of stops ?? []) stop?.();
-    };
-  }, [own]);
+/** A key for each page. The rail takes its place once it is drawn. */
+function Pages({ screen, page }: { screen: Screen; page?: string }) {
+  // One that a rail leaves out is opened by a rule, a key or a link.
+  const pages = screen.pages.filter((one) => one.rail !== false);
+  if (pages.length < 2) return null;
+  const shown = screen.pages.find((one) => one.id === page) ?? screen.pages[0];
+  return (
+    <nav>
+      {pages.map(({ id, title }) => (
+        <button
+          key={id}
+          type="button"
+          aria-current={id === shown.id ? "page" : undefined}
+          onClick={() => void send("/api/touch", { page: id }).catch(() => {})}
+        >
+          {title}
+        </button>
+      ))}
+    </nav>
+  );
+}
 
-  const { page, alert, island, power } = told;
-  const pages = own?.screen?.pages ?? [];
+/** What the display shows. `gone` is called when its key is no good any more. */
+export function Shown({ gone }: { gone: () => void }) {
+  const { source, drawn, page, alert, status } = useShown(gone);
+  const own = drawn?.own;
+  // A widget says in its own place that it's gone. The rest is the screen this display was given.
+  const cards = [...(own?.screen?.pages.flatMap((page) => page.cards) ?? []), ...(own?.screen?.pinned ?? [])];
+  const missing = own?.gone.filter((name) => !cards.some((card) => card.widget === name)) ?? [];
+  const says = own ? missing.map((name) => whyGone(name, own)) : [];
   const show = alert?.show;
   return (
-    <main>
-      <h1>{own?.screen?.title ?? "No screen"}</h1>
-      {status === "lost" && <p>Not connected.</p>}
-      {(own ? missing(own) : []).map((say) => (
-        <p key={say}>{say}</p>
-      ))}
-      <p>
-        Page: {pages.find((p) => p.id === page?.page)?.title ?? "none"} ({page?.why}
-        {page?.locked && ", locked"})
-      </p>
-      {page?.waits !== undefined && (
-        <p>
-          The rules wait until {new Date(page.waits).toLocaleTimeString()}.{" "}
-          <button type="button" onClick={() => send("/api/touch", { end: true })}>
-            Go on
-          </button>
-        </p>
+    <>
+      {own?.screen && <Pages screen={own.screen} page={page?.page ?? undefined} />}
+      {source && own?.screen && <Stage source={source} drawn={drawn as Drawn} page={page?.page ?? undefined} />}
+      {own && !own.screen && (
+        <main>
+          <h1>No screen</h1>
+        </main>
       )}
-      <p>
-        {pages.map((p) => (
-          <button key={p.id} type="button" onClick={() => send("/api/touch", { page: p.id })}>
-            {p.title}
-          </button>
+      <aside>
+        {status === "lost" && <p>Not connected.</p>}
+        {says.map((say) => (
+          <p key={say}>{say}</p>
         ))}
-      </p>
-      {show && (
-        <p role="alert">
-          {show.title} {filled(show.text)}{" "}
-          <button type="button" disabled={status !== "open"} onClick={() => send("/api/seen", { id: show.id })}>
-            Seen
-          </button>
-        </p>
-      )}
-      {island?.show && !island.hidden && <p>Island: {filled(island.show.text)}</p>}
-      {power && power.brightness < 100 && <p>Brightness: {power.brightness} %</p>}
-      <dl>
-        {known
-          .filter((value) => live.current?.get(value.id) !== undefined)
-          .map((value) => (
-            <div key={value.id}>
-              <dt>{value.label}</dt>
-              <dd>{written(live.current?.get(value.id), value)}</dd>
-            </div>
-          ))}
-      </dl>
-    </main>
+        {show && (
+          <p role="alert">
+            {show.title} {filled(show.text)}{" "}
+            <button type="button" disabled={status !== "open"} onClick={() => send("/api/seen", { id: show.id })}>
+              Seen
+            </button>
+          </p>
+        )}
+      </aside>
+    </>
   );
 }

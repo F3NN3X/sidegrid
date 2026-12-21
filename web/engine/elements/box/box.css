@@ -1,0 +1,58 @@
+.row,
+.col {
+  display: flex;
+  min-height: 0;
+}
+.row {
+  gap: 12px;
+}
+.col {
+  flex-direction: column;
+  gap: 8px;
+}
+.row > *,
+.col > * {
+  flex: none;
+}
+.row > .text {
+  flex: 0 1 auto;
+}
+.row > .text,
+.row > .number,
+.row > .symbol,
+.row > .bar {
+  align-self: center;
+}
+:is(.row, .col)[data-align="start"] {
+  align-items: flex-start;
+}
+:is(.row, .col)[data-align="center"] {
+  align-items: center;
+}
+:is(.row, .col)[data-align="end"] {
+  align-items: flex-end;
+}
+:is(.row, .col)[data-justify="start"] {
+  justify-content: flex-start;
+}
+:is(.row, .col)[data-justify="center"] {
+  justify-content: center;
+}
+:is(.row, .col)[data-justify="end"] {
+  justify-content: flex-end;
+}
+:is(.row, .col)[data-justify="between"] {
+  justify-content: space-between;
+}
+[role="button"] {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+[role="button"]:active {
+  filter: brightness(1.25);
+}
+[role="button"]:focus-visible {
+  outline: 2px solid var(--shape-accent);
+  outline-offset: -2px;
+}

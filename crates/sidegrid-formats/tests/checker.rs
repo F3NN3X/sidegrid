@@ -96,6 +96,14 @@ fn every_file_of_every_kind_survives_a_round_trip() {
             "displays.json" if in_state => "displays",
             "connections.json" if in_state => "connections",
             "settings.json" if in_state => "settings",
+            // The numbers behind the names a value's levels can have, as each value could write them itself.
+            "levels.json" => {
+                for (name, levels) in read(&path).as_object().expect("levels by name") {
+                    let known: Result<types::Levels, _> = serde_json::from_value(levels.clone());
+                    known.unwrap_or_else(|e| panic!("{name}: {e}"));
+                }
+                continue;
+            }
             other => panic!("{path:?}: no kind of file is called {other}"),
         };
         match kind {
@@ -2062,7 +2070,7 @@ fn the_state_files_are_clean_and_what_they_get_wrong_is_found() {
 /// The colours of a theme as the page works them out: the same cases as `web` runs, made by the page's own rules.
 #[test]
 fn colours_are_worked_out_as_the_page_does() {
-    let cases = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/cases/colors.json"));
+    let cases = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/cases/colors.json"));
     for case in cases.as_array().expect("a list of cases") {
         let name = &case["name"];
         let raw = case["colors"].as_object().expect("colors");

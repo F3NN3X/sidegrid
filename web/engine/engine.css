@@ -1,0 +1,113 @@
+/* How the elements lie in a card. Colours, lines and corners come from the theme's sheet, which stands after this one. */
+:host {
+  all: initial;
+  display: block;
+  position: relative;
+  overflow: hidden;
+}
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font:
+    13px / 1.3 "Segoe UI Variable Text",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  user-select: none;
+  -webkit-text-size-adjust: none;
+  --shape-level: var(--shape-lit);
+}
+.stage *,
+.stage *::before {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.stage .body :is([data-dropped], [data-empty]) {
+  display: none;
+}
+
+/* What a value means decides the colour of what is drawn of it. */
+[data-role="ok"] {
+  --shape-level: var(--shape-ok);
+}
+[data-role="info"] {
+  --shape-level: var(--shape-info);
+}
+[data-role="warning"] {
+  --shape-level: var(--shape-warning);
+}
+[data-role="danger"] {
+  --shape-level: var(--shape-danger);
+}
+[data-role="dim"] {
+  --shape-level: var(--shape-dim);
+}
+[data-role="on"] {
+  --shape-level: var(--own-on);
+}
+[data-role="off"] {
+  --shape-level: var(--own-off);
+}
+[data-role="lit"] {
+  --shape-level: var(--shape-lit);
+}
+[data-role="series-1"] {
+  --shape-level: var(--own-series-1);
+}
+[data-role="series-2"] {
+  --shape-level: var(--own-series-2);
+}
+[data-role="series-3"] {
+  --shape-level: var(--own-series-3);
+}
+[data-role="series-4"] {
+  --shape-level: var(--own-series-4);
+}
+[data-role="series-5"] {
+  --shape-level: var(--own-series-5);
+}
+[data-role="series-6"] {
+  --shape-level: var(--own-series-6);
+}
+/* An old value is there to see, and to see that it is old. */
+[data-old] {
+  opacity: 0.45;
+}
+
+.card {
+  position: absolute;
+  z-index: 0;
+}
+.card[data-floats] {
+  z-index: 1;
+}
+/* fit.ts sets the three sizes. Until it has, nothing is seen. */
+.body {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  overflow: hidden;
+  --number: 1;
+  --text: 1;
+  --heading: 1;
+}
+.body:not([data-fitted]) {
+  visibility: hidden;
+}
+.body > * {
+  flex: 1;
+}
+.trouble {
+  height: 100%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  overflow: hidden;
+  color: var(--text-label);
+  font-size: 14px;
+}
+.trouble p {
+  margin: 0;
+  max-width: 36em;
+}

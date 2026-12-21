@@ -1,9 +1,17 @@
 //! The numbers a colour starts at have to climb, or fall when low is what's bad.
 use crate::finding::{Rule, Sink};
 use serde_json::Value;
+use std::sync::LazyLock;
+
+/// The levels the whole app shares, by name. The page reads the same file.
+static NAMED: LazyLock<Value> = LazyLock::new(|| {
+    let text = include_str!("../../../builtin/levels.json");
+    serde_json::from_str(text).expect("levels.json is JSON")
+});
 
 pub fn check(levels: &Value, at: &str, sink: &mut Sink) {
-    let Some(levels) = levels.as_object() else {
+    let named = levels.as_str().map(|name| &NAMED[name]);
+    let Some(levels) = named.unwrap_or(levels).as_object() else {
         return;
     };
     let low = levels.get("low") == Some(&Value::Bool(true));

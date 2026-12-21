@@ -7,14 +7,22 @@ const SAME_ORIGIN: HeaderName = HeaderName::from_static("cross-origin-resource-p
 
 /// What a page of ours may load and reach: this server, and nothing else.
 macro_rules! policy {
-    () => {
-        "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; \
-         font-src 'self'; connect-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'"
+    ($styles:literal) => {
+        concat!(
+            "default-src 'none'; script-src 'self'; style-src ",
+            $styles,
+            "; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; \
+             base-uri 'none'; form-action 'none'"
+        )
     };
 }
-const POLICY: &str = policy!();
+/// A display's page sets its styles one property at a time, so no style in its text ever counts.
+const POLICY: &str = policy!("'self'");
 /// Nobody else may put it in a frame: a click on the studio must not be one meant for something else.
-const POLICY_UNFRAMED: &str = concat!(policy!(), "; frame-ancestors 'self'");
+const POLICY_UNFRAMED: &str = concat!(
+    policy!("'self' 'unsafe-inline'"),
+    "; frame-ancestors 'self'"
+);
 
 /// `framed`: another program may show it in a frame, as a display's page may be.
 pub fn put(answer: &mut Response, framed: bool) {

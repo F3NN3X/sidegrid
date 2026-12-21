@@ -1,0 +1,35 @@
+.symbol {
+  --size: 24px;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--size) * var(--text));
+}
+.symbol[data-size="XS"] {
+  --size: 14px;
+}
+.symbol[data-size="S"] {
+  --size: 18px;
+}
+.symbol[data-size="L"] {
+  --size: 40px;
+}
+.symbol[data-size="XL"] {
+  --size: 72px;
+}
+.symbol[data-size="XXL"] {
+  --size: 110px;
+}
+.symbol > [data-part="icon"] {
+  width: 1em;
+  height: 1em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .symbol[data-spins] > [data-part="icon"] {
+    animation: round var(--round, 2s) linear infinite;
+  }
+}
+@keyframes round {
+  to {
+    rotate: 360deg;
+  }
+}

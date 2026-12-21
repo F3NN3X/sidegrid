@@ -1,0 +1,16 @@
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: max(11px, calc(14px * var(--heading)));
+  --text: var(--heading);
+}
+.heading > .text {
+  --size: 14px;
+}
+.heading > [data-part="note"] {
+  --size: 12px;
+  margin-inline-start: auto;
+  padding-inline-start: 0.5em;
+  flex: 0 1000 auto;
+}

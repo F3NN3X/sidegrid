@@ -172,13 +172,15 @@ fn written(name: &str, raw: &Map<String, Value>, worked: &mut Worked) -> (Option
             found
         }
         Some(Value::Object(mix_of)) => (|| {
-            let (from, n) = written(mix_of.get("from")?.as_str()?, raw, worked);
-            let toward = mix_of.get("toward")?.as_str()?;
-            let (toward, m) = if toward.starts_with('#') {
-                (parse(toward).map(hex), 0)
-            } else {
-                written(toward, raw, worked)
+            let mut one = |key: &str| {
+                let color = mix_of.get(key)?.as_str()?;
+                Some(if color.starts_with('#') {
+                    (parse(color).map(hex), 0)
+                } else {
+                    written(color, raw, worked)
+                })
             };
+            let ((from, n), (toward, m)) = (one("from")?, one("toward")?);
             steps = n.max(m) + 1;
             Some(mix(&from?, &toward?, mix_of.get("by")?.as_f64()? / 100.0))
         })(),

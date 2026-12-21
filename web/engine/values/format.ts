@@ -1,0 +1,200 @@
+// A number or a time as people read it: its text and its unit. The base unit decides, unless a format is asked for.
+// tests/cases/formats.json has what each comes out as.
+import type { ValueFormat, WireUnits } from "../../formats/types";
+
+export interface Way {
+  /** A base unit, such as B/s, or another text that is only written behind the number. */
+  unit?: string;
+  type?: string;
+  format?: ValueFormat;
+  /** How many digits after the point, whatever the unit says. */
+  decimals?: number;
+}
+
+/** The text and its unit, which is empty when there is none. */
+export type Written = [text: string, unit: string];
+
+/** Stands for what nobody knows. */
+export const UNKNOWN = "–";
+
+const STEPS = ["", "K", "M", "G", "T", "P"];
+const DAY = 86_400;
+
+const group = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+/** With its minus, unless nothing is left of it: -0.3 is 0 and not -0. */
+const signed = (value: number, text: string) => (value < 0 && /[1-9]/.test(text) ? `-${text}` : text);
+function fixed(value: number, decimals: number): string {
+  const [whole, rest] = Math.abs(value).toFixed(decimals).split(".");
+  return signed(value, rest === undefined ? group(whole) : `${group(whole)}.${rest}`);
+}
+/** Three digits are enough to read: 9.4, 94.1, 941. What rounds to 100 is 100. */
+const short = (value: number) => (Math.abs(value) >= 99.95 ? 0 : 1);
+const two = (value: number) => String(value).padStart(2, "0");
+
+/** With a K, M or G in front of its unit. `least` is the smallest there is any use for. */
+function scaled(value: number, by: 1000 | 1024, unit: string, least: number, decimals?: number): Written {
+  let step = 0;
+  let size = Math.abs(value);
+  // From 1000 on, also when 1024 make one more: 1,010 MB is wider than 0.99 GB.
+  while ((size >= 999.5 && step < STEPS.length - 1) || step < least) {
+    size /= by;
+    step++;
+  }
+  const text = fixed(size, decimals ?? (value === 0 || step === 0 ? 0 : short(size)));
+  return [signed(value, text), STEPS[step] + unit];
+}
+
+/** How long something lasts, in its two largest parts: 3d 4h, 2h 5m, 12m, 40s. */
+function duration(value: number): string {
+  const seconds = Math.max(0, Math.round(value));
+  const [d, h, m] = [Math.floor(seconds / DAY), Math.floor((seconds % DAY) / 3600), Math.floor((seconds % 3600) / 60)];
+  if (d >= 10) return `${d}d`;
+  if (d) return `${d}d ${h}h`;
+  if (h) return `${h}h ${m}m`;
+  return m ? `${m}m` : `${seconds}s`;
+}
+
+/** One part of a length of time, for a countdown with a box for each. */
+function part(seconds: number, which: string): string {
+  if (which === "d") return String(Math.floor(seconds / DAY));
+  if (which === "h") return two(Math.floor((seconds % DAY) / 3600));
+  return two(Math.floor(which === "m" ? (seconds % 3600) / 60 : seconds % 60));
+}
+const isPart = (format?: string) => format === "d" || format === "h" || format === "m" || format === "s";
+
+const dates = new Map<string, Intl.DateTimeFormat>();
+function dated(at: number, language: string, options: Intl.DateTimeFormatOptions): string {
+  const key = `${language} ${Object.entries(options)}`;
+  let one = dates.get(key);
+  if (!one) {
+    try {
+      one = new Intl.DateTimeFormat(language, options);
+    } catch {
+      // Not a language this browser knows by that name.
+      one = new Intl.DateTimeFormat("en-GB", options);
+    }
+    dates.set(key, one);
+  }
+  return one.format(at);
+}
+
+function clock(at: Date, units: WireUnits, seconds = false): string {
+  const rest = `:${two(at.getMinutes())}${seconds ? `:${two(at.getSeconds())}` : ""}`;
+  if (units.clock === "24") return two(at.getHours()) + rest;
+  return `${at.getHours() % 12 || 12}${rest} ${at.getHours() < 12 ? "AM" : "PM"}`;
+}
+
+/** A moment, in milliseconds since 1970. */
+function time(at: number, format: ValueFormat | undefined, units: WireUnits, now: number): string {
+  // Further from 1970 than a date can be.
+  if (Number.isNaN(new Date(at).getTime())) return UNKNOWN;
+  const day = () => dated(at, units.date, { day: "numeric", month: "short" });
+  if (isPart(format)) return part(Math.abs(at - now) / 1000, format as string);
+  switch (format) {
+    case "ago":
+      return duration((now - at) / 1000);
+    case "until":
+      return duration((at - now) / 1000);
+    case "day":
+      return dated(at, units.date, { weekday: "short" });
+    case "weekday":
+      return dated(at, units.date, { weekday: "long" });
+    case "date":
+      return day();
+    case "daynumber":
+      return String(new Date(at).getDate());
+    case "seconds":
+      return clock(new Date(at), units, units.seconds);
+    case "short":
+      return Math.abs(now - at) < DAY * 1000 ? clock(new Date(at), units) : day();
+    default:
+      return clock(new Date(at), units);
+  }
+}
+
+/** A length of time. What is over stands at 0. */
+function seconds(value: number, format: ValueFormat | undefined): Written {
+  const left = Math.max(value, 0);
+  if (isPart(format)) return [part(left, format as string), ""];
+  if (format === "time") {
+    const [h, m, s] = [Math.floor(left / 3600), Math.floor((left % 3600) / 60), Math.floor(left % 60)];
+    return [h ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`, ""];
+  }
+  if (format === "hours") return [fixed(left / 3600, left < 1000 * 3600 ? 1 : 0), "h"];
+  if (format === "days") {
+    const days = Math.floor(left / DAY);
+    return [fixed(days, 0), days === 1 ? "day" : "days"];
+  }
+  return [duration(left), ""];
+}
+
+const WIND = { "m/s": 1, "km/h": 3.6, mph: 2.236_936, kn: 1.943_844 };
+
+/** The number and its unit as the user wants them: °F for °C, and the wind in what they chose. */
+function chosen(value: number, unit: string, units: WireUnits): [number, string] {
+  if (unit === "°C" && units.temperature === "F") return [value * 1.8 + 32, "°F"];
+  if (unit === "m/s") return [value * WIND[units.wind], units.wind];
+  return [value, unit];
+}
+
+function compact(value: number): Written {
+  const size = Math.abs(value);
+  const step = size >= 999.5e6 ? 3 : size >= 999.5e3 ? 2 : size >= 999.5 ? 1 : 0;
+  const x = value / 1000 ** step;
+  return [fixed(x, step && Math.abs(x) < 9.95 ? 1 : 0) + ["", "K", "M", "B"][step], ""];
+}
+
+/** The speed of a processor in GHz or MHz, and what is slower, such as a display, by less. */
+function hertz(value: number, wanted: number | undefined): Written {
+  const size = Math.abs(value);
+  if (size >= 999.5e6) return [fixed(value / 1e9, wanted ?? 2), "GHz"];
+  if (size >= 999.5e3) return [fixed(value / 1e6, wanted ?? 0), "MHz"];
+  const [own, unit] = size >= 999.5 ? [value / 1000, "kHz"] : [value, "Hz"];
+  return [fixed(own, wanted ?? (Number.isInteger(own) ? 0 : short(own))), unit];
+}
+
+/** How many digits a format or a card asks for. */
+function digits({ format, decimals }: Way): number | undefined {
+  if (decimals !== undefined) return decimals;
+  if (format === "int") return 0;
+  return format && /^\d$/.test(format) ? Number(format) : undefined;
+}
+
+const WHOLE = new Set(["%", "°C", "°F", "W", "rpm", "fps"]);
+
+export function format(value: number, way: Way, units: WireUnits, now: number): Written {
+  if (way.type === "time") return [time(value, way.format, units, now), ""];
+  if (way.format === "compact") return compact(value);
+  const wanted = digits(way);
+  const [size, unit] = chosen(value, way.unit ?? "", units);
+  if (way.format === "signed") {
+    const text = fixed(size, way.decimals ?? 2);
+    return [size > 0 && /[1-9]/.test(text) ? `+${text}` : text, unit];
+  }
+  switch (unit) {
+    case "s":
+      if (wanted === undefined) return seconds(value, way.format);
+      break;
+    case "usd":
+      return [signed(size, `$${fixed(Math.abs(size), wanted ?? (Math.abs(size) >= 1000 ? 0 : 2))}`), ""];
+    // A lone KB helps nobody.
+    case "B":
+      return scaled(size, 1000, "B", 2, wanted);
+    case "iB":
+      return scaled(size, 1024, "B", 2, wanted);
+    case "B/s":
+      return scaled(size, 1000, "B/s", 1, wanted);
+    case "bit/s": {
+      const [text, own] = scaled(size, 1000, "bps", 1, wanted);
+      return [text, own.replace("K", "k")];
+    }
+    case "Hz":
+      return hertz(size, wanted);
+  }
+  if (wanted !== undefined) return [fixed(size, wanted), unit];
+  if (WHOLE.has(unit)) return [fixed(size, 0), unit];
+  return [fixed(size, Number.isInteger(size) ? 0 : short(size)), unit];
+}
+
+/** A text with its unit behind it. */
+export const joined = ([text, unit]: Written) => (unit ? `${text}${unit.startsWith("°") ? "" : " "}${unit}` : text);

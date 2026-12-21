@@ -7992,6 +7992,23 @@ export interface WireOwnScreen {
    * The values it may ask for. A part that is only known while it runs is a *.
    */
   values: string[];
+  units: WireUnits;
+}
+/**
+ * How numbers and times are written, as the settings have it. What they leave to Windows is filled in.
+ */
+export interface WireUnits {
+  temperature: "C" | "F";
+  wind: "m/s" | "km/h" | "mph" | "kn";
+  clock: "24" | "12";
+  /**
+   * Whether a clock shows seconds.
+   */
+  seconds: boolean;
+  /**
+   * The language dates are written in, such as en-GB.
+   */
+  date: string;
 }
 /**
  * POST /api/package-folder: a package that is a folder on this PC.

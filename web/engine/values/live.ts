@@ -65,6 +65,8 @@ const WELL = 10_000;
 /** What is read of an event that does not end. */
 const LARGEST_EVENT = 8 * 1024 * 1024;
 const MOST_NAMES = 2000;
+/** What the server says when it won't have one of the names: no name of a value, or none that this display may see. */
+const REFUSES = new Set([403, 422]);
 /** A longer list of names is not put in the address. */
 const LONGEST_QUERY = 1800;
 
@@ -104,14 +106,19 @@ export function connectLive(options: LiveOptions): Live {
   let connection: string | undefined;
   let silence = options.silence ?? SILENCE;
   let told = "";
-  // The list of names the server would not have, which is not asked for again until the screen is another one.
-  let refused: string | undefined;
+  // The names the server gave, and those it refused, which are not asked for again until the screen is another one.
+  const given = new Set<string>();
+  const refused = new Set<string>();
+  // How many it never gave are asked for at once: half as many each time it refuses them, so the one it won't have is found.
+  let most = Number.POSITIVE_INFINITY;
   let screen: string | undefined;
   let seq = 0;
   let failed = 0;
   let postFailed = 0;
   let openSince: number | undefined;
   let closed = false;
+  // The next connection asks for no names in its address, because the server refused them there.
+  let isBare = false;
   let abort: AbortController | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let posting: ReturnType<typeof setTimeout> | undefined;
@@ -123,7 +130,12 @@ export function connectLive(options: LiveOptions): Live {
     for (const listener of statusListeners) listener(next);
   };
 
-  const names = () => [...wanted.keys()].sort();
+  const names = () => {
+    let room = most;
+    const all = [...wanted.keys()].filter((name) => !refused.has(name)).sort();
+    const list = all.filter((name) => given.has(name) || room-- > 0);
+    return list.length > MOST_NAMES && !refused.has("*") ? ["*"] : list.slice(0, MOST_NAMES);
+  };
   const isWanted = (name: string) => [...wanted.keys()].some((pattern) => matches(pattern, name));
 
   /** A listener that throws is said once, and the others still hear. */
@@ -141,6 +153,25 @@ export function connectLive(options: LiveOptions): Live {
     for (const [pattern, entries] of wanted)
       if (matches(pattern, name)) for (const { listener } of entries) call(listener, name, value);
   };
+
+  /** The server took all of these: the next time there can be more that are new. */
+  function took(list: string[]) {
+    for (const name of list) given.add(name);
+    most *= 2;
+  }
+
+  /** It refused them for one of them, and doesn't say which. The others are still asked for. Whether there is anything left to try. */
+  function refuse(list: string[]): boolean {
+    const isNew = list.filter((name) => !given.has(name));
+    // It gave all of them before, so its rules are others now.
+    if (isNew.length === 0) given.clear();
+    if (isNew.length === 1) {
+      refused.add(isNew[0]);
+      console.error(`The server doesn't give ${isNew[0]}.`);
+    }
+    most = Math.max(Math.ceil((isNew.length || list.length) / 2), 1);
+    return list.length > 0;
+  }
 
   function onValues(data: WireLiveValues) {
     const offset = now() - data.at;
@@ -202,7 +233,9 @@ export function connectLive(options: LiveOptions): Live {
       const version = event === "screen" ? (data as WireLiveScreen).version : screen;
       if (version !== screen) {
         screen = version;
-        refused = undefined;
+        refused.clear();
+        given.clear();
+        most = Number.POSITIVE_INFINITY;
         schedulePost();
       }
       for (const listener of eventListeners.get(event) ?? []) listener(data as never);
@@ -211,10 +244,11 @@ export function connectLive(options: LiveOptions): Live {
 
   /** Tells the server which names are wanted now, when that is not what it was told. */
   function sendNames() {
-    const list = names().length > MOST_NAMES ? ["*"] : names();
+    const list = names();
     const current = JSON.stringify(list);
     const sentTo = connection;
-    if (!sentTo || current === told || current === refused) return;
+    if (!sentTo || current === told) return;
+    const before = told;
     told = current;
     const body: WireLiveNames = { seq: ++seq, names: list };
     const again = () => {
@@ -238,12 +272,16 @@ export function connectLive(options: LiveOptions): Live {
           const theirs = ((await response.json().catch(() => ({}))) as { seq?: number }).seq;
           if (typeof theirs === "number") seq = Math.max(seq, theirs);
           again();
-        } else if (response.status === 422) {
-          console.error("The server did not take the names:", await response.text().catch(() => ""));
-        } else if (response.status === 403) {
-          refused = current;
+        } else if (REFUSES.has(response.status)) {
+          if (refuse(list) && connection === sentTo) {
+            if (told === current) told = before;
+            schedulePost();
+          }
         } else if (response.ok) {
           postFailed = 0;
+          took(list);
+          // Those there was no room for.
+          schedulePost();
         } else again();
       })
       .catch(again);
@@ -282,11 +320,11 @@ export function connectLive(options: LiveOptions): Live {
     const mine = new AbortController();
     abort = mine;
     const query = new URLSearchParams(options.url.split("?")[1] ?? "");
-    const list = names().join(",");
-    const asked = JSON.stringify(names());
-    const fits = list.length < LONGEST_QUERY && asked !== refused;
-    if (list && fits) query.set("names", list);
-    told = fits ? asked : "";
+    const list = names();
+    const isAsked = !isBare && list.join(",").length < LONGEST_QUERY;
+    if (list.length > 0 && isAsked) query.set("names", list.join(","));
+    told = JSON.stringify(isAsked ? list : []);
+    isBare = false;
     connection = undefined;
     openSince = undefined;
     let dead: ReturnType<typeof setTimeout> | undefined;
@@ -301,7 +339,9 @@ export function connectLive(options: LiveOptions): Live {
         signal: mine.signal,
         headers: { accept: "text/event-stream" },
       });
-      if (response.status === 403) refused = asked;
+      // It is asked again without any, and then for them one by one.
+      isBare = isAsked && REFUSES.has(response.status) && refuse(list);
+      if (response.ok && isAsked) took(list);
       if (!response.ok || !response.body) throw new Error(`the server says ${response.status}`);
       if (!response.headers.get("content-type")?.startsWith("text/event-stream"))
         throw new Error("the answer is not an event stream");
@@ -339,6 +379,10 @@ export function connectLive(options: LiveOptions): Live {
     if (closed) return;
     // The waiting starts over only after a connection that lasted.
     if (openSince !== undefined && Date.now() - openSince >= WELL) failed = 0;
+    if (isBare) {
+      timer = setTimeout(connect, 0);
+      return;
+    }
     setStatus("lost");
     timer = setTimeout(connect, retry(failed++));
   }

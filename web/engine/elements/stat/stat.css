@@ -1,0 +1,28 @@
+.stat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.stat > .text {
+  flex: 0 1 auto;
+}
+.stat > .number {
+  flex: none;
+  justify-content: end;
+}
+.stat > .number > .value {
+  justify-self: end;
+}
+.stat[data-over] {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 2px;
+}
+.stat[data-over] > .number {
+  justify-content: start;
+}
+.stat[data-over] > .number > .value {
+  justify-self: start;
+}
