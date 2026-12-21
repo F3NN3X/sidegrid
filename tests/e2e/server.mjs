@@ -27,7 +27,8 @@ export function ownServer(sources) {
   }
 
   async function kill() {
-    if (!server || server.exitCode !== null) return;
+    // One that was ended has a signal and no code.
+    if (!server || server.exitCode !== null || server.signalCode !== null) return;
     const ended = new Promise((done) => server.once("exit", done));
     server.kill();
     await ended;
