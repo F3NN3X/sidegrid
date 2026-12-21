@@ -1,0 +1,15 @@
+#![forbid(unsafe_code)]
+//! The formats of Sidegrid, and the checker that holds a package folder against them.
+pub mod bundle;
+pub mod explain;
+pub mod finding;
+mod levels;
+pub mod names;
+pub(crate) mod package;
+mod source;
+pub mod theme;
+pub mod types;
+mod widget;
+
+pub use finding::{Finding, Level, Report, Rule};
+pub use package::check_package;

@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ornament",
+  "description": "Something small on a box.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "$ref": "id.schema.json",
+      "description": "Then the user can hide it, and that survives your updates."
+    },
+    "at": {
+      "type": "string",
+      "enum": [
+        "tl",
+        "t",
+        "tr",
+        "l",
+        "c",
+        "r",
+        "bl",
+        "b",
+        "br"
+      ],
+      "description": "Which place of the box it starts from."
+    },
+    "x": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -2000,
+          "maximum": 2000
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ],
+      "description": "Inwards from that place."
+    },
+    "y": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -2000,
+          "maximum": 2000
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ],
+      "description": "Inwards from that place."
+    },
+    "w": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "pattern": "^(\\d+(\\.\\d+)?%([+-]\\d+)?|\\{[a-z0-9-]+\\})$"
+        }
+      ],
+      "description": "In px, or 50%, or 100%-20."
+    },
+    "h": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "pattern": "^(\\d+(\\.\\d+)?%([+-]\\d+)?|\\{[a-z0-9-]+\\})$"
+        }
+      ],
+      "description": "In px, or 50%, or 100%-20."
+    },
+    "fill": {
+      "$ref": "fill.schema.json"
+    },
+    "line": {
+      "$ref": "line.schema.json"
+    },
+    "corners": {
+      "anyOf": [
+        {
+          "$ref": "corner.schema.json"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "corner.schema.json"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      ],
+      "description": "As for a box."
+    },
+    "box": {
+      "$ref": "box.schema.json",
+      "description": "A whole box of its own. Needs w and h."
+    },
+    "drawing": {
+      "type": "string",
+      "description": "One of your drawings."
+    },
+    "text": {
+      "type": "string",
+      "description": "A few words. {widget} is the card's name.",
+      "maxLength": 80
+    },
+    "font": {
+      "type": "string",
+      "description": "A name from fonts, or mono."
+    },
+    "size": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 4,
+          "maximum": 200
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ],
+      "description": "Of the text, in px."
+    },
+    "color": {
+      "$ref": "color.schema.json"
+    },
+    "spacing": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -0.2,
+          "maximum": 2
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ],
+      "description": "Between the letters, in em."
+    },
+    "turn": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -360,
+          "maximum": 360
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ],
+      "description": "In degrees."
+    },
+    "alpha": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ],
+      "description": "0 to 1."
+    },
+    "min": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "description": "Hidden on boxes smaller than this: width, height.",
+      "minItems": 2,
+      "maxItems": 2
+    }
+  },
+  "required": [
+    "at"
+  ],
+  "additionalProperties": false
+}

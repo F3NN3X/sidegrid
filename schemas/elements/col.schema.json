@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Col",
+  "description": "Elements below each other.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    },
+    {
+      "$ref": "../element-box.schema.json"
+    }
+  ],
+  "properties": {
+    "col": {
+      "type": "array",
+      "items": {
+        "$ref": "../element.schema.json"
+      },
+      "description": "The elements, from the top.",
+      "minItems": 1
+    }
+  },
+  "required": [
+    "col"
+  ],
+  "unevaluatedProperties": false
+}

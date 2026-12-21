@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FillLayer",
+  "description": "One layer of a fill.",
+  "anyOf": [
+    {
+      "$ref": "color.schema.json"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "gradient": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 16,
+          "description": "Colours in order, each with a place in per cent if you like.",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "color.schema.json"
+              },
+              {
+                "type": "object",
+                "title": "GradientStop",
+                "properties": {
+                  "color": {
+                    "$ref": "color.schema.json"
+                  },
+                  "at": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\{[a-z0-9-]+\\}$"
+                      }
+                    ],
+                    "description": "Where, in per cent."
+                  }
+                },
+                "required": [
+                  "color",
+                  "at"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "angle": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -360,
+              "maximum": 360
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ],
+          "description": "In degrees. 180 is downwards."
+        },
+        "radial": {
+          "type": "string",
+          "description": "A round one, and where: circle at 30% 20%.",
+          "maxLength": 60
+        }
+      },
+      "required": [
+        "gradient"
+      ],
+      "additionalProperties": false,
+      "title": "Gradient"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "enum": [
+            "hatch",
+            "lines",
+            "columns",
+            "dots",
+            "grid",
+            "checks"
+          ]
+        },
+        "color": {
+          "$ref": "color.schema.json"
+        },
+        "size": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 400
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ]
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ]
+        }
+      },
+      "required": [
+        "pattern",
+        "color"
+      ],
+      "additionalProperties": false,
+      "title": "Pattern"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "string",
+          "description": "A file in images/."
+        },
+        "size": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "cover",
+                "contain"
+              ]
+            },
+            {
+              "type": "number",
+              "minimum": 4,
+              "maximum": 4000
+            }
+          ],
+          "description": "cover fills the box, contain shows all of it, and a number repeats it as a tile that wide."
+        },
+        "alpha": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ],
+          "description": "0 to 1."
+        }
+      },
+      "required": [
+        "image"
+      ],
+      "additionalProperties": false,
+      "title": "ImageFill"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "drawing": {
+          "type": "string",
+          "description": "One of your drawings, as a tile."
+        },
+        "size": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 4,
+              "maximum": 4000
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ],
+          "description": "How wide a tile is."
+        },
+        "alpha": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ],
+          "description": "0 to 1."
+        }
+      },
+      "required": [
+        "drawing"
+      ],
+      "additionalProperties": false,
+      "title": "DrawingFill"
+    }
+  ]
+}

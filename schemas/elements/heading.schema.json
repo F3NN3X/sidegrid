@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Heading",
+  "description": "The title line of a widget.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    }
+  ],
+  "properties": {
+    "heading": {
+      "$ref": "../template.schema.json"
+    },
+    "icon": {
+      "$ref": "../icon.schema.json"
+    },
+    "note": {
+      "$ref": "../template.schema.json",
+      "description": "Small, at the end of the line."
+    }
+  },
+  "required": [
+    "heading"
+  ],
+  "unevaluatedProperties": false
+}

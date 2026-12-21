@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PartState",
+  "description": "When a style counts. pressed is a finger on it right now.",
+  "type": "string",
+  "enum": [
+    "normal",
+    "big",
+    "dial",
+    "icon",
+    "ok",
+    "info",
+    "warning",
+    "danger",
+    "missing",
+    "on",
+    "off",
+    "current",
+    "odd",
+    "pressed"
+  ]
+}

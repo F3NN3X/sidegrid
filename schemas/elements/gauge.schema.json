@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Gauge",
+  "description": "The theme's gauge. The value needs a top.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    },
+    {
+      "$ref": "../element-reading.schema.json"
+    }
+  ],
+  "properties": {
+    "gauge": {
+      "$ref": "../value-name.schema.json"
+    },
+    "label": {
+      "$ref": "../template.schema.json",
+      "description": "Left out, the value's own name."
+    },
+    "icon": {
+      "$ref": "../icon.schema.json"
+    }
+  },
+  "required": [
+    "gauge"
+  ],
+  "unevaluatedProperties": false
+}

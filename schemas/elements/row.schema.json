@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Row",
+  "description": "Elements side by side.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    },
+    {
+      "$ref": "../element-box.schema.json"
+    }
+  ],
+  "properties": {
+    "row": {
+      "type": "array",
+      "items": {
+        "$ref": "../element.schema.json"
+      },
+      "description": "The elements, from the left.",
+      "minItems": 1
+    }
+  },
+  "required": [
+    "row"
+  ],
+  "unevaluatedProperties": false
+}

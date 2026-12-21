@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Trend",
+  "description": "A graph of values that keep their history.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../element-common.schema.json"
+    },
+    {
+      "$ref": "../element-reading.schema.json"
+    }
+  ],
+  "properties": {
+    "trend": {
+      "anyOf": [
+        {
+          "$ref": "../value-name.schema.json"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "../value-name.schema.json"
+          },
+          "minItems": 1,
+          "maxItems": 6
+        }
+      ],
+      "description": "One value, or up to six."
+    },
+    "minutes": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 43200
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "How far back. 5 when left out."
+    },
+    "names": {
+      "type": "array",
+      "items": {
+        "$ref": "../template.schema.json"
+      },
+      "description": "Names for a legend, in the same order.",
+      "maxItems": 6
+    },
+    "axis": {
+      "type": "boolean",
+      "description": "Shows the scale."
+    }
+  },
+  "required": [
+    "trend"
+  ],
+  "unevaluatedProperties": false
+}

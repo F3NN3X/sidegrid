@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ElementBox",
+  "description": "What an element that holds others may have.",
+  "type": "object",
+  "properties": {
+    "gap": {
+      "type": "number",
+      "description": "The space between them.",
+      "minimum": 0,
+      "maximum": 40
+    },
+    "align": {
+      "type": "string",
+      "enum": [
+        "start",
+        "center",
+        "end"
+      ],
+      "description": "Across the direction they lie in."
+    },
+    "justify": {
+      "type": "string",
+      "enum": [
+        "start",
+        "center",
+        "end",
+        "between"
+      ],
+      "description": "Along the direction they lie in."
+    },
+    "box": {
+      "const": "tile",
+      "description": "A surface of its own."
+    }
+  }
+}

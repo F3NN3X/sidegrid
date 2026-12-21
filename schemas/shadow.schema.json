@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Shadow",
+  "description": "A shadow outside the box, or inside it.",
+  "type": "object",
+  "properties": {
+    "x": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -200,
+          "maximum": 200
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ]
+    },
+    "y": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -200,
+          "maximum": 200
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ]
+    },
+    "blur": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ]
+    },
+    "spread": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ]
+    },
+    "color": {
+      "$ref": "color.schema.json"
+    },
+    "inside": {
+      "type": "boolean",
+      "description": "Falls inward, for a sunken surface or a light upper edge."
+    }
+  },
+  "required": [
+    "color"
+  ],
+  "additionalProperties": false
+}

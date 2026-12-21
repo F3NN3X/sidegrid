@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Underline",
+  "description": "A line under the text. null takes it away.",
+  "anyOf": [
+    {
+      "type": "null"
+    },
+    {
+      "type": "object",
+      "title": "UnderlineStyle",
+      "properties": {
+        "color": {
+          "$ref": "color.schema.json"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 20
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ]
+        },
+        "style": {
+          "type": "string",
+          "enum": [
+            "solid",
+            "double",
+            "wavy",
+            "dotted"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TextStyle",
+  "description": "How text looks. The app decides how large it is.",
+  "type": "object",
+  "properties": {
+    "font": {
+      "type": "string",
+      "description": "A name from fonts, or mono."
+    },
+    "weight": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 100,
+          "maximum": 900
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ],
+      "description": "100 to 900."
+    },
+    "case": {
+      "type": "string",
+      "enum": [
+        "upper",
+        "lower",
+        "normal"
+      ]
+    },
+    "spacing": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -0.2,
+          "maximum": 2
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ],
+      "description": "Between the letters, in em."
+    },
+    "slant": {
+      "type": "boolean",
+      "description": "Leaning."
+    },
+    "scale": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0.8,
+          "maximum": 1.3
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ],
+      "description": "Its size against the other texts, 0.8 to 1.3."
+    },
+    "fill": {
+      "$ref": "fill.schema.json"
+    },
+    "outline": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ]
+        },
+        "color": {
+          "$ref": "color.schema.json"
+        }
+      },
+      "required": [
+        "width",
+        "color"
+      ],
+      "additionalProperties": false,
+      "title": "Outline"
+    },
+    "shadow": {
+      "$ref": "shadows.schema.json"
+    },
+    "glow": {
+      "$ref": "glow.schema.json"
+    },
+    "underline": {
+      "$ref": "underline.schema.json"
+    }
+  },
+  "additionalProperties": false
+}

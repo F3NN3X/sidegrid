@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Element",
+  "description": "One building block of a widget. Its first word says which.",
+  "oneOf": [
+    {
+      "$ref": "elements/col.schema.json"
+    },
+    {
+      "$ref": "elements/row.schema.json"
+    },
+    {
+      "$ref": "elements/heading.schema.json"
+    },
+    {
+      "$ref": "elements/text.schema.json"
+    },
+    {
+      "$ref": "elements/number.schema.json"
+    },
+    {
+      "$ref": "elements/stat.schema.json"
+    },
+    {
+      "$ref": "elements/gauge.schema.json"
+    },
+    {
+      "$ref": "elements/bar.schema.json"
+    },
+    {
+      "$ref": "elements/trend.schema.json"
+    },
+    {
+      "$ref": "elements/divider.schema.json"
+    }
+  ]
+}

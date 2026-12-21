@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tunable",
+  "description": "A number, or \"{depth}\" for one the user sets under options.",
+  "anyOf": [
+    {
+      "type": "number"
+    },
+    {
+      "type": "string",
+      "pattern": "^\\{[a-z0-9-]+\\}$"
+    }
+  ]
+}

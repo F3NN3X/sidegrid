@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ElementCommon",
+  "description": "What every element may have.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "id.schema.json",
+      "description": "A name of its own, so a card can remember something about it. Never change it once it's shared."
+    },
+    "optional": {
+      "type": "string",
+      "description": "What this part is called. Then it can be hidden on a card. Needs an id.",
+      "maxLength": 40
+    },
+    "size": {
+      "type": "string",
+      "enum": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "description": "A step, not pixels. The app makes everything as large as the card allows."
+    },
+    "grow": {
+      "type": "number",
+      "description": "Its share of the room that is left.",
+      "minimum": 0,
+      "maximum": 20
+    },
+    "if": {
+      "$ref": "condition.schema.json",
+      "description": "Shown only while this holds."
+    },
+    "drop": {
+      "type": "integer",
+      "description": "May go when there's no room. The highest number goes first.",
+      "minimum": 1,
+      "maximum": 20
+    },
+    "state": {
+      "anyOf": [
+        {
+          "$ref": "state-word.schema.json"
+        },
+        {
+          "$ref": "value-name.schema.json"
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "state-word.schema.json"
+          },
+          "additionalProperties": {
+            "$ref": "condition.schema.json"
+          },
+          "minProperties": 1
+        }
+      ],
+      "description": "What it means right now: a word, a value that holds one, or a condition per word."
+    },
+    "tap": {
+      "$ref": "actions.schema.json",
+      "description": "What a touch does."
+    },
+    "hold": {
+      "$ref": "actions.schema.json",
+      "description": "What holding a finger on it does."
+    }
+  }
+}

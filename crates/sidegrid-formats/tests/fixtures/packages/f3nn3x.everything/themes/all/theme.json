@@ -1,0 +1,153 @@
+{
+  "format": 1,
+  "title": "All",
+  "about": "Every form there is.",
+  "colors": {
+    "screen": "#101214",
+    "card": "#1a1d21",
+    "text": "#f0f2f5",
+    "accent": "#5aa9ff",
+    "line": "text",
+    "title": { "from": "text", "toward": "#ffffff", "by": 40 },
+    "ink": "screen",
+    "my-brass": "#b5a642",
+    "my-dark-brass": { "from": "my-brass", "toward": "screen", "by": 50 }
+  },
+  "palette": "dark",
+  "palettes": [
+    {
+      "id": "light",
+      "title": "Light",
+      "colors": { "screen": "#eeeeee", "card": "#ffffff", "text": "#111111", "accent": "#1f6fd6", "my-sky": "#88ccff" },
+      "values": { "depth": 1, "tone": "cold" }
+    },
+    { "id": "plain", "title": "Plain" }
+  ],
+  "fonts": [
+    { "name": "body", "file": "body.woff2", "weight": "100 900" },
+    { "name": "head", "file": "head.woff2", "weight": "700", "slant": true }
+  ],
+  "boxes": {
+    "paper": { "fill": "card", "corners": 8, "pad": 12 },
+    "framed": { "use": "paper", "line": "line/60" }
+  },
+  "styles": {
+    "card": {
+      "box": {
+        "use": "framed",
+        "fill": [
+          { "gradient": ["card", { "color": "my-brass/50", "at": 40 }, { "color": "card", "at": "{depth}" }], "angle": 180 },
+          { "gradient": ["card", "accent/{depth}"], "angle": "{depth}", "radial": "circle at 30% 20%" },
+          { "pattern": "hatch", "color": "line/20", "size": 8, "width": 1 },
+          { "pattern": "dots", "color": "line/20", "size": "{depth}", "width": "{depth}" },
+          { "image": "paper.png", "size": "cover", "alpha": 0.5 },
+          { "image": "paper.png", "size": 64, "alpha": "{depth}" },
+          { "drawing": "frame", "size": "{depth}", "alpha": "{depth}" }
+        ],
+        "line": { "color": "line", "width": 2, "style": "dashed", "sides": ["top", "bottom"] },
+        "corners": ["round 12", "cut 8", "squircle {depth}", "notch 50% 25%"],
+        "shadow": [
+          { "x": 0, "y": 4, "blur": 12, "spread": -2, "color": "screen/60", "inside": false },
+          { "x": "{depth}", "y": "{depth}", "blur": "{depth}", "spread": "{depth}", "color": "screen/{depth}", "inside": true }
+        ],
+        "glow": { "size": 10, "color": "accent/40" },
+        "pad": [14, "{depth}", 10, 4],
+        "hand": 2,
+        "turn": [-1, 1],
+        "glass": 8,
+        "decor": [
+          { "name": "corner", "at": "tl", "x": 4, "y": 4, "w": "50%", "h": "100%-20", "fill": "accent", "line": null, "corners": "square" },
+          {
+            "at": "br",
+            "x": "{depth}",
+            "y": "{depth}",
+            "w": 24,
+            "h": "{depth}",
+            "corners": [1, 2, 3, 4],
+            "box": { "fill": null, "line": "line", "shadow": null, "glow": null }
+          },
+          {
+            "at": "c",
+            "drawing": "dial",
+            "text": "{widget}",
+            "font": "mono",
+            "size": 12,
+            "color": "accent",
+            "spacing": 0.1,
+            "turn": 15,
+            "alpha": 0.5,
+            "min": [100, 80]
+          }
+        ]
+      },
+      "text": { "fill": "text" },
+      "vary": [{ "pad": 12 }, { "pad": "{depth}", "turn": 2 }]
+    },
+    "title": {
+      "text": {
+        "font": "head",
+        "weight": 600,
+        "case": "upper",
+        "spacing": 0.05,
+        "slant": false,
+        "scale": 1.1,
+        "fill": [{ "gradient": ["title", "accent"] }, "title"],
+        "outline": { "width": 1, "color": "screen" },
+        "shadow": { "y": 2, "blur": 4, "color": "screen" },
+        "glow": { "size": 4, "color": "accent" },
+        "underline": { "color": "accent", "width": 1, "style": "wavy" }
+      }
+    },
+    "note": {
+      "text": {
+        "font": "mono",
+        "weight": "{depth}",
+        "scale": "{depth}",
+        "spacing": "{depth}",
+        "fill": null,
+        "shadow": [{ "color": "screen" }, { "color": "line", "x": 1 }],
+        "glow": null,
+        "underline": null
+      }
+    },
+    "label": { "text": { "shadow": null, "underline": { "style": "dotted" } } },
+    "number:warning": { "box": { "fill": null, "line": null, "shadow": null, "glow": null } },
+    "bar-fill": { "box": { "fill": "level", "corners": "{depth}" } },
+    "row:current:odd": { "box": { "fill": "accent/18" } },
+    "tile": { "box": { "line": "accent/{depth}" } }
+  },
+  "background": { "fill": ["screen", { "drawing": "frame", "size": 64, "alpha": 0.2 }, "card/80"], "drawing": ["dial", "frame"] },
+  "icons": { "width": 1.5 },
+  "elements": {
+    "heading": { "number": true, "rule": false, "icon": true },
+    "gauge": { "style": "ring", "vary": ["dial", "frame"] },
+    "bar": { "style": "cells" },
+    "trend": { "style": "steps", "width": 2, "fill": 30, "grid": "dashed", "lead": "dot", "color": "accent", "pitch": 8 },
+    "fader": { "style": "plain" },
+    "toggle": { "style": "switch" },
+    "number": { "cells": true, "ghost": true },
+    "lamp": { "pulse": ["ok", "danger"], "seconds": 2 },
+    "avatar": { "ratio": 1.5 },
+    "spectrum": { "style": "mirror", "width": 10, "gap": 2, "color": "accent", "off": "line", "peak": true }
+  },
+  "layouts": { "cpu": "wide" },
+  "motion": {
+    "arrival": { "style": "stamp", "ms": 300, "stagger": 40 },
+    "titles": "decode",
+    "rows": { "style": "slide" },
+    "value": { "style": "roll" },
+    "page": { "style": "wipe" }
+  },
+  "effects": {
+    "scanlines": { "strength": 0.2, "every": 3, "size": 1 },
+    "vignette": { "strength": "{depth}", "every": "{depth}", "size": "{depth}" },
+    "grain": { "strength": 0.1 },
+    "glitch": { "strength": 0.1 },
+    "flicker": { "strength": 0.1 },
+    "own": [{ "name": "Rain", "file": "rain.js", "layer": "over", "calm": false }]
+  },
+  "options": [
+    { "id": "depth", "title": "Depth", "default": 2, "choices": [{ "value": 1, "title": "Flat" }, { "value": 2, "title": "Deep" }] },
+    { "id": "tone", "title": "Tone", "default": "warm" }
+  ]
+}

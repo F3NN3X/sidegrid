@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Source",
+  "description": "source.json: the values and commands of something Sidegrid itself reads. The same shape a plugin uses.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "The version of the format."
+    },
+    "title": {
+      "type": "string",
+      "description": "The name people see.",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "about": {
+      "type": "string",
+      "description": "What it brings.",
+      "maxLength": 300
+    },
+    "values": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^(\\*|[a-z0-9][a-z0-9-]*)(\\.(\\*|[a-z0-9][a-z0-9-]*))*$"
+      },
+      "additionalProperties": {
+        "$ref": "value.schema.json"
+      },
+      "description": "Every value, by name.",
+      "maxProperties": 2000
+    }
+  },
+  "required": [
+    "format",
+    "title",
+    "values"
+  ],
+  "additionalProperties": false
+}

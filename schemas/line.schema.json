@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Line",
+  "description": "The edge of a box. null takes it away.",
+  "anyOf": [
+    {
+      "$ref": "color.schema.json"
+    },
+    {
+      "type": "null"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "color": {
+          "$ref": "color.schema.json"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 40
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ]
+        },
+        "style": {
+          "type": "string",
+          "enum": [
+            "solid",
+            "dashed",
+            "dotted",
+            "double"
+          ]
+        },
+        "sides": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "top",
+              "right",
+              "bottom",
+              "left"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "color"
+      ],
+      "additionalProperties": false,
+      "title": "LineStyle"
+    }
+  ]
+}

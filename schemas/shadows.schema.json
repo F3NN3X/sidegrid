@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Shadows",
+  "description": "One, or several with the top one first. null takes it away.",
+  "anyOf": [
+    {
+      "type": "null"
+    },
+    {
+      "$ref": "shadow.schema.json"
+    },
+    {
+      "type": "array",
+      "items": {
+        "$ref": "shadow.schema.json"
+      },
+      "minItems": 1,
+      "maxItems": 6
+    }
+  ]
+}

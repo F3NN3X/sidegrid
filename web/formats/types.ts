@@ -1,0 +1,2088 @@
+/* Generated from schemas/ by tools/formats.mjs. Generated, never edited. */
+
+/**
+ * What happens on a touch, or when a rule says so.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Action".
+ */
+export type Action = OpenPage | ShowScreen | Remember | Command | MoreKeys;
+/**
+ * Text with values in braces: "{this.name}", "{item.at:ago}", "{this.used of this.total}".
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Template".
+ */
+export type Template = string;
+/**
+ * The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open. A part can be filled in: this.games.{set.league}.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ValueName".
+ */
+export type ValueName = string;
+/**
+ * An icon's name, or "{item.kind}" for one that follows a value.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Icon".
+ */
+export type Icon = IconName | string;
+/**
+ * The icons that come with Sidegrid. A theme may redraw any of them.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "IconName".
+ */
+export type IconName =
+  | "alert"
+  | "back"
+  | "bell"
+  | "bolt"
+  | "calendar"
+  | "camera"
+  | "chat"
+  | "clear"
+  | "clock"
+  | "close"
+  | "cloud"
+  | "cpu"
+  | "disk"
+  | "down"
+  | "drizzle"
+  | "drop"
+  | "fan"
+  | "file"
+  | "fog"
+  | "game"
+  | "globe"
+  | "gpu"
+  | "headphones"
+  | "heat"
+  | "home"
+  | "light"
+  | "list"
+  | "memory"
+  | "mic"
+  | "moon"
+  | "music"
+  | "mute"
+  | "network"
+  | "news"
+  | "next"
+  | "pause"
+  | "picture"
+  | "play"
+  | "prev"
+  | "rain"
+  | "record"
+  | "scene"
+  | "server"
+  | "sliders"
+  | "snow"
+  | "storm"
+  | "sun"
+  | "timer"
+  | "train"
+  | "trophy"
+  | "up"
+  | "volume"
+  | "weather"
+  | "wind";
+/**
+ * One action, or several that follow each other.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Actions".
+ */
+export type Actions =
+  | Action
+  | [Action]
+  | [Action, Action]
+  | [Action, Action, Action]
+  | [Action, Action, Action, Action]
+  | [Action, Action, Action, Action, Action]
+  | [Action, Action, Action, Action, Action, Action]
+  | [Action, Action, Action, Action, Action, Action, Action]
+  | [Action, Action, Action, Action, Action, Action, Action, Action];
+/**
+ * A name inside a package: small letters, digits and dashes, at most 48.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Id".
+ */
+export type Id = string;
+/**
+ * Something that is true or not. A name alone: there is one, and it isn't empty, off or 0. With ! in front: the opposite.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Condition".
+ */
+export type Condition = ValueName | Comparison | AllOf | AnyOf;
+/**
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ConditionOneOrMore".
+ */
+export type ConditionOneOrMore = ConditionScalar | [ConditionScalar, ...ConditionScalar[]];
+/**
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ConditionScalar".
+ */
+export type ConditionScalar = string | number | boolean;
+/**
+ * An end of a scale: a number, the name of another value, or auto for one that follows the readings.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Bound".
+ */
+export type Bound = number | "auto" | ValueName;
+/**
+ * What a state means. The theme decides how it looks.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "StateWord".
+ */
+export type StateWord = "ok" | "info" | "warning" | "danger" | "on" | "off";
+/**
+ * When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Levels".
+ */
+export type Levels =
+  | ("load" | "temp" | "drive-temp" | "full")
+  | {
+      /**
+       * Worth a look.
+       */
+      lit?: number;
+      /**
+       * Not good.
+       */
+      warning?: number;
+      /**
+       * Wrong.
+       */
+      danger?: number;
+      /**
+       * Low is what's bad: each level starts at its number and goes down.
+       */
+      low?: true;
+    };
+/**
+ * How a value is written. Left out, the unit decides.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ValueFormat".
+ */
+export type ValueFormat =
+  | "int"
+  | "1"
+  | "2"
+  | "3"
+  | "compact"
+  | "signed"
+  | "time"
+  | "hours"
+  | "days"
+  | "ago"
+  | "until"
+  | "clock"
+  | "seconds"
+  | "short"
+  | "day"
+  | "weekday"
+  | "date"
+  | "d"
+  | "h"
+  | "m"
+  | "s";
+/**
+ * The base unit of a number. Always this one, never a multiple: B/s and not KB/s. B counts in thousands, iB in 1024.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Unit".
+ */
+export type Unit =
+  | "%"
+  | "°C"
+  | "W"
+  | "V"
+  | "A"
+  | "Hz"
+  | "rpm"
+  | "fps"
+  | "B"
+  | "iB"
+  | "B/s"
+  | "bit/s"
+  | "s"
+  | "ms"
+  | "m/s"
+  | "mm"
+  | "hPa"
+  | "usd"
+  | "dB";
+/**
+ * What a surface is filled with. A list is layers, the top one first. null takes it away.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Fill".
+ */
+export type Fill =
+  | FillLayer
+  | [FillLayer]
+  | [FillLayer, FillLayer]
+  | [FillLayer, FillLayer, FillLayer]
+  | [FillLayer, FillLayer, FillLayer, FillLayer]
+  | [FillLayer, FillLayer, FillLayer, FillLayer, FillLayer]
+  | [FillLayer, FillLayer, FillLayer, FillLayer, FillLayer, FillLayer]
+  | [FillLayer, FillLayer, FillLayer, FillLayer, FillLayer, FillLayer, FillLayer]
+  | [FillLayer, FillLayer, FillLayer, FillLayer, FillLayer, FillLayer, FillLayer, FillLayer]
+  | null;
+/**
+ * One layer of a fill.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "FillLayer".
+ */
+export type FillLayer = Color | Gradient | Pattern | ImageFill | DrawingFill;
+/**
+ * A role, one of your own names (my-brass), or either at a share: accent/40. #rrggbb works, but belongs under colors, where palettes and people can change it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Color".
+ */
+export type Color = string;
+/**
+ * The edge of a box. null takes it away.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Line".
+ */
+export type Line = Color | null | LineStyle;
+/**
+ * squircle 12, round 12, cut 12, notch 12, scoop 12 or square. A number alone is round. A share of the box: cut 50% 25%.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Corner".
+ */
+export type Corner = number | string;
+/**
+ * One, or several with the top one first. null takes it away.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Shadows".
+ */
+export type Shadows =
+  | null
+  | Shadow
+  | [Shadow]
+  | [Shadow, Shadow]
+  | [Shadow, Shadow, Shadow]
+  | [Shadow, Shadow, Shadow, Shadow]
+  | [Shadow, Shadow, Shadow, Shadow, Shadow]
+  | [Shadow, Shadow, Shadow, Shadow, Shadow, Shadow];
+/**
+ * Light round it. null takes it away.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Glow".
+ */
+export type Glow = null | GlowStyle;
+/**
+ * One building block of a widget. Its first word says which.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Element".
+ */
+export type Element = Col | Row | Heading | Text | Number | Stat | Gauge | Bar | Trend | Divider;
+/**
+ * What a colour is for.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ColorRole".
+ */
+export type ColorRole =
+  | "screen"
+  | "card"
+  | "line"
+  | "title"
+  | "label"
+  | "text"
+  | "accent"
+  | "lit"
+  | "ok"
+  | "warning"
+  | "danger"
+  | "info"
+  | "dim"
+  | "off"
+  | "on"
+  | "track"
+  | "ink"
+  | "shadow"
+  | "series-1"
+  | "series-2"
+  | "series-3"
+  | "series-4"
+  | "series-5"
+  | "series-6";
+/**
+ * A colour as it's written under colors: #rrggbb, the name of another colour, or a mix of two.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ColorSource".
+ */
+export type ColorSource = string | Mix;
+/**
+ * Everything a theme can style.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Part".
+ */
+export type Part =
+  | "screen"
+  | "card"
+  | "heading"
+  | "index"
+  | "title"
+  | "rule"
+  | "note"
+  | "icon"
+  | "number"
+  | "decimals"
+  | "unit"
+  | "digit"
+  | "ghost"
+  | "cue"
+  | "lamp"
+  | "avatar"
+  | "spectrum"
+  | "label"
+  | "text"
+  | "chip"
+  | "list"
+  | "row"
+  | "row-head"
+  | "time"
+  | "cell"
+  | "bar"
+  | "bar-fill"
+  | "button"
+  | "toggle"
+  | "fader"
+  | "tab"
+  | "divider"
+  | "cover"
+  | "art"
+  | "tile"
+  | "heat"
+  | "trend"
+  | "alert"
+  | "island";
+/**
+ * When a style counts. pressed is a finger on it right now.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "PartState".
+ */
+export type PartState =
+  | "normal"
+  | "big"
+  | "dial"
+  | "icon"
+  | "ok"
+  | "info"
+  | "warning"
+  | "danger"
+  | "missing"
+  | "on"
+  | "off"
+  | "current"
+  | "odd"
+  | "pressed";
+/**
+ * A line under the text. null takes it away.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Underline".
+ */
+export type Underline = null | UnderlineStyle;
+/**
+ * A number, or "{depth}" for one the user sets under options.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Tunable".
+ */
+export type Tunable = number | string;
+
+export interface Formats {}
+export interface OpenPage {
+  page: Template;
+}
+export interface ShowScreen {
+  screen: Template;
+}
+export interface Remember {
+  /**
+   * Changes the widget's own memory (my).
+   */
+  set: {
+    [k: string]: string | number | boolean;
+  };
+}
+export interface Command {
+  do: ValueName;
+  /**
+   * What the command needs to know. Text may hold values in braces.
+   */
+  with?: {
+    [k: string]: string | number | boolean;
+  };
+}
+export interface MoreKeys {
+  /**
+   * Opens more keys to choose from.
+   *
+   * @minItems 1
+   * @maxItems 24
+   */
+  keys: [Key, ...Key[]];
+}
+export interface Key {
+  title?: Template;
+  icon?: Icon;
+  tap: Actions;
+}
+/**
+ * How full something is. The value needs a top.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Bar".
+ */
+export interface Bar {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  tap?: Actions;
+  hold?: Actions;
+  min?: Bound;
+  max?: Bound;
+  levels?: Levels;
+  format?: ValueFormat;
+  unit?: Unit;
+  bar: ValueName;
+  /**
+   * Stands instead of lies.
+   */
+  upright?: boolean;
+}
+export interface Comparison {
+  value: ValueName;
+  is?: ConditionOneOrMore;
+  not?: ConditionOneOrMore;
+  above?: Bound;
+  below?: Bound;
+  /**
+   * The text or the list contains this.
+   */
+  has?: string | number;
+}
+export interface AllOf {
+  /**
+   * Every one of these.
+   *
+   * @minItems 1
+   */
+  all: [Condition, ...Condition[]];
+}
+export interface AnyOf {
+  /**
+   * At least one of these.
+   *
+   * @minItems 1
+   */
+  any: [Condition, ...Condition[]];
+}
+/**
+ * How a surface looks.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Box".
+ */
+export interface Box {
+  use?: Id;
+  fill?: Fill;
+  line?: Line;
+  /**
+   * One for all, or four from the top left, clockwise.
+   */
+  corners?: Corner | [Corner, Corner, Corner, Corner];
+  shadow?: Shadows;
+  glow?: Glow;
+  /**
+   * The space inside: one number, or top, right, bottom and left.
+   */
+  pad?: number | string | [number | string, number | string, number | string, number | string];
+  /**
+   * How unsteadily it's drawn, 1 to 3.
+   */
+  hand?: number | string;
+  /**
+   * In degrees, at most 3. Two numbers give each card its own.
+   */
+  turn?: number | string | [number, number];
+  /**
+   * Blurs what's behind it, 1 to 24.
+   */
+  glass?: number | string;
+  /**
+   * Small things on the box, under the text.
+   *
+   * @maxItems 24
+   */
+  decor?: Ornament[];
+}
+export interface Gradient {
+  /**
+   * Colours in order, each with a place in per cent if you like.
+   *
+   * @minItems 2
+   * @maxItems 16
+   */
+  gradient:
+    | [Color | GradientStop, Color | GradientStop]
+    | [Color | GradientStop, Color | GradientStop, Color | GradientStop]
+    | [Color | GradientStop, Color | GradientStop, Color | GradientStop, Color | GradientStop]
+    | [Color | GradientStop, Color | GradientStop, Color | GradientStop, Color | GradientStop, Color | GradientStop]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ];
+  /**
+   * In degrees. 180 is downwards.
+   */
+  angle?: number | string;
+  /**
+   * A round one, and where: circle at 30% 20%.
+   */
+  radial?: string;
+}
+export interface GradientStop {
+  color: Color;
+  /**
+   * Where, in per cent.
+   */
+  at: number | string;
+}
+export interface Pattern {
+  pattern: "hatch" | "lines" | "columns" | "dots" | "grid" | "checks";
+  color: Color;
+  size?: number | string;
+  width?: number | string;
+}
+export interface ImageFill {
+  /**
+   * A file in images/.
+   */
+  image: string;
+  /**
+   * cover fills the box, contain shows all of it, and a number repeats it as a tile that wide.
+   */
+  size?: ("cover" | "contain") | number;
+  /**
+   * 0 to 1.
+   */
+  alpha?: number | string;
+}
+export interface DrawingFill {
+  /**
+   * One of your drawings, as a tile.
+   */
+  drawing: string;
+  /**
+   * How wide a tile is.
+   */
+  size?: number | string;
+  /**
+   * 0 to 1.
+   */
+  alpha?: number | string;
+}
+export interface LineStyle {
+  color: Color;
+  width?: number | string;
+  style?: "solid" | "dashed" | "dotted" | "double";
+  /**
+   * @minItems 1
+   * @maxItems 4
+   */
+  sides?:
+    | ["top" | "right" | "bottom" | "left"]
+    | ["top" | "right" | "bottom" | "left", "top" | "right" | "bottom" | "left"]
+    | ["top" | "right" | "bottom" | "left", "top" | "right" | "bottom" | "left", "top" | "right" | "bottom" | "left"]
+    | [
+        "top" | "right" | "bottom" | "left",
+        "top" | "right" | "bottom" | "left",
+        "top" | "right" | "bottom" | "left",
+        "top" | "right" | "bottom" | "left"
+      ];
+}
+/**
+ * A shadow outside the box, or inside it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Shadow".
+ */
+export interface Shadow {
+  x?: number | string;
+  y?: number | string;
+  blur?: number | string;
+  spread?: number | string;
+  color: Color;
+  /**
+   * Falls inward, for a sunken surface or a light upper edge.
+   */
+  inside?: boolean;
+}
+export interface GlowStyle {
+  size: number | string;
+  color: Color;
+}
+/**
+ * Something small on a box.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Ornament".
+ */
+export interface Ornament {
+  name?: Id;
+  /**
+   * Which place of the box it starts from.
+   */
+  at: "tl" | "t" | "tr" | "l" | "c" | "r" | "bl" | "b" | "br";
+  /**
+   * Inwards from that place.
+   */
+  x?: number | string;
+  /**
+   * Inwards from that place.
+   */
+  y?: number | string;
+  /**
+   * In px, or 50%, or 100%-20.
+   */
+  w?: number | string;
+  /**
+   * In px, or 50%, or 100%-20.
+   */
+  h?: number | string;
+  fill?: Fill;
+  line?: Line;
+  /**
+   * As for a box.
+   */
+  corners?: Corner | [Corner, Corner, Corner, Corner];
+  box?: Box;
+  /**
+   * One of your drawings.
+   */
+  drawing?: string;
+  /**
+   * A few words. {widget} is the card's name.
+   */
+  text?: string;
+  /**
+   * A name from fonts, or mono.
+   */
+  font?: string;
+  /**
+   * Of the text, in px.
+   */
+  size?: number | string;
+  color?: Color;
+  /**
+   * Between the letters, in em.
+   */
+  spacing?: number | string;
+  /**
+   * In degrees.
+   */
+  turn?: number | string;
+  /**
+   * 0 to 1.
+   */
+  alpha?: number | string;
+  /**
+   * Hidden on boxes smaller than this: width, height.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  min?: [number, number];
+}
+/**
+ * Elements below each other.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Col".
+ */
+export interface Col {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  tap?: Actions;
+  hold?: Actions;
+  /**
+   * The space between them.
+   */
+  gap?: number;
+  /**
+   * Across the direction they lie in.
+   */
+  align?: "start" | "center" | "end";
+  /**
+   * Along the direction they lie in.
+   */
+  justify?: "start" | "center" | "end" | "between";
+  /**
+   * A surface of its own.
+   */
+  box?: "tile";
+  /**
+   * The elements, from the top.
+   *
+   * @minItems 1
+   */
+  col: [Element, ...Element[]];
+}
+/**
+ * Elements side by side.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Row".
+ */
+export interface Row {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  tap?: Actions;
+  hold?: Actions;
+  /**
+   * The space between them.
+   */
+  gap?: number;
+  /**
+   * Across the direction they lie in.
+   */
+  align?: "start" | "center" | "end";
+  /**
+   * Along the direction they lie in.
+   */
+  justify?: "start" | "center" | "end" | "between";
+  /**
+   * A surface of its own.
+   */
+  box?: "tile";
+  /**
+   * The elements, from the left.
+   *
+   * @minItems 1
+   */
+  row: [Element, ...Element[]];
+}
+/**
+ * The title line of a widget.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Heading".
+ */
+export interface Heading {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  tap?: Actions;
+  hold?: Actions;
+  heading: Template;
+  icon?: Icon;
+  note?: Template;
+}
+/**
+ * A line of text.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Text".
+ */
+export interface Text {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  tap?: Actions;
+  hold?: Actions;
+  text: Template;
+  /**
+   * What kind of text it is. A label is quieter, a chip has a surface.
+   */
+  style?: "text" | "title" | "label" | "chip";
+  /**
+   * How many lines it may take.
+   */
+  lines?: number;
+  /**
+   * Where it stands.
+   */
+  align?: "start" | "center" | "end";
+}
+/**
+ * A value with its unit.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Number".
+ */
+export interface Number {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  tap?: Actions;
+  hold?: Actions;
+  min?: Bound;
+  max?: Bound;
+  levels?: Levels;
+  format?: ValueFormat;
+  unit?: Unit;
+  number: ValueName;
+  /**
+   * Without the unit.
+   */
+  bare?: boolean;
+  /**
+   * Where it stands.
+   */
+  align?: "start" | "center" | "end";
+}
+/**
+ * A value with its name on the same line.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Stat".
+ */
+export interface Stat {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  tap?: Actions;
+  hold?: Actions;
+  min?: Bound;
+  max?: Bound;
+  levels?: Levels;
+  format?: ValueFormat;
+  unit?: Unit;
+  stat: ValueName;
+  label?: Template;
+  icon?: Icon;
+  /**
+   * The name above the value.
+   */
+  over?: boolean;
+}
+/**
+ * The theme's gauge. The value needs a top.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Gauge".
+ */
+export interface Gauge {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  tap?: Actions;
+  hold?: Actions;
+  min?: Bound;
+  max?: Bound;
+  levels?: Levels;
+  format?: ValueFormat;
+  unit?: Unit;
+  gauge: ValueName;
+  label?: Template;
+  icon?: Icon;
+}
+/**
+ * A graph of values that keep their history.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Trend".
+ */
+export interface Trend {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  tap?: Actions;
+  hold?: Actions;
+  min?: Bound;
+  max?: Bound;
+  levels?: Levels;
+  format?: ValueFormat;
+  unit?: Unit;
+  /**
+   * One value, or up to six.
+   */
+  trend:
+    | ValueName
+    | [ValueName]
+    | [ValueName, ValueName]
+    | [ValueName, ValueName, ValueName]
+    | [ValueName, ValueName, ValueName, ValueName]
+    | [ValueName, ValueName, ValueName, ValueName, ValueName]
+    | [ValueName, ValueName, ValueName, ValueName, ValueName, ValueName];
+  /**
+   * How far back. 5 when left out.
+   */
+  minutes?: number | ValueName;
+  /**
+   * Names for a legend, in the same order.
+   *
+   * @maxItems 6
+   */
+  names?:
+    | []
+    | [Template]
+    | [Template, Template]
+    | [Template, Template, Template]
+    | [Template, Template, Template, Template]
+    | [Template, Template, Template, Template, Template]
+    | [Template, Template, Template, Template, Template, Template];
+  /**
+   * Shows the scale.
+   */
+  axis?: boolean;
+}
+/**
+ * A thin line between two elements.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Divider".
+ */
+export interface Divider {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  tap?: Actions;
+  hold?: Actions;
+  divider: true;
+}
+export interface Mix {
+  /**
+   * A role, or #rrggbb.
+   */
+  from: string;
+  /**
+   * A role, or #rrggbb.
+   */
+  toward: string;
+  /**
+   * How far, in per cent.
+   */
+  by: number;
+}
+/**
+ * Every colour of a theme, by role. Your own names start with my-.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Colors".
+ */
+export interface Colors {
+  [k: string]: ColorSource;
+}
+/**
+ * What an element that holds others may have.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ElementBox".
+ */
+export interface ElementBox {
+  /**
+   * The space between them.
+   */
+  gap?: number;
+  /**
+   * Across the direction they lie in.
+   */
+  align?: "start" | "center" | "end";
+  /**
+   * Along the direction they lie in.
+   */
+  justify?: "start" | "center" | "end" | "between";
+  /**
+   * A surface of its own.
+   */
+  box?: "tile";
+}
+/**
+ * What every element may have.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ElementCommon".
+ */
+export interface ElementCommon {
+  id?: Id;
+  /**
+   * What this part is called. Then it can be hidden on a card. Needs an id.
+   */
+  optional?: string;
+  /**
+   * A step, not pixels. The app makes everything as large as the card allows.
+   */
+  size?: "XS" | "S" | "M" | "L" | "XL" | "XXL";
+  /**
+   * Its share of the room that is left.
+   */
+  grow?: number;
+  if?: Condition;
+  /**
+   * May go when there's no room. The highest number goes first.
+   */
+  drop?: number;
+  /**
+   * What it means right now: a word, a value that holds one, or a condition per word.
+   */
+  state?:
+    | StateWord
+    | ValueName
+    | {
+        [k: string]: Condition;
+      };
+  tap?: Actions;
+  hold?: Actions;
+}
+/**
+ * How a value is read, when it differs from what the value itself says.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "ElementReading".
+ */
+export interface ElementReading {
+  min?: Bound;
+  max?: Bound;
+  levels?: Levels;
+  format?: ValueFormat;
+  unit?: Unit;
+}
+/**
+ * sidegrid.json: who made it and what it needs. What's inside is what lies in the folders, and its id is the folder's name.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Package".
+ */
+export interface Package {
+  /**
+   * The version of the format.
+   */
+  format: 1;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * One or two sentences.
+   */
+  about?: string;
+  /**
+   * Three numbers, such as 1.2.0. Higher is newer.
+   */
+  version: string;
+  /**
+   * Who made it.
+   */
+  author: string;
+  /**
+   * An SPDX name, such as MIT, or "All rights reserved".
+   */
+  license: string;
+  /**
+   * Where to read more.
+   */
+  homepage?: string;
+  /**
+   * Fonts and pictures made by others, each with its licence.
+   */
+  credits?: string[];
+  /**
+   * Words to find it by.
+   *
+   * @maxItems 10
+   */
+  tags?:
+    | []
+    | [Id]
+    | [Id, Id]
+    | [Id, Id, Id]
+    | [Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id, Id, Id]
+    | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id];
+  needs?: {
+    /**
+     * The oldest version of Sidegrid it works in.
+     */
+    sidegrid?: string;
+    /**
+     * Other packages it uses, each with the oldest version that works.
+     */
+    packages?: {
+      [k: string]: string;
+    };
+  };
+}
+/**
+ * source.json: the values and commands of something Sidegrid itself reads. The same shape a plugin uses.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Source".
+ */
+export interface Source {
+  /**
+   * The version of the format.
+   */
+  format: 1;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * What it brings.
+   */
+  about?: string;
+  /**
+   * Every value, by name.
+   */
+  values: {
+    [k: string]: Value;
+  };
+}
+/**
+ * What is known about a value before it has been read: its type, unit, scale and name.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Value".
+ */
+export interface Value {
+  /**
+   * The name people see when they choose a value.
+   */
+  label?: string;
+  /**
+   * Left out, it's a number. time is milliseconds since 1970.
+   */
+  type?:
+    "number" | "text" | "word" | "bool" | "time" | "list" | "series" | "picture" | "video" | "color" | "meter" | "id";
+  unit?: Unit;
+  min?: Bound;
+  max?: Bound;
+  levels?: Levels;
+  format?: ValueFormat;
+  /**
+   * What each word means.
+   */
+  states?: {
+    [k: string]: StateWord;
+  };
+  /**
+   * What people read for each word.
+   */
+  map?: {
+    [k: string]: string;
+  };
+  /**
+   * Keeps its readings, for graphs and for @min, @mean and @max.
+   */
+  history?: boolean;
+  /**
+   * How it's joined when a widget shows several connections.
+   */
+  together?: "sum" | "max" | "min" | "mean";
+  /**
+   * Asks before a widget from a package may show it. For notifications, appointments and agents.
+   */
+  private?: boolean;
+  key?: Id;
+  /**
+   * For a list: what each item has.
+   */
+  fields?: {
+    [k: string]: Value;
+  };
+}
+/**
+ * How a part looks.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Style".
+ */
+export interface Style {
+  box?: Box;
+  text?: TextStyle;
+  /**
+   * For card: variants dealt out card by card, each added to box.
+   *
+   * @minItems 2
+   * @maxItems 8
+   */
+  vary?:
+    | [Box, Box]
+    | [Box, Box, Box]
+    | [Box, Box, Box, Box]
+    | [Box, Box, Box, Box, Box]
+    | [Box, Box, Box, Box, Box, Box]
+    | [Box, Box, Box, Box, Box, Box, Box]
+    | [Box, Box, Box, Box, Box, Box, Box, Box];
+}
+/**
+ * How text looks. The app decides how large it is.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "TextStyle".
+ */
+export interface TextStyle {
+  /**
+   * A name from fonts, or mono.
+   */
+  font?: string;
+  /**
+   * 100 to 900.
+   */
+  weight?: number | string;
+  case?: "upper" | "lower" | "normal";
+  /**
+   * Between the letters, in em.
+   */
+  spacing?: number | string;
+  /**
+   * Leaning.
+   */
+  slant?: boolean;
+  /**
+   * Its size against the other texts, 0.8 to 1.3.
+   */
+  scale?: number | string;
+  fill?: Fill;
+  outline?: Outline;
+  shadow?: Shadows;
+  glow?: Glow;
+  underline?: Underline;
+}
+export interface Outline {
+  width: number | string;
+  color: Color;
+}
+export interface UnderlineStyle {
+  color?: Color;
+  width?: number | string;
+  style?: "solid" | "double" | "wavy" | "dotted";
+}
+/**
+ * theme.json: how everything looks. Only four colours are needed: screen, card, text and accent. What's left out comes from Classic.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Theme".
+ */
+export interface Theme {
+  /**
+   * The version of the format.
+   */
+  format: 1;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * One sentence.
+   */
+  about?: string;
+  colors: Colors;
+  palette?: Id;
+  /**
+   * Other sets of colours.
+   *
+   * @maxItems 24
+   */
+  palettes?: Palette[];
+  /**
+   * body is used for everything you don't give another font.
+   *
+   * @maxItems 12
+   */
+  fonts?:
+    | []
+    | [Font]
+    | [Font, Font]
+    | [Font, Font, Font]
+    | [Font, Font, Font, Font]
+    | [Font, Font, Font, Font, Font]
+    | [Font, Font, Font, Font, Font, Font]
+    | [Font, Font, Font, Font, Font, Font, Font]
+    | [Font, Font, Font, Font, Font, Font, Font, Font]
+    | [Font, Font, Font, Font, Font, Font, Font, Font, Font]
+    | [Font, Font, Font, Font, Font, Font, Font, Font, Font, Font]
+    | [Font, Font, Font, Font, Font, Font, Font, Font, Font, Font, Font]
+    | [Font, Font, Font, Font, Font, Font, Font, Font, Font, Font, Font, Font];
+  /**
+   * Boxes used in several places, by name.
+   */
+  boxes?: {
+    [k: string]: Box;
+  };
+  /**
+   * By part, or part:state, or part:state:state. A state only says what differs.
+   */
+  styles?: {
+    [k: string]: Style;
+  };
+  background?: Background;
+  icons?: IconStyle;
+  elements?: ElementStyles;
+  /**
+   * Picks an arrangement a widget offers.
+   */
+  layouts?: {
+    [k: string]: Id;
+  };
+  motion?: Motion;
+  effects?: Effects;
+  /**
+   * Settings the theme offers. Use one as "{depth}" anywhere.
+   *
+   * @maxItems 16
+   */
+  options?:
+    | []
+    | [Option]
+    | [Option, Option]
+    | [Option, Option, Option]
+    | [Option, Option, Option, Option]
+    | [Option, Option, Option, Option, Option]
+    | [Option, Option, Option, Option, Option, Option]
+    | [Option, Option, Option, Option, Option, Option, Option]
+    | [Option, Option, Option, Option, Option, Option, Option, Option]
+    | [Option, Option, Option, Option, Option, Option, Option, Option, Option]
+    | [Option, Option, Option, Option, Option, Option, Option, Option, Option, Option]
+    | [Option, Option, Option, Option, Option, Option, Option, Option, Option, Option, Option]
+    | [Option, Option, Option, Option, Option, Option, Option, Option, Option, Option, Option, Option]
+    | [Option, Option, Option, Option, Option, Option, Option, Option, Option, Option, Option, Option, Option]
+    | [Option, Option, Option, Option, Option, Option, Option, Option, Option, Option, Option, Option, Option, Option]
+    | [
+        Option,
+        Option,
+        Option,
+        Option,
+        Option,
+        Option,
+        Option,
+        Option,
+        Option,
+        Option,
+        Option,
+        Option,
+        Option,
+        Option,
+        Option
+      ]
+    | [
+        Option,
+        Option,
+        Option,
+        Option,
+        Option,
+        Option,
+        Option,
+        Option,
+        Option,
+        Option,
+        Option,
+        Option,
+        Option,
+        Option,
+        Option,
+        Option
+      ];
+}
+export interface Palette {
+  id: Id;
+  title: string;
+  colors?: Colors;
+  /**
+   * Values for options, so a palette can change a drawing too.
+   */
+  values?: {
+    [k: string]: string | number;
+  };
+}
+export interface Font {
+  name: Id;
+  /**
+   * A woff2 in fonts/.
+   */
+  file: string;
+  /**
+   * 400, or 100 900 for one with every weight.
+   */
+  weight?: string;
+  /**
+   * The leaning version.
+   */
+  slant?: boolean;
+}
+export interface Background {
+  fill?: Fill;
+  drawing?: string | [string] | [string, string] | [string, string, string] | [string, string, string, string];
+}
+export interface IconStyle {
+  /**
+   * The width of the lines.
+   */
+  width?: number;
+}
+export interface ElementStyles {
+  heading?: HeadingStyle;
+  gauge?: GaugeStyle;
+  bar?: BarStyle;
+  trend?: TrendStyle;
+  fader?: FaderStyle;
+  toggle?: ToggleStyle;
+  number?: NumberStyle;
+  lamp?: LampStyle;
+  avatar?: AvatarStyle;
+  spectrum?: SpectrumStyle;
+}
+export interface HeadingStyle {
+  /**
+   * 01, 02 … in front of each title.
+   */
+  number?: boolean;
+  /**
+   * A line after the title.
+   */
+  rule?: boolean;
+  icon?: boolean;
+}
+export interface GaugeStyle {
+  style?: "arc" | "ring" | "hex";
+  /**
+   * Several of your drawings, dealt out.
+   *
+   * @minItems 2
+   * @maxItems 6
+   */
+  vary?:
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string];
+}
+export interface BarStyle {
+  style?: "solid" | "cells";
+}
+export interface TrendStyle {
+  style?: "area" | "line" | "steps" | "bars" | "dots" | "hand" | "segments";
+  width?: number;
+  /**
+   * How strong, 0 to 100.
+   */
+  fill?: number;
+  grid?: "none" | "lines" | "dashed";
+  lead?: "none" | "dot" | "square";
+  color?: Color;
+  /**
+   * For segments: px a step.
+   */
+  pitch?: number;
+}
+export interface FaderStyle {
+  style?: "plain";
+}
+export interface ToggleStyle {
+  style?: "switch";
+}
+export interface NumberStyle {
+  /**
+   * Every digit in a box of its own, that turns over.
+   */
+  cells?: boolean;
+  /**
+   * Unlit digits behind it, as on an LCD.
+   */
+  ghost?: boolean;
+}
+export interface LampStyle {
+  /**
+   * When it pulses.
+   */
+  pulse?: ("ok" | "on" | "warning" | "danger")[];
+  seconds?: number;
+}
+export interface AvatarStyle {
+  /**
+   * Width over height.
+   */
+  ratio?: number;
+}
+export interface SpectrumStyle {
+  style?: "bars" | "segments" | "dots" | "line" | "mirror";
+  width?: number;
+  gap?: number;
+  color?: Color;
+  off?: Color;
+  peak?: boolean;
+}
+export interface Motion {
+  arrival?: Arrival;
+  titles?: "decode" | "none";
+  rows?: RowMotion;
+  value?: ValueMotion;
+  page?: PageMotion;
+}
+export interface Arrival {
+  style?: "fade" | "rise" | "drop" | "scan" | "unfold" | "stamp" | "float" | "none";
+  ms?: number;
+  /**
+   * Between one card and the next.
+   */
+  stagger?: number;
+}
+export interface RowMotion {
+  style?: "slide" | "fade" | "none";
+}
+export interface ValueMotion {
+  style?: "none" | "pop" | "roll" | "glitch" | "float";
+}
+export interface PageMotion {
+  style?: "fade" | "slide" | "wipe" | "turn" | "float" | "none";
+}
+export interface Effects {
+  scanlines?: ScanlinesEffect;
+  vignette?: VignetteEffect;
+  grain?: GrainEffect;
+  glitch?: GlitchEffect;
+  flicker?: FlickerEffect;
+  /**
+   * Your own, as scripts.
+   *
+   * @maxItems 8
+   */
+  own?:
+    | []
+    | [OwnEffect]
+    | [OwnEffect, OwnEffect]
+    | [OwnEffect, OwnEffect, OwnEffect]
+    | [OwnEffect, OwnEffect, OwnEffect, OwnEffect]
+    | [OwnEffect, OwnEffect, OwnEffect, OwnEffect, OwnEffect]
+    | [OwnEffect, OwnEffect, OwnEffect, OwnEffect, OwnEffect, OwnEffect]
+    | [OwnEffect, OwnEffect, OwnEffect, OwnEffect, OwnEffect, OwnEffect, OwnEffect]
+    | [OwnEffect, OwnEffect, OwnEffect, OwnEffect, OwnEffect, OwnEffect, OwnEffect, OwnEffect];
+}
+export interface ScanlinesEffect {
+  /**
+   * 0 to 1.
+   */
+  strength?: number | string;
+  /**
+   * Seconds between.
+   */
+  every?: number | string;
+  size?: number | string;
+}
+export interface VignetteEffect {
+  /**
+   * 0 to 1.
+   */
+  strength?: number | string;
+  /**
+   * Seconds between.
+   */
+  every?: number | string;
+  size?: number | string;
+}
+export interface GrainEffect {
+  /**
+   * 0 to 1.
+   */
+  strength?: number | string;
+  /**
+   * Seconds between.
+   */
+  every?: number | string;
+  size?: number | string;
+}
+export interface GlitchEffect {
+  /**
+   * 0 to 1.
+   */
+  strength?: number | string;
+  /**
+   * Seconds between.
+   */
+  every?: number | string;
+  size?: number | string;
+}
+export interface FlickerEffect {
+  /**
+   * 0 to 1.
+   */
+  strength?: number | string;
+  /**
+   * Seconds between.
+   */
+  every?: number | string;
+  size?: number | string;
+}
+export interface OwnEffect {
+  /**
+   * Shown to the user, who can switch it off.
+   */
+  name: string;
+  /**
+   * A script in effects/.
+   */
+  file: string;
+  /**
+   * behind the cards, on the cards under their text, or over everything.
+   */
+  layer: "behind" | "cards" | "over";
+  /**
+   * false leaves it out when the user wants less motion.
+   */
+  calm?: boolean;
+}
+export interface Option {
+  id: Id;
+  title: string;
+  default: string | number;
+  /**
+   * @minItems 2
+   * @maxItems 12
+   */
+  choices?:
+    | [Choice, Choice]
+    | [Choice, Choice, Choice]
+    | [Choice, Choice, Choice, Choice]
+    | [Choice, Choice, Choice, Choice, Choice]
+    | [Choice, Choice, Choice, Choice, Choice, Choice]
+    | [Choice, Choice, Choice, Choice, Choice, Choice, Choice]
+    | [Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice]
+    | [Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice]
+    | [Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice]
+    | [Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice]
+    | [Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice, Choice];
+}
+export interface Choice {
+  value: string | number;
+  title: string;
+}
+/**
+ * widget.json: which values to show and how they belong together. No colours, no sizes in pixels.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Widget".
+ */
+export interface Widget {
+  /**
+   * The version of the format.
+   */
+  format: 1;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * What it shows, in a sentence.
+   */
+  about?: string;
+  icon: IconName;
+  needs?: Condition;
+  idle?: Template;
+  hint?: Template;
+  view: Element;
+}

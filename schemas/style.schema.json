@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Style",
+  "description": "How a part looks.",
+  "type": "object",
+  "properties": {
+    "box": {
+      "$ref": "box.schema.json"
+    },
+    "text": {
+      "$ref": "text-style.schema.json"
+    },
+    "vary": {
+      "type": "array",
+      "items": {
+        "$ref": "box.schema.json"
+      },
+      "description": "For card: variants dealt out card by card, each added to box.",
+      "minItems": 2,
+      "maxItems": 8
+    }
+  },
+  "additionalProperties": false,
+  "minProperties": 1
+}

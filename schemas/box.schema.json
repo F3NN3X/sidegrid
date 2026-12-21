@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Box",
+  "description": "How a surface looks.",
+  "type": "object",
+  "properties": {
+    "use": {
+      "$ref": "id.schema.json",
+      "description": "Starts from one of your boxes. What's written beside it is added."
+    },
+    "fill": {
+      "$ref": "fill.schema.json"
+    },
+    "line": {
+      "$ref": "line.schema.json"
+    },
+    "corners": {
+      "anyOf": [
+        {
+          "$ref": "corner.schema.json"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "corner.schema.json"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      ],
+      "description": "One for all, or four from the top left, clockwise."
+    },
+    "shadow": {
+      "$ref": "shadows.schema.json"
+    },
+    "glow": {
+      "$ref": "glow.schema.json"
+    },
+    "pad": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        },
+        {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 200
+              },
+              {
+                "type": "string",
+                "pattern": "^\\{[a-z0-9-]+\\}$"
+              }
+            ]
+          },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      ],
+      "description": "The space inside: one number, or top, right, bottom and left."
+    },
+    "hand": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ],
+      "description": "How unsteadily it's drawn, 1 to 3."
+    },
+    "turn": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -3,
+          "maximum": 3
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -3,
+            "maximum": 3
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      ],
+      "description": "In degrees, at most 3. Two numbers give each card its own."
+    },
+    "glass": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ],
+      "description": "Blurs what's behind it, 1 to 24."
+    },
+    "decor": {
+      "type": "array",
+      "items": {
+        "$ref": "ornament.schema.json"
+      },
+      "description": "Small things on the box, under the text.",
+      "maxItems": 24
+    }
+  },
+  "additionalProperties": false
+}

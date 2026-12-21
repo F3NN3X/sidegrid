@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ColorRole",
+  "description": "What a colour is for.",
+  "type": "string",
+  "enum": [
+    "screen",
+    "card",
+    "line",
+    "title",
+    "label",
+    "text",
+    "accent",
+    "lit",
+    "ok",
+    "warning",
+    "danger",
+    "info",
+    "dim",
+    "off",
+    "on",
+    "track",
+    "ink",
+    "shadow",
+    "series-1",
+    "series-2",
+    "series-3",
+    "series-4",
+    "series-5",
+    "series-6"
+  ]
+}

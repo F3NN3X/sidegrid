@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Value",
+  "description": "What is known about a value before it has been read: its type, unit, scale and name.",
+  "type": "object",
+  "properties": {
+    "label": {
+      "type": "string",
+      "description": "The name people see when they choose a value.",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "number",
+        "text",
+        "word",
+        "bool",
+        "time",
+        "list",
+        "series",
+        "picture",
+        "video",
+        "color",
+        "meter",
+        "id"
+      ],
+      "default": "number",
+      "description": "Left out, it's a number. time is milliseconds since 1970."
+    },
+    "unit": {
+      "$ref": "unit.schema.json"
+    },
+    "min": {
+      "$ref": "bound.schema.json",
+      "description": "The lowest it can be."
+    },
+    "max": {
+      "$ref": "bound.schema.json",
+      "description": "The highest it can be. A gauge or a bar needs one."
+    },
+    "levels": {
+      "$ref": "levels.schema.json"
+    },
+    "format": {
+      "$ref": "value-format.schema.json"
+    },
+    "states": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "state-word.schema.json"
+      },
+      "description": "What each word means."
+    },
+    "map": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "What people read for each word."
+    },
+    "history": {
+      "type": "boolean",
+      "description": "Keeps its readings, for graphs and for @min, @mean and @max."
+    },
+    "together": {
+      "type": "string",
+      "enum": [
+        "sum",
+        "max",
+        "min",
+        "mean"
+      ],
+      "description": "How it's joined when a widget shows several connections."
+    },
+    "private": {
+      "type": "boolean",
+      "description": "Asks before a widget from a package may show it. For notifications, appointments and agents."
+    },
+    "key": {
+      "$ref": "id.schema.json",
+      "description": "For a list: the field that names an item."
+    },
+    "fields": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "value.schema.json"
+      },
+      "propertyNames": {
+        "$ref": "id.schema.json"
+      },
+      "description": "For a list: what each item has."
+    }
+  },
+  "additionalProperties": false
+}
