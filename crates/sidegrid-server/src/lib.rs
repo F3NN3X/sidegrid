@@ -19,4 +19,5 @@ pub mod run_file;
 pub mod serve;
 pub mod stop;
 pub mod store;
+pub mod themes;
 pub mod values;

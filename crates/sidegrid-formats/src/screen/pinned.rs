@@ -26,6 +26,7 @@ impl Run<'_> {
             self.shape(item, &at);
             if item.get("widget").is_some() {
                 self.card(item, &at);
+                self.colors(item, self.doc.get("theme"), &at);
             }
             if let Some(rail) = item.get("rail").and_then(Value::as_array) {
                 self.rail(rail, &at, &mut rail_ids);
@@ -118,6 +119,7 @@ impl Run<'_> {
             }
             if item.get("widget").is_some() {
                 self.card(item, &here);
+                self.colors(item, self.doc.get("theme"), &here);
             } else if item.get("key").is_some() {
                 if let Some(badge) = item.get("badge") {
                     widget::condition(

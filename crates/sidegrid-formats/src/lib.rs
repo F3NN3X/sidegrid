@@ -29,6 +29,7 @@ mod theme_files;
 pub mod types;
 pub mod used;
 mod widget;
+pub mod worn;
 
 pub use access::{Access, asks_again};
 pub use document::{Place, check_document};

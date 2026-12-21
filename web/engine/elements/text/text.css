@@ -1,7 +1,9 @@
 .text {
   --size: 13px;
+  /* Its size against the others, as a theme has it. */
+  --scale: 1;
   display: block;
-  font-size: max(11px, calc(var(--size) * var(--text)));
+  font-size: max(11px, calc(var(--size) * var(--text) * var(--scale)));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

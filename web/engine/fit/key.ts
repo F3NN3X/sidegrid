@@ -1,11 +1,11 @@
 // What a card's size depends on, in one place: two cards with the same key are drawn at the same size, so whatever can change a size has to
 // be in it, and nothing that a value changes.
-//   theme        its fonts, edges and corners. A palette and a card's own colours change no size
+//   theme        its fonts, how its text is written and what it leaves free. A palette and a card's own colours change no size
 //   of           the card as it was set up (settings, names, what is hidden, overflow), its layout, and which version of the widget it is
 //   room, scale  how large it is, and how much larger or smaller somebody wants it
 //   parts        everything that is there: which `if` holds, how many rows and columns there are, what is empty, how long each text is,
 //                and how wide each number can become. The units are in those
-// The size is only looked for when the fonts are there, so they are the same for all.
+// Fonts that are not there yet are not in the theme, so with them it is another one.
 
 /** What decides a card's size, beside what is in it. */
 export interface About {

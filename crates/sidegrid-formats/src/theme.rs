@@ -19,18 +19,25 @@ const MOST_VARIANTS: usize = 200;
 /// A text smaller than this against the others is only for the parts that sit beside a number.
 const SMALLEST_SCALE: f64 = 0.8;
 
+/// The longest text an option can be, as the format has it for its default and its choices.
+const LONGEST_VALUE: usize = 80;
+
+/// What each folder of a theme holds: the names, and whether each is a plain file.
+pub(crate) type Listing = BTreeMap<String, Vec<(String, bool)>>;
+
 /// Where a colour is written, whatever the part of the theme.
 const COLOUR_KEYS: [&str; 5] = ["fill", "line", "color", "off", "gradient"];
 
 /// `dir` is the theme's folder. `credited` is whether the package's sidegrid.json lists credits, when it has one. `widgets` are
 /// the packages whose widgets a theme may pick an arrangement of.
 pub fn check(doc: &Value, dir: &Path, credited: Option<bool>, widgets: &[&Known], sink: &mut Sink) {
-    run(doc, dir, credited, widgets, sink, true);
+    run(doc, dir, Listing::new(), credited, widgets, sink, true);
 }
 
 fn run(
     doc: &Value,
     dir: &Path,
+    listing: Listing,
     credited: Option<bool>,
     widgets: &[&Known],
     sink: &mut Sink,
@@ -74,7 +81,7 @@ fn run(
         known,
         options: named("options", "id"),
         values: option_values(doc),
-        listing: BTreeMap::new(),
+        listing,
         boxes: doc
             .get("boxes")
             .and_then(Value::as_object)
@@ -138,15 +145,28 @@ fn run(
     }
 }
 
+/// The same for a theme whose options are filled in: there is nothing left to try. `listing` has all of its folders.
+pub(crate) fn check_filled(doc: &Value, listing: Listing, sink: &mut Sink) {
+    run(doc, Path::new(""), listing, None, &[], sink, false);
+}
+
 /// What an option can be, one value at a time.
-#[derive(Default)]
-struct Candidates {
-    default: Option<Value>,
+#[derive(Clone, Default)]
+pub(crate) struct Candidates {
+    pub(crate) default: Option<Value>,
     choices: Vec<Value>,
     from_palettes: Vec<Value>,
 }
 
 impl Candidates {
+    /// Whether somebody may choose this: one of its choices, or any number or short text when it has none. It is put into every slot the
+    /// theme has for it, so a long one would make the theme as many times longer.
+    pub(crate) fn takes(&self, value: &Value) -> bool {
+        let is_short = |text: &str| text.chars().count() <= LONGEST_VALUE;
+        (value.is_number() || value.as_str().is_some_and(is_short))
+            && (self.choices.is_empty() || self.choices.iter().any(|c| is_same(c, value)))
+    }
+
     fn all(&self) -> Vec<&Value> {
         let mut all: Vec<&Value> = Vec::new();
         for v in self
@@ -163,7 +183,12 @@ impl Candidates {
     }
 }
 
-fn option_values(doc: &Value) -> BTreeMap<String, Candidates> {
+/// 1 and 1.0 are the same.
+fn is_same(a: &Value, b: &Value) -> bool {
+    a == b || a.as_f64().is_some_and(|x| b.as_f64() == Some(x))
+}
+
+pub(crate) fn option_values(doc: &Value) -> BTreeMap<String, Candidates> {
     let mut found: BTreeMap<String, Candidates> = BTreeMap::new();
     for option in doc
         .get("options")
@@ -300,7 +325,12 @@ fn as_text(value: &Value) -> String {
 
 /// The document with every `{id}` replaced: `id` by `value`, the others by their defaults. A text that is only a slot becomes the
 /// value itself, so a number stays a number.
-fn filled(value: &Value, id: &str, with: &Value, values: &BTreeMap<String, Candidates>) -> Value {
+pub(crate) fn filled(
+    value: &Value,
+    id: &str,
+    with: &Value,
+    values: &BTreeMap<String, Candidates>,
+) -> Value {
     let pick = |name: &str| -> Option<&Value> {
         if name == id {
             Some(with)
@@ -384,7 +414,7 @@ struct Theme<'a> {
     /// What each option can be: its default, its choices, and what palettes set it to.
     values: BTreeMap<String, Candidates>,
     /// What each folder of the theme holds, listed once: the name and whether it is a plain file.
-    listing: BTreeMap<String, Vec<(String, bool)>>,
+    listing: Listing,
     boxes: BTreeSet<String>,
     fonts: Vec<String>,
     parts: Vec<&'static str>,
@@ -575,12 +605,10 @@ impl Theme<'_> {
             ) else {
                 continue;
             };
-            let same =
-                |a: &Value, b: &Value| a == b || a.as_f64().is_some_and(|x| b.as_f64() == Some(x));
             if !choices
                 .iter()
                 .filter_map(|c| c.get("value"))
-                .any(|v| same(v, default))
+                .any(|v| is_same(v, default))
             {
                 self.sink.error(
                     Rule::Meaning,
@@ -690,7 +718,8 @@ impl Theme<'_> {
         let defaults = filled(doc, "", &Value::Null, &self.values);
         let mut tmp = Sink::new(self.sink.file.clone());
         crate::explain::check("Theme", &defaults, &mut tmp);
-        run(&defaults, dir, credited, widgets, &mut tmp, false);
+        let none = Listing::new();
+        run(&defaults, dir, none, credited, widgets, &mut tmp, false);
         for f in tmp.findings {
             baseline.insert((f.at.clone(), f.problem.clone()));
             if seen.insert((f.at.clone(), f.problem.clone())) {
@@ -702,7 +731,8 @@ impl Theme<'_> {
             let other = filled(doc, id, value, &self.values);
             let mut tmp = Sink::new(self.sink.file.clone());
             crate::explain::check("Theme", &other, &mut tmp);
-            run(&other, dir, credited, widgets, &mut tmp, false);
+            let none = Listing::new();
+            run(&other, dir, none, credited, widgets, &mut tmp, false);
             for f in tmp.findings {
                 let key = (f.at.clone(), f.problem.clone());
                 if !baseline.contains(&key) && seen.insert(key) {
@@ -1061,7 +1091,7 @@ fn uses(value: &Value, found: &mut Vec<String>) {
 }
 
 /// Whether this is a folder and not a link to one.
-fn real_folder(path: &Path) -> bool {
+pub(crate) fn real_folder(path: &Path) -> bool {
     fs::symlink_metadata(path).is_ok_and(|m| m.is_dir() && !is_link(&m))
 }
 

@@ -8,6 +8,7 @@ mod uses;
 pub(crate) use scene::{Around, Scene};
 pub use uses::{Shown, Uses, package_of, part_folder, screen, shown};
 
+use crate::contrast;
 use crate::explain::{join, suggest};
 use crate::finding::{Rule, Sink};
 use crate::known::Known;
@@ -109,6 +110,7 @@ impl<'r> Run<'r> {
                 self.ids
                     .push((join(&here, "id"), text(card, "id").to_string()));
                 self.card(card, &here);
+                self.colors(card, page.get("theme").or(self.doc.get("theme")), &here);
                 if let Some(at) = place(card.get("at")) {
                     inside(at, self.grid, &join(&here, "at"), self.sink);
                     if card.get("off") != Some(&Value::Bool(true)) {
@@ -313,6 +315,32 @@ impl<'r> Run<'r> {
                     format!("use one of: {}", wanted.join(", ")),
                 );
             }
+        }
+    }
+
+    /// The colours a card has for itself: one can be another of the theme it wears, when the theme writes that.
+    fn colors(&mut self, card: &Value, choice: Option<&Value>, at: &str) {
+        let Some(own) = card.get("colors").and_then(Value::as_object) else {
+            return;
+        };
+        let name = choice.and_then(|c| c.as_str().or_else(|| c.get("use")?.as_str()));
+        let Some((package, id)) = name.and_then(|name| name.split_once('/')) else {
+            return;
+        };
+        let Some(theme) = self.scene.uses(package).and_then(|k| k.themes.get(id)) else {
+            return;
+        };
+        let palette = choice.and_then(|c| c.get("palette")?.as_str());
+        for name in contrast::lost(&contrast::nameable(theme, palette), own) {
+            self.sink.warning(
+                Rule::Roles,
+                &join(&join(at, "colors"), &name),
+                format!(
+                    "{} is no colour of {package}/{id}, so the card keeps the theme's",
+                    own[&name]
+                ),
+                "write it as #rrggbb, or name a role, or a colour the theme has under its own name",
+            );
         }
     }
 

@@ -36,7 +36,7 @@ export function mix(a: string, b: string, by: number): string {
 }
 
 /** How much light a colour gives, from 0 to 1. */
-function luminance(color: string): number {
+export function luminance(color: string): number {
   const [r, g, b] = parsed(color).map((part) => {
     const v = part / 255;
     return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
@@ -92,7 +92,7 @@ function written(name: string, raw: Colors, done: Map<string, string | undefined
   const source: ColorSource | undefined = Object.hasOwn(raw, name) ? raw[name] : undefined;
   let found: string | undefined;
   if (typeof source === "string") found = one(source);
-  else if (source) {
+  else if (source && Number.isFinite(source.by)) {
     const [from, toward] = [one(source.from), one(source.toward)];
     found = from && toward && mix(from, toward, source.by / 100);
   }
@@ -100,14 +100,20 @@ function written(name: string, raw: Colors, done: Map<string, string | undefined
   return found;
 }
 
-/** Every role of what a theme wrote. What it left out is worked out from the four it has to have. */
-export function resolve(raw: Colors): Palette {
+/** The colours that were written, without those that are none. */
+export function writtenIn(raw: Colors): Palette {
   const done = new Map<string, string | undefined>();
   const c: Palette = {};
   for (const name of Object.keys(raw)) {
     const found = written(name, raw, done);
     if (found) c[name] = found;
   }
+  return c;
+}
+
+/** Every role of what a theme wrote. What it left out is worked out from the four it has to have. */
+export function resolve(raw: Colors): Palette {
+  const c = writtenIn(raw);
   const { text, card, accent } = c;
   if (!text || !card || !accent || !c.screen)
     throw new Error("A theme needs the colours screen, card, text and accent.");
@@ -166,5 +172,12 @@ export function readOn(colors: Palette, background: string, need: 3 | 4.5): Pale
     const now = readable(own, background, wanted, to);
     if (now !== own) moved[role] = now;
   }
+  return moved;
+}
+
+/** The same for something that is several colours at once: what can be read on each of them, as far as there is such a colour. */
+export function readOnAll(colors: Palette, backgrounds: string[], need: 3 | 4.5): Palette {
+  const moved: Palette = {};
+  for (const background of backgrounds) Object.assign(moved, readOn({ ...colors, ...moved }, background, need));
   return moved;
 }

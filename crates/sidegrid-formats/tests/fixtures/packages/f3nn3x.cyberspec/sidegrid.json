@@ -1,0 +1,4 @@
+{ "format": 1, "title": "Cyberspec", "version": "2.0.0", "author": "f3nn3x", "license": "MIT",
+  "about": "A head-up display in near-black and one signal colour, after Cyberspec by Agnel Nieves.",
+  "credits": ["After Cyberspec by Agnel Nieves (MIT)", "Rajdhani, JetBrains Mono and Kode Mono (OFL-1.1, themes/cyberspec/fonts/OFL.txt)"],
+  "tags": ["dark", "cyberpunk", "angular", "crt"] }

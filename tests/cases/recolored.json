@@ -1,0 +1,29 @@
+[
+  {
+    "name": "roles the theme leaves out",
+    "colors": { "screen": "#0f1115", "card": "#181b21", "text": "#f2f4f7", "accent": "#5aa9ff" },
+    "over": { "accent": "danger", "text": "lit", "title": "text" },
+    "lost": [],
+    "expect": { "accent": "#ff6b5e", "lit": "#ff6b5e", "text": "#5aa9ff", "title": "#5aa9ff" }
+  },
+  {
+    "name": "a name of nobody's, a circle, and what is made of them",
+    "colors": { "screen": "#0f1115", "card": "#181b21", "text": "#f2f4f7", "accent": "#5aa9ff", "ok": "#3ddc84" },
+    "over": {
+      "card": "my-nothing",
+      "screen": { "from": "card", "toward": "text", "by": 50 },
+      "text": "title",
+      "title": "text",
+      "accent": "ok"
+    },
+    "lost": ["card", "screen", "text", "title"],
+    "expect": { "screen": "#0f1115", "card": "#181b21", "text": "#f2f4f7", "title": "#f2f4f7", "accent": "#3ddc84" }
+  },
+  {
+    "name": "one that goes along with the accent, and is the accent",
+    "colors": { "screen": "#0f1115", "card": "#181b21", "text": "#f2f4f7", "accent": "#5aa9ff", "lit": "#5aa9ff" },
+    "over": { "accent": "lit" },
+    "lost": [],
+    "expect": { "accent": "#5aa9ff", "lit": "#5aa9ff" }
+  }
+]

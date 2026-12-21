@@ -9468,7 +9468,8 @@
                 "type": [
                   "string",
                   "number"
-                ]
+                ],
+                "maxLength": 80
               },
               "description": "Its options and their values."
             }
@@ -12539,8 +12540,10 @@
         },
         "themes": {
           "type": "object",
-          "additionalProperties": true,
-          "description": "The themes it wears, by name."
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The themes it wears, by name, each with its version. WireTheme has the theme itself."
         },
         "changes": {
           "type": "object",
@@ -13200,6 +13203,85 @@
       "required": [
         "template",
         "values"
+      ],
+      "additionalProperties": false
+    },
+    "WireTheme": {
+      "title": "WireTheme",
+      "description": "GET /api/themes/<package>/<theme>?palette=<id>&options=<JSON>: a theme whole, for a display whose screen wears it. Its fonts and pictures are at /api/themes/<package>/<theme>/fonts/<name> and /images/<name>.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string",
+          "description": "As WireOwnScreen has it. Another one when anything of the theme is."
+        },
+        "theme": {
+          "$ref": "#/$defs/Theme",
+          "description": "With its options filled in, and checked again after that."
+        },
+        "options": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "description": "What each option is now."
+        },
+        "drawings": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Its drawings by name, each as the checker writes it again."
+        },
+        "icons": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Its icons by name, in the same way."
+        },
+        "effects": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The scripts of its effects by file, as text."
+        },
+        "fonts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The files in fonts/ that are fonts."
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The files in images/ that are pictures."
+        },
+        "left": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "What was left out, and why."
+        }
+      },
+      "required": [
+        "version",
+        "theme",
+        "options",
+        "drawings",
+        "icons",
+        "effects",
+        "fonts",
+        "images",
+        "left"
       ],
       "additionalProperties": false
     },

@@ -1,5 +1,5 @@
 // One card: its widget's elements, or why it can't be drawn, said in its own place while the rest of the page goes on.
-import { Component, memo, type ReactNode, useLayoutEffect, useMemo, useRef } from "react";
+import { Component, type CSSProperties, memo, type ReactNode, useLayoutEffect, useMemo, useRef } from "react";
 import type { Element as Spec, Widget, WireUnits } from "../formats/types";
 import { arrange, headingOf } from "./arrange";
 import { CardError, Element, While } from "./element";
@@ -8,6 +8,7 @@ import type { Box } from "./grid/place";
 import { Scope, type Shared, type Told } from "./scope";
 import type { Known } from "./values/known";
 import { Names, type Placed } from "./values/names";
+import { mark } from "./write";
 
 /** What a card is made of. Each is another object only when it says something else, and then the card is built again. */
 interface Given {
@@ -20,6 +21,40 @@ interface Given {
   /** Is another one for all cards: a card is built again only when that says something else of a value it reads. */
   known: Known;
 }
+
+/** What the values on a card mean, all together: the card is as bad as the worst of them. */
+class Meaning {
+  readonly #all = new Map<Element, string>();
+  #card: Element | undefined;
+
+  /** The card that shows it, or none any more. */
+  on(card: Element | undefined) {
+    if (this.#card && !card) mark(this.#card, "data-state", undefined);
+    this.#card = card;
+    this.#show();
+  }
+
+  say = (node: Element, words: readonly string[] | undefined) => {
+    const word = words && WORST.find((one) => words.includes(one));
+    if (word === this.#all.get(node) && words) return;
+    if (word) this.#all.set(node, word);
+    else if (words) this.#all.delete(node);
+    // With a part goes what stood in it.
+    else for (const one of this.#all.keys()) if (node.contains(one)) this.#all.delete(one);
+    this.#show();
+  };
+
+  #show() {
+    const all = new Set(this.#all.values());
+    if (this.#card)
+      mark(
+        this.#card,
+        "data-state",
+        WORST.find((one) => all.has(one)),
+      );
+  }
+}
+const WORST = ["danger", "warning"];
 
 interface Guarded extends Given {
   children: (failed: (error: unknown) => void) => ReactNode;
@@ -121,12 +156,24 @@ function Body({ failed, ...given }: Given & { box: Room; failed: (error: unknown
   if (!widget.view) throw new CardError("This widget is drawn by a script, which can't run yet.");
   const body = useRef<HTMLDivElement>(null);
   const { fitter } = shared;
+  const meaning = useMemo(() => new Meaning(), []);
   const told = useMemo<Told>(() => {
     const ask = (what: Parameters<typeof fitter.ask>[1]) => () => {
       if (body.current) fitter.ask(body.current, what);
     };
-    return { failed, reshaped: ask("size"), learnt: ask("size"), added: ask("again"), recount: ask("rows") };
-  }, [failed, fitter]);
+    return {
+      failed,
+      reshaped: ask("size"),
+      learnt: ask("size"),
+      added: ask("again"),
+      recount: ask("rows"),
+      means: meaning.say,
+    };
+  }, [failed, fitter, meaning]);
+  useLayoutEffect(() => {
+    meaning.on(body.current?.parentElement ?? undefined);
+    return () => meaning.on(undefined);
+  }, [meaning]);
   const { scope, view, name } = useArranged({ ...given, widget }, told);
   const { width, height } = box;
   // biome-ignore lint/correctness/useExhaustiveDependencies: another scope is another card.
@@ -159,27 +206,25 @@ function versionOf(widget: Widget): number {
   return known;
 }
 
-/** How solid a card is, and the colours it has for itself. */
-export interface Dress {
-  opacity?: number;
-  /** The number of its sheet: see ownColors in theme/classic.ts. */
-  colors?: number;
-}
+/** Of the shorter side of a card at most this much is left free, however much a theme wants. Every card may have the first, in px. */
+const [PAD, PAD_SHARE] = [14, 0.12];
 
-export const Card = memo(function Card({ floats, dress, ...given }: CardProps) {
+/** `dress` is the number of its sheet, when it has something for itself: see cardSheet in theme/sheet.ts. `vary`: its variant in the theme. */
+export const Card = memo(function Card({ floats, dress, vary, ...given }: CardProps) {
   const { box } = given;
-  const solid = dress.opacity === undefined ? undefined : { "--solid": `${dress.opacity}%` };
+  const most = Math.max(PAD, Math.round(Math.min(box.width, box.height) * PAD_SHARE));
   return (
     <section
       className="card"
       data-part="card"
       data-card={given.card.id}
       data-floats={floats ? "" : undefined}
-      data-colors={dress.colors}
-      style={{ ...box, ...solid }}
+      data-dress={dress}
+      data-vary={vary}
+      style={{ ...box, "--most-pad": `${most}px` } as CSSProperties}
     >
       <Guard {...given}>{(failed) => <Body {...given} failed={failed} />}</Guard>
     </section>
   );
 });
-type CardProps = Given & { box: Box; floats: boolean; dress: Dress };
+type CardProps = Given & { box: Box; floats: boolean; dress?: number; vary?: number };

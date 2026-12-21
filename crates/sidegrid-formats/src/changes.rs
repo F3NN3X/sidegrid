@@ -1,5 +1,6 @@
 //! A user's changes to a theme, which are kept apart from it: what the theme has dropped since is said, and the change waits.
 use crate::bundle;
+use crate::contrast;
 use crate::explain::join;
 use crate::finding::{Level, Rule, Sink};
 use serde_json::{Map, Value};
@@ -135,6 +136,13 @@ pub fn waits(changes: &Value, theme: &Value, sink: &mut Sink) {
                     format!("the theme has no colour called \"{name}\" now"),
                 );
             }
+        }
+        let below = contrast::nameable(theme, Some(palette));
+        for name in contrast::lost(&below, colors.as_object().unwrap_or(&Map::new())) {
+            wait(
+                &join(&at, &name),
+                format!("\"{name}\" names a colour the theme doesn't have now"),
+            );
         }
     }
     for name in changes

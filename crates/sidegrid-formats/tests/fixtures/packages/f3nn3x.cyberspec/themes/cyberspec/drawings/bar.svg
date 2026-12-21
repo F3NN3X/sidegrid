@@ -1,0 +1,6 @@
+<svg viewBox="0 0 22 18"><g data-repeat="cell">
+  <rect data-show="unlit" x="1" y="0" width="20" height="18" fill="track"/>
+  <rect data-show="lit" x="1" y="0" width="20" height="18" fill="level"/>
+  <rect data-show="peak" x="15" y="0" width="6" height="18" fill="level"/>
+  <path data-show="danger" d="M1 18 13 0H21V2L10 18Z" fill="ink/30"/>
+</g></svg>

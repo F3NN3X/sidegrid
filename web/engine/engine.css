@@ -75,6 +75,12 @@
   opacity: 0.45;
 }
 
+/* The edge of the whole page, under the cards. */
+.frame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 .card {
   position: absolute;
   z-index: 0;

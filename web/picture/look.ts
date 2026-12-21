@@ -10,7 +10,17 @@ const [CLOSE, TALL] = [3, 0.13];
 
 export interface Problem {
   /** What has gone because there was no room is nothing wrong in itself. */
-  what: "too small" | "sticks out" | "clipped" | "cut" | "hard to read" | "on top of each other" | "dropped";
+  what:
+    | "too small"
+    | "sticks out"
+    | "clipped"
+    | "cut"
+    | "hard to read"
+    | "on top of each other"
+    | "dropped"
+    // Of the theme and no card: what of it is wrong, and what is drawn in a plain way for now.
+    | "theme"
+    | "plain";
   /** Of what was dropped: which element it is, and its number. */
   of: string;
   /** Of a text that was cut: how much of it can be seen, from 0 to 1. */
@@ -74,12 +84,28 @@ const over = (top: Color, under: Color): Color => {
   const at = (i: 0 | 1 | 2) => top[i] * top[3] + under[i] * (1 - top[3]);
   return [at(0), at(1), at(2), 1];
 };
-function behind(node: Element): Color {
-  const own = painted(getComputedStyle(node).backgroundColor);
-  if (own[3] >= 0.999) return own;
-  const parent = node.parentElement;
-  return over(own, parent ? behind(parent) : [0, 0, 0, 1]);
+/** The colours of a gradient, each as the browser writes it. A pattern is too thin to count. */
+const colorsIn = (image: string) =>
+  image.startsWith("linear-gradient") || image.startsWith("radial-gradient(") ? (image.match(COLOR) ?? []) : [];
+const COLOR = /(?:rgba?|color|color-mix)\((?:[^()]|\([^()]*\))*\)/g;
+/** The pictures of a background, the top one first. */
+const imagesOf = (all: string) => all.split(/, (?=[a-z-]*gradient\()/);
+
+/** The colours there are behind it: several where it stands on a gradient. */
+function behind(node: Element): Color[] {
+  const { backgroundColor, backgroundImage, backgroundSize } = getComputedStyle(node);
+  const own = painted(backgroundColor);
+  let under =
+    own[3] >= 0.999 ? [own] : (node.parentElement ? behind(node.parentElement) : [BLACK]).map((c) => over(own, c));
+  const sizes = backgroundSize.split(", ");
+  const layers = imagesOf(backgroundImage).map((image, i) =>
+    sizes[i % sizes.length] === "auto" ? colorsIn(image).map(painted) : [],
+  );
+  for (const colors of layers.toReversed())
+    if (colors.length > 0) under = under.flatMap((one) => colors.map((color) => over(color, one)));
+  return under;
 }
+const BLACK: Color = [0, 0, 0, 1];
 function light([red, green, blue]: Color): number {
   const [r, g, b] = [red, green, blue].map((part) => {
     const value = part / 255;
@@ -88,9 +114,12 @@ function light([red, green, blue]: Color): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 function contrast(node: Element): number {
-  const back = behind(node);
-  const [a, b] = [light(over(painted(getComputedStyle(node).color), back)), light(back)];
-  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  const color = painted(getComputedStyle(node).color);
+  const all = behind(node).map((back) => {
+    const [a, b] = [light(over(color, back)), light(back)];
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  });
+  return Math.min(...all);
 }
 
 function lookAtText({ node, text, box }: ReturnType<typeof textsIn>[number], card: Element): Problem[] {
@@ -99,8 +128,16 @@ function lookAtText({ node, text, box }: ReturnType<typeof textsIn>[number], car
   const line = node.closest(".text");
   const room = line?.getBoundingClientRect();
   const isLines = line?.matches("[data-lines]");
+  // Letters can reach a pixel or two below their line, as fit/measure.ts allows: that cuts nothing.
+  const isOver = line && line.scrollHeight > line.clientHeight + 2;
   const seen =
-    !line || !room ? 1 : isLines ? line.clientHeight / line.scrollHeight : (room.right - box.left) / box.width;
+    !line || !room
+      ? 1
+      : isLines
+        ? isOver
+          ? line.clientHeight / line.scrollHeight
+          : 1
+        : (room.right - box.left) / box.width;
   if (seen < 0.998) said.push({ what: "cut", of: text, seen });
   else if (clips(box, node, card)) said.push({ what: "clipped", of: text });
   if (Number.parseFloat(style.fontSize) < TEXT) said.push({ what: "hard to read", of: `${text}: ${style.fontSize}` });

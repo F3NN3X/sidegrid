@@ -105,6 +105,7 @@ const OFFER: &str = "/api/package-offers/{name}";
 const ALERT_TEST: &str = "/api/alerts/{id}/test";
 const SCREEN_FILE: &str = "/api/screen/files/{name}";
 const LIBRARY: &str = "/api/library/{name}";
+const THEME: &str = "/api/themes/{package}/{theme}";
 const THEME_FILE: &str = "/api/themes/{package}/{theme}/{*file}";
 const AGENT_LIMITS: &str = "/api/agents/limits";
 const WIDGET_FILE: &str = "/api/widgets/{package}/{id}/{*file}";
@@ -177,6 +178,7 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, "/api/screen", Display, display::screen),
         route(Method::GET, SCREEN_FILE, Display, display::file),
         route(Method::GET, LIBRARY, Display, display::library),
+        route(Method::GET, THEME, Display, display::theme),
         route(Method::GET, THEME_FILE, Display, display::theme_file),
         route(Method::GET, WIDGET_FILE, Display, display::widget_file),
         route(Method::POST, "/api/touch", Display, display::touch),

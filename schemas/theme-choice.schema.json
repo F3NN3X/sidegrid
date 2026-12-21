@@ -26,7 +26,8 @@
             "type": [
               "string",
               "number"
-            ]
+            ],
+            "maxLength": 80
           },
           "description": "Its options and their values."
         }

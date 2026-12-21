@@ -1,15 +1,19 @@
 // Draws a widget in several sizes, or a page of a screen, with made-up values and a clock that stands still. It asks nobody for a value.
 //   ?widget=sidegrid/cpu&sizes=200x120,480x260&theme=sidegrid/classic&samples=usual,long
 //   ?screen=sidegrid/starter&page=game
+//   ?desk=1 is one page with as much on it as a page has
+// The themes are those that come with Sidegrid, and the ones the checker is tried on.
 // What there is to say of the pictures is in window.pictures, when all of them are drawn.
 import { createRoot } from "react-dom/client";
 import { namesIn } from "../engine/logic/condition";
 import type { Drawn, Source } from "../engine/source";
 import { Stage } from "../engine/stage";
+import type { Outfit } from "../engine/theme/wardrobe";
 import type { Screen, Source as SourceFile, ThemeChoice, Widget, WireOwnScreen } from "../formats/types";
 import { look, type Problem } from "./look";
 import "./picture.css";
 import { historyOf, knownOf, NOW, SAMPLES, type Sample, valuesOf } from "./samples";
+import { themeFile, themeOf, themes } from "./themes";
 
 type Files<T> = Record<string, T>;
 const files = <T,>(found: Files<unknown>): Files<T> =>
@@ -55,6 +59,8 @@ function sourceOf(sample: Sample, needs: string[]): Source {
     history: async (name, minutes) => historyOf(name, minutes, values.get(name)),
     wonder: () => {},
     file: async () => undefined,
+    theme: themeOf,
+    themeFile,
     run: async () => false,
   };
 }
@@ -65,7 +71,7 @@ function drawnOf(screen: Screen): Drawn {
     display: {},
     screen,
     widgets,
-    themes: {},
+    themes: Object.fromEntries(themes.map((name) => [name, "1"])),
     changes: {},
     gone: [],
     lacks: {},
@@ -74,6 +80,38 @@ function drawnOf(screen: Screen): Drawn {
   };
   return { own, known, units: own.units };
 }
+
+const onDesk = (id: string, at: number[], settings?: Record<string, unknown>, widget = id) => ({
+  id,
+  widget: `sidegrid/${widget}`,
+  at,
+  settings,
+});
+/** A page with as much on it as a page has. */
+const DESK = {
+  format: 1,
+  title: "Desk",
+  size: { width: 1920, height: 550 },
+  grid: { columns: 12, rows: 6, gap: 8, pad: 8 },
+  theme: "sidegrid/classic",
+  pages: [
+    {
+      id: "one",
+      title: "One",
+      cards: [
+        onDesk("glance", [0, 0, 12, 1]),
+        onDesk("system", [0, 1, 6, 3]),
+        onDesk("cores", [6, 1, 3, 3]),
+        onDesk("history", [9, 1, 3, 3]),
+        onDesk("cpu", [0, 4, 3, 2]),
+        onDesk("drives", [3, 4, 3, 2]),
+        onDesk("traffic", [6, 4, 3, 2]),
+        onDesk("clock", [9, 4, 2, 2], { value: "now" }, "value"),
+        onDesk("memory", [11, 4, 1, 2], { value: "mem.load" }, "value"),
+      ],
+    },
+  ],
+} as unknown as Screen;
 
 /** A screen with nothing on it but this widget. */
 const alone = (widget: string, size: Picture["size"], theme: ThemeChoice, settings: Record<string, unknown>) =>
@@ -99,9 +137,9 @@ function pictures(query: URLSearchParams): Picture[][] {
   const use = query.get("theme") ?? "sidegrid/classic";
   const theme = palette ? { use, palette } : use;
   const samples = SAMPLES.filter((sample) => (query.get("samples") ?? sample).includes(sample));
-  const of = query.get("screen");
+  const of = query.get("desk") ? "desk" : query.get("screen");
   if (of) {
-    const screen = screens[of];
+    const screen = of === "desk" ? DESK : screens[of];
     const page = query.get("page") ?? undefined;
     return samples.map((sample) => [{ name: of, size: screen.size, sample, screen: { ...screen, theme }, page }]);
   }
@@ -113,12 +151,26 @@ function pictures(query: URLSearchParams): Picture[][] {
 }
 
 const sizeOf = ({ size }: Picture) => `${size.width}x${size.height}`;
+/** What each picture wears now. */
+const outfits: (Outfit | undefined)[] = [];
+function wornBy() {
+  const at = outfits.push(undefined) - 1;
+  return (outfit: Outfit) => {
+    outfits[at] = outfit;
+  };
+}
 const made = pictures(new URLSearchParams(location.search)).map((row) =>
   row.map((picture) => {
     const needs = Object.values(widgets).flatMap(({ needs }) => (needs === undefined ? [] : namesIn(needs)));
-    return { ...picture, source: sourceOf(picture.sample, needs), drawn: drawnOf(picture.screen) };
+    return { ...picture, source: sourceOf(picture.sample, needs), drawn: drawnOf(picture.screen), worn: wornBy() };
   }),
 );
+
+/** What of the theme isn't as it says: in words, and as the parts that are drawn in a plain way until they have their own. */
+const ofTheme = ({ said, whole }: Outfit): Pick<Problem, "what" | "of">[] => [
+  ...said.map((of) => ({ what: "theme" as const, of })),
+  ...whole.odd.map(({ of, what }) => ({ what: "plain" as const, of: `${of} ${what}` })),
+];
 
 createRoot(document.getElementById("app") as HTMLElement).render(
   made.map((row) => (
@@ -129,7 +181,7 @@ createRoot(document.getElementById("app") as HTMLElement).render(
             {one.name} {sizeOf(one)} {one.sample}
           </figcaption>
           <div className="picture" style={one.size}>
-            <Stage source={one.source} drawn={one.drawn} page={one.page} />
+            <Stage source={one.source} drawn={one.drawn} page={one.page} worn={one.worn} />
           </div>
         </figure>
       ))}
@@ -148,6 +200,8 @@ async function ready(): Promise<Element[]> {
     const hosts = [...document.querySelectorAll(".host")];
     const cards = hosts.flatMap(cardsIn);
     const isDone = (card: Element) => card.querySelector(".body[data-fitted], .trouble") !== null;
+    // With a font that comes late, everything gets another size.
+    if (!outfits.every((outfit) => outfit?.isWhole)) continue;
     if (hosts.length === all && hosts.every((host) => cardsIn(host).length > 0) && cards.every(isDone)) break;
   }
   await frame();
@@ -155,11 +209,15 @@ async function ready(): Promise<Element[]> {
   return [...document.querySelectorAll(".host")];
 }
 
-window.pictures = ready().then((hosts) =>
-  hosts.flatMap((host, i) => {
+window.pictures = ready().then((hosts) => [
+  ...outfits
+    .slice(-1)
+    .flatMap((outfit) => (outfit ? ofTheme(outfit) : []))
+    .map((said) => ({ name: "theme", size: "", sample: SAMPLES[0], ...said })),
+  ...hosts.flatMap((host, i) => {
     const { name, sample, ...one } = made.flat()[i];
     return cardsIn(host).flatMap((card) =>
       look(card).map((said) => ({ name, size: sizeOf({ name, sample, ...one }), sample, ...said })),
     );
   }),
-);
+]);

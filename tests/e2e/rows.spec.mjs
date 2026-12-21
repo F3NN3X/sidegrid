@@ -38,6 +38,11 @@ const widgets = {
     every: 1,
     columns: line.map((cell, i) => ({ cell, head: ["Name", "Now"][i] })),
   }),
+  "mine/talk": mine({
+    table: "chat",
+    grow: 1,
+    columns: [{ cell: { text: "{item.name}" } }, { cell: { text: "{item.text}", lines: 3 } }],
+  }),
   "mine/one": tiles(1),
   "mine/four": tiles(4),
 };
@@ -243,5 +248,30 @@ test("rows that take turns leave the head of their table its room", async ({ pag
     });
     expect(shown).toBeGreaterThan(0);
     expect(all).toBe(shown);
+  }
+});
+
+/** The same messages, each with another text. */
+const said = (...texts) => ({
+  ...messages(...texts.map(() => 12)),
+  chat: messages(...texts.map(() => 12)).chat.map((one, i) => ({ ...one, id: `m${i}`, text: texts[i] })),
+});
+const words = (letters) => "A few words of it. ".repeat(20).slice(0, letters);
+
+test("rows that were hidden and say less now come back, as on a page that was loaded again", async ({ page }) => {
+  const fresh = async (values) => {
+    pc.set(values);
+    await page.reload();
+    await alone(page, "feed", [247, 333]);
+    return (await seen(page, "only")).shown;
+  };
+  for (const [first, then] of [
+    [messages(12, 240, 240), messages(12, 12, 12)],
+    [said(words(12), words(240), words(240)), said(words(12), "Short", "Short")],
+  ]) {
+    const wanted = await fresh(then);
+    expect(await fresh(first)).toBeLessThan(wanted);
+    pc.set(then);
+    await expect.poll(async () => (await seen(page, "only")).shown).toBe(wanted);
   }
 });

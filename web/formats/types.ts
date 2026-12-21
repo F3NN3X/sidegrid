@@ -8117,10 +8117,10 @@ export interface WireOwnScreen {
     [k: string]: unknown;
   };
   /**
-   * The themes it wears, by name.
+   * The themes it wears, by name, each with its version. WireTheme has the theme itself.
    */
   themes: {
-    [k: string]: unknown;
+    [k: string]: string;
   };
   /**
    * What the user changed in those themes, by name.
@@ -8497,6 +8497,55 @@ export interface WireSwitchAgents {
    * Of the answer that was shown. Needed to switch on.
    */
   seen?: string;
+}
+/**
+ * GET /api/themes/<package>/<theme>?palette=<id>&options=<JSON>: a theme whole, for a display whose screen wears it. Its fonts and pictures are at /api/themes/<package>/<theme>/fonts/<name> and /images/<name>.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireTheme".
+ */
+export interface WireTheme {
+  /**
+   * As WireOwnScreen has it. Another one when anything of the theme is.
+   */
+  version: string;
+  theme: Theme;
+  /**
+   * What each option is now.
+   */
+  options: {
+    [k: string]: string | number;
+  };
+  /**
+   * Its drawings by name, each as the checker writes it again.
+   */
+  drawings: {
+    [k: string]: string;
+  };
+  /**
+   * Its icons by name, in the same way.
+   */
+  icons: {
+    [k: string]: string;
+  };
+  /**
+   * The scripts of its effects by file, as text.
+   */
+  effects: {
+    [k: string]: string;
+  };
+  /**
+   * The files in fonts/ that are fonts.
+   */
+  fonts: string[];
+  /**
+   * The files in images/ that are pictures.
+   */
+  images: string[];
+  /**
+   * What was left out, and why.
+   */
+  left: string[];
 }
 /**
  * The body of POST /api/touch: a finger on a display. With nothing in it, the rules wait from now on.

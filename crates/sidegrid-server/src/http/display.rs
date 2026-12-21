@@ -1,12 +1,13 @@
 //! What a display asks for beside its values: its screen, the files it is drawn with, and what a finger on it does. All of it is held
 //! against what its screen names.
-use super::answer::{Answer, Wrong, json};
+use super::answer::{Answer, Wrong, json, raw_json};
 use super::control::within;
 use super::live::not_on_it;
-use super::{Shared, display, pages, said};
+use super::{Shared, asked, display, pages, said};
 use crate::displays::Caller;
 use crate::logic::{Act, MOST_MUTED, words};
 use crate::store::{Refused, disk};
+use crate::themes;
 use crate::values::commands::{NotDone, check};
 use axum::body::Bytes;
 use axum::extract::{Extension, Path, State};
@@ -34,7 +35,7 @@ pub async fn screen(State(shared): App, Extension(caller): Who, uri: Uri) -> Ans
         own["name"] = screen.name.clone().into();
         own["screen"] = screen.shown.screen.clone();
         own["widgets"] = value!(screen.shown.widgets);
-        own["themes"] = value!(screen.shown.themes);
+        own["themes"] = value!(screen.themes);
         own["changes"] = screen.changes.clone().into();
         own["gone"] = value!(screen.shown.gone);
         own["lacks"] = words(&screen.shown.lacks);
@@ -103,7 +104,28 @@ pub async fn library(
     data_file(&shared, folder, name).await
 }
 
-/// A file of a theme that the screen wears.
+/// A theme that the screen wears, whole.
+pub async fn theme(
+    State(shared): App,
+    Extension(caller): Who,
+    Path((package, theme)): Path<(String, String)>,
+    uri: Uri,
+) -> Answer {
+    let name = format!("{package}/{theme}");
+    if shared.may(&caller).is_some_and(|may| !may.theme(&name)) {
+        return Err(not_on_it());
+    }
+    let palette = asked(&uri, "palette");
+    let options: Map<String, Value> = match asked(&uri, "options") {
+        Some(options) => said(options.as_bytes())?,
+        None => Map::new(),
+    };
+    let themes = Arc::clone(&shared.themes);
+    let read = shared.files(move |store| themes.whole(store, &name, palette.as_deref(), &options));
+    Ok(raw_json(StatusCode::OK, read.await?))
+}
+
+/// A font or a picture of a theme that the screen wears.
 pub async fn theme_file(
     State(shared): App,
     Extension(caller): Who,
@@ -113,13 +135,18 @@ pub async fn theme_file(
     if shared.may(&caller).is_some_and(|may| !may.theme(&name)) {
         return Err(not_on_it());
     }
-    if package == "sidegrid" {
-        let found = built_in(&format!("{theme}/{file}")).ok_or_else(Wrong::missing)?;
-        let headers = [(header::CONTENT_TYPE, pages::kind(&file))];
-        return Ok((headers, found).into_response());
+    if !pages::is_plain(&file) || !is_drawn(&file) {
+        return Err(Wrong::missing());
     }
-    let folder = part_folder(shared.store.root(), &name, "themes");
-    data_file(&shared, folder.ok_or_else(Wrong::missing)?, file).await
+    let headers = [
+        (header::CONTENT_TYPE, pages::kind(&file)),
+        (header::CACHE_CONTROL, "no-cache"),
+    ];
+    let read = shared.files(move |store| {
+        let found = store.within(|root| themes::file(root, &name, &file));
+        found.ok_or(Refused::Missing)
+    });
+    Ok((headers, read.await?).into_response())
 }
 
 /// A picture of a widget that is on the screen, as `files/<name>` in the widget.
@@ -135,13 +162,6 @@ pub async fn widget_file(
     let folder = part_folder(shared.store.root(), &name, "widgets");
     let folder = folder.filter(|_| file.starts_with("files/"));
     data_file(&shared, folder.ok_or_else(Wrong::missing)?, file).await
-}
-
-/// A file of a theme that comes with Sidegrid.
-fn built_in(name: &str) -> Option<&'static [u8]> {
-    const FILES: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/themes.rs"));
-    let found = FILES.iter().find(|(n, _)| *n == name && is_drawn(n));
-    found.map(|(_, bytes)| *bytes)
 }
 
 pub async fn touch(State(shared): App, Extension(caller): Who, uri: Uri, body: Bytes) -> Answer {

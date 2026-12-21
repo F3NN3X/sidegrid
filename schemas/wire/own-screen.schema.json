@@ -27,8 +27,10 @@
     },
     "themes": {
       "type": "object",
-      "additionalProperties": true,
-      "description": "The themes it wears, by name."
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "The themes it wears, by name, each with its version. WireTheme has the theme itself."
     },
     "changes": {
       "type": "object",

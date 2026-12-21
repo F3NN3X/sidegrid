@@ -13,6 +13,7 @@ function Line({ spec, of, scope, name }: { spec: RowSpec | ColSpec; of: RowSpec[
     return (look: Parameters<typeof read>[0]) => {
       const now = read(look);
       mark(node, "data-state", states(...now));
+      scope.means(node, ...now);
       // A plain one has its surface only while it has a state.
       mark(node, "data-part", box === "tile" || (box === "plain" && now.length > 0) ? "tile" : undefined);
     };

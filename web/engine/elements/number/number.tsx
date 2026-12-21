@@ -12,15 +12,33 @@ export function Figure() {
   return (
     <>
       <span className="value">
-        <span data-part="number" />
+        <span data-part="number">
+          <Digits />
+        </span>
         <span data-part="unit" />
       </span>
       <span className="value room" aria-hidden="true">
-        <span />
+        <span data-room="number">
+          <Digits />
+        </span>
         <span data-part="unit" />
       </span>
     </>
   );
+}
+
+/** A number and what stands after its point, which a theme can write smaller. */
+const Digits = () => (
+  <>
+    <span />
+    <span data-part="decimals" />
+  </>
+);
+
+/** Writes a number, in its two parts when it is one. Whether it was another. */
+function put(node: Element, text: string, { how }: Shown): boolean {
+  const [, whole, rest] = (how.way.type !== "time" && /^(-?[\d ,]+)(\.\d+)$/.exec(text)) || ["", text, ""];
+  return [say(node.children[0], whole), say(node.children[1], rest)].includes(true);
 }
 
 /** What writes a value into a node that holds a figure. */
@@ -29,9 +47,10 @@ export function figure(node: Element, scope: Scope, isBare = false): (now: Shown
   let of: string | undefined;
   let knew = 0;
   return (now, given = []) => {
-    say(number, now.text);
+    put(number, now.text, now);
     say(unit, isBare ? "" : now.unit);
     mark(number, "data-state", states(now.state, ...given));
+    scope.means(node, now.state, ...given);
     mark(node, "data-role", now.role);
     mark(node, "data-old", now.isOld ? "" : undefined);
     // How wide it can become is told by the value and by its highest, each once: when it is there for the first time. After that
@@ -42,7 +61,7 @@ export function figure(node: Element, scope: Scope, isBare = false): (now: Shown
     const isAnother = of !== now.name;
     [of, knew] = [now.name, knows];
     const [text, own] = now.widest();
-    const isOther = [say(room, text), say(roomUnit, isBare ? "" : own)].includes(true);
+    const isOther = [put(room, text, now), say(roomUnit, isBare ? "" : own)].includes(true);
     mark(node, "data-length", String(text.length + (isBare ? 0 : own.length / 2)));
     if (!isFirst && isAnother) scope.reshaped();
     else if (!isFirst && isOther) scope.learnt();

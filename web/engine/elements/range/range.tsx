@@ -19,7 +19,9 @@ export function RangeElement({ spec, scope }: { spec: Range; scope: Scope }) {
       const [from, to, low, high] = all.map((one) => (typeof one.value === "number" ? one.value : undefined));
       const isKnown = from !== undefined && to !== undefined && low !== undefined && high !== undefined && high > low;
       mark(fill, "data-empty", isKnown ? undefined : "");
-      mark(fill, "data-state", states(...readState(look)));
+      const given = readState(look);
+      mark(fill, "data-state", states(...given));
+      scope.means(node, ...given);
       mark(node, "data-old", all.some((one) => one.isOld) ? "" : undefined);
       if (!isKnown) return;
       fill.style.setProperty("--from", share(Math.min(from, to), low, high).toFixed(4));

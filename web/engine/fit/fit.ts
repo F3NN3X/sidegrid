@@ -19,25 +19,20 @@ export class Fitter {
   readonly #asked = new Map<HTMLElement, Asked>();
   /** How each card is drawn now. */
   readonly #drawn = new Map<HTMLElement, Answer>();
-  /** Those whose size can't be found. It isn't looked for again until the card, its box or its theme is another. */
+  /** Those whose size can't be found. It isn't looked for again until the card, its box, its theme or its parts are others. */
   readonly #plain = new Set<HTMLElement>();
   /** Those that took too long beside the others, and go on by themselves. */
   readonly #late = new Map<HTMLElement, Steps>();
   /** The answers there were, the last one last. */
   readonly #known = new Map<string, Answer>();
-  #isReady = false;
-  #theme = "";
+  /** What of the theme decides sizes. Until there is one, nothing has a size. */
+  #theme: string | undefined;
   /** How often it looked for a size, for who looks whether a value ever makes it. */
   runs = 0;
   readonly #ran: (runs: number) => void;
 
   constructor(ran: (runs: number) => void) {
     this.#ran = ran;
-    // Text is as wide as its font, so the fonts have to be there.
-    void document.fonts.ready.then(() => {
-      this.#isReady = true;
-      this.#run();
-    });
   }
 
   /** Takes a card, or says something else of one. Returns how to let it go. */
@@ -57,7 +52,7 @@ export class Fitter {
     this.#asked.set(body, WEIGHT.indexOf(what) > WEIGHT.indexOf(had) ? what : had);
   }
 
-  /** Another theme has other sizes for everything. */
+  /** Another theme has other sizes for everything: its fonts, how its text is written, and what it leaves free. */
   wears(theme: string) {
     if (theme === this.#theme) return;
     this.#theme = theme;
@@ -66,7 +61,7 @@ export class Fitter {
   }
 
   #run() {
-    if (!this.#isReady || this.#asked.size === 0) return;
+    if (this.#theme === undefined || this.#asked.size === 0) return;
     const asked = [...this.#asked];
     this.#asked.clear();
     const all: Going[] = [];
@@ -78,9 +73,10 @@ export class Fitter {
       if (what !== "size" && this.#late.has(body)) continue;
       const answer = this.#drawn.get(body);
       if (answer && what === "again") putAgain(partsIn(body), answer);
-      else if (answer && (what === "rows" || this.#plain.has(body)))
-        all.push(this.#going(body, this.#rows(body, answer), false));
+      else if (answer && what === "rows") all.push(this.#going(body, this.#rows(body, answer), false));
       else {
+        // Other parts, such as another number of rows, can have room where those before had none.
+        this.#plain.delete(body);
         isSize = true;
         all.push(this.#going(body, this.#steps(body, about), true));
       }
@@ -120,7 +116,7 @@ export class Fitter {
   }
 
   *#steps(body: HTMLElement, about: About): Steps {
-    const key = keyOf(this.#theme, about, body);
+    const key = keyOf(this.#theme ?? "", about, body);
     const { min, width, height, scale } = about;
     const isSmall = min && (width < min.width || height < min.height);
     const answer = this.#known.get(key) ?? (yield* find(body, scale, isSmall));
