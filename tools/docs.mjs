@@ -58,7 +58,8 @@ function schemaFiles(dir) {
     );
 }
 
-const keys = schemaFiles(schemasDir);
+// What goes between the server and its pages is nobody else's to write.
+const keys = schemaFiles(schemasDir).filter((k) => !k.startsWith("wire/"));
 const schemas = Object.fromEntries(
   keys.map((k) => [k, JSON.parse(readFileSync(join(schemasDir, `${k}.schema.json`), "utf8"))]),
 );

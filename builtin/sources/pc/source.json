@@ -2,6 +2,7 @@
   "format": 1,
   "title": "This PC",
   "about": "What the sensors of this PC say: processor, graphics card, memory, drives, network, fans, power and programs.",
+  "keep": 12,
   "values": {
     "pc.name": {
       "label": "This PC",

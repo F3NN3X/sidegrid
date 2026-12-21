@@ -5811,6 +5811,10 @@ export interface Source {
    */
   about?: string;
   /**
+   * Seconds until a reading of this source is too old to show, and its values are empty. Left out: a reading never gets old.
+   */
+  keep?: number;
+  /**
    * Every value, by name.
    */
   values?: {
@@ -6642,4 +6646,155 @@ export interface Opening {
    * Seconds it stays open. 20 when left out.
    */
   for?: number;
+}
+/**
+ * What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLive".
+ */
+export interface WireLive {
+  open?: WireLiveOpen;
+  values?: WireLiveValues;
+  sources?: WireLiveSources;
+  names?: WireLiveNames;
+  stale?: WireLiveStale;
+}
+/**
+ * The first event: who this connection is, for POST /api/live/<connection>/names, and how it speaks. The first values and sources events follow with everything there is.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLiveOpen".
+ */
+export interface WireLiveOpen {
+  connection: string;
+  /**
+   * The version of this format.
+   */
+  version: 1;
+  /**
+   * Milliseconds: the server speaks at least this often, with a message without changes if nothing else. A page that hears nothing for three times this takes the connection for dead.
+   */
+  every: number;
+}
+/**
+ * Values of the names the page asked for.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLiveValues".
+ */
+export interface WireLiveValues {
+  /**
+   * The server's time when the message was made, in milliseconds since 1970. Every value in it is as current as this, except those in late.
+   */
+  at: number;
+  /**
+   * true: everything there is now. The page drops what it had and keeps only this. The first message, and the first after a connection came back. false or left out: the names in set are put in beside what the page has. After a names request, the names that are new come in one message with full false and set whole.
+   */
+  full?: boolean;
+  /**
+   * Name and value. Null is empty: not known, or too old. A list is its whole list: an array of rows, each an object of its fields.
+   */
+  set?: {
+    [k: string]: unknown;
+  };
+  /**
+   * For a list that the page has already (it was in set before): what changed, by the name of the list. The page puts it together like this: take the rows it has by the field key; remove those in gone; put each row of set in by its key, a whole row replacing the one with that key; then, if order is there, the list is the rows in that order (a key that is in order and has no row is left out), else the rows keep their places and new ones come last. Keys are compared as text. Rows for a list that the page does not have, or that is null, are left alone until the list comes whole. A message has either rows or set for a name, never both.
+   */
+  rows?: {
+    [k: string]: WireRows;
+  };
+  /**
+   * For a value that was read before at (the source stopped): the time it was read.
+   */
+  late?: {
+    [k: string]: number;
+  };
+}
+export interface WireRows {
+  /**
+   * The field that names a row.
+   */
+  key: string;
+  /**
+   * Rows that are new or changed, by the value of their key.
+   */
+  set?: {
+    [k: string]: {};
+  };
+  /**
+   * Keys of rows that are no more.
+   */
+  gone?: string[];
+  /**
+   * All keys in their order. Only when the order changed, or rows came or went and the order is not the old one.
+   */
+  order?: string[];
+}
+/**
+ * How the sources are doing.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLiveSources".
+ */
+export interface WireLiveSources {
+  /**
+   * The server's time, in milliseconds since 1970.
+   */
+  at: number;
+  /**
+   * Every source there is, as with values.
+   */
+  full?: boolean;
+  /**
+   * By the id of the source.
+   */
+  sources: {
+    [k: string]: WireSourceState;
+  };
+}
+export interface WireSourceState {
+  state: "waiting" | "ok" | "stopped";
+  /**
+   * With stopped: the cause in one word that stays the same.
+   */
+  code?: string;
+  /**
+   * With stopped: a sentence for a person.
+   */
+  say?: string;
+  /**
+   * With ok: what is worth knowing, such as the units that are not known.
+   */
+  note?: string;
+}
+/**
+ * The body of POST /api/live/<connection>/names: which values the page wants, instead of what it wanted. The server takes a request only when seq is higher than the last it took, and answers 204; 409 with the seq it has (WireLiveStale), when the page should send again with a higher one; 422 with a sentence (WireError) when the names cannot be. The page sends it again after an error, waiting longer each time.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLiveNames".
+ */
+export interface WireLiveNames {
+  /**
+   * Counts up with every request of one connection.
+   */
+  seq: number;
+  /**
+   * @maxItems 2000
+   *
+   * Items: A name, or a prefix such as sensors.* for every name below it. * alone is all of them.
+   */
+  names: string[];
+}
+/**
+ * The body of the 409 answer to a names request that came too late.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLiveStale".
+ */
+export interface WireLiveStale {
+  /**
+   * The highest the server has.
+   */
+  seq: number;
 }

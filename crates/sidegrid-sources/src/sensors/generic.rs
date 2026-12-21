@@ -1,0 +1,158 @@
+//! Every reading of the sensor API as `sensors.<source>.<id>`, with a label, a type and a base unit worked out from its unit.
+use super::units::Unknown;
+use super::wire::Sensor;
+use crate::reading::{Described, Kind, Reading};
+use std::collections::HashMap;
+
+/// The longest label a value may have.
+const LABEL: usize = 60;
+/// The longest part of a name.
+const ID: usize = 60;
+/// What a hash adds to a part: a dash and six letters.
+const HASH: usize = 7;
+
+pub struct Everything {
+    pub described: Vec<Described>,
+    pub readings: Vec<Reading>,
+    pub unknown: Unknown,
+}
+
+/// `kinds` is what each name was when it was first met: one that changes between number and text stays what it was, and the other is empty.
+pub fn all(sensors: &[Sensor], kinds: &mut HashMap<String, Kind>) -> Everything {
+    let mut every = Everything {
+        described: Vec::new(),
+        readings: Vec::new(),
+        unknown: Unknown::default(),
+    };
+    for sensor in sensors {
+        let name = name_of(&sensor.key);
+        let is_text = sensor.number.is_none() && sensor.text.is_some();
+        let seen = if is_text { Kind::Text } else { Kind::Number };
+        let kind = *kinds.entry(name.clone()).or_insert(seen);
+        let scale = sensor.scale();
+        if kind == Kind::Number && scale.is_none() {
+            every.unknown.add(&sensor.unit);
+        }
+        every.described.push(Described {
+            name: name.clone(),
+            label: sensor.name.chars().take(LABEL).collect(),
+            kind,
+            unit: scale.filter(|_| kind == Kind::Number).and_then(|s| s.unit),
+            suffix: (scale.is_none() && kind == Kind::Number).then(|| sensor.unit.clone()),
+        });
+        every
+            .readings
+            .push(match (kind == seen, kind, sensor.base()) {
+                (true, Kind::Text, _) => {
+                    Reading::new(name, sensor.text.clone().unwrap_or_default())
+                }
+                (true, Kind::Number, Some(number)) => Reading::number(name, number),
+                _ => Reading::empty(name),
+            });
+    }
+    every
+}
+
+/// `libre.some_id` is `sensors.libre.some-id`. The name comes from the key alone, never from where the key is in a list.
+pub fn name_of(key: &str) -> String {
+    let (source, id) = key.split_once('.').unwrap_or(("sensor", key));
+    format!("sensors.{}.{}", id_of(source), id_of(id))
+}
+
+/// A part of a name is small letters, digits and dashes, at most 60. When something had to be changed beyond a `_` for a `-`, or cut,
+/// six letters of a hash of the original come behind it, so that two keys do not meet.
+fn id_of(text: &str) -> String {
+    let mut lost = false;
+    let mapped: String = text
+        .chars()
+        .map(|c| match c {
+            'a'..='z' | '0'..='9' => c,
+            '_' => '-',
+            // An underline is written as a dash, so a key with a dash of its own is marked.
+            '-' => {
+                lost = true;
+                '-'
+            }
+            c if c.is_ascii_uppercase() => {
+                lost = true;
+                c.to_ascii_lowercase()
+            }
+            _ => {
+                lost = true;
+                '-'
+            }
+        })
+        .collect();
+    let mut id = String::new();
+    for c in mapped.chars() {
+        if c != '-' || !(id.is_empty() || id.ends_with('-')) {
+            id.push(c);
+        }
+    }
+    id = id.trim_end_matches('-').to_string();
+    lost |= id.len() != mapped.len();
+    if id.is_empty() {
+        id = "x".into();
+        lost = true;
+    }
+    if id.len() > ID || (lost && id.len() > ID - HASH) {
+        id.truncate(ID - HASH);
+        id = id.trim_end_matches('-').to_string();
+        lost = true;
+    }
+    if lost {
+        id.push('-');
+        id.push_str(&hash_letters(text));
+    }
+    id
+}
+
+/// Six letters from an FNV-1a hash of the text.
+fn hash_letters(text: &str) -> String {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for b in text.bytes() {
+        h = (h ^ u64::from(b)).wrapping_mul(0x100000001b3);
+    }
+    (0..6)
+        .map(|_| {
+            let letter = char::from(b'a' + (h % 26) as u8);
+            h /= 26;
+            letter
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_name_comes_from_its_key_alone() {
+        // Underscores are only dashes. Anything else lost is told apart by a hash of the key.
+        assert_eq!(name_of("libre.cpu_total"), "sensors.libre.cpu-total");
+        let a = name_of("plugins.Acme.FPS.fps-low-0.1");
+        let b = name_of("plugins.acme.fps.fps-low-0-1");
+        assert_ne!(a, b);
+        assert_eq!(a, name_of("plugins.Acme.FPS.fps-low-0.1"));
+        let long = name_of(&format!("libre.{}", "x".repeat(200)));
+        assert!(long.rsplit('.').next().is_some_and(|id| id.len() <= ID));
+        assert_ne!(long, name_of(&format!("libre.{}y", "x".repeat(200))));
+    }
+
+    #[test]
+    fn a_reading_keeps_the_kind_it_had_first() {
+        let sensor = |number: Option<f64>, text: Option<&str>| Sensor {
+            key: "libre.a".into(),
+            name: "A".into(),
+            number,
+            text: text.map(str::to_string),
+            unit: "%".into(),
+        };
+        let mut kinds = HashMap::new();
+        let first = all(&[sensor(Some(5.0), None)], &mut kinds);
+        assert_eq!(first.readings[0].value, serde_json::json!(5));
+        let then = all(&[sensor(None, Some("oops"))], &mut kinds);
+        assert_eq!(then.described[0].kind, Kind::Number);
+        assert!(then.readings[0].value.is_null());
+    }
+}

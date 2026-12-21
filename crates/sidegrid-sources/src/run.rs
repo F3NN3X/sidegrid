@@ -1,0 +1,88 @@
+//! Runs a source, and runs it again when it ends. Each source has a task of its own, so none can hold up another.
+use crate::host::{Context, Host, Source};
+use crate::reading::{Command, State, Stop};
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::sync::{mpsc, watch};
+use tokio::task::JoinHandle;
+use tokio::time::Instant;
+
+/// How long to wait before starting again, after the first, second, third and every later end.
+const AFTER: [Duration; 4] = [
+    Duration::from_secs(1),
+    Duration::from_secs(5),
+    Duration::from_secs(30),
+    Duration::from_secs(60),
+];
+/// A run that lasted this long was a good one: the next end starts from the first wait again.
+const GOOD_RUN: Duration = Duration::from_secs(60);
+
+/// A source that is running.
+pub struct Running {
+    stop: watch::Sender<bool>,
+    commands: mpsc::Sender<Command>,
+    task: JoinHandle<()>,
+}
+
+/// Starts a source. It says `waiting` until its first reading.
+pub fn start(source: Arc<dyn Source>, host: Arc<dyn Host>) -> Running {
+    let (stop, stopped) = watch::channel(false);
+    let (commands, asked) = mpsc::channel(16);
+    let context = Arc::new(Context::new(source.as_ref(), host, stopped, asked));
+    let task = tokio::spawn(keep_running(source, context));
+    Running {
+        stop,
+        commands,
+        task,
+    }
+}
+
+impl Running {
+    /// Gives the source something to do. False when it does not take it: it ended, or has too much to do.
+    pub fn command(&self, command: Command) -> bool {
+        self.commands.try_send(command).is_ok()
+    }
+
+    pub async fn stop(self) {
+        let _ = self.stop.send(true);
+        let _ = self.task.await;
+    }
+}
+
+async fn keep_running(source: Arc<dyn Source>, context: Arc<Context>) {
+    let mut ends = 0;
+    while !context.stopping() {
+        context.state(State::Waiting);
+        let started = Instant::now();
+        let mut task = {
+            let (source, context) = (source.clone(), context.clone());
+            tokio::spawn(async move { source.run(&context).await })
+        };
+        let ended = tokio::select! {
+            joined = &mut task => joined,
+            () = context.stopped() => {
+                task.abort();
+                return;
+            }
+        };
+        let why = match ended {
+            Ok(Ok(())) if context.stopping() => return,
+            Ok(Ok(())) => Stop::new("ended", "It stopped by itself."),
+            Ok(Err(stop)) => stop,
+            Err(error) if error.is_panic() => Stop::new("crashed", "It crashed, and starts again."),
+            Err(_) => return,
+        };
+        context.log(&format!("stopped, {}: {}", why.code, why.say));
+        context.state(State::Stopped {
+            code: why.code.to_string(),
+            say: why.say,
+        });
+        if started.elapsed() >= GOOD_RUN {
+            ends = 0;
+        }
+        if !context.pause(AFTER[ends.min(AFTER.len() - 1)]).await {
+            return;
+        }
+        ends += 1;
+    }
+}

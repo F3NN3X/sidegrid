@@ -1,0 +1,337 @@
+// The page's side of GET /api/live: connects, comes back within 3 seconds, keeps the last values with their ages, and tells the
+// server which names somebody listens to. No React: a hook is made of listen and get.
+import type {
+  WireLiveNames,
+  WireLiveOpen,
+  WireLiveSources,
+  WireLiveValues,
+  WireRows,
+  WireSourceState,
+} from "../../formats/types";
+
+export type LiveStatus = "connecting" | "open" | "lost";
+export type Listener = (name: string, value: unknown) => void;
+
+export interface LiveOptions {
+  /** The address of the connection, with its display: /api/live?display=desk. */
+  url: string;
+  /** The page's clock, in milliseconds. */
+  now?: () => number;
+  /** Milliseconds to wait before trying again, after this many tries that failed. */
+  retry?: (failed: number) => number;
+  /** Milliseconds without a word (the server says how often it speaks) before the connection is taken for dead. */
+  silence?: number;
+  /** Milliseconds that a value nobody listens to any more is kept. */
+  keepUnwanted?: number;
+  fetch?: typeof fetch;
+}
+
+export interface Live {
+  /** A name, or a prefix such as sensors.* or * for all. Called for what is held now, and for every change. Returns how to stop. */
+  listen(pattern: string, listener: Listener): () => void;
+  /** The value held: undefined when the server has not said, null when it is empty. */
+  get(name: string): unknown;
+  /** Milliseconds since the value was current, or undefined when none is held. Grows while the connection is lost. */
+  age(name: string): number | undefined;
+  sources(): Readonly<Record<string, WireSourceState>>;
+  status(): LiveStatus;
+  onStatus(listener: (status: LiveStatus) => void): () => void;
+  close(): void;
+}
+
+interface Held {
+  value: unknown;
+  /** When it was read, by the page's clock, if that was before the message that has it. */
+  late?: number;
+}
+
+/** Wait 0.5, 1, 2 and then 3 seconds, each a fifth shorter or longer by chance. */
+const wait = (failed: number) => Math.min(500 * 2 ** failed, 3000) * (0.8 + Math.random() * 0.4);
+/** Three times what the server says, until it says. */
+const SILENCE = 30_000;
+/** An open connection has to last this long before the waiting starts over. */
+const WELL = 10_000;
+/** What is read of an event that does not end. */
+const LARGEST_EVENT = 8 * 1024 * 1024;
+const MOST_NAMES = 2000;
+/** A longer list of names is not put in the address. */
+const LONGEST_QUERY = 1800;
+
+export const matches = (pattern: string, name: string) =>
+  pattern === "*" || pattern === name || (pattern.endsWith(".*") && name.startsWith(pattern.slice(0, -1)));
+
+/** The rows of a list that the page has, with what a rows message says changed (see WireLiveValues.rows). */
+function putRows(have: unknown[], change: WireRows): unknown[] {
+  const byKey = new Map<string, unknown>();
+  for (const row of have) byKey.set(String((row as Record<string, unknown>)[change.key]), row);
+  for (const key of change.gone ?? []) byKey.delete(key);
+  for (const [key, row] of Object.entries(change.set ?? {})) byKey.set(key, row);
+  if (!change.order) return [...byKey.values()];
+  return change.order.flatMap((key) => (byKey.has(key) ? [byKey.get(key)] : []));
+}
+
+export function connectLive(options: LiveOptions): Live {
+  const now = options.now ?? Date.now;
+  const retry = options.retry ?? wait;
+  const keepUnwanted = options.keepUnwanted ?? 30_000;
+  const request = options.fetch ?? fetch;
+  const path = options.url.split("?")[0];
+
+  const held = new Map<string, Held>();
+  let sources: Record<string, WireSourceState> = {};
+  // When the last message came: every value in it that is not late was current then.
+  let heard = now();
+  const wanted = new Map<string, Set<{ listener: Listener }>>();
+  const complained = new WeakSet<Listener>();
+  const statusListeners = new Set<(status: LiveStatus) => void>();
+  let status: LiveStatus = "connecting";
+  let connection: string | undefined;
+  let silence = options.silence ?? SILENCE;
+  let told = "";
+  let seq = 0;
+  let failed = 0;
+  let postFailed = 0;
+  let openSince: number | undefined;
+  let closed = false;
+  let abort: AbortController | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let posting: ReturnType<typeof setTimeout> | undefined;
+  let sweeping: ReturnType<typeof setTimeout> | undefined;
+
+  const setStatus = (next: LiveStatus) => {
+    if (next === status) return;
+    status = next;
+    for (const listener of statusListeners) listener(next);
+  };
+
+  const names = () => [...wanted.keys()].sort();
+  const isWanted = (name: string) => [...wanted.keys()].some((pattern) => matches(pattern, name));
+
+  /** A listener that throws is said once, and the others still hear. */
+  const call = (listener: Listener, name: string, value: unknown) => {
+    try {
+      listener(name, value);
+    } catch (error) {
+      if (complained.has(listener)) return;
+      complained.add(listener);
+      console.error("A listener of the live connection threw:", error);
+    }
+  };
+
+  const notify = (name: string, value: unknown) => {
+    for (const [pattern, entries] of wanted)
+      if (matches(pattern, name)) for (const { listener } of entries) call(listener, name, value);
+  };
+
+  function onValues(data: WireLiveValues) {
+    const offset = now() - data.at;
+    heard = now();
+    const changed = new Set<string>();
+    if (data.full) {
+      for (const name of [...held.keys()]) {
+        if (!(name in (data.set ?? {}))) {
+          held.delete(name);
+          changed.add(name);
+        }
+      }
+    }
+    for (const [name, value] of Object.entries(data.set ?? {})) {
+      held.set(name, { value });
+      changed.add(name);
+    }
+    for (const [name, change] of Object.entries(data.rows ?? {})) {
+      const entry = held.get(name);
+      // Rows can only be put into a list that is there: without one, the next whole list is waited for.
+      if (!Array.isArray(entry?.value) || name in (data.set ?? {})) continue;
+      entry.value = putRows(entry.value, change);
+      entry.late = undefined;
+      changed.add(name);
+    }
+    // A value that was read earlier than the message says when, and that stays so until it is sent again.
+    for (const [name, at] of Object.entries(data.late ?? {})) {
+      const entry = held.get(name);
+      if (entry) entry.late = at + offset;
+    }
+    for (const name of changed) notify(name, held.get(name)?.value ?? null);
+  }
+
+  function onSources(data: WireLiveSources) {
+    sources = data.full ? { ...data.sources } : { ...sources, ...data.sources };
+    heard = now();
+  }
+
+  function onMessage(event: string, text: string) {
+    let data: unknown;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      return;
+    }
+    if (event === "open") {
+      const open = data as WireLiveOpen;
+      connection = open.connection;
+      silence = options.silence ?? (Number.isFinite(open.every) ? Math.max(open.every * 3, 1000) : SILENCE);
+      openSince = Date.now();
+      setStatus("open");
+      sendNames();
+    } else if (event === "values") onValues(data as WireLiveValues);
+    else if (event === "sources") onSources(data as WireLiveSources);
+  }
+
+  /** Tells the server which names are wanted now, when that is not what it was told. */
+  function sendNames() {
+    const list = names().length > MOST_NAMES ? ["*"] : names();
+    const current = JSON.stringify(list);
+    const sentTo = connection;
+    if (!sentTo || current === told) return;
+    told = current;
+    const body: WireLiveNames = { seq: ++seq, names: list };
+    const again = () => {
+      // Not told after all: the same is sent again, waiting longer each time, unless the connection it was for is gone.
+      if (closed || connection !== sentTo) return;
+      told = "";
+      clearTimeout(posting);
+      posting = setTimeout(() => {
+        posting = undefined;
+        sendNames();
+      }, retry(postFailed++));
+    };
+    request(`${path}/${encodeURIComponent(sentTo)}/names`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    })
+      .then(async (response) => {
+        if (response.status === 409) {
+          // Another request got there first: send again with a number above the server's.
+          const theirs = ((await response.json().catch(() => ({}))) as { seq?: number }).seq;
+          if (typeof theirs === "number") seq = Math.max(seq, theirs);
+          again();
+        } else if (response.status === 422) {
+          console.error("The server did not take the names:", await response.text().catch(() => ""));
+        } else if (response.ok) {
+          postFailed = 0;
+        } else again();
+      })
+      .catch(again);
+  }
+
+  function schedulePost() {
+    if (!closed && posting === undefined)
+      posting = setTimeout(() => {
+        posting = undefined;
+        sendNames();
+      }, 50);
+  }
+
+  /** What nobody listens to is let go, after a while: a page that listens again soon finds it still there. */
+  function scheduleSweep() {
+    if (sweeping !== undefined) return;
+    sweeping = setTimeout(() => {
+      sweeping = undefined;
+      for (const name of [...held.keys()]) if (!isWanted(name)) held.delete(name);
+    }, keepUnwanted);
+  }
+
+  async function connect() {
+    const mine = new AbortController();
+    abort = mine;
+    const query = new URLSearchParams(options.url.split("?")[1] ?? "");
+    const list = names().join(",");
+    if (list && list.length < LONGEST_QUERY) query.set("names", list);
+    told = list.length < LONGEST_QUERY ? JSON.stringify(names()) : "";
+    connection = undefined;
+    openSince = undefined;
+    let dead: ReturnType<typeof setTimeout> | undefined;
+    const quiet = () => {
+      clearTimeout(dead);
+      dead = setTimeout(() => mine.abort(), silence);
+    };
+    let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+    try {
+      quiet();
+      const response = await request(`${path}?${query}`, {
+        signal: mine.signal,
+        headers: { accept: "text/event-stream" },
+      });
+      if (!response.ok || !response.body) throw new Error(`the server says ${response.status}`);
+      if (!response.headers.get("content-type")?.startsWith("text/event-stream"))
+        throw new Error("the answer is not an event stream");
+      reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let pending = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        quiet();
+        // A line ending may come in two pieces, so it is the whole of what is waiting that is made one kind.
+        pending = (pending + decoder.decode(value, { stream: true })).replaceAll("\r\n", "\n");
+        if (pending.length > LARGEST_EVENT) throw new Error("an event that does not end");
+        for (let end = pending.indexOf("\n\n"); end >= 0; end = pending.indexOf("\n\n")) {
+          const block = pending.slice(0, end);
+          pending = pending.slice(end + 2);
+          let event = "message";
+          const lines: string[] = [];
+          for (const line of block.split("\n")) {
+            if (line.startsWith("event:")) event = line.slice(6).trim();
+            else if (line.startsWith("data:")) lines.push(line.slice(5).replace(/^ /, ""));
+          }
+          if (lines.length) onMessage(event, lines.join("\n"));
+        }
+      }
+    } catch {
+      // Lost, or told to stop: either way it is tried again below.
+    } finally {
+      clearTimeout(dead);
+      // Nothing is left open: not the reader, and not the request.
+      reader?.cancel().catch(() => {});
+      mine.abort();
+    }
+    if (closed) return;
+    // The waiting starts over only after a connection that lasted.
+    if (openSince !== undefined && Date.now() - openSince >= WELL) failed = 0;
+    setStatus("lost");
+    timer = setTimeout(connect, retry(failed++));
+  }
+
+  void connect();
+
+  return {
+    listen(pattern, listener) {
+      if (closed) return () => {};
+      const mine = { listener };
+      const entries = wanted.get(pattern) ?? new Set();
+      const isNew = !wanted.has(pattern);
+      entries.add(mine);
+      wanted.set(pattern, entries);
+      for (const [name, { value }] of held) if (matches(pattern, name)) call(listener, name, value);
+      if (isNew) schedulePost();
+      return () => {
+        entries.delete(mine);
+        if (entries.size === 0 && wanted.get(pattern) === entries) {
+          wanted.delete(pattern);
+          schedulePost();
+          if (!closed) scheduleSweep();
+        }
+      };
+    },
+    get: (name) => held.get(name)?.value,
+    age(name) {
+      const entry = held.get(name);
+      return entry === undefined ? undefined : now() - (entry.late ?? heard);
+    },
+    sources: () => sources,
+    status: () => status,
+    onStatus(listener) {
+      statusListeners.add(listener);
+      return () => statusListeners.delete(listener);
+    },
+    close() {
+      closed = true;
+      clearTimeout(timer);
+      clearTimeout(posting);
+      clearTimeout(sweeping);
+      abort?.abort();
+    },
+  };
+}

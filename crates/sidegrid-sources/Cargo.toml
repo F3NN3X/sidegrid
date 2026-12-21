@@ -1,0 +1,24 @@
+[package]
+name = "sidegrid-sources"
+version = "2.0.0-alpha.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "sidegrid_sources"
+
+[dependencies]
+# Only the plain http that the sensor API speaks; rustls is there for the sources that reach outside, with the ring provider
+# (no C build), installed once in sensors/mod.rs.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde_json = "1"
+# The local time of this PC, for the clock.
+time = { version = "0.3", default-features = false, features = ["std", "local-offset"] }
+tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["io-util", "net", "rt-multi-thread", "test-util"] }
+
+[lints]
+workspace = true

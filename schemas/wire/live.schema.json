@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireLive",
+  "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds.",
+  "type": "object",
+  "properties": {
+    "open": {
+      "$ref": "#/$defs/open"
+    },
+    "values": {
+      "$ref": "#/$defs/values"
+    },
+    "sources": {
+      "$ref": "#/$defs/sources"
+    },
+    "names": {
+      "$ref": "#/$defs/names"
+    },
+    "stale": {
+      "$ref": "#/$defs/stale"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "open": {
+      "type": "object",
+      "description": "The first event: who this connection is, for POST /api/live/<connection>/names, and how it speaks. The first values and sources events follow with everything there is.",
+      "properties": {
+        "connection": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "version": {
+          "const": 1,
+          "description": "The version of this format."
+        },
+        "every": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Milliseconds: the server speaks at least this often, with a message without changes if nothing else. A page that hears nothing for three times this takes the connection for dead."
+        }
+      },
+      "required": [
+        "connection",
+        "version",
+        "every"
+      ],
+      "additionalProperties": false
+    },
+    "values": {
+      "type": "object",
+      "description": "Values of the names the page asked for.",
+      "properties": {
+        "at": {
+          "type": "integer",
+          "description": "The server's time when the message was made, in milliseconds since 1970. Every value in it is as current as this, except those in late."
+        },
+        "full": {
+          "type": "boolean",
+          "description": "true: everything there is now. The page drops what it had and keeps only this. The first message, and the first after a connection came back. false or left out: the names in set are put in beside what the page has. After a names request, the names that are new come in one message with full false and set whole."
+        },
+        "set": {
+          "type": "object",
+          "description": "Name and value. Null is empty: not known, or too old. A list is its whole list: an array of rows, each an object of its fields.",
+          "additionalProperties": true
+        },
+        "rows": {
+          "type": "object",
+          "description": "For a list that the page has already (it was in set before): what changed, by the name of the list. The page puts it together like this: take the rows it has by the field key; remove those in gone; put each row of set in by its key, a whole row replacing the one with that key; then, if order is there, the list is the rows in that order (a key that is in order and has no row is left out), else the rows keep their places and new ones come last. Keys are compared as text. Rows for a list that the page does not have, or that is null, are left alone until the list comes whole. A message has either rows or set for a name, never both.",
+          "additionalProperties": {
+            "type": "object",
+            "title": "WireRows",
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "The field that names a row."
+              },
+              "set": {
+                "type": "object",
+                "description": "Rows that are new or changed, by the value of their key.",
+                "additionalProperties": {
+                  "type": "object"
+                }
+              },
+              "gone": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Keys of rows that are no more."
+              },
+              "order": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "All keys in their order. Only when the order changed, or rows came or went and the order is not the old one."
+              }
+            },
+            "required": [
+              "key"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "late": {
+          "type": "object",
+          "description": "For a value that was read before at (the source stopped): the time it was read.",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        }
+      },
+      "required": [
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "sources": {
+      "type": "object",
+      "description": "How the sources are doing.",
+      "properties": {
+        "at": {
+          "type": "integer",
+          "description": "The server's time, in milliseconds since 1970."
+        },
+        "full": {
+          "type": "boolean",
+          "description": "Every source there is, as with values."
+        },
+        "sources": {
+          "type": "object",
+          "description": "By the id of the source.",
+          "additionalProperties": {
+            "type": "object",
+            "title": "WireSourceState",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "waiting",
+                  "ok",
+                  "stopped"
+                ]
+              },
+              "code": {
+                "type": "string",
+                "description": "With stopped: the cause in one word that stays the same."
+              },
+              "say": {
+                "type": "string",
+                "description": "With stopped: a sentence for a person."
+              },
+              "note": {
+                "type": "string",
+                "description": "With ok: what is worth knowing, such as the units that are not known."
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "at",
+        "sources"
+      ],
+      "additionalProperties": false
+    },
+    "names": {
+      "type": "object",
+      "description": "The body of POST /api/live/<connection>/names: which values the page wants, instead of what it wanted. The server takes a request only when seq is higher than the last it took, and answers 204; 409 with the seq it has (WireLiveStale), when the page should send again with a higher one; 422 with a sentence (WireError) when the names cannot be. The page sends it again after an error, waiting longer each time.",
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Counts up with every request of one connection."
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^\\S+$",
+            "description": "A name, or a prefix such as sensors.* for every name below it. * alone is all of them."
+          },
+          "maxItems": 2000
+        }
+      },
+      "required": [
+        "seq",
+        "names"
+      ],
+      "additionalProperties": false
+    },
+    "stale": {
+      "type": "object",
+      "description": "The body of the 409 answer to a names request that came too late.",
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The highest the server has."
+        }
+      },
+      "required": [
+        "seq"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

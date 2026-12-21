@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "title": "Sensors",
+  "about": "Every reading of the sensor API, by the source and name it has there. Each says what it is when it is read.",
+  "keep": 12,
+  "values": {
+    "sensors.*.*": {
+      "label": "A reading of the sensor API"
+    }
+  }
+}
