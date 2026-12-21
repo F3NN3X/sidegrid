@@ -15,6 +15,8 @@ fn command(root: &PathBuf) -> Command {
     command
         .env("SIDEGRID_DATA_DIR", root)
         .env("SIDEGRID_PORT", "0")
+        // Not what plays on the PC that runs this.
+        .env("SIDEGRID_SOURCES", "clock")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
@@ -137,6 +139,8 @@ fn every_route_refuses_who_it_should() {
             .replace("{kind}", "screens")
             .replace("{id}", "desk")
             .replace("{name}", "none")
+            .replace("{connection}", "none")
+            .replace("{version}", "none")
             .replace("{*path}", "screen/desk");
         let method = route.method.as_str();
         let what = format!("{method} {path}");
@@ -275,4 +279,135 @@ fn a_refusal_is_heard_by_who_is_still_sending() {
             "{answer}"
         );
     }
+}
+
+/// A live connection as a page has it: what it says is read until it has said this.
+struct Page(BufReader<std::net::TcpStream>);
+
+impl Page {
+    fn open(server: &Server, names: &str) -> Self {
+        use std::io::Write;
+        let host = format!("127.0.0.1:{}", server.port);
+        let mut stream = std::net::TcpStream::connect(&host).expect("connected");
+        stream.set_read_timeout(Some(PATIENCE)).expect("set");
+        let token = &server.token;
+        let ask = format!(
+            "GET /api/live?display=desk&names={names} HTTP/1.1\r\nHost: {host}\r\nAuthorization: {token}\r\n\r\n"
+        );
+        stream.write_all(ask.as_bytes()).expect("asked");
+        Self(BufReader::new(stream))
+    }
+
+    /// The line that has this. None when it ended before.
+    fn until(&mut self, text: &str) -> Option<String> {
+        loop {
+            let mut line = String::new();
+            if self.0.read_line(&mut line).ok()? == 0 {
+                return None;
+            }
+            if line.contains(text) {
+                return Some(line);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_page_hears_what_is_new_and_every_page_ends_with_the_server() {
+    let mut server = Server::start("live");
+    let mut page = Page::open(&server, "clock.*");
+    assert!(page.until("HTTP/1.1 200").is_some());
+    let open = page.until("\"connection\":").expect("who it is");
+    let open: Value = serde_json::from_str(open.trim_start_matches("data: ")).expect("JSON");
+    let names = format!(
+        "/api/live/{}/names",
+        open["connection"].as_str().expect("an id")
+    );
+    assert!(page.until("clock.day").is_some());
+    let ask = |body: &[u8]| server.as_app("POST", &names, &[], body);
+    assert_eq!(ask(br#"{"seq":2,"names":["now"]}"#).status, 204);
+    assert!(page.until("\"now\":").is_some());
+    let late = ask(br#"{"seq":2,"names":["now"]}"#);
+    assert_eq!(
+        (late.status, late.body.as_slice()),
+        (409, br#"{"seq":2}"#.as_slice())
+    );
+    let wrong = ask(br#"{"seq":3,"names":["not a name"]}"#);
+    assert_eq!((wrong.status, code(&wrong).as_str()), (422, "names"));
+
+    // As many as there can be, most of which never read. One more has no room, and the app still gets everything.
+    let mut others: Vec<_> = (1..64).map(|_| Page::open(&server, "*")).collect();
+    for other in &mut others {
+        assert!(other.until("HTTP/1.1 200").is_some());
+    }
+    assert!(Page::open(&server, "*").until("HTTP/1.1 503").is_some());
+    for _ in 0..40 {
+        assert_eq!(server.as_app("GET", "/api/values", &[], b"").status, 200);
+    }
+    drop(others.pop());
+    let began = std::time::Instant::now();
+    while Page::open(&server, "*")
+        .until("HTTP/1.1 ")
+        .is_none_or(|l| !l.contains("200"))
+    {
+        assert!(began.elapsed() < PATIENCE, "a page that left makes room");
+    }
+
+    let began = std::time::Instant::now();
+    assert_eq!(server.as_app("POST", "/api/stop", &[], b"").status, 202);
+    assert!(page.until("nothing says this").is_none(), "it ended");
+    assert_eq!(server.child.wait().expect("ended").code(), Some(0));
+    assert!(
+        began.elapsed() < Duration::from_secs(2),
+        "{:?}",
+        began.elapsed()
+    );
+}
+
+#[test]
+fn the_values_and_their_history_can_be_asked_for() {
+    let server = Server::start("values");
+    let told = |path: &str| {
+        let reply = server.as_app("GET", path, &[], b"");
+        assert_eq!(reply.status, 200, "{path}");
+        serde_json::from_slice::<Value>(&reply.body).expect("JSON")
+    };
+    assert!(
+        told("/api/values")["values"]
+            .as_array()
+            .is_some_and(|v| v.len() > 100)
+    );
+    let now = told("/api/values/now?names=clock.day,services.ok");
+    assert!(
+        now["set"]
+            .as_object()
+            .is_some_and(|set| set.len() <= 2 && set.contains_key("services.ok"))
+    );
+    let nothing = told("/api/history?name=cpu.load&span=15");
+    assert_eq!(
+        (nothing["points"].as_array().map(Vec::len), &nothing["max"]),
+        (Some(0), &Value::Null)
+    );
+    for (path, status, why) in [
+        ("/api/history?name=cpu.name&span=15", 404, "no-history"),
+        ("/api/history?name=cpu.load&span=0", 400, "span"),
+        ("/api/history?name=cpu.load&span=NaN", 400, "span"),
+        ("/api/live?display=No%20Name", 400, "display"),
+        ("/api/picture/none", 404, "missing"),
+        ("/api/live?names=sensors*", 422, "names"),
+    ] {
+        let reply = server.as_app("GET", path, &[], b"");
+        assert_eq!(
+            (reply.status, code(&reply).as_str()),
+            (status, why),
+            "{path}"
+        );
+    }
+    assert_eq!(
+        server.as_app("DELETE", "/api/history", &[], b"").status,
+        204
+    );
+    // A backup has the user's files, and not this.
+    assert_eq!(server.as_app("POST", "/api/backups", &[], b"").status, 201);
+    assert!(server.root.join("state/history.db").exists());
 }

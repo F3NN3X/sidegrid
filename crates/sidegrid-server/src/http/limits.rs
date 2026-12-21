@@ -1,7 +1,7 @@
 //! How much of this PC anyone can take up: connections, the time a request takes to come in, and what it brings.
 use super::answer::Wrong;
 use super::headers;
-use super::patient::{Patient, lend};
+use super::patient::{Patient, Writing, lend};
 use super::places::{House, Place};
 use crate::stop::Stop;
 use axum::Router;
@@ -10,12 +10,15 @@ use axum::extract::{ConnectInfo, Extension, Request, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::middleware::{Next, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
+use hyper::body::Frame;
 use hyper::server::conn::http1;
 use hyper_util::rt::{TokioIo, TokioTimer};
 use hyper_util::service::TowerToHyperService;
 use std::net::{IpAddr, SocketAddr};
-use std::pin::pin;
+use std::pin::{Pin, pin};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::task::{Context, Poll};
 use std::time::Duration;
 use tokio::net::TcpListener;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
@@ -27,6 +30,7 @@ const TURNED_AWAY: usize = 64;
 const AWAY: Duration = Duration::from_secs(5);
 const HEAD: Duration = Duration::from_secs(10);
 const BODY: Duration = Duration::from_secs(30);
+const FAREWELL: Duration = Duration::from_millis(250);
 const KB: usize = 1024;
 /// What all bodies together may take, in KB.
 const BODIES: usize = 64 * KB;
@@ -74,6 +78,34 @@ impl Bodies {
     }
 }
 
+/// Put on an answer that goes on until one of the two has enough: its connection is at work for all that time.
+#[derive(Clone)]
+pub struct Lasts;
+
+/// The body of an answer that lasts.
+struct Lasting {
+    body: Body,
+    place: Arc<Place>,
+}
+
+impl HttpBody for Lasting {
+    type Data = Bytes;
+    type Error = axum::Error;
+
+    fn poll_frame(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+    ) -> Poll<Option<Result<Frame<Bytes>, axum::Error>>> {
+        Pin::new(&mut self.body).poll_frame(cx)
+    }
+}
+
+impl Drop for Lasting {
+    fn drop(&mut self) {
+        self.place.end();
+    }
+}
+
 /// Whether a request from this address, with these headers, brings the token.
 pub type HasToken = Arc<dyn Fn(IpAddr, &HeaderMap) -> bool + Send + Sync>;
 
@@ -84,6 +116,8 @@ struct Door {
     place: Option<Arc<Place>>,
     has_token: HasToken,
     from: SocketAddr,
+    /// Whether its last answer is one that lasts.
+    lasts: Arc<AtomicBool>,
 }
 
 fn full() -> Response {
@@ -99,13 +133,20 @@ async fn through(State(door): State<Door>, request: Request, next: Next) -> Resp
     let ours = (door.has_token)(door.from.ip(), request.headers());
     let (request, rest) = lend(request);
     let place = door.place.as_ref();
-    let answer = if place.is_some_and(|p| p.begin(ours)) {
+    let mut answer = if place.is_some_and(|p| p.begin(ours)) {
         next.run(request).await
     } else {
         full()
     };
+    let lasts = answer.extensions_mut().remove::<Lasts>().is_some();
+    door.lasts.store(lasts, Ordering::Relaxed);
     if let Some(place) = place {
-        place.end();
+        if lasts {
+            let place = Arc::clone(place);
+            answer = answer.map(|body| Body::new(Lasting { body, place }));
+        } else {
+            place.end();
+        }
     }
     rest.drop_it().await;
     answer
@@ -135,13 +176,14 @@ pub async fn serve(
                 }
             },
         };
-        let writing = Arc::default();
+        let writing = Arc::<Writing>::default();
         let place = house.enter(from.ip().to_canonical(), Arc::clone(&writing));
-        let stream = Patient::new(stream, writing);
+        let stream = Patient::new(stream, Arc::clone(&writing));
         let door = Door {
             place: place.map(Arc::new),
             has_token: Arc::clone(&has_token),
             from,
+            lasts: Arc::default(),
         };
         let away = match door.place {
             Some(_) => None,
@@ -153,7 +195,7 @@ pub async fn serve(
         };
         let (router, stop) = (router.clone(), stop.clone());
         open.spawn(async move {
-            let answered = answer(stream, door, router, stop);
+            let answered = answer(stream, door, writing, router, stop);
             if away.is_some() {
                 let _ = timeout(AWAY, answered).await;
             } else {
@@ -165,7 +207,8 @@ pub async fn serve(
     let _ = timeout(last, async { while open.join_next().await.is_some() {} }).await;
 }
 
-async fn answer(stream: Patient, door: Door, router: Router, stop: Stop) {
+async fn answer(stream: Patient, door: Door, writing: Arc<Writing>, router: Router, stop: Stop) {
+    let lasts = Arc::clone(&door.lasts);
     let leave = door.place.as_ref().map(|p| Arc::clone(&p.leave));
     let leave = async {
         match leave {
@@ -175,6 +218,7 @@ async fn answer(stream: Patient, door: Door, router: Router, stop: Stop) {
     };
     let router = router
         .layer(Extension(ConnectInfo(door.from)))
+        .layer(Extension(writing))
         .layer(from_fn_with_state(door, through));
     let connection = http1::Builder::new()
         .timer(TokioTimer::new())
@@ -185,6 +229,11 @@ async fn answer(stream: Patient, door: Door, router: Router, stop: Stop) {
         _ = connection.as_mut() => return,
         () = leave => return,
         () = stop.wait() => connection.as_mut().graceful_shutdown(),
+    }
+    if lasts.load(Ordering::Relaxed) {
+        // It ends its answer itself, and whoever doesn't read would never hear that.
+        let _ = timeout(FAREWELL, connection).await;
+        return;
     }
     let _ = connection.await;
 }

@@ -1,0 +1,66 @@
+//! The pictures that sources hand over, such as the cover of what is playing. They are only in memory.
+use crate::store::disk;
+use axum::body::Bytes;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, PoisonError};
+
+/// The one that is shown, and the one before it: a page may still be fetching that.
+const KEPT: usize = 2;
+
+pub struct Picture {
+    version: String,
+    /// What its first bytes say it is.
+    pub media_type: String,
+    pub bytes: Bytes,
+}
+
+/// By the name of the value, the newest last.
+#[derive(Default)]
+pub struct Pictures(Mutex<HashMap<String, Vec<Arc<Picture>>>>);
+
+impl Pictures {
+    /// Its version, which changes with every byte.
+    pub fn keep(&self, name: &str, bytes: Vec<u8>, media_type: &str) -> String {
+        let version = disk::version(&bytes);
+        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let of_name = all.entry(name.to_string()).or_default();
+        of_name.retain(|p| p.version != version);
+        of_name.push(Arc::new(Picture {
+            version: version.clone(),
+            media_type: media_type.to_string(),
+            bytes: bytes.into(),
+        }));
+        if of_name.len() > KEPT {
+            of_name.remove(0);
+        }
+        version
+    }
+
+    pub fn find(&self, version: &str) -> Option<Arc<Picture>> {
+        let all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut all = all.values().flatten();
+        all.find(|p| p.version == version).cloned()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn two_are_kept_of_each_name() {
+        let pictures = Pictures::default();
+        let versions: Vec<_> = (0..3)
+            .map(|n| pictures.keep("a", vec![n], "image/png"))
+            .collect();
+        pictures.keep("b", vec![9], "image/png");
+        assert!(pictures.find(&versions[0]).is_none());
+        assert!(pictures.find(&versions[1]).is_some());
+        assert_eq!(pictures.find(&versions[2]).expect("kept").bytes, [2][..]);
+        pictures.keep("a", vec![1], "image/png");
+        assert!(
+            pictures.find(&versions[2]).is_some(),
+            "the same one again pushes none out"
+        );
+    }
+}

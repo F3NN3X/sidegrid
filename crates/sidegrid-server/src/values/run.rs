@@ -1,0 +1,48 @@
+//! The sources while they run: on threads of their own, so one that hangs holds up neither a request nor the end of the server.
+use super::Values;
+use sidegrid_sources::{Host, Running, Source, all, start};
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::runtime::{Builder, Runtime};
+
+/// How long they get to end. One that hasn't by then is left behind.
+const LAST: Duration = Duration::from_secs(1);
+
+pub struct Sources {
+    runtime: Runtime,
+    running: Vec<Running>,
+}
+
+/// The sources to run: every one there is, or those `SIDEGRID_SOURCES` names. A test takes the ones that don't look at this PC.
+pub fn chosen() -> Vec<Arc<dyn Source>> {
+    let only = std::env::var("SIDEGRID_SOURCES").ok();
+    let is_in = |id: &str| {
+        only.as_ref()
+            .is_none_or(|only| only.split(',').any(|o| o == id))
+    };
+    all().into_iter().filter(|s| is_in(s.id())).collect()
+}
+
+impl Sources {
+    pub fn start(sources: Vec<Arc<dyn Source>>, values: &Arc<Values>) -> std::io::Result<Self> {
+        let runtime = Builder::new_multi_thread()
+            .worker_threads(2)
+            .thread_name("sources")
+            .enable_all()
+            .build()?;
+        let inside = runtime.enter();
+        let begin = |source| start(source, Arc::clone(values) as Arc<dyn Host>);
+        let running = sources.into_iter().map(begin).collect();
+        drop(inside);
+        Ok(Self { runtime, running })
+    }
+
+    /// Not to be called from a task.
+    pub fn stop(self) {
+        let ends: Vec<_> = self.running.into_iter().map(Running::stop).collect();
+        let _ = self.runtime.block_on(async {
+            tokio::time::timeout(LAST, futures_util::future::join_all(ends)).await
+        });
+        self.runtime.shutdown_background();
+    }
+}

@@ -13,3 +13,14 @@ h1 {
 p {
   color: #a1a1aa;
 }
+
+table {
+  border-spacing: 1.5rem 0.25rem;
+  text-align: left;
+}
+
+.value {
+  max-width: 24rem;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}

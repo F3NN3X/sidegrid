@@ -12,6 +12,7 @@ use std::task::{Context, Poll};
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio::net::TcpStream;
+use tokio::sync::Notify;
 use tokio::time::{Sleep, sleep, timeout};
 
 /// As long as nothing of an answer may be taken.
@@ -20,15 +21,40 @@ const WRITE: Duration = Duration::from_secs(30);
 const MOST_DROPPED: usize = 10 * 1024 * 1024;
 const DROPPING: Duration = Duration::from_secs(2);
 
+/// Whether the other side takes nothing for now of what is written to it.
+#[derive(Default)]
+pub struct Writing {
+    stuck: AtomicBool,
+    free: Notify,
+}
+
+impl Writing {
+    pub fn is_stuck(&self) -> bool {
+        self.stuck.load(Ordering::Relaxed)
+    }
+
+    pub fn set(&self, stuck: bool) {
+        if self.stuck.swap(stuck, Ordering::Relaxed) && !stuck {
+            self.free.notify_one();
+        }
+    }
+
+    /// Waits until everything is on its way. For one at a time.
+    pub async fn done(&self) {
+        while self.is_stuck() {
+            self.free.notified().await;
+        }
+    }
+}
+
 pub struct Patient {
     stream: TcpStream,
     wait: Option<Pin<Box<Sleep>>>,
-    /// Whether the other side takes nothing for now.
-    writing: Arc<AtomicBool>,
+    writing: Arc<Writing>,
 }
 
 impl Patient {
-    pub fn new(stream: TcpStream, writing: Arc<AtomicBool>) -> Self {
+    pub fn new(stream: TcpStream, writing: Arc<Writing>) -> Self {
         Self {
             stream,
             wait: None,
@@ -42,7 +68,7 @@ impl Patient {
         write: impl FnOnce(Pin<&mut TcpStream>, &mut Context<'_>) -> Poll<io::Result<T>>,
     ) -> Poll<io::Result<T>> {
         let done = write(Pin::new(&mut self.stream), cx);
-        self.writing.store(done.is_pending(), Ordering::Relaxed);
+        self.writing.set(done.is_pending());
         if done.is_ready() {
             self.wait = None;
             return done;

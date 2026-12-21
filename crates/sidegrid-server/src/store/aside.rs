@@ -76,6 +76,19 @@ fn one(root: &Path, folder: &Path) -> Option<Aside> {
     })
 }
 
+/// Takes away all but the last ones of this file.
+pub fn keep_last(root: &Path, file: &Path, last: usize) {
+    let folder = root.join(FOLDER);
+    let names = disk::names(root, &folder).unwrap_or_default();
+    let names = names.iter().rev().filter(|n| clock::is_stamp(n));
+    let of_it = names
+        .map(|n| folder.join(n))
+        .filter(|folder| one(root, folder).is_some_and(|aside| aside.file == within(root, file)));
+    for old in of_it.skip(last).collect::<Vec<_>>() {
+        let _ = disk::remove(root, &old);
+    }
+}
+
 /// The name of a folder for what a restore replaces.
 pub fn before_restore(root: &Path) -> io::Result<PathBuf> {
     let stamp = clock::stamp(clock::now());

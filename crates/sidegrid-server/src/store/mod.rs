@@ -252,6 +252,13 @@ impl Store {
         lock(&self.notes).values().cloned().collect()
     }
 
+    /// Puts a file aside that can't be used, with why. Of those that were put aside before, only the last ones stay: so many in all.
+    pub fn put_aside(&self, file: &Path, why: &str, last: usize) -> std::io::Result<()> {
+        aside::put(&self.root, file, file, why)?;
+        aside::keep_last(&self.root, file, last);
+        Ok(())
+    }
+
     pub fn root(&self) -> &Path {
         &self.root
     }

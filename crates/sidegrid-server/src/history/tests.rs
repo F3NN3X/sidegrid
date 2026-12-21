@@ -1,0 +1,361 @@
+//! The history with a clock of its own: a day goes by in a moment.
+use super::*;
+use serde_json::Value;
+use sidegrid_formats::types::WireHistory;
+use std::cell::Cell;
+use std::fs;
+
+/// The first of March 2026, at midnight.
+const START: u64 = 1_772_323_200_000;
+const HOUR: u64 = 60 * MINUTE;
+const DAY: u64 = 24 * HOUR;
+const KEEP: Option<Duration> = Some(Duration::from_secs(12));
+
+fn folder(name: &str) -> PathBuf {
+    let root = std::env::temp_dir().join(format!("sidegrid-history-{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    root
+}
+
+/// The history, and a clock that nobody can set.
+struct Run {
+    history: History,
+    went: Cell<Duration>,
+}
+
+impl std::ops::Deref for Run {
+    type Target = History;
+
+    fn deref(&self) -> &History {
+        &self.history
+    }
+}
+
+impl Run {
+    fn write(&self, at: u64, end: bool) {
+        self.history.write(at, self.went.get(), end);
+    }
+}
+
+fn open(root: &std::path::Path) -> Run {
+    Run {
+        history: History::open(Arc::new(Store::open(root, "2.0.0"))),
+        went: Cell::default(),
+    }
+}
+
+fn load(at: u64, history: &Run, number: Option<f64>) {
+    history.record(at, &[("cpu.load".into(), number)]);
+}
+
+/// A reading a second, 10 in the first half of each ten seconds and 30 in the second.
+fn run(history: &Run, from: u64, to: u64) {
+    for at in (from..to).step_by(SECOND as usize) {
+        history
+            .went
+            .set(history.went.get() + Duration::from_secs(1));
+        if at % MINUTE == SECOND {
+            history.write(at, false);
+        }
+        let number = if at % STEP < STEP / 2 { 10.0 } else { 30.0 };
+        load(at + 7, history, Some(number));
+    }
+}
+
+fn read(history: &Run, minutes: u64, now: u64) -> WireHistory {
+    let read = history.read_at("cpu.load", minutes * MINUTE, now, KEEP);
+    let read: Value = serde_json::to_value(read).expect("JSON");
+    let times = read["points"].as_array().expect("points");
+    let times: Vec<_> = times
+        .iter()
+        .map(|p| p[0].as_u64().expect("a time"))
+        .collect();
+    assert!(times.is_sorted_by(|a, b| a < b), "never a time twice");
+    assert!(times.len() <= 600, "{}", times.len());
+    serde_json::from_value(read).expect("as the schema has it")
+}
+
+fn gaps(read: &WireHistory) -> usize {
+    read.points.iter().filter(|p| p[2].is_none()).count()
+}
+
+#[test]
+fn each_span_has_its_points_and_a_new_start_goes_on() {
+    let root = folder("tiers");
+    let history = open(&root);
+    let end = START + 26 * HOUR + 30 * SECOND;
+    run(&history, START, end);
+
+    let quarter = read(&history, 15, end);
+    assert!((590..=600).contains(&quarter.points.len()));
+    let day = read(&history, 24 * 60, end);
+    assert!(day.points.len() > 500);
+    assert_eq!(day.points[9][1..], [Some(10.0), Some(20.0), Some(30.0)]);
+    let month = read(&history, 30 * 24 * 60, end);
+    assert_eq!(
+        (month.min, month.mean, month.max),
+        (Some(10.0), Some(20.0), Some(30.0))
+    );
+    for span in [&quarter, &day, &month] {
+        assert_eq!(gaps(span), 0);
+    }
+
+    history.write(end, true);
+    drop(history);
+    let history = open(&root);
+    assert!((590..=600).contains(&read(&history, 15, end).points.len()));
+    // Off for an hour: a gap, and the minute it stopped in has both halves.
+    run(&history, end + 10 * SECOND, end + 20 * SECOND);
+    run(&history, end + HOUR, end + HOUR + 5 * MINUTE);
+    let day = read(&history, 120, end + HOUR + 5 * MINUTE);
+    assert_eq!(gaps(&day), 1);
+
+    history.clear().expect("cleared");
+    let nothing = read(&history, 120, end + HOUR + 5 * MINUTE);
+    assert_eq!((nothing.points.len(), nothing.max), (0, None));
+    history.close();
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// The readings of a time, as they are told while the clock is right.
+fn told(history: &Run, minutes: u64, now: u64) -> Vec<Vec<Option<f64>>> {
+    let points = read(history, minutes, now).points;
+    points.iter().map(|p| p.to_vec()).collect()
+}
+
+/// How many rows a table has that are of this time.
+fn rows(root: &std::path::Path, table: &str, from: u64, to: u64) -> u64 {
+    let db = rusqlite::Connection::open(root.join(FILE)).expect("open");
+    let count = format!("SELECT count(*) FROM {table} WHERE start >= ? AND start < ?");
+    let count = db.query_row(&count, [from as i64, to as i64], |row| row.get::<_, i64>(0));
+    count.expect("a number") as u64
+}
+
+#[test]
+fn a_clock_that_is_wrong_for_a_while_takes_nothing_away() {
+    let root = folder("clock");
+    let history = open(&root);
+    let now = START + 26 * HOUR;
+    run(&history, START, now);
+    let (day, month) = (
+        told(&history, 24 * 60, now),
+        told(&history, 30 * 24 * 60, now),
+    );
+    let real = || rows(&root, "tens", START, now) + rows(&root, "fives", START, now);
+    let before = real();
+
+    // A year ahead for ten minutes, and back in January for an hour.
+    let year = now + 365 * DAY;
+    run(&history, year, year + 10 * MINUTE);
+    assert!(
+        before - real() <= 20,
+        "only the oldest go, as they would have"
+    );
+    let back = now + 10 * MINUTE;
+    run(&history, back, back + MINUTE);
+    let quarter = read(&history, 15, back + MINUTE);
+    assert_eq!(gaps(&quarter), 1);
+    assert!(
+        quarter.points.len() > 180,
+        "the readings from before are there"
+    );
+    let january = START - 50 * DAY;
+    run(&history, january, january + HOUR);
+    assert!(before - real() <= 20);
+    let later = back + 61 * MINUTE;
+    run(&history, later, later + MINUTE);
+
+    // What was told then is told now, but for what is past the span by now.
+    let after = told(&history, 24 * 60, later + MINUTE);
+    let still: Vec<_> = day.iter().filter(|p| p[0] >= after[1][0]).collect();
+    assert!(still.len() > 500);
+    assert!(
+        still
+            .iter()
+            .all(|p| after.contains(p) || p[0] == day.last().expect("some")[0])
+    );
+    let after = told(&history, 30 * 24 * 60, later + MINUTE);
+    assert!(month[1..month.len() - 1].iter().all(|p| after.contains(p)));
+    assert!(after.iter().all(|p| p[0] <= Some((later + MINUTE) as f64)));
+
+    // Months behind for more than a day, evenly: nothing real goes, however right that clock looks.
+    let end = later + 25 * HOUR;
+    run(&history, later + MINUTE, end);
+    let real = |table| rows(&root, table, START, end);
+    let before = (real("tens"), real("fives"));
+    run(&history, january + 2 * HOUR, january + 28 * HOUR);
+    assert_eq!((real("tens"), real("fives")), before);
+
+    // What lies less than a day ahead goes once the clock went on evenly for a day. What lies a year ahead is hidden, and bounded.
+    let ahead = end + 30 * HOUR;
+    run(&history, ahead, ahead + 10 * MINUTE);
+    assert!(rows(&root, "tens", ahead, year) > 0);
+    run(&history, end + MINUTE, end + 26 * HOUR);
+    assert_eq!(rows(&root, "tens", ahead, year), 0);
+    assert!(rows(&root, "tens", year, u64::MAX / 4) <= 11);
+    assert!(
+        rows(&root, "tens", 0, u64::MAX / 4) <= 2 * (24 * 60 + 11),
+        "it is bounded"
+    );
+    history.close();
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_clock_that_is_put_back_never_says_a_time_twice() {
+    let root = folder("back");
+    let history = open(&root);
+    let now = START + 2 * HOUR;
+    run(&history, START, now);
+    // A little: nothing until it is past where it was.
+    run(&history, now - 5 * MINUTE, now + MINUTE);
+    assert_eq!(gaps(&read(&history, 180, now + MINUTE)), 0);
+    // An hour: what was written first stays, and what lies ahead isn't told.
+    let back = START + HOUR + 30 * SECOND;
+    for at in (back..back + 10 * MINUTE).step_by(SECOND as usize) {
+        load(at, &history, Some(99.0));
+    }
+    history.write(back + 10 * MINUTE, false);
+    let after = read(&history, 180, back + 10 * MINUTE);
+    assert_eq!((after.max, gaps(&after)), (Some(30.0), 0));
+    let last = after.points.last().expect("points")[0].expect("a time");
+    assert!(last <= (back + 10 * MINUTE) as f64);
+    // Not set at all: nothing is kept.
+    load(1000, &history, Some(99.0));
+    history.write(1000, false);
+    assert_eq!(read(&history, 180, back + 10 * MINUTE).max, Some(30.0));
+    history.close();
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_broken_database_makes_room_and_one_that_cannot_be_written_only_says_so() {
+    let root = folder("broken");
+    fs::create_dir_all(root.join("state")).expect("made");
+    for _ in 0..5 {
+        fs::write(root.join(FILE), [b'x'; 9000]).expect("written");
+        let history = open(&root);
+        assert_eq!(history.store.aside()[0].file, FILE);
+        assert!(history.store.notes().is_empty());
+        history.close();
+    }
+    let history = open(&root);
+    assert_eq!(history.store.aside().len(), 3);
+    drop(history);
+
+    // A folder is where the file should be.
+    fs::remove_file(root.join(FILE)).expect("closed");
+    fs::create_dir(root.join(FILE)).expect("made");
+    let history = open(&root);
+    run(&history, START, START + 5 * MINUTE);
+    assert_eq!(history.store.notes().len(), 1);
+    assert!(history.clear().is_err());
+    assert_eq!(read(&history, 15, START + 5 * MINUTE).max, Some(30.0));
+    // It goes on by itself, with what waited.
+    fs::remove_dir(root.join(FILE)).expect("away");
+    run(&history, START + 5 * MINUTE, START + 7 * MINUTE);
+    assert!(history.store.notes().is_empty());
+    assert_eq!(gaps(&read(&history, 60, START + 7 * MINUTE)), 0);
+
+    // Another program holds it: reading goes on, and an end doesn't wait for it.
+    let other = rusqlite::Connection::open(root.join(FILE)).expect("open");
+    other.execute_batch("BEGIN IMMEDIATE").expect("held");
+    let began = Instant::now();
+    assert_eq!(read(&history, 60, START + 7 * MINUTE).max, Some(30.0));
+    history.write(START + 7 * MINUTE, true);
+    history.close();
+    assert!(
+        began.elapsed() < Duration::from_secs(1),
+        "{:?}",
+        began.elapsed()
+    );
+    assert_eq!(history.store.notes().len(), 1);
+    drop(other);
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_broken_database_that_cannot_be_moved_is_tried_once_an_hour() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let root = folder("stuck");
+    fs::create_dir_all(root.join("state")).expect("made");
+    fs::write(root.join(FILE), [b'x'; 9000]).expect("written");
+    // It can be read by everybody, and moved by nobody.
+    let held = fs::OpenOptions::new()
+        .read(true)
+        .share_mode(3)
+        .open(root.join(FILE));
+    let held = held.expect("held");
+    let history = open(&root);
+    assert_eq!(history.store.notes().len(), 1);
+    drop(held);
+    run(&history, START, START + 30 * MINUTE);
+    assert_eq!(history.store.notes().len(), 1);
+    run(&history, START + 30 * MINUTE, START + 62 * MINUTE);
+    assert!(history.store.notes().is_empty());
+    history.close();
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_name_that_says_nothing_leaves_and_there_is_an_end_to_them() {
+    let root = folder("names");
+    let history = open(&root);
+    let many = |from: usize| {
+        let names = (from..from + 2001).map(|n| (format!("cpu.load{n}").into(), Some(1.0)));
+        names.collect::<Vec<(Arc<str>, _)>>()
+    };
+    history.record(START, &many(0));
+    history.write(START + MINUTE, false);
+    assert_eq!(lock(&history.recent).tracks().count(), 2000);
+    assert_eq!(history.store.notes().len(), 1);
+    for minute in 2..20 {
+        history.write(START + minute * MINUTE, false);
+    }
+    assert_eq!(lock(&history.recent).tracks().count(), 0);
+    assert!(history.store.notes().is_empty());
+    // Their numbers are free once no row has them.
+    let mut kept = lock(&history.kept);
+    let db = kept.db.as_mut().expect("open");
+    db.tidy_names().expect("tidied");
+    assert_eq!(db.names(), 2000);
+    db.tidy(START - DAY, true).expect("all of it is ahead");
+    db.tidy_names().expect("tidied");
+    assert_eq!(db.names(), 0);
+    kept.db = None;
+    drop(kept);
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// How large it gets, and how much is written for that: `cargo test -p sidegrid-server --release -- --ignored a_month --nocapture`.
+#[test]
+#[ignore = "it measures"]
+fn a_month_of_forty_five_values() {
+    let root = folder("month");
+    let history = open(&root);
+    let names: Vec<Arc<str>> = (0..45).map(|n| format!("cpu.load{n}").into()).collect();
+    let end = START + 31 * 24 * HOUR;
+    for at in (START..end).step_by(5 * SECOND as usize) {
+        if at % MINUTE == 0 {
+            history.write(at, false);
+        }
+        let number = |n: usize| Some((at / SECOND % 977) as f64 / 7.0 + n as f64);
+        let all = names
+            .iter()
+            .enumerate()
+            .map(|(n, name)| (Arc::clone(name), number(n)));
+        history.record(at, &all.collect::<Vec<_>>());
+    }
+    history.write(end, true);
+    let began = Instant::now();
+    history.read_at("cpu.load7", 24 * HOUR, end, KEEP);
+    println!("a day is read in {:?}", began.elapsed());
+    let began = Instant::now();
+    history.read_at("cpu.load7", 30 * DAY, end, KEEP);
+    println!("a month is read in {:?}", began.elapsed());
+    history.close();
+    let size = fs::metadata(root.join(FILE)).expect("there").len();
+    println!("{size} bytes, process {}", std::process::id());
+    history.close();
+    let _ = fs::remove_dir_all(&root);
+}

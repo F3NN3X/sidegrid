@@ -1,8 +1,8 @@
 //! Who has a connection. There are only so many: some are kept for the app and the studio, and in a full house whoever has done
 //! nothing for the longest time makes room.
+use super::patient::Writing;
 use std::collections::HashMap;
 use std::net::IpAddr;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 use tokio::sync::Notify;
@@ -21,7 +21,7 @@ struct Seat {
     working: bool,
     since: Instant,
     /// Set while the other side takes nothing of what is written.
-    writing: Arc<AtomicBool>,
+    writing: Arc<Writing>,
     leave: Arc<Notify>,
 }
 
@@ -34,7 +34,7 @@ struct Seats {
 impl Seat {
     /// It can't be asked to make room.
     fn is_busy(&self) -> bool {
-        self.working || self.writing.load(Ordering::Relaxed)
+        self.working || self.writing.is_stuck()
     }
 }
 
@@ -75,7 +75,7 @@ impl House {
     }
 
     /// None when there is no room.
-    pub fn enter(self: &Arc<Self>, from: IpAddr, writing: Arc<AtomicBool>) -> Option<Place> {
+    pub fn enter(self: &Arc<Self>, from: IpAddr, writing: Arc<Writing>) -> Option<Place> {
         let mut seats = self.seats();
         let of_it = seats.all.values().filter(|s| s.from == from).count();
         if of_it >= FROM_ONE && !from.is_loopback() {

@@ -1,6 +1,6 @@
 //! Every route there is, with who may call it. The router is made from this list, so there is no route that is not in it.
 use super::answer::Wrong;
-use super::{Shared, backups, copies, drafts, files, own, pages, status};
+use super::{Shared, backups, copies, drafts, files, history, live, own, pages, status, values};
 use axum::Router;
 use axum::body::Body;
 use axum::extract::{ConnectInfo, Request, State};
@@ -65,6 +65,8 @@ const PICTURES: &str = "/api/files/{kind}/{id}/files";
 const DRAFT: &str = "/api/drafts/{kind}/{id}";
 const BACKUPS: &str = "/api/backups";
 const RESTORE: &str = "/api/backups/{name}/restore";
+const NAMES: &str = "/api/live/{connection}/names";
+const HISTORY: &str = "/api/history";
 
 pub fn table() -> Vec<Route> {
     use Who::{Anyone, ThisPc};
@@ -87,6 +89,18 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, BACKUPS, ThisPc, backups::all),
         route(Method::POST, BACKUPS, ThisPc, backups::make),
         route(Method::POST, RESTORE, ThisPc, backups::restore),
+        route(Method::GET, "/api/values", ThisPc, values::list),
+        route(Method::GET, "/api/values/now", ThisPc, values::now),
+        route(Method::GET, "/api/live", ThisPc, live::live),
+        route(Method::POST, NAMES, ThisPc, live::names),
+        route(
+            Method::GET,
+            "/api/picture/{version}",
+            ThisPc,
+            values::picture,
+        ),
+        route(Method::GET, HISTORY, ThisPc, history::read),
+        route(Method::DELETE, HISTORY, ThisPc, history::clear),
     ]
 }
 

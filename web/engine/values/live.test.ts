@@ -75,7 +75,8 @@ describe("the live connection", () => {
       ["cpu.temp", 60],
     ]);
     clock += 4000;
-    expect(live.age("cpu.load")).toBe(4000);
+    // The server says every change, so what it says nothing of is still so.
+    expect(live.age("cpu.load")).toBe(0);
     // Read 3 seconds before the message said, by the server's clock.
     expect(live.age("cpu.temp")).toBe(7000);
 
@@ -197,6 +198,23 @@ describe("the live connection", () => {
     const late = vi.fn();
     live.listen("a", late)();
     expect(late).not.toHaveBeenCalled();
+  });
+
+  it("lets go of each name after its own while", async () => {
+    const server = fakeServer();
+    live = connectLive({ url: URL, fetch: server.fetch, now: () => 0, keepUnwanted: 300 });
+    await until("the connection", () => server.streams.length === 1);
+    const stopFirst = live.listen("a", () => {});
+    const stopSecond = live.listen("b", () => {});
+    server.send(0, "values", { at: 1, full: true, set: { a: 1, b: 2 } });
+    await until("the values", () => live?.get("b") === 2);
+    stopFirst();
+    await new Promise((r) => setTimeout(r, 200));
+    const stopped = Date.now();
+    stopSecond();
+    await until("the first to go", () => live?.get("a") === undefined);
+    await until("the second to go", () => live?.get("b") === undefined);
+    expect(Date.now() - stopped).toBeGreaterThanOrEqual(295);
   });
 
   it("counts an answer that is no event stream as a failed try, and sends the names again with a higher number", async () => {

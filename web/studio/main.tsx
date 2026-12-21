@@ -5,6 +5,7 @@ import type { WireFiles } from "../formats/types.ts";
 import "../ui/base.css";
 import { ask, onServer } from "./server.ts";
 import "./studio.css";
+import { Values } from "./values.tsx";
 
 /** How many screens the user has: as long as there is nothing else, it shows that the studio and the server know each other. */
 function useScreens() {
@@ -29,8 +30,9 @@ function Studio() {
   return (
     <main>
       <h1>Sidegrid Preview</h1>
-      <p>Version {version}. Nothing to see yet.</p>
+      <p>Version {version}. Only the values can be seen yet.</p>
       <p>{useScreens()}</p>
+      <Values />
     </main>
   );
 }

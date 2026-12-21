@@ -152,6 +152,8 @@ impl SensorApi {
                     Ok(body) => break Arc::new(body),
                     Err(why) => {
                         misses += 1;
+                        // What it said may be too old by then, so the same answer is published again.
+                        last = None;
                         context.state(State::Waiting);
                         waiting = true;
                         if misses >= FAILURES {

@@ -6782,6 +6782,39 @@ export interface WireFile {
   busy?: boolean;
 }
 /**
+ * What GET /api/history?name=cpu.load&span=60 answers: the readings of one value over the last so many minutes. On is 1 and off is 0.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireHistory".
+ */
+export interface WireHistory {
+  name: string;
+  /**
+   * Where the span begins, in milliseconds since 1970.
+   */
+  from: number;
+  /**
+   * Where it ends: the server's time now.
+   */
+  to: number;
+  /**
+   * How many milliseconds one point stands for.
+   */
+  step: number;
+  /**
+   * In the order of time, each with when it begins, and the lowest, the mean and the highest in it. A point with three nulls is a gap: nothing was read from there to the next point.
+   *
+   * @maxItems 600
+   */
+  points: [number | null, number | null, number | null, number | null][];
+  /**
+   * The lowest in the whole span, for @min. Null when there are no readings.
+   */
+  min: number | null;
+  mean: number | null;
+  max: number | null;
+}
+/**
  * What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -7054,4 +7087,88 @@ export interface WireCopy {
    * Where the text is now, in the data folder.
    */
   now: string;
+}
+/**
+ * What GET /api/values answers: every value there can be, and where each comes from. What they are now comes over the live connection.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireValueList".
+ */
+export interface WireValueList {
+  sources: WireSource[];
+  values: WireValue[];
+}
+export interface WireSource {
+  /**
+   * What the values name as their source.
+   */
+  id: string;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * What it brings.
+   */
+  about?: string;
+  /**
+   * Who reads it, by its id in the sources event of the live connection. Several can have the same one. Left out: nothing reads it on this PC.
+   */
+  reader?: string;
+}
+/**
+ * A value: what its source.json says of it, or what the source found out while it runs.
+ */
+export interface WireValue {
+  /**
+   * Its name, such as cpu.load.
+   */
+  id: string;
+  /**
+   * The id of its source.
+   */
+  source: string;
+  /**
+   * The name people see.
+   */
+  label: string;
+  type:
+    "number" | "text" | "word" | "bool" | "time" | "list" | "series" | "picture" | "video" | "color" | "meter" | "id";
+  unit?: Unit;
+  /**
+   * A unit that Sidegrid doesn't know, as it came. The number is not in a base unit then.
+   */
+  suffix?: string;
+  min?: Bound;
+  max?: Bound;
+  levels?: Levels;
+  format?: ValueFormat;
+  /**
+   * What each word means.
+   */
+  states?: {
+    [k: string]: StateWord;
+  };
+  /**
+   * What people read for each word.
+   */
+  map?: {
+    [k: string]: string;
+  };
+  together?: "sum" | "max" | "min" | "mean";
+  /**
+   * Its readings are kept, for GET /api/history.
+   */
+  history?: boolean;
+  /**
+   * It can say something personal, such as an appointment.
+   */
+  private?: boolean;
+  key?: Id;
+  /**
+   * For a list: what each item has.
+   */
+  fields?: {
+    [k: string]: Value;
+  };
 }
