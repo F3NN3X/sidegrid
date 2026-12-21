@@ -1,20 +1,13 @@
-import { type KeyboardEvent, useMemo } from "react";
 import type { Col as ColSpec, Row as RowSpec } from "../../../formats/types";
 import { Element } from "../../element";
 import type { Scope } from "../../scope";
 import { mark, states } from "../../write";
 import { common } from "../common";
-
-const press = (act: () => void) => (event: KeyboardEvent) => {
-  if (event.key !== "Enter" && event.key !== " ") return;
-  event.preventDefault();
-  act();
-};
+import { usePressed } from "../press";
 
 /** Elements in a line, across or down. A tile has a surface of its own, and can be touched. */
 function Line({ spec, of, scope, name }: { spec: RowSpec | ColSpec; of: RowSpec["row"]; scope: Scope; name: string }) {
   const { gap, align, justify, box, state, tap } = spec;
-  const act = useMemo(() => scope.touch(tap), [scope, tap]);
   const start = (node: HTMLDivElement) => {
     const read = scope.states(state);
     return (look: Parameters<typeof read>[0]) => {
@@ -33,7 +26,7 @@ function Line({ spec, of, scope, name }: { spec: RowSpec | ColSpec; of: RowSpec[
       data-align={align}
       data-justify={justify}
       ref={scope.write(start)}
-      {...(act && { role: "button", tabIndex: 0, onClick: act, onKeyDown: press(act) })}
+      {...usePressed(tap, scope)}
     >
       {of.map((spec, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the elements of a widget keep their order.

@@ -1,0 +1,25 @@
+.meter {
+  /* What moves in it is nothing to the rest of the page. */
+  contain: strict;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  min-height: 11px;
+  height: 14px;
+}
+.meter > [data-part="bar"] {
+  flex: 1;
+  overflow: hidden;
+}
+.meter [data-part="bar-fill"] {
+  height: 100%;
+  will-change: transform;
+}
+.meter[data-upright] {
+  flex-direction: row;
+  width: clamp(16px, 45%, 44px);
+  height: auto;
+  min-height: 28px;
+  align-self: center;
+}

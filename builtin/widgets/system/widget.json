@@ -3,6 +3,7 @@
   "title": "System",
   "about": "Processor, graphics card and memory side by side, each with its load, temperature and graph.",
   "icon": "cpu",
+  "size": { "min": { "width": 420, "height": 230 }, "usual": { "width": 900, "height": 300 } },
   "settings": [
     {
       "type": "switch",
@@ -42,7 +43,7 @@
   "pick": [
     {
       "below": {
-        "width": 560
+        "width": 860
       },
       "use": "two"
     }
@@ -69,6 +70,7 @@
                   {
                     "text": "{cpu.name}",
                     "style": "label",
+                    "lines": 2,
                     "id": "cpu-name",
                     "optional": "CPU name",
                     "drop": 4
@@ -135,6 +137,7 @@
                   {
                     "text": "{gpu.name}",
                     "style": "label",
+                    "lines": 2,
                     "id": "gpu-name",
                     "optional": "GPU name",
                     "drop": 4
@@ -341,6 +344,7 @@
                         {
                           "text": "{cpu.name}",
                           "style": "label",
+                          "lines": 2,
                           "id": "cpu-name",
                           "optional": "CPU name",
                           "drop": 4
@@ -407,6 +411,7 @@
                         {
                           "text": "{gpu.name}",
                           "style": "label",
+                          "lines": 2,
                           "id": "gpu-name",
                           "optional": "GPU name",
                           "drop": 4

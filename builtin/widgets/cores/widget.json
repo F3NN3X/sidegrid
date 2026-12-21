@@ -3,6 +3,7 @@
   "title": "Cores",
   "about": "The load of every processor core as a field of colour.",
   "icon": "cpu",
+  "size": { "min": { "width": 180, "height": 90 }, "usual": { "width": 320, "height": 200 } },
   "needs": "cpu.cores",
   "idle": "No processor readings",
   "view": {

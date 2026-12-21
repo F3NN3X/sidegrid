@@ -1,0 +1,84 @@
+import { createReadStream, existsSync } from "node:fs";
+import { createServer } from "node:http";
+import { extname, join } from "node:path";
+
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
+const UNITS = { temperature: "C", wind: "m/s", clock: "24", seconds: true, date: "en-GB" };
+
+/**
+ * A server that has only what the test says, and says it when the test wants: for lists whose rows come and go, and for what comes 20 times
+ * a second. The page is the built one. `known` is what each value is (WireValue), by its name.
+ */
+export async function madeUpDisplay({ screen, widgets, known, values, history = {} }) {
+  const open = new Set();
+  const now = { ...values };
+  const asked = [];
+  const told = Object.entries(known).map(([id, one]) => ({ id, label: id, source: "made-up", type: "number", ...one }));
+  const own = {
+    version: "1",
+    display: {},
+    screen,
+    widgets,
+    themes: {},
+    changes: {},
+    gone: [],
+    lacks: {},
+    values: Object.keys(known),
+    units: UNITS,
+  };
+  const answers = {
+    "/api/screen": () => own,
+    "/api/values": () => ({ values: told }),
+    "/api/history": (query) => history[query.get("name")],
+  };
+  const say = (event, data) => {
+    for (const answer of open) answer.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  };
+  const live = (answer) => {
+    answer.writeHead(200, { "content-type": "text/event-stream" });
+    open.add(answer);
+    answer.on("close", () => open.delete(answer));
+    const at = Date.now();
+    say("open", { connection: "one", version: 1, every: 10_000 });
+    say("values", { at, full: true, set: now });
+    say("screen", { version: own.version });
+    say("page", { page: screen.pages[0].id });
+  };
+  const server = createServer((request, answer) => {
+    const { pathname, searchParams } = new URL(request.url, "http://made.up");
+    request.resume();
+    if (pathname === "/api/live") return live(answer);
+    if (pathname.startsWith("/api/")) {
+      asked.push(request.url);
+      const said = pathname.startsWith("/api/live/") ? {} : answers[pathname]?.(searchParams);
+      answer.writeHead(said ? 200 : 404, { "content-type": "application/json" });
+      return answer.end(JSON.stringify(said ?? {}));
+    }
+    const file = join("dist", pathname === "/" ? "screen/index.html" : pathname);
+    if (!existsSync(file)) return answer.writeHead(404).end();
+    answer.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
+    return createReadStream(file).pipe(answer);
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  return {
+    address: `http://127.0.0.1:${server.address().port}/#key`,
+    /** What the page asked for, without the values that come by themselves. */
+    asked,
+    /** Says that these values are others now, in one message. */
+    set(changed) {
+      Object.assign(now, changed);
+      say("values", { at: Date.now(), set: changed });
+    },
+    show: (page) => say("page", { page }),
+    /** Sends the display another screen, or the same one in other units. */
+    put(changed) {
+      Object.assign(own, changed, { version: String(Number(own.version) + 1) });
+      say("screen", { version: own.version });
+    },
+    async remove() {
+      for (const answer of open) answer.end();
+      server.closeAllConnections();
+      await new Promise((done) => server.close(done));
+    },
+  };
+}

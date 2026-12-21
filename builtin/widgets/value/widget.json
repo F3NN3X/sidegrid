@@ -3,6 +3,7 @@
   "title": "Value",
   "about": "One value, any way you like: a number, a gauge, a bar or a graph.",
   "icon": "cpu",
+  "size": { "min": { "width": 120, "height": 90 }, "usual": { "width": 240, "height": 150 } },
   "settings": [
     {
       "type": "value",

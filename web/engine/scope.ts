@@ -1,12 +1,13 @@
 // One card as its elements see it: what makes a name, a text or a condition of its widget into something that can be read again and
 // again, and what a touch on it changes.
-import type { Actions, Condition, ElementCommon, StateWord, WireUnits } from "../formats/types";
+import type { Actions, Condition, ElementCommon, Heading, StateWord, WireUnits } from "../formats/types";
 import type { Fitter } from "./fit/fit";
 import { holds } from "./logic/condition";
+import { filled } from "./logic/filled";
 import { own } from "./own";
 import type { Source } from "./source";
 import { joined, UNKNOWN, type Written } from "./values/format";
-import { isState, type Names, type Placed, pieces } from "./values/names";
+import { isState, type Names, type Placed, pieces, type Row, within } from "./values/names";
 import { type Point, Readings } from "./values/past";
 import type { Look, Readers } from "./values/readers";
 import {
@@ -21,6 +22,7 @@ import {
   type Scale,
   widest,
 } from "./values/reading";
+import type { Stats } from "./values/stats";
 
 /** Formats that say how far a moment is from now. */
 const FROM_NOW = new Set(["ago", "until", "short", "d", "h", "m", "s"]);
@@ -32,6 +34,7 @@ export interface Shared {
   source: Source;
   /** As the source's, but that several who ask for the same get one answer. */
   history: Source["history"];
+  stats: Stats;
   readers: Readers;
   fitter: Fitter;
 }
@@ -47,42 +50,83 @@ export interface Shown extends Reading {
   widest(): Written;
 }
 
+/** Who hears of it when something of a card is another. */
+export interface Told {
+  failed: (error: unknown) => void;
+  reshaped: () => void;
+  learnt: () => void;
+  added: () => void;
+  recount: () => void;
+}
+
 /** Something that can be read each time one of its values is another. */
 export type Read<T> = (look: Look) => T;
+
+/** The largest of a list, for a scale that ends there. */
+function largest(all: unknown[] | undefined, times: number): number | undefined {
+  const numbers = all?.filter((one): one is number => typeof one === "number") ?? [];
+  return numbers.length > 0 ? Math.max(...numbers.map((one) => one * times)) : undefined;
+}
 
 export class Scope {
   readonly source: Source;
   readonly units: WireUnits;
   readonly names: Names;
   readonly card: Placed;
+  /** The title line that has the card's own title and icon. */
+  readonly heading?: Heading;
   readonly #readers: Readers;
   readonly #history: Source["history"];
   readonly #my: Map<string, unknown>;
-  readonly #failed: (error: unknown) => void;
-  /** Its parts are other ones, or need other room: the sizes are looked for again. */
-  readonly reshaped: () => void;
+  readonly #told: Told;
 
   constructor(
-    given: { card: Placed; names: Names; my: Map<string, unknown>; units: WireUnits },
+    given: { card: Placed; names: Names; my: Map<string, unknown>; units: WireUnits; heading?: Heading },
     shared: Pick<Shared, "source" | "readers" | "history">,
-    told: { failed: (error: unknown) => void; reshaped: () => void },
+    told: Told,
   ) {
     this.card = given.card;
     this.names = given.names;
+    this.heading = given.heading;
     this.source = shared.source;
     this.units = given.units;
     this.#my = given.my;
     this.#readers = shared.readers;
     this.#history = shared.history;
-    this.#failed = told.failed;
-    this.reshaped = told.reshaped;
+    this.#told = told;
   }
+
+  /** Its parts are other ones, or need other room. */
+  reshaped = () => this.#told.reshaped();
+  /** A value that takes room is there for the first time. */
+  learnt = () => this.#told.learnt();
+  /** Rows of a list on it came later, and take the size there is. */
+  added = () => this.#told.added();
+  /** Rows of a list on it are higher or lower than they were. */
+  recount = () => this.#told.recount();
 
   /** What it gives now, once. */
   now = <T>(read: Read<T>): T => this.#readers.once(read);
 
+  /**
+   * The same card, for one item of a list. What a value changes in it never asks for another size: a row takes the size there is. Only
+   * the rows a list begins with say what they learnt, once each, as the rest of the card does.
+   */
+  in(row: Row, isFirst: boolean): Scope {
+    const { card, units, source } = this;
+    const [readers, history, told] = [this.#readers, this.#history, this.#told];
+    const given = { card, names: this.names.in(row), my: this.#my, units };
+    const learnt = isFirst ? told.learnt : () => {};
+    return new Scope(given, { source, readers, history }, { ...told, reshaped: told.added, learnt });
+  }
+
+  /** Something of the card itself is another. */
+  changed = (keys: string[]) => {
+    if (keys.length > 0) this.#readers.changed(...keys);
+  };
+
   /** Runs it now, and whenever something it read is another. */
-  add = (run: (look: Look) => void) => this.#readers.add(run, this.#failed);
+  add = (run: (look: Look) => void) => this.#readers.add(run, this.#told.failed);
 
   /**
    * For the ref of a node: `start` is called once, when the node is there, and what it gives writes into it whenever something it read
@@ -111,6 +155,8 @@ export class Scope {
         this.source.wonder(name);
       if (typeof value === "number")
         [least, most] = [Math.min(least, value * how.times), Math.max(most, value * how.times)];
+      if (how.max === "auto" && how.card.max === undefined)
+        most = largest(this.names.among(name, look), how.times) ?? most;
       const ends = endsOf(how, (bound) => this.names.get(this.names.whole(bound)(look), look));
       const fromNow = how.way.type === "time" && FROM_NOW.has(how.way.format ?? "");
       const scale = { ends, around: about(least, most) };
@@ -123,6 +169,32 @@ export class Scope {
         isOld: read.state !== "missing" && this.names.isOld(name, look),
         widest: () => widest(read, how, ends.high, this.units),
       };
+    };
+  }
+
+  /** A value as it is, for what draws it many times a second and writes none of it. */
+  raw(name: string): Read<{ value: unknown; isOld: boolean }> {
+    const whole = this.names.whole(name);
+    return (look) => {
+      const now = whole(look);
+      return { value: this.names.get(now, look), isOld: this.names.isOld(now, look) };
+    };
+  }
+
+  /** One field of every item of a list, all on one scale. */
+  field(raw: string, field: string, differs: Differs = {}): Read<Reading[]> {
+    const whole = this.names.whole(raw);
+    return (look) => {
+      const name = whole(look);
+      const list = this.names.get(name, look);
+      if (!Array.isArray(list)) return [];
+      const how = manner(own(this.names.frame(name).fields, field) ?? {}, differs);
+      const all = list.map((item) => within(item, field.split("."), "id"));
+      const numbers = all.filter((one): one is number => typeof one === "number").map((one) => one * how.times);
+      const known = endsOf(how, (bound) => this.names.get(this.names.whole(bound)(look), look));
+      const ends = how.max === "auto" ? { ...known, high: Math.max(...numbers, 0) || 1 } : known;
+      const scale = { ends, around: about(Math.min(...numbers, 0), Math.max(...numbers, 0)) };
+      return all.map((one) => reading(one, how, scale, this.units, 0));
     };
   }
 
@@ -204,7 +276,13 @@ export class Scope {
   }
 
   condition(when: Condition): Read<boolean> {
-    return (look) => holds(when, (name) => this.names.get(this.names.whole(name)(look), look));
+    return (look) => {
+      const get = (name: string) => this.names.get(this.names.whole(name)(look), look);
+      return holds(
+        filled(when, (text) => this.names.whole(text)(look)),
+        get,
+      );
+    };
   }
 
   /** What `state` of an element says it means now. */

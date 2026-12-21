@@ -4,7 +4,11 @@ import box from "./elements/box/box.css?inline";
 import divider from "./elements/divider/divider.css?inline";
 import gauge from "./elements/gauge/gauge.css?inline";
 import heading from "./elements/heading/heading.css?inline";
+import heat from "./elements/heat/heat.css?inline";
+import list from "./elements/list/list.css?inline";
+import meter from "./elements/meter/meter.css?inline";
 import number from "./elements/number/number.css?inline";
+import range from "./elements/range/range.css?inline";
 import stat from "./elements/stat/stat.css?inline";
 import symbol from "./elements/symbol/symbol.css?inline";
 import text from "./elements/text/text.css?inline";
@@ -12,7 +16,24 @@ import trend from "./elements/trend/trend.css?inline";
 import engine from "./engine.css?inline";
 import icon from "./icons/icon.css?inline";
 
-const ALL = [engine, box, icon, text, heading, symbol, number, stat, divider, bar, gauge, trend];
+const ALL = [
+  engine,
+  box,
+  icon,
+  text,
+  heading,
+  symbol,
+  number,
+  stat,
+  divider,
+  bar,
+  range,
+  gauge,
+  trend,
+  heat,
+  meter,
+  list,
+];
 
 let sheet: CSSStyleSheet | undefined;
 

@@ -11,7 +11,7 @@ it("asks the server only for what the screen may have, and never for what is no 
   ]);
   const known = new Known(infos, ["cpu.load", "cpu.name", "drives", "sensors.*.*"]);
   const settings = [{ type: "value", id: "value", title: "Value", default: "" }];
-  const names = new Names({ id: "a", widget: "mine/a" }, { settings } as unknown as Widget, known, new Map());
+  const names = Names.of({ id: "a", widget: "mine/a" }, { settings } as unknown as Widget, known, new Map());
   const held: Record<string, unknown> = { "cpu.load": 5, "cpu.name": "Example 9", drives: [{ name: "C", temp: 40 }] };
   const asked = new Set<string>();
   const look = {

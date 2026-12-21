@@ -1,0 +1,170 @@
+// Made-up values for everything that is declared: what a value usually is, when there is trouble, when nobody knows it, when it is long, and
+// at its largest. The same each time, so two pictures can be laid beside each other.
+import levels from "../../builtin/levels.json";
+import type { Source as SourceFile, Value, WireHistory, WireValue } from "../formats/types";
+
+export const SAMPLES = ["usual", "trouble", "missing", "long", "largest"] as const;
+export type Sample = (typeof SAMPLES)[number];
+
+/** When it is on all pictures: a Wednesday evening. */
+export const NOW = new Date(2026, 8, 30, 21, 48, 7).getTime();
+const MINUTE = 60_000;
+
+/** What a number with this unit often is, and about the most it can be. */
+const NUMBERS: Record<string, [usual: number, largest: number]> = {
+  "%": [42, 100],
+  "°C": [58, 105],
+  W: [88, 1250],
+  Hz: [4.65e9, 5.95e9],
+  rpm: [1240, 12_800],
+  iB: [2.1e10, 9.9e14],
+  B: [4.12e11, 9.9e14],
+  "B/s": [6.4e6, 9.9e9],
+  "bit/s": [6.1e6, 9.9e9],
+  fps: [118, 999],
+  ms: [8.4, 999],
+  s: [5460, 863_000],
+  dB: [-18.4, -60.2],
+};
+/** Values that are nothing like others with their unit. */
+const OWN: Record<string, [usual: number, largest: number]> = { "display.hz": [144, 360], "net.use": [0.6, 100] };
+/** Lists that are always this long. */
+const ROWS: Record<string, number> = { "calendar.days": 31, "calendar.weekdays": 7, "weather.days": 7 };
+/** Lists of many small things. */
+const MANY: Record<string, [number, number]> = { "cpu.cores": [16, 64], "agents.claude.days": [35, 35] };
+/** What some fields of a list hold. */
+const WORDS: Record<string, string[]> = {
+  name: ["Example", "Harbour", "Lantern", "Meadow", "Pebble", "Quarry", "Ripple", "Summit", "Thicket", "Willow"],
+  text: ["Good evening", "That was close", "What is this song?", "See you tomorrow, and thanks for the stream"],
+};
+/** Lists whose names are nothing like others. */
+const NAMES: Record<string, string[]> = { "calendar.weekdays": ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] };
+const LONG = "Example with a name that is longer than most of them ever are";
+/** The long ones that people really have. */
+const LONGEST: Record<string, string[]> = {
+  "cpu.name": ["AMD Ryzen 9 9950X3D 16-Core Processor"],
+  "gpu.name": ["NVIDIA GeForce RTX 4070 Ti SUPER"],
+  "net.name": ["Intel(R) Ethernet Controller I226-V"],
+  "display.size": ["7680 x 2160"],
+  "calendar.month": ["September"],
+  "drives.name": ["Samsung SSD 990 PRO with Heatsink 4TB", "Seagate IronWolf Pro ST20000NT001", "Backup"],
+  "batteries.name": ["Logitech G PRO X SUPERLIGHT 2 DEX", "Xbox Elite Wireless Controller Series 2"],
+};
+
+type Known = Record<string, Value>;
+
+function numberOf(name: string, value: Value, sample: Sample, known: Known, i: number): number {
+  const top =
+    typeof value.max === "string" && known[value.max]
+      ? numberOf(value.max, known[value.max], sample, known, 0)
+      : value.max;
+  const [usual, largest] = OWN[name] ?? NUMBERS[value.unit ?? ""] ?? [37, 99_999];
+  const isTop = typeof top === "number";
+  if (sample === "largest") return isTop ? top : largest;
+  const bounds = typeof value.levels === "string" ? levels[value.levels] : value.levels;
+  if (sample === "trouble" && bounds?.danger !== undefined) {
+    const isShare = value.levels === "load" || value.levels === "full";
+    return isShare && isTop
+      ? (top * (bounds.danger + 1)) / 100
+      : bounds.danger + ("low" in bounds && bounds.low ? -1 : 1);
+  }
+  // Rows differ, and so do values of the same kind.
+  const share = 0.75 + ((name.length * 7 + i * 13) % 10) / 20;
+  return isTop && value.unit !== "°C" ? top * 0.42 * share : usual * share;
+}
+
+function wordOf({ states = {}, map = {} }: Value, sample: Sample, i: number): string {
+  const all = [...new Set([...Object.keys(states), ...Object.keys(map)])];
+  const bad = all.find((word) => states[word] === "danger") ?? all.find((word) => states[word] === "warning");
+  const longest = [...all].sort((a, b) => (map[b] ?? b).length - (map[a] ?? a).length)[0];
+  if (sample === "trouble" && bad && i % 3 === 0) return bad;
+  if (sample === "long" || sample === "largest") return longest ?? "word";
+  return all[i % Math.max(all.length, 1)] ?? "word";
+}
+
+function textOf(name: string, sample: Sample, i: number): string {
+  const longest = LONGEST[name];
+  if (sample === "long") return longest?.[i % longest.length] ?? (i > 0 ? `${LONG} ${i + 1}` : LONG);
+  const words = WORDS[name.split(".").at(-1) ?? ""] ?? ["Example"];
+  return `${words[i % words.length]} ${i < words.length ? (name.length % 9) + 1 : i}`;
+}
+
+function rowsOf(name: string, value: Value, sample: Sample, known: Known): unknown[] {
+  const [usual, most] = MANY[name] ?? [ROWS[name] ?? 5, ROWS[name] ?? 24];
+  const count = sample === "largest" ? most : usual;
+  return Array.from({ length: count }, (_, i) => {
+    const fields = Object.entries(value.fields ?? {}).map(([field, one]) => {
+      // Of a row that is there, somebody knows the name.
+      const isName = field === (value.key ?? "id") || field === "name";
+      const own = `${name}.${field}`;
+      if (sample === "long" && LONGEST[own]) return [field, textOf(own, sample, i)];
+      if (field === "name" && NAMES[name]) return [field, NAMES[name][i]];
+      return [field, sampled(field, one, isName && sample === "missing" ? "usual" : sample, known, i)];
+    });
+    return Object.fromEntries(fields);
+  });
+}
+
+function sampled(name: string, value: Value, sample: Sample, known: Known, i = 0): unknown {
+  if (sample === "missing") return null;
+  switch (value.type ?? "number") {
+    case "number":
+      return name === "n" ? i + 1 : numberOf(name, value, sample, known, i);
+    case "time":
+      return name === "now" ? NOW : NOW - (i + 1) * 47 * MINUTE;
+    case "bool":
+      return true;
+    case "word":
+      return wordOf(value, sample, i);
+    case "id":
+      return `${name}-${i}`;
+    case "text":
+      return textOf(name, sample, i);
+    case "meter":
+      return sample === "largest"
+        ? { left: 100, right: 100 }
+        : { left: 30 + ((i * 23) % 60), right: 26 + ((i * 31) % 60) };
+    case "series":
+      return Array.from({ length: 24 }, (_, at) => 12 + Math.sin(at / 3) * 6);
+    case "list":
+      return rowsOf(name, value, sample, known);
+    default:
+      return null;
+  }
+}
+
+/** Every value there is, of one kind. `needs` are those without which a widget only says that there is nothing to show. */
+export function valuesOf(sources: SourceFile[], sample: Sample, needs: string[]): Map<string, unknown> {
+  const known: Known = Object.assign({}, ...sources.map((source) => source.values));
+  const one = ([name, value]: [string, Value]): [string, unknown] => {
+    const isKept = sample === "missing" && needs.includes(name) && value.type !== "list";
+    if (sample === "missing" && needs.includes(name) && value.type === "list")
+      return [name, rowsOf(name, value, sample, known)];
+    return [name, sampled(name, value, isKept ? "usual" : sample, known)];
+  };
+  return new Map(Object.entries(known).map(one));
+}
+
+/** What every value is, as the server says it. */
+export const knownOf = (sources: SourceFile[]): WireValue[] =>
+  sources.flatMap((source) =>
+    Object.entries(source.values ?? {}).map(
+      ([id, value]) =>
+        ({ ...value, id, source: "sample", label: value.label ?? id, type: value.type ?? "number" }) as WireValue,
+    ),
+  );
+
+/** Readings that go up and down on their way to what is read now. */
+export function historyOf(name: string, minutes: number, now: unknown): WireHistory | undefined {
+  if (typeof now !== "number") return undefined;
+  const [span, count] = [minutes * MINUTE, 120];
+  const from = NOW - span;
+  const points = Array.from({ length: count }, (_, i): [number, number, number, number] => {
+    const at = now * (0.72 + 0.16 * Math.sin(i / 6) + 0.12 * Math.sin(i / 1.7) * Math.cos(i / 11));
+    return [from + (i * span) / count, at, at, at];
+  });
+  const all = points.map(([, value]) => value);
+  const [min, max] = [Math.min(...all), Math.max(...all)];
+  const mean = all.reduce((sum, value) => sum + value, 0) / count;
+  return { name, from, to: NOW, step: Math.round(span / count), points, min, mean, max };
+}

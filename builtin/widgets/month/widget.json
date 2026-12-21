@@ -3,6 +3,7 @@
   "title": "Calendar",
   "about": "Today's date and the days of this month, with the week number.",
   "icon": "calendar",
+  "size": { "min": { "width": 280, "height": 230 }, "usual": { "width": 360, "height": 320 } },
   "view": {
     "col": [
       {

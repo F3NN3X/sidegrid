@@ -20,13 +20,13 @@ const pc = (now) => ({
   ...(now.pump && { "libre.pump_0": sensor("Example pump", now.pump, "W") }),
 });
 
-/** The server on a scratch folder, with made-up sensors that the test changes in `now`. */
-export async function madeUpPc() {
+/** The server on a scratch folder, with made-up sensors that the test changes in `now`, or with others. */
+export async function madeUpPc(sensors = pc) {
   const now = { load: 42, temp: 61, power: 88, clock: 4650, graphics: 71, down: 6_400_000 };
   const server = ownServer("clock,sensor-api");
   const api = createServer((_, answer) => {
     answer.setHeader("content-type", "application/json");
-    answer.end(JSON.stringify({ sensors: pc(now) }));
+    answer.end(JSON.stringify({ sensors: sensors(now) }));
   });
   await new Promise((done) => api.listen(0, "127.0.0.1", done));
   const address = `http://127.0.0.1:${api.address().port}`;

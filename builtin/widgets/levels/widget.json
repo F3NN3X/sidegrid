@@ -3,6 +3,7 @@
   "title": "Wave Link levels",
   "about": "How loud each Wave Link channel is, live.",
   "icon": "volume",
+  "size": { "min": { "width": 340, "height": 100 }, "usual": { "width": 420, "height": 200 } },
   "needs": "wavelink.connected",
   "idle": "Wave Link isn't running",
   "settings": [
@@ -33,13 +34,14 @@
           "drop": 1
         },
         {
-          "meter": "item.meter",
+          "meter": "item.meter", "upright": true,
           "grow": 1
         }
       ],
       "align": "center",
       "gap": 4
     },
-    "across": "all"
+    "across": "all",
+    "wide": 56
   }
 }

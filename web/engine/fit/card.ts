@@ -1,0 +1,293 @@
+// The size of one card. First texts that aren't whole become a step smaller, and what may go goes, the highest number first, and only what
+// makes room. Then the rest is made as large as it can be: numbers follow the size, labels and headings less, and one that has no room
+// stays as it was while the others grow. Every size that is tried has the page laid out, so few are.
+import { mark } from "../write";
+import {
+  canShrink,
+  cutIn,
+  cutsIn,
+  HEADING,
+  holderOf,
+  holdsSize,
+  isLabel,
+  isUseless,
+  labelsCut,
+  lacksIn,
+  leastOf,
+  leastOfList,
+  type Parts,
+  partsIn,
+  placesLost,
+  shortIn,
+  tallIn,
+} from "./measure";
+import { hasRoom, inAll, nodesOf, shed } from "./room";
+import { countRows, fewerLines, isAcross, itemsOf, linesOf, roomOf, showColumns, showLines, showRows } from "./rows";
+
+/** The sizes there are, against the normal one. */
+const [SMALLEST, LARGEST] = [0.3, 3.2];
+/** Down to here text gives the most. Below it, numbers give as much as they have to. */
+const TIGHT = 0.6;
+/** It is looked for until it is known to a twelfth: less than that nobody sees. */
+const CLOSE = 1.08;
+/** Text larger than this is a poster. */
+const TEXT = 2;
+
+/** How a card is drawn. It is found once, and then only written. */
+export interface Answer {
+  size: number;
+  /** The numbers of what has gone. */
+  gone: number[];
+  /** How many rows each list shows. */
+  rows: number[];
+  /** The most lines a text in each list may take, where not even one row has room with all of its own. */
+  lines: (number | undefined)[];
+  /** The texts that are a step smaller, by what they have in common. */
+  small: string[];
+  /** Labels that all take the room of two lines. */
+  tall: string[];
+  /** What stays at this size when the rest grows, by its holder (see measure.ts). */
+  held: [holder: string, size: number][];
+  /** There is no size at which it all has room. */
+  isTooSmall?: boolean;
+  /** It is still looked for. Until it is found, a message takes one line, however long it is. */
+  isSought?: boolean;
+}
+
+/** Numbers follow the size, text about half of it and headings less. When it's tight, text gives first: the sheets have its least. */
+function scales(size: number): { number: number; text: number; heading: number } {
+  const up = size - 1;
+  if (up > 0) return { number: size, text: Math.min(1 + up * 0.6, TEXT), heading: Math.min(1 + up * 0.45, 1.6) };
+  const least = 1 - (1 - TIGHT) * 0.6;
+  return { number: size > TIGHT ? 1 + up * 0.6 : (least * size) / TIGHT, text: size, heading: size };
+}
+const textIn = (group: string, size: number) => scales(size)[group.endsWith(HEADING) ? "heading" : "text"];
+/** These texts at one size, and the labels of them at another. */
+const heldAt = (groups: string[], size: number, label = size): Answer["held"] =>
+  groups.map((group) => [holderOf(group), textIn(group, isLabel(group) ? label : size)]);
+
+/** What stays at its size, and with it what stands under it: a title is never smaller than the line below it. */
+function staysOf(held: Answer["held"], under: Parts["under"]): Map<string, number> {
+  const stays = new Map(held);
+  for (const [over, below] of under) {
+    const [size, holder] = [stays.get(holderOf(over)), holderOf(below)];
+    if (size !== undefined) stays.set(holder, Math.min(size, stays.get(holder) ?? size));
+  }
+  return stays;
+}
+
+/** Draws a card as the answer says. It writes and never reads, so a remembered answer costs the page one layout. */
+export function put(parts: Parts, answer: Answer) {
+  const { size, gone, rows, lines, small, tall, held, isTooSmall, isSought } = answer;
+  const { body, texts, under, headings, drops, lists } = parts;
+  for (const [name, scale] of Object.entries(scales(size))) body.style.setProperty(`--${name}`, scale.toFixed(3));
+  for (const [order, node] of drops) mark(node, "data-dropped", gone.includes(order) ? "" : undefined);
+  const stays = staysOf(held, under);
+  const stay = (node: HTMLElement, holder: string, name = "--text") => {
+    const own = stays.get(holder);
+    if (own === undefined) node.style.removeProperty(name);
+    else node.style.setProperty(name, Math.min(own, textIn(holder, size)).toFixed(3));
+  };
+  for (const [group, all] of texts) {
+    const isOwn = holderOf(group) === group;
+    for (const text of all) {
+      mark(text, "data-small", small.includes(group) ? "" : undefined);
+      mark(text, "data-tall", tall.includes(group) ? "" : undefined);
+      if (isOwn) stay(text, group);
+    }
+  }
+  for (const heading of headings) stay(heading, HEADING, "--heading");
+  lists.forEach((list, i) => {
+    showRows(list, rows[i] ?? Number.POSITIVE_INFINITY);
+    showLines(list, lines[i]);
+    showColumns(list);
+    stay(list, `list ${i}`);
+  });
+  mark(body, "data-too-small", isTooSmall ? "" : undefined);
+  mark(body, "data-sought", isSought ? "" : undefined);
+}
+
+/** Parts that came into a card later, drawn as those that were there. Lists show as many rows as before. */
+export const putAgain = (parts: Parts, answer: Answer) =>
+  put(parts, { ...answer, rows: parts.lists.map(roomOf), lines: parts.lists.map(linesOf) });
+
+/** Counts the rows of the lists again, at the size they have. Where not even one has room, its texts end after fewer lines. */
+export function* recount(parts: Parts, answer: Answer): Generator<void, Answer> {
+  let now: Answer = { ...answer, rows: [], lines: [] };
+  for (;;) {
+    put(parts, now);
+    yield;
+    const { lines: had } = now;
+    const rows = parts.lists.map(countRows);
+    const lines = parts.lists.map((list, i) => (rows[i] === 0 ? fewerLines(list) : undefined) ?? had[i]);
+    yield;
+    if (lines.every((most, i) => most === had[i])) {
+      now = { ...now, rows };
+      put(parts, now);
+      return now;
+    }
+    now = { ...now, lines };
+  }
+}
+
+/** A card as it is, with all of it. */
+const NONE: Answer = { size: 1, gone: [], rows: [], lines: [], small: [], tall: [], held: [] };
+/** What a card says that has no room for what is on it. */
+const TOO_SMALL: Answer = { ...NONE, isTooSmall: true };
+/** A card of which the size can't be found: all of it, as large as it usually is. */
+export const plain = (scale: number): Answer => ({ ...NONE, size: scale });
+
+/** Draws it with all rows, has it laid out, and says how many there is room for. */
+function* look(parts: Parts, answer: Answer): Generator<void, number[]> {
+  put(parts, answer);
+  yield;
+  const across = parts.lists.map((list) => (isAcross(list) ? countRows(list) : Number.POSITIVE_INFINITY));
+  if (parts.lists.some((list, i) => across[i] < itemsOf(list).length)) {
+    // How many there are of these depends only on the width, and the line for the others takes some of their height.
+    yield;
+    parts.lists.forEach((list, i) => {
+      showRows(list, across[i]);
+    });
+    yield;
+  }
+  return parts.lists.map(countRows);
+}
+
+/** A size at which it all has room, and what is the most it could still have. */
+interface Base {
+  low: number;
+  high: number;
+  answer: Answer;
+  /** How many px of its texts can't be seen also at this size. */
+  off: number;
+  /** How much of it can't be seen that should be: labels that are cut, and places of a field. */
+  lost: number;
+  /** Something on it says nothing any more. */
+  isPoor: boolean;
+  /** The least each drawing keeps of its size. */
+  least: ReturnType<typeof leastOf>;
+}
+
+interface Mended {
+  next: Answer;
+  /** It looks like that already, or it has to be looked at: something went that is only beside a text that isn't whole, or anything else. */
+  way: "done" | "beside" | "other";
+}
+
+/**
+ * What to try next at this size, told from how it looks now: smaller texts, and without what makes room for the rest. Nothing when it has
+ * no room at this size.
+ */
+function mended(parts: Parts, answer: Answer, rows: number[]): Mended | undefined {
+  const { size, gone, small } = answer;
+  const drops = parts.drops.filter(([order]) => !gone.includes(order));
+  const lacks = inAll([...lacksIn(parts, true), ...shortIn(parts, rows)], parts.body, leastOfList(parts.leastRows));
+  const more = lacks.length > 0 ? shed(lacks, drops) : [];
+  if (!more) return undefined;
+  const cut = [...cutIn(parts)];
+  const isShort = (group: string) => cutsIn(parts, [group]).some((lack) => !hasRoom(lack, nodesOf(more, drops)));
+  const added = cut.filter((group) => !small.includes(group) && isShort(group));
+  const all = [...small, ...added];
+  const smaller = { ...answer, small: all, held: added.length > 0 ? heldAt(all, size) : answer.held };
+  const isSmaller = added.some((group) => canShrink(parts, group));
+  if (more.length > 0 || isSmaller) return { next: { ...smaller, gone: [...gone, ...more] }, way: "other" };
+  // They are a step smaller already: labels can be the smallest there is, and after that what is beside them goes.
+  if (labelsCut(parts) > 0 && cut.some((group) => isLabel(group) && canShrink(parts, group)))
+    return { next: { ...smaller, held: heldAt(all, size, SMALLEST) }, way: "other" };
+  const beside = cutsIn(parts, cut).flatMap((lack) => shed([lack], drops) ?? []);
+  return { next: { ...smaller, gone: [...gone, ...new Set(beside)] }, way: beside.length > 0 ? "beside" : "done" };
+}
+
+const pxOf = (cuts: ReturnType<typeof cutsIn>) => cuts.reduce((sum, { by }) => sum + by, 0);
+
+/** Looks for how all of it has room at one size: `low`. */
+function* mend(parts: Parts, low: number, high: number, small: string[]): Generator<void, Base | undefined> {
+  let answer: Answer = { ...NONE, isSought: true, size: low, small, held: heldAt(small, low) };
+  let before: (Base & { short: number }) | undefined;
+  for (;;) {
+    const rows = yield* look(parts, answer);
+    const found = mended(parts, answer, rows);
+    const cuts = cutsIn(parts, [...cutIn(parts)]);
+    const places = placesLost(parts, rows);
+    const base = {
+      low,
+      high,
+      off: pxOf(cuts),
+      lost: labelsCut(parts) + places,
+      isPoor: places > 0 || isUseless(parts),
+      short: cuts.length,
+      answer: { ...answer, rows, tall: tallIn(parts) },
+      least: leastOf(parts),
+    };
+    yield;
+    if (!found) return undefined;
+    // What went to make room for a text, and didn't, comes back.
+    if (before && base.short >= before.short) return before;
+    answer = found.next;
+    if (found.way === "done") return { ...base, answer: { ...base.answer, small: answer.small, held: answer.held } };
+    before = found.way === "beside" ? base : undefined;
+  }
+}
+
+/**
+ * Finds how a card is drawn, a little larger or smaller than it would be by `scale`. `isSmall`: it is smaller than its widget is made for,
+ * so it is only shown when all on it still says something. One that isn't always shows what it can of its lists. Undefined: nobody says
+ * what the widget is made for.
+ */
+export function* find(body: HTMLElement, scale: number, isSmall: boolean | undefined): Generator<void, Answer> {
+  const parts = partsIn(body);
+  let good = yield* bestOf(parts, scale);
+  if (!good && isSmall === false && parts.lists.length > 0) good = yield* leastFor(parts, scale);
+  if (!good || (isSmall && good.isPoor)) return TOO_SMALL;
+  const answer = { ...(yield* grow(parts, good, scale)), isSought: undefined };
+  // The messages take as many lines as they have only now.
+  return parts.hasMessages || answer.rows.includes(0) ? yield* recount(parts, answer) : answer;
+}
+
+/** A size for a list that has no room for what is worth a list: one row, and if need be only as much of that as can be seen. */
+function* leastFor(parts: Parts, scale: number): Generator<void, Base | undefined> {
+  return (
+    (yield* mend({ ...parts, leastRows: 1 }, SMALLEST, scale, [])) ??
+    (yield* mend({ ...parts, leastRows: 0 }, SMALLEST, scale, []))
+  );
+}
+
+/** The largest of a few sizes at which all has room, or a smaller one that shows more of it. */
+function* bestOf(parts: Parts, scale: number): Generator<void, Base | undefined> {
+  let high = LARGEST * scale;
+  let good: Base | undefined;
+  for (const low of [scale, TIGHT, SMALLEST].filter((size, i) => i === 0 || size < scale)) {
+    const had = good;
+    const base = yield* mend(parts, low, high, had?.answer.small ?? []);
+    if (base && (!had || base.lost < had.lost)) good = base;
+    // One in which something is cut is made smaller once, for when that shows more of it.
+    if (had || good?.lost === 0) break;
+    high = low;
+  }
+  return good;
+}
+
+/** The largest size between the two at which all has room. */
+function* grow(parts: Parts, { low, high, answer, off, least }: Base, scale: number): Generator<void, Answer> {
+  const held = new Map(answer.held);
+  let [good, bad, tall] = [low, high, answer.tall];
+  let isAgain = false;
+  while (bad / good > CLOSE) {
+    const size = Math.sqrt(good * bad);
+    put(parts, { ...answer, size, tall, held: [...held] });
+    yield;
+    const now = [...cutIn(parts)];
+    const more = now.filter((group) => !held.has(holderOf(group)));
+    const isRoomy = lacksIn(parts, false).length === 0 && holdsSize(parts, least);
+    // What was whole stays whole, and a number doesn't grow into the name it has.
+    const fits = isRoomy && now.every((group) => answer.small.includes(group)) && pxOf(cutsIn(parts, now)) < off + 1;
+    tall = isRoomy ? [...new Set([...tall, ...tallIn(parts)])] : tall;
+    // A text that has no more room stays at the size it had, and it is looked at once more with that.
+    isAgain = isRoomy && !isAgain && more.length > 0;
+    if (isAgain) for (const group of more) held.set(holderOf(group), textIn(group, good));
+    else if (fits) good = size;
+    else bad = size;
+    yield;
+  }
+  return { ...answer, size: good * Math.min(scale, 1), tall, held: [...held] };
+}

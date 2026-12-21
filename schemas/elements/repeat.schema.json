@@ -52,7 +52,7 @@
     },
     "wide": {
       "type": "number",
-      "description": "With auto: how wide each is at least, in px.",
+      "description": "With auto or all: how wide each is at least, in px.",
       "minimum": 16,
       "maximum": 1000
     }

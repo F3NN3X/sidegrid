@@ -4,6 +4,7 @@ import { own } from "../own";
 import type { Known } from "./known";
 import type { Look } from "./readers";
 import type { Info } from "./reading";
+import { isWhich, type Stats, type Which } from "./stats";
 
 /** A name, or a text with names in braces, some of them inside another: this.games.{set.league}. */
 export type Piece = string | { name: string };
@@ -34,10 +35,14 @@ export const safe = (value: unknown) =>
     .replace(/^-|-$/g, "");
 
 /** What a card is made from. */
-export type Placed = Pick<Card, "id" | "connection" | "settings" | "values" | "hide"> & Pick<Pinned, "widget">;
+export type Placed = Pick<
+  Card,
+  "id" | "connection" | "settings" | "values" | "hide" | "layout" | "title" | "icon" | "scale" | "overflow"
+> &
+  Pick<Pinned, "widget">;
 
 /** A field of a row, or a row of a list by its key. */
-function within(value: unknown, path: string[], key: string): unknown {
+export function within(value: unknown, path: string[], key: string): unknown {
   let at = value;
   for (const part of path) {
     if (Array.isArray(at)) at = at.find((row) => safe(own(row as Record<string, unknown> | null, key)) === part);
@@ -53,50 +58,95 @@ interface Found {
   live?: string;
   /** The place in that list, and the field that names its rows. */
   within?: { path: string[]; key: string };
+  /** It is the lowest, the mean or the highest of what was read. */
+  which?: Which;
   info?: Info;
 }
 
-/** What each name on one card stands for: a live value, a setting, or what the widget remembers. */
-export class Names {
-  #known: Known;
+/** The list a name is in: what each of its rows has, and what the server is asked for to have them. */
+export interface Frame {
+  live?: string;
+  fields?: Readonly<Record<string, Info>>;
+}
+
+/** One item of a list, as what is drawn for it finds it. */
+export interface Row {
+  frame: Frame;
+  /** What a reader of it waits for. */
+  own: string;
+  /** What names it, for item.key. */
+  key: string;
+  now(): { item: unknown; n: number };
+}
+
+/** What is the same for a card and all the rows on it. */
+interface All {
+  known: Known;
   /** What was looked up so far, which holds as long as what is known of it is the same. */
-  readonly #found = new Map<string, Found>();
-  readonly #reals = new Map<string, string>();
-  readonly #set = new Map<string, unknown>();
-  readonly #my: Map<string, unknown>;
+  found: Map<string, Found>;
+  reals: Map<string, string>;
+  set: Map<string, unknown>;
+  my: Map<string, unknown>;
+  stats?: Stats;
   /** What stands in front of a value of its own plugin or source. */
-  readonly #this: string;
-  readonly #key: string;
+  source: string;
+  card: string;
+}
+
+/** What each name on one card stands for: a live value, a setting, what the widget remembers, or a part of the item it is drawn for. */
+export class Names {
+  readonly #all: All;
+  readonly #row?: Row;
+  /** The names of the item that this one's list is in. */
+  readonly #up?: Names;
   readonly #wholes = new Map<string, (look: Look) => string>();
 
-  constructor(card: Placed, widget: Widget, known: Known, my: Map<string, unknown>) {
-    this.#known = known;
-    this.#my = my;
-    this.#key = card.id;
+  private constructor(all: All, row?: Row, up?: Names) {
+    this.#all = all;
+    this.#row = row;
+    this.#up = up;
+  }
+
+  static of(card: Placed, widget: Widget, known: Known, my: Map<string, unknown>, stats?: Stats): Names {
+    const set = new Map<string, unknown>();
     const given = card.settings as Record<string, unknown> | undefined;
     for (const setting of widget.settings ?? []) {
       const value = own(given, setting.id) ?? ("default" in setting ? setting.default : undefined);
       // A time is written as text in the file, in the time of whoever reads it.
       const isTime = setting.type === "time" && typeof value === "string";
-      this.#set.set(setting.id, isTime ? Date.parse(value) || undefined : value);
+      set.set(setting.id, isTime ? Date.parse(value) || undefined : value);
     }
     const from = widget.source ?? `pkg.${card.widget?.split("/")[0]}`;
-    this.#this = card.connection ? `${from}.${card.connection}` : from;
+    const source = card.connection ? `${from}.${card.connection}` : from;
+    return new Names({ known, found: new Map(), reals: new Map(), set, my, stats, source, card: card.id });
   }
+
+  /** The same for one item of a list. */
+  in = (row: Row): Names => new Names(this.#all, row, this);
+
+  /** What the rows of a list have. */
+  frame(name: string): Frame {
+    const { live, info } = this.#of(name);
+    return { live, fields: info?.fields as Frame["fields"] };
+  }
+
+  /** The field that names the rows of a list. */
+  keyOf = (name: string): string => this.#of(name).info?.key ?? "id";
 
   /** Goes on with what is known now. False when that is something else for a name this card has read: then it is another card. */
   takes(known: Known): boolean {
-    if (known === this.#known) return true;
-    this.#known = known;
-    for (const [name, had] of this.#found) {
+    const { found, reals } = this.#all;
+    if (known === this.#all.known) return true;
+    this.#all.known = known;
+    for (const [name, had] of found) {
       const { live, info, within } = this.#find(name);
       if (live !== had.live || info !== had.info || within?.key !== had.within?.key) return false;
     }
-    return [...this.#reals].every(([raw, name]) => this.#realOf(raw) === name);
+    return [...reals].every(([raw, name]) => this.#realOf(raw) === name);
   }
 
   /** The key a reader of `my` waits for. */
-  mine = (id: string) => `my ${this.#key} ${id}`;
+  mine = (id: string) => `my ${this.#all.card} ${id}`;
 
   /** Gives, each time it is asked, the whole name that `raw` stands for: {my.of} is another one after a touch. */
   whole(raw: string): (look: Look) => string {
@@ -124,51 +174,92 @@ export class Names {
 
   #real(name: string): string {
     if (!name.startsWith("this.")) return name;
-    const real = this.#reals.get(name) ?? this.#realOf(name);
-    this.#reals.set(name, real);
+    const { reals } = this.#all;
+    const real = reals.get(name) ?? this.#realOf(name);
+    reals.set(name, real);
     return real;
   }
 
   #realOf(name: string): string {
     const rest = name.slice(5);
-    const whole = `${this.#this}.${rest}`;
+    const { source, known } = this.#all;
+    const whole = `${source}.${rest}`;
     // A source can have values without its own name in front, such as now.
-    return !this.#known.info(whole) && this.#known.info(rest) ? rest : whole;
+    return !known.info(whole) && known.info(rest) ? rest : whole;
   }
 
   /** A name that is no value, such as an empty setting, is of nothing: one like that would have the server refuse all the others. */
   #find(name: string): Found {
-    const info = this.#known.info(name);
-    if (info) return { info, live: this.#known.may(name) ? name : undefined };
+    const { known } = this.#all;
+    const [value, which] = name.split("@");
+    if (isWhich(which)) return { ...this.#find(value), which };
+    const info = known.info(name);
+    if (info) return { info, live: known.may(name) ? name : undefined };
     // A field of one of the rows of a list: this.drives.disk-1.temp.
     for (let at = name.lastIndexOf("."); at > 0; at = name.lastIndexOf(".", at - 1)) {
       const list = name.slice(0, at);
-      const of = this.#known.info(list);
+      const of = known.info(list);
       if (of?.type !== "list") continue;
       const path = name.slice(at + 1).split(".");
-      const live = this.#known.may(list) ? list : undefined;
+      const live = known.may(list) ? list : undefined;
       return { live, within: { path, key: of.key ?? "id" }, info: own(of.fields, path.slice(1).join(".")) as Info };
     }
-    return { live: this.#known.may(name) ? name : undefined };
+    return { live: known.may(name) ? name : undefined };
   }
 
   #of(name: string): Found {
-    const found = this.#found.get(name) ?? this.#find(name);
-    this.#found.set(name, found);
-    return found;
+    const own = this.#ofRow(name);
+    if (own) return own;
+    const { found } = this.#all;
+    const one = found.get(name) ?? this.#find(name);
+    found.set(name, one);
+    return one;
+  }
+
+  /** What is known of a part of the item. It is as old as its list. */
+  #ofRow(name: string): Found | undefined {
+    const [first, ...rest] = name.split(".");
+    const up = this.#up;
+    if (first === "up") return up === undefined ? {} : up.#ofRow(["item", ...rest].join("."));
+    if (first !== "item" && name !== "n") return undefined;
+    const { live, fields } = this.#row?.frame ?? {};
+    const info = first === "item" ? own(fields, rest.join(".")) : undefined;
+    return { live, info: info ?? {} };
+  }
+
+  /** A part of the item: item.name, up.name of the one its list is in, or n. */
+  #part(first: string, path: string[], look: Look): unknown {
+    const up = this.#up;
+    if (first === "up") return up === undefined ? undefined : up.#part("item", path, look);
+    if (!this.#row) return undefined;
+    look.own(this.#row.own);
+    const { item, n } = this.#row.now();
+    if (first === "n") return n;
+    return path.length === 1 && path[0] === "key" ? this.#row.key : within(item, path, "id");
+  }
+
+  /** What the item's own list has in this field, for a scale up to the largest of them. */
+  among(name: string, look: Look): unknown[] | undefined {
+    const [first, ...path] = name.split(".");
+    const { live } = this.#row?.frame ?? {};
+    if (first !== "item" || !live) return undefined;
+    const list = look.live(live);
+    return Array.isArray(list) ? list.map((item) => within(item, path, "id")) : undefined;
   }
 
   /** The value of a whole name. */
   get(name: string, look: Look): unknown {
     const [first, ...rest] = name.split(".");
     const id = rest.join(".");
-    if (first === "set") return this.#set.get(id);
+    if (first === "item" || first === "up" || name === "n") return this.#part(first, rest, look);
+    if (first === "set") return this.#all.set.get(id);
     if (first === "my") {
       look.own(this.mine(id));
-      return this.#my.get(id);
+      return this.#all.my.get(id);
     }
     const found = this.#of(name);
     if (found.live === undefined) return undefined;
+    if (found.which) return found.within ? undefined : this.#all.stats?.get(found.live, found.which, look);
     const value = look.live(found.live);
     return found.within ? within(value, found.within.path, found.within.key) : value;
   }

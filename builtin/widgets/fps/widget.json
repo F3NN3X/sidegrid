@@ -3,6 +3,7 @@
   "title": "Frame rate",
   "about": "How many frames a second the game makes, with the lowest 1 % and the time of a frame.",
   "icon": "game",
+  "size": { "min": { "width": 120, "height": 72 }, "usual": { "width": 300, "height": 200 } },
   "needs": "game.running",
   "idle": "No game is running",
   "hint": "{gpu.name}, {display.size} at {display.hz}",

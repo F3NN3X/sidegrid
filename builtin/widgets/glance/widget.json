@@ -3,6 +3,7 @@
   "title": "At a glance",
   "about": "Load, temperature and network speed as one tile each.",
   "icon": "cpu",
+  "size": { "min": { "width": 280, "height": 72 }, "usual": { "width": 900, "height": 130 } },
   "view": {
     "row": [
       {

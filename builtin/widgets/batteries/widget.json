@@ -3,6 +3,7 @@
   "title": "Batteries",
   "about": "How full the batteries of your mouse, keyboard and other devices are.",
   "icon": "bolt",
+  "size": { "min": { "width": 150, "height": 130 }, "usual": { "width": 300, "height": 220 } },
   "needs": "batteries",
   "idle": "No device with a battery",
   "view": {

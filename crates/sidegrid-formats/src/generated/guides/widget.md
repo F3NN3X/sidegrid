@@ -73,7 +73,7 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 
 - One thing in front, the rest quieter. Give the number that matters most `XL` or `XXL` and `grow`; if everything is large, nothing is. A `text` with `"style": "label"` is quiet.
 - A name and its value stay together. Say a state in words as well, never by colour alone.
-- Mark everything the widget can do without with `drop`. The highest number goes first, and a part is shown whole or not at all. Try this first: most widgets need no second layout.
+- Mark everything the widget can do without with `drop`. The highest number goes first, only what makes room goes, and a part is shown whole or not at all. Try this first: most widgets need no second layout.
 - When `drop` is not enough, `pick` chooses another arrangement from `layouts`, for cards below a `width` or `height`. Let it follow settings only, never a value that changes: the layout would jump.
 - Lists: `limit` them and say what happens to the rest with `overflow`; give a list or a graph `grow`.
 - Say what is missing: `needs`, `idle` and `hint`.
@@ -108,6 +108,7 @@ widget.json: which values to show and how they belong together. No colours, no s
 - `title` (text, needed): The name people see.
 - `about` (text): What it shows, in a sentence.
 - `icon` (IconName, needed): The icons that come with Sidegrid.
+- `size` (WidgetSize): How large a card with this widget is, in px, edges included.
 - `needs` (Condition): Until this holds, the widget shows its idle text.
 - `idle` (Template): What to say when there's nothing to show.
 - `hint` (Template): What to do about it.
@@ -125,6 +126,13 @@ widget.json: which values to show and how they belong together. No colours, no s
 - `script` (`view.js`): The view comes from this script instead.
 - `reads` (list of ValueName): With a script: every value it reads.
 - `draws` (list of Id): With a script: the drawings it makes, for the element draw.
+
+## WidgetSize
+
+How large a card with this widget is, in px, edges included.
+
+- `min` (object): The least width and height it is made for. A smaller card shows it as long as it can still be read, and then says that it is too small.
+- `usual` (object): The width and height it looks its best in.
 
 ## Condition
 
@@ -388,7 +396,7 @@ What every element may have.
 - `size` (`XS`, `S`, `M`, `L`, `XL` or `XXL`): A step, not pixels. The app makes everything as large as the card allows.
 - `grow` (number (0 to 20)): Its share of the room that is left.
 - `if` (Condition): Shown only while this holds.
-- `drop` (whole number (1 to 20)): May go when there's no room. The highest number goes first.
+- `drop` (whole number (1 to 20)): May go when there's no room. The highest number goes first, and only what makes room goes.
 - `state` (StateWord, ValueName or object of Condition, by name): What it means right now: a word, a value that holds one, or a condition per word.
 
 ## ElementBox
@@ -737,7 +745,7 @@ It starts with the word `repeat`.
 - `across` (whole number (1 to 24), `auto` or `all` or ValueName): How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other.
 - `fill` (`true` or `false`): Shares all the height there is.
 - `gap` (number (0 to 40)): The space between them.
-- `wide` (number (16 to 1000)): With auto: how wide each is at least, in px.
+- `wide` (number (16 to 1000)): With auto or all: how wide each is at least, in px.
 
 It also takes everything in ElementCommon and ElementList.
 
@@ -772,7 +780,7 @@ One column of a table.
 - `cell` (Element, needed): What stands in it. item is the row.
 - `head` (Template): The words above it.
 - `align` (`start`, `center` or `end`): Where the content stands.
-- `drop` (whole number (1 to 20)): May go when there's no room. The highest number goes first.
+- `drop` (whole number (1 to 20)): May go when there's no room. The highest number goes first, and only what makes room goes.
 - `grow` (number (0 to 20)): Its share of the room that is left. Left out, it's as wide as what stands in it.
 
 ## Timeline

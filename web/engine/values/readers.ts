@@ -69,9 +69,10 @@ export class Readers {
     });
   }
 
-  /** Something that isn't a live value is another now. */
-  changed(key: string) {
-    for (const reader of this.#all) if (reader.own.has(key)) this.#wake(reader);
+  /** Things that aren't live values are others now. */
+  changed(...keys: string[]) {
+    const all = new Set(keys);
+    for (const reader of this.#all) if ([...reader.own].some((key) => all.has(key))) this.#wake(reader);
   }
 
   close() {

@@ -1,0 +1,165 @@
+// Draws a widget in several sizes, or a page of a screen, with made-up values and a clock that stands still. It asks nobody for a value.
+//   ?widget=sidegrid/cpu&sizes=200x120,480x260&theme=sidegrid/classic&samples=usual,long
+//   ?screen=sidegrid/starter&page=game
+// What there is to say of the pictures is in window.pictures, when all of them are drawn.
+import { createRoot } from "react-dom/client";
+import { namesIn } from "../engine/logic/condition";
+import type { Drawn, Source } from "../engine/source";
+import { Stage } from "../engine/stage";
+import type { Screen, Source as SourceFile, ThemeChoice, Widget, WireOwnScreen } from "../formats/types";
+import { look, type Problem } from "./look";
+import "./picture.css";
+import { historyOf, knownOf, NOW, SAMPLES, type Sample, valuesOf } from "./samples";
+
+type Files<T> = Record<string, T>;
+const files = <T,>(found: Files<unknown>): Files<T> =>
+  Object.fromEntries(Object.entries(found).map(([path, file]) => [`sidegrid/${path.split("/").at(-2)}`, file as T]));
+const widgets = files<Widget>(
+  import.meta.glob("../../builtin/widgets/*/widget.json", { eager: true, import: "default" }),
+);
+const screens = files<Screen>(
+  import.meta.glob("../../builtin/screens/*/screen.json", { eager: true, import: "default" }),
+);
+const sources = Object.values(
+  files<SourceFile>(import.meta.glob("../../builtin/sources/*/source.json", { eager: true, import: "default" })),
+);
+const known = knownOf(sources);
+
+/** What is drawn when nobody says how large. */
+const USUAL = { width: 420, height: 240 };
+const LARGE = 1.8;
+
+interface Picture {
+  name: string;
+  size: { width: number; height: number };
+  sample: Sample;
+  screen: Screen;
+  page?: string;
+}
+export interface Said extends Problem {
+  name: string;
+  size: string;
+  sample: Sample;
+}
+declare global {
+  interface Window {
+    pictures: Promise<Said[]>;
+  }
+}
+
+function sourceOf(sample: Sample, needs: string[]): Source {
+  const values = valuesOf(sources, sample, needs);
+  return {
+    values: { listen: () => () => {}, get: (name) => values.get(name), age: () => 0 },
+    clock: { now: () => NOW, every: () => () => {} },
+    history: async (name, minutes) => historyOf(name, minutes, values.get(name)),
+    wonder: () => {},
+    file: async () => undefined,
+    run: async () => false,
+  };
+}
+
+function drawnOf(screen: Screen): Drawn {
+  const own: WireOwnScreen = {
+    version: "1",
+    display: {},
+    screen,
+    widgets,
+    themes: {},
+    changes: {},
+    gone: [],
+    lacks: {},
+    values: known.map(({ id }) => id),
+    units: { temperature: "C", wind: "m/s", clock: "24", seconds: true, date: "en-GB" },
+  };
+  return { own, known, units: own.units };
+}
+
+/** A screen with nothing on it but this widget. */
+const alone = (widget: string, size: Picture["size"], theme: ThemeChoice, settings: Record<string, unknown>) =>
+  ({
+    format: 1,
+    title: "Picture",
+    size,
+    grid: { columns: 1, rows: 1, gap: 0, pad: 0 },
+    theme,
+    pages: [{ id: "one", title: "One", cards: [{ id: "card", widget, at: [0, 0, 1, 1], settings }] }],
+  }) as Screen;
+
+function sizesOf(widget: string, asked: string | null): Picture["size"][] {
+  if (asked)
+    return asked.split(",").map((size) => ({ width: Number.parseInt(size, 10), height: Number(size.split("x")[1]) }));
+  const { min, usual = USUAL } = widgets[widget]?.size ?? {};
+  return [...(min ? [min] : []), usual, { width: usual.width * LARGE, height: usual.height * LARGE }];
+}
+
+/** A row of pictures for each size, one for each kind of values. */
+function pictures(query: URLSearchParams): Picture[][] {
+  const palette = query.get("palette");
+  const use = query.get("theme") ?? "sidegrid/classic";
+  const theme = palette ? { use, palette } : use;
+  const samples = SAMPLES.filter((sample) => (query.get("samples") ?? sample).includes(sample));
+  const of = query.get("screen");
+  if (of) {
+    const screen = screens[of];
+    const page = query.get("page") ?? undefined;
+    return samples.map((sample) => [{ name: of, size: screen.size, sample, screen: { ...screen, theme }, page }]);
+  }
+  const name = query.get("widget") ?? "sidegrid/value";
+  const settings = JSON.parse(query.get("settings") ?? "{}");
+  return sizesOf(name, query.get("sizes")).map((size) =>
+    samples.map((sample) => ({ name, size, sample, screen: alone(name, size, theme, settings) })),
+  );
+}
+
+const sizeOf = ({ size }: Picture) => `${size.width}x${size.height}`;
+const made = pictures(new URLSearchParams(location.search)).map((row) =>
+  row.map((picture) => {
+    const needs = Object.values(widgets).flatMap(({ needs }) => (needs === undefined ? [] : namesIn(needs)));
+    return { ...picture, source: sourceOf(picture.sample, needs), drawn: drawnOf(picture.screen) };
+  }),
+);
+
+createRoot(document.getElementById("app") as HTMLElement).render(
+  made.map((row) => (
+    <section key={sizeOf(row[0])}>
+      {row.map((one) => (
+        <figure key={one.sample}>
+          <figcaption>
+            {one.name} {sizeOf(one)} {one.sample}
+          </figcaption>
+          <div className="picture" style={one.size}>
+            <Stage source={one.source} drawn={one.drawn} page={one.page} />
+          </div>
+        </figure>
+      ))}
+    </section>
+  )),
+);
+
+const frame = () => new Promise((done) => requestAnimationFrame(done));
+const cardsIn = (host: Element) => [...(host.shadowRoot?.querySelectorAll(".card") ?? [])];
+
+/** When every card has its size, and what was asked for has come. */
+async function ready(): Promise<Element[]> {
+  const all = made.flat().length;
+  for (;;) {
+    await frame();
+    const hosts = [...document.querySelectorAll(".host")];
+    const cards = hosts.flatMap(cardsIn);
+    const isDone = (card: Element) => card.querySelector(".body[data-fitted], .trouble") !== null;
+    if (hosts.length === all && hosts.every((host) => cardsIn(host).length > 0) && cards.every(isDone)) break;
+  }
+  await frame();
+  await frame();
+  return [...document.querySelectorAll(".host")];
+}
+
+window.pictures = ready().then((hosts) =>
+  hosts.flatMap((host, i) => {
+    const { name, sample, ...one } = made.flat()[i];
+    return cardsIn(host).flatMap((card) =>
+      look(card).map((said) => ({ name, size: sizeOf({ name, sample, ...one }), sample, ...said })),
+    );
+  }),
+);

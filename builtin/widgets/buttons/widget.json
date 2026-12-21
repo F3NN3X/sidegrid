@@ -3,6 +3,7 @@
   "title": "Buttons",
   "about": "Keys for touch: open a page, press a Stream Deck key, start a speed test.",
   "icon": "sliders",
+  "size": { "min": { "width": 280, "height": 72 }, "usual": { "width": 420, "height": 120 } },
   "settings": [
     {
       "type": "list",

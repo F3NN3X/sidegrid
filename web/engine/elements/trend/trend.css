@@ -38,7 +38,8 @@
   flex-direction: column;
   justify-content: space-between;
   text-align: end;
-  font-size: max(11px, calc(11px * var(--text)));
+  /* Three of them have to go above each other. */
+  font-size: clamp(11px, calc(11px * var(--text)), 13cqh);
   line-height: 1;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -47,6 +48,10 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
+}
+.trend .foot > .text,
+.trend .named > .text {
+  font-size: clamp(11px, calc(11px * var(--text)), 12cqh);
 }
 .trend .named {
   display: flex;
@@ -61,7 +66,7 @@
   background: var(--shape-level);
 }
 /* In little height the line alone says the most. */
-@container (max-height: 90px) {
+@container (max-height: 110px) {
   .trend .foot {
     display: none;
   }

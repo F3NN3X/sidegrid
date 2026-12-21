@@ -3,6 +3,7 @@
   "title": "History",
   "about": "A graph of one value. Touch a tile to see another.",
   "icon": "cpu",
+  "size": { "min": { "width": 420, "height": 160 }, "usual": { "width": 640, "height": 300 } },
   "my": {
     "of": "cpu.load"
   },

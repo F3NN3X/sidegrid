@@ -3,6 +3,7 @@
   "title": "Network",
   "about": "Download and upload speed of the network adapter, with a graph and the totals since start.",
   "icon": "network",
+  "size": { "min": { "width": 180, "height": 110 }, "usual": { "width": 380, "height": 200 } },
   "needs": "net.name",
   "idle": "No network adapter",
   "presets": [

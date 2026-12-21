@@ -5,20 +5,35 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  /* Another number is as wide as the one before. */
+  font-variant-numeric: tabular-nums;
 }
-.text[data-size="XS"] {
+.text:is([data-size="XS"], [data-size="S"][data-small]) {
   --size: 11px;
 }
 .text[data-size="M"] {
   --size: 16px;
 }
-.text[data-size="L"] {
+/* One that has no room for all of it takes the next smaller size. */
+.text[data-size="M"][data-small] {
+  --size: 13px;
+}
+.text[data-size="L"][data-small] {
+  --size: 16px;
+}
+.text[data-size="XL"][data-small] {
   --size: 22px;
 }
-.text[data-size="XL"] {
+.text[data-size="XXL"][data-small] {
   --size: 32px;
 }
-.text[data-size="XXL"] {
+.text[data-size="L"]:not([data-small]) {
+  --size: 22px;
+}
+.text[data-size="XL"]:not([data-small]) {
+  --size: 32px;
+}
+.text[data-size="XXL"]:not([data-small]) {
   --size: 48px;
 }
 .text[data-align="start"] {
@@ -34,12 +49,18 @@
   white-space: normal;
   display: -webkit-box;
   -webkit-box-orient: vertical;
+  /* A list has room for fewer sometimes: see rows.ts. */
+  -webkit-line-clamp: min(var(--lines), var(--most-lines, 12));
+}
+/* What a message says decides no size: see MESSAGE in measure.ts. */
+[data-sought] .rows:not([data-fill]) > .item .text[data-live][data-lines] {
+  --most-lines: 1;
+}
+/* The room of two lines, where the labels beside it have two. */
+.text[data-lines][data-tall] {
+  min-height: 2.6em;
 }
 .text[data-part="chip"] {
   align-self: center;
   padding: 0.25em 0.7em;
-}
-/* A name with no room for all of it: larger, there would be even less of it. */
-.text[data-cut] {
-  font-size: max(11px, calc(var(--size) * min(var(--text), 1)));
 }

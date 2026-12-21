@@ -3,6 +3,7 @@
   "title": "Values",
   "about": "Several values side by side, one tile each.",
   "icon": "memory",
+  "size": { "min": { "width": 420, "height": 90 }, "usual": { "width": 480, "height": 180 } },
   "settings": [
     {
       "type": "values",
@@ -33,7 +34,7 @@
       "col": [
         {
           "text": "{item:label}",
-          "style": "label"
+          "style": "label", "lines": 2
         },
         {
           "number": "{item}",

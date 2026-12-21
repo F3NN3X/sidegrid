@@ -3,6 +3,7 @@
   "title": "Frame time",
   "about": "How long each frame of the game takes, as a graph.",
   "icon": "clock",
+  "size": { "min": { "width": 180, "height": 90 }, "usual": { "width": 420, "height": 200 } },
   "needs": "game.running",
   "idle": "Frame times show here in a game",
   "view": {

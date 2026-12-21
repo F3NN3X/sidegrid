@@ -1,0 +1,166 @@
+// Looks at a card as a person would, and says what is wrong with it. It knows nothing of how the size was found: it only sees where things
+// are and how they are painted.
+
+/** The least that can be read, and the least a drawing is worth looking at, in px. */
+const [TEXT, GAUGE, GRAPH] = [11, 44, 22];
+/** The least contrast of text, and of what is off or that nobody knows: a theme makes that quieter (see theme/colors.ts). */
+const [CONTRAST, QUIET] = [4.5, 3];
+/** Lying on each other by less than this, in px or as a part of the taller one, is how letters are made. */
+const [CLOSE, TALL] = [3, 0.13];
+
+export interface Problem {
+  /** What has gone because there was no room is nothing wrong in itself. */
+  what: "too small" | "sticks out" | "clipped" | "cut" | "hard to read" | "on top of each other" | "dropped";
+  /** Of what was dropped: which element it is, and its number. */
+  of: string;
+  /** Of a text that was cut: how much of it can be seen, from 0 to 1. */
+  seen?: number;
+}
+
+const isSeen = (node: Element) => node.checkVisibility({ visibilityProperty: true });
+
+/** The texts there are to see, each with the place its letters have. */
+function textsIn(card: Element): { node: HTMLElement; text: string; box: DOMRect }[] {
+  const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+  const found = [];
+  const range = document.createRange();
+  while (walker.nextNode()) {
+    const { parentElement: node, nodeValue } = walker.currentNode as Text;
+    if (!node || !nodeValue?.trim() || !isSeen(node)) continue;
+    range.selectNodeContents(walker.currentNode);
+    found.push({ node, text: nodeValue.trim(), box: range.getBoundingClientRect() });
+  }
+  return found;
+}
+
+/** The first box round it that hides what sticks out of it. */
+function clips(box: DOMRect, node: Element, card: Element): boolean {
+  for (let at = node.parentElement; at && at !== card; at = at.parentElement) {
+    if (getComputedStyle(at).overflow === "visible") continue;
+    const { left, right, top, bottom } = at.getBoundingClientRect();
+    // The line of a text is taller than its letters.
+    const line = Number.parseFloat(getComputedStyle(node).fontSize) * 0.25;
+    if (box.left < left - 2 || box.right > right + 2 || box.top < top - line || box.bottom > bottom + line) return true;
+  }
+  return false;
+}
+
+/** The part of it that can be seen: a text that was cut has a place for all of its letters. */
+function seenOf({ node, box }: ReturnType<typeof textsIn>[number], card: Element): DOMRect {
+  let { left, right, top, bottom } = box;
+  for (let at: Element | null = node; at && at !== card; at = at.parentElement) {
+    if (getComputedStyle(at).overflow === "visible") continue;
+    const room = at.getBoundingClientRect();
+    [left, right] = [Math.max(left, room.left), Math.min(right, room.right)];
+    [top, bottom] = [Math.max(top, room.top), Math.min(bottom, room.bottom)];
+  }
+  return new DOMRect(left, top, Math.max(right - left, 0), Math.max(bottom - top, 0));
+}
+
+type Color = [red: number, green: number, blue: number, solid: number];
+const canvas = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+
+/** Any colour CSS knows, as the browser paints it. */
+function painted(color: string): Color {
+  if (!canvas) return [0, 0, 0, 0];
+  canvas.clearRect(0, 0, 1, 1);
+  canvas.fillStyle = color;
+  canvas.fillRect(0, 0, 1, 1);
+  const [red, green, blue, solid] = canvas.getImageData(0, 0, 1, 1).data;
+  return [red, green, blue, solid / 255];
+}
+
+const over = (top: Color, under: Color): Color => {
+  const at = (i: 0 | 1 | 2) => top[i] * top[3] + under[i] * (1 - top[3]);
+  return [at(0), at(1), at(2), 1];
+};
+function behind(node: Element): Color {
+  const own = painted(getComputedStyle(node).backgroundColor);
+  if (own[3] >= 0.999) return own;
+  const parent = node.parentElement;
+  return over(own, parent ? behind(parent) : [0, 0, 0, 1]);
+}
+function light([red, green, blue]: Color): number {
+  const [r, g, b] = [red, green, blue].map((part) => {
+    const value = part / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(node: Element): number {
+  const back = behind(node);
+  const [a, b] = [light(over(painted(getComputedStyle(node).color), back)), light(back)];
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+function lookAtText({ node, text, box }: ReturnType<typeof textsIn>[number], card: Element): Problem[] {
+  const said: Problem[] = [];
+  const style = getComputedStyle(node);
+  const line = node.closest(".text");
+  const room = line?.getBoundingClientRect();
+  const isLines = line?.matches("[data-lines]");
+  const seen =
+    !line || !room ? 1 : isLines ? line.clientHeight / line.scrollHeight : (room.right - box.left) / box.width;
+  if (seen < 0.998) said.push({ what: "cut", of: text, seen });
+  else if (clips(box, node, card)) said.push({ what: "clipped", of: text });
+  if (Number.parseFloat(style.fontSize) < TEXT) said.push({ what: "hard to read", of: `${text}: ${style.fontSize}` });
+  const has = contrast(node);
+  const least = node.closest('[data-state="off"], [data-state="missing"], [data-role="dim"]') ? QUIET : CONTRAST;
+  if (has < least) said.push({ what: "hard to read", of: `${text}: contrast ${has.toFixed(1)}` });
+  return said;
+}
+
+function lookAtDrawings(card: Element): Problem[] {
+  const said: Problem[] = [];
+  const least: [string, number, "width" | "height"][] = [
+    [".gauge", GAUGE, "height"],
+    [".gauge", GAUGE, "width"],
+    [".plot", GRAPH, "height"],
+    [".plot", GRAPH, "width"],
+    [".meter[data-upright]", GRAPH, "height"],
+  ];
+  for (const [selector, size, side] of least)
+    for (const node of card.querySelectorAll(selector)) {
+      const has = node.getBoundingClientRect()[side];
+      if (isSeen(node) && has < size) said.push({ what: "hard to read", of: `${selector} ${side} ${has.toFixed(0)}` });
+    }
+  return said;
+}
+
+/** What was dropped, the highest number first. */
+function goneFrom(card: Element): Problem[] {
+  const all = [...card.querySelectorAll("[data-dropped]")].map((node) => ({
+    order: Number(node.getAttribute("data-drop")),
+    of: node.classList[0] ?? "part",
+  }));
+  const said = all.sort((a, b) => b.order - a.order).map(({ order, of }) => `${of} ${order}`);
+  return [...new Set(said)].map((of) => ({ what: "dropped", of }));
+}
+
+/** Everything that is wrong with a card, and what it left out. */
+export function look(card: Element): Problem[] {
+  const own = card.getBoundingClientRect();
+  if (card.querySelector("[data-too-small]")) return [{ what: "too small", of: `${own.width} x ${own.height}` }];
+  const said = [...goneFrom(card), ...lookAtDrawings(card)];
+  for (const node of card.querySelectorAll(".body *")) {
+    if (!isSeen(node) || node.closest("svg, [data-part=bar], .heat") !== null) continue;
+    const { left, right, top, bottom, width } = node.getBoundingClientRect();
+    if (width > 0 && (left < own.left - 1 || right > own.right + 1 || top < own.top - 1 || bottom > own.bottom + 1))
+      if (!clips(new DOMRect(left, top, right - left, bottom - top), node, card))
+        said.push({ what: "sticks out", of: `${node.className} ${node.textContent?.slice(0, 30)}` });
+  }
+  const texts = textsIn(card);
+  for (const text of texts) said.push(...lookAtText(text, card));
+  const parts = texts.map((text) => ({ text: text.text, box: seenOf(text, card) }));
+  parts.forEach((a, i) => {
+    for (const b of parts.slice(i + 1)) {
+      const [across, down] = [
+        Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left),
+        Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top),
+      ];
+      const least = Math.max(CLOSE * 2, TALL * Math.max(a.box.height, b.box.height));
+      if (across > CLOSE && down > least) said.push({ what: "on top of each other", of: `${a.text} / ${b.text}` });
+    }
+  });
+  return said;
+}

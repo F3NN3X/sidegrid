@@ -1,0 +1,72 @@
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { extname, join } from "node:path";
+import { expect, test } from "@playwright/test";
+import { buildPicture } from "../../tools/picture.mjs";
+
+/** Elements that aren't drawn yet, so the widgets with one of them aren't looked at. */
+const LATER =
+  /"(art|blocks|button|chart|clock|draw|fader|image|lamp|rings|share|spectrum|swatch|timeline|toggle|video)":/;
+const widgets = readdirSync("builtin/widgets").filter(
+  (name) => !LATER.test(JSON.stringify(JSON.parse(readFileSync(`builtin/widgets/${name}/widget.json`, "utf8")).view)),
+);
+/** Set to a folder to have the pictures too. */
+const { PICTURES } = process.env;
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
+const FROM = "http://pictures.test";
+
+let built;
+test.beforeAll(async () => {
+  built = mkdtempSync(join(tmpdir(), "sidegrid-pictures-"));
+  await buildPicture(built);
+});
+test.afterAll(() => rmSync(built, { recursive: true, force: true }));
+
+/** Draws what the query says, and gives what the page says of it. */
+async function drawn(page, name, query) {
+  await page.goto(`${FROM}/picture/index.html?${query}`);
+  const said = await page.evaluate(() => window.pictures);
+  if (PICTURES) await page.locator("#app").screenshot({ path: join(PICTURES, `${name}.png`) });
+  return said;
+}
+
+/** What is wrong with it. What is dropped had no room, and only a name that nobody could have foreseen may be cut. */
+const wrong = async (...asked) =>
+  (await drawn(...asked)).filter(({ what, sample }) => what !== "dropped" && !(what === "cut" && sample === "long"));
+
+test.beforeEach(async ({ page }) => {
+  // It asks nobody for anything: what isn't in the folder isn't there.
+  await page.route("**/*", (route) => {
+    const { origin, pathname } = new URL(route.request().url());
+    if (origin !== FROM) return route.abort();
+    return route.fulfill({ body: readFileSync(join(built, pathname)), contentType: TYPES[extname(pathname)] });
+  });
+});
+
+test("every widget has room for what it shows, from its least size on", async ({ page }) => {
+  const failed = [];
+  page.on("pageerror", (error) => failed.push(error.message));
+  page.on("console", (message) => message.type() === "error" && failed.push(message.text()));
+  expect(widgets.length).toBeGreaterThan(14);
+  for (const name of widgets) {
+    failed.push(...(await wrong(page, name, `widget=sidegrid/${name}`)));
+    failed.push(...(await wrong(page, `${name}-light`, `widget=sidegrid/${name}&palette=light&samples=usual,trouble`)));
+  }
+  for (const at of ["pc", "game"])
+    failed.push(...(await wrong(page, `starter-${at}`, `screen=sidegrid/starter&page=${at}`)));
+  expect(failed).toEqual([]);
+});
+
+test("only what makes room is dropped, and never a graph for a long name", async ({ page }) => {
+  const gone = async (widget, size, samples) => {
+    const said = await drawn(page, `${widget}-${size}`, `widget=sidegrid/${widget}&sizes=${size}&samples=${samples}`);
+    return said.filter(({ what }) => what === "dropped").map(({ of }) => of);
+  };
+  expect(await gone("system", "900x300", "long")).toEqual([]);
+  expect(await gone("system", "1200x700", "long")).toEqual([]);
+  expect(await gone("fps", "800x160", "usual")).toEqual(["trend 1"]);
+  expect(await gone("cpu", "220x700", "usual")).not.toContain("trend 4");
+  // One smaller than its widget is made for is shown when all on it can be read.
+  const narrow = await wrong(page, "values-narrow", 'widget=sidegrid/values&sizes=150x400&settings={"columns":1}');
+  expect(narrow).toEqual([]);
+});

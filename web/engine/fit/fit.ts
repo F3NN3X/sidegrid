@@ -1,172 +1,33 @@
-// The largest size at which everything in a card can be read. All cards go in step: every size is written, then every one is measured, so
-// the browser lays the page out once a step and not once a card. It runs when a card, its box or its parts are others, never because a
-// value is: every number has the room of the widest it can become.
+// The largest size at which everything in a card can be read. All cards go in step (steps.ts), and what was found is remembered (key.ts). It
+// runs when a card, its box, its theme or its parts are others, never because a value is: every number has the room of the widest it can
+// become. What a value changes in a row of a list keeps the size there is, and only the rows are counted again.
+import { type Answer, find, plain, put, putAgain, recount } from "./card";
+import { type About, keyOf } from "./key";
+import { partsIn } from "./measure";
+import { type Going, inStep, type Steps } from "./steps";
 
-/** The sizes there are, against the normal one. */
-const [SMALLEST, LARGEST] = [0.3, 3.2];
-/** Down to here text gives the most. Below it, numbers give as much as they have to. */
-const TIGHT = 0.6;
-/** Halving seven times finds it to about 2 %. */
-const STEPS = 7;
-/** What a drawing and a graph keep of the size they have beside text of the normal size. */
-const [DRAWING, GRAPH] = [0.85, 0.7];
-/** Text larger than this is a poster. */
-const TEXT = 2;
+/** How many answers are kept. A page has about ten. */
+const MOST = 300;
 
-interface Card {
-  body: HTMLElement;
-  /** What may go, each with its number, the first to go first. */
-  drops: [order: number, node: Element][];
-  /** Texts from a value that were cut at the normal size already. They are as long as they are. */
-  cut: Set<Element>;
-  /** Drawings, with the least they keep of their size. */
-  drawings: [node: HTMLElement, width: number, height: number][];
-  low: number;
-  high: number;
-  /** Something in it threw. It is shown as it is. */
-  hasFailed?: boolean;
-}
+/** What a card asks for: its size, its size for the parts that came later, or how many rows there is room for. */
+type Asked = "size" | "again" | "rows";
+const WEIGHT: Asked[] = ["again", "rows", "size"];
 
-/** Does it with each card that still goes along. One that throws keeps none of the others from being seen. */
-function each(cards: Card[], run: (card: Card) => void) {
-  for (const card of cards) {
-    if (card.hasFailed) continue;
-    try {
-      run(card);
-    } catch (error) {
-      card.hasFailed = true;
-      console.error("The size of a card can't be found:", error);
-    }
-  }
-}
-
-/** Those for which it is so. */
-function only(cards: Card[], is: (card: Card) => boolean): Card[] {
-  const found: Card[] = [];
-  each(cards, (card) => {
-    if (is(card)) found.push(card);
-  });
-  return found;
-}
-
-/** Numbers follow the size, text about half of it and headings less. When it's tight, text gives first: engine.css has its least. */
-function scales(size: number): [number: number, text: number, heading: number] {
-  const up = size - 1;
-  if (up > 0) return [size, Math.min(1 + up * 0.6, TEXT), Math.min(1 + up * 0.45, 1.6)];
-  const least = 1 - (1 - TIGHT) * 0.6;
-  return [size > TIGHT ? 1 + up * 0.6 : (least * size) / TIGHT, size, size];
-}
-
-function write({ body }: Card, size: number) {
-  const [number, text, heading] = scales(size);
-  body.style.setProperty("--number", number.toFixed(3));
-  body.style.setProperty("--text", text.toFixed(3));
-  body.style.setProperty("--heading", heading.toFixed(3));
-}
-
-/** Whether what is in it sticks out. */
-const isFull = (node: Element) => node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > node.clientHeight + 2;
-
-const inside = document.createRange();
-/** Whether a text isn't whole. A part of a px is enough for the browser to put dots in the place of its last letters. */
-function isCut(text: Element): boolean {
-  if (text.matches("[data-lines]")) return isFull(text);
-  inside.selectNodeContents(text);
-  return inside.getBoundingClientRect().width > text.getBoundingClientRect().width + 0.02;
-}
-
-/** Whether nothing sticks out of its place. */
-function fits({ body, cut, drawings }: Card): boolean {
-  for (const node of body.querySelectorAll(".row, .col, .number, .stat")) if (isFull(node)) return false;
-  for (const node of body.querySelectorAll(".text")) if (!cut.has(node) && isCut(node)) return false;
-  return (
-    !isFull(body) && drawings.every(([node, width, height]) => node.offsetWidth >= width && node.offsetHeight >= height)
-  );
-}
-
-function cardOf(body: HTMLElement): Card {
-  return { body, drops: [], cut: new Set(), drawings: [], low: 1, high: 1 };
-}
-
-/** Shows all of it, at this size. */
-function show(card: Card, size: number) {
-  card.drops = [...card.body.querySelectorAll("[data-drop]")].map((node) => {
-    node.removeAttribute("data-dropped");
-    return [Number(node.getAttribute("data-drop")), node];
-  });
-  card.drops.sort(([a], [b]) => b - a);
-  for (const node of card.body.querySelectorAll("[data-cut]")) node.removeAttribute("data-cut");
-  card.cut.clear();
-  write(card, size);
-}
-
-/** A name that comes from a value is as long as it is: when it's cut now, it doesn't hold up the rest. */
-function allow(card: Card) {
-  for (const node of card.body.querySelectorAll(".text[data-live]")) if (isCut(node)) card.cut.add(node);
-}
-
-/** The next that may go: all with the same number at once. */
-function drop({ drops }: Card) {
-  const [order] = drops[0];
-  while (drops[0]?.[0] === order) drops.shift()?.[1].setAttribute("data-dropped", "");
-}
-
-/** Drawings keep most of their size, however large the text beside them can become. */
-function hold(card: Card) {
-  const all = card.body.querySelectorAll<HTMLElement>(".gauge, .trend");
-  card.drawings = [...all].map((node) => {
-    const least = node.matches(".trend") ? GRAPH : DRAWING;
-    return [node, node.offsetWidth * least, node.offsetHeight * least];
-  });
-}
-
-/** Takes away what may go, until each card has room for the rest at this size. Gives those that still have none. */
-function shed(cards: Card[], size: number): Card[] {
-  each(cards, (card) => show(card, size));
-  let full = cards;
-  while (full.length > 0) {
-    each(full, allow);
-    full = only(full, (card) => !fits(card) && card.drops.length > 0);
-    each(full, drop);
-  }
-  each(cards, (card) => {
-    for (const node of card.cut) node.setAttribute("data-cut", "");
-  });
-  return only(cards, (card) => !fits(card));
-}
-
-/** Finds the size of each card. What may go goes first, then the rest is made as large as it can be. */
-export function fitAll(bodies: Iterable<HTMLElement>) {
-  // One without a size isn't shown.
-  const cards = [...bodies].filter((body) => body.isConnected && body.clientHeight > 0).map(cardOf);
-  // When not even what has to stay has room, what went wasn't in the way: it is tried again with smaller text.
-  let rest = cards;
-  let above = LARGEST;
-  for (const size of [1, TIGHT, SMALLEST]) {
-    for (const card of rest) [card.low, card.high] = [size, above];
-    rest = shed(rest, size);
-    above = size;
-  }
-  each(cards, hold);
-  for (let step = 0; step < STEPS; step++) {
-    each(cards, (card) => write(card, (card.low + card.high) / 2));
-    each(cards, (card) => {
-      const size = (card.low + card.high) / 2;
-      if (fits(card)) card.low = size;
-      else card.high = size;
-    });
-  }
-  for (const card of cards) {
-    write(card, card.low);
-    card.body.setAttribute("data-fitted", "");
-  }
-}
-
-/** Collects the cards that ask, and finds all their sizes in one go. */
+/** Collects the cards that ask, and answers all of them in one go. */
 export class Fitter {
-  #asked = new Set<HTMLElement>();
+  readonly #cards = new Map<HTMLElement, About>();
+  readonly #asked = new Map<HTMLElement, Asked>();
+  /** How each card is drawn now. */
+  readonly #drawn = new Map<HTMLElement, Answer>();
+  /** Those whose size can't be found. It isn't looked for again until the card, its box or its theme is another. */
+  readonly #plain = new Set<HTMLElement>();
+  /** Those that took too long beside the others, and go on by themselves. */
+  readonly #late = new Map<HTMLElement, Steps>();
+  /** The answers there were, the last one last. */
+  readonly #known = new Map<string, Answer>();
   #isReady = false;
-  /** How often it ran, for who looks whether a value ever makes it run. */
+  #theme = "";
+  /** How often it looked for a size, for who looks whether a value ever makes it. */
   runs = 0;
   readonly #ran: (runs: number) => void;
 
@@ -179,16 +40,96 @@ export class Fitter {
     });
   }
 
-  ask(body: HTMLElement) {
+  /** Takes a card, or says something else of one. Returns how to let it go. */
+  take(body: HTMLElement, about: About): () => void {
+    this.#cards.set(body, about);
+    this.#plain.delete(body);
+    this.ask(body);
+    return () => {
+      for (const all of [this.#cards, this.#asked, this.#drawn, this.#plain, this.#late]) all.delete(body);
+    };
+  }
+
+  /** Its parts are others. */
+  ask(body: HTMLElement, what: Asked = "size") {
     if (this.#asked.size === 0) queueMicrotask(() => this.#run());
-    this.#asked.add(body);
+    const had = this.#asked.get(body) ?? what;
+    this.#asked.set(body, WEIGHT.indexOf(what) > WEIGHT.indexOf(had) ? what : had);
+  }
+
+  /** Another theme has other sizes for everything. */
+  wears(theme: string) {
+    if (theme === this.#theme) return;
+    this.#theme = theme;
+    this.#plain.clear();
+    for (const body of this.#cards.keys()) this.ask(body);
   }
 
   #run() {
     if (!this.#isReady || this.#asked.size === 0) return;
     const asked = [...this.#asked];
     this.#asked.clear();
-    fitAll(asked);
-    this.#ran(++this.runs);
+    const all: Going[] = [];
+    let isSize = false;
+    for (const [body, what] of asked) {
+      const about = this.#cards.get(body);
+      if (!about || about.width === 0 || about.height === 0) continue;
+      // One that is still looking counts its rows at the end.
+      if (what !== "size" && this.#late.has(body)) continue;
+      const answer = this.#drawn.get(body);
+      if (answer && what === "again") putAgain(partsIn(body), answer);
+      else if (answer && (what === "rows" || this.#plain.has(body)))
+        all.push(this.#going(body, this.#rows(body, answer), false));
+      else {
+        isSize = true;
+        all.push(this.#going(body, this.#steps(body, about), true));
+      }
+    }
+    inStep(all, () => this.#settle());
+    if (isSize) this.#ran(++this.runs);
+  }
+
+  /** Has the page laid out. */
+  #settle = () => this.#cards.keys().next().value?.offsetHeight;
+
+  #going(body: HTMLElement, steps: Steps, isSize: boolean): Going {
+    const failed = (error: unknown) => {
+      console.error("The size of a card can't be found:", error);
+      body.setAttribute("data-fitted", "");
+      const about = this.#cards.get(body);
+      if (!about || !isSize) return;
+      this.#plain.add(body);
+      this.#drawn.set(body, plain(about.scale));
+      this.ask(body, "rows");
+    };
+    this.#late.delete(body);
+    const late = () => {
+      this.#late.set(body, steps);
+      // The others are drawn first.
+      setTimeout(() => {
+        if (this.#late.get(body) !== steps) return;
+        this.#late.delete(body);
+        inStep([{ steps, failed }], this.#settle);
+      });
+    };
+    return { steps, failed, late };
+  }
+
+  *#rows(body: HTMLElement, answer: Answer): Steps {
+    yield* recount(partsIn(body), answer);
+  }
+
+  *#steps(body: HTMLElement, about: About): Steps {
+    const key = keyOf(this.#theme, about, body);
+    const { min, width, height, scale } = about;
+    const isSmall = min && (width < min.width || height < min.height);
+    const answer = this.#known.get(key) ?? (yield* find(body, scale, isSmall));
+    put(partsIn(body), answer);
+    this.#drawn.set(body, answer);
+    body.setAttribute("data-fitted", "");
+    // The one that was used last goes last.
+    this.#known.delete(key);
+    this.#known.set(key, answer);
+    if (this.#known.size > MOST) this.#known.delete(this.#known.keys().next().value as string);
   }
 }
