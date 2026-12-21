@@ -337,7 +337,7 @@ async fn alerts_go_on_when_the_logic_begins_again() {
     assert_eq!(seen, Ok(()));
     let before = [row("runs"), row("seen")];
 
-    // On the disk soon, and not only when the server stops.
+    // On the disk soon, and not only when the server stops. When it was written just before, on a slow PC, that is five seconds later.
     let file = world.root.join("state/alert-history.json");
     let began = Instant::now();
     let written = || {
@@ -348,7 +348,7 @@ async fn alerts_go_on_when_the_logic_begins_again() {
     };
     while !written() {
         assert!(
-            began.elapsed() < Duration::from_secs(2),
+            began.elapsed() < Duration::from_secs(15),
             "it is written soon"
         );
         tokio::time::sleep(Duration::from_millis(20)).await;
