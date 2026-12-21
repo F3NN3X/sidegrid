@@ -1,7 +1,7 @@
 //! What a theme.json says that the schema cannot: colours that are roles, names that exist, files that are there.
 use crate::bundle;
 use crate::explain::{join, suggest};
-use crate::finding::{Rule, Sink};
+use crate::finding::{Level, Rule, Sink};
 use crate::known::Known;
 use crate::names::{list, nearest};
 use crate::package::{entries, is_link};
@@ -21,6 +21,9 @@ const SMALLEST_SCALE: f64 = 0.8;
 
 /// The longest text an option can be, as the format has it for its default and its choices.
 const LONGEST_VALUE: usize = 80;
+
+/// The folder of a theme that is about to be worn: its files are listed already, and it isn't looked at.
+const WORN: &str = "";
 
 /// What each folder of a theme holds: the names, and whether each is a plain file.
 pub(crate) type Listing = BTreeMap<String, Vec<(String, bool)>>;
@@ -91,6 +94,7 @@ fn run(
         parts: words("Part"),
         states: words("PartState"),
         pictures: false,
+        is_worn: dir.as_os_str() == WORN,
     };
 
     theme.colors(doc.get("colors"), palettes);
@@ -145,9 +149,10 @@ fn run(
     }
 }
 
-/// The same for a theme whose options are filled in: there is nothing left to try. `listing` has all of its folders.
+/// The same for a theme whose options are filled in: there is nothing left to try. `listing` has all of its folders. A file that isn't
+/// there is no error here but the only `Rule::Complete` warning: the rest of the theme can be worn without it.
 pub(crate) fn check_filled(doc: &Value, listing: Listing, sink: &mut Sink) {
-    run(doc, Path::new(""), listing, None, &[], sink, false);
+    run(doc, Path::new(WORN), listing, None, &[], sink, false);
 }
 
 /// What an option can be, one value at a time.
@@ -421,6 +426,8 @@ struct Theme<'a> {
     states: Vec<&'static str>,
     /// Whether a fill uses a picture.
     pictures: bool,
+    /// Whether it is checked for a page that is about to wear it, and not for who makes it.
+    is_worn: bool,
 }
 
 impl Theme<'_> {
@@ -1056,7 +1063,13 @@ impl Theme<'_> {
             .iter()
             .any(|(name, plain)| *name == file && *plain);
         if !found {
-            self.sink.error(
+            let level = if self.is_worn {
+                Level::Warning
+            } else {
+                Level::Error
+            };
+            self.sink.add(
+                level,
                 Rule::Complete,
                 at,
                 format!("{sub}/{file} is not in the theme's folder, by exactly that name"),

@@ -2,7 +2,7 @@
 //! when it is what its name says. A drawing is never given as it was written, only as the checker writes it again.
 use crate::drawing::{self, Kind};
 use crate::explain;
-use crate::finding::{Level, Sink};
+use crate::finding::{Level, Rule, Sink};
 use crate::package::entries;
 use crate::theme::{self, Candidates, Listing};
 use crate::theme_files::{LARGEST_SCRIPT, raster};
@@ -86,6 +86,14 @@ impl Files {
         }
     }
 
+    /// Whether it can be read at all now. Another program can hold it for a moment.
+    fn opens(&self, name: &str) -> bool {
+        match self {
+            Self::Folder(dir) => fs::File::open(dir.join(name)).is_ok(),
+            Self::BuiltIn(_) => true,
+        }
+    }
+
     fn text(&self, name: &str, most: u64) -> Option<String> {
         String::from_utf8(self.read(name, most)?).ok()
     }
@@ -163,6 +171,8 @@ pub struct Held {
     images: Vec<String>,
     /// What was left out, in a sentence each.
     left: Vec<String>,
+    /// Whether each of its files could be opened. If not, it can be another theme in a moment.
+    pub is_all: bool,
 }
 
 impl Held {
@@ -208,6 +218,11 @@ impl Held {
         };
         let fonts = good("fonts", "woff2 font", is_font);
         let images = good("images", "picture", is_picture);
+        let is_all = left.is_empty()
+            || names.iter().all(|(folder, names)| {
+                let mut files_of = names.iter().map(|name| format!("{folder}/{name}"));
+                files_of.all(|file| files.opens(&file))
+            });
         Some(Self {
             doc,
             names,
@@ -215,6 +230,7 @@ impl Held {
             fonts,
             images,
             left,
+            is_all,
         })
     }
 
@@ -279,28 +295,29 @@ pub fn worn(
     })
 }
 
+/// Where something is wrong, and what.
 type Errors = BTreeSet<(String, String)>;
 
-fn errors_of(sink: Sink) -> Errors {
-    let errors = sink
-        .findings
-        .into_iter()
-        .filter(|f| f.level == Level::Error);
-    errors.map(|f| (f.at, f.problem)).collect()
+fn errors_of(sink: &Sink) -> Errors {
+    let errors = sink.findings.iter().filter(|f| f.level == Level::Error);
+    errors.map(|f| (f.at.clone(), f.problem.clone())).collect()
 }
 
 fn format_errors(doc: &Value) -> Errors {
     let mut sink = Sink::new("");
     explain::check("Theme", doc, &mut sink);
-    errors_of(sink)
+    errors_of(&sink)
 }
 
-/// Everything that is wrong with a theme whose options are filled in.
-fn errors(doc: &Value, held: &Held) -> Errors {
+/// Everything that is wrong with a theme whose options are filled in, and apart from that the files it names that aren't there.
+fn errors(doc: &Value, held: &Held) -> (Errors, Errors) {
     let mut sink = Sink::new("");
     explain::check("Theme", doc, &mut sink);
     theme::check_filled(doc, held.listing(), &mut sink);
-    errors_of(sink)
+    let missing = sink.findings.iter();
+    let missing = missing.filter(|f| f.level == Level::Warning && f.rule == Rule::Complete);
+    let missing = missing.map(|f| (f.at.clone(), f.problem.clone())).collect();
+    (errors_of(&sink), missing)
 }
 
 fn refuse(errors: Errors) -> Result<(), String> {
@@ -344,10 +361,14 @@ fn filled(
         }
         theme::filled(doc, "", &Value::Null, values)
     };
-    refuse(errors(&with(&values), held))?;
+    let (wrong, missing) = errors(&with(&values), held);
+    refuse(wrong)?;
     if !wanted.is_empty() {
-        let is_right =
-            |values: &BTreeMap<String, Candidates>| errors(&with(values), held).is_empty();
+        // A choice may not name a file that isn't there either.
+        let is_right = |values: &BTreeMap<String, Candidates>| {
+            let (wrong, other) = errors(&with(values), held);
+            wrong.is_empty() && other.is_subset(&missing)
+        };
         let mut all = values.clone();
         for (id, value) in &wanted {
             all.entry((*id).clone()).or_default().default = Some((*value).clone());
@@ -370,6 +391,7 @@ fn filled(
         }
     }
     let theme = with(&values);
+    left.extend(missing.into_iter().map(|(_, problem)| problem));
     let options = values
         .into_iter()
         .filter_map(|(id, option)| Some((id, option.default?)));

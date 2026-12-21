@@ -174,9 +174,17 @@ fn a_display_is_given_its_themes_whole_and_only_what_is_checked() {
     write(&folder, "drawings/new.svg", b"<svg/>");
     assert_ne!(whole("/api/themes/mine/odd")["version"], odd["version"]);
 
-    // One that isn't as the format has it is not given at all, and why is said.
+    // A file it names that isn't there is said, and the rest of it is worn.
     let mut wrong: Value =
         serde_json::from_slice(&fs::read(folder.join("theme.json")).expect("read")).expect("JSON");
+    wrong["fonts"][0]["file"] = json!("gone.woff2");
+    write(&folder, "theme.json", wrong.to_string().as_bytes());
+    let without = whole("/api/themes/mine/odd");
+    assert_eq!(corners(&without), 4);
+    let left = without["left"].to_string();
+    assert!(left.contains("fonts/gone.woff2"), "{left}");
+
+    // One that isn't as the format has it is not given at all, and why is said.
     wrong["styles"] = Value::Null;
     write(&folder, "theme.json", wrong.to_string().as_bytes());
     let refused = get("/api/themes/mine/odd");

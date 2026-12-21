@@ -128,8 +128,11 @@ impl Themes {
                         // Only the files are read while no restore moves them. What takes long comes after that.
                         let held = store.within(|root| Held::read(&files(root, name)?));
                         let held = held.ok_or(Refused::Missing)?;
+                        let is_all = held.is_all;
                         let told = told(held, &version, palette, options);
-                        self.keep(key, told.clone());
+                        if is_all {
+                            self.keep(key, told.clone());
+                        }
                         told
                     }
                 }

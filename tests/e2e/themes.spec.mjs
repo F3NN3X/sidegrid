@@ -203,6 +203,20 @@ test("a bold font that comes late has all sizes found again", async ({ page }) =
   await expect.poll(() => fits(page)).toBe(ran + 1);
 });
 
+test("a theme that comes late is worn, also while its font can't be had", async ({ page }) => {
+  await page.route("**/api/themes/mine/anime?*", async (route) => {
+    const answer = await route.fetch();
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.fulfill({ response: answer });
+  });
+  await page.route("**/themes/mine/anime/fonts/**", (route) => route.fulfill({ status: 503 }));
+  await displayOf(page, "sidegrid/classic");
+  await expect(page.locator('[data-card="cpu"] .body[data-fitted]')).toHaveCount(1);
+  const classic = await looks(page);
+  await put({ ...screen, theme: "mine/anime" });
+  await expect.poll(() => looks(page)).not.toBe(classic);
+});
+
 test("a theme or a screen that isn't what it should be leaves no display blank", async ({ page }) => {
   const chain = Object.fromEntries(Array.from({ length: 20_000 }, (_, i) => [`my-${i}`, `my-${i + 1}`]));
   const box = (box) => ({ styles: { card: { box } } });

@@ -148,6 +148,8 @@ class Entry {
         this.#isKnown = true;
         if (theme && !("why" in theme)) this.#theme = theme;
         else this.#said.push(`${theme?.why ?? `The theme ${this.#wanted.use} isn't there.`} So this is Classic.`);
+        // It was waited for long enough: its fonts can take longer still, or never come.
+        if (this.#isLate) this.#changed();
       }
       await this.#dress();
     } catch {
@@ -272,7 +274,9 @@ export class Wardrobe {
 
   /** What to wear for this when `worn` is worn now, or undefined while it is worth waiting for. */
   outfit(wanted: Wanted, worn: Outfit | undefined): Outfit | undefined {
-    return this.#entry(wanted).outfit(worn);
+    // What is worn can have got another font since.
+    const still = worn && (this.#entries.get(worn.key)?.outfit() ?? worn);
+    return this.#entry(wanted).outfit(still);
   }
 
   /** The one that is waited for, those of the other pages, and what is worn now. All others are let go. */
