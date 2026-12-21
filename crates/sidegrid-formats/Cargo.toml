@@ -21,6 +21,7 @@ sha2 = "0.11"
 url = "2"
 sidegrid-scripts = { path = "../sidegrid-scripts" }
 typify = "0.11"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [lints]
 workspace = true

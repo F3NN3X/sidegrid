@@ -26,11 +26,15 @@ impl Known {
                 .into_iter()
                 .flatten()
                 .filter(|e| e.folder && !e.link)
+                .filter(|e| crate::package::exact_file(&e.path, file))
                 .filter_map(|e| Some((e.name, read(&e.path.join(file))?)))
                 .collect()
         };
         let file = dir.join("plugin/plugin.json");
-        let values = read(&file).map(|plugin| Catalog::from_sources([(id, &plugin)]));
+        let listed = crate::package::exact_file(dir, "plugin/plugin.json");
+        let values = read(&file)
+            .filter(|_| listed)
+            .map(|plugin| Catalog::from_sources([(id, &plugin)]));
         let plugin_problem = match (&values, file.is_file()) {
             (Some(_), _) => None,
             (None, false) => Some(format!("{id} has no plugin/plugin.json")),
@@ -69,5 +73,10 @@ impl Known {
 
 fn read(path: &Path) -> Option<Value> {
     let text = fs::read_to_string(path).ok()?;
-    serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()
+    let text = text.trim_start_matches('\u{feff}');
+    // A key written twice is read by one reader as the first and by another as the last: it is not read.
+    if crate::dups::first(text).is_some() {
+        return None;
+    }
+    serde_json::from_str(text).ok()
 }

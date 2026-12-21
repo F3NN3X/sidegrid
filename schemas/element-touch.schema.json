@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ElementTouch",
-  "description": "What a finger does.",
+  "description": "What a finger does. What can be touched needs \"box\": \"tile\".",
   "type": "object",
   "properties": {
     "tap": {

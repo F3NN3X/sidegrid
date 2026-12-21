@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Displays",
+  "description": "state/displays.json: every display and what it shows.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "The version of the format."
+    },
+    "displays": {
+      "type": "array",
+      "items": {
+        "$ref": "display.schema.json"
+      },
+      "maxItems": 100
+    }
+  },
+  "required": [
+    "format",
+    "displays"
+  ],
+  "additionalProperties": false
+}

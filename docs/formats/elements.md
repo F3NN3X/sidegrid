@@ -1,0 +1,638 @@
+<!-- Generated from schemas/ by tools/docs.mjs. Generated, never edited. -->
+
+# Elements
+
+A widget's `view` is one element, and elements that hold others (`col`, `row`, `repeat`, `table`) build it up; the first word of an element says which it is.
+
+## An example
+
+Two of the tiles in a row of the widget `glance`.
+
+```json
+{
+  "row": [
+    {
+      "col": [{ "text": "Processor", "style": "label" }, { "number": "cpu.load", "size": "M" }],
+      "box": "tile",
+      "justify": "center",
+      "grow": 1,
+      "gap": 2,
+      "id": "cpu",
+      "optional": "Processor"
+    },
+    {
+      "col": [{ "text": "Graphics", "style": "label" }, { "number": "gpu.load", "size": "M" }],
+      "box": "tile",
+      "justify": "center",
+      "grow": 1,
+      "gap": 2,
+      "id": "gpu",
+      "optional": "Graphics"
+    }
+  ],
+  "gap": 8
+}
+```
+
+From `builtin/widgets/glance/widget.json`, cut down.
+
+Back to [the index](README.md).
+
+## Element
+
+One building block of a widget. Its first word says which.
+
+| Starts with | Form | What it is |
+| --- | --- | --- |
+| `col` | [Col](#col) | Elements below each other. |
+| `row` | [Row](#row) | Elements side by side. |
+| `heading` | [Heading](#heading) | The title line of a widget. |
+| `text` | [Text](#text) | A line of text. |
+| `number` | [Number](#number) | A value with its unit. |
+| `stat` | [Stat](#stat) | A value with its name on the same line. |
+| `symbol` | [Symbol](#symbol) | An icon by itself. |
+| `lamp` | [Lamp](#lamp) | A light for a state. |
+| `gauge` | [Gauge](#gauge) | The theme's gauge. |
+| `rings` | [Rings](#rings) | Up to four values as rings inside each other, the first outermost. |
+| `bar` | [Bar](#bar) | How full something is. |
+| `range` | [Range](#range) | A stretch on a common scale, such as a day's lowest and highest temperature. |
+| `meter` | [Meter](#meter) | How loud something is, left and right, live. |
+| `spectrum` | [Spectrum](#spectrum) | Sound by pitch, live, in the theme's own style. |
+| `trend` | [Trend](#trend) | A graph of values that keep their history. |
+| `chart` | [Chart](#chart) | A graph of a list with times, such as a forecast or a price. |
+| `heat` | [Heat](#heat) | A field of colour, one for each item of a list, such as days or cores. |
+| `blocks` | [Blocks](#blocks) | A value's past as blocks, each in the colour of its level. |
+| `share` | [Share](#share) | How a whole is shared out over a list. |
+| `swatch` | [Swatch](#swatch) | A dot in the colour share uses for an item, or in a colour from the data. |
+| `repeat` | [Repeat](#repeat) | The same element for each item of a list. |
+| `table` | [Table](#table) | Rows that line up. |
+| `timeline` | [Timeline](#timeline) | Things that last, on a time scale with a line for now. |
+| `clock` | [Clock](#clock) | A clock face with hands. |
+| `image` | [Image](#image) | A picture. |
+| `video` | [Video](#video) | A camera or a clip. |
+| `art` | [Art](#art) | The theme's picture of the weather. |
+| `web` | [Web](#web) | A web page in a closed frame. |
+| `button` | [Button](#button) | A key for touch. |
+| `fader` | [Fader](#fader) | A slider that sends a command. |
+| `toggle` | [Toggle](#toggle) | A switch that sends a command. |
+| `divider` | [Divider](#divider) | A thin line between two elements. |
+| `draw` | [Draw](#draw) | Something the widget's script draws. |
+
+## Col
+
+Elements below each other.
+
+It starts with the word `col`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `col` | list of [Element](#element) | The elements, from the top. | yes |
+
+It also takes everything in [ElementCommon](#elementcommon), [ElementBox](#elementbox) and [ElementTouch](#elementtouch).
+
+## ElementCommon
+
+What every element may have.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `id` | [Id](README.md#id) | A name of its own, so a card can remember something about it. Never change it once it's shared. | no |
+| `optional` | text | What this part is called. Then it can be hidden on a card. Needs an id. | no |
+| `size` | `XS`, `S`, `M`, `L`, `XL` or `XXL` | A step, not pixels. The app makes everything as large as the card allows. | no |
+| `grow` | number (0 to 20) | Its share of the room that is left. | no |
+| `if` | [Condition](conditions-and-actions.md#condition) | Shown only while this holds. | no |
+| `drop` | whole number (1 to 20) | May go when there's no room. The highest number goes first. | no |
+| `state` | [StateWord](README.md#stateword), [ValueName](README.md#valuename) or object of [Condition](conditions-and-actions.md#condition), by name | What it means right now: a word, a value that holds one, or a condition per word. | no |
+
+## ElementBox
+
+What an element that holds others may have.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `gap` | number (0 to 40) | The space between them. | no |
+| `align` | `start`, `center` or `end` | Across the direction they lie in. | no |
+| `justify` | `start`, `center`, `end` or `between` | Along the direction they lie in. | no |
+| `box` | `tile` or `plain` | A surface of its own. plain shows it only while it has a state, such as today in a month. | no |
+| `tint` | [ValueName](README.md#valuename) | A colour from the data for the tile, such as a team's. | no |
+| `backdrop` | [Backdrop](widget.md#backdrop) | A picture from the data, behind the content. | no |
+
+## ElementTouch
+
+What a finger does. What can be touched needs "box": "tile".
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `tap` | [Actions](conditions-and-actions.md#actions) | What a touch does. | no |
+| `hold` | [Actions](conditions-and-actions.md#actions) | What holding a finger on it does. | no |
+
+## Row
+
+Elements side by side.
+
+It starts with the word `row`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `row` | list of [Element](#element) | The elements, from the left. | yes |
+
+It also takes everything in [ElementCommon](#elementcommon), [ElementBox](#elementbox) and [ElementTouch](#elementtouch).
+
+## Heading
+
+The title line of a widget.
+
+It starts with the word `heading`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `heading` | [Template](README.md#template) | The title line of a widget. | yes |
+| `icon` | [IconName](README.md#iconname) or text | An icon's name, or "{item.kind}" for one that follows a value. | no |
+| `note` | [Template](README.md#template) | Small, at the end of the line. | no |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
+## Text
+
+A line of text.
+
+It starts with the word `text`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `text` | [Template](README.md#template) | A line of text. | yes |
+| `style` | `text`, `title`, `label` or `chip` | What kind of text it is. A label is quieter, a chip has a surface. | no |
+| `lines` | whole number (1 to 12) | How many lines it may take. | no |
+| `align` | `start`, `center` or `end` | Where it stands. | no |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
+## Number
+
+A value with its unit.
+
+It starts with the word `number`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `number` | [ValueName](README.md#valuename) | A value with its unit. | yes |
+| `bare` | `true` or `false` | Without the unit. | no |
+| `align` | `start`, `center` or `end` | Where it stands. | no |
+
+It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).
+
+## ElementReading
+
+How a value is read, when it differs from what the value itself says.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `min` | number, `auto` or [ValueName](README.md#valuename) | An end of a scale: a number, the name of another value, or auto for one that follows the readings. | no |
+| `max` | number, `auto` or [ValueName](README.md#valuename) | An end of a scale: a number, the name of another value, or auto for one that follows the readings. | no |
+| `levels` | [Levels](values.md#levels) | When a number is worth a colour. | no |
+| `format` | [ValueFormat](README.md#valueformat) | How a value is written. | no |
+| `unit` | [Unit](README.md#unit) | The base unit of a number. | no |
+
+## Stat
+
+A value with its name on the same line.
+
+It starts with the word `stat`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `stat` | [ValueName](README.md#valuename) | A value with its name on the same line. | yes |
+| `label` | [Template](README.md#template) | Left out, the value's own name. | no |
+| `icon` | [IconName](README.md#iconname) or text | An icon's name, or "{item.kind}" for one that follows a value. | no |
+| `over` | `true` or `false` | The name above the value. | no |
+
+It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).
+
+## Symbol
+
+An icon by itself.
+
+It starts with the word `symbol`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `symbol` | [IconName](README.md#iconname) or text | An icon by itself. | yes |
+| `spin` | number (0 to 6000) or [ValueName](README.md#valuename) | Turns it: a speed in rpm, or a value that is on. | no |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
+## Lamp
+
+A light for a state.
+
+It starts with the word `lamp`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `lamp` | [ValueName](README.md#valuename) | A light for a state. | yes |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
+## Gauge
+
+The theme's gauge. The value needs a top.
+
+It starts with the word `gauge`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `gauge` | [ValueName](README.md#valuename) | The theme's gauge. The value needs a top. | yes |
+| `label` | [Template](README.md#template) | Left out, the value's own name. | no |
+| `icon` | [IconName](README.md#iconname) or text | An icon's name, or "{item.kind}" for one that follows a value. | no |
+
+It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).
+
+## Rings
+
+Up to four values as rings inside each other, the first outermost. Each needs a top.
+
+It starts with the word `rings`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `rings` | list of [ValueName](README.md#valuename) | The values. | yes |
+| `middle` | [Element](#element) | What stands in the open space. | no |
+| `roles` | list of [SeriesRole](README.md#seriesrole) | The colour of each line, in the same order. | no |
+
+It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).
+
+## Bar
+
+How full something is. The value needs a top.
+
+It starts with the word `bar`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `bar` | [ValueName](README.md#valuename) | How full something is. The value needs a top. | yes |
+| `upright` | `true` or `false` | Stands instead of lies. | no |
+| `wave` | `true` or `false` | Drawn as a wave of sound, for the place in a track. | no |
+
+It also takes everything in [ElementCommon](#elementcommon), [ElementReading](#elementreading) and [ElementCommand](#elementcommand).
+
+## ElementCommand
+
+The command an element sends when it's moved. The app adds the new value.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `do` | [ValueName](README.md#valuename) | The command. | no |
+| `with` | object of text, number or `true` or `false`, by name | What else the command needs to know. | no |
+
+## Range
+
+A stretch on a common scale, such as a day's lowest and highest temperature.
+
+It starts with the word `range`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `range` | list of [ValueName](README.md#valuename) | From and to. | yes |
+| `within` | list of [ValueName](README.md#valuename) | The lowest and highest of the whole scale. | yes |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
+## Meter
+
+How loud something is, left and right, live.
+
+It starts with the word `meter`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `meter` | [ValueName](README.md#valuename) | How loud something is, left and right, live. | yes |
+| `upright` | `true` or `false` | Stands instead of lies. | no |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
+## Spectrum
+
+Sound by pitch, live, in the theme's own style.
+
+It starts with the word `spectrum`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `spectrum` | [ValueName](README.md#valuename) | Sound by pitch, live, in the theme's own style. | yes |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
+## Trend
+
+A graph of values that keep their history.
+
+It starts with the word `trend`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `trend` | [ValueName](README.md#valuename) or list of [ValueName](README.md#valuename) | One value, or up to six. | yes |
+| `minutes` | [Minutes](README.md#minutes) | How far back. 5 when left out. | no |
+| `names` | list of [Template](README.md#template) | Names for a legend, in the same order. | no |
+| `axis` | `true` or `false` | Shows the scale. | no |
+| `roles` | list of [SeriesRole](README.md#seriesrole) | The colour of each line, in the same order. | no |
+| `scale` | `even` or `log` | log when small and large values have to show together. | no |
+
+It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).
+
+## Chart
+
+A graph of a list with times, such as a forecast or a price.
+
+It starts with the word `chart`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `chart` | [ValueName](README.md#valuename) | A list. | yes |
+| `at` | [Id](README.md#id) | The field with the time. | yes |
+| `of` | list of [Id](README.md#id) | The fields drawn as lines. | yes |
+| `bars` | [Id](README.md#id) | A field drawn as columns. | no |
+| `icons` | [Id](README.md#id) | A field with an icon for each place. | no |
+| `shade` | [Id](README.md#id) | A field that is on or off: where it's on, the graph is shaded. | no |
+| `names` | list of [Template](README.md#template) | Names for a legend. | no |
+| `roles` | list of [SeriesRole](README.md#seriesrole) | The colour of each line, in the same order. | no |
+| `axis` | `true` or `false` | Shows the scale. | no |
+| `scale` | `even` or `log` | log when small and large values have to show together. | no |
+
+It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).
+
+## Heat
+
+A field of colour, one for each item of a list, such as days or cores.
+
+It starts with the word `heat`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `heat` | [ValueName](README.md#valuename) | A list. | yes |
+| `of` | [Id](README.md#id) | The field that decides how strong it is. | yes |
+| `rows` | whole number (1 to 31) | How many rows. | no |
+| `square` | `true` or `false` | Every place is a square. | no |
+
+It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).
+
+## Blocks
+
+A value's past as blocks, each in the colour of its level.
+
+It starts with the word `blocks`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `blocks` | [ValueName](README.md#valuename) | A value's past as blocks, each in the colour of its level. | yes |
+| `minutes` | [Minutes](README.md#minutes) | How far back. 30 when left out. | no |
+| `count` | whole number (5 to 120) | How many blocks. 40 when left out. | no |
+
+It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).
+
+## Share
+
+How a whole is shared out over a list.
+
+It starts with the word `share`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `share` | [ValueName](README.md#valuename) | A list. | yes |
+| `by` | [Id](README.md#id) | The field that is each one's part. | yes |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
+## Swatch
+
+A dot in the colour share uses for an item, or in a colour from the data.
+
+It starts with the word `swatch`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `swatch` | [ValueName](README.md#valuename) | n for the item's number, or a value with a colour. | yes |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
+## Repeat
+
+The same element for each item of a list.
+
+It starts with the word `repeat`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `repeat` | [ValueName](README.md#valuename) | A list. connections stands for the servers this card shows. | yes |
+| `as` | [Element](#element) | What each item looks like. Inside it, item is the one being drawn. | yes |
+| `across` | whole number (1 to 24), `auto` or `all` or [ValueName](README.md#valuename) | How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other. | no |
+| `fill` | `true` or `false` | Shares all the height there is. | no |
+| `gap` | number (0 to 40) | The space between them. | no |
+| `wide` | number (16 to 1000) | With auto: how wide each is at least, in px. | no |
+
+It also takes everything in [ElementCommon](#elementcommon) and [ElementList](#elementlist).
+
+## ElementList
+
+How a list is chosen from, and what happens when it's too long.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `where` | [Condition](conditions-and-actions.md#condition) | Only the items this holds for. | no |
+| `sort` | text | The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order. | no |
+| `limit` | whole number (1 to 200) or [ValueName](README.md#valuename) | At most this many. | no |
+| `overflow` | `more`, `turn`, `scroll` or `cut` | What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. A card can choose another. more when left out. | no |
+| `every` | number (3 to 120) | With turn: seconds until the next ones. | no |
+| `empty` | [Template](README.md#template) | What to say when the list is empty. | no |
+
+## Table
+
+Rows that line up.
+
+It starts with the word `table`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `table` | [ValueName](README.md#valuename) | A list. | yes |
+| `columns` | list of [Column](#column) | From the left. | yes |
+
+It also takes everything in [ElementCommon](#elementcommon), [ElementList](#elementlist) and [ElementTouch](#elementtouch).
+
+## Column
+
+One column of a table.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `id` | [Id](README.md#id) | A name of its own. Never change it once it's shared. | no |
+| `optional` | text | What this column is called. Then it can be hidden on a card. Needs an id. | no |
+| `cell` | [Element](#element) | What stands in it. item is the row. | yes |
+| `head` | [Template](README.md#template) | The words above it. | no |
+| `align` | `start`, `center` or `end` | Where the content stands. | no |
+| `drop` | whole number (1 to 20) | May go when there's no room. The highest number goes first. | no |
+| `grow` | number (0 to 20) | Its share of the room that is left. Left out, it's as wide as what stands in it. | no |
+
+## Timeline
+
+Things that last, on a time scale with a line for now. Those that overlap get a lane each.
+
+It starts with the word `timeline`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `timeline` | [ValueName](README.md#valuename) | A list. | yes |
+| `at` | [Id](README.md#id) | The field with the start. | yes |
+| `to` | [Id](README.md#id) | The field with the end. | yes |
+| `lane` | [Id](README.md#id) | A field that names the lane. | no |
+| `span` | `day` or list of number (-168 to 168) | The whole day, or hours before and after now, such as [-1, 8]. | no |
+| `as` | [Element](#element) | What stands in each block. | no |
+| `empty` | [Template](README.md#template) | What to say when there's nothing in it. | no |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
+## Clock
+
+A clock face with hands.
+
+It starts with the word `clock`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `clock` | [ValueName](README.md#valuename) | A time, such as now. | yes |
+| `seconds` | [SwitchOrName](README.md#switchorname) | Shows a hand for the seconds. | no |
+| `zone` | [Template](README.md#template) | Another time zone, such as Europe/Oslo. | no |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
+## Image
+
+A picture.
+
+It starts with the word `image`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `image` | [ValueName](README.md#valuename) | A picture. | yes |
+| `letters` | [Template](README.md#template) | A name. Its first letters are shown when there's no picture. | no |
+| `style` | `plain`, `cover`, `avatar` or `disc` | plain, in the theme's frame for covers or portraits, or as a record. | no |
+| `fit` | `contain` or `cover` | contain shows all of it, cover fills the space. | no |
+| `ratio` | text | Width to height, such as 16/9. | no |
+| `align` | `start`, `center` or `end` | Where it stands. | no |
+| `spin` | number (0 to 6000) or [ValueName](README.md#valuename) | Turns it: a speed in rpm, or a value that is on. | no |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
+## Video
+
+A camera or a clip. It starts without sound.
+
+It starts with the word `video`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `video` | [ValueName](README.md#valuename) | A camera or a clip. It starts without sound. | yes |
+| `still` | [ValueName](README.md#valuename) | A picture until it plays. | no |
+| `sound` | `true` or `false` | A touch turns the sound on. | no |
+| `fit` | `contain` or `cover` | contain shows all of it, cover fills the space. | no |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
+## Art
+
+The theme's picture of the weather.
+
+It starts with the word `art`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `art` | [ValueName](README.md#valuename) | A word: clear, clear-night, partly, partly-night, cloud, fog, drizzle, rain, sleet, snow, storm or wind. | yes |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
+## Web
+
+A web page in a closed frame. Only https, or an address on your network that you have added yourself.
+
+It starts with the word `web`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `web` | [Template](README.md#template) | A web page in a closed frame. Only https, or an address on your network that you have added yourself. | yes |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
+## Button
+
+A key for touch.
+
+It starts with the word `button`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `button` | [Template](README.md#template) | The text on it. Empty when it only has an icon. | yes |
+| `icon` | [IconName](README.md#iconname) or text | An icon's name, or "{item.kind}" for one that follows a value. | no |
+
+It also takes everything in [ElementCommon](#elementcommon) and [ElementTouch](#elementtouch).
+
+## Fader
+
+A slider that sends a command.
+
+It starts with the word `fader`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `fader` | [ValueName](README.md#valuename) | A slider that sends a command. | yes |
+| `label` | [Template](README.md#template) | Left out, the value's own name. | no |
+
+It also takes everything in [ElementCommon](#elementcommon), [ElementReading](#elementreading) and [ElementCommand](#elementcommand).
+
+## Toggle
+
+A switch that sends a command.
+
+It starts with the word `toggle`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `toggle` | [ValueName](README.md#valuename) | A switch that sends a command. | yes |
+| `label` | [Template](README.md#template) | Left out, the value's own name. | no |
+
+It also takes everything in [ElementCommon](#elementcommon) and [ElementCommand](#elementcommand).
+
+## Divider
+
+A thin line between two elements.
+
+It starts with the word `divider`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `divider` | `true` | A thin line between two elements. | yes |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
+## Draw
+
+Something the widget's script draws. Only in a widget with a script.
+
+It starts with the word `draw`.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `draw` | [Id](README.md#id) | A name from draws. | yes |
+
+It also takes everything in [ElementCommon](#elementcommon).
+
+## ValueChange
+
+How one value is shown on one card, when it differs from what the value says itself.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `label` | text | Another name. | no |
+| `unit` | text | Another unit, as text. | no |
+| `times` | number | Multiplied by this first. | no |
+| `decimals` | whole number (0 to 4) | — | no |
+| `min` | number | — | no |
+| `max` | number | — | no |
+| `levels` | [Levels](values.md#levels) | When a number is worth a colour. | no |

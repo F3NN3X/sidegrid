@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "off": false,
+  "look": { "style": "auto", "at": "tr", "behind": "dim", "size": "M", "seconds": 8 },
+  "quiet": { "from": "22:00", "to": "07:00", "severity": "danger" },
+  "alerts": [
+    {
+      "id": "hot",
+      "title": "CPU is hot",
+      "severity": "warning",
+      "when": { "value": "cpu.load", "above": 90 },
+      "for": 10,
+      "until": { "value": "cpu.load", "below": 80 },
+      "again": 600,
+      "text": "{alert.title}: {alert.value}",
+      "look": { "style": "card", "seconds": 0 },
+      "highlight": "auto",
+      "screens": ["sidegrid/starter"],
+      "off": false
+    },
+    {
+      "id": "game-starts",
+      "title": "A game started",
+      "severity": "info",
+      "when": { "value": "game.running", "changes": true },
+      "highlight": ["glance"],
+      "screens": ["sidegrid/starter"],
+      "go": { "page": "game", "back": true }
+    },
+    {
+      "id": "mail",
+      "title": "Mail",
+      "severity": "info",
+      "notice": { "apps": ["Mail"], "without": ["Calendar"], "has": "invoice" },
+      "text": "{notice.app}: {notice.title} {notice.text}"
+    }
+  ]
+}

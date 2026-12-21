@@ -12,7 +12,8 @@
       "type": "string",
       "description": "The name people see.",
       "minLength": 1,
-      "maxLength": 40
+      "maxLength": 40,
+      "pattern": "\\S"
     },
     "icon": {
       "$ref": "any-icon.schema.json"
@@ -43,6 +44,10 @@
       },
       "description": "The widgets on it.",
       "maxItems": 80
+    },
+    "island": {
+      "type": "boolean",
+      "description": "false: no island on this page."
     }
   },
   "required": [

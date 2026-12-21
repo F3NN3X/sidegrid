@@ -1,0 +1,276 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Island",
+  "description": "The Dynamic Island of a screen: a small sign that opens when something happens. It lies over the page unless you reserve room.",
+  "type": "object",
+  "properties": {
+    "off": {
+      "type": "boolean",
+      "description": "Whether it is off. Left out: false."
+    },
+    "idle": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "line",
+            "hidden"
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "time",
+              "date",
+              "values",
+              "next"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true
+        }
+      ],
+      "description": "What it shows when nothing happens: line (a line), hidden (nothing at all until something happens), or a list of what to show. Left out: [time]."
+    },
+    "values": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "$ref": "value-name.schema.json"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 12,
+            "description": "Left out: the value's own name."
+          },
+          "icon": {
+            "$ref": "any-icon.schema.json",
+            "description": "Left out: the value's own."
+          },
+          "levels": {
+            "$ref": "levels.schema.json",
+            "description": "Left out: the value's own."
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "additionalProperties": false,
+        "title": "IslandValue"
+      },
+      "description": "With values: which. Left out: none.",
+      "maxItems": 3
+    },
+    "turn": {
+      "type": "number",
+      "description": "Seconds each of them is shown. 0 or left out: side by side.",
+      "minimum": 0,
+      "maximum": 60
+    },
+    "edge": {
+      "type": "string",
+      "enum": [
+        "top",
+        "bottom",
+        "left",
+        "right"
+      ],
+      "description": "Which edge it sits on. Left out: top."
+    },
+    "shape": {
+      "type": "string",
+      "enum": [
+        "pill",
+        "notch"
+      ],
+      "description": "notch sits on the edge, pill floats. Left out: pill."
+    },
+    "offset": {
+      "type": "number",
+      "description": "From the edge, in px, for a pill. Left out: 8.",
+      "minimum": 0,
+      "maximum": 64
+    },
+    "size": {
+      "type": "string",
+      "enum": [
+        "S",
+        "M",
+        "L"
+      ],
+      "description": "How big it is. Left out: M."
+    },
+    "scale": {
+      "type": "number",
+      "description": "Finer than size. Left out: 1.",
+      "minimum": 0.8,
+      "maximum": 1.5
+    },
+    "reserve": {
+      "type": "boolean",
+      "description": "Makes room for it, so nothing lies under it. Left out: false."
+    },
+    "colors": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "theme",
+            "black"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "back": {
+              "$ref": "free-color.schema.json"
+            },
+            "text": {
+              "$ref": "free-color.schema.json"
+            }
+          },
+          "required": [
+            "back",
+            "text"
+          ],
+          "additionalProperties": false,
+          "title": "IslandColors"
+        }
+      ],
+      "description": "As the theme has it, black, or your own. Left out: theme."
+    },
+    "opacity": {
+      "type": "number",
+      "description": "In per cent. Below 100 what's behind it is blurred. Left out: 100.",
+      "minimum": 30,
+      "maximum": 100
+    },
+    "line": {
+      "type": "string",
+      "enum": [
+        "none",
+        "thin",
+        "glow"
+      ],
+      "description": "The line round it. Left out: none."
+    },
+    "shadow": {
+      "type": "boolean",
+      "description": "Whether it casts a shadow. Left out: true."
+    },
+    "font": {
+      "type": "string",
+      "description": "A font of your own. Left out: the theme's.",
+      "maxLength": 80
+    },
+    "weight": {
+      "type": "number",
+      "minimum": 100,
+      "maximum": 900,
+      "description": "How heavy the letters are. Left out: 600."
+    },
+    "seconds": {
+      "type": "boolean",
+      "description": "Seconds in the clock. Left out: as everywhere else."
+    },
+    "clock": {
+      "type": "string",
+      "enum": [
+        "12",
+        "24"
+      ],
+      "description": "The hours of its clock. Left out: as everywhere else."
+    },
+    "motion": {
+      "type": "string",
+      "enum": [
+        "lively",
+        "smooth",
+        "none"
+      ],
+      "description": "How it moves. Left out: lively."
+    },
+    "group": {
+      "type": "boolean",
+      "description": "Notices of one kind become one, with a number. Left out: false."
+    },
+    "close": {
+      "type": "number",
+      "description": "Seconds an alert that waits for somebody keeps it open. Then it's a mark. 0 or left out: until a touch.",
+      "minimum": 0,
+      "maximum": 600
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "id.schema.json"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "\\S"
+          },
+          "when": {
+            "$ref": "condition.schema.json"
+          },
+          "for": {
+            "type": "number",
+            "description": "Seconds it has to hold first. Left out: 0.",
+            "minimum": 0,
+            "maximum": 3600
+          },
+          "seconds": {
+            "type": "number",
+            "description": "How long it shows, then it's gone, also when it still holds. Needed with \"changes\", which is true for a moment only.",
+            "minimum": 1,
+            "maximum": 600
+          },
+          "show": {
+            "$ref": "template.schema.json",
+            "description": "What it says."
+          },
+          "icon": {
+            "$ref": "any-icon.schema.json",
+            "description": "Left out: none."
+          },
+          "open": {
+            "$ref": "element.schema.json",
+            "description": "What it looks like when it's open. Left out: it does not open."
+          },
+          "tap": {
+            "$ref": "actions.schema.json",
+            "description": "What a tap does. Left out: nothing."
+          },
+          "hold": {
+            "$ref": "actions.schema.json",
+            "description": "What a hold does. Left out: nothing."
+          },
+          "off": {
+            "type": "boolean",
+            "description": "Whether it is off. Left out: false."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "when",
+          "show"
+        ],
+        "additionalProperties": false,
+        "title": "IslandRule"
+      },
+      "description": "When it shows something by itself, the first that holds first: music, a game, a timer, an agent that waits. Left out: none.",
+      "maxItems": 40
+    }
+  },
+  "additionalProperties": false
+}

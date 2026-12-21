@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 
 const ROWS = [
   [
-    ["formats", "node tools/formats.mjs --check"],
+    ["formats", "node tools/formats.mjs --check && node tools/docs.mjs --check"],
     ["types", "npx tsc"],
     ["lint", "npx biome ci --error-on-warnings"],
     ["tests", "npx vitest run --passWithNoTests --dir web --reporter=dot"],

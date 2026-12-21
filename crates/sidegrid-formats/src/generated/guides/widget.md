@@ -1,0 +1,1017 @@
+<!-- Generated from schemas/ by tools/docs.mjs. Generated, never edited. -->
+
+# Making a widget
+
+A widget says which values to show and how they belong together. The theme decides how it looks and the app fits it to the card, so a widget has no colours, no fonts and no sizes in pixels.
+
+## How to work
+
+1. `sidegrid new widget acme.demo` makes a package folder that already passes `sidegrid check`. The name is `publisher.name`: small letters, digits and dashes, with a dot between.
+2. Change `widgets/<name>/widget.json`. A package may hold several widgets, one folder each. Make several small widgets rather than one that fills a page.
+3. Run `sidegrid check <folder>` after every change. It reads every file and says what is wrong, where, and how to fix it. Run `sidegrid check <folder> --strict` before you share: it fails on warnings too.
+4. Look at the widget in Sidegrid, small, large, and with nothing to show. Don't call it done before you have looked.
+
+## A small widget
+
+`widgets/cpu/widget.json` shows one value as a number and a bar, and a second one that may go when there is no room.
+
+```json
+{
+  "format": 1,
+  "title": "Processor",
+  "about": "How busy the processor is, and how warm.",
+  "icon": "cpu",
+  "view": {
+    "col": [
+      { "heading": "Processor", "icon": "cpu" },
+      { "number": "cpu.load", "size": "XXL", "grow": 1 },
+      { "bar": "cpu.load" },
+      { "stat": "cpu.temp", "label": "Temperature", "drop": 1 }
+    ]
+  }
+}
+```
+
+`format`, `title` and `icon` are always needed. `view` is one element, and `col` puts its elements below each other. `cpu.load` is a value of Sidegrid's own.
+
+## A widget with a setting and a list
+
+```json
+{
+  "format": 1,
+  "title": "Temperatures",
+  "about": "The warmest sensors of this PC.",
+  "icon": "heat",
+  "needs": "temps",
+  "idle": "No sensors found",
+  "settings": [{ "type": "number", "id": "count", "title": "How many", "min": 1, "max": 12, "default": 4 }],
+  "view": {
+    "col": [
+      { "heading": "Temperatures", "note": "{temps:count} sensors", "drop": 2 },
+      {
+        "repeat": "temps",
+        "sort": "-item.temp",
+        "limit": "set.count",
+        "grow": 1,
+        "as": { "row": [{ "text": "{item.name}", "grow": 1 }, { "number": "item.temp" }] }
+      }
+    ]
+  }
+}
+```
+
+Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` once for each item of a list, and inside it `item` is the one being drawn. `set.count` is the setting the user chose.
+
+## Names
+
+- An element that shows a value takes the bare name: `"number": "cpu.load"`.
+- In a text a value stands in braces: `"{item.name}"`, `"{temps:count}"`. Write no unit and no rounding yourself: a value is written with its own unit.
+- When the name itself comes from a setting or an item, it stands in braces: `"number": "{set.value}"`.
+- `this.` is a value of the plugin in the same package, `set.` a setting, `my.` the widget's own memory, `item.` one item of a list. Sidegrid's own values are listed in the reference.
+
+## What makes a good widget
+
+- One thing in front, the rest quieter. Give the number that matters most `XL` or `XXL` and `grow`; if everything is large, nothing is. A `text` with `"style": "label"` is quiet.
+- A name and its value stay together. Say a state in words as well, never by colour alone.
+- Mark everything the widget can do without with `drop`. The highest number goes first, and a part is shown whole or not at all. Try this first: most widgets need no second layout.
+- When `drop` is not enough, `pick` chooses another arrangement from `layouts`, for cards below a `width` or `height`. Let it follow settings only, never a value that changes: the layout would jump.
+- Lists: `limit` them and say what happens to the rest with `overflow`; give a list or a graph `grow`.
+- Say what is missing: `needs`, `idle` and `hint`.
+- Give the parts a user may not want an `id` and an `optional` name, so a card can hide them. Never change an `id` after the widget is shared.
+- Try it at 2 by 3 cells and at 12 by 12, with nothing to show, and with the longest name you can think of.
+
+## Touch
+
+`tap` and `hold` on an element, and a tint or a backdrop, need `"box": "tile"` on that element: only a tile has a place on the card for a finger or a colour to land. `check` says so when it is missing.
+
+## Common mistakes
+
+- A misspelled value name. `check` suggests the right one.
+- Colours, pixels or fonts in a widget. Use `size`, `grow` and `style`; the theme does the rest.
+- A `gauge` or `bar` on a value without a top (`max`) has nothing to show against.
+- Using `item.` outside `repeat`, `table`, `timeline` and the `details` of a list.
+- Using `set.` for a setting the widget does not declare under `settings`.
+- A `needs` without an `idle` text: there is then nothing to show while it does not hold.
+- Two elements with the same `id` in one arrangement.
+- Making everything `XL`, or marking nothing with `drop`: at a small size parts shrink until they can't be read.
+- Putting a number and its unit in a text, so it no longer follows the value's unit.
+
+# Reference
+
+Everything a file of this kind may hold. Each thing is described once and linked where it is used.
+
+## Widget
+
+widget.json: which values to show and how they belong together. No colours, no sizes in pixels.
+
+- `format` (`1`, needed): The version of the format.
+- `title` (text, needed): The name people see.
+- `about` (text): What it shows, in a sentence.
+- `icon` (IconName, needed): The icons that come with Sidegrid.
+- `needs` (Condition): Until this holds, the widget shows its idle text.
+- `idle` (Template): What to say when there's nothing to show.
+- `hint` (Template): What to do about it.
+- `source` (Id): A source of Sidegrid's own that can have several places, such as weather. Its values are then read as this.
+- `several` (`true` or `false`): The card can show several connections at once. Lists are joined.
+- `backdrop` (Backdrop): A picture from the data, behind the content.
+- `settings` (list of Setting): What the user can choose.
+- `presets` (list of Preset): Ready-made choices of settings.
+- `my` (object of text, number or `true` or `false`, by name): The widget's own memory, with what it starts as. Read it as my. and its name.
+- `rest` (number (5 to 3600)): Seconds without a touch before my goes back to the start.
+- `view` (Element): What the widget shows.
+- `layouts` (object of Element, by name): Other arrangements, by name. pick or a theme chooses them.
+- `pick` (list of Pick): Which arrangement to use. The first that fits counts, otherwise view.
+- `details` (Details): More about one item of a list. The app decides whether it opens in the card or over the page.
+- `script` (`view.js`): The view comes from this script instead.
+- `reads` (list of ValueName): With a script: every value it reads.
+- `draws` (list of Id): With a script: the drawings it makes, for the element draw.
+
+## Condition
+
+Something that is true or not. A name alone: there is one, and it isn't empty, off or 0. With ! in front: the opposite.
+
+- ValueName. The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open.
+- Comparison. What a value is, held against something.
+- AllOf. True when all of them are.
+- AnyOf. True when at least one of them is.
+
+## Comparison
+
+What a value is, held against something. More than one of these: all of them.
+
+- `value` (ValueName, needed): The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open.
+- `is` (text, number or `true` or `false` or list of text, number or `true` or `false`): It is this, or one of these.
+- `not` (text, number or `true` or `false` or list of text, number or `true` or `false`): It is none of these.
+- `above` (number, `auto` or ValueName): More than this.
+- `below` (number, `auto` or ValueName): Less than this.
+- `has` (text or number): The text or the list contains this.
+- `missing` (`true`): Nobody knows it: the source stopped, or never said.
+- `changes` (`true`): It has just become something else. For alerts, and for the island's rules.
+
+## AllOf
+
+True when all of them are.
+
+- `all` (list of Condition, needed): Every one of these.
+
+## AnyOf
+
+True when at least one of them is.
+
+- `any` (list of Condition, needed): At least one of these.
+
+## Backdrop
+
+A picture from the data, behind the content. The app keeps the text on it readable.
+
+- `image` (ValueName): The value with the picture.
+- `video` (ValueName): The value with the video.
+- `if` (Condition): Only while this holds.
+- `drift` (`true` or `false`): Moves slowly. Stands still when the user wants less movement.
+
+## Setting
+
+Something the user can choose for a widget. Read it as set. and its id.
+
+- `type: switch`: SwitchSetting. On or off.
+- `type: number`: NumberSetting. A number.
+- `type: choice`: ChoiceSetting. One of several, or several with many.
+- `type: text`: TextSetting. Text.
+- `type: time`: TimeSetting. A date and a time.
+- `type: value`: ValueSetting. A value the user picks.
+- `type: values`: ValuesSetting. Several values the user picks.
+- `type: icon`: IconSetting. An icon.
+- `type: picture`: PictureSetting. A picture of the user's own.
+- `type: action`: ActionSetting. What a touch does.
+- `type: list`: ListSetting. A list the user fills in, such as keys.
+
+Every one of them also has:
+
+- `id` (Id, needed): A name: small letters, digits and dashes, at most 48, not starting with a dash.
+- `title` (text, needed): The name people see.
+- `hint` (text): A sentence more.
+- `if` (Condition): Only shown while this holds.
+
+## SwitchSetting
+
+On or off.
+
+- `type` (`switch`, needed): Always `switch`.
+- `default` (`true` or `false`, needed): —
+
+It also has the fields every form of Setting has.
+
+## NumberSetting
+
+A number.
+
+- `type` (`number`, needed): Always `number`.
+- `default` (number, needed): What it is until somebody changes it.
+- `min` (number): The lowest it can be.
+- `max` (number): The highest it can be.
+- `step` (number): How far one press goes.
+- `unit` (Unit): Shown after the number.
+
+It also has the fields every form of Setting has.
+
+## ChoiceSetting
+
+One of several, or several with many. Either written here, or taken from a list.
+
+- `type` (`choice`, needed): Always `choice`.
+- `default` (text or number or list of text or number, needed): What is chosen until somebody changes it.
+- `options` (list of SettingOption): What there is to choose from.
+- `from` (ValueName): A list to choose from, such as the graphics cards.
+- `auto` (`true` or `false`): Adds Auto, which lets Sidegrid choose. Its value is "auto".
+- `many` (`true` or `false`): Several may be chosen.
+
+It also has the fields every form of Setting has.
+
+## SettingOption
+
+- `value` (text or number, needed): —
+- `title` (text, needed): —
+
+## TextSetting
+
+Text.
+
+- `type` (`text`, needed): Always `text`.
+- `default` (text, needed): —
+- `max` (whole number (1 to 2000)): At most this many letters.
+
+It also has the fields every form of Setting has.
+
+## TimeSetting
+
+A date and a time.
+
+- `type` (`time`, needed): Always `time`.
+- `default` (text, needed): Such as 2027-01-01T00:00, in this PC's time, or empty.
+
+It also has the fields every form of Setting has.
+
+## ValueSetting
+
+A value the user picks.
+
+- `type` (`value`, needed): Always `value`.
+- `default` (text, needed): A value's name, or empty.
+- `only` (list of `number`, `text`, `word`, `bool`, `time`, `list`, `series`, `picture`, `video`, `color` or `meter`): Only values of these types.
+
+It also has the fields every form of Setting has.
+
+## ValuesSetting
+
+Several values the user picks.
+
+- `type` (`values`, needed): Always `values`.
+- `default` (list of ValueName, needed): —
+- `max` (whole number (1 to 60)): At most this many.
+
+It also has the fields every form of Setting has.
+
+## IconSetting
+
+An icon.
+
+- `type` (`icon`, needed): Always `icon`.
+- `default` (IconName or `""`, needed): —
+
+It also has the fields every form of Setting has.
+
+## PictureSetting
+
+A picture of the user's own.
+
+- `type` (`picture`, needed): Always `picture`.
+
+It also has the fields every form of Setting has.
+
+## ActionSetting
+
+What a touch does.
+
+- `type` (`action`, needed): Always `action`.
+- `default` (Actions): One action, several that follow each other, or the name of a setting or field that holds them.
+
+It also has the fields every form of Setting has.
+
+## ListSetting
+
+A list the user fills in, such as keys.
+
+- `type` (`list`, needed): Always `list`.
+- `fields` (list of ListField, needed): What each item has.
+- `max` (whole number (1 to 100)): At most this many.
+- `default` (list of object, needed): —
+
+It also has the fields every form of Setting has.
+
+## ListField
+
+What each item of a list setting has.
+
+- `type: switch`: SwitchSetting. On or off.
+- `type: number`: NumberSetting. A number.
+- `type: choice`: ChoiceSetting. One of several, or several with many.
+- `type: text`: TextSetting. Text.
+- `type: time`: TimeSetting. A date and a time.
+- `type: value`: ValueSetting. A value the user picks.
+- `type: values`: ValuesSetting. Several values the user picks.
+- `type: icon`: IconSetting. An icon.
+- `type: picture`: PictureSetting. A picture of the user's own.
+- `type: action`: ActionSetting. What a touch does.
+
+## Preset
+
+A name for a set of settings.
+
+- `id` (Id, needed): A name: small letters, digits and dashes, at most 48, not starting with a dash.
+- `title` (text, needed): The name people see.
+- `set` (object, needed): Settings and their values.
+
+## Element
+
+One building block of a widget. Its first word says which.
+
+- `col`: Col. Elements below each other.
+- `row`: Row. Elements side by side.
+- `heading`: Heading. The title line of a widget.
+- `text`: Text. A line of text.
+- `number`: Number. A value with its unit.
+- `stat`: Stat. A value with its name on the same line.
+- `symbol`: Symbol. An icon by itself.
+- `lamp`: Lamp. A light for a state.
+- `gauge`: Gauge. The theme's gauge.
+- `rings`: Rings. Up to four values as rings inside each other, the first outermost.
+- `bar`: Bar. How full something is.
+- `range`: Range. A stretch on a common scale, such as a day's lowest and highest temperature.
+- `meter`: Meter. How loud something is, left and right, live.
+- `spectrum`: Spectrum. Sound by pitch, live, in the theme's own style.
+- `trend`: Trend. A graph of values that keep their history.
+- `chart`: Chart. A graph of a list with times, such as a forecast or a price.
+- `heat`: Heat. A field of colour, one for each item of a list, such as days or cores.
+- `blocks`: Blocks. A value's past as blocks, each in the colour of its level.
+- `share`: Share. How a whole is shared out over a list.
+- `swatch`: Swatch. A dot in the colour share uses for an item, or in a colour from the data.
+- `repeat`: Repeat. The same element for each item of a list.
+- `table`: Table. Rows that line up.
+- `timeline`: Timeline. Things that last, on a time scale with a line for now.
+- `clock`: Clock. A clock face with hands.
+- `image`: Image. A picture.
+- `video`: Video. A camera or a clip.
+- `art`: Art. The theme's picture of the weather.
+- `web`: Web. A web page in a closed frame.
+- `button`: Button. A key for touch.
+- `fader`: Fader. A slider that sends a command.
+- `toggle`: Toggle. A switch that sends a command.
+- `divider`: Divider. A thin line between two elements.
+- `draw`: Draw. Something the widget's script draws.
+
+## Col
+
+Elements below each other.
+
+It starts with the word `col`.
+
+- `col` (list of Element, needed): The elements, from the top.
+
+It also takes everything in ElementCommon, ElementBox and ElementTouch.
+
+## ElementCommon
+
+What every element may have.
+
+- `id` (Id): A name of its own, so a card can remember something about it. Never change it once it's shared.
+- `optional` (text): What this part is called. Then it can be hidden on a card. Needs an id.
+- `size` (`XS`, `S`, `M`, `L`, `XL` or `XXL`): A step, not pixels. The app makes everything as large as the card allows.
+- `grow` (number (0 to 20)): Its share of the room that is left.
+- `if` (Condition): Shown only while this holds.
+- `drop` (whole number (1 to 20)): May go when there's no room. The highest number goes first.
+- `state` (StateWord, ValueName or object of Condition, by name): What it means right now: a word, a value that holds one, or a condition per word.
+
+## ElementBox
+
+What an element that holds others may have.
+
+- `gap` (number (0 to 40)): The space between them.
+- `align` (`start`, `center` or `end`): Across the direction they lie in.
+- `justify` (`start`, `center`, `end` or `between`): Along the direction they lie in.
+- `box` (`tile` or `plain`): A surface of its own. plain shows it only while it has a state, such as today in a month.
+- `tint` (ValueName): A colour from the data for the tile, such as a team's.
+- `backdrop` (Backdrop): A picture from the data, behind the content.
+
+## ElementTouch
+
+What a finger does. What can be touched needs "box": "tile".
+
+- `tap` (Actions): What a touch does.
+- `hold` (Actions): What holding a finger on it does.
+
+## Actions
+
+One action, several that follow each other, or the name of a setting or field that holds them.
+
+It is one of:
+
+- Action: What happens on a touch, or when a rule says so.
+- list of Action
+- ValueName: A setting of type action, or an item field that holds one, such as item.do.
+
+## Action
+
+What happens on a touch, or when a rule says so.
+
+- `page`: OpenPage. Opens a page of the screen.
+- `screen`: ShowScreen. Shows another screen.
+- `set`: Remember. Changes what the widget remembers.
+- `do`: Action Command. Sends a command.
+- `keys`: MoreKeys. Shows more keys to choose from.
+
+## OpenPage
+
+Opens a page of the screen.
+
+- `page` (Template, needed): Opens this page.
+
+## ShowScreen
+
+Shows another screen.
+
+- `screen` (Template, needed): Shows another screen on this display.
+
+## Remember
+
+Changes what the widget remembers.
+
+- `set` (object of text, number or `true` or `false`, by name, needed): Changes the widget's own memory (my).
+
+## Action Command
+
+Sends a command.
+
+- `do` (ValueName, needed): A command, such as this.restart or media.next. The command itself says whether it has to be held.
+- `with` (object of text, number or `true` or `false`, by name): What the command needs to know. Text may hold values in braces.
+
+## MoreKeys
+
+Shows more keys to choose from.
+
+- `keys` (list of Key, needed): Opens more keys to choose from.
+
+## Key
+
+- `title` (Template): The text on the key.
+- `icon` (IconName or text): An icon's name, or "{item.kind}" for one that follows a value.
+- `tap` (Actions, needed): One action, several that follow each other, or the name of a setting or field that holds them.
+
+## Row
+
+Elements side by side.
+
+It starts with the word `row`.
+
+- `row` (list of Element, needed): The elements, from the left.
+
+It also takes everything in ElementCommon, ElementBox and ElementTouch.
+
+## Heading
+
+The title line of a widget.
+
+It starts with the word `heading`.
+
+- `heading` (Template, needed): The title line of a widget.
+- `icon` (IconName or text): An icon's name, or "{item.kind}" for one that follows a value.
+- `note` (Template): Small, at the end of the line.
+
+It also takes everything in ElementCommon.
+
+## Text
+
+A line of text.
+
+It starts with the word `text`.
+
+- `text` (Template, needed): A line of text.
+- `style` (`text`, `title`, `label` or `chip`): What kind of text it is. A label is quieter, a chip has a surface.
+- `lines` (whole number (1 to 12)): How many lines it may take.
+- `align` (`start`, `center` or `end`): Where it stands.
+
+It also takes everything in ElementCommon.
+
+## Number
+
+A value with its unit.
+
+It starts with the word `number`.
+
+- `number` (ValueName, needed): A value with its unit.
+- `bare` (`true` or `false`): Without the unit.
+- `align` (`start`, `center` or `end`): Where it stands.
+
+It also takes everything in ElementCommon and ElementReading.
+
+## ElementReading
+
+How a value is read, when it differs from what the value itself says.
+
+- `min` (number, `auto` or ValueName): An end of a scale: a number, the name of another value, or auto for one that follows the readings.
+- `max` (number, `auto` or ValueName): An end of a scale: a number, the name of another value, or auto for one that follows the readings.
+- `levels` (Levels): When a number is worth a colour.
+- `format` (ValueFormat): How a value is written.
+- `unit` (Unit): The base unit of a number.
+
+## Levels
+
+When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit.
+
+It is one of:
+
+- `load`, `temp`, `drive-temp` or `full`
+- an object, with the fields below
+
+- `lit` (number): Worth a look.
+- `warning` (number): Not good.
+- `danger` (number): Wrong.
+- `low` (`true`): Low is what's bad: each level starts at its number and goes down.
+
+## Stat
+
+A value with its name on the same line.
+
+It starts with the word `stat`.
+
+- `stat` (ValueName, needed): A value with its name on the same line.
+- `label` (Template): Left out, the value's own name.
+- `icon` (IconName or text): An icon's name, or "{item.kind}" for one that follows a value.
+- `over` (`true` or `false`): The name above the value.
+
+It also takes everything in ElementCommon and ElementReading.
+
+## Symbol
+
+An icon by itself.
+
+It starts with the word `symbol`.
+
+- `symbol` (IconName or text, needed): An icon by itself.
+- `spin` (number (0 to 6000) or ValueName): Turns it: a speed in rpm, or a value that is on.
+
+It also takes everything in ElementCommon.
+
+## Lamp
+
+A light for a state.
+
+It starts with the word `lamp`.
+
+- `lamp` (ValueName, needed): A light for a state.
+
+It also takes everything in ElementCommon.
+
+## Gauge
+
+The theme's gauge. The value needs a top.
+
+It starts with the word `gauge`.
+
+- `gauge` (ValueName, needed): The theme's gauge. The value needs a top.
+- `label` (Template): Left out, the value's own name.
+- `icon` (IconName or text): An icon's name, or "{item.kind}" for one that follows a value.
+
+It also takes everything in ElementCommon and ElementReading.
+
+## Rings
+
+Up to four values as rings inside each other, the first outermost. Each needs a top.
+
+It starts with the word `rings`.
+
+- `rings` (list of ValueName, needed): The values.
+- `middle` (Element): What stands in the open space.
+- `roles` (list of SeriesRole): The colour of each line, in the same order.
+
+It also takes everything in ElementCommon and ElementReading.
+
+## Bar
+
+How full something is. The value needs a top.
+
+It starts with the word `bar`.
+
+- `bar` (ValueName, needed): How full something is. The value needs a top.
+- `upright` (`true` or `false`): Stands instead of lies.
+- `wave` (`true` or `false`): Drawn as a wave of sound, for the place in a track.
+
+It also takes everything in ElementCommon, ElementReading and ElementCommand.
+
+## ElementCommand
+
+The command an element sends when it's moved. The app adds the new value.
+
+- `do` (ValueName): The command.
+- `with` (object of text, number or `true` or `false`, by name): What else the command needs to know.
+
+## Range
+
+A stretch on a common scale, such as a day's lowest and highest temperature.
+
+It starts with the word `range`.
+
+- `range` (list of ValueName, needed): From and to.
+- `within` (list of ValueName, needed): The lowest and highest of the whole scale.
+
+It also takes everything in ElementCommon.
+
+## Meter
+
+How loud something is, left and right, live.
+
+It starts with the word `meter`.
+
+- `meter` (ValueName, needed): How loud something is, left and right, live.
+- `upright` (`true` or `false`): Stands instead of lies.
+
+It also takes everything in ElementCommon.
+
+## Spectrum
+
+Sound by pitch, live, in the theme's own style.
+
+It starts with the word `spectrum`.
+
+- `spectrum` (ValueName, needed): Sound by pitch, live, in the theme's own style.
+
+It also takes everything in ElementCommon.
+
+## Trend
+
+A graph of values that keep their history.
+
+It starts with the word `trend`.
+
+- `trend` (ValueName or list of ValueName, needed): One value, or up to six.
+- `minutes` (Minutes): How far back. 5 when left out.
+- `names` (list of Template): Names for a legend, in the same order.
+- `axis` (`true` or `false`): Shows the scale.
+- `roles` (list of SeriesRole): The colour of each line, in the same order.
+- `scale` (`even` or `log`): log when small and large values have to show together.
+
+It also takes everything in ElementCommon and ElementReading.
+
+## Chart
+
+A graph of a list with times, such as a forecast or a price.
+
+It starts with the word `chart`.
+
+- `chart` (ValueName, needed): A list.
+- `at` (Id, needed): The field with the time.
+- `of` (list of Id, needed): The fields drawn as lines.
+- `bars` (Id): A field drawn as columns.
+- `icons` (Id): A field with an icon for each place.
+- `shade` (Id): A field that is on or off: where it's on, the graph is shaded.
+- `names` (list of Template): Names for a legend.
+- `roles` (list of SeriesRole): The colour of each line, in the same order.
+- `axis` (`true` or `false`): Shows the scale.
+- `scale` (`even` or `log`): log when small and large values have to show together.
+
+It also takes everything in ElementCommon and ElementReading.
+
+## Heat
+
+A field of colour, one for each item of a list, such as days or cores.
+
+It starts with the word `heat`.
+
+- `heat` (ValueName, needed): A list.
+- `of` (Id, needed): The field that decides how strong it is.
+- `rows` (whole number (1 to 31)): How many rows.
+- `square` (`true` or `false`): Every place is a square.
+
+It also takes everything in ElementCommon and ElementReading.
+
+## Blocks
+
+A value's past as blocks, each in the colour of its level.
+
+It starts with the word `blocks`.
+
+- `blocks` (ValueName, needed): A value's past as blocks, each in the colour of its level.
+- `minutes` (Minutes): How far back. 30 when left out.
+- `count` (whole number (5 to 120)): How many blocks. 40 when left out.
+
+It also takes everything in ElementCommon and ElementReading.
+
+## Share
+
+How a whole is shared out over a list.
+
+It starts with the word `share`.
+
+- `share` (ValueName, needed): A list.
+- `by` (Id, needed): The field that is each one's part.
+
+It also takes everything in ElementCommon.
+
+## Swatch
+
+A dot in the colour share uses for an item, or in a colour from the data.
+
+It starts with the word `swatch`.
+
+- `swatch` (ValueName, needed): n for the item's number, or a value with a colour.
+
+It also takes everything in ElementCommon.
+
+## Repeat
+
+The same element for each item of a list.
+
+It starts with the word `repeat`.
+
+- `repeat` (ValueName, needed): A list. connections stands for the servers this card shows.
+- `as` (Element, needed): What each item looks like. Inside it, item is the one being drawn.
+- `across` (whole number (1 to 24), `auto` or `all` or ValueName): How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other.
+- `fill` (`true` or `false`): Shares all the height there is.
+- `gap` (number (0 to 40)): The space between them.
+- `wide` (number (16 to 1000)): With auto: how wide each is at least, in px.
+
+It also takes everything in ElementCommon and ElementList.
+
+## ElementList
+
+How a list is chosen from, and what happens when it's too long.
+
+- `where` (Condition): Only the items this holds for.
+- `sort` (text): The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order.
+- `limit` (whole number (1 to 200) or ValueName): At most this many.
+- `overflow` (`more`, `turn`, `scroll` or `cut`): What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. A card can choose another. more when left out.
+- `every` (number (3 to 120)): With turn: seconds until the next ones.
+- `empty` (Template): What to say when the list is empty.
+
+## Table
+
+Rows that line up.
+
+It starts with the word `table`.
+
+- `table` (ValueName, needed): A list.
+- `columns` (list of Column, needed): From the left.
+
+It also takes everything in ElementCommon, ElementList and ElementTouch.
+
+## Column
+
+One column of a table.
+
+- `id` (Id): A name of its own. Never change it once it's shared.
+- `optional` (text): What this column is called. Then it can be hidden on a card. Needs an id.
+- `cell` (Element, needed): What stands in it. item is the row.
+- `head` (Template): The words above it.
+- `align` (`start`, `center` or `end`): Where the content stands.
+- `drop` (whole number (1 to 20)): May go when there's no room. The highest number goes first.
+- `grow` (number (0 to 20)): Its share of the room that is left. Left out, it's as wide as what stands in it.
+
+## Timeline
+
+Things that last, on a time scale with a line for now. Those that overlap get a lane each.
+
+It starts with the word `timeline`.
+
+- `timeline` (ValueName, needed): A list.
+- `at` (Id, needed): The field with the start.
+- `to` (Id, needed): The field with the end.
+- `lane` (Id): A field that names the lane.
+- `span` (`day` or list of number (-168 to 168)): The whole day, or hours before and after now, such as [-1, 8].
+- `as` (Element): What stands in each block.
+- `empty` (Template): What to say when there's nothing in it.
+
+It also takes everything in ElementCommon.
+
+## Clock
+
+A clock face with hands.
+
+It starts with the word `clock`.
+
+- `clock` (ValueName, needed): A time, such as now.
+- `seconds` (SwitchOrName): Shows a hand for the seconds.
+- `zone` (Template): Another time zone, such as Europe/Oslo.
+
+It also takes everything in ElementCommon.
+
+## Image
+
+A picture.
+
+It starts with the word `image`.
+
+- `image` (ValueName, needed): A picture.
+- `letters` (Template): A name. Its first letters are shown when there's no picture.
+- `style` (`plain`, `cover`, `avatar` or `disc`): plain, in the theme's frame for covers or portraits, or as a record.
+- `fit` (`contain` or `cover`): contain shows all of it, cover fills the space.
+- `ratio` (text): Width to height, such as 16/9.
+- `align` (`start`, `center` or `end`): Where it stands.
+- `spin` (number (0 to 6000) or ValueName): Turns it: a speed in rpm, or a value that is on.
+
+It also takes everything in ElementCommon.
+
+## Video
+
+A camera or a clip. It starts without sound.
+
+It starts with the word `video`.
+
+- `video` (ValueName, needed): A camera or a clip. It starts without sound.
+- `still` (ValueName): A picture until it plays.
+- `sound` (`true` or `false`): A touch turns the sound on.
+- `fit` (`contain` or `cover`): contain shows all of it, cover fills the space.
+
+It also takes everything in ElementCommon.
+
+## Art
+
+The theme's picture of the weather.
+
+It starts with the word `art`.
+
+- `art` (ValueName, needed): A word: clear, clear-night, partly, partly-night, cloud, fog, drizzle, rain, sleet, snow, storm or wind.
+
+It also takes everything in ElementCommon.
+
+## Web
+
+A web page in a closed frame. Only https, or an address on your network that you have added yourself.
+
+It starts with the word `web`.
+
+- `web` (Template, needed): A web page in a closed frame. Only https, or an address on your network that you have added yourself.
+
+It also takes everything in ElementCommon.
+
+## Button
+
+A key for touch.
+
+It starts with the word `button`.
+
+- `button` (Template, needed): The text on it. Empty when it only has an icon.
+- `icon` (IconName or text): An icon's name, or "{item.kind}" for one that follows a value.
+
+It also takes everything in ElementCommon and ElementTouch.
+
+## Fader
+
+A slider that sends a command.
+
+It starts with the word `fader`.
+
+- `fader` (ValueName, needed): A slider that sends a command.
+- `label` (Template): Left out, the value's own name.
+
+It also takes everything in ElementCommon, ElementReading and ElementCommand.
+
+## Toggle
+
+A switch that sends a command.
+
+It starts with the word `toggle`.
+
+- `toggle` (ValueName, needed): A switch that sends a command.
+- `label` (Template): Left out, the value's own name.
+
+It also takes everything in ElementCommon and ElementCommand.
+
+## Divider
+
+A thin line between two elements.
+
+It starts with the word `divider`.
+
+- `divider` (`true`, needed): A thin line between two elements.
+
+It also takes everything in ElementCommon.
+
+## Draw
+
+Something the widget's script draws. Only in a widget with a script.
+
+It starts with the word `draw`.
+
+- `draw` (Id, needed): A name from draws.
+
+It also takes everything in ElementCommon.
+
+## Pick
+
+- `below` (CardSize): For cards smaller than this.
+- `if` (Condition): Only about settings: a value that changes would make the layout jump.
+- `use` (Id, needed): A name from layouts, or view.
+
+## CardSize
+
+For cards smaller than this.
+
+- `width` (number (at least 1)): In px.
+- `height` (number (at least 1)): In px.
+
+## Details
+
+More about one item of a list. The app decides whether it opens in the card or over the page.
+
+- `open` (text, needed): What remembers which one is open, such as my.open.
+- `from` (ValueName, needed): The list it is one of.
+- `title` (Template, needed): The title. The app adds the button that closes it.
+- `view` (Element, needed): What is shown about it. item is the one that's open.
+- `opens` (list of Opening): Rules that open one by themselves.
+
+## Opening
+
+- `id` (Id, needed): A name: small letters, digits and dashes, at most 48, not starting with a dash.
+- `title` (text, needed): The name people see, to switch it off.
+- `when` (Condition, needed): Opens each item this starts to hold for.
+- `for` (number (5 to 120)): Seconds it stays open. 20 when left out.
+
+## Names and words
+
+### IconName
+
+The icons that come with Sidegrid. A theme may redraw any of them.
+
+The words: `alert`, `back`, `bell`, `bolt`, `calendar`, `camera`, `chat`, `clear`, `clock`, `close`, `cloud`, `cpu`, `disk`, `down`, `drizzle`, `drop`, `fan`, `file`, `fog`, `game`, `globe`, `gpu`, `headphones`, `heat`, `home`, `light`, `list`, `memory`, `mic`, `moon`, `music`, `mute`, `network`, `news`, `next`, `pause`, `picture`, `play`, `prev`, `rain`, `record`, `scene`, `server`, `sliders`, `snow`, `storm`, `sun`, `timer`, `train`, `trophy`, `up`, `volume`, `weather`, `wind`.
+
+### Id
+
+A name: small letters, digits and dashes, at most 48, not starting with a dash.
+
+### Minutes
+
+How far back, in minutes: a number or a setting.
+
+It takes number (1 to 43200) or ValueName.
+
+### SeriesRole
+
+The colour of a line in a graph.
+
+The words: `lit`, `series-1`, `series-2`, `series-3`, `series-4`, `series-5`, `series-6`.
+
+### StateWord
+
+What a state means. current is the one that's chosen, or going on now. The theme decides how it looks.
+
+The words: `ok`, `info`, `warning`, `danger`, `on`, `off`, `current`.
+
+### SwitchOrName
+
+true, false, or a value that is on or off.
+
+It takes `true` or `false` or ValueName.
+
+### Template
+
+Text with values in braces: "{this.name}", "{item.at:ago}", "{this.used of this.total}".
+
+### Unit
+
+The base unit of a number. Always this one, never a multiple: B/s and not KB/s. B counts in thousands, iB in 1024.
+
+The words: `%`, `°C`, `W`, `V`, `A`, `Hz`, `rpm`, `fps`, `B`, `iB`, `B/s`, `bit/s`, `s`, `ms`, `m/s`, `mm`, `hPa`, `usd`, `dB`.
+
+### ValueFormat
+
+How a value is written. Left out, the unit decides.
+
+The words: `int`, `1`, `2`, `3`, `compact`, `signed`, `time`, `hours`, `days`, `ago`, `until`, `clock`, `seconds`, `short`, `day`, `daynumber`, `weekday`, `date`, `d`, `h`, `m`, `s`.
+
+### ValueName
+
+The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open. A part can be filled in: this.games.{set.league}. In a screen, a plugin's value is pkg.publisher.name.connection.path, with your own connection's name; in a package's ready-made screen the connection is *, which stands for the one the app asks for when the screen is added.
+
+## The values Sidegrid brings
+
+A widget reads these by name.
+
+- **Coding agents**: `agents.sessions`, `agents.limits`, `agents.claude.limits`, `agents.claude.today`, `agents.claude.week`, `agents.claude.days`, `agents.claude.models`, `agents.claude.projects`, `agents.waiting`.
+- **Alerts**: `alerts`.
+- **This display**: `screen.page`, `screen.locked`, `screen.paused`, `screen.brightness`. Commands: `screen.lock`, `screen.next`, `screen.back`, `screen.dim`, `screen.island`, `screen.mute`.
+- **Sound**: `audio.spectrum`, `audio.device`, `audio.outputs`, `audio.inputs`, `audio.apps`, `audio.channels`, `audio.devices`. Commands: `audio.level`, `audio.mute`, `audio.solo`, `audio.use`.
+- **Batteries**: `batteries`.
+- **Appointments**: `calendar.events`, `calendar.next`, `calendar.next.at`, `calendar.next.near`.
+- **Chat**: `chat`, `chat.channel`.
+- **Clock**: `now`, `clock.day`, `clock.week`, `clock.year`, `calendar.days`, `calendar.weekdays`, `calendar.month`, `calendar.week`.
+- **Stream Deck**: `deck.name`, `deck.columns`, `deck.page`, `deck.pages`, `deck.keys`. Commands: `deck.press`.
+- **Game**: `game.running`, `game.name`, `game.since`, `game.fps`, `game.low`, `game.worst`, `game.frametime`, `game.limit`, `game.why`, `game.spread`.
+- **Music**: `media.title`, `media.artist`, `media.album`, `media.app`, `media.cover`, `media.playing`, `media.length`, `media.position`. Commands: `media.play`, `media.next`, `media.back`, `media.seek`.
+- **OBS**: `obs.connected`, `obs.streaming`, `obs.recording`, `obs.state`, `obs.since`, `obs.bitrate`, `obs.fps`, `obs.dropped`, `obs.muted`, `obs.scenes`. Commands: `obs.scene`, `obs.mic`, `obs.replay`, `obs.stream`.
+- **This PC**: `pc.name`, `pc.uptime`, `cpu.name`, `cpu.load`, `cpu.temp`, `cpu.power`, `cpu.clock`, `cpu.peak`, `cpu.cores`, `gpu.name`, `gpu.load`, `gpu.temp`, `gpu.memtemp`, `gpu.power`, `gpu.clock`, `gpu.fan`, `gpu.vram`, `gpu.vram.total`, `gpu.vram.load`, `gpu.vram.free`, `mem.load`, `mem.used`, `mem.free`, `mem.total`, `page.load`, `page.used`, `page.total`, `net.name`, `net.down`, `net.up`, `net.down.total`, `net.up.total`, `net.use`, `net.adapters`, `net.cards`, `drives`, `drives.read`, `drives.write`, `drives.hottest`, `temps`, `power.total`, `power.parts`, `fans`, `programs`, `programs.count`, `programs.threads`, `display.hz`, `display.size`.
+- **Services**: `services`, `services.ok`.
+- **Steam**: `steam.name`, `steam.picture`, `steam.level`, `steam.state`, `steam.friends`, `steam.online`, `steam.total`, `steam.playing`, `steam.game`, `steam.status`, `steam.session`, `steam.played`, `steam.average`, `steam.banner`, `steam.logo`, `steam.poster`, `steam.icon`, `steam.unlocked`, `steam.all`, `steam.achievements`, `steam.latest`, `steam.latest.picture`, `steam.today`, `steam.most`, `steam.news`, `steam.recent`, `steam.recent.time`, `steam.recent.sessions`, `steam.games`, `steam.lifetime`.
+- **Timer**: `timer.length`, `timer.left`, `timer.state`. Commands: `timer.start`, `timer.pause`, `timer.stop`.
+- **Twitch**: `twitch.channel`, `twitch.live`, `twitch.viewers`.
+- **Wave Link**: `wavelink.connected`, `wavelink.channels`, `wavelink.mixes`. Commands: `wavelink.level`.
+- **Weather**: `weather.place`, `weather.text`, `weather.kind`, `weather.temp`, `weather.feels`, `weather.wind`, `weather.gust`, `weather.humidity`, `weather.pressure`, `weather.rain`, `weather.low`, `weather.high`, `weather.temps`, `weather.days`, `weather.hours`.
+- **YouTube**: `youtube.live`, `youtube.viewers`.

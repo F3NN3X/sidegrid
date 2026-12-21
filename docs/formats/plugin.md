@@ -1,0 +1,296 @@
+<!-- Generated from schemas/ by tools/docs.mjs. Generated, never edited. -->
+
+# The plugin file
+
+`plugin/plugin.json` says what a plugin asks for and which values it brings, so what it may do can be read without running it.
+
+## An example
+
+A plugin with one connection that asks for a token, one ask, two values and a command.
+
+```json
+{
+  "format": 1,
+  "connections": [
+    {
+      "id": "cloud",
+      "title": "Cloud account",
+      "address": "https://api.example.com",
+      "auth": { "bearer": "token" },
+      "fields": [{ "type": "secret", "id": "token", "title": "Token" }]
+    }
+  ],
+  "asks": { "account": { "every": 30, "connection": "cloud", "get": { "me": "me" } } },
+  "values": {
+    "account.name": { "label": "Account", "type": "text" },
+    "cpu": {
+      "label": "CPU",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "levels": "load",
+      "format": "1",
+      "history": true,
+      "together": "mean"
+    }
+  },
+  "commands": {
+    "refresh": {
+      "title": "Refresh the account",
+      "connection": "cloud",
+      "confirm": "twice",
+      "send": { "method": "PUT", "path": "me/refresh" }
+    }
+  }
+}
+```
+
+From `crates/sidegrid-formats/tests/fixtures/packages/f3nn3x.everything/plugin/plugin.json`, cut down.
+
+Back to [the index](README.md).
+
+## Plugin
+
+plugin.json: what a plugin asks for and which values it brings. Readable without running it. What it may do is worked out from this file, so it can't be left out.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `format` | `1` | The version of the format. | yes |
+| `connections` | list of [Connection](#connection) | What the user adds. | yes |
+| `hosts` | list of text | Other addresses its pictures and clips come from. | no |
+| `pictures` | list of text | Pictures and streams that need the sign-in: paths under the connection. The app fetches them. | no |
+| `asks` | object of [Ask](#ask), by name | What to ask, by name. | yes |
+| `values` | object of [Value](values.md#value), by name | Every value, by name. A widget reads them as this. and the name. | yes |
+| `commands` | object of [PluginCommand](#plugincommand), by name | Every command, by name. | no |
+
+## Connection
+
+Something the user adds: a server, an account or a place. The plugin runs once for each.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `id` | [Id](README.md#id) | A name: small letters, digits and dashes, at most 48, not starting with a dash. | yes |
+| `title` | text | What it is, such as Proxmox server. | yes |
+| `about` | text | A sentence more. | no |
+| `address` | `yours` or text | yours: the user types where it is, on their own network. Or a fixed https address. | yes |
+| `example` | text | With yours: what an address looks like. | no |
+| `auth` | [Auth](#auth) | How it signs in. Left out: not at all. | no |
+| `fields` | list of [ConnectionField](#connectionfield) | What else the user fills in. Secrets are only used for signing in. | no |
+| `limit` | [RequestLimit](#requestlimit) | How much the service allows. The app holds the rest back. | no |
+| `setup` | list of text | How to get the key or turn it on, step by step. | no |
+| `help` | a web address starting with `https://` | A page that explains more. | no |
+
+## Auth
+
+How a connection signs in. The app does it. The plugin's code never sees the key.
+
+| Starts with | Form | What it is |
+| --- | --- | --- |
+| `bearer` | [BearerAuth](#bearerauth) | An object with `bearer`. |
+| `basic` | [BasicAuth](#basicauth) | An object with `basic`. |
+| `headers` | [HeaderAuth](#headerauth) | An object with `headers`. |
+| `query` | [QueryAuth](#queryauth) | An object with `query`. |
+
+## BearerAuth
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `bearer` | text | A token in the Authorization header: the id of a secret field. | yes |
+
+## BasicAuth
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `basic` | list of text | A name and a password: the ids of a text and a secret field. | yes |
+
+## HeaderAuth
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `headers` | object of text, by name | Headers and what they hold, with fields in braces: { "Authorization": "PVEAPIToken={user}={key}" }. | yes |
+
+## QueryAuth
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `query` | object of text, by name | Words in the address and what they hold, with fields in braces: { "apikey": "{key}" }. | yes |
+
+## ConnectionField
+
+Something the user fills in for a connection.
+
+| Starts with | Form | What it is |
+| --- | --- | --- |
+| `type: text` | [TextField](#textfield) | Text. |
+| `type: secret` | [SecretField](#secretfield) | A key or a password. |
+| `type: number` | [NumberField](#numberfield) | A number. |
+| `type: switch` | [SwitchField](#switchfield) | On or off. |
+| `type: choice` | [ChoiceField](#choicefield) | One of several. |
+| `type: words` | [WordsField](#wordsfield) | Several words, such as the symbols of a watchlist. |
+
+Every one of them also has:
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `id` | [Id](README.md#id) | A name: small letters, digits and dashes, at most 48, not starting with a dash. | yes |
+| `title` | text | The name people see. | yes |
+| `hint` | text | A sentence more. | no |
+
+## TextField
+
+Text.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `type` | `text` | Always `text`. | yes |
+| `default` | text | — | no |
+| `required` | `true` or `false` | Has to be filled in. | no |
+
+It also has the fields every form of [ConnectionField](#connectionfield) has.
+
+## SecretField
+
+A key or a password. Kept sealed on this PC, and never given to the plugin's code.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `type` | `secret` | Always `secret`. | yes |
+| `required` | `true` or `false` | Has to be filled in. | no |
+
+It also has the fields every form of [ConnectionField](#connectionfield) has.
+
+## NumberField
+
+A number.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `type` | `number` | Always `number`. | yes |
+| `default` | number | — | no |
+| `min` | number | — | no |
+| `max` | number | — | no |
+| `unit` | [Unit](README.md#unit) | The base unit of a number. | no |
+
+It also has the fields every form of [ConnectionField](#connectionfield) has.
+
+## SwitchField
+
+On or off.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `type` | `switch` | Always `switch`. | yes |
+| `default` | `true` or `false` | — | yes |
+
+It also has the fields every form of [ConnectionField](#connectionfield) has.
+
+## ChoiceField
+
+One of several.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `type` | `choice` | Always `choice`. | yes |
+| `default` | text | — | yes |
+| `options` | list of [FieldOption](#fieldoption) | — | yes |
+
+It also has the fields every form of [ConnectionField](#connectionfield) has.
+
+## FieldOption
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `value` | text | — | yes |
+| `title` | text | — | yes |
+
+## WordsField
+
+Several words, such as the symbols of a watchlist.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `type` | `words` | Always `words`. | yes |
+| `default` | list of text | — | no |
+| `max` | whole number (1 to 100) | At most this many. | no |
+
+It also has the fields every form of [ConnectionField](#connectionfield) has.
+
+## RequestLimit
+
+How much the service allows. The app holds the rest back.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `requests` | whole number (1 to 10000) | — | yes |
+| `seconds` | number (1 to 86400) | — | yes |
+
+## Ask
+
+What is asked together, and how often. plugin.js has a function with the same name that turns the answers into values. It gets the answers by the names in get, and in its second argument `last`: the raw answers of the asks that came before, as the server sent them, by ask name and then answer name (last.storage.volumes). An ask whose answer is missing is not in last.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `every` | number (1 to 86400) | Seconds between. | yes |
+| `keep` | number (1 to 604800) | Seconds until the last reading is too old to show. Ten times every when left out. | no |
+| `needs` | text | Another ask that has to come first. | no |
+| `connection` | [Id](README.md#id) | Which kind of connection this is for, when there are several kinds. | no |
+| `get` | object of [Request](#request), by name | What to ask, by the name the answer gets. | no |
+| `then` | object of text, by name | What the function may ask afterwards, such as once for each server: nodes/{node}/status. | no |
+
+## Request
+
+One question to the connection: a path under its address. Fields and names in braces are filled in.
+
+It is one of:
+
+- text
+- [RequestOptions](#requestoptions)
+
+## RequestOptions
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `path` | text | — | yes |
+| `optional` | `true` or `false` | Fine when it's not there. The answer is then null. | no |
+| `as` | `json` or `text` | How the answer is read. json when left out. | no |
+
+## PluginCommand
+
+Something the plugin can do. The app sends it, so what it does can be read here.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `title` | text | What it does, as on a key. | yes |
+| `about` | text | A sentence more. | no |
+| `with` | object of [CommandParameter](#commandparameter), by name | What it needs to know. | no |
+| `confirm` | `hold` or `twice` | Has to be held, or touched twice. A widget can't leave that out. | no |
+| `send` | [SendRequest](#sendrequest) | What is sent to the connection. | yes |
+| `connection` | [Id](README.md#id) | Which kind of connection this is for, when there are several kinds. | no |
+| `then` | text | An ask to do again right after, so the change is seen at once. | no |
+
+## CommandParameter
+
+One thing a command needs to know: its type as a word, or the type with more.
+
+It is one of:
+
+- `text`, `number` or `bool`
+- [Parameter](#parameter)
+
+## Parameter
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `type` | `text`, `number` or `bool` | — | yes |
+| `optional` | `true` or `false` | Fine without. | no |
+| `about` | text | What it is. | no |
+
+## SendRequest
+
+What is sent to the connection.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `method` | `POST`, `PUT`, `PATCH` or `DELETE` | — | yes |
+| `path` | text | — | yes |
+| `body` | object | Sent as JSON. Names in braces are filled in. | no |

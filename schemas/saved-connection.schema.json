@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SavedConnection",
+  "description": "A connection the user has made. Secrets are kept elsewhere, sealed.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "id.schema.json"
+    },
+    "title": {
+      "type": "string",
+      "description": "The name people see.",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "\\S"
+    },
+    "for": {
+      "type": "string",
+      "description": "What it belongs to: a source of Sidegrid's own, or a package and its kind of connection.",
+      "pattern": "^([a-z0-9][a-z0-9-]*|[a-z0-9-]+\\.[a-z0-9-]+/[a-z0-9-]+)$"
+    },
+    "address": {
+      "type": "string",
+      "pattern": "^https?://\\S+$",
+      "maxLength": 300
+    },
+    "fields": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "id.schema.json"
+      },
+      "description": "What was filled in, without secrets."
+    },
+    "secrets": {
+      "type": "array",
+      "items": {
+        "$ref": "id.schema.json"
+      },
+      "description": "The secret fields that are kept."
+    },
+    "certificate": {
+      "type": "string",
+      "description": "The server's own certificate that was accepted, by its fingerprint.",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "off": {
+      "type": "boolean",
+      "description": "Not read for now."
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "for"
+  ],
+  "additionalProperties": false
+}

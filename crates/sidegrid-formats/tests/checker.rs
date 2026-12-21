@@ -1,7 +1,8 @@
 //! The checker against the built-in files, and against the mistakes it exists to catch.
 use serde_json::{Value, json};
 use sidegrid_formats::{
-    Folder, Helper, Setup, access, asks_again, check_package, check_package_with, types,
+    Folder, Helper, Setup, access, asks_again, check_package, check_package_with, check_state,
+    types,
 };
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -43,10 +44,6 @@ fn same_numbers(value: &Value) -> Value {
     }
 }
 
-fn round_trip<T: serde::de::DeserializeOwned + serde::Serialize>(path: &str) {
-    round_trip_file::<T>(&builtin().join(path));
-}
-
 fn round_trip_file<T: serde::de::DeserializeOwned + serde::Serialize>(path: &Path) {
     let original = read(path);
     let typed: T = serde_json::from_value(original.clone())
@@ -59,12 +56,66 @@ fn round_trip_file<T: serde::de::DeserializeOwned + serde::Serialize>(path: &Pat
     );
 }
 
+/// Every JSON file in a folder, however deep.
+fn json_files(dir: &Path, into: &mut Vec<PathBuf>) {
+    for entry in fs::read_dir(dir).expect("a folder").flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            json_files(&path, into);
+        } else if path.extension().is_some_and(|e| e == "json") {
+            into.push(path);
+        }
+    }
+}
+
+/// Every file of every kind that is in the repository, built in or kept to test with, is read into its type and written back as it
+/// was. A file is of the kind its name says, and the files of `state/` are by their folder.
 #[test]
-fn builtin_files_read_into_their_types_and_back() {
-    round_trip::<types::Source>("sources/pc/source.json");
-    round_trip::<types::Widget>("widgets/cpu/widget.json");
-    round_trip::<types::Theme>("themes/classic/theme.json");
-    round_trip::<types::Screen>("screens/starter/screen.json");
+fn every_file_of_every_kind_survives_a_round_trip() {
+    let mut all = Vec::new();
+    json_files(&builtin(), &mut all);
+    json_files(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures"),
+        &mut all,
+    );
+    let mut kinds = std::collections::BTreeMap::<&str, usize>::new();
+    for path in all {
+        let name = path
+            .file_name()
+            .expect("a name")
+            .to_string_lossy()
+            .to_string();
+        let in_state = path.parent().is_some_and(|p| p.ends_with("state"));
+        let kind = match name.as_str() {
+            "widget.json" => "widget",
+            "theme.json" => "theme",
+            "screen.json" => "screen",
+            "source.json" => "source",
+            "plugin.json" => "plugin",
+            "sidegrid.json" => "package",
+            n if n.starts_with("answer") => "answer",
+            "alerts.json" if in_state => "alerts",
+            "displays.json" if in_state => "displays",
+            "connections.json" if in_state => "connections",
+            "settings.json" if in_state => "settings",
+            other => panic!("{path:?}: no kind of file is called {other}"),
+        };
+        match kind {
+            "widget" => round_trip_file::<types::Widget>(&path),
+            "theme" => round_trip_file::<types::Theme>(&path),
+            "screen" => round_trip_file::<types::Screen>(&path),
+            "source" => round_trip_file::<types::Source>(&path),
+            "plugin" => round_trip_file::<types::Plugin>(&path),
+            "package" => round_trip_file::<types::Package>(&path),
+            "answer" => round_trip_file::<types::Answer>(&path),
+            "alerts" => round_trip_file::<types::Alerts>(&path),
+            "displays" => round_trip_file::<types::Displays>(&path),
+            "connections" => round_trip_file::<types::Connections>(&path),
+            _ => round_trip_file::<types::Settings>(&path),
+        }
+        *kinds.entry(kind).or_default() += 1;
+    }
+    assert_eq!(kinds.len(), 11, "a kind of file was not met: {kinds:?}");
 }
 
 fn everything() -> PathBuf {
@@ -1739,6 +1790,32 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
             "pages[1].id",
             "used twice",
         ),
+        (
+            vec![("/island/idle".into(), Some(json!(["time"])))],
+            "island.values",
+            "does not ask for them",
+        ),
+        (
+            vec![("/island/rules/0/when".into(), Some(json!("gam.running")))],
+            "island.rules[0].when",
+            "did you mean \"game.running\"",
+        ),
+        (
+            vec![(
+                "/island/rules/0/when".into(),
+                Some(json!({ "value": "game.running", "changes": true })),
+            )],
+            "island.rules[0]",
+            "doesn't say how long",
+        ),
+        (
+            vec![(
+                "/rules/0/when".into(),
+                Some(json!({ "value": "game.running", "changes": true })),
+            )],
+            "rules[0].when.changes",
+            "is for alerts",
+        ),
     ];
     for (n, (edits, at, text)) in cases.into_iter().enumerate() {
         let root =
@@ -1814,5 +1891,160 @@ fn a_screen_picture_from_outside_is_listed_and_builtin_cannot_name_mine() {
             .any(|f| f.problem.contains("can use their own")),
         "{}",
         builtin.to_text()
+    );
+}
+
+fn state_fixtures() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/state")
+}
+
+/// What the files of `state/` get wrong: take the valid file, change it, and expect a finding at `at` that says `text`.
+#[test]
+fn the_state_files_are_clean_and_what_they_get_wrong_is_found() {
+    let cases: Vec<(&str, Edits, &str, &str)> = vec![
+        (
+            "alerts",
+            vec![("/alerts/0/notice", Some(json!({})))],
+            "alerts[0]",
+            "both \"when\" and \"notice\"",
+        ),
+        (
+            "alerts",
+            vec![("/alerts/2/notice", None)],
+            "alerts[2]",
+            "needs \"when\" or \"notice\"",
+        ),
+        (
+            "alerts",
+            vec![("/alerts/2/until", Some(json!("cpu.load")))],
+            "alerts[2].until",
+            "has no \"when\"",
+        ),
+        (
+            "alerts",
+            vec![("/alerts/0/when/value", Some(json!("cpu.lode")))],
+            "alerts[0].when.value",
+            "did you mean \"cpu.load\"",
+        ),
+        (
+            "alerts",
+            vec![("/alerts/0/text", Some(json!("{notice.app}")))],
+            "alerts[0].text",
+            "has \"when\"",
+        ),
+        (
+            "alerts",
+            vec![("/alerts/0/text", Some(json!("{alert.valu}")))],
+            "alerts[0].text",
+            "did you mean \"alert.value\"",
+        ),
+        (
+            "alerts",
+            vec![("/quiet/to", Some(json!("22:00")))],
+            "quiet",
+            "same time",
+        ),
+        (
+            "alerts",
+            vec![("/alerts/1/go/page", Some(json!("gam")))],
+            "alerts[1].go.page",
+            "did you mean \"game\"",
+        ),
+        (
+            "alerts",
+            vec![("/alerts/1/id", Some(json!("hot")))],
+            "alerts[1].id",
+            "used twice",
+        ),
+        (
+            "connections",
+            vec![("/connections/0/fields/password", Some(json!("abc")))],
+            "connections[0].fields.password",
+            "written in this file",
+        ),
+        (
+            "connections",
+            vec![(
+                "/connections/0/address",
+                Some(json!("https://good.example@other.example/")),
+            )],
+            "connections[0].address",
+            "other.example",
+        ),
+        (
+            "displays",
+            vec![("/displays/0/page", Some(json!("gam")))],
+            "displays[0].page",
+            "did you mean \"game\"",
+        ),
+        (
+            "displays",
+            vec![("/displays/0/screen", Some(json!("sidegrid/starer")))],
+            "displays[0].screen",
+            "did you mean \"starter\"",
+        ),
+        (
+            "settings",
+            vec![(
+                "/network/data/address",
+                Some(json!("http://a:b@host.example/")),
+            )],
+            "network.data.address",
+            "host.example",
+        ),
+    ];
+    let clean = |root: &Path| check_state(root);
+    let fresh = |n: usize| {
+        let root = std::env::temp_dir().join(format!("sidegrid-state-{}-{n}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        copy_all(&state_fixtures(), &root.join("state"));
+        root
+    };
+    let root = fresh(999);
+    let report = clean(&root);
+    let _ = fs::remove_dir_all(&root);
+    assert!(report.findings.is_empty(), "{}", report.to_text());
+    for (n, (file, edits, at, text)) in cases.into_iter().enumerate() {
+        let root = fresh(n);
+        let path = root.join(format!("state/{file}.json"));
+        let mut doc = read(&path);
+        for (pointer, to) in edits {
+            edit(&mut doc, pointer, to);
+        }
+        fs::write(&path, doc.to_string()).expect("changed");
+        let report = clean(&root);
+        let _ = fs::remove_dir_all(&root);
+        let found = report
+            .findings
+            .iter()
+            .any(|f| f.at.contains(at) && format!("{} {}", f.problem, f.fix).contains(text));
+        assert!(
+            found,
+            "case {n}: expected a finding at {at:?} saying {text:?}, got:\n{}",
+            report.to_text()
+        );
+    }
+}
+
+/// A key written twice in one object is not read: another reader might take the other one.
+#[test]
+fn a_key_written_twice_is_an_error() {
+    let root = std::env::temp_dir().join(format!("sidegrid-twice-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(root.join("state")).expect("scratch folder");
+    fs::write(
+        root.join("state/settings.json"),
+        r#"{"format":1,"look":{"zoom":90,"zoom":120}}"#,
+    )
+    .expect("a file");
+    let report = check_state(&root);
+    let _ = fs::remove_dir_all(&root);
+    assert!(
+        report
+            .findings
+            .iter()
+            .any(|f| f.at == "look" && f.problem.contains("\"zoom\" is written twice")),
+        "{}",
+        report.to_text()
     );
 }

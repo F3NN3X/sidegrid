@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Id",
-  "description": "A name inside a package: small letters, digits and dashes, at most 48.",
+  "description": "A name: small letters, digits and dashes, at most 48, not starting with a dash.",
   "type": "string",
   "pattern": "^[a-z0-9][a-z0-9-]{0,47}$"
 }

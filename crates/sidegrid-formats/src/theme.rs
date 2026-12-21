@@ -542,8 +542,7 @@ impl Theme<'_> {
         }
         let file = format!("{name}{}", extension.unwrap_or(""));
         let found = real_folder(&self.dir.join(sub))
-            && fs::symlink_metadata(self.dir.join(sub).join(&file))
-                .is_ok_and(|m| m.is_file() && !is_link(&m));
+            && crate::package::exact_file(self.dir, &format!("{sub}/{file}"));
         if !found {
             self.sink.error(
                 Rule::Complete,

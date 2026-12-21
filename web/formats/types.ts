@@ -107,7 +107,7 @@ export type Actions =
   | [Action, Action, Action, Action, Action, Action, Action, Action]
   | ValueName;
 /**
- * A name inside a package: small letters, digits and dashes, at most 48.
+ * A name: small letters, digits and dashes, at most 48, not starting with a dash.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "Id".
@@ -137,6 +137,20 @@ export type ConditionScalar = string | number | boolean;
  * via the `definition` "Bound".
  */
 export type Bound = number | "auto" | ValueName;
+/**
+ * How serious it is.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Severity".
+ */
+export type Severity = "info" | "warning" | "danger";
+/**
+ * Something in a package: sidegrid/cpu for what comes with Sidegrid, f3nn3x.proxmox/node for a package's, mine/desk-gauge for your own.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "PartName".
+ */
+export type PartName = string;
 /**
  * An icon by name, a picture, or a few letters.
  *
@@ -328,13 +342,6 @@ export type Shadows =
  */
 export type Glow = null | GlowStyle;
 /**
- * Something in a package: sidegrid/cpu for what comes with Sidegrid, f3nn3x.proxmox/node for a package's, mine/desk-gauge for your own.
- *
- * This interface was referenced by `Formats`'s JSON-Schema
- * via the `definition` "PartName".
- */
-export type PartName = string;
-/**
  * A colour the user picks: a role of the theme, or #rrggbb.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -433,6 +440,13 @@ export type ColorRole =
  * via the `definition` "ColorSource".
  */
 export type ColorSource = string | Mix;
+/**
+ * One thing a command needs to know: its type as a word, or the type with more.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "CommandParameter".
+ */
+export type CommandParameter = ("text" | "number" | "bool") | Parameter;
 /**
  * Something the user fills in for a connection.
  *
@@ -572,12 +586,21 @@ export type Underline = null | UnderlineStyle;
 export type Tunable = number | string;
 
 export interface Formats {}
+/**
+ * Opens a page of the screen.
+ */
 export interface OpenPage {
   page: Template;
 }
+/**
+ * Shows another screen.
+ */
 export interface ShowScreen {
   screen: Template;
 }
+/**
+ * Changes what the widget remembers.
+ */
 export interface Remember {
   /**
    * Changes the widget's own memory (my).
@@ -586,6 +609,9 @@ export interface Remember {
     [k: string]: string | number | boolean;
   };
 }
+/**
+ * Sends a command.
+ */
 export interface Command {
   do: ValueName;
   /**
@@ -595,6 +621,9 @@ export interface Command {
     [k: string]: string | number | boolean;
   };
 }
+/**
+ * Shows more keys to choose from.
+ */
 export interface MoreKeys {
   /**
    * Opens more keys to choose from.
@@ -629,6 +658,9 @@ export interface ActionSetting {
   if?: Condition;
   default?: Actions;
 }
+/**
+ * What a value is, held against something. More than one of these: all of them.
+ */
 export interface Comparison {
   value: ValueName;
   is?: ConditionOneOrMore;
@@ -639,7 +671,18 @@ export interface Comparison {
    * The text or the list contains this.
    */
   has?: string | number;
+  /**
+   * Nobody knows it: the source stopped, or never said.
+   */
+  missing?: true;
+  /**
+   * It has just become something else. For alerts, and for the island's rules.
+   */
+  changes?: true;
 }
+/**
+ * True when all of them are.
+ */
 export interface AllOf {
   /**
    * Every one of these.
@@ -648,6 +691,9 @@ export interface AllOf {
    */
   all: [Condition, ...Condition[]];
 }
+/**
+ * True when at least one of them is.
+ */
 export interface AnyOf {
   /**
    * At least one of these.
@@ -655,6 +701,144 @@ export interface AnyOf {
    * @minItems 1
    */
   any: [Condition, ...Condition[]];
+}
+/**
+ * Something that calls for attention when it happens.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Alert".
+ */
+export interface Alert {
+  id: Id;
+  /**
+   * Its name, and what it says when there's no text.
+   */
+  title: string;
+  severity: Severity;
+  when?: Condition;
+  notice?: NoticeFilter;
+  /**
+   * Seconds it has to hold first. Left out: 0, it comes at once.
+   */
+  for?: number;
+  until?: Condition;
+  /**
+   * Seconds after it's over before it may come back. Left out: 0, it may come back at once.
+   */
+  again?: number;
+  text?: Template;
+  look?: AlertLook;
+  /**
+   * Cards that light up: those that show the value (auto), or these. Left out: nothing lights up.
+   */
+  highlight?: "auto" | [Id, ...Id[]];
+  go?: AlertPage;
+  /**
+   * Only on these screens. Left out: on all.
+   *
+   * @minItems 1
+   */
+  screens?: [PartName, ...PartName[]];
+  /**
+   * Kept, but not used. Left out: false, it is used.
+   */
+  off?: boolean;
+}
+/**
+ * Instead of when: a Windows notification.
+ */
+export interface NoticeFilter {
+  /**
+   * Only from these programs. Left out: all that are allowed.
+   *
+   * @maxItems 60
+   */
+  apps?: string[];
+  /**
+   * Never from these. Left out: none are left out.
+   *
+   * @maxItems 60
+   */
+  without?: string[];
+  /**
+   * The title or the text contains this. Left out: any.
+   */
+  has?: string;
+}
+/**
+ * How an alert is shown.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "AlertLook".
+ */
+export interface AlertLook {
+  /**
+   * auto takes the island where there is one, and a card elsewhere. Left out: auto.
+   */
+  style?: "auto" | "island" | "card" | "banner" | "full";
+  /**
+   * Where a card or a banner stands. Left out: t, the top middle.
+   */
+  at?: "tl" | "t" | "tr" | "l" | "c" | "r" | "bl" | "b" | "br";
+  /**
+   * What happens to the page behind it. Left out: nothing.
+   */
+  behind?: "nothing" | "dim" | "blur";
+  /**
+   * How big it is. Left out: M.
+   */
+  size?: "S" | "M" | "L";
+  /**
+   * How long it stays. 0: until somebody has seen it. Left out: 8.
+   */
+  seconds?: number;
+}
+/**
+ * The page the displays go to when it comes. Left out: the displays stay where they are.
+ */
+export interface AlertPage {
+  page: Id;
+  screen?: PartName;
+  /**
+   * Goes back to where the display was once the alert is over or somebody has seen it.
+   */
+  back?: boolean;
+}
+/**
+ * state/alerts.json: every alert, and how they are shown.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Alerts".
+ */
+export interface Alerts {
+  /**
+   * The version of the format.
+   */
+  format: 1;
+  /**
+   * No alerts at all. Left out: false.
+   */
+  off?: boolean;
+  look?: AlertLook;
+  quiet?: QuietHours;
+  /**
+   * @maxItems 300
+   */
+  alerts: Alert[];
+}
+/**
+ * Hours when alerts keep quiet. Left out: there are none.
+ */
+export interface QuietHours {
+  /**
+   * Such as 22:00.
+   */
+  from: string;
+  /**
+   * May be the next morning.
+   */
+  to: string;
+  severity?: Severity;
 }
 /**
  * dev/answer.json: saved answers, so a plugin can be tried without its server. Never packed. Made-up names and addresses only.
@@ -925,7 +1109,7 @@ export interface Box {
    */
   pad?: number | string | [number | string, number | string, number | string, number | string];
   /**
-   * How unsteadily it's drawn, 1 to 3.
+   * How unsteadily it's drawn: 0 is steady, up to 3.
    */
   hand?: number | string;
   /**
@@ -933,7 +1117,7 @@ export interface Box {
    */
   turn?: number | string | [number, number];
   /**
-   * Blurs what's behind it, 1 to 24.
+   * Blurs what's behind it: 0 is not at all, up to 24.
    */
   glass?: number | string;
   /**
@@ -1554,8 +1738,13 @@ export interface ChoiceSetting {
    */
   hint?: string;
   if?: Condition;
+  /**
+   * What is chosen until somebody changes it.
+   */
   default: (string | number) | (string | number)[];
   /**
+   * What there is to choose from.
+   *
    * @minItems 2
    * @maxItems 40
    */
@@ -3034,7 +3223,7 @@ export interface Command1 {
    * What it needs to know.
    */
   with?: {
-    [k: string]: "text" | "number" | "bool" | Parameter;
+    [k: string]: CommandParameter;
   };
   /**
    * Has to be held, or touched twice. A widget can't leave that out.
@@ -3449,6 +3638,254 @@ export interface RequestLimit {
   seconds: number;
 }
 /**
+ * state/connections.json: everything Sidegrid is connected to.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Connections".
+ */
+export interface Connections {
+  /**
+   * The version of the format.
+   */
+  format: 1;
+  /**
+   * @maxItems 300
+   */
+  connections: SavedConnection[];
+  /**
+   * What the user changed about a value everywhere: its name, its limits.
+   */
+  values?: {
+    [k: string]: ValueNote;
+  };
+}
+/**
+ * A connection the user has made. Secrets are kept elsewhere, sealed.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SavedConnection".
+ */
+export interface SavedConnection {
+  id: Id;
+  /**
+   * The name people see.
+   */
+  title: string;
+  /**
+   * What it belongs to: a source of Sidegrid's own, or a package and its kind of connection.
+   */
+  for: string;
+  address?: string;
+  /**
+   * What was filled in, without secrets.
+   */
+  fields?: {};
+  /**
+   * The secret fields that are kept.
+   */
+  secrets?: Id[];
+  /**
+   * The server's own certificate that was accepted, by its fingerprint.
+   */
+  certificate?: string;
+  /**
+   * Not read for now.
+   */
+  off?: boolean;
+}
+export interface ValueNote {
+  label?: string;
+  hidden?: boolean;
+  levels?: Levels;
+  unit?: Unit;
+  type?: "number" | "text" | "word" | "bool" | "time";
+}
+/**
+ * One place that shows a screen: a monitor, a tablet, a small panel or a web page in another program.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Display".
+ */
+export interface Display {
+  id: Id;
+  title: string;
+  /**
+   * window: Sidegrid's own full-screen window on a monitor. page: a web page anywhere.
+   */
+  kind: "window" | "page";
+  /**
+   * With window: which monitor, by the name Windows gives it. Needed with window.
+   */
+  monitor?: string;
+  screen?: PartName;
+  page?: Id;
+  /**
+   * false: rules don't change its page. Left out: true.
+   */
+  rules?: boolean;
+  /**
+   * Minutes rules wait after a touch. 5 when left out.
+   */
+  rest?: number;
+  /**
+   * Shows which page it's on, and lets a finger swipe between them. Left out: false.
+   */
+  dots?: boolean;
+  /**
+   * false: no mouse pointer. Left out: true.
+   */
+  cursor?: boolean;
+  /**
+   * false: the pinned layer isn't shown. Left out: true.
+   */
+  pinned?: boolean;
+  /**
+   * false: no island. Left out: true.
+   */
+  island?: boolean;
+  /**
+   * How much the effects of a theme are drawn. Left out: all.
+   */
+  effects?: "all" | "calm" | "none";
+  /**
+   * At most this many pictures a second. Left out: 60.
+   */
+  fps?: number;
+  /**
+   * false: nothing is blurred. Left out: true.
+   */
+  blur?: boolean;
+  /**
+   * false: gauges jump instead of glide. Left out: true.
+   */
+  glide?: boolean;
+  /**
+   * false: graphs don't glow. Left out: true.
+   */
+  glow?: boolean;
+  /**
+   * In per cent. Left out: 100.
+   */
+  brightness?: number;
+  idle?: IdleDim;
+  /**
+   * Moves the picture a little now and then, for panels that burn in. Left out: false.
+   */
+  shift?: boolean;
+  /**
+   * Loads again every night. Left out: true.
+   */
+  refresh?: boolean;
+  /**
+   * An agent may be answered from it. Left out: false.
+   */
+  answer?: boolean;
+  /**
+   * It may press Stream Deck keys. Left out: false.
+   */
+  press?: boolean;
+  touch?: TouchTuning;
+  panel?: TouchPanel;
+  /**
+   * What its address is recognised by. Never shown again. Left out: none, so it is known by its name.
+   */
+  key?: string;
+}
+/**
+ * Dims when nobody has touched it. Left out: it does not dim.
+ */
+export interface IdleDim {
+  minutes: number;
+  brightness: number;
+}
+/**
+ * How fingers are read on one display.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "TouchTuning".
+ */
+export interface TouchTuning {
+  /**
+   * How far a tap may move, in px.
+   */
+  slop?: number;
+  /**
+   * How long a hold is, in ms.
+   */
+  hold?: number;
+  /**
+   * How far a swipe is, in px.
+   */
+  swipe?: number;
+  /**
+   * How fast a flick is, in px a second.
+   */
+  flick?: number;
+  /**
+   * How close in time several fingers count as one touch, in ms.
+   */
+  together?: number;
+  /**
+   * How far ahead a finger is guessed, in ms.
+   */
+  predict?: number;
+  /**
+   * For finding out what's wrong with a touch screen: dots where fingers are, a strip with what was read, and the actions touches led to.
+   *
+   * @maxItems 3
+   */
+  show?:
+    | []
+    | ["dots" | "strip" | "actions"]
+    | ["dots" | "strip" | "actions", "dots" | "strip" | "actions"]
+    | ["dots" | "strip" | "actions", "dots" | "strip" | "actions", "dots" | "strip" | "actions"];
+}
+/**
+ * A touch panel Windows doesn't handle itself. Left out: it is not one.
+ */
+export interface TouchPanel {
+  /**
+   * The USB port.
+   */
+  port: string;
+  /**
+   * Of the panel, in px. Left out: what the panel says.
+   */
+  width?: number;
+  /**
+   * Of the panel, in px. Left out: what the panel says.
+   */
+  height?: number;
+  /**
+   * How far it is turned. Left out: 0.
+   */
+  turn?: 0 | 90 | 180 | 270;
+  /**
+   * Left out: false.
+   */
+  flipX?: boolean;
+  /**
+   * Left out: false.
+   */
+  flipY?: boolean;
+}
+/**
+ * state/displays.json: every display and what it shows.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Displays".
+ */
+export interface Displays {
+  /**
+   * The version of the format.
+   */
+  format: 1;
+  /**
+   * @maxItems 100
+   */
+  displays: Display[];
+}
+/**
  * What an element that holds others may have.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -3564,7 +4001,7 @@ export interface ElementReading {
   unit?: Unit;
 }
 /**
- * What a finger does.
+ * What a finger does. What can be touched needs "box": "tile".
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "ElementTouch".
@@ -3592,6 +4029,151 @@ export interface IconSetting {
   hint?: string;
   if?: Condition;
   default: IconName | "";
+}
+/**
+ * The Dynamic Island of a screen: a small sign that opens when something happens. It lies over the page unless you reserve room.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Island".
+ */
+export interface Island {
+  /**
+   * Whether it is off. Left out: false.
+   */
+  off?: boolean;
+  /**
+   * What it shows when nothing happens: line (a line), hidden (nothing at all until something happens), or a list of what to show. Left out: [time].
+   */
+  idle?:
+    | ("line" | "hidden")
+    | ["time" | "date" | "values" | "next"]
+    | ["time" | "date" | "values" | "next", "time" | "date" | "values" | "next"]
+    | ["time" | "date" | "values" | "next", "time" | "date" | "values" | "next", "time" | "date" | "values" | "next"]
+    | [
+        "time" | "date" | "values" | "next",
+        "time" | "date" | "values" | "next",
+        "time" | "date" | "values" | "next",
+        "time" | "date" | "values" | "next"
+      ];
+  /**
+   * With values: which. Left out: none.
+   *
+   * @maxItems 3
+   */
+  values?: [] | [IslandValue] | [IslandValue, IslandValue] | [IslandValue, IslandValue, IslandValue];
+  /**
+   * Seconds each of them is shown. 0 or left out: side by side.
+   */
+  turn?: number;
+  /**
+   * Which edge it sits on. Left out: top.
+   */
+  edge?: "top" | "bottom" | "left" | "right";
+  /**
+   * notch sits on the edge, pill floats. Left out: pill.
+   */
+  shape?: "pill" | "notch";
+  /**
+   * From the edge, in px, for a pill. Left out: 8.
+   */
+  offset?: number;
+  /**
+   * How big it is. Left out: M.
+   */
+  size?: "S" | "M" | "L";
+  /**
+   * Finer than size. Left out: 1.
+   */
+  scale?: number;
+  /**
+   * Makes room for it, so nothing lies under it. Left out: false.
+   */
+  reserve?: boolean;
+  /**
+   * As the theme has it, black, or your own. Left out: theme.
+   */
+  colors?: ("theme" | "black") | IslandColors;
+  /**
+   * In per cent. Below 100 what's behind it is blurred. Left out: 100.
+   */
+  opacity?: number;
+  /**
+   * The line round it. Left out: none.
+   */
+  line?: "none" | "thin" | "glow";
+  /**
+   * Whether it casts a shadow. Left out: true.
+   */
+  shadow?: boolean;
+  /**
+   * A font of your own. Left out: the theme's.
+   */
+  font?: string;
+  /**
+   * How heavy the letters are. Left out: 600.
+   */
+  weight?: number;
+  /**
+   * Seconds in the clock. Left out: as everywhere else.
+   */
+  seconds?: boolean;
+  /**
+   * The hours of its clock. Left out: as everywhere else.
+   */
+  clock?: "12" | "24";
+  /**
+   * How it moves. Left out: lively.
+   */
+  motion?: "lively" | "smooth" | "none";
+  /**
+   * Notices of one kind become one, with a number. Left out: false.
+   */
+  group?: boolean;
+  /**
+   * Seconds an alert that waits for somebody keeps it open. Then it's a mark. 0 or left out: until a touch.
+   */
+  close?: number;
+  /**
+   * When it shows something by itself, the first that holds first: music, a game, a timer, an agent that waits. Left out: none.
+   *
+   * @maxItems 40
+   */
+  rules?: IslandRule[];
+}
+export interface IslandValue {
+  value: ValueName;
+  /**
+   * Left out: the value's own name.
+   */
+  label?: string;
+  icon?: AnyIcon;
+  levels?: Levels;
+}
+export interface IslandColors {
+  back: FreeColor;
+  text: FreeColor;
+}
+export interface IslandRule {
+  id: Id;
+  title: string;
+  when: Condition;
+  /**
+   * Seconds it has to hold first. Left out: 0.
+   */
+  for?: number;
+  /**
+   * How long it shows, then it's gone, also when it still holds. Needed with "changes", which is true for a moment only.
+   */
+  seconds?: number;
+  show: Template;
+  icon?: AnyIcon;
+  open?: Element;
+  tap?: Actions;
+  hold?: Actions;
+  /**
+   * Whether it is off. Left out: false.
+   */
+  off?: boolean;
 }
 /**
  * On or off.
@@ -3631,9 +4213,21 @@ export interface NumberSetting {
    */
   hint?: string;
   if?: Condition;
+  /**
+   * What it is until somebody changes it.
+   */
   default: number;
+  /**
+   * The lowest it can be.
+   */
   min?: number;
+  /**
+   * The highest it can be.
+   */
   max?: number;
+  /**
+   * How far one press goes.
+   */
   step?: number;
   unit?: Unit;
 }
@@ -3932,6 +4526,10 @@ export interface Page {
    * @maxItems 80
    */
   cards: Card[];
+  /**
+   * false: no island on this page.
+   */
+  island?: boolean;
 }
 export interface ThemeWithOptions {
   use: PartName;
@@ -4605,7 +5203,7 @@ export interface PluginCommand {
    * What it needs to know.
    */
   with?: {
-    [k: string]: "text" | "number" | "bool" | Parameter1;
+    [k: string]: CommandParameter;
   };
   /**
    * Has to be held, or touched twice. A widget can't leave that out.
@@ -4617,17 +5215,6 @@ export interface PluginCommand {
    * An ask to do again right after, so the change is seen at once.
    */
   then?: string;
-}
-export interface Parameter1 {
-  type: "text" | "number" | "bool";
-  /**
-   * Fine without.
-   */
-  optional?: boolean;
-  /**
-   * What it is.
-   */
-  about?: string;
 }
 /**
  * What is sent to the connection.
@@ -4714,6 +5301,7 @@ export interface Screen {
    * @maxItems 40
    */
   pinned?: Pinned[];
+  island?: Island;
 }
 /**
  * The display it was made for.
@@ -4728,8 +5316,17 @@ export interface ScreenSize {
    */
   height: number;
 }
+/**
+ * What the cards are laid out on: columns and rows of the same size.
+ */
 export interface Grid {
+  /**
+   * How many side by side.
+   */
   columns: number;
+  /**
+   * How many under each other.
+   */
   rows: number;
   /**
    * Between the cards, in px.
@@ -4740,11 +5337,360 @@ export interface Grid {
    */
   pad?: number;
 }
+/**
+ * What holds for every card of the screen, unless the card says otherwise.
+ */
 export interface AllCards {
   /**
    * How solid all cards are, in per cent, within what the theme allows.
    */
   opacity?: number;
+}
+/**
+ * state/settings.json: how the app itself behaves.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Settings".
+ */
+export interface Settings {
+  /**
+   * The version of the format.
+   */
+  format: 1;
+  start?: StartSettings;
+  look?: LookSettings;
+  units?: UnitSettings;
+  network?: NetworkSettings;
+  updates?: UpdateSettings;
+  safety?: SafetySettings;
+  /**
+   * Writes more down, for finding a fault. Left out: false.
+   */
+  debug?: boolean;
+  /**
+   * What a display without a choice of its own shows: the one that fits best, or always this. Left out: fit.
+   */
+  screen?: "fit" | PartName;
+}
+export interface StartSettings {
+  /**
+   * Starts with Windows, in the tray. Left out: true.
+   */
+  login?: boolean;
+  /**
+   * Opens the studio at start. Left out: true.
+   */
+  open?: boolean;
+  /**
+   * Starts the displays' server at start. Left out: true.
+   */
+  server?: boolean;
+  /**
+   * Closing the window leaves it running in the tray. Left out: true.
+   */
+  tray?: boolean;
+  /**
+   * Remembers the size and place of its windows. Left out: true.
+   */
+  bounds?: boolean;
+  /**
+   * Where the studio opens. Left out: window.
+   */
+  studio?: "window" | "edge" | "browser";
+}
+export interface LookSettings {
+  /**
+   * Dark, light, or as Windows has it. Left out: windows.
+   */
+  mode?: "dark" | "light" | "windows";
+  /**
+   * In per cent. Left out: 100.
+   */
+  zoom?: number;
+  /**
+   * Left out: the language of Windows.
+   */
+  language?: string;
+  /**
+   * Less movement in the studio when it isn't in front. Left out: true.
+   */
+  quiet?: boolean;
+  /**
+   * Minutes until a hidden studio is closed to free memory. 0: never. Left out: 10.
+   */
+  free?: number;
+  /**
+   * When the studio loads again to free memory. Left out: idle.
+   */
+  refresh?: "idle" | "night" | "never";
+}
+export interface UnitSettings {
+  /**
+   * Left out: C.
+   */
+  temperature?: "C" | "F";
+  /**
+   * Left out: m/s.
+   */
+  wind?: "m/s" | "km/h" | "mph" | "kn";
+  /**
+   * Left out: windows, as Windows has it.
+   */
+  clock?: "24" | "12" | "windows";
+  /**
+   * Whether a clock shows seconds. Left out: true.
+   */
+  seconds?: boolean;
+  /**
+   * The language dates are written in. Left out: the language of Windows.
+   */
+  date?: string;
+  /**
+   * The first day of the week. Left out: windows, as Windows has it.
+   */
+  week?: "monday" | "sunday" | "saturday" | "windows";
+}
+export interface NetworkSettings {
+  /**
+   * Other devices on the network may connect. Left out: false.
+   */
+  others?: boolean;
+  /**
+   * Where the server listens. Left out: 3922, or 3932 in the preview app.
+   */
+  port?: number;
+  /**
+   * Other names this PC is reached by. Left out: none.
+   *
+   * @maxItems 20
+   */
+  names?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string, string, string, string]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ];
+  /**
+   * Another PC may edit, after pairing. Left out: false.
+   */
+  edit?: boolean;
+  /**
+   * false: the server isn't started again after a crash. Left out: true.
+   */
+  restart?: boolean;
+  data?: DataApi;
+}
+/**
+ * Where the readings come from. Left out: the first source that is found.
+ */
+export interface DataApi {
+  address: string;
+  /**
+   * What it is. Left out: Sidegrid finds out by asking it.
+   */
+  source?: "rust-panel" | "infopanel" | "other";
+}
+export interface UpdateSettings {
+  /**
+   * Left out: stable.
+   */
+  channel?: "stable" | "beta";
+  /**
+   * Looks for updates at start. Left out: true.
+   */
+  check?: boolean;
+  /**
+   * Downloads them in the background. Left out: false.
+   */
+  download?: boolean;
+  /**
+   * Packages update by themselves. Left out: false.
+   */
+  packages?: boolean;
+}
+export interface SafetySettings {
+  /**
+   * Keys may start programs you have approved. Left out: false.
+   */
+  commands?: boolean;
+  /**
+   * Left out: none.
+   *
+   * @maxItems 200
+   */
+  approved?: Program[];
+  /**
+   * Only writes down what would have been started. Left out: false.
+   */
+  try?: boolean;
+  /**
+   * Keys may start and stop the stream in OBS. Left out: false.
+   */
+  stream?: boolean;
+  /**
+   * Agents may be answered from a display. Left out: false.
+   */
+  agents?: boolean;
+  /**
+   * Others whose packages with plugins you trust. Left out: none.
+   *
+   * @maxItems 50
+   */
+  signers?: Signer[];
+}
+export interface Program {
+  id: Id;
+  title: string;
+  /**
+   * The program.
+   */
+  run: string;
+  /**
+   * What it's started with.
+   *
+   * @maxItems 40
+   */
+  with?: string[];
+}
+export interface Signer {
+  title: string;
+  /**
+   * Their public key.
+   */
+  key: string;
+  /**
+   * Which publishers' packages this key signs. Left out: every publisher this key signs.
+   *
+   * @minItems 1
+   */
+  publishers?: [Id, ...Id[]];
 }
 /**
  * source.json: the values and commands of something Sidegrid itself reads. The same shape a plugin uses.
@@ -5432,8 +6378,14 @@ export interface Widget {
     | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id]
     | [Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id, Id];
 }
+/**
+ * A name for a set of settings.
+ */
 export interface Preset {
   id: Id;
+  /**
+   * The name people see.
+   */
   title: string;
   /**
    * Settings and their values.

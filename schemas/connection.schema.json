@@ -11,7 +11,8 @@
       "type": "string",
       "description": "What it is, such as Proxmox server.",
       "minLength": 1,
-      "maxLength": 60
+      "maxLength": 60,
+      "pattern": "\\S"
     },
     "about": {
       "type": "string",

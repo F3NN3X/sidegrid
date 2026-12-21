@@ -1,0 +1,361 @@
+<!-- Generated from schemas/ by tools/docs.mjs. Generated, never edited. -->
+
+# Making a plugin
+
+A plugin brings values from a server or an account. It does not draw anything: widgets show its values. What a plugin may do is read from `plugin.json` alone, without running it.
+
+## How to work
+
+1. `sidegrid new plugin acme.status` makes a package folder that already passes `sidegrid check`. The name is `publisher.name`: small letters, digits and dashes, with a dot between.
+2. Say in `plugin/plugin.json` what the plugin connects to, what it asks, and which values it brings.
+3. Write `plugin/plugin.js`: one function for each ask, with the same name, that turns the answers into values.
+4. Save an answer in `dev/answer.json` (made-up names and addresses only, never a real key; it is never packed). `check` runs your function on it and holds what it returns against `plugin.json`.
+5. Make a widget for the values (see the guide to widgets), and run `sidegrid check <folder> --strict` before you share.
+
+## A small plugin
+
+`plugin/plugin.json`: a connection the user adds, one ask every ten seconds, and three values.
+
+```json
+{
+  "format": 1,
+  "connections": [
+    {
+      "id": "server",
+      "title": "Status server",
+      "address": "https://status.example.com",
+      "auth": { "bearer": "token" },
+      "fields": [{ "type": "secret", "id": "token", "title": "Token" }],
+      "setup": ["Open the server's settings.", "Make a token and copy it."]
+    }
+  ],
+  "asks": {
+    "overview": { "every": 10, "get": { "overview": "api/overview" } }
+  },
+  "values": {
+    "name": { "label": "Name", "type": "text" },
+    "cpu": { "label": "Processor", "unit": "%", "min": 0, "max": 100, "levels": "load", "history": true },
+    "health": {
+      "label": "Health",
+      "type": "word",
+      "states": { "ok": "ok", "degraded": "warning", "broken": "danger" },
+      "map": { "ok": "Fine", "degraded": "Slow", "broken": "Broken" }
+    }
+  }
+}
+```
+
+`plugin/plugin.js`:
+
+```js
+// Turns the answers into values. The app signs in and asks; this only reads what came back.
+export function overview({ overview }) {
+  return {
+    name: overview.name,
+    cpu: overview.cpu * 100,
+    health: overview.health,
+  };
+}
+```
+
+`dev/answer.json`:
+
+```json
+{
+  "fields": {},
+  "answers": { "api/overview": { "name": "Demo server", "cpu": 0.12, "health": "ok" } }
+}
+```
+
+A widget in the same package then reads the values as `this.cpu`, `this.name` and `this.health`.
+
+## How it fits together
+
+- The app signs in and asks, from `connections` and `asks`. The plugin's code never sees a key, and reaches nothing but what `plugin.json` lists.
+- The function named like an ask gets the answers by the names in `get`. A second argument has more: the `fields` the user filled in, the `last` answers of earlier asks, `ask` for a question that depends on an answer (listed under `then`), and `notes` to remember things between calls.
+- It returns an object with the names of `values`. What is not known is `null`, never 0 and never "N/A".
+- A list value declares every field of its items and names the one that names an item with `key`.
+- A name with `*` in it, such as `temp.*`, stands for values that come in kinds; publish only the kinds you have.
+- A command is a `commands` entry: the app sends it, so what it does can be read in `plugin.json`. Say with `confirm` whether it has to be held or touched twice.
+
+## What makes a good plugin
+
+- Each value has a `label`, because people choose values by name, and its base `unit`: `B/s`, never "MB/s". The widget shows it in whatever size fits.
+- Say what the value ranges over with `min` and `max` (a number, or the name of another value), so a gauge or a bar knows its top. Give `levels` where a colour is worth it.
+- Keep readings for graphs with `history: true`.
+- Words for people belong here, as a value of their own, such as a count and its noun, so a widget never shows "1 drives". Say a state as a `word` with `states`, so it has a colour and a word.
+- A value is worked out once, here. Widgets only choose and arrange.
+- Ask as little and as seldom as the values need: `every` is in seconds, and `limit` holds the rest back.
+- Ask for no address you don't need: `hosts` lists what pictures and clips come from.
+- Never put a key in a file. A secret is a `secret` field and is used only for signing in.
+
+## Common mistakes
+
+- Returning a name `plugin.json` does not declare. `check` suggests the right one.
+- A value of another kind than declared: text where a number is declared.
+- A word without an entry under `states`.
+- A real key, address or name in `dev/answer.json`.
+- A function whose name is not the name of an ask.
+
+# Reference
+
+Everything a file of this kind may hold. Each thing is described once and linked where it is used.
+
+## Plugin
+
+plugin.json: what a plugin asks for and which values it brings. Readable without running it. What it may do is worked out from this file, so it can't be left out.
+
+- `format` (`1`, needed): The version of the format.
+- `connections` (list of Connection, needed): What the user adds.
+- `hosts` (list of text): Other addresses its pictures and clips come from.
+- `pictures` (list of text): Pictures and streams that need the sign-in: paths under the connection. The app fetches them.
+- `asks` (object of Ask, by name, needed): What to ask, by name.
+- `values` (object of Value, by name, needed): Every value, by name. A widget reads them as this. and the name.
+- `commands` (object of PluginCommand, by name): Every command, by name.
+
+## Connection
+
+Something the user adds: a server, an account or a place. The plugin runs once for each.
+
+- `id` (Id, needed): A name: small letters, digits and dashes, at most 48, not starting with a dash.
+- `title` (text, needed): What it is, such as Proxmox server.
+- `about` (text): A sentence more.
+- `address` (`yours` or text, needed): yours: the user types where it is, on their own network. Or a fixed https address.
+- `example` (text): With yours: what an address looks like.
+- `auth` (Auth): How it signs in. Left out: not at all.
+- `fields` (list of ConnectionField): What else the user fills in. Secrets are only used for signing in.
+- `limit` (RequestLimit): How much the service allows. The app holds the rest back.
+- `setup` (list of text): How to get the key or turn it on, step by step.
+- `help` (a web address starting with `https://`): A page that explains more.
+
+## Auth
+
+How a connection signs in. The app does it. The plugin's code never sees the key.
+
+- `bearer`: BearerAuth. An object with `bearer`.
+- `basic`: BasicAuth. An object with `basic`.
+- `headers`: HeaderAuth. An object with `headers`.
+- `query`: QueryAuth. An object with `query`.
+
+## BearerAuth
+
+- `bearer` (text, needed): A token in the Authorization header: the id of a secret field.
+
+## BasicAuth
+
+- `basic` (list of text, needed): A name and a password: the ids of a text and a secret field.
+
+## HeaderAuth
+
+- `headers` (object of text, by name, needed): Headers and what they hold, with fields in braces: { "Authorization": "PVEAPIToken={user}={key}" }.
+
+## QueryAuth
+
+- `query` (object of text, by name, needed): Words in the address and what they hold, with fields in braces: { "apikey": "{key}" }.
+
+## ConnectionField
+
+Something the user fills in for a connection.
+
+- `type: text`: TextField. Text.
+- `type: secret`: SecretField. A key or a password.
+- `type: number`: NumberField. A number.
+- `type: switch`: SwitchField. On or off.
+- `type: choice`: ChoiceField. One of several.
+- `type: words`: WordsField. Several words, such as the symbols of a watchlist.
+
+Every one of them also has:
+
+- `id` (Id, needed): A name: small letters, digits and dashes, at most 48, not starting with a dash.
+- `title` (text, needed): The name people see.
+- `hint` (text): A sentence more.
+
+## TextField
+
+Text.
+
+- `type` (`text`, needed): Always `text`.
+- `default` (text): —
+- `required` (`true` or `false`): Has to be filled in.
+
+It also has the fields every form of ConnectionField has.
+
+## SecretField
+
+A key or a password. Kept sealed on this PC, and never given to the plugin's code.
+
+- `type` (`secret`, needed): Always `secret`.
+- `required` (`true` or `false`): Has to be filled in.
+
+It also has the fields every form of ConnectionField has.
+
+## NumberField
+
+A number.
+
+- `type` (`number`, needed): Always `number`.
+- `default` (number): —
+- `min` (number): —
+- `max` (number): —
+- `unit` (Unit): The base unit of a number.
+
+It also has the fields every form of ConnectionField has.
+
+## SwitchField
+
+On or off.
+
+- `type` (`switch`, needed): Always `switch`.
+- `default` (`true` or `false`, needed): —
+
+It also has the fields every form of ConnectionField has.
+
+## ChoiceField
+
+One of several.
+
+- `type` (`choice`, needed): Always `choice`.
+- `default` (text, needed): —
+- `options` (list of FieldOption, needed): —
+
+It also has the fields every form of ConnectionField has.
+
+## FieldOption
+
+- `value` (text, needed): —
+- `title` (text, needed): —
+
+## WordsField
+
+Several words, such as the symbols of a watchlist.
+
+- `type` (`words`, needed): Always `words`.
+- `default` (list of text): —
+- `max` (whole number (1 to 100)): At most this many.
+
+It also has the fields every form of ConnectionField has.
+
+## RequestLimit
+
+How much the service allows. The app holds the rest back.
+
+- `requests` (whole number (1 to 10000), needed): —
+- `seconds` (number (1 to 86400), needed): —
+
+## Ask
+
+What is asked together, and how often. plugin.js has a function with the same name that turns the answers into values. It gets the answers by the names in get, and in its second argument `last`: the raw answers of the asks that came before, as the server sent them, by ask name and then answer name (last.storage.volumes). An ask whose answer is missing is not in last.
+
+- `every` (number (1 to 86400), needed): Seconds between.
+- `keep` (number (1 to 604800)): Seconds until the last reading is too old to show. Ten times every when left out.
+- `needs` (text): Another ask that has to come first.
+- `connection` (Id): Which kind of connection this is for, when there are several kinds.
+- `get` (object of Request, by name): What to ask, by the name the answer gets.
+- `then` (object of text, by name): What the function may ask afterwards, such as once for each server: nodes/{node}/status.
+
+## Request
+
+One question to the connection: a path under its address. Fields and names in braces are filled in.
+
+It is one of:
+
+- text
+- RequestOptions
+
+## RequestOptions
+
+- `path` (text, needed): —
+- `optional` (`true` or `false`): Fine when it's not there. The answer is then null.
+- `as` (`json` or `text`): How the answer is read. json when left out.
+
+## Value
+
+What is known about a value before it has been read: its type, unit, scale and name.
+
+- `label` (text): The name people see when they choose a value.
+- `type` (`number`, `text`, `word`, `bool`, `time`, `list`, `series`, `picture`, `video`, `color`, `meter` or `id`): Left out, it's a number. time is milliseconds since 1970. Default: `number`.
+- `unit` (Unit): The base unit of a number.
+- `min` (number, `auto` or ValueName): The lowest it can be.
+- `max` (number, `auto` or ValueName): The highest it can be. A gauge or a bar needs one.
+- `levels` (Levels): When a number is worth a colour.
+- `format` (ValueFormat): How a value is written.
+- `states` (object of StateWord, by name): What each word means.
+- `map` (object of text, by name): What people read for each word.
+- `history` (`true` or `false`): Keeps its readings, for graphs and for @min, @mean and @max.
+- `together` (`sum`, `max`, `min` or `mean`): How it's joined when a widget shows several connections.
+- `private` (`true` or `false`): Asks before a widget from a package may show it. For notifications, appointments and agents.
+- `key` (Id): For a list: the field that names an item.
+- `fields` (object of Value, by name): For a list: what each item has.
+
+## Levels
+
+When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit.
+
+It is one of:
+
+- `load`, `temp`, `drive-temp` or `full`
+- an object, with the fields below
+
+- `lit` (number): Worth a look.
+- `warning` (number): Not good.
+- `danger` (number): Wrong.
+- `low` (`true`): Low is what's bad: each level starts at its number and goes down.
+
+## PluginCommand
+
+Something the plugin can do. The app sends it, so what it does can be read here.
+
+- `title` (text, needed): What it does, as on a key.
+- `about` (text): A sentence more.
+- `with` (object of CommandParameter, by name): What it needs to know.
+- `confirm` (`hold` or `twice`): Has to be held, or touched twice. A widget can't leave that out.
+- `send` (SendRequest, needed): What is sent to the connection.
+- `connection` (Id): Which kind of connection this is for, when there are several kinds.
+- `then` (text): An ask to do again right after, so the change is seen at once.
+
+## CommandParameter
+
+One thing a command needs to know: its type as a word, or the type with more.
+
+It is one of:
+
+- `text`, `number` or `bool`
+- Parameter
+
+## Parameter
+
+- `type` (`text`, `number` or `bool`, needed): —
+- `optional` (`true` or `false`): Fine without.
+- `about` (text): What it is.
+
+## SendRequest
+
+What is sent to the connection.
+
+- `method` (`POST`, `PUT`, `PATCH` or `DELETE`, needed): —
+- `path` (text, needed): —
+- `body` (object): Sent as JSON. Names in braces are filled in.
+
+## Names and words
+
+### Id
+
+A name: small letters, digits and dashes, at most 48, not starting with a dash.
+
+### StateWord
+
+What a state means. current is the one that's chosen, or going on now. The theme decides how it looks.
+
+The words: `ok`, `info`, `warning`, `danger`, `on`, `off`, `current`.
+
+### Unit
+
+The base unit of a number. Always this one, never a multiple: B/s and not KB/s. B counts in thousands, iB in 1024.
+
+The words: `%`, `°C`, `W`, `V`, `A`, `Hz`, `rpm`, `fps`, `B`, `iB`, `B/s`, `bit/s`, `s`, `ms`, `m/s`, `mm`, `hPa`, `usd`, `dB`.
+
+### ValueFormat
+
+How a value is written. Left out, the unit decides.
+
+The words: `int`, `1`, `2`, `3`, `compact`, `signed`, `time`, `hours`, `days`, `ago`, `until`, `clock`, `seconds`, `short`, `day`, `daynumber`, `weekday`, `date`, `d`, `h`, `m`, `s`.

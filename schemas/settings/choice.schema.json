@@ -14,7 +14,8 @@
       "type": "string",
       "description": "The name people see.",
       "minLength": 1,
-      "maxLength": 60
+      "maxLength": 60,
+      "pattern": "\\S"
     },
     "hint": {
       "type": "string",
@@ -42,7 +43,8 @@
             ]
           }
         }
-      ]
+      ],
+      "description": "What is chosen until somebody changes it."
     },
     "options": {
       "type": "array",
@@ -58,7 +60,8 @@
           "title": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 60
+            "maxLength": 60,
+            "pattern": "\\S"
           }
         },
         "required": [
@@ -69,7 +72,8 @@
         "title": "SettingOption"
       },
       "minItems": 2,
-      "maxItems": 40
+      "maxItems": 40,
+      "description": "What there is to choose from."
     },
     "from": {
       "$ref": "../value-name.schema.json",

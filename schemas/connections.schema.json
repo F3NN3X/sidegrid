@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Connections",
+  "description": "state/connections.json: everything Sidegrid is connected to.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "The version of the format."
+    },
+    "connections": {
+      "type": "array",
+      "items": {
+        "$ref": "saved-connection.schema.json"
+      },
+      "maxItems": 300
+    },
+    "values": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "value-name.schema.json"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "levels": {
+            "$ref": "levels.schema.json"
+          },
+          "unit": {
+            "$ref": "unit.schema.json"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "number",
+              "text",
+              "word",
+              "bool",
+              "time"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "title": "ValueNote"
+      },
+      "description": "What the user changed about a value everywhere: its name, its limits."
+    }
+  },
+  "required": [
+    "format",
+    "connections"
+  ],
+  "additionalProperties": false
+}

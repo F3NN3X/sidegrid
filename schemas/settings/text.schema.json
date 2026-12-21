@@ -14,7 +14,8 @@
       "type": "string",
       "description": "The name people see.",
       "minLength": 1,
-      "maxLength": 60
+      "maxLength": 60,
+      "pattern": "\\S"
     },
     "hint": {
       "type": "string",

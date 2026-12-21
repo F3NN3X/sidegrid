@@ -1,0 +1,84 @@
+# Making a theme
+
+The app decides what is shown, where it sits and what it means. A theme decides how everything looks: colours, boxes, text, motion and the small things around them. A widget never says how it looks, so a theme can dress every widget there is.
+
+## How to work
+
+1. `sidegrid new theme acme.dusk` makes a package folder that already passes `sidegrid check`. The name is `publisher.name`: small letters, digits and dashes, with a dot between.
+2. Change `themes/<name>/theme.json`. Files of your own lie beside it: `fonts/` (woff2), `images/`, `drawings/` and `effects/`.
+3. Run `sidegrid check <folder>` after every change. It says what is wrong, where, and how to fix it. Run `sidegrid check <folder> --strict` before you share: it fails on warnings too.
+4. Look at the theme in Sidegrid on a page with every kind of widget, in each palette, and with the effects off. Don't call it done before you have looked.
+
+## A small theme
+
+Only `format`, `title` and four colours are needed: `screen` (behind the cards), `card`, `text` and `accent`. What you leave out comes from Classic. This one adds a second palette, a card with a gradient, and a style for numbers.
+
+```json
+{
+  "format": 1,
+  "title": "Dusk",
+  "about": "Warm dark cards on a deep blue screen.",
+  "colors": {
+    "screen": "#12141f",
+    "card": "#1e2233",
+    "text": "#f1ece4",
+    "accent": "#f2a65a",
+    "my-glow": { "from": "accent", "toward": "#ffffff", "by": 30 }
+  },
+  "palettes": [
+    {
+      "id": "paper",
+      "title": "Paper",
+      "colors": { "screen": "#ece6dc", "card": "#fbf8f2", "text": "#2a2622", "accent": "#b4571b" }
+    }
+  ],
+  "styles": {
+    "card": {
+      "box": {
+        "fill": { "gradient": ["card", "screen"], "angle": 180 },
+        "line": "accent/30",
+        "corners": "round 14",
+        "pad": 14,
+        "shadow": { "y": 4, "blur": 16, "color": "shadow/50" }
+      }
+    },
+    "title": { "text": { "weight": 600, "case": "upper", "spacing": 0.06 } },
+    "number": { "text": { "fill": "my-glow", "weight": 700 } },
+    "number:danger": { "text": { "fill": "danger" } }
+  },
+  "motion": { "arrival": { "style": "rise", "ms": 300 } }
+}
+```
+
+## Colours
+
+- Write colours only under `colors`. Everywhere else use names: a role such as `accent`, one of your own that starts with `my-`, or either at a share, such as `accent/30`. A colour written out in a style is a warning (`roles`).
+- A colour is `#rrggbb`, the name of another colour, or a mix: `{ "from": "accent", "toward": "#ffffff", "by": 30 }`.
+- A palette changes only what differs. Give each palette an `id` and a `title`, and name the standard one with `palette`.
+- `accent` is the colour people change first. Point at it (`accent/30`, or a mix from it) instead of writing it again, so the whole theme follows.
+- Keep colours for states for their states: `ok`, `warning` and `danger` should look different from each other and from `accent`.
+
+## Styles
+
+A style is named for a part (`card`, `title`, `number`, `bar`, `tab` and so on) and may have a `box` and a `text`. A state adds to its part, so write only what differs: `number:danger`, or two states joined, such as `button:icon:on`. A box you use in several places can be named under `boxes` and used with `"use"`.
+
+## Making it good
+
+- Choose one idea and let it reach everything: the gauge, the bar, the switch, how a card arrives. Be bold between and around the cards and calm behind text.
+- Make text easy to read. Light text on a dark card, dark on a light one; keep a picture, a pattern or an effect behind text quiet.
+- Make danger change more than a colour, so it reads without colour too.
+- Try a dark and a light palette: it shows at once whether the colours are well named.
+- A theme must work at every size a widget can have, with missing data and with long text. A larger `scale` or a heavier font only changes the balance; the app still fits everything to the card.
+- Keep names from one version to the next: `my-` colours, palettes, fonts and named ornaments. People choose their own colours, boxes and ornaments by those names, so renaming or removing one undoes their choice.
+- Give each ornament (`decor`) a `name`, so the user can hide it.
+- Respect people who want less motion: an effect marked `"calm": false` is left out when they ask for less.
+- Credit fonts and pictures made by others in `credits` in `sidegrid.json`, and only use what may be shared.
+
+## Common mistakes
+
+- Fewer than four colours: `check` says which of `screen`, `card`, `text` and `accent` is missing.
+- A part, state or colour that doesn't exist. `check` suggests the closest name.
+- A `my-` colour used before it is written under `colors`.
+- Writing `#rrggbb` in a style instead of naming a colour.
+- A file you name but did not add: a font, an image, a drawing or an effect.
+- Making every box see-through or patterned, so text has no calm surface.

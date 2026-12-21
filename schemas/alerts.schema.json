@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Alerts",
+  "description": "state/alerts.json: every alert, and how they are shown.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "The version of the format."
+    },
+    "off": {
+      "type": "boolean",
+      "description": "No alerts at all. Left out: false."
+    },
+    "look": {
+      "$ref": "alert-look.schema.json",
+      "description": "The usual look. Left out: auto, at t, behind nothing, size M, 8 seconds."
+    },
+    "quiet": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "description": "Such as 22:00.",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "to": {
+          "type": "string",
+          "description": "May be the next morning.",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "severity": {
+          "$ref": "severity.schema.json",
+          "description": "Still shown when at least this serious. The others only go in the history. Left out: danger, so only the most serious."
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "additionalProperties": false,
+      "title": "QuietHours",
+      "description": "Hours when alerts keep quiet. Left out: there are none."
+    },
+    "alerts": {
+      "type": "array",
+      "items": {
+        "$ref": "alert.schema.json"
+      },
+      "maxItems": 300
+    }
+  },
+  "required": [
+    "format",
+    "alerts"
+  ],
+  "additionalProperties": false
+}

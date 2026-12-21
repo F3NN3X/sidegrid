@@ -408,7 +408,7 @@ fn is_name(text: &str) -> bool {
 }
 
 /// Names a device in Windows, which no file or folder may be called.
-const DEVICES: [&str; 4] = ["con", "prn", "aux", "nul"];
+const DEVICES: [&str; 6] = ["con", "prn", "aux", "nul", "conin$", "conout$"];
 
 /// Small letters, digits and dashes, at most 48, not starting with a dash: the `Id` schema.
 pub fn is_id(text: &str) -> bool {
@@ -425,9 +425,12 @@ pub fn is_id(text: &str) -> bool {
 /// A name Windows gives a device, which no file or folder may be called.
 pub fn device(segment: &str) -> bool {
     let numbered = |prefix: &str| {
-        segment
-            .strip_prefix(prefix)
-            .is_some_and(|n| matches!(n.as_bytes(), [b'1'..=b'9']))
+        segment.strip_prefix(prefix).is_some_and(|n| {
+            matches!(
+                n.chars().collect::<Vec<_>>()[..],
+                ['1'..='9' | '¹' | '²' | '³']
+            )
+        })
     };
     DEVICES.contains(&segment) || numbered("com") || numbered("lpt")
 }
@@ -438,7 +441,7 @@ pub fn reserved(segment: &str) -> bool {
 }
 
 /// The first word of a value's name says where it comes from, and these are taken.
-pub const SCOPES: [&str; 9] = [
+pub const SCOPES: [&str; 11] = [
     "this",
     "set",
     "my",
@@ -448,4 +451,6 @@ pub const SCOPES: [&str; 9] = [
     "pkg",
     "pages",
     "connections",
+    "alert",
+    "notice",
 ];

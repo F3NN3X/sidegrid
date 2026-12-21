@@ -185,6 +185,7 @@ impl Check<'_> {
                 }
             }
             "item" | "up" | "n" => self.in_list(first, rest),
+            "alert" | "notice" => self.in_alert(first, rest),
             "pkg" if self.scene.is_some() => self.plugin_value(name),
             "pages" | "connections" => {
                 if first == "connections" && !self.several {
@@ -284,6 +285,37 @@ impl Check<'_> {
             None => Err(Miss::Near(
                 inner.names().map(|n| format!("{prefix}{n}")).collect(),
             )),
+        }
+    }
+
+    /// `alert.value` and the like: known only in the text of an alert.
+    fn in_alert(&self, first: &str, rest: &str) -> Result<Info, Miss> {
+        let Some(notice) = self.alerts else {
+            return Err(Miss::Say(format!(
+                "{{{first}.…}} is known only in the text of an alert"
+            )));
+        };
+        if first == "notice" && !notice {
+            return Err(Miss::Say(
+                "{notice.…} is for an alert with \"notice\"; this one has \"when\"".into(),
+            ));
+        }
+        if first == "alert" && rest == "value" && notice {
+            return Err(Miss::Say(
+                "{alert.value} is for an alert about a value: a notification has {notice.title} and {notice.text}".into(),
+            ));
+        }
+        let fields: &[&str] = if first == "alert" {
+            &["value", "title"]
+        } else {
+            &["app", "title", "text"]
+        };
+        if fields.contains(&rest) {
+            Ok(Info::any())
+        } else {
+            Err(Miss::Near(
+                fields.iter().map(|f| format!("{first}.{f}")).collect(),
+            ))
         }
     }
 
@@ -545,6 +577,26 @@ impl Check<'_> {
             Value::Object(parts) => {
                 if let Some(name) = parts.get("value").and_then(Value::as_str) {
                     self.name(name, &join(at, "value"));
+                }
+                if parts.contains_key("changes") && !self.happens {
+                    self.sink.error(
+                        Rule::Meaning,
+                        &join(at, "changes"),
+                        "\"changes\" is for alerts and the island: it says what has just happened, and a card or a rule asks what is true now",
+                        "ask what the value is with \"is\", \"not\", \"above\" or \"below\", or make an alert",
+                    );
+                }
+                if let (Some(above), Some(below)) = (
+                    parts.get("above").and_then(Value::as_f64),
+                    parts.get("below").and_then(Value::as_f64),
+                ) && above >= below
+                {
+                    self.sink.error(
+                        Rule::Meaning,
+                        at,
+                        format!("\"above\" ({above}) is not below \"below\" ({below}), so nothing is both"),
+                        "make \"above\" the lower of the two, or ask with \"above\" or \"below\" alone",
+                    );
                 }
                 for key in ["above", "below"] {
                     if let Some(bound) = parts.get(key) {

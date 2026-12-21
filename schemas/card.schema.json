@@ -59,7 +59,8 @@
     "title": {
       "type": "string",
       "description": "Another title. Empty for none.",
-      "maxLength": 80
+      "maxLength": 80,
+      "pattern": "\\S"
     },
     "icon": {
       "$ref": "any-icon.schema.json"
