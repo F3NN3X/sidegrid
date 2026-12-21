@@ -183,6 +183,11 @@ impl Apps {
         self.see(|all| all.decks.iter().any(is_it)) == Some(true)
     }
 
+    /// Whether the one that the app makes for this deck now has to go when it is there.
+    pub fn leaves_unmade(&self, id: &str) -> bool {
+        self.old(id).iter().any(String::is_empty)
+    }
+
     /// The link was lost while the app made one for this deck: with what the app has now, it is known whether it did.
     pub fn settle(&self, id: &str, list: &[VirtualDevice]) {
         self.change(|all| {
