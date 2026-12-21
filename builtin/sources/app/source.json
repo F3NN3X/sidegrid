@@ -15,6 +15,18 @@
       "type": "bool",
       "label": "Rules waiting after a touch"
     },
+    "screen.saved": {
+      "type": "time",
+      "label": "When the screen was saved last"
+    },
+    "source.back": {
+      "type": "text",
+      "label": "The source that answers again"
+    },
+    "source.returns": {
+      "format": "int",
+      "label": "Times a source has answered again"
+    },
     "screen.brightness": {
       "unit": "%",
       "min": 0,

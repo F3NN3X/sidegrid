@@ -77,11 +77,6 @@ impl SensorApi {
         let Some((base, mut body)) = self.found(context, &client).await else {
             return Ok(());
         };
-        let picks = Picks {
-            cpu: text_setting(context, "pc.cpu"),
-            gpu: text_setting(context, "pc.gpu"),
-            adapter: text_setting(context, "pc.adapter"),
-        };
         // The last answer that could be read.
         let mut last: Option<Arc<Vec<u8>>> = None;
         let mut described = Vec::<Described>::new();
@@ -109,6 +104,11 @@ impl SensorApi {
                             described = every.described;
                         }
                         let unfit = units::Said::default();
+                        let picks = Picks {
+                            cpu: text_setting(context, "pc.cpu"),
+                            gpu: text_setting(context, "pc.gpu"),
+                            adapter: text_setting(context, "pc.adapter"),
+                        };
                         let mut readings = every.readings;
                         readings.extend(pc::readings(
                             &answer.sensors,

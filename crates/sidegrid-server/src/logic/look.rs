@@ -75,8 +75,10 @@ impl Desk {
         let state = self.pages.state();
         let brightness = self.brightness.or(self.display["brightness"].as_f64());
         let page = Some(&state.page).filter(|page| !page.is_empty());
+        let saved = self.screen.as_ref().and_then(|screen| screen.saved_at());
         BTreeMap::from([
             ("screen.page", json!(page)),
+            ("screen.saved", json!(saved)),
             ("screen.locked", state.locked.into()),
             ("screen.paused", state.wait_until.is_some().into()),
             ("screen.brightness", brightness.unwrap_or(100.0).into()),

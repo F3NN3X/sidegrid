@@ -41,6 +41,19 @@ pub struct Screen {
     stamps: Stamps,
 }
 
+impl Screen {
+    /// When its own file was written, in milliseconds since 1970. None for one that comes with the app.
+    pub fn saved_at(&self) -> Option<u64> {
+        let own = self
+            .stamps
+            .iter()
+            .find(|(file, _)| file.ends_with("screen.json"));
+        let (written, _) = own.and_then(|(_, stamp)| stamp.as_ref())?;
+        let since = written.duration_since(SystemTime::UNIX_EPOCH).ok()?;
+        Some(since.as_millis() as u64)
+    }
+}
+
 /// When each file was written and how large it is: another one is another file.
 type Stamps = Vec<(PathBuf, Option<(SystemTime, u64)>)>;
 

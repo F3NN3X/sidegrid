@@ -28,6 +28,8 @@ pub(crate) struct Stage {
     quota: Mutex<Quota>,
     /// Told when it is used up.
     pub spent: watch::Sender<()>,
+    /// Told when the count is another one.
+    counted: watch::Sender<()>,
     pub live: watch::Sender<Option<Live>>,
     pub channel: watch::Sender<Option<String>>,
 }
@@ -45,10 +47,12 @@ impl Stage {
     fn quota_used_up(&self) {
         self.quota().used_up(Timestamp::now().as_millisecond());
         self.spent.send_replace(());
+        self.counted.send_replace(());
     }
 
     fn spend(&self, units: u32) {
         self.quota().spend(units, Timestamp::now().as_millisecond());
+        self.counted.send_replace(());
     }
 
     /// Whether half of what there is for a day is gone.
@@ -77,7 +81,32 @@ impl Source for YouTube {
     }
 }
 
+/// Reads the count that was kept, and then keeps it each time it is another one. Nothing is written before it could be read.
+async fn keep_count(context: &Context, stage: &Stage) {
+    let mut counted = stage.counted.subscribe();
+    let kept = loop {
+        if let Ok(kept) = context.kept().await {
+            break kept;
+        }
+        tokio::time::sleep(FIND).await;
+    };
+    if let Some(kept) = kept {
+        stage.quota().read(&kept);
+    }
+    while counted.changed().await.is_ok() {
+        let told = stage.quota().told();
+        context.keep(told).await;
+    }
+}
+
 async fn serve(context: &Context, stage: &Stage) -> Result<(), Stop> {
+    tokio::select! {
+        ended = look_on(context, stage) => ended,
+        () = keep_count(context, stage) => Ok(()),
+    }
+}
+
+async fn look_on(context: &Context, stage: &Stage) -> Result<(), Stop> {
     loop {
         let saved = [context.connections().into_iter().next()];
         let work = run(context, stage, saved[0].as_ref());

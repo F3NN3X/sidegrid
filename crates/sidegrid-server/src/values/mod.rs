@@ -32,7 +32,7 @@ use sidegrid_formats::embedded_sources;
 use sidegrid_sources::{
     Connection, Described, Host, Notice, Reading, Secret, Source, State, Token, Unread,
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
@@ -70,6 +70,8 @@ pub struct Values {
     pub saved: Arc<Saved>,
     /// Held while what a source keeps is written or taken away.
     keeping: Mutex<()>,
+    /// The sources that stopped and have not answered since, and how many have answered again.
+    away: Mutex<(HashSet<String>, u32)>,
     /// Told when a value or a state is another one, and apart from that when a meter is.
     pub slow: watch::Sender<()>,
     pub fast: watch::Sender<()>,
@@ -104,6 +106,7 @@ impl Values {
             settings_file: Mutex::default(),
             saved: Arc::new(Saved::new(Arc::clone(&store))),
             keeping: Mutex::default(),
+            away: Mutex::default(),
             store,
             history,
             connections: Connections::default(),
@@ -116,6 +119,8 @@ impl Values {
         });
         values.read_settings();
         values.state(APP, State::Ok { note: None });
+        // It counts from 0, so that the first return is a change too.
+        values.publish(APP, vec![Reading::new("source.returns", 0)]);
         values
     }
 
@@ -266,6 +271,22 @@ impl Values {
         self.pictures.find(version, may)
     }
 
+    /// How many sources have answered again, when this one just has. One that waits was not away.
+    fn came_back(&self, source: &str, state: &State) -> Option<u32> {
+        let mut away = lock(&self.away);
+        match state {
+            State::Ok { .. } if away.0.remove(source) => {
+                away.1 += 1;
+                Some(away.1)
+            }
+            State::Stopped { .. } => {
+                away.0.insert(source.to_string());
+                None
+            }
+            _ => None,
+        }
+    }
+
     /// The sources as values of their own, so a widget can show which ones answer.
     fn services(&self, held: &Held) -> Vec<Reading> {
         let sources = held.states(0).filter(|(id, _)| ***id != *APP);
@@ -345,13 +366,18 @@ impl Host for Values {
 
     fn state(&self, source: &str, state: State) {
         self.saved.say_source(source, &state);
+        let back = self.came_back(source, &state);
         // In one go, so what the services say is never older than what was said before it.
         self.change(|held, now| {
             if !held.state(source, state, now) {
                 return Told::default();
             }
-            let services = self.services(held);
-            let told = held.publish(APP, services, now);
+            let mut readings = self.services(held);
+            if let Some(count) = back {
+                readings.push(Reading::new("source.back", self.title(source)));
+                readings.push(Reading::new("source.returns", count));
+            }
+            let told = held.publish(APP, readings, now);
             Told { slow: true, ..told }
         });
     }

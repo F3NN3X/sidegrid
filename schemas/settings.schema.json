@@ -346,6 +346,45 @@
       "additionalProperties": false,
       "description": "Windows' notifications, for alerts. Left out: they are not read."
     },
+    "pc": {
+      "type": "object",
+      "title": "PcSettings",
+      "description": "Which part of this PC the values of one processor, graphics card and network card are of.",
+      "properties": {
+        "cpu": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The processor, by the name Sidegrid shows. Left out: the first."
+        },
+        "gpu": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The graphics card, by the name Sidegrid shows. Left out: the one that does the work."
+        },
+        "adapter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The network card, by the name Sidegrid shows. Left out: the one that moves the most."
+        }
+      },
+      "additionalProperties": false
+    },
+    "calendar": {
+      "type": "object",
+      "title": "CalendarSettings",
+      "properties": {
+        "near": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1440,
+          "description": "Minutes before an appointment from which it counts as near. Left out: 15."
+        }
+      },
+      "additionalProperties": false
+    },
     "debug": {
       "type": "boolean",
       "description": "Writes more down, for finding a fault. Left out: false."

@@ -137,7 +137,13 @@ impl Desk {
             self.pages.replace(self.setup(), now);
         }
         let island = self.screen.as_ref().and_then(|s| s.island.clone());
-        self.island.set(island.unwrap_or_else(no_island));
+        let island = island.unwrap_or_else(no_island);
+        if is_other {
+            // Another screen's island has seen nothing yet, so what differs between the two is no change.
+            self.island = island::Machine::new(island);
+        } else {
+            self.island.set(island);
+        }
         self.stand();
     }
 
