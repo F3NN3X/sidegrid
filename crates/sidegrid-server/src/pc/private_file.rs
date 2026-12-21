@@ -94,35 +94,22 @@ pub fn create(file: &Path, bytes: &[u8]) -> io::Result<()> {
     }
 }
 
-/// The rule of a file, as Windows writes it.
+/// A rule as Windows writes it, which has short names for some users.
 #[cfg(test)]
-fn rule(file: &Path) -> String {
-    use windows_sys::Win32::Security::Authorization::{
-        ConvertSecurityDescriptorToStringSecurityDescriptorW, GetNamedSecurityInfoW, SE_FILE_OBJECT,
-    };
+fn written(descriptor: PSECURITY_DESCRIPTOR) -> String {
+    use windows_sys::Win32::Security::Authorization::ConvertSecurityDescriptorToStringSecurityDescriptorW;
     use windows_sys::Win32::Security::DACL_SECURITY_INFORMATION;
-    // SAFETY: both blocks Windows gives are freed after they are read.
+    let (mut text, mut length): (*mut u16, u32) = (null_mut(), 0);
+    // SAFETY: the descriptor is one that Windows gave, and both blocks are freed after they are read.
     unsafe {
-        let (mut descriptor, mut text): (PSECURITY_DESCRIPTOR, *mut u16) = (null_mut(), null_mut());
-        let mut length = 0u32;
-        let what = DACL_SECURITY_INFORMATION;
-        GetNamedSecurityInfoW(
-            wide(file).as_ptr(),
-            SE_FILE_OBJECT,
-            what,
-            null_mut(),
-            null_mut(),
-            null_mut(),
-            null_mut(),
-            &mut descriptor,
-        );
-        ConvertSecurityDescriptorToStringSecurityDescriptorW(
+        let done = ConvertSecurityDescriptorToStringSecurityDescriptorW(
             descriptor,
             SDDL_REVISION_1,
-            what,
+            DACL_SECURITY_INFORMATION,
             &mut text,
             &mut length,
         );
+        assert_ne!(done, 0, "{}", io::Error::last_os_error());
         let units = std::slice::from_raw_parts(text, length as usize);
         let rule = String::from_utf16_lossy(units);
         LocalFree(descriptor);
@@ -133,14 +120,42 @@ fn rule(file: &Path) -> String {
 
 #[test]
 fn only_the_user_and_windows_get_in() {
+    use windows_sys::Win32::Security::Authorization::{GetNamedSecurityInfoW, SE_FILE_OBJECT};
+    use windows_sys::Win32::Security::DACL_SECURITY_INFORMATION;
     let file = std::env::temp_dir().join(format!("sidegrid-private-{}", std::process::id()));
     let _ = std::fs::remove_file(&file);
     create(&file, b"x").expect("made");
-    let rule = rule(&file);
+    let (mut is, mut wanted): (PSECURITY_DESCRIPTOR, PSECURITY_DESCRIPTOR) =
+        (null_mut(), null_mut());
+    let user = user().expect("a user");
+    let rule = wide(format!("D:P(A;;FA;;;{user})(A;;FA;;;SY)"));
+    // SAFETY: both texts outlive the calls, and what comes back is freed by `written`.
+    unsafe {
+        let found = GetNamedSecurityInfoW(
+            wide(&file).as_ptr(),
+            SE_FILE_OBJECT,
+            DACL_SECURITY_INFORMATION,
+            null_mut(),
+            null_mut(),
+            null_mut(),
+            null_mut(),
+            &mut is,
+        );
+        assert_eq!(found, 0);
+        let made = ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            rule.as_ptr(),
+            SDDL_REVISION_1,
+            &mut wanted,
+            null_mut(),
+        );
+        assert_ne!(made, 0);
+    }
     let again = create(&file, b"y");
     let _ = std::fs::remove_file(&file);
-    assert!(rule.starts_with("D:P"), "nothing is inherited: {rule}");
-    assert_eq!(rule.matches("(A;").count(), 2, "{rule}");
-    assert!(rule.contains(&user().expect("a user")), "{rule}");
+    assert_eq!(
+        written(is),
+        written(wanted),
+        "these two, and nothing inherited"
+    );
     assert!(again.is_err(), "never over a file that is there");
 }
