@@ -7419,6 +7419,24 @@
           "additionalProperties": false,
           "title": "SafetySettings"
         },
+        "notices": {
+          "type": "object",
+          "title": "NoticeSettings",
+          "properties": {
+            "apps": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "description": "The programs whose notifications Sidegrid may read, by the names Windows has. Left out: none, and no notification is read.",
+              "maxItems": 60
+            }
+          },
+          "additionalProperties": false,
+          "description": "Windows' notifications, for alerts. Left out: they are not read."
+        },
         "debug": {
           "type": "boolean",
           "description": "Writes more down, for finding a fault. Left out: false."
@@ -10571,6 +10589,123 @@
       ],
       "additionalProperties": false
     },
+    "WireAlertsNow": {
+      "title": "WireAlertsNow",
+      "description": "GET /api/alerts: what is wrong now, and the last 200 there were, the newest first.",
+      "type": "object",
+      "properties": {
+        "open": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireOpenAlert",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "For POST /api/seen."
+              },
+              "alert": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "severity": {
+                "$ref": "#/$defs/Severity"
+              },
+              "text": {
+                "$ref": "#/$defs/WireText"
+              },
+              "since": {
+                "type": "integer"
+              },
+              "test": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "alert",
+              "title",
+              "severity",
+              "text",
+              "since",
+              "test"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireAlertsNowRow"
+          }
+        }
+      },
+      "required": [
+        "open",
+        "history"
+      ],
+      "additionalProperties": false
+    },
+    "WireAlertsNowRow": {
+      "type": "object",
+      "properties": {
+        "alert": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "text": {
+          "$ref": "#/$defs/WireText"
+        },
+        "started": {
+          "type": "integer",
+          "description": "In milliseconds since 1970, as the other times."
+        },
+        "ended": {
+          "type": "integer"
+        },
+        "seen": {
+          "type": "integer"
+        },
+        "why": {
+          "type": "string",
+          "enum": [
+            "over",
+            "expired",
+            "unknown",
+            "replaced",
+            "quiet",
+            "off",
+            "removed",
+            "stopped"
+          ],
+          "description": "How it ended, when nobody had seen it."
+        },
+        "quiet": {
+          "type": "boolean",
+          "description": "It came in quiet hours or while muted: only here."
+        },
+        "test": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "alert",
+        "title",
+        "severity",
+        "text",
+        "started",
+        "quiet",
+        "test"
+      ],
+      "additionalProperties": false
+    },
     "WireBackup": {
       "title": "WireBackup",
       "description": "A backup that was made.",
@@ -10625,6 +10760,179 @@
       },
       "required": [
         "backups"
+      ],
+      "additionalProperties": false
+    },
+    "WireControl": {
+      "title": "WireControl",
+      "description": "The body of POST /api/control: what a remote changes. Whatever is left out stays as it is.",
+      "type": "object",
+      "properties": {
+        "display": {
+          "$ref": "#/$defs/Id",
+          "description": "Which display. Left out: all of them."
+        },
+        "page": {
+          "$ref": "#/$defs/Id",
+          "description": "Opens this page. The rules wait, as after a touch."
+        },
+        "screen": {
+          "$ref": "#/$defs/PartName",
+          "description": "Shows this screen, until the server starts again or the display is given another."
+        },
+        "own": {
+          "type": "boolean",
+          "description": "true: shows the display's own screen again."
+        },
+        "dim": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "How bright, in per cent."
+        },
+        "island": {
+          "type": "boolean",
+          "description": "Shows or hides the island."
+        },
+        "mute": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10080
+            }
+          ],
+          "description": "Mutes all alerts for so many minutes, or until it is told false."
+        }
+      },
+      "additionalProperties": false
+    },
+    "WireDisplays": {
+      "title": "WireDisplays",
+      "description": "GET /api/displays: every display, and how it is doing.",
+      "type": "object",
+      "properties": {
+        "displays": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireDisplay",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "paired": {
+                "type": "boolean",
+                "description": "It has a key."
+              },
+              "connections": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "How many pages are connected with it now."
+              },
+              "screen": {
+                "type": "string",
+                "description": "The screen it shows now. Left out: none."
+              },
+              "page": {
+                "type": "string"
+              },
+              "pages": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "title": "WirePage",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "The pages of that screen."
+              },
+              "locked": {
+                "type": "boolean",
+                "description": "Its page is locked."
+              },
+              "waits": {
+                "type": "integer",
+                "description": "Until when its rules wait, in milliseconds since 1970."
+              },
+              "brightness": {
+                "type": "number"
+              },
+              "island": {
+                "type": "boolean",
+                "description": "Its island can be seen."
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "paired",
+              "connections",
+              "page",
+              "pages",
+              "locked",
+              "brightness",
+              "island"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "muted": {
+          "type": "integer",
+          "description": "Until when the alerts are muted, in milliseconds since 1970. Left out: they are not."
+        }
+      },
+      "required": [
+        "displays"
+      ],
+      "additionalProperties": false
+    },
+    "WireDo": {
+      "title": "WireDo",
+      "description": "The body of POST /api/do: a command, as an action has it.",
+      "type": "object",
+      "properties": {
+        "do": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The command, such as media.next."
+        },
+        "with": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "description": "What it needs to know."
+        },
+        "confirmed": {
+          "type": "boolean",
+          "description": "It was held, or touched twice, as the command asks."
+        }
+      },
+      "required": [
+        "do"
       ],
       "additionalProperties": false
     },
@@ -10843,9 +11151,24 @@
       ],
       "additionalProperties": false
     },
+    "WireLetIn": {
+      "title": "WireLetIn",
+      "description": "The answer to a code that was right.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Of the display or the remote."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
     "WireLive": {
       "title": "WireLive",
-      "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds.",
+      "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, pair) come at once, and all of them when it connects.",
       "type": "object",
       "properties": {
         "open": {
@@ -10862,9 +11185,195 @@
         },
         "stale": {
           "$ref": "#/$defs/WireLiveStale"
+        },
+        "page": {
+          "$ref": "#/$defs/WireLivePage"
+        },
+        "screen": {
+          "$ref": "#/$defs/WireLiveScreen"
+        },
+        "alert": {
+          "$ref": "#/$defs/WireLiveAlert"
+        },
+        "island": {
+          "$ref": "#/$defs/WireLiveIsland"
+        },
+        "power": {
+          "$ref": "#/$defs/WireLivePower"
+        },
+        "pair": {
+          "$ref": "#/$defs/WireLivePair"
         }
       },
       "additionalProperties": false
+    },
+    "WireLiveAlert": {
+      "type": "object",
+      "properties": {
+        "show": {
+          "type": "object",
+          "title": "WireAlert",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "This time of the alert, for POST /api/seen."
+            },
+            "alert": {
+              "type": "string",
+              "description": "Which alert."
+            },
+            "title": {
+              "type": "string"
+            },
+            "severity": {
+              "$ref": "#/$defs/Severity"
+            },
+            "text": {
+              "$ref": "#/$defs/WireText"
+            },
+            "look": {
+              "type": "object",
+              "title": "WireAlertLook",
+              "properties": {
+                "style": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                },
+                "behind": {
+                  "type": "string"
+                },
+                "size": {
+                  "type": "string"
+                },
+                "seconds": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "style",
+                "at",
+                "behind",
+                "size",
+                "seconds"
+              ],
+              "additionalProperties": false,
+              "description": "As the alerts file has it, with what is left out filled in."
+            },
+            "since": {
+              "type": "integer",
+              "description": "When it began, in milliseconds since 1970."
+            },
+            "left": {
+              "type": "integer",
+              "description": "Milliseconds it is still shown. Left out: until somebody has seen it."
+            },
+            "test": {
+              "type": "boolean",
+              "description": "Somebody tries it out."
+            }
+          },
+          "required": [
+            "id",
+            "alert",
+            "title",
+            "severity",
+            "text",
+            "look",
+            "since",
+            "test"
+          ],
+          "additionalProperties": false,
+          "description": "The one that is shown over the page. Left out: none."
+        },
+        "lit": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireLit",
+            "properties": {
+              "severity": {
+                "$ref": "#/$defs/Severity"
+              },
+              "cards": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "These cards."
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The cards that show one of these values."
+              }
+            },
+            "required": [
+              "severity"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The cards that light up, for every alert that is open."
+        }
+      },
+      "required": [
+        "lit"
+      ],
+      "additionalProperties": false,
+      "description": "What a display shows of the alerts."
+    },
+    "WireLiveIsland": {
+      "type": "object",
+      "properties": {
+        "hidden": {
+          "type": "boolean",
+          "description": "Somebody has hidden the island."
+        },
+        "show": {
+          "type": "object",
+          "title": "WireIslandShow",
+          "properties": {
+            "from": {
+              "type": "string",
+              "enum": [
+                "alert",
+                "rule"
+              ],
+              "description": "An alert, or one of the island's own rules."
+            },
+            "id": {
+              "type": "string",
+              "description": "Of the alert (for POST /api/seen) or of the rule."
+            },
+            "severity": {
+              "$ref": "#/$defs/Severity"
+            },
+            "text": {
+              "$ref": "#/$defs/WireText"
+            },
+            "since": {
+              "type": "integer",
+              "description": "Since when it is shown, in milliseconds since 1970."
+            }
+          },
+          "required": [
+            "from",
+            "id",
+            "text",
+            "since"
+          ],
+          "additionalProperties": false,
+          "description": "Left out: nothing happens, and it shows what it does then."
+        }
+      },
+      "required": [
+        "hidden"
+      ],
+      "additionalProperties": false,
+      "description": "What the island of a display says."
     },
     "WireLiveNames": {
       "type": "object",
@@ -10918,6 +11427,90 @@
         "every"
       ],
       "additionalProperties": false
+    },
+    "WireLivePage": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "string",
+          "description": "The id of the page that is shown. Empty when there is no screen."
+        },
+        "why": {
+          "type": "string",
+          "enum": [
+            "start",
+            "rule",
+            "touch",
+            "key",
+            "alert"
+          ],
+          "description": "What it comes from."
+        },
+        "rule": {
+          "type": "string",
+          "description": "With rule: its id."
+        },
+        "waits": {
+          "type": "integer",
+          "description": "Until when the rules wait after a touch, in milliseconds since 1970. Left out: they don't."
+        },
+        "locked": {
+          "type": "boolean",
+          "description": "The page is locked: no rule and no finger changes it."
+        }
+      },
+      "required": [
+        "page",
+        "why",
+        "locked"
+      ],
+      "additionalProperties": false,
+      "description": "Which page a display shows."
+    },
+    "WireLivePair": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false,
+      "description": "The display was sent away: its key is no good any more, and the connection ends."
+    },
+    "WireLivePower": {
+      "type": "object",
+      "properties": {
+        "brightness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "In per cent."
+        },
+        "idle": {
+          "type": "boolean",
+          "description": "It is dimmed because nobody touched it."
+        }
+      },
+      "required": [
+        "brightness",
+        "idle"
+      ],
+      "additionalProperties": false,
+      "description": "How bright a display is."
+    },
+    "WireLiveScreen": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Which screen. Left out: there is none."
+        },
+        "version": {
+          "type": "string",
+          "description": "Another one when anything of it changed: then the page reads GET /api/screen again."
+        }
+      },
+      "required": [
+        "version"
+      ],
+      "additionalProperties": false,
+      "description": "The screen a display shows, or something it is drawn with, is another one."
     },
     "WireLiveSources": {
       "type": "object",
@@ -11056,6 +11649,150 @@
       ],
       "additionalProperties": false
     },
+    "WireOwnScreen": {
+      "title": "WireOwnScreen",
+      "description": "GET /api/screen: everything a display needs to draw what it shows, and nothing else.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string",
+          "description": "As the screen event has it."
+        },
+        "name": {
+          "type": "string",
+          "description": "Left out: there is no screen."
+        },
+        "display": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "What the display itself is set to, without its key and without what is only this PC's."
+        },
+        "screen": {
+          "$ref": "#/$defs/Screen"
+        },
+        "widgets": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "The widgets on it, by name."
+        },
+        "themes": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "The themes it wears, by name."
+        },
+        "changes": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "What the user changed in those themes, by name."
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The values it may ask for. A part that is only known while it runs is a *."
+        }
+      },
+      "required": [
+        "version",
+        "display",
+        "widgets",
+        "themes",
+        "changes",
+        "values"
+      ],
+      "additionalProperties": false
+    },
+    "WirePair": {
+      "title": "WirePair",
+      "description": "The answer to POST /api/pair: what a new display or remote shows, and what it waits with.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Six letters, to be typed in the studio."
+        },
+        "secret": {
+          "type": "string",
+          "description": "For GET /api/pair, as Authorization: Bearer. Never shown."
+        },
+        "seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How long the code is good."
+        },
+        "pc": {
+          "type": "string",
+          "description": "What this PC is called."
+        }
+      },
+      "required": [
+        "code",
+        "secret",
+        "seconds",
+        "pc"
+      ],
+      "additionalProperties": false
+    },
+    "WirePaired": {
+      "title": "WirePaired",
+      "description": "The answer to GET /api/pair: 202 while nobody has typed the code, and 200 once, with the key.",
+      "type": "object",
+      "properties": {
+        "as": {
+          "type": "string",
+          "enum": [
+            "display",
+            "remote"
+          ],
+          "description": "What it was let in as."
+        },
+        "id": {
+          "type": "string",
+          "description": "Its id."
+        },
+        "key": {
+          "type": "string",
+          "description": "What it shows with every request, as Authorization: Bearer. It is given once and kept nowhere."
+        }
+      },
+      "required": [
+        "as",
+        "id",
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "WirePairing": {
+      "title": "WirePairing",
+      "description": "The body of POST /api/displays/pair and POST /api/remotes/pair: the code that a display or a remote shows.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Six letters, in any case."
+        },
+        "display": {
+          "$ref": "#/$defs/Id",
+          "description": "The display it is: that gets another key, and whatever had the last one is sent away. Left out: a new one."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "\\S"
+        },
+        "screen": {
+          "$ref": "#/$defs/PartName",
+          "description": "What a new display shows. Left out: what the settings say."
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "additionalProperties": false
+    },
     "WirePicture": {
       "title": "WirePicture",
       "description": "The answer to a picture that was kept.",
@@ -11068,6 +11805,42 @@
       },
       "required": [
         "picture"
+      ],
+      "additionalProperties": false
+    },
+    "WireRemotes": {
+      "title": "WireRemotes",
+      "description": "GET /api/remotes: what can control the displays with a key of its own.",
+      "type": "object",
+      "properties": {
+        "remotes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireRemote",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "since": {
+                "type": "string",
+                "description": "When it was paired, such as 2026-01-31T18:30:00Z."
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "since"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "remotes"
       ],
       "additionalProperties": false
     },
@@ -11130,6 +11903,22 @@
       },
       "required": [
         "copy"
+      ],
+      "additionalProperties": false
+    },
+    "WireSeenAlert": {
+      "title": "WireSeenAlert",
+      "description": "The body of POST /api/seen: somebody has seen this alert.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "This time of the alert."
+        }
+      },
+      "required": [
+        "id"
       ],
       "additionalProperties": false
     },
@@ -11235,6 +12024,70 @@
       "required": [
         "version"
       ],
+      "additionalProperties": false
+    },
+    "WireText": {
+      "title": "WireText",
+      "description": "A text with the values it names, as they were at one moment. The page writes the numbers, as the user set them.",
+      "type": "object",
+      "properties": {
+        "template": {
+          "type": "string",
+          "description": "The text, with each value in braces as {name} or {name:format}."
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireNamed",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "value": {
+                "description": "Null: it was not known."
+              },
+              "unit": {
+                "type": "string",
+                "description": "The base unit of a number."
+              }
+            },
+            "required": [
+              "name",
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "template",
+        "values"
+      ],
+      "additionalProperties": false
+    },
+    "WireTouch": {
+      "title": "WireTouch",
+      "description": "The body of POST /api/touch: a finger on a display. With nothing in it, the rules wait from now on.",
+      "type": "object",
+      "properties": {
+        "page": {
+          "$ref": "#/$defs/Id",
+          "description": "The page it chose."
+        },
+        "key": {
+          "type": "boolean",
+          "description": "A key opened the page, and not a finger that swiped."
+        },
+        "screen": {
+          "$ref": "#/$defs/PartName",
+          "description": "Another screen, which a key of this one opens."
+        },
+        "end": {
+          "type": "boolean",
+          "description": "A tap on the mark: the rules don't wait any longer."
+        }
+      },
       "additionalProperties": false
     },
     "WireValueList": {

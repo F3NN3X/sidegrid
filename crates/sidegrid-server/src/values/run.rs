@@ -32,8 +32,10 @@ impl Sources {
             .build()?;
         let inside = runtime.enter();
         let begin = |source| start(source, Arc::clone(values) as Arc<dyn Host>);
-        let running = sources.into_iter().map(begin).collect();
+        let ids: Vec<_> = sources.iter().map(|s| (s.id(), s.declares())).collect();
+        let running: Vec<_> = sources.into_iter().map(begin).collect();
         drop(inside);
+        values.commands.reach(ids.into_iter().zip(&running));
         Ok(Self { runtime, running })
     }
 

@@ -1,0 +1,393 @@
+//! The logic with files of its own and values that are made up, at moments that are given to it.
+mod world;
+
+use super::brain::{Brain, names_of};
+use super::files::Files;
+use super::time::{Clock, Time};
+use super::*;
+use crate::values::known::Known;
+use serde_json::json;
+use sidegrid_sources::Source;
+use std::collections::BTreeSet;
+use std::time::Instant;
+use world::{Late, World, timer};
+
+/// A brain on the files of a world, at given moments.
+struct Desk<'a> {
+    world: &'a World,
+    files: Files,
+    brain: Brain,
+    known: Known,
+    clock: Clock,
+    began: Instant,
+}
+
+/// What the PC's clock says when it begins.
+const WALL: u64 = 1_800_000_000_000;
+
+impl<'a> Desk<'a> {
+    fn new(world: &'a World) -> Self {
+        let (files, began) = (world.files(), Instant::now());
+        let mut clock = Clock::start_at(began, WALL);
+        let time = clock.time_at(began, WALL, 720);
+        let mut desk = Self {
+            world,
+            brain: Brain::new(files.found.clone(), time),
+            files,
+            known: Known::default(),
+            clock,
+            began,
+        };
+        desk.known
+            .read(names_of(&desk.files.found), &world.parts.values);
+        desk
+    }
+
+    fn time(&mut self, after: Duration, minute: u32) -> Time {
+        let wall = WALL + after.as_millis() as u64;
+        self.clock.time_at(self.began + after, wall, minute)
+    }
+
+    /// What the display is told so long after it began, at this minute of the day.
+    fn at(&mut self, after: Duration, minute: u32) -> Told {
+        self.known.look(&self.world.parts.values);
+        let time = self.time(after, minute);
+        self.brain.look(&self.known, time).told.remove(0).1
+    }
+
+    /// The files are read again.
+    fn saved(&mut self, after: Duration) -> Told {
+        self.files.look(&self.brain.needs(), true);
+        let time = self.time(after, 720);
+        let found = self.files.found.clone();
+        self.brain.set(found, &self.known, time);
+        self.at(after, 720)
+    }
+
+    fn act(&mut self, act: Act) -> Result<(), No> {
+        let time = self.time(Duration::from_secs(1), 720);
+        self.brain.act(Some("desk"), &[act], &self.known, time)
+    }
+}
+
+fn event<'a>(told: &'a Told, name: &str) -> &'a Value {
+    let found = told.events.iter().find(|(n, _)| *n == name);
+    &found.expect("it is always told").1
+}
+
+fn page(told: &Told) -> &str {
+    event(told, "page")["page"].as_str().expect("a page")
+}
+
+fn shows(told: &Told) -> &str {
+    told.screen.as_ref().map_or("", |screen| &screen.name)
+}
+
+fn alert(id: &str, when: &Value) -> Value {
+    json!({ "id": id, "title": id, "severity": "danger", "when": when, "look": { "seconds": 0 } })
+}
+
+#[test]
+fn the_time_that_the_pc_sleeps_does_not_count() {
+    let world = World::new("sleep", &timer());
+    world.display(&json!({}));
+    let mut late = alert("late", &json!({ "value": "timer.state", "is": "running" }));
+    late["for"] = 60.into();
+    world.alerts(&Value::Null, &json!([late]));
+    world.timer("running");
+    let mut desk = Desk::new(&world);
+    let seconds = Duration::from_secs;
+    desk.at(Duration::ZERO, 720);
+    desk.at(seconds(30), 720);
+    // Asleep for eight hours, 30 seconds after it began to hold.
+    let woke = seconds(30) + seconds(8 * 3600);
+    for (after, begun) in [(0, 0), (29, 0), (31, 1)] {
+        desk.at(woke + seconds(after), 720);
+        let time = desk.time(woke + seconds(after), 720);
+        let open = desk.brain.open(time);
+        assert_eq!(open.len(), begun, "{after} seconds after it woke");
+        if begun > 0 {
+            let since = WALL + (woke + seconds(after)).as_millis() as u64;
+            assert_eq!(open[0]["since"], since, "by the PC's clock it is now");
+        }
+    }
+}
+
+/// In March the clock goes from 01:59 to 03:00: the quiet hours end then, and not an hour later.
+#[test]
+fn quiet_hours_go_by_the_clock_on_the_wall() {
+    let world = World::new("quiet", &timer());
+    world.display(&json!({}));
+    let when = json!({ "value": "timer.state", "is": "running" });
+    let quiet = json!({ "from": "22:00", "to": "02:30" });
+    let mut night = alert("night", &when);
+    // What is dangerous comes at night too.
+    night["severity"] = "warning".into();
+    world.alerts(&quiet, &json!([night]));
+    world.timer("running");
+    let mut desk = Desk::new(&world);
+    let minute = Duration::from_secs(60);
+    let told = desk.at(Duration::ZERO, 119);
+    assert!(event(&told, "alert").get("show").is_none(), "it is quiet");
+    let told = desk.at(minute, 180);
+    assert_eq!(event(&told, "alert")["show"]["alert"], "night");
+    // In October it is 02:59 and then 02:00 again: what comes in that second hour is quiet again.
+    world.timer("off");
+    desk.at(minute * 2, 179);
+    world.timer("running");
+    let told = desk.at(minute * 3, 120);
+    assert!(event(&told, "alert").get("show").is_none());
+}
+
+#[test]
+fn a_display_shows_a_screen_as_long_as_there_is_one() {
+    let world = World::new("gone", &timer());
+    for id in ["first", "own", "other"] {
+        world.screen(id, id, &json!([]));
+    }
+    world.display(&json!({ "screen": "mine/own" }));
+    let mut desk = Desk::new(&world);
+    let second = Duration::from_secs(1);
+    assert_eq!(shows(&desk.at(Duration::ZERO, 720)), "mine/own");
+    let page_two = Act::Page {
+        page: "two".into(),
+        key: true,
+    };
+    assert_eq!(desk.act(page_two.clone()), Ok(()));
+
+    // Saved while it is shown: the same page of what is there now.
+    let before = desk.at(second, 720);
+    world.screen("own", "Another title", &json!([]));
+    let told = desk.saved(second * 2);
+    assert_eq!((shows(&told), page(&told)), ("mine/own", "two"));
+    assert_ne!(told.version, before.version);
+
+    // Another one, chosen in the studio.
+    world.display(&json!({ "screen": "mine/other" }));
+    let told = desk.saved(second * 3);
+    assert_eq!((shows(&told), page(&told)), ("mine/other", "one"));
+
+    // One that somebody chose goes, then its own, then all of them.
+    desk.files.look(&BTreeSet::from(["mine/own".into()]), true);
+    let (time, found) = (desk.time(second * 4, 720), desk.files.found.clone());
+    desk.brain.set(found, &desk.known, time);
+    assert_eq!(desk.act(Act::Screen(Some("mine/own".into()))), Ok(()));
+    assert_eq!(shows(&desk.at(second * 5, 720)), "mine/own");
+    for (gone, left) in [
+        ("own", "mine/other"),
+        ("other", "mine/first"),
+        ("first", "sidegrid/starter"),
+    ] {
+        std::fs::remove_dir_all(world.root.join("mine/screens").join(gone)).expect("removed");
+        let told = desk.saved(second * 6);
+        assert_eq!(shows(&told), left, "without {gone}");
+        assert!(!page(&told).is_empty());
+    }
+
+    // Nobody turns the page of a display that shows one only, or that is locked.
+    assert_eq!(desk.act(Act::Lock), Ok(()));
+    assert_eq!(desk.act(Act::Next), Err(No::Locked));
+    assert_eq!(desk.act(page_two.clone()), Err(No::Missing));
+    world.screen("own", "own", &json!([]));
+    world.display(&json!({ "screen": "mine/own", "page": "three" }));
+    assert_eq!(page(&desk.saved(second * 7)), "three");
+    assert_eq!(desk.act(page_two), Err(No::Fixed));
+}
+
+/// What only a page knows is not decided by, whoever wrote it: also not when it would hold as long as nothing is known.
+#[test]
+fn a_rule_that_asks_what_only_a_page_knows_never_holds() {
+    let world = World::new("undecided", &timer());
+    world.display(&json!({ "screen": "mine/desk" }));
+    let rule = |id: &str, when: Value| json!({ "id": id, "when": when, "page": "two", "for": 0 });
+    let rules = json!([
+        rule("locked", json!("!screen.locked")),
+        rule("top", json!({ "value": "cpu.load@max", "missing": true }))
+    ]);
+    world.screen("desk", "Desk", &rules);
+    let when = json!({ "value": "screen.brightness", "missing": true });
+    world.alerts(&Value::Null, &json!([alert("dim", &when)]));
+    let told = Desk::new(&world).at(Duration::ZERO, 720);
+    assert_eq!(page(&told), "one");
+    assert!(event(&told, "alert").get("show").is_none());
+}
+
+/// Runs it all as the server does, and gives what the display is told once this is so.
+async fn until(logic: &Logic, what: &str, is_so: impl Fn(&Told) -> bool) -> Arc<Told> {
+    let mut told = logic.hear("desk").expect("the display");
+    let found = tokio::time::timeout(Duration::from_secs(10), told.wait_for(|t| is_so(t))).await;
+    Arc::clone(&found.expect(what).expect("it runs"))
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn nothing_is_decided_before_the_sources_have_said_something() {
+    let late: Vec<Arc<dyn Source>> = vec![Arc::new(Late(Duration::from_millis(1500), "running"))];
+    let world = World::new("start", &late);
+    world.display(&json!({ "screen": "mine/desk" }));
+    let missing = json!({ "value": "timer.state", "missing": true });
+    let running = json!({ "value": "timer.state", "is": "running" });
+    let rule = |id: &str, when: &Value, page: &str| json!({ "id": id, "when": when, "page": page, "for": 0 });
+    let rules = json!([
+        rule("unknown", &json!("!timer.state"), "two"),
+        rule("runs", &running, "three")
+    ]);
+    world.screen("desk", "Desk", &rules);
+    world.alerts(&Value::Null, &json!([alert("missing", &missing)]));
+
+    let (logic, stop) = (Arc::new(Logic::default()), Stop::default());
+    let sources = crate::values::run::Sources::start(late, &world.parts.values).expect("started");
+    let began = Instant::now();
+    let ran = Arc::clone(&logic)
+        .begin(world.parts.clone(), stop.clone())
+        .await;
+    let told = logic.told("desk").expect("it is there at once");
+    assert_eq!((shows(&told), page(&told)), ("mine/desk", "one"));
+    let first = until(&logic, "a page", |t| page(t) != "one").await;
+    assert_eq!(page(&first), "three");
+    assert!(
+        began.elapsed() < Duration::from_secs(4),
+        "it isn't waited for longer"
+    );
+    assert!(logic.alerts().history.is_empty());
+    stop.begin();
+    ran.await.expect("it ends");
+    tokio::task::spawn_blocking(|| sources.stop())
+        .await
+        .expect("stopped");
+}
+
+/// What was open is over after a restart when it isn't so any more, and comes once when it is. What was said stays, and what can't be
+/// read is put aside.
+#[tokio::test(flavor = "multi_thread")]
+async fn after_a_restart_an_alert_comes_only_when_it_still_holds() {
+    let mut world = World::new("restart", &timer());
+    let when = |state: &str| json!({ "value": "timer.state", "is": state });
+    let alerts = json!([
+        alert("runs", &when("running")),
+        alert("done", &when("done"))
+    ]);
+    let shown = |told: &Told| event(told, "alert")["show"]["alert"].clone();
+    for (state, comes, rows) in [("running", "runs", 1), ("done", "done", 2)] {
+        world.display(&json!({}));
+        world.alerts(&Value::Null, &alerts);
+        world.timer(state);
+        let (logic, stop) = (Arc::new(Logic::default()), Stop::default());
+        let ran = Arc::clone(&logic)
+            .begin(world.parts.clone(), stop.clone())
+            .await;
+        until(&logic, comes, |told| shown(told) == comes).await;
+        let history = logic.alerts().history;
+        assert_eq!((history.len(), &history[0]["alert"]), (rows, &json!(comes)));
+        if rows == 2 {
+            assert_eq!(history[1]["why"], "stopped");
+        }
+        assert_eq!(logic.alerts().open.len(), 1);
+        stop.begin();
+        ran.await.expect("it ends");
+        // Another server on the same folder.
+        let root = std::mem::take(&mut world.root);
+        world = World::on(root, &timer());
+    }
+
+    let file = world.root.join("state/alert-history.json");
+    std::fs::write(&file, "{ \"format\": 1, \"rows\": [").expect("written");
+    assert_eq!(
+        history::read(&world.parts.store).map(|rows| rows.len()),
+        Some(0)
+    );
+    assert!(!file.exists());
+    let aside = world.parts.store.aside();
+    assert_eq!(aside[0].file, "state/alert-history.json");
+}
+
+/// The task breaks while two alerts are open, one of which somebody has seen. None of it is lost, and nothing comes a second time.
+#[tokio::test(flavor = "multi_thread")]
+async fn alerts_go_on_when_the_logic_begins_again() {
+    let world = World::new("again", &timer());
+    world.display(&json!({}));
+    let running = json!({ "value": "timer.state", "is": "running" });
+    world.alerts(
+        &Value::Null,
+        &json!([alert("runs", &running), alert("seen", &running)]),
+    );
+    world.timer("running");
+    let (logic, stop) = (Arc::new(Logic::default()), Stop::default());
+    let begin = async || {
+        let run = Run::begin(Arc::clone(&logic), world.parts.clone()).await;
+        run.expect("it begins")
+    };
+    let first = tokio::spawn(begin().await.until(stop.clone()));
+    let row = |alert: &str| {
+        let history = logic.alerts().history;
+        let mut found = history.iter().filter(|row| row["alert"] == alert);
+        let row = found.next().expect("a line").clone();
+        assert!(found.next().is_none(), "one line for {alert}");
+        row
+    };
+    until(&logic, "both", |_| logic.alerts().open.len() == 2).await;
+    let id = |alert: &str| {
+        let open = logic.alerts().open;
+        let found = open.iter().find(|open| open["alert"] == alert);
+        found.expect("it is open")["id"]
+            .as_str()
+            .expect("an id")
+            .to_string()
+    };
+    let seen = logic.act(None, Act::Seen(id("seen"))).await;
+    assert_eq!(seen, Ok(()));
+    let before = [row("runs"), row("seen")];
+
+    // On the disk soon, and not only when the server stops.
+    let file = world.root.join("state/alert-history.json");
+    let began = Instant::now();
+    let written = || {
+        let text = std::fs::read(&file).unwrap_or_default();
+        let found: Value = serde_json::from_slice(&text).unwrap_or_default();
+        let rows = found["rows"].as_array().cloned().unwrap_or_default();
+        rows.iter().any(|row| !row["seen"].is_null())
+    };
+    while !written() {
+        assert!(
+            began.elapsed() < Duration::from_secs(2),
+            "it is written soon"
+        );
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+
+    first.abort();
+    assert!(first.await.is_err());
+    let second = tokio::spawn(begin().await.until(stop.clone()));
+    until(&logic, "the open one", |_| logic.alerts().open.len() == 1).await;
+    assert_eq!([row("runs"), row("seen")], before);
+    assert_eq!(logic.alerts().open[0]["alert"], "runs");
+
+    // It broke again, and what was open was over when it was back.
+    second.abort();
+    assert!(second.await.is_err());
+    world.timer("off");
+    let third = tokio::spawn(begin().await.until(stop.clone()));
+    assert_eq!(row("runs")["why"], "over");
+    assert_eq!(row("seen"), before[1]);
+    // From then on it is a new time.
+    world.timer("running");
+    until(&logic, "both again", |_| logic.alerts().open.len() == 2).await;
+    assert_eq!(logic.alerts().history.len(), 4);
+    stop.begin();
+    third.await.expect("it ends");
+}
+
+#[tokio::test(start_paused = true)]
+async fn whoever_saved_is_told_when_the_displays_are_not() {
+    let logic = Logic::default();
+    assert!(!logic.saved().await, "nothing runs that could tell them");
+}
+
+#[tokio::test]
+async fn the_next_look_at_the_files_counts_from_the_end_of_the_last() {
+    let mut reading = super::run::Beside::new();
+    let began = Instant::now();
+    reading.begin(|| std::thread::sleep(Duration::from_millis(200)));
+    assert!(!reading.is_free());
+    assert!(reading.done().await.is_some() && reading.is_free());
+    assert!(reading.ended.duration_since(began) >= Duration::from_millis(200));
+}

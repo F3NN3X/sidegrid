@@ -1,0 +1,373 @@
+//! A display from its code to being sent away, as it asks over the network, and what it is refused.
+mod support;
+
+use serde_json::{Value, json};
+use sidegrid_formats::types;
+use std::fs;
+use support::{Page, Server, code, told};
+
+fn put(server: &Server, path: &str, doc: &Value) {
+    let new = [("If-None-Match", "*")];
+    let done = server.as_app("PUT", path, &new, doc.to_string().as_bytes());
+    assert_eq!(done.status, 201, "{}", String::from_utf8_lossy(&done.body));
+}
+
+fn card(id: &str, at: i32, value: &str) -> Value {
+    json!({ "id": id, "widget": "sidegrid/value", "at": [at, 0, 1, 1], "settings": { "value": value } })
+}
+
+/// A screen with two pages, a rule that is always so on the second page's page, and one value.
+fn screen(value: &str) -> Value {
+    json!({
+        "format": 1, "title": "Desk", "size": { "width": 800, "height": 480 }, "grid": { "columns": 4, "rows": 2 },
+        "theme": "sidegrid/classic", "background": { "picture": "{media.cover}" },
+        "pages": [
+            { "id": "one", "title": "One", "cards": [card("a", 0, value)] },
+            { "id": "two", "title": "Two", "cards": [] }
+        ],
+        "rules": [{ "id": "always", "when": { "value": "clock.day", "above": -1 }, "page": "two", "for": 0 }]
+    })
+}
+
+fn ask(server: &Server, key: &str, method: &str, path: &str, body: &Value) -> (u16, String) {
+    let key = format!("Bearer {key}");
+    let body = if body.is_null() {
+        String::new()
+    } else {
+        body.to_string()
+    };
+    let done = server.ask(method, path, &[("Authorization", &key)], body.as_bytes());
+    let why = if done.status < 400 {
+        String::new()
+    } else {
+        code(&done)
+    };
+    (done.status, why)
+}
+
+#[test]
+fn a_code_lets_in_once_and_a_display_that_is_sent_away_is_gone_at_once() {
+    let server = Server::start("pairing");
+    let (typed, secret) = server.wait();
+    assert_eq!(server.fetch(&secret).status, 202);
+    let wrong = server.let_in("displays", "BBBBBB", &json!({}));
+    assert_eq!((wrong.status, code(&wrong).as_str()), (404, "code"));
+    let missing = server.let_in("displays", &typed, &json!({ "display": "none" }));
+    assert_eq!(missing.status, 404, "and the code is still good");
+    assert_eq!(
+        server
+            .let_in("displays", &typed, &json!({ "title": "Tab let" }))
+            .status,
+        201
+    );
+    assert_eq!(server.let_in("displays", &typed, &json!({})).status, 404);
+    let paired = told(&server.fetch(&secret));
+    let _: types::WirePaired =
+        serde_json::from_value(paired.clone()).expect("as the schema has it");
+    assert_eq!(
+        (&paired["as"], &paired["id"]),
+        (&json!("display"), &json!("tab-let"))
+    );
+    assert_eq!(server.fetch(&secret).status, 404, "the key is given once");
+    let key = paired["key"].as_str().expect("a key");
+
+    // Only what is worked out from it is kept.
+    let file = fs::read_to_string(server.root.join("state/displays.json")).expect("the file");
+    assert!(file.contains("sha256:") && !file.contains(key));
+
+    let token = format!("Bearer {key}");
+    let mut pages: Vec<_> = (0..4)
+        .map(|_| {
+            let mut page = Page::with(&server, &token, "names=");
+            assert!(page.until("event: page").is_some());
+            page
+        })
+        .collect();
+    let mut first = pages.remove(0);
+    assert!(
+        first.until("nothing says this").is_none(),
+        "only three stay"
+    );
+
+    // A name alone is nobody.
+    let nobody = server.ask("GET", "/api/screen?display=tab-let", &[], b"");
+    assert_eq!((nobody.status, code(&nobody).as_str()), (401, "paired"));
+    let away = server.as_app("DELETE", "/api/displays/tab-let/key", &[], b"");
+    assert_eq!(away.status, 204);
+    assert_eq!(
+        ask(&server, key, "GET", "/api/screen", &Value::Null),
+        (401, "paired".into())
+    );
+    for mut page in pages {
+        assert!(page.until("event: pair").is_some());
+        assert!(page.until("nothing says this").is_none(), "it ended");
+    }
+    let all = told(&server.as_app("GET", "/api/displays", &[], b""));
+    let _: types::WireDisplays = serde_json::from_value(all.clone()).expect("as the schema has it");
+    assert_eq!(
+        (&all["displays"][0]["id"], &all["displays"][0]["paired"]),
+        (&json!("tab-let"), &json!(false))
+    );
+}
+
+#[test]
+fn a_display_is_given_only_what_its_screen_names() {
+    let server = Server::start("may");
+    put(&server, "/api/files/screens/open", &screen("clock.day"));
+    put(
+        &server,
+        "/api/files/screens/secret",
+        &screen("calendar.next"),
+    );
+    let pair = |title: &str, screen: &str| {
+        let (typed, secret) = server.wait();
+        let done = server.let_in(
+            "displays",
+            &typed,
+            &json!({ "title": title, "screen": screen }),
+        );
+        assert_eq!(done.status, 201);
+        let paired = told(&server.fetch(&secret));
+        paired["key"].as_str().expect("a key").to_string()
+    };
+    let (open, secret) = (pair("open", "mine/open"), pair("secret", "mine/secret"));
+
+    let token = format!("Bearer {open}");
+    let own = told(&server.ask("GET", "/api/screen", &[("Authorization", &token)], b""));
+    let _: types::WireOwnScreen =
+        serde_json::from_value(own.clone()).expect("as the schema has it");
+    assert_eq!(own["name"], "mine/open");
+    assert_eq!(own["values"], json!(["clock.day", "media.cover"]));
+    assert!(own["display"].get("key").is_none());
+
+    let get = |key: &str, path: &str| ask(&server, key, "GET", path, &Value::Null);
+    let no = (403, "not-on-it".to_string());
+    for path in [
+        "/api/values/now?names=",
+        "/api/live?names=",
+        "/api/live?display=secret&names=",
+    ] {
+        for name in ["calendar.next", "*", "clock.*", "alerts", "clock.week"] {
+            assert_eq!(get(&open, &format!("{path}{name}")), no, "{path}{name}");
+        }
+    }
+    assert_eq!(get(&open, "/api/values/now?names=clock.day").0, 200);
+    assert_eq!(get(&secret, "/api/values/now?names=calendar.next").0, 200);
+    assert_eq!(get(&secret, "/api/values/now?names=clock.day"), no);
+    assert_eq!(get(&open, "/api/history?name=cpu.load&span=15"), no);
+    assert_eq!(get(&open, "/api/screen/files/other.webp"), no);
+    assert_eq!(get(&open, "/api/library/other.webp"), no);
+    assert_eq!(get(&open, "/api/themes/mine/blue/x.svg"), no);
+    assert_eq!(
+        get(&open, "/api/themes/sidegrid/classic/drawings/gauge.svg").0,
+        200
+    );
+    assert_eq!(get(&open, "/api/themes/sidegrid/classic/theme.json").0, 404);
+    // Without names it is what it may see, and no more.
+    let now = told(&server.ask("GET", "/api/values/now", &[("Authorization", &token)], b""));
+    let names: Vec<_> = now["set"].as_object().expect("values").keys().collect();
+    assert_eq!(names, ["clock.day"]);
+
+    let post = |path: &str, body: Value| ask(&server, &open, "POST", path, &body);
+    assert_eq!(post("/api/do", json!({ "do": "media.next" })), no);
+    assert_eq!(post("/api/do", json!({ "do": "screen.mute" })), no);
+    assert_eq!(post("/api/touch", json!({ "screen": "mine/secret" })), no);
+    assert_eq!(post("/api/touch", json!({ "page": "none" })).0, 404);
+    assert_eq!(post("/api/touch", json!({ "page": "one" })).0, 204);
+    assert_eq!(post("/api/seen", json!({ "id": "none-1" })).0, 404);
+
+    // Nobody else's connection, and nothing of the old screen once it shows another.
+    let mut page = Page::with(&server, &token, "names=clock.day");
+    let line = page.until("\"connection\":").expect("who it is");
+    let line: Value = serde_json::from_str(line.trim_start_matches("data: ")).expect("JSON");
+    let names = format!(
+        "/api/live/{}/names",
+        line["connection"].as_str().expect("an id")
+    );
+    let asked = json!({ "seq": 1, "names": ["calendar.next"] });
+    assert_eq!(
+        ask(&server, &secret, "POST", &names, &asked),
+        (404, "missing".into())
+    );
+    assert_eq!(ask(&server, &open, "POST", &names, &asked), no);
+    assert!(page.until("clock.day").is_some());
+    let control = json!({ "display": "open", "screen": "mine/secret" });
+    assert_eq!(
+        server
+            .as_app("POST", "/api/control", &[], control.to_string().as_bytes())
+            .status,
+        204
+    );
+    assert!(page.until("mine/secret").is_some());
+    assert_eq!(get(&open, "/api/values/now?names=clock.day"), no);
+}
+
+#[test]
+fn a_remote_changes_the_displays_and_reads_nothing() {
+    let server = Server::start("remote");
+    put(&server, "/api/files/screens/desk", &screen("clock.day"));
+    let (display, remote) = (server.pair("displays"), server.pair("remotes"));
+    let mut page = Page::with(&server, &format!("Bearer {display}"), "names=");
+    assert!(page.until("\"page\":\"two\"").is_some(), "the rule holds");
+    let change = |body: Value| ask(&server, &remote, "POST", "/api/control", &body).0;
+    assert_eq!(
+        change(json!({ "display": "desk", "page": "one", "dim": 40 })),
+        204
+    );
+    assert!(page.until("\"page\":\"one\"").is_some());
+    assert!(page.until("\"brightness\":40").is_some());
+    assert_eq!(change(json!({ "page": "none" })), 404);
+    assert_eq!(change(json!({ "display": "other", "dim": 1 })), 404);
+    assert_eq!(change(json!({})), 400);
+    assert_eq!(change(json!({ "mute": 5 })), 204);
+    // One thing that can't be, and none of it is done.
+    for (wrong, status) in [
+        (json!({ "dim": 10, "page": "none" }), 404),
+        (json!({ "dim": 101 }), 422),
+        (json!({ "dim": 10, "mute": 10081 }), 422),
+        (json!({ "dim": 10, "mute": 1e300 }), 422),
+        (json!({ "dim": -1 }), 422),
+    ] {
+        assert_eq!(change(wrong.clone()), status, "{wrong}");
+    }
+    let key = format!("Bearer {remote}");
+    let now = told(&server.ask("GET", "/api/control", &[("Authorization", &key)], b""));
+    assert_eq!(now["displays"][0]["brightness"], 40.0);
+    let token = format!("Bearer {remote}");
+    let all = told(&server.ask("GET", "/api/control", &[("Authorization", &token)], b""));
+    assert_eq!(all["displays"][0]["page"], "one");
+    assert!(all["muted"].is_number());
+    assert_eq!(
+        server
+            .as_app("DELETE", "/api/remotes/desk", &[], b"")
+            .status,
+        204
+    );
+    assert_eq!(change(json!({ "dim": 1 })), 401);
+}
+
+/// Whoever was sent away stays away: also when the file can't be written, and when a backup of before that is put back.
+#[test]
+fn nothing_brings_back_who_was_sent_away() {
+    let server = Server::start("stays-away");
+    let first = server.pair("displays");
+    let get = |key: &str| ask(&server, key, "GET", "/api/screen", &Value::Null).0;
+    let away = || server.as_app("DELETE", "/api/displays/desk/key", &[], b"");
+    let backup = told(&server.as_app("POST", "/api/backups", &[], b""));
+    let restore = format!(
+        "/api/backups/{}/restore",
+        backup["name"].as_str().expect("a name")
+    );
+    let restore = || {
+        server
+            .as_app("POST", &restore, &[], b"{ \"accept\": true }")
+            .status
+    };
+
+    // The file can't be read: it is gone all the same, and the studio is told.
+    let file = server.root.join("state/displays.json");
+    let before = fs::read(&file).expect("the file");
+    fs::write(&file, "{ not JSON").expect("written");
+    let done = away();
+    assert_eq!((done.status, code(&done).as_str()), (500, "not-written"));
+    assert_eq!(get(&first), 401);
+    // Put back by hand, with the key still in it.
+    fs::write(&file, before).expect("written");
+    assert_eq!(server.as_app("GET", "/api/displays", &[], b"").status, 200);
+    let gone = || !fs::read_to_string(&file).is_ok_and(|text| text.contains("sha256:"));
+    let began = std::time::Instant::now();
+    while !gone() && began.elapsed() < support::PATIENCE {
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    assert!(gone() && get(&first) == 401);
+
+    assert_eq!(restore(), 200);
+    assert_eq!(get(&first), 401, "it has no key now, so it gets none");
+    // It has another one now, and keeps that.
+    let (typed, secret) = server.wait();
+    let again = server.let_in("displays", &typed, &json!({ "display": "desk" }));
+    assert_eq!(again.status, 201);
+    let paired = told(&server.fetch(&secret));
+    let second = paired["key"].as_str().expect("a key");
+    assert_eq!(restore(), 200);
+    assert_eq!((get(&first), get(second)), (401, 200));
+}
+
+/// The file of the remotes is broken: sending one away keeps the others.
+#[test]
+fn a_broken_file_loses_no_remote() {
+    let server = Server::start("remotes");
+    let keys = ["one", "two", "three"].map(|title| {
+        let (typed, secret) = server.wait();
+        let done = server.let_in("remotes", &typed, &json!({ "title": title }));
+        assert_eq!(done.status, 201);
+        let paired = told(&server.fetch(&secret));
+        paired["key"].as_str().expect("a key").to_string()
+    });
+    let file = server.root.join("state/remotes.json");
+    fs::write(&file, "{ not JSON").expect("written");
+    let away = server.as_app("DELETE", "/api/remotes/two", &[], b"");
+    assert_eq!(away.status, 204);
+    let get = |key: &str| ask(&server, key, "GET", "/api/control", &Value::Null).0;
+    assert_eq!(keys.each_ref().map(|key| get(key)), [200, 401, 200]);
+    let kept: Value = serde_json::from_slice(&fs::read(&file).expect("the file")).expect("JSON");
+    let kept = kept["remotes"].as_array().expect("a list").iter();
+    assert_eq!(kept.map(|r| &r["id"]).collect::<Vec<_>>(), ["one", "three"]);
+}
+
+#[test]
+fn wrong_keys_cost_a_wait_and_lock_nobody_out() {
+    let server = Server::start("wrong");
+    let key = server.pair("displays");
+    let get = |key: &str| ask(&server, key, "GET", "/api/screen", &Value::Null);
+    for n in 0..10 {
+        assert_eq!(get(&format!("{n}")), (401, "paired".into()));
+    }
+    assert_eq!(get("0"), (429, "wait".into()));
+    assert_eq!(get(&key).0, 200);
+}
+
+/// The displays that were let in are still there after a restart, and what the alerts said too: in its own file and in no other.
+#[test]
+fn a_restart_keeps_the_displays_and_what_the_alerts_said() {
+    let mut server = Server::start("again");
+    put(&server, "/api/files/screens/desk", &screen("clock.day"));
+    let key = server.pair("displays");
+    let alerts = json!({ "format": 1, "alerts": [{
+        "id": "late", "title": "It is a secret", "severity": "danger", "when": { "value": "clock.day", "above": -1 }, "look": { "seconds": 0 }
+    }] });
+    put(&server, "/api/files/alerts", &alerts);
+    let token = format!("Bearer {key}");
+    let mut page = Page::with(&server, &token, "names=");
+    let alert = page.until("It is a secret").expect("it comes");
+    let alert: Value = serde_json::from_str(alert.trim_start_matches("data: ")).expect("JSON");
+    let _: types::WireLiveAlert =
+        serde_json::from_value(alert.clone()).expect("as the schema has it");
+    let id = json!({ "id": alert["show"]["id"] });
+    assert_eq!(ask(&server, &key, "POST", "/api/seen", &id).0, 204);
+    let now = told(&server.as_app("GET", "/api/alerts", &[], b""));
+    let _: types::WireAlertsNow =
+        serde_json::from_value(now.clone()).expect("as the schema has it");
+    assert_eq!(now["open"], json!([]));
+    assert!(now["history"][0]["seen"].is_number());
+
+    let backup = server.as_app("POST", "/api/backups", &[], b"");
+    assert_eq!(told(&backup)["left"], json!([]));
+    assert_eq!(server.as_app("POST", "/api/stop", &[], b"").status, 202);
+    assert_eq!(server.child.wait().expect("ended").code(), Some(0));
+    let history =
+        fs::read_to_string(server.root.join("state/alert-history.json")).expect("the file");
+    assert!(history.contains("It is a secret"));
+    let log = fs::read_to_string(server.root.join("logs/server.log")).expect("the log");
+    assert!(!log.contains("secret") && !log.contains(&key));
+
+    let again = Server::on(server.root.clone());
+    let mut page = Page::with(&again, &token, "names=");
+    assert!(page.until("\"rule\":\"always\"").is_some());
+    assert!(
+        page.until("It is a secret").is_some(),
+        "it still holds, so it comes again"
+    );
+    let now = told(&again.as_app("GET", "/api/alerts", &[], b""));
+    assert_eq!(now["history"].as_array().map(Vec::len), Some(2));
+}

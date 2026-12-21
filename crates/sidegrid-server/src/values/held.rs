@@ -134,6 +134,19 @@ impl Slot {
         self.changed
     }
 
+    /// For a list: the field that names a row.
+    pub fn key(&self) -> Option<&str> {
+        self.traits.key.as_deref()
+    }
+
+    /// The whole value.
+    pub fn value(&self) -> Value {
+        match &self.now {
+            Now::One(value) => value.clone(),
+            Now::List(rows) => rows.all(),
+        }
+    }
+
     /// How long ago it was read, when that is to be said.
     pub fn late(&self, now: Instant) -> Option<Duration> {
         self.late.map(|_| now.saturating_duration_since(self.read))
@@ -181,6 +194,16 @@ impl Held {
     /// Every name there is, the newest last.
     pub fn slots(&self) -> &[Slot] {
         &self.slots
+    }
+
+    pub fn find(&self, name: &str) -> Option<&Slot> {
+        self.names.get(name).map(|at| &self.slots[*at])
+    }
+
+    /// Whether a source is read now.
+    pub fn is_ok(&self, source: &str) -> bool {
+        let found = self.sources.iter().find(|s| s.id == source);
+        found.is_some_and(|s| matches!(s.state, State::Ok { .. }))
     }
 
     fn source(&self, id: &str) -> Option<usize> {

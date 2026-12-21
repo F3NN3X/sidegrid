@@ -16,12 +16,23 @@ pub struct Traits {
     pub history: bool,
     /// For a list: the field that names a row.
     pub key: Option<String>,
+    /// It asks before it is shown.
+    pub private: bool,
+    /// The base unit of a number, and of the fields of a list.
+    pub unit: Option<String>,
+    pub units: HashMap<String, String>,
 }
 
 fn traits(def: &Value, keep: Option<Duration>) -> Traits {
     let kind = |def: &Value| def["type"].as_str().unwrap_or("number").to_string();
+    let unit = |def: &Value| def["unit"].as_str().map(str::to_string);
     let mut fields = def["fields"].as_object().into_iter().flatten();
+    let units = def["fields"].as_object().into_iter().flatten();
+    let units = units.filter_map(|(name, field)| Some((name.clone(), unit(field)?)));
     Traits {
+        private: def["private"] == true,
+        unit: unit(def),
+        units: units.collect(),
         keep,
         fast: matches!(kind(def).as_str(), "meter" | "series")
             || fields.any(|(_, field)| kind(field) == "meter"),
@@ -37,12 +48,29 @@ pub struct About {
     patterns: Vec<(&'static str, Traits)>,
 }
 
-fn fits(pattern: &str, name: &str) -> bool {
+/// Whether a name fits one in which `*` stands for one part.
+pub fn fits(pattern: &str, name: &str) -> bool {
     pattern.split('.').count() == name.split('.').count()
         && pattern
             .split('.')
             .zip(name.split('.'))
             .all(|(a, b)| a == "*" || a == b)
+}
+
+/// The source.json that declares a value: also one row of a list, and a value of one of several places.
+pub fn source_of(name: &str) -> Option<&'static str> {
+    let list = super::known::row_of(name).map(|(list, ..)| list);
+    let declares = |source: &Value, name: &str| {
+        let values = source["values"].as_object();
+        values.is_some_and(|all| all.keys().any(|key| fits(key, name)))
+    };
+    let mut all = embedded_sources().iter();
+    let found = all.find(|(id, source)| {
+        declares(source, name)
+            || list.is_some_and(|list| declares(source, list))
+            || (source.get("places").is_some() && name.split('.').next() == Some(id.as_str()))
+    });
+    found.map(|(id, _)| id.as_str())
 }
 
 impl Default for About {

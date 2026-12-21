@@ -10,8 +10,12 @@ use tokio::sync::Notify;
 pub const PLACES: usize = 256;
 /// As many of them as those without the token can have.
 const OPEN: usize = PLACES - 32;
+/// And of those, as many as other devices can have, so that a page of the studio, which has no token yet, always gets in.
+const FROM_OTHERS: usize = OPEN - 32;
 /// From one device that isn't this PC.
 const FROM_ONE: usize = 32;
+/// Over IPv6, where one device takes as many addresses as it likes, in more than one network. The rest stays free for others.
+const OVER_IPV6: usize = 128;
 
 struct Seat {
     from: IpAddr,
@@ -76,14 +80,17 @@ impl House {
 
     /// None when there is no room.
     pub fn enter(self: &Arc<Self>, from: IpAddr, writing: Arc<Writing>) -> Option<Place> {
+        let from = from.to_canonical();
         let mut seats = self.seats();
         let of_it = seats.all.values().filter(|s| s.from == from).count();
-        if of_it >= FROM_ONE && !from.is_loopback() {
+        let six = |ip: &IpAddr| ip.is_ipv6() && !ip.is_loopback();
+        let over_six = seats.all.values().filter(|s| six(&s.from)).count();
+        if !from.is_loopback() && (of_it >= FROM_ONE || (six(&from) && over_six >= OVER_IPV6)) {
             return None;
         }
         // One of this PC can be about to show the token.
-        let full =
-            seats.all.len() >= PLACES || (!from.is_loopback() && seats.without_token() >= OPEN);
+        let full = seats.all.len() >= PLACES
+            || (!from.is_loopback() && seats.without_token() >= FROM_OTHERS);
         if full && !seats.make_room() {
             return None;
         }
@@ -148,10 +155,17 @@ mod tests {
         let here = IpAddr::from([127, 0, 0, 1]);
         let device = |n: usize| IpAddr::from([192, 168, 1, (n / FROM_ONE) as u8]);
         let enter = |from| house.enter(from, Arc::default());
-        let of_others: Vec<_> = (0..OPEN).map(|n| enter(device(n)).expect("room")).collect();
+        let of_others: Vec<_> = (0..FROM_OTHERS)
+            .map(|n| enter(device(n)).expect("room"))
+            .collect();
         assert!(enter(device(0)).is_none(), "one device has only so many");
         assert!(of_others.iter().all(|p| p.begin(false)), "all are working");
         assert!(enter(IpAddr::from([192, 168, 2, 1])).is_none());
+        let pages: Vec<_> = (FROM_OTHERS..OPEN)
+            .map(|_| enter(here).expect("kept for this PC"))
+            .collect();
+        let answered = pages.iter().all(|p| p.begin(false));
+        assert!(answered, "the studio's page opens, whatever others do");
         let ours: Vec<_> = (OPEN..PLACES)
             .map(|_| enter(here).expect("kept for this PC"))
             .collect();
@@ -160,8 +174,27 @@ mod tests {
         assert!(enter(here).is_some(), "one that does nothing leaves");
         of_others[7].end();
         let from = IpAddr::from([192, 168, 2, 1]);
-        drop(ours);
+        drop((ours, pages));
         assert!(enter(from).is_some(), "one that is done makes room");
+    }
+
+    #[test]
+    fn devices_over_ipv6_have_their_own_places_but_not_all() {
+        let house = Arc::new(House::default());
+        let from = |n: usize, net: u16| IpAddr::from([0x2001, 0xdb8, 1, net, 0, 0, 0, n as u16]);
+        let enter = |from| house.enter(from, Arc::default());
+        let device: Vec<_> = (0..FROM_ONE)
+            .map(|_| enter(from(0, 1)).expect("room"))
+            .collect();
+        assert!(enter(from(0, 1)).is_none(), "one device has only so many");
+        let rest: Vec<_> = (FROM_ONE..OVER_IPV6)
+            .map(|n| enter(from(n, 1)).expect("another device of the same home"))
+            .collect();
+        for net in [1, 2] {
+            assert!(enter(from(OVER_IPV6, net)).is_none(), "nor have all");
+        }
+        assert!(enter(IpAddr::from([192, 168, 1, 2])).is_some());
+        drop((device, rest));
     }
 
     #[test]

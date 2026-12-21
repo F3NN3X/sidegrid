@@ -1,0 +1,226 @@
+//! What a display asks for beside its values: its screen, the files it is drawn with, and what a finger on it does. All of it is held
+//! against what its screen names.
+use super::answer::{Answer, Wrong, json};
+use super::control::within;
+use super::live::not_on_it;
+use super::{Shared, display, pages, said};
+use crate::displays::Caller;
+use crate::logic::{Act, MOST_MUTED};
+use crate::store::{Refused, disk};
+use crate::values::commands::{NotDone, check};
+use axum::body::Bytes;
+use axum::extract::{Extension, Path, State};
+use axum::http::{StatusCode, Uri, header};
+use axum::response::IntoResponse;
+use serde_json::{Map, Value, json as value};
+use sidegrid_formats::screen::part_folder;
+use sidegrid_formats::types::{WireDo, WireTouch};
+use sidegrid_sources::Host;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+type App = State<Arc<Shared>>;
+type Who = Extension<Caller>;
+
+pub async fn screen(State(shared): App, Extension(caller): Who, uri: Uri) -> Answer {
+    let told = shared.logic.told(&display(&caller, &uri)?);
+    let told = told.ok_or_else(Wrong::missing)?;
+    let mut own = value!({
+        "version": told.version, "display": told.display, "values": told.may.values(),
+        "widgets": {}, "themes": {}, "changes": {},
+    });
+    if let Some(screen) = &told.screen {
+        own["name"] = screen.name.clone().into();
+        own["screen"] = screen.shown.screen.clone();
+        own["widgets"] = value!(screen.shown.widgets);
+        own["themes"] = value!(screen.shown.themes);
+        own["changes"] = screen.changes.clone().into();
+    }
+    Ok(json(StatusCode::OK, &own))
+}
+
+/// Whether it is something a page draws with, and not a document.
+fn is_drawn(name: &str) -> bool {
+    let kind = pages::kind(name);
+    kind.starts_with("image/") || kind.starts_with("video/") || kind == "font/woff2"
+}
+
+/// A file of the data folder that a page draws with. `within` is the folder it is in.
+async fn data_file(shared: &Arc<Shared>, within: PathBuf, name: String) -> Answer {
+    if !pages::is_plain(&name) || !is_drawn(&name) {
+        return Err(Wrong::missing());
+    }
+    let kind = pages::kind(&name);
+    let read = Arc::clone(shared).files(move |store| {
+        let file = within.join(name);
+        let read = store.within(|root| disk::read(root, &file));
+        read.map_err(|e| disk::refused(&e))?.ok_or(Refused::Missing)
+    });
+    let headers = [
+        (header::CONTENT_TYPE, kind),
+        (header::CACHE_CONTROL, "no-cache"),
+    ];
+    Ok((headers, read.await?).into_response())
+}
+
+/// A file beside the display's screen, as `files/<name>` there.
+pub async fn file(
+    State(shared): App,
+    Extension(caller): Who,
+    Path(name): Path<String>,
+    uri: Uri,
+) -> Answer {
+    let told = shared.logic.told(&display(&caller, &uri)?);
+    let told = told.ok_or_else(Wrong::missing)?;
+    let screen = told.screen.as_ref().filter(|_| told.may.file(&name));
+    let screen = screen.ok_or_else(not_on_it)?;
+    let folder = part_folder(shared.store.root(), &screen.name, "screens");
+    let folder = folder.ok_or_else(Wrong::missing)?.join("files");
+    data_file(&shared, folder, name).await
+}
+
+/// A picture or a font of the user's library that the screen names.
+pub async fn library(
+    State(shared): App,
+    Extension(caller): Who,
+    Path(name): Path<String>,
+) -> Answer {
+    if shared.may(&caller).is_some_and(|may| !may.library(&name)) {
+        return Err(not_on_it());
+    }
+    let folder = shared.store.root().join("mine/files");
+    data_file(&shared, folder, name).await
+}
+
+/// A file of a theme that the screen wears.
+pub async fn theme_file(
+    State(shared): App,
+    Extension(caller): Who,
+    Path((package, theme, file)): Path<(String, String, String)>,
+) -> Answer {
+    let name = format!("{package}/{theme}");
+    if shared.may(&caller).is_some_and(|may| !may.theme(&name)) {
+        return Err(not_on_it());
+    }
+    if package == "sidegrid" {
+        let found = built_in(&format!("{theme}/{file}")).ok_or_else(Wrong::missing)?;
+        let headers = [(header::CONTENT_TYPE, pages::kind(&file))];
+        return Ok((headers, found).into_response());
+    }
+    let folder = part_folder(shared.store.root(), &name, "themes");
+    data_file(&shared, folder.ok_or_else(Wrong::missing)?, file).await
+}
+
+/// A file of a theme that comes with Sidegrid.
+fn built_in(name: &str) -> Option<&'static [u8]> {
+    const FILES: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/themes.rs"));
+    let found = FILES.iter().find(|(n, _)| *n == name && is_drawn(n));
+    found.map(|(_, bytes)| *bytes)
+}
+
+pub async fn touch(State(shared): App, Extension(caller): Who, uri: Uri, body: Bytes) -> Answer {
+    let display = display(&caller, &uri)?;
+    let touch: WireTouch = said(&body)?;
+    let act = if let Some(screen) = &touch.screen {
+        let screen = screen.to_string();
+        if shared.may(&caller).is_some_and(|may| !may.screen(&screen)) {
+            return Err(not_on_it());
+        }
+        Act::Screen(Some(screen))
+    } else if let Some(page) = &touch.page {
+        Act::Page {
+            page: page.to_string(),
+            key: touch.key == Some(true),
+        }
+    } else if touch.end == Some(true) {
+        Act::EndWait
+    } else {
+        Act::Touch
+    };
+    shared.logic.act(Some(&display), act).await?;
+    Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+/// Whether what a command needs is switched on: in the settings, and for the display it comes from. The app is no display.
+fn is_on(shared: &Shared, caller: &Caller, command: &str) -> bool {
+    let setting = |path: &str| shared.values.setting(path) == Some(Value::Bool(true));
+    let of_it = |key: &str| match caller {
+        Caller::Display { id, .. } => {
+            let told = shared.logic.told(id);
+            told.is_some_and(|told| told.display[key] == true)
+        }
+        _ => true,
+    };
+    match command.split('.').next() {
+        Some("deck") => of_it("press"),
+        Some("agents") => of_it("answer") && setting("safety.agents"),
+        _ => command != "obs.stream" || setting("safety.stream"),
+    }
+}
+
+/// A command, when the display's screen sends it just like this.
+pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body: Bytes) -> Answer {
+    let asked: WireDo = said(&body)?;
+    let command = asked.do_.to_string();
+    let with = match value!(asked.with) {
+        Value::Object(with) => with,
+        _ => Map::new(),
+    };
+    let may = shared.may(&caller);
+    if may.is_some_and(|may| !may.command(&command, &with)) {
+        return Err(not_on_it());
+    }
+    if !is_on(&shared, &caller, &command) {
+        let say = "This is switched off, in the settings or for this display.";
+        return Err(Wrong::new(StatusCode::FORBIDDEN, "off", say));
+    }
+    let source = check(&command, &with, asked.confirmed == Some(true))?;
+    if source == "app" {
+        let act = of_display(&command, &with)?;
+        let display = match act {
+            // It is for all of them, whoever asks.
+            Act::TurnMute(_) => None,
+            _ => Some(display(&caller, &uri)?),
+        };
+        shared.logic.act(display.as_deref(), act).await?;
+    } else {
+        shared.values.command(source, &command, with)?;
+    }
+    Ok(StatusCode::ACCEPTED.into_response())
+}
+
+/// What a command of the display itself does.
+fn of_display(command: &str, with: &Map<String, Value>) -> Result<Act, Wrong> {
+    let number = |key: &str, most| within(with.get(key).and_then(Value::as_f64), key, most);
+    Ok(match command {
+        "screen.lock" => Act::Lock,
+        "screen.next" => Act::Next,
+        "screen.back" => Act::Back,
+        "screen.dim" => Act::Dim(number("value", 100.0)?.ok_or_else(Wrong::missing)?),
+        "screen.island" => Act::Island(None),
+        "screen.mute" => Act::TurnMute(number("minutes", MOST_MUTED)?),
+        _ => return Err(Wrong::missing()),
+    })
+}
+
+impl From<NotDone> for Wrong {
+    fn from(why: NotDone) -> Self {
+        use StatusCode as Is;
+        let (status, code, say) = match why {
+            NotDone::Unknown => return Self::missing(),
+            NotDone::Wrong(say) => return Self::new(Is::UNPROCESSABLE_ENTITY, "with", say),
+            NotDone::Confirm(how) if how == "twice" => (
+                Is::PRECONDITION_REQUIRED,
+                "twice",
+                "This has to be touched twice.",
+            ),
+            NotDone::Confirm(_) => (Is::PRECONDITION_REQUIRED, "hold", "This has to be held."),
+            NotDone::Stopped => (
+                Is::SERVICE_UNAVAILABLE,
+                "stopped",
+                "What does this isn't there now.",
+            ),
+        };
+        Self::new(status, code, say)
+    }
+}

@@ -2,6 +2,7 @@
 //! gets that in one message.
 use super::held::{Copied, Held};
 use super::pattern::Asked;
+use crate::displays::may::May;
 use serde_json::{Map, Value, json};
 use sidegrid_sources::State;
 use std::collections::HashMap;
@@ -21,6 +22,8 @@ struct Heard {
 #[derive(Default)]
 pub struct Listener {
     asked: Arc<Asked>,
+    /// Of a display: it is told nothing but this, whatever it asked for.
+    may: Option<Arc<May>>,
     names: Vec<Heard>,
     /// As many of the slots were looked at, in this order of them.
     looked: usize,
@@ -55,6 +58,15 @@ fn told(state: State) -> Value {
 }
 
 impl News {
+    /// Says a value too that is held somewhere else.
+    pub fn say(&mut self, name: &str, value: Value) {
+        self.values.push(New {
+            name: name.into(),
+            value: Some(Copied::Whole(value)),
+            late: None,
+        });
+    }
+
     fn message(&self, full: bool) -> Map<String, Value> {
         let mut message = Map::from_iter([("at".to_string(), self.at.into())]);
         if full {
@@ -105,6 +117,16 @@ impl Listener {
         self.look_again(held);
     }
 
+    /// From now on it is told only what is in this.
+    pub fn only(&mut self, held: &Held, may: Arc<May>) {
+        self.may = Some(may);
+        self.look_again(held);
+    }
+
+    pub fn wants(&self, name: &str) -> bool {
+        self.asked.fits(name) && self.may.as_ref().is_none_or(|may| may.value(name))
+    }
+
     fn look_again(&mut self, held: &Held) {
         let had = std::mem::take(&mut self.names).into_iter();
         let had: HashMap<_, _> = had.map(|h| (h.name, h.seen)).collect();
@@ -121,7 +143,7 @@ impl Listener {
             return self.look_again(held);
         }
         for (slot, new) in held.slots().iter().enumerate().skip(self.looked) {
-            if self.asked.fits(&new.name) {
+            if self.wants(&new.name) {
                 self.names.push(Heard {
                     name: Arc::clone(&new.name),
                     slot,

@@ -1,0 +1,178 @@
+//! What a display may see and do: what the screen it shows names, and nothing else. It is worked out when the screen is read, and every
+//! request and every message is held against it.
+use crate::values::about::fits;
+use crate::values::known::row_of;
+use crate::values::pattern::Pattern;
+use serde_json::{Map, Value};
+use sidegrid_formats::screen::Shown;
+use sidegrid_formats::used::{Given, Sent};
+use std::collections::{BTreeSet, HashSet};
+
+#[derive(Debug, Default)]
+pub struct May {
+    names: HashSet<String>,
+    /// Names with a `*` for a part that is only known while it runs.
+    open: Vec<String>,
+    commands: Vec<Sent>,
+    screens: BTreeSet<String>,
+    files: BTreeSet<String>,
+    fonts: BTreeSet<String>,
+    themes: BTreeSet<String>,
+}
+
+impl May {
+    /// `changes` is what the user changed in the themes the screen wears, by their names: that can name a font of the library.
+    pub fn of(shown: &Shown, changes: &Map<String, Value>) -> Self {
+        let uses = &shown.uses;
+        let changed = changes.values().filter_map(|c| c["font"].as_str());
+        let fonts = uses.fonts.iter().map(String::as_str).chain(changed);
+        let (open, names): (Vec<_>, Vec<_>) =
+            uses.values.iter().cloned().partition(|n| n.contains('*'));
+        Self {
+            names: names.into_iter().collect(),
+            open,
+            commands: uses.commands.clone(),
+            screens: uses.screens.clone(),
+            files: uses.files.clone(),
+            fonts: fonts.map(str::to_lowercase).collect(),
+            themes: shown.themes.keys().cloned().collect(),
+        }
+    }
+
+    pub fn value(&self, name: &str) -> bool {
+        self.names.contains(name) || self.open.iter().any(|open| fits(open, name))
+    }
+
+    /// Whether these can be asked for. Every name below one only when the screen has it like that.
+    pub fn ask(&self, pattern: &Pattern) -> bool {
+        match pattern {
+            Pattern::All => false,
+            Pattern::Below(below) => self.open.iter().any(|open| {
+                let whole = open.strip_suffix('*');
+                whole == Some(below.as_str())
+            }),
+            Pattern::Name(name) => {
+                self.value(name) || row_of(name).is_some_and(|(list, ..)| self.value(list))
+            }
+        }
+    }
+
+    /// The values, as a page can ask for them.
+    pub fn values(&self) -> Vec<String> {
+        let mut all: Vec<_> = self.names.iter().chain(&self.open).cloned().collect();
+        all.sort();
+        all
+    }
+
+    /// Whether the screen sends this command with this. What it leaves open can be anything.
+    pub fn command(&self, command: &str, with: &Map<String, Value>) -> bool {
+        self.commands.iter().any(|sent| {
+            let is_it = |(key, given): (&String, &Given)| match (given, with.get(key)) {
+                (_, None) => false,
+                (Given::Any, Some(_)) => true,
+                (Given::This(wanted), Some(value)) => same(wanted, value),
+            };
+            sent.command == command && sent.with.len() == with.len() && sent.with.iter().all(is_it)
+        })
+    }
+
+    /// Whether a touch on the screen shows this other one.
+    pub fn screen(&self, name: &str) -> bool {
+        self.screens.contains(name)
+    }
+
+    /// A file beside the screen.
+    pub fn file(&self, name: &str) -> bool {
+        self.files.contains(&format!("files/{name}"))
+    }
+
+    /// A file of the user's library: a picture by its name, or a font by the name it has without its ending.
+    pub fn library(&self, name: &str) -> bool {
+        let font = name.rsplit_once('.').filter(|(_, end)| *end == "woff2");
+        self.files.contains(&format!("mine/{name}"))
+            || font.is_some_and(|(font, _)| self.fonts.contains(&font.to_lowercase()))
+    }
+
+    pub fn theme(&self, name: &str) -> bool {
+        self.themes.contains(name)
+    }
+}
+
+/// The same value, also when a number is written as text or the other way round.
+fn same(wanted: &Value, given: &Value) -> bool {
+    let plain = |value: &Value| match value {
+        Value::String(text) => text.clone(),
+        other => other.to_string(),
+    };
+    match (wanted.as_f64(), given.as_f64()) {
+        (Some(wanted), Some(given)) => wanted == given,
+        _ => plain(wanted) == plain(given),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use std::path::Path;
+
+    fn may(value: &str) -> May {
+        let doc = json!({
+            "theme": "sidegrid/classic",
+            "background": { "picture": "files/desk.webp" },
+            "font": "Barlow",
+            "pages": [{ "id": "one", "cards": [
+                { "id": "a", "widget": "sidegrid/value", "at": [0, 0, 1, 1], "settings": { "value": value },
+                  "tap": { "do": "timer.start", "with": { "minutes": 5 } }, "hold": { "screen": "mine/other" } }
+            ] }]
+        });
+        let shown = sidegrid_formats::screen::shown(Path::new("no such folder"), doc);
+        let changes = json!({ "sidegrid/classic": { "font": "Lato" } });
+        May::of(&shown, changes.as_object().expect("changes"))
+    }
+
+    #[test]
+    fn a_screen_with_nothing_private_shows_only_what_it_names() {
+        let may = may("cpu.load");
+        let ask = |name: &str| may.ask(&Pattern::read(name).expect("a name"));
+        assert!(ask("cpu.load"));
+        for name in [
+            "cpu.temp",
+            "calendar.next",
+            "*",
+            "cpu.*",
+            "sensors.*",
+            "alerts",
+        ] {
+            assert!(!ask(name), "{name}");
+        }
+        assert!(!may.value("calendar.next"));
+    }
+
+    #[test]
+    fn a_screen_that_names_something_private_shows_that_one() {
+        let may = may("calendar.next");
+        assert!(may.value("calendar.next"));
+        assert!(!may.value("calendar.next.at") && !may.value("calendar.events"));
+    }
+
+    #[test]
+    fn it_does_only_what_a_touch_on_it_does() {
+        let may = may("cpu.load");
+        let with = |with: Value| with.as_object().cloned().expect("an object");
+        assert!(may.command("timer.start", &with(json!({ "minutes": 5 }))));
+        for (command, given) in [
+            ("timer.start", json!({ "minutes": 6 })),
+            ("timer.start", json!({})),
+            ("timer.start", json!({ "minutes": 5, "more": 1 })),
+            ("timer.stop", json!({})),
+        ] {
+            assert!(!may.command(command, &with(given)), "{command}");
+        }
+        assert!(may.screen("mine/other") && !may.screen("mine/third"));
+        assert!(may.file("desk.webp") && !may.file("other.webp"));
+        assert!(may.library("Lato.woff2") && may.library("Barlow.woff2"));
+        assert!(!may.library("Barlow.exe"));
+        assert!(may.theme("sidegrid/classic") && !may.theme("mine/blue"));
+    }
+}

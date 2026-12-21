@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireDo",
+  "description": "The body of POST /api/do: a command, as an action has it.",
+  "type": "object",
+  "properties": {
+    "do": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "The command, such as media.next."
+    },
+    "with": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean"
+        ]
+      },
+      "description": "What it needs to know."
+    },
+    "confirmed": {
+      "type": "boolean",
+      "description": "It was held, or touched twice, as the command asks."
+    }
+  },
+  "required": [
+    "do"
+  ],
+  "additionalProperties": false
+}

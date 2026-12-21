@@ -1,0 +1,157 @@
+//! A server of its own for one test, and a page that listens to it.
+#![allow(dead_code)]
+use serde_json::Value;
+use sidegrid_server::client::{Reply, ask};
+use sidegrid_server::run_file;
+use std::io::{BufRead, BufReader};
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::time::Duration;
+
+pub const PATIENCE: Duration = Duration::from_secs(20);
+
+pub fn command(root: &PathBuf) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_sidegrid-server"));
+    command
+        .env("SIDEGRID_DATA_DIR", root)
+        .env("SIDEGRID_PORT", "0")
+        // Not what plays on the PC that runs this.
+        .env("SIDEGRID_SOURCES", "clock")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    command
+}
+
+pub struct Server {
+    pub root: PathBuf,
+    pub child: Child,
+    pub port: u16,
+    pub token: String,
+}
+
+impl Server {
+    pub fn start(name: &str) -> Self {
+        let root = std::env::temp_dir().join(format!("sidegrid-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        Self::on(root)
+    }
+
+    /// On a folder that has something in it already.
+    pub fn on(root: PathBuf) -> Self {
+        let mut child = command(&root).spawn().expect("started");
+        let mut line = String::new();
+        BufReader::new(child.stdout.take().expect("its output"))
+            .read_line(&mut line)
+            .expect("a line");
+        let ready: Value = serde_json::from_str(&line).expect("JSON");
+        assert_eq!(ready["pid"], child.id());
+        let run = run_file::read(&root).expect("run.json");
+        assert_eq!(ready["port"], run.port);
+        Self {
+            root,
+            child,
+            port: run.port,
+            token: format!("Bearer {}", run.token),
+        }
+    }
+
+    pub fn ask(&self, method: &str, path: &str, headers: &[(&str, &str)], body: &[u8]) -> Reply {
+        ask(self.port, method, path, headers, body, PATIENCE).expect("an answer")
+    }
+
+    /// The same, as the app asks.
+    pub fn as_app(&self, method: &str, path: &str, headers: &[(&str, &str)], body: &[u8]) -> Reply {
+        let mut all = vec![("Authorization", self.token.as_str())];
+        all.extend(headers);
+        self.ask(method, path, &all, body)
+    }
+
+    /// Has something wait, and gives the code it shows and what it waits with.
+    pub fn wait(&self) -> (String, String) {
+        let pair = told(&self.ask("POST", "/api/pair", &[], b""));
+        let text = |key: &str| pair[key].as_str().expect("a text").to_string();
+        (text("code"), format!("Bearer {}", text("secret")))
+    }
+
+    /// Lets in what shows this code. `more` goes with it.
+    pub fn let_in(&self, kind: &str, code: &str, more: &Value) -> Reply {
+        let mut body = more.clone();
+        body["code"] = code.into();
+        let path = format!("/api/{kind}/pair");
+        self.as_app("POST", &path, &[], body.to_string().as_bytes())
+    }
+
+    /// Fetches the key of what was let in.
+    pub fn fetch(&self, secret: &str) -> Reply {
+        self.ask("GET", "/api/pair", &[("Authorization", secret)], b"")
+    }
+
+    /// Pairs a new one of `displays` or `remotes`, and gives its key.
+    pub fn pair(&self, kind: &str) -> String {
+        let (code, secret) = self.wait();
+        let done = self.let_in(kind, &code, &serde_json::json!({ "title": "Desk" }));
+        assert_eq!(done.status, 201);
+        let paired = told(&self.fetch(&secret));
+        assert_eq!(paired["id"], "desk");
+        paired["key"].as_str().expect("a key").to_string()
+    }
+}
+
+pub fn told(reply: &Reply) -> Value {
+    serde_json::from_slice(&reply.body).expect("JSON")
+}
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        let _ = std::fs::remove_dir_all(&self.root);
+    }
+}
+
+pub fn code(reply: &Reply) -> String {
+    let body: Value = serde_json::from_slice(&reply.body).expect("JSON");
+    let said = body["error"]["say"].as_str().expect("a sentence");
+    assert!(!said.is_empty());
+    body["error"]["code"].as_str().expect("a code").to_string()
+}
+
+/// A live connection as a page has it: what it says is read until it has said this.
+pub struct Page(BufReader<std::net::TcpStream>);
+
+impl Page {
+    pub fn open(server: &Server, names: &str) -> Self {
+        Self::with(
+            server,
+            &server.token,
+            &format!("display=desk&names={names}"),
+        )
+    }
+
+    /// With this as its key, and this after the question mark.
+    pub fn with(server: &Server, token: &str, query: &str) -> Self {
+        use std::io::Write;
+        let host = format!("127.0.0.1:{}", server.port);
+        let mut stream = std::net::TcpStream::connect(&host).expect("connected");
+        stream.set_read_timeout(Some(PATIENCE)).expect("set");
+        let ask = format!(
+            "GET /api/live?{query} HTTP/1.1\r\nHost: {host}\r\nAuthorization: {token}\r\n\r\n"
+        );
+        stream.write_all(ask.as_bytes()).expect("asked");
+        Self(BufReader::new(stream))
+    }
+
+    /// The line that has this. None when it ended before.
+    pub fn until(&mut self, text: &str) -> Option<String> {
+        loop {
+            let mut line = String::new();
+            if self.0.read_line(&mut line).ok()? == 0 {
+                return None;
+            }
+            if line.contains(text) {
+                return Some(line);
+            }
+        }
+    }
+}

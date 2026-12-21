@@ -1,9 +1,12 @@
 //! One run of the server: from the data folder to the last request.
 use crate::app::App;
+use crate::displays::Displays;
 use crate::folder::{self, Taken};
 use crate::history::{History, Writer};
-use crate::http::{self, Shared, guard::Guard, limits::Bodies};
-use crate::pc::{port, process::Process, session};
+use crate::http::{self, Shared, limits::Bodies};
+use crate::listen::{Listeners, listen};
+use crate::logic::{Logic, Parts};
+use crate::pc::{process::Process, session};
 use crate::run_file::{self, Run};
 use crate::stop::Stop;
 use crate::store::Store;
@@ -12,15 +15,11 @@ use crate::values::run::{self, Sources};
 use crate::{clock, log};
 use sidegrid_formats::types::{NetworkSettings, WireDataState};
 use std::io::Write;
-use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, mpsc};
-use std::time::{Duration, Instant};
-use tokio::net::{TcpListener, TcpSocket};
+use std::time::Duration;
 use tokio::time::MissedTickBehavior;
 
-/// The preview app's port. The installed 1.x has 3922.
-pub const PORT: u16 = 3932;
 /// How long open requests may take once the server is to stop.
 const LAST_REQUESTS: Duration = Duration::from_secs(3);
 /// How often the ages of the values are looked at.
@@ -29,8 +28,6 @@ const AGES: Duration = Duration::from_millis(500);
 const SETTINGS_LOOK: u32 = 4;
 const NAMES_LOOK: u32 = 120;
 const DAY: Duration = Duration::from_secs(86_400);
-/// How long the connections of a server that was here before can keep the port.
-const CLOSING: Duration = Duration::from_secs(5);
 /// How long another program may hold the settings before the last good ones do.
 const SETTINGS_PATIENCE: Duration = Duration::from_secs(10);
 const SETTINGS_AGAIN: Duration = Duration::from_secs(2);
@@ -54,7 +51,7 @@ pub struct By {
 /// Why there is no server: the exit code, and a sentence for the user.
 pub struct Failed(pub u8, pub String);
 
-fn cannot(why: impl Into<String>) -> Failed {
+pub fn cannot(why: impl Into<String>) -> Failed {
     Failed(CANNOT, why.into())
 }
 
@@ -82,12 +79,9 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         .enable_all()
         .build()
         .map_err(|e| cannot(format!("the server cannot start: {e}")))?;
-    let (listener, guard) = runtime.block_on(listen(settings.network.as_ref()))?;
-    let address = listener
-        .local_addr()
-        .map_err(|e| cannot(format!("the port has no address: {e}")))?;
+    let (listeners, guard) = runtime.block_on(listen(settings.network.as_ref()))?;
     let run = Run {
-        port: address.port(),
+        port: listeners.port,
         pid: std::process::id(),
         token: run_file::token().map_err(cannot)?,
     };
@@ -114,6 +108,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
     let writer = Writer::start(Arc::clone(&history));
     let sources = run::chosen();
     let values = Values::new(Arc::clone(&store), Arc::clone(&history), &sources);
+    let displays = Displays::new(Arc::clone(&store), Arc::clone(&values));
     let sources = Sources::start(sources, &values)
         .map_err(|e| cannot(format!("the sources cannot start: {e}")))?;
     // Beside the last requests, not after them.
@@ -132,9 +127,12 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         bodies: Bodies::default(),
         values,
         history,
+        displays: Arc::new(displays),
+        logic: Arc::new(Logic::default()),
+        pc: std::env::var("COMPUTERNAME").unwrap_or_default(),
     });
     say_ready(&run, written.is_ok());
-    runtime.block_on(until_stopped(listener, shared));
+    runtime.block_on(until_stopped(listeners, shared));
     let _ = sources.join();
     writer.stop();
     runtime.shutdown_timeout(LAST_REQUESTS);
@@ -194,7 +192,7 @@ fn stop_with_session(stop: &Stop) -> mpsc::Sender<()> {
     stopped
 }
 
-async fn until_stopped(listener: TcpListener, shared: Arc<Shared>) {
+async fn until_stopped(listeners: Listeners, shared: Arc<Shared>) {
     let stop = shared.stop.clone();
     tokio::spawn(async move {
         if tokio::signal::ctrl_c().await.is_ok() {
@@ -203,7 +201,17 @@ async fn until_stopped(listener: TcpListener, shared: Arc<Shared>) {
     });
     tokio::spawn(clear_daily(Arc::clone(&shared)));
     tokio::spawn(look_at_ages(Arc::clone(&shared)));
-    http::serve(listener, shared, LAST_REQUESTS).await;
+    // Before the first request, so a display that is there finds itself.
+    let parts = Parts {
+        store: Arc::clone(&shared.store),
+        values: Arc::clone(&shared.values),
+        displays: Arc::clone(&shared.displays),
+    };
+    let logic = Arc::clone(&shared.logic).begin(parts, shared.stop.clone());
+    let logic = logic.await;
+    http::serve(listeners, shared, LAST_REQUESTS).await;
+    // It still writes what the alerts said.
+    let _ = tokio::time::timeout(LAST_REQUESTS, logic).await;
 }
 
 /// The line the app waits for. Nobody may be reading it. In a folder that can't be written to, or on a full disk, there is no run.json, and only whoever
@@ -245,77 +253,5 @@ async fn look_at_ages(shared: Arc<Shared>) {
         if looks.is_multiple_of(NAMES_LOOK) {
             shared.values.let_go();
         }
-    }
-}
-
-async fn listen(network: Option<&NetworkSettings>) -> Result<(TcpListener, Guard), Failed> {
-    let others = network.and_then(|n| n.others).unwrap_or(false);
-    let names: Vec<String> = network
-        .map(|n| n.names.iter().map(|name| name.to_string()).collect())
-        .unwrap_or_default();
-    let port = match std::env::var("SIDEGRID_PORT") {
-        Ok(port) => port
-            .parse()
-            .map_err(|_| cannot(format!("SIDEGRID_PORT is no port: {port}")))?,
-        Err(_) => network
-            .and_then(|n| n.port)
-            .and_then(|p| u16::try_from(p).ok())
-            .unwrap_or(PORT),
-    };
-    let host = if others {
-        Ipv4Addr::UNSPECIFIED
-    } else {
-        Ipv4Addr::LOCALHOST
-    };
-    let address = SocketAddr::from((host, port));
-    let began = Instant::now();
-    let listener = loop {
-        let e = match bind(address) {
-            Ok(listener) => break listener,
-            Err(e) => e,
-        };
-        let owner = port::owner(port);
-        if owner.is_none() && port != 0 && began.elapsed() < CLOSING {
-            // Nobody listens there: what is left are connections of the last server, and Windows is still closing them.
-            tokio::time::sleep(Duration::from_millis(100)).await;
-            continue;
-        }
-        let taken = match (port::program_on(port), owner) {
-            (Some(program), _) => format!("port {port} is in use by {program}"),
-            (None, Some(_)) => format!("port {port} is in use by another program"),
-            (None, None) => format!("Windows doesn't give out port {port}: {e}"),
-        };
-        let what = "Close that program, or choose another port in Settings, Network.";
-        return Err(Failed(PORT_TAKEN, format!("{taken}. {what}")));
-    };
-    let pc = std::env::var("COMPUTERNAME").unwrap_or_default();
-    Ok((listener, Guard::new(others, &names, &pc)))
-}
-
-fn bind(address: SocketAddr) -> std::io::Result<TcpListener> {
-    let socket = TcpSocket::new_v4()?;
-    port::keep_to_ourselves(&socket)?;
-    socket.bind(address)?;
-    socket.listen(1024)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A plain socket of another program, before the server and after it.
-    #[tokio::test]
-    async fn a_port_is_the_servers_alone() {
-        let at = |port| SocketAddr::from(([127, 0, 0, 2], port));
-        let theirs = std::net::TcpListener::bind(at(0)).expect("a port");
-        let port = theirs.local_addr().expect("its address").port();
-        assert!(bind(at(port)).is_err(), "it was there first");
-        assert!(bind(SocketAddr::from((Ipv4Addr::UNSPECIFIED, port))).is_err());
-        assert_eq!(port::owner(port), Some(std::process::id()));
-        drop(theirs);
-
-        let _ours = bind(at(port)).expect("free again");
-        assert!(std::net::TcpListener::bind(at(port)).is_err());
-        assert!(bind(at(port)).is_err());
     }
 }

@@ -37,7 +37,22 @@ pub fn start(source: Arc<dyn Source>, host: Arc<dyn Host>) -> Running {
     }
 }
 
+/// The way to ask a running source for something, for whoever doesn't hold it.
+#[derive(Clone)]
+pub struct Asks(mpsc::Sender<Command>);
+
+impl Asks {
+    /// False when the source does not take it: it ended, or has too much to do.
+    pub fn command(&self, command: Command) -> bool {
+        self.0.try_send(command).is_ok()
+    }
+}
+
 impl Running {
+    pub fn asks(&self) -> Asks {
+        Asks(self.commands.clone())
+    }
+
     /// Gives the source something to do. False when it does not take it: it ended, or has too much to do.
     pub fn command(&self, command: Command) -> bool {
         self.commands.try_send(command).is_ok()

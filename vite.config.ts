@@ -11,5 +11,6 @@ export default defineConfig({
     rolldownOptions: { input: { studio: "web/studio/index.html", screen: "web/screen/index.html" } },
   },
   server: { host: "127.0.0.1", port: 3933, strictPort: true, proxy: { "/api": "http://127.0.0.1:3932" } },
-  preview: { host: "127.0.0.1", port: 3933, strictPort: true },
+  // Without the server: a browser test never asks one that runs on this PC.
+  preview: { host: "127.0.0.1", port: 3933, strictPort: true, proxy: {} },
 });

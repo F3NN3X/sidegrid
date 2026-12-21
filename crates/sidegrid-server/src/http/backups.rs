@@ -31,7 +31,8 @@ pub async fn make(State(shared): App) -> Answer {
 pub async fn restore(State(shared): App, Path(name): Path<String>, body: Bytes) -> Answer {
     let said: Option<Value> = serde_json::from_slice(&body).ok();
     let accept = said.is_some_and(|s| s.get("accept") == Some(&Value::Bool(true)));
-    let done = shared.files(move |store| store.restore(&name, accept));
+    let done = Arc::clone(&shared).files(move |store| store.restore(&name, accept));
     let Restored { before, backup } = done.await?;
+    shared.tell().await?;
     Ok(json(StatusCode::OK, &WireRestored { before, backup }))
 }

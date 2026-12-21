@@ -1,82 +1,13 @@
 //! The server as the app starts it: its own process, on a folder of its own and a port that is free.
+mod support;
+
 use serde_json::Value;
-use sidegrid_server::client::{Reply, ask};
+use sidegrid_server::client::Reply;
 use sidegrid_server::http::table::{Who, table};
 use sidegrid_server::run_file;
-use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
-use std::process::{Child, Command, Stdio};
 use std::time::Duration;
-
-const PATIENCE: Duration = Duration::from_secs(20);
-
-fn command(root: &PathBuf) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_sidegrid-server"));
-    command
-        .env("SIDEGRID_DATA_DIR", root)
-        .env("SIDEGRID_PORT", "0")
-        // Not what plays on the PC that runs this.
-        .env("SIDEGRID_SOURCES", "clock")
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null());
-    command
-}
-
-struct Server {
-    root: PathBuf,
-    child: Child,
-    port: u16,
-    token: String,
-}
-
-impl Server {
-    fn start(name: &str) -> Self {
-        let root = std::env::temp_dir().join(format!("sidegrid-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let mut child = command(&root).spawn().expect("started");
-        let mut line = String::new();
-        BufReader::new(child.stdout.take().expect("its output"))
-            .read_line(&mut line)
-            .expect("a line");
-        let ready: Value = serde_json::from_str(&line).expect("JSON");
-        assert_eq!(ready["pid"], child.id());
-        let run = run_file::read(&root).expect("run.json");
-        assert_eq!(ready["port"], run.port);
-        Self {
-            root,
-            child,
-            port: run.port,
-            token: format!("Bearer {}", run.token),
-        }
-    }
-
-    fn ask(&self, method: &str, path: &str, headers: &[(&str, &str)], body: &[u8]) -> Reply {
-        ask(self.port, method, path, headers, body, PATIENCE).expect("an answer")
-    }
-
-    /// The same, as the app asks.
-    fn as_app(&self, method: &str, path: &str, headers: &[(&str, &str)], body: &[u8]) -> Reply {
-        let mut all = vec![("Authorization", self.token.as_str())];
-        all.extend(headers);
-        self.ask(method, path, &all, body)
-    }
-}
-
-impl Drop for Server {
-    fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-        let _ = std::fs::remove_dir_all(&self.root);
-    }
-}
-
-fn code(reply: &Reply) -> String {
-    let body: Value = serde_json::from_slice(&reply.body).expect("JSON");
-    let said = body["error"]["say"].as_str().expect("a sentence");
-    assert!(!said.is_empty());
-    body["error"]["code"].as_str().expect("a code").to_string()
-}
+use support::{PATIENCE, Page, Server, code, command};
 
 /// Every answer has them, whatever it says.
 fn has_headers(reply: &Reply) {
@@ -96,7 +27,13 @@ fn has_headers(reply: &Reply) {
 }
 
 /// What anyone can call. A new one is written down here too, or this fails.
-const ANYONE: [(&str, &str); 3] = [("GET", "/"), ("GET", "/{*path}"), ("GET", "/api/status")];
+const ANYONE: [(&str, &str); 5] = [
+    ("GET", "/"),
+    ("GET", "/{*path}"),
+    ("GET", "/api/status"),
+    ("POST", "/api/pair"),
+    ("GET", "/api/pair"),
+];
 
 #[test]
 fn anyone_can_call_these_and_no_others() {
@@ -106,16 +43,32 @@ fn anyone_can_call_these_and_no_others() {
     let anyone: Vec<_> = anyone.map(|r| (r.method.as_str(), r.path)).collect();
     assert_eq!(anyone, ANYONE);
     for (method, path) in ANYONE {
-        let path = path.replace("{*path}", "studio/");
+        let path = path.replace("{*path}", "screen/");
         let reply = server.ask(method, &path, &[], b"");
         has_headers(&reply);
-        // The pages may not be built here.
-        assert!([200, 503].contains(&reply.status), "{path}");
-        let head = server.ask("HEAD", &path, &[], b"");
-        has_headers(&head);
-        assert_eq!((head.status, head.body.len()), (reply.status, 0), "{path}");
+        let expected: &[u16] = match (method, path.as_str()) {
+            ("POST", _) => &[201],
+            // Nobody waits with nothing.
+            (_, "/api/pair") => &[404],
+            // The pages may not be built here.
+            _ => &[200, 503],
+        };
+        assert!(expected.contains(&reply.status), "{method} {path}");
+        if method == "GET" {
+            let head = server.ask("HEAD", &path, &[], b"");
+            has_headers(&head);
+            assert_eq!((head.status, head.body.len()), (reply.status, 0), "{path}");
+        }
         assert_eq!(server.ask(method, &path, &[], b"x").status, 413, "{path}");
     }
+    // The studio has a place of its own, and a display's page is not in it.
+    let refused = server.ask("GET", "/studio/", &[], b"");
+    assert_eq!((refused.status, code(&refused).as_str()), (403, "studio"));
+    let studio = [("Host", "studio.localhost")];
+    let studio = server.ask("GET", "/studio/", &studio, b"");
+    has_headers(&studio);
+    assert!([200, 503].contains(&studio.status));
+
     let refused = server.ask("HEAD", "/api/files/settings", &[], b"");
     has_headers(&refused);
     assert_eq!((refused.status, refused.body.len()), (401, 0));
@@ -131,6 +84,8 @@ fn anyone_can_call_these_and_no_others() {
 #[test]
 fn every_route_refuses_who_it_should() {
     let server = Server::start("routes");
+    let display = format!("Bearer {}", server.pair("displays"));
+    let remote = format!("Bearer {}", server.pair("remotes"));
     let routes = table();
     assert!(routes.len() > 10);
     for route in &routes {
@@ -141,6 +96,9 @@ fn every_route_refuses_who_it_should() {
             .replace("{name}", "none")
             .replace("{connection}", "none")
             .replace("{version}", "none")
+            .replace("{package}", "mine")
+            .replace("{theme}", "none")
+            .replace("{*file}", "none.svg")
             .replace("{*path}", "screen/desk");
         let method = route.method.as_str();
         let what = format!("{method} {path}");
@@ -159,13 +117,26 @@ fn every_route_refuses_who_it_should() {
         if method != "GET" {
             refused(&[token, ("Sec-Fetch-Site", "cross-site")], 403, "origin");
         }
+        let (display, remote) = (
+            ("Authorization", display.as_str()),
+            ("Authorization", remote.as_str()),
+        );
         match route.who {
             Who::Anyone => {}
             Who::ThisPc => {
                 refused(&[], 401, "token");
                 refused(&[("Authorization", "Bearer 0")], 401, "token");
+                refused(&[display], 401, "token");
+                refused(&[remote], 401, "token");
             }
-            Who::Display | Who::Control => refused(&[token], 403, "paired"),
+            Who::Display => {
+                refused(&[], 401, "paired");
+                refused(&[remote], 403, "not-yours");
+            }
+            Who::Control => {
+                refused(&[], 401, "paired");
+                refused(&[display], 403, "not-yours");
+            }
         }
     }
 
@@ -281,37 +252,6 @@ fn a_refusal_is_heard_by_who_is_still_sending() {
     }
 }
 
-/// A live connection as a page has it: what it says is read until it has said this.
-struct Page(BufReader<std::net::TcpStream>);
-
-impl Page {
-    fn open(server: &Server, names: &str) -> Self {
-        use std::io::Write;
-        let host = format!("127.0.0.1:{}", server.port);
-        let mut stream = std::net::TcpStream::connect(&host).expect("connected");
-        stream.set_read_timeout(Some(PATIENCE)).expect("set");
-        let token = &server.token;
-        let ask = format!(
-            "GET /api/live?display=desk&names={names} HTTP/1.1\r\nHost: {host}\r\nAuthorization: {token}\r\n\r\n"
-        );
-        stream.write_all(ask.as_bytes()).expect("asked");
-        Self(BufReader::new(stream))
-    }
-
-    /// The line that has this. None when it ended before.
-    fn until(&mut self, text: &str) -> Option<String> {
-        loop {
-            let mut line = String::new();
-            if self.0.read_line(&mut line).ok()? == 0 {
-                return None;
-            }
-            if line.contains(text) {
-                return Some(line);
-            }
-        }
-    }
-}
-
 #[test]
 fn a_page_hears_what_is_new_and_every_page_ends_with_the_server() {
     let mut server = Server::start("live");
@@ -410,4 +350,44 @@ fn the_values_and_their_history_can_be_asked_for() {
     // A backup has the user's files, and not this.
     assert_eq!(server.as_app("POST", "/api/backups", &[], b"").status, 201);
     assert!(server.root.join("state/history.db").exists());
+}
+
+/// A browser asks `[::1]` first for a name like `studio.localhost`: whoever listens there would be given the token.
+#[test]
+fn the_port_is_its_own_over_ipv6_too() {
+    use std::io::{Read, Write};
+    let there = |port: u16| std::net::TcpListener::bind((std::net::Ipv6Addr::LOCALHOST, port));
+    let theirs = there(0).expect("a port");
+    let port = theirs.local_addr().expect("its address").port();
+    let root = std::env::temp_dir().join(format!("sidegrid-six-{}", std::process::id()));
+    let mut refused = command(&root);
+    refused.env("SIDEGRID_PORT", port.to_string());
+    let refused = refused.stderr(std::process::Stdio::piped()).output();
+    let refused = refused.expect("it ended");
+    assert_eq!(refused.status.code(), Some(4));
+    let said = String::from_utf8_lossy(&refused.stderr).into_owned();
+    assert!(
+        said.contains(&format!("port {port} is in use by")),
+        "{said}"
+    );
+    let _ = std::fs::remove_dir_all(&root);
+    drop(theirs);
+
+    let server = Server::start("six-too");
+    assert!(there(server.port).is_err(), "it is the server's");
+    let mut stream = std::net::TcpStream::connect((std::net::Ipv6Addr::LOCALHOST, server.port))
+        .expect("it listens");
+    let mut asked = |host: &str| {
+        let request = format!("GET /api/status HTTP/1.1\r\nHost: {host}\r\n\r\n");
+        stream.write_all(request.as_bytes()).expect("asked");
+        let mut answer = [0; 12];
+        stream.read_exact(&mut answer).expect("an answer");
+        // The rest of it, before the next.
+        let mut rest = [0; 65_536];
+        let _ = stream.read(&mut rest).expect("the rest");
+        String::from_utf8_lossy(&answer).into_owned()
+    };
+    let port = server.port;
+    assert_eq!(asked(&format!("studio.localhost:{port}")), "HTTP/1.1 200");
+    assert_eq!(asked("evil.example"), "HTTP/1.1 421", "the same guard");
 }

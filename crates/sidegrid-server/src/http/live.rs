@@ -3,7 +3,10 @@ use super::answer::{Answer, Wrong, json};
 use super::limits::Lasts;
 use super::patient::Writing;
 use super::{Shared, asked};
+use crate::displays::Caller;
+use crate::displays::may::May;
 use crate::live::{self, NotTaken};
+use crate::logic::No;
 use crate::values::pattern::Pattern;
 use axum::body::{Body, Bytes};
 use axum::extract::{Extension, Path, State};
@@ -30,18 +33,42 @@ pub fn names_in(uri: &Uri) -> Result<Option<Vec<Pattern>>, Wrong> {
     Pattern::read_all(names).map(Some).map_err(no_names)
 }
 
+pub fn not_on_it() -> Wrong {
+    let say = "The screen of this display doesn't show that.";
+    Wrong::new(StatusCode::FORBIDDEN, "not-on-it", say)
+}
+
+/// Whether all of these may be asked for.
+pub fn all_on_it(may: Option<&May>, names: &[Pattern]) -> Result<(), Wrong> {
+    let fits = may.is_none_or(|may| names.iter().all(|name| may.ask(name)));
+    if fits { Ok(()) } else { Err(not_on_it()) }
+}
+
+/// A display is who its key says. Only the app can ask as another one, by the name in the address.
 pub async fn live(
     State(shared): App,
     Extension(writing): Extension<Arc<Writing>>,
+    Extension(caller): Extension<Caller>,
     uri: Uri,
 ) -> Answer {
-    // Which display it is has no meaning yet: only this PC with the token gets here.
-    if asked(&uri, "display").is_some_and(|display| !is_id(&display)) {
+    let named = asked(&uri, "display");
+    if named.as_ref().is_some_and(|display| !is_id(display)) {
         let say = "A display has a name of small letters, digits and dashes.";
         return Err(Wrong::new(StatusCode::BAD_REQUEST, "display", say));
     }
     let names = names_in(&uri)?.unwrap_or_default();
-    let feed = live::connect(&shared.values, names, writing, shared.stop.clone());
+    all_on_it(shared.may(&caller).as_deref(), &names)?;
+    let display = match &caller {
+        Caller::Display { id, .. } => Some(id.clone()),
+        _ => named,
+    };
+    let told = display.and_then(|display| shared.logic.hear(&display));
+    if told.is_none() && caller != Caller::App {
+        // It was let in this very moment, or sent away.
+        return Err(No::Busy.into());
+    }
+    let who = (caller.clone(), told);
+    let feed = live::connect(&shared.values, names, who, writing, shared.stop.clone());
     let feed = feed.ok_or_else(|| {
         let say = format!(
             "There are {} live connections, and there can't be more.",
@@ -49,6 +76,11 @@ pub async fn live(
         );
         Wrong::new(StatusCode::SERVICE_UNAVAILABLE, "full-house", say)
     })?;
+    if !shared.displays.still(&caller) {
+        // Sent away between the look at its key and here.
+        let say = "This display is not paired.";
+        return Err(Wrong::new(StatusCode::UNAUTHORIZED, "paired", say));
+    }
     let said = stream::unfold(feed, |mut feed| async {
         let said = feed.next().await?;
         Some((Ok::<_, Infallible>(said), feed))
@@ -59,15 +91,18 @@ pub async fn live(
     Ok(answer)
 }
 
-pub async fn names(State(shared): App, Path(connection): Path<String>, body: Bytes) -> Answer {
+pub async fn names(
+    State(shared): App,
+    Extension(caller): Extension<Caller>,
+    Path(connection): Path<String>,
+    body: Bytes,
+) -> Answer {
     let asked: WireLiveNames = serde_json::from_slice(&body)
         .map_err(|e| no_names(format!("These are not the names of values: {e}")))?;
     let names = Pattern::read_all(asked.names.iter().map(|n| n.as_str())).map_err(no_names)?;
-    match shared
-        .values
-        .connections
-        .ask(&connection, asked.seq.get(), names)
-    {
+    all_on_it(shared.may(&caller).as_deref(), &names)?;
+    let connections = &shared.values.connections;
+    match connections.ask(&connection, &caller, asked.seq.get(), names) {
         Ok(()) => Ok(StatusCode::NO_CONTENT.into_response()),
         Err(NotTaken::Gone) => Err(Wrong::missing()),
         Err(NotTaken::Late(seq)) => Ok(json(StatusCode::CONFLICT, &WireLiveStale { seq })),

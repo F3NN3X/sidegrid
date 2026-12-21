@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireSeenAlert",
+  "description": "The body of POST /api/seen: somebody has seen this alert.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "This time of the alert."
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false
+}

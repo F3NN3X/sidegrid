@@ -1,7 +1,10 @@
 //! The routes: who is let in, what each one does, and what every answer carries.
+mod alerts;
 pub mod answer;
 mod backups;
+mod control;
 mod copies;
+mod display;
 mod drafts;
 mod files;
 pub mod guard;
@@ -11,6 +14,7 @@ pub mod limits;
 mod live;
 pub mod own;
 mod pages;
+mod pair;
 mod patient;
 mod places;
 mod status;
@@ -18,22 +22,26 @@ pub mod table;
 mod values;
 
 use crate::app::App;
+use crate::displays::may::May;
+use crate::displays::{Caller, Displays};
 use crate::history::History;
+use crate::listen::Listeners;
+use crate::logic::Logic;
 use crate::stop::Stop;
 use crate::store::{Refused, Store};
 use crate::values::Values;
 use answer::Wrong;
 use axum::Router;
 use axum::extract::{Request, State};
-use axum::http::{HeaderMap, HeaderName, Uri, header};
+use axum::http::{HeaderMap, HeaderName, StatusCode, Uri, header};
 use axum::middleware::{Next, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use guard::Guard;
 use limits::Bodies;
 pub use patient::Writing;
+use serde::de::DeserializeOwned;
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::net::TcpListener;
 
 const SITE: HeaderName = HeaderName::from_static("sec-fetch-site");
 
@@ -48,6 +56,10 @@ pub struct Shared {
     pub bodies: Bodies,
     pub values: Arc<Values>,
     pub history: Arc<History>,
+    pub displays: Arc<Displays>,
+    pub logic: Arc<Logic>,
+    /// What Windows calls this PC.
+    pub pc: String,
 }
 
 impl Shared {
@@ -61,6 +73,43 @@ impl Shared {
     }
 }
 
+impl Shared {
+    /// Has the displays told of something that was saved.
+    async fn tell(&self) -> Result<(), Wrong> {
+        if self.logic.saved().await {
+            return Ok(());
+        }
+        let say = "It is saved, but the displays don't have it yet.";
+        Err(Wrong::new(StatusCode::SERVICE_UNAVAILABLE, "late", say))
+    }
+
+    /// What whoever asks may see. None: everything.
+    fn may(&self, caller: &Caller) -> Option<Arc<May>> {
+        let Caller::Display { id, .. } = caller else {
+            return None;
+        };
+        let told = self.logic.told(id);
+        Some(told.map(|told| Arc::clone(&told.may)).unwrap_or_default())
+    }
+}
+
+/// The display this is about: whose key it is, or, asked by the app, the one that is named.
+fn display(caller: &Caller, uri: &Uri) -> Result<String, Wrong> {
+    match caller {
+        Caller::Display { id, .. } => Ok(id.clone()),
+        _ => asked(uri, "display").ok_or_else(|| {
+            let say = "Say which display it is.";
+            Wrong::new(StatusCode::BAD_REQUEST, "display", say)
+        }),
+    }
+}
+
+/// A body as it is written in `schemas/wire/`.
+fn said<T: DeserializeOwned>(body: &[u8]) -> Result<T, Wrong> {
+    serde_json::from_slice(body)
+        .map_err(|e| Wrong::new(StatusCode::BAD_REQUEST, "request", e.to_string()))
+}
+
 /// What an address asks for by this name, after its question mark.
 fn asked(uri: &Uri, name: &str) -> Option<String> {
     let query = uri.query().unwrap_or_default().as_bytes();
@@ -69,18 +118,17 @@ fn asked(uri: &Uri, name: &str) -> Option<String> {
 }
 
 /// Answers until the server is to stop, and then ends what is still open.
-pub async fn serve(listener: TcpListener, shared: Arc<Shared>, last: Duration) {
+pub async fn serve(listeners: Listeners, shared: Arc<Shared>, last: Duration) {
     let stop = shared.stop.clone();
     let routes = table::router(&shared).with_state(Arc::clone(&shared));
     // Around the router, not in it: a host that is not ours is refused before anything looks for a route.
     let asks = Arc::clone(&shared);
-    let has_token = Arc::new(move |from, headers: &HeaderMap| {
-        table::may(table::Who::ThisPc, from, headers, &asks.token).is_ok()
-    });
+    let has_token =
+        Arc::new(move |from, headers: &HeaderMap| table::is_app(from, headers, &asks.token));
     let all = Router::new()
         .fallback_service(routes)
         .layer(from_fn_with_state(shared, gate));
-    limits::serve(listener, all, has_token, stop, last).await;
+    limits::serve(listeners, all, has_token, stop, last).await;
 }
 
 fn let_in(guard: &Guard, request: &Request) -> Result<(), Wrong> {
@@ -95,6 +143,8 @@ fn let_in(guard: &Guard, request: &Request) -> Result<(), Wrong> {
 async fn gate(State(shared): State<Arc<Shared>>, request: Request, next: Next) -> Response {
     let let_in = let_in(&shared.guard, &request);
     let path = request.uri().path().to_string();
+    let host = request.headers().get(header::HOST);
+    let at_studio = host.is_some_and(|h| h.to_str().is_ok_and(guard::is_studio));
     let mut answer = match let_in {
         Err(wrong) => wrong.into_response(),
         // On its own, so a panic ends this answer and not the connection, and a write goes on when whoever asked is gone. The log
@@ -111,7 +161,7 @@ async fn gate(State(shared): State<Arc<Shared>>, request: Request, next: Next) -
     if pages::is_api(&path) && !status.is_success() && !is(&answer, "application/json") {
         answer = Wrong::of(status).into_response();
     }
-    let framed = is(&answer, "text/html") && !pages::is_studio(&path);
+    let framed = is(&answer, "text/html") && !at_studio;
     headers::put(&mut answer, framed);
     answer
 }

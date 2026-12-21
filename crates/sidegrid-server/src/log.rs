@@ -29,7 +29,13 @@ pub fn open(root: &Path, program: &str) {
     };
     log.open();
     let _ = LOG.set(Mutex::new(log));
-    std::panic::set_hook(Box::new(|info| say(&format!("this went wrong: {info}"))));
+    std::panic::set_hook(Box::new(|info| {
+        let place = info.location().map(ToString::to_string);
+        let place = place.unwrap_or_default();
+        // A text that was made for it can have a value in it that is nobody else's business.
+        let what = info.payload().downcast_ref::<&str>().unwrap_or(&"");
+        say(&format!("this went wrong at {place}: {what}"));
+    }));
 }
 
 impl Log {

@@ -19,7 +19,7 @@ mod path;
 mod plugin;
 mod plugin_run;
 mod scaffold;
-mod screen;
+pub mod screen;
 mod source;
 mod state;
 pub mod theme;

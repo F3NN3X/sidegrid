@@ -1,8 +1,10 @@
 // The page's side of GET /api/live: connects, comes back within 3 seconds, keeps the last values with their ages, and tells the
 // server which names somebody listens to. No React: a hook is made of listen and get.
 import type {
+  WireLive,
   WireLiveNames,
   WireLiveOpen,
+  WireLiveScreen,
   WireLiveSources,
   WireLiveValues,
   WireRows,
@@ -11,6 +13,8 @@ import type {
 
 export type LiveStatus = "connecting" | "open" | "lost";
 export type Listener = (name: string, value: unknown) => void;
+/** What the server says to a display, beside the values: all of them when it connects, and each again when it changes. */
+export type DisplayEvent = "page" | "screen" | "alert" | "island" | "power" | "pair";
 
 export interface LiveOptions {
   /** The address of the connection, with its display: /api/live?display=desk. */
@@ -37,6 +41,8 @@ export interface Live {
    */
   age(name: string): number | undefined;
   sources(): Readonly<Record<string, WireSourceState>>;
+  /** Called for every such event from now on. Returns how to stop. */
+  on<E extends DisplayEvent>(event: E, listener: (data: NonNullable<WireLive[E]>) => void): () => void;
   status(): LiveStatus;
   onStatus(listener: (status: LiveStatus) => void): () => void;
   close(): void;
@@ -90,11 +96,15 @@ export function connectLive(options: LiveOptions): Live {
   let current = false;
   const wanted = new Map<string, Set<{ listener: Listener }>>();
   const complained = new WeakSet<Listener>();
+  const eventListeners = new Map<string, Set<(data: never) => void>>();
   const statusListeners = new Set<(status: LiveStatus) => void>();
   let status: LiveStatus = "connecting";
   let connection: string | undefined;
   let silence = options.silence ?? SILENCE;
   let told = "";
+  // The list of names the server would not have, which is not asked for again until the screen is another one.
+  let refused: string | undefined;
+  let screen: string | undefined;
   let seq = 0;
   let failed = 0;
   let postFailed = 0;
@@ -186,6 +196,15 @@ export function connectLive(options: LiveOptions): Live {
       sendNames();
     } else if (event === "values") onValues(data as WireLiveValues);
     else if (event === "sources") onSources(data as WireLiveSources);
+    else {
+      const version = event === "screen" ? (data as WireLiveScreen).version : screen;
+      if (version !== screen) {
+        screen = version;
+        refused = undefined;
+        schedulePost();
+      }
+      for (const listener of eventListeners.get(event) ?? []) listener(data as never);
+    }
   }
 
   /** Tells the server which names are wanted now, when that is not what it was told. */
@@ -193,7 +212,7 @@ export function connectLive(options: LiveOptions): Live {
     const list = names().length > MOST_NAMES ? ["*"] : names();
     const current = JSON.stringify(list);
     const sentTo = connection;
-    if (!sentTo || current === told) return;
+    if (!sentTo || current === told || current === refused) return;
     told = current;
     const body: WireLiveNames = { seq: ++seq, names: list };
     const again = () => {
@@ -219,6 +238,8 @@ export function connectLive(options: LiveOptions): Live {
           again();
         } else if (response.status === 422) {
           console.error("The server did not take the names:", await response.text().catch(() => ""));
+        } else if (response.status === 403) {
+          refused = current;
         } else if (response.ok) {
           postFailed = 0;
         } else again();
@@ -260,8 +281,10 @@ export function connectLive(options: LiveOptions): Live {
     abort = mine;
     const query = new URLSearchParams(options.url.split("?")[1] ?? "");
     const list = names().join(",");
-    if (list && list.length < LONGEST_QUERY) query.set("names", list);
-    told = list.length < LONGEST_QUERY ? JSON.stringify(names()) : "";
+    const asked = JSON.stringify(names());
+    const fits = list.length < LONGEST_QUERY && asked !== refused;
+    if (list && fits) query.set("names", list);
+    told = fits ? asked : "";
     connection = undefined;
     openSince = undefined;
     let dead: ReturnType<typeof setTimeout> | undefined;
@@ -276,6 +299,7 @@ export function connectLive(options: LiveOptions): Live {
         signal: mine.signal,
         headers: { accept: "text/event-stream" },
       });
+      if (response.status === 403) refused = asked;
       if (!response.ok || !response.body) throw new Error(`the server says ${response.status}`);
       if (!response.headers.get("content-type")?.startsWith("text/event-stream"))
         throw new Error("the answer is not an event stream");
@@ -349,6 +373,12 @@ export function connectLive(options: LiveOptions): Live {
       return entry.late === undefined && current ? 0 : now() - (entry.late ?? heard);
     },
     sources: () => sources,
+    on(event, listener) {
+      const listeners = eventListeners.get(event) ?? new Set();
+      listeners.add(listener);
+      eventListeners.set(event, listeners);
+      return () => listeners.delete(listener);
+    },
     status: () => status,
     onStatus(listener) {
       statusListeners.add(listener);

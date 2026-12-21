@@ -284,6 +284,46 @@ impl<'a> Scope<'a> {
             .collect()
     }
 
+    /// The name a value goes by outside the widget: what `this.` stands for is written out. None when there is no such value, or
+    /// when only the package's plugin has it.
+    pub(crate) fn real(&self, name: &str) -> Option<String> {
+        let (source, key, _) = self.entry(name)?;
+        if source == PLUGIN {
+            return None;
+        }
+        let Some(rest) = name.strip_prefix("this.") else {
+            return Some(name.to_string());
+        };
+        let full = format!("{source}.{rest}");
+        let is_full = key.split('.').count() == full.split('.').count();
+        Some(if is_full && key.starts_with(&format!("{source}.")) {
+            full
+        } else {
+            rest.to_string()
+        })
+    }
+
+    /// The same for a name with `*` in it: every way it can come out, each part as exact as either side has it.
+    pub(crate) fn real_matching(&self, pattern: &str) -> Vec<String> {
+        let mine = pattern.strip_prefix("this.").unwrap_or(pattern);
+        let mine: Vec<&str> = mine.split('.').collect();
+        let found = self.matching(pattern).into_iter();
+        let found = found.filter(|(source, _, _)| *source != PLUGIN);
+        let one = |(_, key, _): Found<'_>| {
+            let declared: Vec<&str> = key.split('.').collect();
+            let front = declared.len() - mine.len();
+            let parts = declared.iter().enumerate().map(|(i, part)| {
+                let own = i.checked_sub(front).map(|i| mine[i]);
+                match own.filter(|own| *part == "*" && !own.contains('*')) {
+                    Some(own) => own,
+                    None => part,
+                }
+            });
+            parts.collect::<Vec<_>>().join(".")
+        };
+        found.map(one).collect()
+    }
+
     pub fn nearest(&self, name: &str) -> Option<&'a str> {
         nearest(name, self.catalog.names())
     }
@@ -324,6 +364,12 @@ impl<'a> Scope<'a> {
             .filter(|(_, e)| e.source != PLUGIN)
             .map(|(k, _)| k.as_str())
     }
+}
+
+/// Whether only a page can say what this is: a summary of the readings that are kept, or what its own display does. The server decides
+/// by neither.
+pub fn only_on_a_page(name: &str) -> bool {
+    name.contains('@') || first_of(name) == "screen"
 }
 
 fn first_of(name: &str) -> &str {

@@ -200,6 +200,41 @@ describe("the live connection", () => {
     expect(late).not.toHaveBeenCalled();
   });
 
+  it("hands on what the server says to a display", async () => {
+    const server = fakeServer();
+    live = connectLive({ url: URL, fetch: server.fetch });
+    const pages: string[] = [];
+    const stop = live.on("page", ({ page }) => pages.push(page));
+    await until("the connection", () => server.streams.length === 1);
+    server.send(0, "page", { page: "one", why: "start", locked: false });
+    server.send(0, "alert", { lit: [] });
+    await until("the page", () => pages.length === 1);
+    stop();
+    server.send(0, "page", { page: "two", why: "rule", locked: false });
+    server.send(0, "values", { at: 1, full: true, set: { a: 1 } });
+    await until("what came after it", () => live?.get("a") === 1);
+    expect(pages).toEqual(["one"]);
+  });
+
+  it("asks for a name that was refused only when the screen is another one", async () => {
+    const server = fakeServer();
+    server.answers.post = () => new Response(null, { status: 403 });
+    live = connectLive({ url: URL, fetch: server.fetch, retry: () => 10 });
+    await until("the connection", () => server.streams.length === 1);
+    server.send(0, "screen", { version: "1" });
+    await new Promise((r) => setTimeout(r, 100));
+    live.listen("calendar.next", () => {});
+    await until("the request", () => server.posted.length === 1);
+    server.send(0, "screen", { version: "1" });
+    await new Promise((r) => setTimeout(r, 150));
+    expect(server.posted.length).toBe(1);
+    server.lose(0);
+    await until("another connection", () => server.streams.length === 2);
+    expect(server.streams[1].address).not.toContain("calendar");
+    server.send(1, "screen", { version: "2" });
+    await until("it is asked for again", () => server.posted.length === 2);
+  });
+
   it("lets go of each name after its own while", async () => {
     const server = fakeServer();
     live = connectLive({ url: URL, fetch: server.fetch, now: () => 0, keepUnwanted: 300 });

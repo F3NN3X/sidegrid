@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { version } from "../../package.json";
 import type { WireFiles } from "../formats/types.ts";
 import "../ui/base.css";
+import { Displays } from "./displays.tsx";
 import { ask, onServer } from "./server.ts";
 import "./studio.css";
 import { Values } from "./values.tsx";
@@ -30,8 +31,9 @@ function Studio() {
   return (
     <main>
       <h1>Sidegrid Preview</h1>
-      <p>Version {version}. Only the values can be seen yet.</p>
+      <p>Version {version}. Only displays and values can be seen yet.</p>
       <p>{useScreens()}</p>
+      <Displays />
       <Values />
     </main>
   );

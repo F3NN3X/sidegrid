@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireTouch",
+  "description": "The body of POST /api/touch: a finger on a display. With nothing in it, the rules wait from now on.",
+  "type": "object",
+  "properties": {
+    "page": {
+      "$ref": "../id.schema.json",
+      "description": "The page it chose."
+    },
+    "key": {
+      "type": "boolean",
+      "description": "A key opened the page, and not a finger that swiped."
+    },
+    "screen": {
+      "$ref": "../part-name.schema.json",
+      "description": "Another screen, which a key of this one opens."
+    },
+    "end": {
+      "type": "boolean",
+      "description": "A tap on the mark: the rules don't wait any longer."
+    }
+  },
+  "additionalProperties": false
+}

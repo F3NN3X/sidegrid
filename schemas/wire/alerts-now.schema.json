@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireAlertsNow",
+  "description": "GET /api/alerts: what is wrong now, and the last 200 there were, the newest first.",
+  "type": "object",
+  "properties": {
+    "open": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireOpenAlert",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "For POST /api/seen."
+          },
+          "alert": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "../severity.schema.json"
+          },
+          "text": {
+            "$ref": "text.schema.json"
+          },
+          "since": {
+            "type": "integer"
+          },
+          "test": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "alert",
+          "title",
+          "severity",
+          "text",
+          "since",
+          "test"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/row"
+      }
+    }
+  },
+  "required": [
+    "open",
+    "history"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "row": {
+      "type": "object",
+      "properties": {
+        "alert": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "../severity.schema.json"
+        },
+        "text": {
+          "$ref": "text.schema.json"
+        },
+        "started": {
+          "type": "integer",
+          "description": "In milliseconds since 1970, as the other times."
+        },
+        "ended": {
+          "type": "integer"
+        },
+        "seen": {
+          "type": "integer"
+        },
+        "why": {
+          "type": "string",
+          "enum": [
+            "over",
+            "expired",
+            "unknown",
+            "replaced",
+            "quiet",
+            "off",
+            "removed",
+            "stopped"
+          ],
+          "description": "How it ended, when nobody had seen it."
+        },
+        "quiet": {
+          "type": "boolean",
+          "description": "It came in quiet hours or while muted: only here."
+        },
+        "test": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "alert",
+        "title",
+        "severity",
+        "text",
+        "started",
+        "quiet",
+        "test"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

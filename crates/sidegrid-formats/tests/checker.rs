@@ -1796,6 +1796,19 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
             "does not ask for them",
         ),
         (
+            vec![("/island/rules/0/when".into(), Some(json!("!screen.locked")))],
+            "island.rules[0].when",
+            "is what one display does",
+        ),
+        (
+            vec![(
+                "/rules/0/when".into(),
+                Some(json!({ "value": "cpu.load", "above": "cpu.load@mean" })),
+            )],
+            "rules[0].when.above",
+            "is a summary of the readings",
+        ),
+        (
             vec![("/island/rules/0/when".into(), Some(json!("gam.running")))],
             "island.rules[0].when",
             "did you mean \"game.running\"",
@@ -1925,6 +1938,18 @@ fn the_state_files_are_clean_and_what_they_get_wrong_is_found() {
             vec![("/alerts/0/when/value", Some(json!("cpu.lode")))],
             "alerts[0].when.value",
             "did you mean \"cpu.load\"",
+        ),
+        (
+            "alerts",
+            vec![("/alerts/0/when/value", Some(json!("cpu.load@max")))],
+            "alerts[0].when.value",
+            "is a summary of the readings",
+        ),
+        (
+            "alerts",
+            vec![("/alerts/0/until/below", Some(json!("screen.brightness")))],
+            "alerts[0].until.below",
+            "is what one display does",
         ),
         (
             "alerts",

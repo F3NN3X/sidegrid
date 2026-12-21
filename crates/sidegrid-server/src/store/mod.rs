@@ -9,11 +9,13 @@ mod days;
 pub mod disk;
 mod drafts;
 mod health;
+mod keys;
 mod kind;
 mod picture;
 mod replaced;
 mod restore;
 mod secrets;
+mod settings;
 #[cfg(test)]
 mod tests;
 mod text;
@@ -25,18 +27,19 @@ pub use backup::Made;
 pub use backup::TOLD;
 pub use kind::{Doc, Kind};
 pub use replaced::Copy;
+pub use settings::settings;
 
 use crate::log;
 use health::Health;
 use serde_json::Value;
-use sidegrid_formats::types::{Settings, WireDataState};
+use sidegrid_formats::types::WireDataState;
 use sidegrid_formats::{Finding, Level, Rule, check_document, hide_secrets, keep_secrets};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// Why something was not done. Nothing has changed then.
 #[derive(Debug)]
@@ -123,7 +126,6 @@ type Inside<'a> = RwLockReadGuard<'a, ()>;
 /// How long a start waits for the mark of a restore that another program holds.
 const MARK_PATIENCE: Duration = Duration::from_millis(if cfg!(test) { 200 } else { 10_000 });
 const CHECK_AGAIN: Duration = Duration::from_millis(300);
-const SETTINGS: &str = "state/settings.json";
 /// The settings the server last started with or saved, for when their own file can't be read.
 const LAST_GOOD: &str = "state/last-good/settings.json";
 
@@ -466,18 +468,75 @@ impl Store {
         }
     }
 
+    /// Looks at the files while no restore moves them.
+    pub fn within<T>(&self, look: impl FnOnce(&Path) -> T) -> T {
+        let _inside = self.enter();
+        look(&self.root)
+    }
+
+    /// One of the server's own files in `state/`, which nobody else writes. None when there is none.
+    pub fn own_file(&self, name: &str) -> Result<Option<Vec<u8>>, Refused> {
+        let _inside = self.enter();
+        let file = self.root.join("state").join(name);
+        disk::read(&self.root, &file).map_err(|e| disk::refused(&e))
+    }
+
+    pub fn write_own_file(&self, name: &str, bytes: &[u8]) -> Result<(), Refused> {
+        let _inside = self.enter_to_change()?;
+        let file = self.root.join("state").join(name);
+        self.change(|| disk::write(&self.root, &file, bytes).map_err(|e| disk::refused(&e)))
+    }
+
     /// Writes the document.
     pub fn write(&self, doc: &Doc, json: &[u8], from: &MadeFrom) -> Result<Saved, Refused> {
         let _inside = self.enter_to_change()?;
-        self.change(|| self.save(doc, json, from))
+        self.change(|| self.save(doc, json, from, None))
     }
 
-    fn save(&self, doc: &Doc, json: &[u8], from: &MadeFrom) -> Result<Saved, Refused> {
+    /// Changes a document as it is now. What was wrong with it before is no reason to leave it as it is: a display can be sent away
+    /// also when another one shows a screen that is gone.
+    pub fn amend(&self, doc: &Doc, change: &dyn Fn(&mut Value)) -> Result<Saved, Refused> {
+        let _inside = self.enter_to_change()?;
+        let mut tries = 0;
+        loop {
+            tries += 1;
+            let bytes = {
+                let own = self.own(doc);
+                let _own = lock(&own);
+                self.bytes(doc)?
+            };
+            let (old, from) = match &bytes {
+                Some(bytes) => {
+                    let version = disk::version(bytes);
+                    let old = text::usable(bytes, doc.format())
+                        .map_err(|why| Refused::Broken(why, version.clone()))?;
+                    (old, MadeFrom::Version(version))
+                }
+                None => (doc.default().ok_or(Refused::Missing)?, MadeFrom::Nothing),
+            };
+            let mut new = old.clone();
+            change(&mut new);
+            let json = new.to_string();
+            match self.change(|| self.save(doc, json.as_bytes(), &from, Some(&old))) {
+                Err(Refused::Stale(_)) if tries < 3 => {}
+                done => return done,
+            }
+        }
+    }
+
+    /// `old_doc`: what is wrong in this too stops nothing.
+    fn save(
+        &self,
+        doc: &Doc,
+        json: &[u8],
+        from: &MadeFrom,
+        old_doc: Option<&Value>,
+    ) -> Result<Saved, Refused> {
         let own = self.own(doc);
         let _own = lock(&own);
         let old = self.same(doc, from)?;
         let (json, kept) = self.with_kept(doc, json, old.as_deref())?;
-        let findings = self.check(doc, &json, &kept)?;
+        let findings = self.check(doc, &json, &kept, old_doc)?;
 
         let tidied = text::tidy(&json);
         let version = disk::version(&tidied);
@@ -529,12 +588,22 @@ impl Store {
 
     /// What the checker says about a document that has no errors.
     /// `kept` are places that hold what is on the disk already: what is wrong there is told, and stops nothing.
-    fn check(&self, doc: &Doc, json: &[u8], kept: &[String]) -> Result<Vec<Finding>, Refused> {
+    fn check(
+        &self,
+        doc: &Doc,
+        json: &[u8],
+        kept: &[String],
+        old: Option<&Value>,
+    ) -> Result<Vec<Finding>, Refused> {
         let new = parsed(json)?;
+        let known = old.map(|old| check_document(&self.root, doc.place(), old));
+        let known = known.unwrap_or_default();
+        let is_known = |f: &Finding| known.iter().any(|k| k.at == f.at && k.problem == f.problem);
         let is_wrong = |f: &Finding| f.level == Level::Error;
         let look = || {
             let mut findings = check_document(&self.root, doc.place(), &new);
-            for finding in findings.iter_mut().filter(|f| kept.contains(&f.at)) {
+            let stays = |f: &&mut Finding| kept.contains(&f.at) || is_known(f);
+            for finding in findings.iter_mut().filter(stays) {
                 finding.level = Level::Warning;
             }
             findings
@@ -628,6 +697,7 @@ impl Store {
         for doc in replaced::marked(&self.root) {
             replaced::recover(&self.root, &doc).inspect_err(forget)?;
         }
+        keys::keep(&self.root).inspect_err(forget)?;
         let before = restore::swap(&self.root).map_err(|stopped| {
             self.halfway.store(stopped.halfway, Ordering::SeqCst);
             stopped.why
@@ -643,61 +713,4 @@ impl Store {
 fn parsed(json: &[u8]) -> Result<Value, Refused> {
     serde_json::from_slice(json)
         .map_err(|e| Refused::Unusable(format!("this is not valid JSON: {e}")))
-}
-
-/// The settings as the server and the app start with them, and whether another program holds their file. That is waited for, up to
-/// `patience`; then, as when the file can't be used, it is the last good ones. The app asks this without a store.
-pub fn settings(root: &Path, patience: Duration) -> (Settings, bool) {
-    let read = || disk::read(root, &root.join(SETTINGS)).map_err(|e| disk::refused(&e));
-    // Without its file, but with a mark of a write or a restore, it is held too.
-    let marked = || {
-        replaced::marked(root)
-            .iter()
-            .any(|d| d.kind == Kind::Settings)
-    };
-    let read = || match read()? {
-        None if marked() || restore::has_begun(root) => Err(Refused::Busy),
-        found => Ok(found),
-    };
-    settings_by(root, patience, read)
-}
-
-impl Store {
-    /// The same, for the server.
-    pub fn settings(&self, patience: Duration) -> (Settings, bool) {
-        let doc = Doc::new(Kind::Settings, None).expect("there is one");
-        settings_by(&self.root, patience, || {
-            let _inside = self.enter();
-            let own = self.own(&doc);
-            let _own = lock(&own);
-            self.bytes(&doc)
-        })
-    }
-}
-
-fn settings_by(
-    root: &Path,
-    patience: Duration,
-    read: impl Fn() -> Result<Option<Vec<u8>>, Refused>,
-) -> (Settings, bool) {
-    let began = Instant::now();
-    let usable = |json: &[u8]| {
-        let doc = text::usable(json, "Settings").ok()?;
-        serde_json::from_value::<Settings>(doc).ok()
-    };
-    let last_good = || {
-        let json = disk::read(root, &root.join(LAST_GOOD)).ok().flatten();
-        json.and_then(|json| usable(&json))
-    };
-    let (found, held) = loop {
-        match read() {
-            Ok(None) => break (None, false),
-            Ok(Some(json)) => break (usable(&json).or_else(last_good), false),
-            Err(_) if began.elapsed() < patience => std::thread::sleep(Duration::from_millis(100)),
-            Err(_) => break (last_good(), true),
-        }
-    };
-    let usual = || usable(br#"{ "format": 1 }"#);
-    let settings = found.or_else(usual);
-    (settings.expect("the usual settings have their shape"), held)
 }

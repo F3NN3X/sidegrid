@@ -10,6 +10,9 @@ use std::net::IpAddr;
 use url::Url;
 
 const THIS_PC: [&str; 3] = ["localhost", "127.0.0.1", "[::1]"];
+/// The studio's own name. A browser takes every name that ends in `.localhost` for this PC, and each for another place: so no page that
+/// a display opens can reach into the studio, which has the token.
+pub const STUDIO: &str = "studio.localhost";
 
 /// The name in a `Host` header, in small letters and without its port. An IPv6 address keeps its brackets. None when it is not
 /// written as one.
@@ -38,6 +41,11 @@ fn is_address(name: &str) -> bool {
     bare.unwrap_or(name).parse::<IpAddr>().is_ok()
 }
 
+/// Whether a `Host` header has the studio's own name.
+pub fn is_studio(host: &str) -> bool {
+    name_of(host).is_some_and(|name| name == STUDIO)
+}
+
 /// The host of an `Origin`, with its port when it isn't the usual one.
 fn host_of(origin: &str) -> Option<String> {
     let url = Url::parse(origin).ok()?;
@@ -57,7 +65,8 @@ pub struct Guard {
 impl Guard {
     /// `names` are the ones the user gave this PC, `pc` is what Windows calls it.
     pub fn new(others: bool, names: &[String], pc: &str) -> Self {
-        let mut all: HashSet<String> = THIS_PC.iter().map(|n| n.to_string()).collect();
+        let own = THIS_PC.iter().chain([&STUDIO]);
+        let mut all: HashSet<String> = own.map(|n| n.to_string()).collect();
         all.extend(names.iter().filter_map(|n| name_of(n)));
         if others {
             all.extend(name_of(pc));
@@ -143,6 +152,8 @@ mod tests {
             ("127.0.0.1:3922", [200, 200, 200]),
             ("[::1]:3922", [200, 200, 200]),
             ("localhost:5173", [200, 200, 200]),
+            ("studio.localhost:3922", [200, 200, 200]),
+            ("evil.localhost", [421, 421, 421]),
             ("evil.example", [421, 421, 421]),
             ("evil.example:3922", [421, 421, 421]),
             ("", [421, 421, 421]),
@@ -186,6 +197,19 @@ mod tests {
             ("POST", "localhost", "https://localhost:443", 200),
             ("POST", "[::1]:3922", "http://[::1]:3922", 200),
             ("POST", "[::1]:3922", "http://127.0.0.1:3922", 200),
+            (
+                "POST",
+                "studio.localhost:3922",
+                "http://studio.localhost:3922",
+                200,
+            ),
+            (
+                "POST",
+                "studio.localhost:3922",
+                "http://127.0.0.1:3922",
+                403,
+            ),
+            ("GET", HERE, "http://studio.localhost:3922", 403),
         ] {
             let got = ask(&mine(), method, host, "-", Some(origin));
             assert_eq!(got, want, "{method} {host} from {origin}");

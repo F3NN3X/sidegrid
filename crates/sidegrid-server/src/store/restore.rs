@@ -30,7 +30,8 @@ fn places() -> impl Iterator<Item = &'static str> {
     ["mine"].into_iter().chain(STATE)
 }
 
-fn new(root: &Path, place: &str) -> PathBuf {
+/// Where what the backup has for a place is, once it is unpacked.
+pub fn new(root: &Path, place: &str) -> PathBuf {
     root.join(UNPACKED).join(TOP).join(place)
 }
 

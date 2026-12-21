@@ -6,6 +6,7 @@ mod elements;
 mod info;
 mod resolve;
 mod settings;
+mod uses;
 mod web;
 
 use crate::explain::join;
@@ -14,14 +15,15 @@ use crate::names::{PLUGIN, Scope, nearest};
 use crate::screen::Scene;
 use crate::used::Used;
 pub(crate) use card::{
-    action, alert_condition, alert_template, card, condition, element, moment_condition, template,
-    value_name,
+    action, alert_condition, alert_template, card, condition, element, moment_condition,
+    rule_condition, template, value_name,
 };
 use info::Info;
 use resolve::Frame;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
+pub(crate) use uses::uses;
 
 /// `plugin`: the package has a plugin, whose values a widget without a `source` reads as `this.`.
 pub fn check(
@@ -135,8 +137,14 @@ struct Check<'a> {
     alerts: Option<bool>,
     /// It may ask what has just changed: an alert, or a rule of the island that shows for some seconds.
     happens: bool,
+    /// The server decides by it: a rule, an alert or a rule of the island.
+    decides: bool,
     /// Set when the widget is a card on a screen: what the screen holds, and where it is.
     scene: Option<&'a Scene<'a>>,
+    /// Set when the walk is over a card with its settings filled in, to know what it uses: what each setting is.
+    chosen: Option<HashMap<String, Value>>,
+    /// What a name stands for as a whole, as in `{my.shown}`.
+    whole: HashSet<String>,
 }
 
 impl<'a> Check<'a> {
@@ -170,7 +178,10 @@ impl<'a> Check<'a> {
             optional: HashMap::new(),
             alerts: None,
             happens: false,
+            decides: false,
             scene: None,
+            chosen: None,
+            whole: HashSet::new(),
         }
     }
 }

@@ -4,7 +4,7 @@ use super::info::{Info, Kind};
 use crate::bundle;
 use crate::explain::{join, suggest};
 use crate::finding::Rule;
-use crate::names::{Scope, Slot, list, nearest, slots};
+use crate::names::{Scope, Slot, list, nearest, only_on_a_page, slots};
 use serde_json::Value;
 
 /// More than this many options to fill into one name are not tried one by one.
@@ -96,7 +96,42 @@ impl Check<'_> {
         }
         if let Some(found) = found {
             self.reach.value(found);
+            self.bounds(found.2);
         }
+        let real = self.scope.real(name).or_else(|| {
+            let list = parts.len().checked_sub(2).filter(|n| *n > 0)?;
+            self.scope.real(&parts[..list].join("."))
+        });
+        // A plugin's value has its whole name wherever it is read.
+        let real = real.or_else(|| name.starts_with("pkg.").then(|| name.to_string()));
+        self.reach.names.extend(real);
+    }
+
+    /// The ends of a value's scale that are values themselves: who shows it needs those too.
+    fn bounds(&mut self, def: &Value) {
+        let fields = def.get("fields").and_then(Value::as_object);
+        let fields = fields.into_iter().flat_map(|fields| fields.values());
+        for def in [def].into_iter().chain(fields) {
+            let ends = ["min", "max"].map(|key| def.get(key).and_then(Value::as_str));
+            for end in ends.into_iter().flatten().filter(|end| *end != "auto") {
+                self.reach.names.insert(end.to_string());
+            }
+        }
+    }
+
+    /// What a setting that is filled into a name comes out as, when the card's settings are known.
+    fn filled_in(&self, id: &str) -> Option<Vec<String>> {
+        let value = self.chosen.as_ref()?.get(id)?;
+        let is_name = self.settings.get(id).is_some_and(|(_, _, k)| k == "value");
+        let one = |value: &Value| {
+            let text = super::plain(value);
+            if is_name { text } else { super::safe(&text) }
+        };
+        let words: Vec<String> = match value {
+            Value::Array(all) => all.iter().map(one).collect(),
+            value => vec![one(value)],
+        };
+        Some(words.into_iter().filter(|w| !w.is_empty()).collect())
     }
 
     /// A value of the plugin is one for each connection. A card that shows several says how they are joined, or draws one for each.
@@ -411,15 +446,24 @@ impl Check<'_> {
         for (from, to) in &parts {
             let inner = &raw[from + 1..to - 1];
             known &= self.name(inner, at).is_some();
-            ways.push(
-                inner
-                    .strip_prefix("set.")
-                    .and_then(|id| self.settings.get(id))
-                    .and_then(|(_, options, _)| options.clone()),
-            );
+            let set = inner.strip_prefix("set.");
+            ways.push(set.and_then(|id| self.filled_in(id)).or_else(|| {
+                set.and_then(|id| self.settings.get(id))
+                    .and_then(|(_, options, _)| options.clone())
+            }));
         }
         if !known {
             return None;
+        }
+        if self.chosen.is_some() {
+            if parts.as_slice() == [(0, raw.len())] {
+                // The name of a value that was picked: it is noted where it is picked.
+                self.whole.insert(raw[1..raw.len() - 1].to_string());
+                return Some(Info::any());
+            }
+            if ways.iter().flatten().any(Vec::is_empty) {
+                return Some(Info::any());
+            }
         }
         let mut names = vec![String::new()];
         let mut at_end = 0usize;
@@ -453,7 +497,9 @@ impl Check<'_> {
                 let matching = self.scope.matching(name);
                 for one in &matching {
                     self.reach.value(*one);
+                    self.bounds(one.2);
                 }
+                self.reach.names.extend(self.scope.real_matching(name));
                 (!matching.is_empty()).then(Info::any)
             } else {
                 let found = self.lookup(name).ok();
@@ -569,14 +615,40 @@ impl Check<'_> {
         }
     }
 
+    /// A rule, an alert and the island are decided where there is no page: what only a page knows would never hold there.
+    fn decided_by(&mut self, name: &str, at: &str) {
+        if !self.decides || !only_on_a_page(name) {
+            return;
+        }
+        let (problem, fix) = if let Some((whole, _)) = name.split_once('@') {
+            (
+                format!(
+                    "\"{name}\" is a summary of the readings, and rules, alerts and the island can only ask what a value is now"
+                ),
+                format!("ask for {whole}, with \"for\" to say how long it has to be so"),
+            )
+        } else {
+            (
+                format!(
+                    "\"{name}\" is what one display does, and rules, alerts and the island can't ask for that"
+                ),
+                "ask for another value, or ask for this one in a card".to_string(),
+            )
+        };
+        self.sink.error(Rule::Meaning, at, problem, fix);
+    }
+
     pub(super) fn condition(&mut self, condition: &Value, at: &str) {
         match condition {
             Value::String(name) => {
-                self.name(name.strip_prefix('!').unwrap_or(name), at);
+                let name = name.strip_prefix('!').unwrap_or(name);
+                self.name(name, at);
+                self.decided_by(name, at);
             }
             Value::Object(parts) => {
                 if let Some(name) = parts.get("value").and_then(Value::as_str) {
                     self.name(name, &join(at, "value"));
+                    self.decided_by(name, &join(at, "value"));
                 }
                 if parts.contains_key("changes") && !self.happens {
                     self.sink.error(
@@ -601,6 +673,7 @@ impl Check<'_> {
                 for key in ["above", "below"] {
                     if let Some(bound) = parts.get(key) {
                         self.bound(bound, &join(at, key));
+                        self.decided_by(bound.as_str().unwrap_or_default(), &join(at, key));
                     }
                 }
                 // What it is compared with may have a value written into it.

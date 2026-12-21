@@ -1,9 +1,10 @@
 //! `/api/values`: what every value is, and a picture of now. And `/api/picture`, for the values that are pictures.
 use super::Shared;
 use super::answer::{Answer, Wrong, json, raw_json};
-use super::live::names_in;
+use super::live::{all_on_it, names_in};
+use crate::displays::Caller;
 use crate::values::pattern::Pattern;
-use axum::extract::{Path, State};
+use axum::extract::{Extension, Path, State};
 use axum::http::{StatusCode, Uri, header};
 use axum::response::IntoResponse;
 use std::sync::Arc;
@@ -13,18 +14,36 @@ type App = State<Arc<Shared>>;
 /// Another picture has another address. Only who asked for it may keep it.
 const FOR_EVER: &str = "private, max-age=31536000, immutable";
 
-pub async fn list(State(shared): App) -> Answer {
-    Ok(json(StatusCode::OK, &shared.values.list()))
+/// All of them, or those a display may see.
+pub async fn list(State(shared): App, Extension(caller): Extension<Caller>) -> Answer {
+    let mut list = shared.values.list();
+    if let Some(may) = shared.may(&caller)
+        && let Some(values) = list["values"].as_array_mut()
+    {
+        values.retain(|value| value["id"].as_str().is_some_and(|id| may.value(id)));
+    }
+    Ok(json(StatusCode::OK, &list))
 }
 
 /// Of the names that are asked for, or of all of them.
-pub async fn now(State(shared): App, uri: Uri) -> Answer {
-    let names = names_in(&uri)?.unwrap_or_else(|| vec![Pattern::All]);
-    Ok(raw_json(StatusCode::OK, shared.values.now(names)))
+pub async fn now(State(shared): App, Extension(caller): Extension<Caller>, uri: Uri) -> Answer {
+    let may = shared.may(&caller);
+    let names = names_in(&uri)?;
+    if let Some(names) = &names {
+        all_on_it(may.as_deref(), names)?;
+    }
+    let names = names.unwrap_or_else(|| vec![Pattern::All]);
+    Ok(raw_json(StatusCode::OK, shared.values.now(names, may)))
 }
 
-pub async fn picture(State(shared): App, Path(version): Path<String>) -> Answer {
-    let found = shared.values.find_picture(&version);
+pub async fn picture(
+    State(shared): App,
+    Extension(caller): Extension<Caller>,
+    Path(version): Path<String>,
+) -> Answer {
+    let may = shared.may(&caller);
+    let may = |name: &str| may.as_ref().is_none_or(|may| may.value(name));
+    let found = shared.values.find_picture(&version, may);
     let picture = found.ok_or_else(Wrong::missing)?;
     let headers = [
         (header::CONTENT_TYPE, picture.media_type.as_str()),

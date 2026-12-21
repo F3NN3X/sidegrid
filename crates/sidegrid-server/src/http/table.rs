@@ -1,6 +1,11 @@
 //! Every route there is, with who may call it. The router is made from this list, so there is no route that is not in it.
 use super::answer::Wrong;
-use super::{Shared, backups, copies, drafts, files, history, live, own, pages, status, values};
+use super::{
+    Shared, alerts, backups, control, copies, display, drafts, files, history, live, own, pages,
+    pair, status, values,
+};
+use crate::displays::keys::same;
+use crate::displays::{Caller, Displays};
 use axum::Router;
 use axum::body::Body;
 use axum::extract::{ConnectInfo, Request, State};
@@ -18,15 +23,18 @@ pub enum Who {
     Anyone,
     /// The app and the studio on this PC, with the token the app has.
     ThisPc,
-    /// A display that is paired.
+    /// A display that is paired, and the app. A display is given only what its screen names.
     Display,
-    /// A remote, a script or a Stream Deck, with a key.
+    /// A remote, a script or a Stream Deck with a key, and the app.
     Control,
 }
 
 /// A document is never this large.
 const MOST: usize = 2 * 1024 * 1024;
 const MOST_PICTURE: usize = 20 * 1024 * 1024;
+/// What a display or a remote says is short, but for the names of the values it asks for.
+const MOST_SAID: usize = 16 * 1024;
+const MOST_NAMES: usize = 512 * 1024;
 
 pub struct Route {
     pub method: Method,
@@ -48,7 +56,11 @@ where
         path,
         who,
         // Whoever has no token has nothing to bring.
-        most: if who == Who::Anyone { 0 } else { MOST },
+        most: match who {
+            Who::Anyone => 0,
+            Who::ThisPc => MOST,
+            Who::Display | Who::Control => MOST_SAID,
+        },
         handler: on(filter, handler),
     }
 }
@@ -67,9 +79,15 @@ const BACKUPS: &str = "/api/backups";
 const RESTORE: &str = "/api/backups/{name}/restore";
 const NAMES: &str = "/api/live/{connection}/names";
 const HISTORY: &str = "/api/history";
+const DISPLAY_KEY: &str = "/api/displays/{id}/key";
+const REMOTE: &str = "/api/remotes/{id}";
+const ALERT_TEST: &str = "/api/alerts/{id}/test";
+const SCREEN_FILE: &str = "/api/screen/files/{name}";
+const LIBRARY: &str = "/api/library/{name}";
+const THEME_FILE: &str = "/api/themes/{package}/{theme}/{*file}";
 
 pub fn table() -> Vec<Route> {
-    use Who::{Anyone, ThisPc};
+    use Who::{Anyone, Control, Display, ThisPc};
     vec![
         route(Method::GET, "/", Anyone, pages::page),
         route(Method::GET, "/{*path}", Anyone, pages::page),
@@ -89,17 +107,36 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, BACKUPS, ThisPc, backups::all),
         route(Method::POST, BACKUPS, ThisPc, backups::make),
         route(Method::POST, RESTORE, ThisPc, backups::restore),
-        route(Method::GET, "/api/values", ThisPc, values::list),
-        route(Method::GET, "/api/values/now", ThisPc, values::now),
-        route(Method::GET, "/api/live", ThisPc, live::live),
-        route(Method::POST, NAMES, ThisPc, live::names),
+        route(Method::POST, "/api/pair", Anyone, pair::ask),
+        route(Method::GET, "/api/pair", Anyone, pair::fetch),
+        route(Method::GET, "/api/displays", ThisPc, control::displays),
+        route(Method::POST, "/api/displays/pair", ThisPc, pair::display),
+        route(Method::DELETE, DISPLAY_KEY, ThisPc, pair::send_away),
+        route(Method::GET, "/api/remotes", ThisPc, pair::remotes),
+        route(Method::POST, "/api/remotes/pair", ThisPc, pair::remote),
+        route(Method::DELETE, REMOTE, ThisPc, pair::send_remote_away),
+        route(Method::GET, "/api/alerts", ThisPc, alerts::all),
+        route(Method::POST, ALERT_TEST, ThisPc, alerts::test),
+        route(Method::GET, "/api/screen", Display, display::screen),
+        route(Method::GET, SCREEN_FILE, Display, display::file),
+        route(Method::GET, LIBRARY, Display, display::library),
+        route(Method::GET, THEME_FILE, Display, display::theme_file),
+        route(Method::POST, "/api/touch", Display, display::touch),
+        route(Method::POST, "/api/seen", Display, alerts::seen),
+        route(Method::POST, "/api/do", Display, display::command),
+        route(Method::GET, "/api/control", Control, control::displays),
+        route(Method::POST, "/api/control", Control, control::change),
+        route(Method::GET, "/api/values", Display, values::list),
+        route(Method::GET, "/api/values/now", Display, values::now),
+        route(Method::GET, "/api/live", Display, live::live),
+        route(Method::POST, NAMES, Display, live::names).most(MOST_NAMES),
         route(
             Method::GET,
             "/api/picture/{version}",
-            ThisPc,
+            Display,
             values::picture,
         ),
-        route(Method::GET, HISTORY, ThisPc, history::read),
+        route(Method::GET, HISTORY, Display, history::read),
         route(Method::DELETE, HISTORY, ThisPc, history::clear),
     ]
 }
@@ -118,50 +155,70 @@ pub fn is_this_pc(from: IpAddr) -> bool {
     from.to_canonical().is_loopback()
 }
 
-/// Whether two texts are the same, in a time that doesn't tell how far they are.
-fn same(given: &str, token: &str) -> bool {
-    let differs = given
-        .bytes()
-        .zip(token.bytes())
-        .fold(0, |differs, (a, b)| std::hint::black_box(differs | (a ^ b)));
-    given.len() == token.len() && differs == 0
+/// What was given as `Authorization: Bearer`.
+pub fn given(headers: &HeaderMap) -> Option<&str> {
+    let given = headers.get(header::AUTHORIZATION);
+    given.and_then(|v| v.to_str().ok()?.strip_prefix("Bearer "))
 }
 
-/// Whether someone at this address, with these headers, may call what is for `who`.
-pub fn may(who: Who, from: IpAddr, headers: &HeaderMap, token: &str) -> Result<(), Wrong> {
-    let given = headers.get(header::AUTHORIZATION);
-    let given = given.and_then(|v| v.to_str().ok()?.strip_prefix("Bearer "));
-    let (status, code, say) = match who {
-        Who::Anyone => return Ok(()),
-        Who::ThisPc if !is_this_pc(from) => (
-            StatusCode::FORBIDDEN,
-            "this-pc",
-            "This can only be done on the PC that runs Sidegrid.",
-        ),
-        Who::ThisPc if given.is_some_and(|g| same(g, token)) => return Ok(()),
-        Who::ThisPc => (
-            StatusCode::UNAUTHORIZED,
-            "token",
-            "Open this from the Sidegrid app.",
-        ),
-        // Nothing is paired or has a key yet.
-        Who::Display | Who::Control => (
-            StatusCode::FORBIDDEN,
-            "paired",
-            "This display or remote is not paired.",
-        ),
-    };
-    Err(Wrong::new(status, code, say))
+/// Whether this is the app on this PC.
+pub fn is_app(from: IpAddr, headers: &HeaderMap, token: &str) -> bool {
+    is_this_pc(from) && given(headers).is_some_and(|g| same(g, token))
+}
+
+/// Who it is that asks for what is for `who`, or why not. None when it is for anyone.
+pub fn may(
+    who: Who,
+    from: IpAddr,
+    headers: &HeaderMap,
+    token: &str,
+    displays: &Displays,
+) -> Result<Option<Caller>, Wrong> {
+    if who == Who::Anyone {
+        return Ok(None);
+    }
+    if is_app(from, headers, token) {
+        return Ok(Some(Caller::App));
+    }
+    let no = |status, code, say: &str| Err(Wrong::new(status, code, say));
+    if who == Who::ThisPc {
+        return if is_this_pc(from) {
+            let say = "Open this from the Sidegrid app.";
+            no(StatusCode::UNAUTHORIZED, "token", say)
+        } else {
+            let say = "This can only be done on the PC that runs Sidegrid.";
+            no(StatusCode::FORBIDDEN, "this-pc", say)
+        };
+    }
+    let caller = given(headers).and_then(|key| displays.who(key));
+    match (caller, who) {
+        (Some(caller @ Caller::Display { .. }), Who::Display)
+        | (Some(caller @ Caller::Remote(_)), Who::Control) => Ok(Some(caller)),
+        (Some(_), _) => {
+            let say = "This is not for a display, or not for a remote.";
+            no(StatusCode::FORBIDDEN, "not-yours", say)
+        }
+        (None, _) if given(headers).is_some() && displays.wrong(from) => {
+            let say = "Too many wrong keys came from here. Try again in a minute.";
+            no(StatusCode::TOO_MANY_REQUESTS, "wait", say)
+        }
+        (None, _) => {
+            let say = "This display or remote is not paired.";
+            no(StatusCode::UNAUTHORIZED, "paired", say)
+        }
+    }
 }
 
 async fn admit(
     State((shared, who, most)): State<(Arc<Shared>, Who, usize)>,
     ConnectInfo(from): ConnectInfo<SocketAddr>,
-    request: Request,
+    mut request: Request,
     next: Next,
 ) -> Response {
-    if let Err(wrong) = may(who, from.ip(), request.headers(), &shared.token) {
-        return wrong.into_response();
+    let (headers, token) = (request.headers(), &shared.token);
+    match may(who, from.ip(), headers, token, &shared.displays) {
+        Ok(caller) => _ = caller.map(|caller| request.extensions_mut().insert(caller)),
+        Err(wrong) => return wrong.into_response(),
     }
     // Read here, and only from who may: a handler gets all of it or is not called.
     let (head, body) = request.into_parts();
@@ -177,18 +234,18 @@ mod tests {
     use axum::http::HeaderValue;
 
     #[test]
-    fn only_this_pc_with_the_token_gets_in() {
-        let ask = |who, from: &str, given: Option<&'static str>| {
+    fn only_this_pc_with_the_token_is_the_app() {
+        let ask = |from: &str, given: Option<&'static str>| {
             let from = from.parse().expect("an address");
             let given = given.map(HeaderValue::from_static);
             let headers = given
                 .map(|g| (header::AUTHORIZATION, g))
                 .into_iter()
                 .collect();
-            may(who, from, &headers, "secret").is_ok()
+            is_app(from, &headers, "secret")
         };
-        assert!(ask(Who::ThisPc, "127.0.0.1", Some("Bearer secret")));
-        assert!(ask(Who::ThisPc, "::ffff:127.0.0.1", Some("Bearer secret")));
+        assert!(ask("127.0.0.1", Some("Bearer secret")));
+        assert!(ask("::ffff:127.0.0.1", Some("Bearer secret")));
         for given in [
             None,
             Some("secret"),
@@ -196,11 +253,8 @@ mod tests {
             Some("Bearer secre"),
             Some("Bearer secrets"),
         ] {
-            assert!(!ask(Who::ThisPc, "127.0.0.1", given), "{given:?}");
+            assert!(!ask("127.0.0.1", given), "{given:?}");
         }
-        assert!(!ask(Who::ThisPc, "192.168.1.5", Some("Bearer secret")));
-        assert!(!ask(Who::Display, "127.0.0.1", Some("Bearer secret")));
-        assert!(!ask(Who::Control, "127.0.0.1", Some("Bearer secret")));
-        assert!(ask(Who::Anyone, "192.168.1.5", None));
+        assert!(!ask("192.168.1.5", Some("Bearer secret")));
     }
 }

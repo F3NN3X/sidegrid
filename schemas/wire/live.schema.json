@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireLive",
-  "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds.",
+  "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, pair) come at once, and all of them when it connects.",
   "type": "object",
   "properties": {
     "open": {
@@ -18,6 +18,24 @@
     },
     "stale": {
       "$ref": "#/$defs/stale"
+    },
+    "page": {
+      "$ref": "#/$defs/page"
+    },
+    "screen": {
+      "$ref": "#/$defs/screen"
+    },
+    "alert": {
+      "$ref": "#/$defs/alert"
+    },
+    "island": {
+      "$ref": "#/$defs/island"
+    },
+    "power": {
+      "$ref": "#/$defs/power"
+    },
+    "pair": {
+      "$ref": "#/$defs/pair"
     }
   },
   "additionalProperties": false,
@@ -211,6 +229,258 @@
         "seq"
       ],
       "additionalProperties": false
+    },
+    "page": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "string",
+          "description": "The id of the page that is shown. Empty when there is no screen."
+        },
+        "why": {
+          "type": "string",
+          "enum": [
+            "start",
+            "rule",
+            "touch",
+            "key",
+            "alert"
+          ],
+          "description": "What it comes from."
+        },
+        "rule": {
+          "type": "string",
+          "description": "With rule: its id."
+        },
+        "waits": {
+          "type": "integer",
+          "description": "Until when the rules wait after a touch, in milliseconds since 1970. Left out: they don't."
+        },
+        "locked": {
+          "type": "boolean",
+          "description": "The page is locked: no rule and no finger changes it."
+        }
+      },
+      "required": [
+        "page",
+        "why",
+        "locked"
+      ],
+      "additionalProperties": false,
+      "description": "Which page a display shows."
+    },
+    "screen": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Which screen. Left out: there is none."
+        },
+        "version": {
+          "type": "string",
+          "description": "Another one when anything of it changed: then the page reads GET /api/screen again."
+        }
+      },
+      "required": [
+        "version"
+      ],
+      "additionalProperties": false,
+      "description": "The screen a display shows, or something it is drawn with, is another one."
+    },
+    "alert": {
+      "type": "object",
+      "properties": {
+        "show": {
+          "type": "object",
+          "title": "WireAlert",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "This time of the alert, for POST /api/seen."
+            },
+            "alert": {
+              "type": "string",
+              "description": "Which alert."
+            },
+            "title": {
+              "type": "string"
+            },
+            "severity": {
+              "$ref": "../severity.schema.json"
+            },
+            "text": {
+              "$ref": "text.schema.json"
+            },
+            "look": {
+              "type": "object",
+              "title": "WireAlertLook",
+              "properties": {
+                "style": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                },
+                "behind": {
+                  "type": "string"
+                },
+                "size": {
+                  "type": "string"
+                },
+                "seconds": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "style",
+                "at",
+                "behind",
+                "size",
+                "seconds"
+              ],
+              "additionalProperties": false,
+              "description": "As the alerts file has it, with what is left out filled in."
+            },
+            "since": {
+              "type": "integer",
+              "description": "When it began, in milliseconds since 1970."
+            },
+            "left": {
+              "type": "integer",
+              "description": "Milliseconds it is still shown. Left out: until somebody has seen it."
+            },
+            "test": {
+              "type": "boolean",
+              "description": "Somebody tries it out."
+            }
+          },
+          "required": [
+            "id",
+            "alert",
+            "title",
+            "severity",
+            "text",
+            "look",
+            "since",
+            "test"
+          ],
+          "additionalProperties": false,
+          "description": "The one that is shown over the page. Left out: none."
+        },
+        "lit": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireLit",
+            "properties": {
+              "severity": {
+                "$ref": "../severity.schema.json"
+              },
+              "cards": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "These cards."
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The cards that show one of these values."
+              }
+            },
+            "required": [
+              "severity"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The cards that light up, for every alert that is open."
+        }
+      },
+      "required": [
+        "lit"
+      ],
+      "additionalProperties": false,
+      "description": "What a display shows of the alerts."
+    },
+    "island": {
+      "type": "object",
+      "properties": {
+        "hidden": {
+          "type": "boolean",
+          "description": "Somebody has hidden the island."
+        },
+        "show": {
+          "type": "object",
+          "title": "WireIslandShow",
+          "properties": {
+            "from": {
+              "type": "string",
+              "enum": [
+                "alert",
+                "rule"
+              ],
+              "description": "An alert, or one of the island's own rules."
+            },
+            "id": {
+              "type": "string",
+              "description": "Of the alert (for POST /api/seen) or of the rule."
+            },
+            "severity": {
+              "$ref": "../severity.schema.json"
+            },
+            "text": {
+              "$ref": "text.schema.json"
+            },
+            "since": {
+              "type": "integer",
+              "description": "Since when it is shown, in milliseconds since 1970."
+            }
+          },
+          "required": [
+            "from",
+            "id",
+            "text",
+            "since"
+          ],
+          "additionalProperties": false,
+          "description": "Left out: nothing happens, and it shows what it does then."
+        }
+      },
+      "required": [
+        "hidden"
+      ],
+      "additionalProperties": false,
+      "description": "What the island of a display says."
+    },
+    "power": {
+      "type": "object",
+      "properties": {
+        "brightness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "In per cent."
+        },
+        "idle": {
+          "type": "boolean",
+          "description": "It is dimmed because nobody touched it."
+        }
+      },
+      "required": [
+        "brightness",
+        "idle"
+      ],
+      "additionalProperties": false,
+      "description": "How bright a display is."
+    },
+    "pair": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false,
+      "description": "The display was sent away: its key is no good any more, and the connection ends."
     }
   }
 }

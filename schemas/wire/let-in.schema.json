@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireLetIn",
+  "description": "The answer to a code that was right.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Of the display or the remote."
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false
+}

@@ -1,4 +1,5 @@
 //! What the server says: JSON, and one shape for everything that is refused or goes wrong.
+use crate::logic::No;
 use crate::store::{Refused, TOLD};
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -32,6 +33,14 @@ impl Wrong {
         }
     }
 
+    /// With the version that the file has now.
+    pub fn at(self, version: &str) -> Self {
+        Self {
+            version: Some(version.to_string()),
+            ..self
+        }
+    }
+
     pub fn missing() -> Self {
         Self::new(StatusCode::NOT_FOUND, "missing", "There is nothing here.")
     }
@@ -53,6 +62,26 @@ impl Wrong {
             }
             s if s.is_server_error() => Self::failed(),
             _ => Self::new(status, "request", "The request is not written right."),
+        }
+    }
+}
+
+impl From<No> for Wrong {
+    fn from(no: No) -> Self {
+        match no {
+            No::Missing => Self::missing(),
+            No::Locked => {
+                let say = "The page of this display is locked, so it stays. Unlock it first.";
+                Self::new(StatusCode::CONFLICT, "locked", say)
+            }
+            No::Fixed => {
+                let say = "This display is set to show one page only.";
+                Self::new(StatusCode::CONFLICT, "fixed", say)
+            }
+            No::Busy => {
+                let say = "Too much is asked at once. Try again in a moment.";
+                Self::new(StatusCode::SERVICE_UNAVAILABLE, "busy", say)
+            }
         }
     }
 }

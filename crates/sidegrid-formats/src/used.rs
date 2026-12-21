@@ -2,7 +2,7 @@
 //! so it can only say what the checker itself understood.
 use crate::names::{Found, PLUGIN};
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Default)]
 pub struct Used {
@@ -12,6 +12,28 @@ pub struct Used {
     pub commands: BTreeMap<String, (String, String)>,
     /// Web pages by id: a short name and a sentence.
     pub webs: BTreeMap<String, (String, String)>,
+    /// Every value by the name it is read as. One part of a name that is only known while it runs is a `*`.
+    pub names: BTreeSet<String>,
+    /// Every command that is sent, with what it is given.
+    pub sent: Vec<Sent>,
+    /// The screens that are shown by a touch.
+    pub screens: BTreeSet<String>,
+}
+
+/// A command as it is written in one place.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Sent {
+    pub command: String,
+    /// What it is given. What it takes and isn't given there is not in it.
+    pub with: BTreeMap<String, Given>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Given {
+    /// This and nothing else.
+    This(Value),
+    /// What a row or a finger says while it runs.
+    Any,
 }
 
 impl Used {
