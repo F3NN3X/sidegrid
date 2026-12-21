@@ -1,0 +1,104 @@
+{
+  "format": 1,
+  "title": "Everything",
+  "about": "Every element, every field, every form.",
+  "icon": "cpu",
+  "needs": {
+    "all": [
+      "cpu.load",
+      { "any": ["!cpu.temp", { "value": "cpu.temp", "above": 50, "below": "cpu.load" }] },
+      { "value": "cpu.name", "is": ["a", "b"], "not": "c", "has": "x" },
+      { "value": "cpu.power", "is": 5, "above": "auto" }
+    ]
+  },
+  "idle": "Waiting for {cpu.name}",
+  "hint": "Check {cpu.load:int} and {cpu.temp of cpu.load}",
+  "view": {
+    "col": [
+      {
+        "heading": "{cpu.name}",
+        "icon": "cpu",
+        "note": "{cpu.load of cpu.temp}"
+      },
+      {
+        "text": "{cpu.load:1} %",
+        "style": "chip",
+        "lines": 2,
+        "align": "center",
+        "state": "warning"
+      },
+      {
+        "number": "cpu.temp",
+        "bare": true,
+        "align": "end",
+        "min": 0,
+        "max": "auto",
+        "levels": { "lit": 30, "warning": 20, "danger": 10, "low": true },
+        "format": "1",
+        "unit": "°C",
+        "state": { "danger": { "value": "cpu.temp", "above": 90 }, "ok": "cpu.load" }
+      },
+      {
+        "stat": "cpu.power",
+        "label": "{cpu.name}",
+        "icon": "{cpu.name}",
+        "over": true,
+        "size": "XL",
+        "grow": 3,
+        "drop": 2,
+        "state": "cpu.name",
+        "if": "cpu.power"
+      },
+      {
+        "row": [
+          {
+            "gauge": "cpu.load",
+            "label": "Load",
+            "icon": "cpu",
+            "levels": "load",
+            "min": 0,
+            "max": "cpu.load",
+            "size": "M"
+          },
+          { "bar": "cpu.temp", "upright": true, "max": 100, "levels": "temp", "size": "S" },
+          {
+            "stat": "cpu.clock",
+            "id": "clock",
+            "optional": "Clock",
+            "size": "XS",
+            "format": "compact",
+            "unit": "Hz",
+            "drop": 4
+          },
+          { "number": "cpu.load@max", "size": "XXL", "levels": "full" }
+        ],
+        "gap": 12,
+        "align": "start",
+        "justify": "between",
+        "grow": 2
+      },
+      {
+        "trend": ["cpu.load", "cpu.power"],
+        "minutes": 60,
+        "names": ["Load", "{cpu.name}"],
+        "axis": true,
+        "id": "graph",
+        "optional": "Graph"
+      },
+      { "trend": "cpu.load@mean", "minutes": "cpu.clock" },
+      { "divider": true, "drop": 1 }
+    ],
+    "box": "tile",
+    "gap": 0,
+    "align": "end",
+    "justify": "start",
+    "tap": [
+      { "page": "{cpu.name}" },
+      { "screen": "main" },
+      { "set": { "a": 1, "b": "x", "c": true } },
+      { "do": "this.restart", "with": { "n": 1, "s": "{cpu.name}", "b": false } },
+      { "keys": [{ "title": "{cpu.name}", "icon": "cpu", "tap": { "page": "x" } }, { "tap": [{ "screen": "y" }] }] }
+    ],
+    "hold": { "do": "media.next" }
+  }
+}

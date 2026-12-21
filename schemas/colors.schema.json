@@ -16,5 +16,6 @@
   },
   "additionalProperties": {
     "$ref": "color-source.schema.json"
-  }
+  },
+  "maxProperties": 100
 }

@@ -1,7 +1,8 @@
 //! What a source.json says about its values that the schema cannot: which words belong to which type.
 use crate::explain::join;
 use crate::finding::{Rule, Sink};
-use crate::names::nearest;
+use crate::levels;
+use crate::names::{SCOPES, nearest};
 use serde_json::{Map, Value};
 
 pub fn check(doc: &Value, sink: &mut Sink) {
@@ -9,6 +10,17 @@ pub fn check(doc: &Value, sink: &mut Sink) {
         return;
     };
     for (name, def) in values {
+        let first = name.split('.').next().unwrap_or_default();
+        if SCOPES.contains(&first) {
+            sink.error(
+                Rule::Names,
+                &join("values", name),
+                format!(
+                    "a value cannot start with \"{first}\": that word says where a name comes from"
+                ),
+                "start it with another word",
+            );
+        }
         value(
             def,
             &join("values", name),
@@ -31,6 +43,9 @@ fn value(def: &Value, at: &str, declared: &Declared<'_>, sink: &mut Sink) {
     let Some(def) = def.as_object() else { return };
     let kind = def.get("type").and_then(Value::as_str).unwrap_or("number");
     let has = |key: &str| def.contains_key(key);
+    if let Some(levels) = def.get("levels") {
+        levels::check(levels, &join(at, "levels"), sink);
+    }
     let misplaced = |sink: &mut Sink, key: &str, only: &str| {
         sink.error(
             Rule::Meaning,

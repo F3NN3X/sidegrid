@@ -2,9 +2,16 @@
 use serde_json::Value;
 use std::collections::BTreeMap;
 
+/// A word longer than this is nothing anyone meant to be a typo of.
+const LONGEST_WORD: usize = 64;
+
 /// How far apart two words may be and still be taken for a typo.
 pub fn nearest<'a>(word: &str, candidates: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
-    let allowed = 2.max(word.chars().count() / 4);
+    let length = word.chars().count();
+    if length > LONGEST_WORD {
+        return None;
+    }
+    let allowed = 2.max(length / 4);
     candidates
         .into_iter()
         .map(|c| (distance(word, c), c))
@@ -176,3 +183,46 @@ fn slot(inner: &str) -> Result<Slot, String> {
 fn is_name(text: &str) -> bool {
     !text.is_empty() && !text.contains(char::is_whitespace)
 }
+
+/// Names a device in Windows, which no file or folder may be called.
+const DEVICES: [&str; 4] = ["con", "prn", "aux", "nul"];
+
+/// Small letters, digits and dashes, at most 48, not starting with a dash: the `Id` schema.
+pub fn is_id(text: &str) -> bool {
+    let mut chars = text.chars();
+    chars
+        .next()
+        .is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+        && text.len() <= 48
+        && text
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+/// A name Windows gives a device, which no file or folder may be called.
+pub fn device(segment: &str) -> bool {
+    let numbered = |prefix: &str| {
+        segment
+            .strip_prefix(prefix)
+            .is_some_and(|n| matches!(n.as_bytes(), [b'1'..=b'9']))
+    };
+    DEVICES.contains(&segment) || numbered("com") || numbered("lpt")
+}
+
+/// A name Sidegrid keeps for itself.
+pub fn reserved(segment: &str) -> bool {
+    matches!(segment, "sidegrid" | "mine" | "pkg")
+}
+
+/// The first word of a value's name says where it comes from, and these are taken.
+pub const SCOPES: [&str; 9] = [
+    "this",
+    "set",
+    "my",
+    "item",
+    "up",
+    "n",
+    "pkg",
+    "pages",
+    "connections",
+];

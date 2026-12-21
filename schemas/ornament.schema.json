@@ -24,11 +24,31 @@
       "description": "Which place of the box it starts from."
     },
     "x": {
-      "$ref": "tunable.schema.json",
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -2000,
+          "maximum": 2000
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ],
       "description": "Inwards from that place."
     },
     "y": {
-      "$ref": "tunable.schema.json",
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -2000,
+          "maximum": 2000
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ],
       "description": "Inwards from that place."
     },
     "w": {
@@ -95,19 +115,62 @@
       "description": "A name from fonts, or mono."
     },
     "size": {
-      "$ref": "tunable.schema.json"
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 4,
+          "maximum": 200
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ],
+      "description": "Of the text, in px."
     },
     "color": {
       "$ref": "color.schema.json"
     },
     "spacing": {
-      "$ref": "tunable.schema.json"
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -0.2,
+          "maximum": 2
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ],
+      "description": "Between the letters, in em."
     },
     "turn": {
-      "$ref": "tunable.schema.json"
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -360,
+          "maximum": 360
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ],
+      "description": "In degrees."
     },
     "alpha": {
-      "$ref": "tunable.schema.json",
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ],
       "description": "0 to 1."
     },
     "min": {

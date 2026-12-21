@@ -16,7 +16,17 @@
           "$ref": "color.schema.json"
         },
         "width": {
-          "$ref": "tunable.schema.json"
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 40
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ]
         },
         "style": {
           "type": "string",

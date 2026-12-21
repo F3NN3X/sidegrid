@@ -286,47 +286,36 @@
           "description": "One for all, or four from the top left, clockwise."
         },
         "shadow": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Shadow"
-            },
-            {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/Shadow"
-              },
-              "minItems": 1,
-              "maxItems": 6
-            }
-          ],
-          "description": "One, or several with the top one first."
+          "$ref": "#/$defs/Shadows"
         },
         "glow": {
-          "type": "object",
-          "properties": {
-            "size": {
-              "$ref": "#/$defs/Tunable"
-            },
-            "color": {
-              "$ref": "#/$defs/Color"
-            }
-          },
-          "required": [
-            "size",
-            "color"
-          ],
-          "additionalProperties": false,
-          "title": "Glow"
+          "$ref": "#/$defs/Glow"
         },
         "pad": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Tunable"
+              "type": "number",
+              "minimum": 0,
+              "maximum": 200
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
             },
             {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/Tunable"
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 200
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\{[a-z0-9-]+\\}$"
+                  }
+                ]
               },
               "minItems": 4,
               "maxItems": 4
@@ -335,13 +324,29 @@
           "description": "The space inside: one number, or top, right, bottom and left."
         },
         "hand": {
-          "$ref": "#/$defs/Tunable",
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ],
           "description": "How unsteadily it's drawn, 1 to 3."
         },
         "turn": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Tunable"
+              "type": "number",
+              "minimum": -3,
+              "maximum": 3
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
             },
             {
               "type": "array",
@@ -357,7 +362,17 @@
           "description": "In degrees, at most 3. Two numbers give each card its own."
         },
         "glass": {
-          "$ref": "#/$defs/Tunable",
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 24
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ],
           "description": "Blurs what's behind it, 1 to 24."
         },
         "decor": {
@@ -535,11 +550,13 @@
           "properties": {
             "from": {
               "type": "string",
-              "description": "A role, or #rrggbb."
+              "description": "A role, or #rrggbb.",
+              "pattern": "^(#[0-9a-fA-F]{6}|[a-z][a-z0-9-]*)$"
             },
             "toward": {
               "type": "string",
-              "description": "A role, or #rrggbb."
+              "description": "A role, or #rrggbb.",
+              "pattern": "^(#[0-9a-fA-F]{6}|[a-z][a-z0-9-]*)$"
             },
             "by": {
               "type": "number",
@@ -575,7 +592,8 @@
       },
       "additionalProperties": {
         "$ref": "#/$defs/ColorSource"
-      }
+      },
+      "maxProperties": 100
     },
     "Condition": {
       "title": "Condition",
@@ -685,11 +703,17 @@
       "description": "squircle 12, round 12, cut 12, notch 12, scoop 12 or square. A number alone is round. A share of the box: cut 50% 25%.",
       "anyOf": [
         {
-          "$ref": "#/$defs/Tunable"
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
         },
         {
           "type": "string",
-          "pattern": "^(square|(squircle|round|cut|notch|scoop) \\d+(\\.\\d+)?%?( \\d+(\\.\\d+)?%?)?)$"
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        },
+        {
+          "type": "string",
+          "pattern": "^(square|(squircle|round|cut|notch|scoop) (\\d+(\\.\\d+)?|\\{[a-z0-9-]+\\})%?( (\\d+(\\.\\d+)?|\\{[a-z0-9-]+\\})%?)?)$"
         }
       ]
     },
@@ -942,7 +966,7 @@
     },
     "Fill": {
       "title": "Fill",
-      "description": "What a surface is filled with. A list is layers, the top one first.",
+      "description": "What a surface is filled with. A list is layers, the top one first. null takes it away.",
       "anyOf": [
         {
           "$ref": "#/$defs/FillLayer"
@@ -954,6 +978,9 @@
           },
           "minItems": 1,
           "maxItems": 8
+        },
+        {
+          "type": "null"
         }
       ]
     },
@@ -969,33 +996,57 @@
           "properties": {
             "gradient": {
               "type": "array",
+              "minItems": 2,
+              "maxItems": 16,
+              "description": "Colours in order, each with a place in per cent if you like.",
               "items": {
                 "anyOf": [
                   {
                     "$ref": "#/$defs/Color"
                   },
                   {
-                    "type": "array",
-                    "prefixItems": [
-                      {
+                    "type": "object",
+                    "title": "GradientStop",
+                    "properties": {
+                      "color": {
                         "$ref": "#/$defs/Color"
                       },
-                      {
-                        "type": "number",
-                        "minimum": 0,
-                        "maximum": 100
+                      "at": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^\\{[a-z0-9-]+\\}$"
+                          }
+                        ],
+                        "description": "Where, in per cent."
                       }
+                    },
+                    "required": [
+                      "color",
+                      "at"
                     ],
-                    "items": false,
-                    "minItems": 2
+                    "additionalProperties": false
                   }
                 ]
-              },
-              "description": "Colours, each with a place in per cent if you like.",
-              "minItems": 2
+              }
             },
             "angle": {
-              "$ref": "#/$defs/Tunable",
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": -360,
+                  "maximum": 360
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ],
               "description": "In degrees. 180 is downwards."
             },
             "radial": {
@@ -1028,10 +1079,30 @@
               "$ref": "#/$defs/Color"
             },
             "size": {
-              "$ref": "#/$defs/Tunable"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 400
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ]
             },
             "width": {
-              "$ref": "#/$defs/Tunable"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ]
             }
           },
           "required": [
@@ -1049,15 +1120,35 @@
               "description": "A file in images/."
             },
             "size": {
-              "type": "string",
-              "enum": [
-                "cover",
-                "contain",
-                "repeat"
-              ]
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "cover",
+                    "contain"
+                  ]
+                },
+                {
+                  "type": "number",
+                  "minimum": 4,
+                  "maximum": 4000
+                }
+              ],
+              "description": "cover fills the box, contain shows all of it, and a number repeats it as a tile that wide."
             },
             "alpha": {
-              "$ref": "#/$defs/Tunable"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ],
+              "description": "0 to 1."
             }
           },
           "required": [
@@ -1074,10 +1165,32 @@
               "description": "One of your drawings, as a tile."
             },
             "size": {
-              "$ref": "#/$defs/Tunable"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 4,
+                  "maximum": 4000
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ],
+              "description": "How wide a tile is."
             },
             "alpha": {
-              "$ref": "#/$defs/Tunable"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ],
+              "description": "0 to 1."
             }
           },
           "required": [
@@ -1189,6 +1302,42 @@
         "gauge"
       ],
       "additionalProperties": false
+    },
+    "Glow": {
+      "title": "Glow",
+      "description": "Light round it. null takes it away.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "title": "GlowStyle",
+          "properties": {
+            "size": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ]
+            },
+            "color": {
+              "$ref": "#/$defs/Color"
+            }
+          },
+          "required": [
+            "size",
+            "color"
+          ],
+          "additionalProperties": false
+        }
+      ]
     },
     "Heading": {
       "title": "Heading",
@@ -1359,7 +1508,7 @@
     },
     "Levels": {
       "title": "Levels",
-      "description": "When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit. When danger is lower than warning, low is what's bad.",
+      "description": "When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit.",
       "anyOf": [
         {
           "type": "string",
@@ -1384,6 +1533,10 @@
             "danger": {
               "type": "number",
               "description": "Wrong."
+            },
+            "low": {
+              "const": true,
+              "description": "Low is what's bad: each level starts at its number and goes down."
             }
           },
           "additionalProperties": false,
@@ -1408,7 +1561,17 @@
               "$ref": "#/$defs/Color"
             },
             "width": {
-              "$ref": "#/$defs/Tunable"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 40
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ]
             },
             "style": {
               "type": "string",
@@ -1575,11 +1738,31 @@
           "description": "Which place of the box it starts from."
         },
         "x": {
-          "$ref": "#/$defs/Tunable",
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ],
           "description": "Inwards from that place."
         },
         "y": {
-          "$ref": "#/$defs/Tunable",
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -2000,
+              "maximum": 2000
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ],
           "description": "Inwards from that place."
         },
         "w": {
@@ -1646,19 +1829,62 @@
           "description": "A name from fonts, or mono."
         },
         "size": {
-          "$ref": "#/$defs/Tunable"
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 4,
+              "maximum": 200
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ],
+          "description": "Of the text, in px."
         },
         "color": {
           "$ref": "#/$defs/Color"
         },
         "spacing": {
-          "$ref": "#/$defs/Tunable"
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -0.2,
+              "maximum": 2
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ],
+          "description": "Between the letters, in em."
         },
         "turn": {
-          "$ref": "#/$defs/Tunable"
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -360,
+              "maximum": 360
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ],
+          "description": "In degrees."
         },
         "alpha": {
-          "$ref": "#/$defs/Tunable",
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ],
           "description": "0 to 1."
         },
         "min": {
@@ -1746,7 +1972,7 @@
               "type": "object",
               "propertyNames": {
                 "type": "string",
-                "pattern": "^[a-z0-9-]{1,48}\\.[a-z0-9-]{1,48}$"
+                "pattern": "^[a-z0-9][a-z0-9-]{0,47}\\.[a-z0-9][a-z0-9-]{0,47}$"
               },
               "additionalProperties": {
                 "type": "string",
@@ -1954,16 +2180,56 @@
       "type": "object",
       "properties": {
         "x": {
-          "$ref": "#/$defs/Tunable"
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -200,
+              "maximum": 200
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ]
         },
         "y": {
-          "$ref": "#/$defs/Tunable"
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -200,
+              "maximum": 200
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ]
         },
         "blur": {
-          "$ref": "#/$defs/Tunable"
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 200
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ]
         },
         "spread": {
-          "$ref": "#/$defs/Tunable"
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ]
         },
         "color": {
           "$ref": "#/$defs/Color"
@@ -1977,6 +2243,26 @@
         "color"
       ],
       "additionalProperties": false
+    },
+    "Shadows": {
+      "title": "Shadows",
+      "description": "One, or several with the top one first. null takes it away.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/Shadow"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Shadow"
+          },
+          "minItems": 1,
+          "maxItems": 6
+        }
+      ]
     },
     "Source": {
       "title": "Source",
@@ -2002,12 +2288,13 @@
           "type": "object",
           "propertyNames": {
             "type": "string",
-            "pattern": "^[a-z0-9*][a-z0-9-]*(\\.(\\*|[a-z0-9][a-z0-9-]*))*$"
+            "pattern": "^(\\*|[a-z0-9][a-z0-9-]*)(\\.(\\*|[a-z0-9][a-z0-9-]*))*$"
           },
           "additionalProperties": {
             "$ref": "#/$defs/Value"
           },
-          "description": "Every value, by name."
+          "description": "Every value, by name.",
+          "maxProperties": 2000
         }
       },
       "required": [
@@ -2281,10 +2568,18 @@
           "description": "A name from fonts, or mono."
         },
         "weight": {
-          "type": "number",
-          "description": "100 to 900.",
-          "minimum": 100,
-          "maximum": 900
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 100,
+              "maximum": 900
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ],
+          "description": "100 to 900."
         },
         "case": {
           "type": "string",
@@ -2295,7 +2590,17 @@
           ]
         },
         "spacing": {
-          "$ref": "#/$defs/Tunable",
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -0.2,
+              "maximum": 2
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ],
           "description": "Between the letters, in em."
         },
         "slant": {
@@ -2303,10 +2608,18 @@
           "description": "Leaning."
         },
         "scale": {
-          "type": "number",
-          "description": "Its size against the other texts.",
-          "minimum": 0.8,
-          "maximum": 1.3
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0.8,
+              "maximum": 1.3
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ],
+          "description": "Its size against the other texts, 0.8 to 1.3."
         },
         "fill": {
           "$ref": "#/$defs/Fill"
@@ -2315,7 +2628,17 @@
           "type": "object",
           "properties": {
             "width": {
-              "$ref": "#/$defs/Tunable"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ]
             },
             "color": {
               "$ref": "#/$defs/Color"
@@ -2329,69 +2652,13 @@
           "title": "Outline"
         },
         "shadow": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "$ref": "#/$defs/Shadow"
-            },
-            {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/Shadow"
-              },
-              "maxItems": 4
-            }
-          ],
-          "description": "null takes it away."
+          "$ref": "#/$defs/Shadows"
         },
         "glow": {
-          "type": "object",
-          "properties": {
-            "size": {
-              "$ref": "#/$defs/Tunable"
-            },
-            "color": {
-              "$ref": "#/$defs/Color"
-            }
-          },
-          "required": [
-            "size",
-            "color"
-          ],
-          "additionalProperties": false,
-          "title": "TextGlow"
+          "$ref": "#/$defs/Glow"
         },
         "underline": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "object",
-              "properties": {
-                "color": {
-                  "$ref": "#/$defs/Color"
-                },
-                "width": {
-                  "$ref": "#/$defs/Tunable"
-                },
-                "style": {
-                  "type": "string",
-                  "enum": [
-                    "solid",
-                    "double",
-                    "wavy",
-                    "dotted"
-                  ]
-                }
-              },
-              "additionalProperties": false,
-              "title": "Underline"
-            }
-          ],
-          "description": "null takes it away."
+          "$ref": "#/$defs/Underline"
         }
       },
       "additionalProperties": false
@@ -2502,14 +2769,16 @@
           "additionalProperties": {
             "$ref": "#/$defs/Box"
           },
-          "description": "Boxes used in several places, by name."
+          "description": "Boxes used in several places, by name.",
+          "maxProperties": 100
         },
         "styles": {
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/Style"
           },
-          "description": "By part, or part:state, or part:state:state. A state only says what differs."
+          "description": "By part, or part:state, or part:state:state. A state only says what differs.",
+          "maxProperties": 400
         },
         "background": {
           "type": "object",
@@ -2896,13 +3165,45 @@
               "type": "object",
               "properties": {
                 "strength": {
-                  "$ref": "#/$defs/Tunable"
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\{[a-z0-9-]+\\}$"
+                    }
+                  ],
+                  "description": "0 to 1."
                 },
                 "every": {
-                  "$ref": "#/$defs/Tunable"
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 600
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\{[a-z0-9-]+\\}$"
+                    }
+                  ],
+                  "description": "Seconds between."
                 },
                 "size": {
-                  "$ref": "#/$defs/Tunable"
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\{[a-z0-9-]+\\}$"
+                    }
+                  ]
                 }
               },
               "additionalProperties": false,
@@ -2912,13 +3213,45 @@
               "type": "object",
               "properties": {
                 "strength": {
-                  "$ref": "#/$defs/Tunable"
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\{[a-z0-9-]+\\}$"
+                    }
+                  ],
+                  "description": "0 to 1."
                 },
                 "every": {
-                  "$ref": "#/$defs/Tunable"
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 600
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\{[a-z0-9-]+\\}$"
+                    }
+                  ],
+                  "description": "Seconds between."
                 },
                 "size": {
-                  "$ref": "#/$defs/Tunable"
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\{[a-z0-9-]+\\}$"
+                    }
+                  ]
                 }
               },
               "additionalProperties": false,
@@ -2928,13 +3261,45 @@
               "type": "object",
               "properties": {
                 "strength": {
-                  "$ref": "#/$defs/Tunable"
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\{[a-z0-9-]+\\}$"
+                    }
+                  ],
+                  "description": "0 to 1."
                 },
                 "every": {
-                  "$ref": "#/$defs/Tunable"
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 600
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\{[a-z0-9-]+\\}$"
+                    }
+                  ],
+                  "description": "Seconds between."
                 },
                 "size": {
-                  "$ref": "#/$defs/Tunable"
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\{[a-z0-9-]+\\}$"
+                    }
+                  ]
                 }
               },
               "additionalProperties": false,
@@ -2944,13 +3309,45 @@
               "type": "object",
               "properties": {
                 "strength": {
-                  "$ref": "#/$defs/Tunable"
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\{[a-z0-9-]+\\}$"
+                    }
+                  ],
+                  "description": "0 to 1."
                 },
                 "every": {
-                  "$ref": "#/$defs/Tunable"
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 600
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\{[a-z0-9-]+\\}$"
+                    }
+                  ],
+                  "description": "Seconds between."
                 },
                 "size": {
-                  "$ref": "#/$defs/Tunable"
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\{[a-z0-9-]+\\}$"
+                    }
+                  ]
                 }
               },
               "additionalProperties": false,
@@ -2960,13 +3357,45 @@
               "type": "object",
               "properties": {
                 "strength": {
-                  "$ref": "#/$defs/Tunable"
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\{[a-z0-9-]+\\}$"
+                    }
+                  ],
+                  "description": "0 to 1."
                 },
                 "every": {
-                  "$ref": "#/$defs/Tunable"
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 600
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\{[a-z0-9-]+\\}$"
+                    }
+                  ],
+                  "description": "Seconds between."
                 },
                 "size": {
-                  "$ref": "#/$defs/Tunable"
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^\\{[a-z0-9-]+\\}$"
+                    }
+                  ]
                 }
               },
               "additionalProperties": false,
@@ -3225,6 +3654,47 @@
         {
           "type": "string",
           "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ]
+    },
+    "Underline": {
+      "title": "Underline",
+      "description": "A line under the text. null takes it away.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "title": "UnderlineStyle",
+          "properties": {
+            "color": {
+              "$ref": "#/$defs/Color"
+            },
+            "width": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 20
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ]
+            },
+            "style": {
+              "type": "string",
+              "enum": [
+                "solid",
+                "double",
+                "wavy",
+                "dotted"
+              ]
+            }
+          },
+          "additionalProperties": false
         }
       ]
     },

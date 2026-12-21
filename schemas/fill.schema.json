@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Fill",
-  "description": "What a surface is filled with. A list is layers, the top one first.",
+  "description": "What a surface is filled with. A list is layers, the top one first. null takes it away.",
   "anyOf": [
     {
       "$ref": "fill-layer.schema.json"
@@ -13,6 +13,9 @@
       },
       "minItems": 1,
       "maxItems": 8
+    },
+    {
+      "type": "null"
     }
   ]
 }

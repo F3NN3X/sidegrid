@@ -104,6 +104,20 @@ const forRust = (node, properties = false) =>
         )
       : node;
 const rust = forRust(bundle);
+// A nullable definition keeps its object in a definition of its own, or the two come out under one name.
+for (const def of Object.values(rust.$defs)) {
+  if (!def.oneOf?.some((b) => b.type === "null")) continue;
+  def.oneOf = def.oneOf.map((branch) => {
+    if (branch.type !== "object" || !branch.title || rust.$defs[branch.title]) return branch;
+    rust.$defs[branch.title] = branch;
+    return { $ref: `#/$defs/${branch.title}` };
+  });
+}
+rust.$defs = Object.fromEntries(
+  Object.keys(rust.$defs)
+    .sort()
+    .map((k) => [k, rust.$defs[k]]),
+);
 rust.$defs.Text.properties.style.title = "TextKind";
 
 // A $ref with a description beside it would come out as a copy of the type, so the TypeScript gets bare references.

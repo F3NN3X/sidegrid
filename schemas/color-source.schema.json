@@ -12,11 +12,13 @@
       "properties": {
         "from": {
           "type": "string",
-          "description": "A role, or #rrggbb."
+          "description": "A role, or #rrggbb.",
+          "pattern": "^(#[0-9a-fA-F]{6}|[a-z][a-z0-9-]*)$"
         },
         "toward": {
           "type": "string",
-          "description": "A role, or #rrggbb."
+          "description": "A role, or #rrggbb.",
+          "pattern": "^(#[0-9a-fA-F]{6}|[a-z][a-z0-9-]*)$"
         },
         "by": {
           "type": "number",

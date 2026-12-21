@@ -2,7 +2,8 @@
 use crate::bundle;
 use crate::explain::{join, suggest};
 use crate::finding::{Rule, Sink};
-use crate::names::{Scope, Slot, list, slots};
+use crate::levels;
+use crate::names::{Scope, Slot, list, nearest, slots};
 use serde_json::Value;
 use std::collections::HashMap;
 
@@ -110,6 +111,14 @@ impl<'b> Check<'_, 'b> {
                 self.bound(bound, &join(at, key));
             }
         }
+        if let Some(levels) = object.get("levels") {
+            levels::check(levels, &join(at, "levels"), self.sink);
+        }
+        for key in ["tap", "hold"] {
+            if let Some(action) = object.get(key) {
+                self.action(action, &join(at, key));
+            }
+        }
         if let Some(Value::String(name)) = object.get("minutes") {
             self.name(name, &join(at, "minutes"));
         }
@@ -118,7 +127,7 @@ impl<'b> Check<'_, 'b> {
         }
         match object.get("state") {
             Some(Value::String(word)) if !STATES.contains(&word.as_str()) => {
-                self.name(word, &join(at, "state"));
+                self.name_in(word, &join(at, "state"), &STATES);
             }
             Some(Value::Object(by_word)) => {
                 for (word, condition) in by_word {
@@ -129,6 +138,20 @@ impl<'b> Check<'_, 'b> {
         }
 
         if matches!(kind, "gauge" | "bar") {
+            for (def, name) in &values {
+                let shown = def.get("type").and_then(Value::as_str).unwrap_or("number");
+                if shown != "number" {
+                    self.sink.error(
+                        Rule::Meaning,
+                        &join(at, kind),
+                        format!("a {kind} shows a number, and \"{name}\" is of type {shown}"),
+                        "use a value that is a number",
+                    );
+                }
+            }
+            values.retain(|(def, _)| {
+                def.get("type").and_then(Value::as_str).unwrap_or("number") == "number"
+            });
             let top =
                 object.contains_key("max") || values.iter().any(|(d, _)| d.get("max").is_some());
             if !top && !values.is_empty() {
@@ -193,6 +216,50 @@ impl<'b> Check<'_, 'b> {
                     self.ids.insert(id.to_string(), at.to_string());
                 }
             }
+        }
+    }
+
+    /// What a touch does: the words and names it holds. Commands and targets are not known yet.
+    fn action(&mut self, action: &Value, at: &str) {
+        match action {
+            Value::Array(steps) => {
+                for (i, step) in steps.iter().enumerate() {
+                    self.action(step, &format!("{at}[{i}]"));
+                }
+            }
+            Value::Object(parts) => {
+                for key in ["page", "screen"] {
+                    if let Some(text) = parts.get(key).and_then(Value::as_str) {
+                        self.template(text, &join(at, key));
+                    }
+                }
+                for (key, value) in parts
+                    .get("with")
+                    .and_then(Value::as_object)
+                    .into_iter()
+                    .flatten()
+                {
+                    if let Some(text) = value.as_str() {
+                        self.template(text, &join(&join(at, "with"), key));
+                    }
+                }
+                for (i, key) in parts
+                    .get("keys")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .enumerate()
+                {
+                    let here = format!("{}[{i}]", join(at, "keys"));
+                    if let Some(text) = key.get("title").and_then(Value::as_str) {
+                        self.template(text, &join(&here, "title"));
+                    }
+                    if let Some(tap) = key.get("tap") {
+                        self.action(tap, &join(&here, "tap"));
+                    }
+                }
+            }
+            _ => {}
         }
     }
 
@@ -277,6 +344,11 @@ impl<'b> Check<'_, 'b> {
 
     /// The value a name stands for, or none after saying there is no such value.
     fn name(&mut self, raw: &str, at: &str) -> Option<&'b Value> {
+        self.name_in(raw, at, &[])
+    }
+
+    /// As `name`, where a few other words are also fine and are suggested too.
+    fn name_in(&mut self, raw: &str, at: &str, words: &[&str]) -> Option<&'b Value> {
         // A part filled in by something else, as in this.games.{set.league}, is only known when it runs.
         if raw.contains('{') {
             return None;
@@ -286,9 +358,15 @@ impl<'b> Check<'_, 'b> {
             None => (raw, None),
         };
         let Some(def) = self.scope.resolve(name) else {
-            let fix = match self.scope.nearest(name) {
+            let wanted: Vec<&str> = self.scope.names().chain(words.iter().copied()).collect();
+            let fix = match nearest(name, wanted.iter().copied()) {
                 Some(near) => format!("did you mean \"{near}\"?"),
-                None => format!("use one of: {}", list(self.scope.names())),
+                None if words.is_empty() => format!("use one of: {}", list(wanted.iter().copied())),
+                None => format!(
+                    "use a word for a state ({}), or one of: {}",
+                    list(words.iter().copied()),
+                    list(self.scope.names())
+                ),
             };
             self.sink
                 .error(Rule::Names, at, format!("no value called \"{name}\""), fix);

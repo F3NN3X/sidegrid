@@ -105,14 +105,16 @@
       "additionalProperties": {
         "$ref": "box.schema.json"
       },
-      "description": "Boxes used in several places, by name."
+      "description": "Boxes used in several places, by name.",
+      "maxProperties": 100
     },
     "styles": {
       "type": "object",
       "additionalProperties": {
         "$ref": "style.schema.json"
       },
-      "description": "By part, or part:state, or part:state:state. A state only says what differs."
+      "description": "By part, or part:state, or part:state:state. A state only says what differs.",
+      "maxProperties": 400
     },
     "background": {
       "type": "object",
@@ -499,13 +501,45 @@
           "type": "object",
           "properties": {
             "strength": {
-              "$ref": "tunable.schema.json"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ],
+              "description": "0 to 1."
             },
             "every": {
-              "$ref": "tunable.schema.json"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 600
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ],
+              "description": "Seconds between."
             },
             "size": {
-              "$ref": "tunable.schema.json"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ]
             }
           },
           "additionalProperties": false,
@@ -515,13 +549,45 @@
           "type": "object",
           "properties": {
             "strength": {
-              "$ref": "tunable.schema.json"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ],
+              "description": "0 to 1."
             },
             "every": {
-              "$ref": "tunable.schema.json"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 600
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ],
+              "description": "Seconds between."
             },
             "size": {
-              "$ref": "tunable.schema.json"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ]
             }
           },
           "additionalProperties": false,
@@ -531,13 +597,45 @@
           "type": "object",
           "properties": {
             "strength": {
-              "$ref": "tunable.schema.json"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ],
+              "description": "0 to 1."
             },
             "every": {
-              "$ref": "tunable.schema.json"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 600
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ],
+              "description": "Seconds between."
             },
             "size": {
-              "$ref": "tunable.schema.json"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ]
             }
           },
           "additionalProperties": false,
@@ -547,13 +645,45 @@
           "type": "object",
           "properties": {
             "strength": {
-              "$ref": "tunable.schema.json"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ],
+              "description": "0 to 1."
             },
             "every": {
-              "$ref": "tunable.schema.json"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 600
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ],
+              "description": "Seconds between."
             },
             "size": {
-              "$ref": "tunable.schema.json"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ]
             }
           },
           "additionalProperties": false,
@@ -563,13 +693,45 @@
           "type": "object",
           "properties": {
             "strength": {
-              "$ref": "tunable.schema.json"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ],
+              "description": "0 to 1."
             },
             "every": {
-              "$ref": "tunable.schema.json"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 600
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ],
+              "description": "Seconds between."
             },
             "size": {
-              "$ref": "tunable.schema.json"
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "string",
+                  "pattern": "^\\{[a-z0-9-]+\\}$"
+                }
+              ]
             }
           },
           "additionalProperties": false,

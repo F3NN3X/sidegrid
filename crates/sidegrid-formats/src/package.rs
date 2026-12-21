@@ -1,7 +1,7 @@
 //! Walks a package folder: what is in it, where, and what each file says.
 use crate::explain;
 use crate::finding::{Finding, Report, Rule, Sink};
-use crate::names::{Catalog, Scope};
+use crate::names::{Catalog, Scope, device, is_id, reserved};
 use crate::{source, theme, widget};
 use serde_json::Value;
 use std::fs;
@@ -14,8 +14,8 @@ mod embedded {
 
 /// Files bigger than this are not read.
 const LARGEST_FILE: u64 = 4 * 1024 * 1024;
-/// Folders deeper than this are not looked into.
-const DEEPEST: usize = 16;
+/// Folders nested deeper than this are an error.
+const DEEPEST: usize = 8;
 
 const TOP_FILES: [&str; 5] = [
     "sidegrid.json",
@@ -98,7 +98,7 @@ struct Entry {
     link: bool,
 }
 
-fn is_link(meta: &fs::Metadata) -> bool {
+pub(crate) fn is_link(meta: &fs::Metadata) -> bool {
     #[cfg(windows)]
     {
         use std::os::windows::fs::MetadataExt;
@@ -171,8 +171,11 @@ impl Run<'_> {
 
         let manifest = self.root.join("sidegrid.json");
         let mut credited = None;
+        // A link is said where the folder is scanned, and never read.
         let has_manifest = top.iter().any(|e| e.name == "sidegrid.json");
+        let manifest_is_link = top.iter().any(|e| e.name == "sidegrid.json" && e.link);
         match (kind, has_manifest) {
+            (Root::Package, true) if manifest_is_link => {}
             (Root::Package, false) => {
                 let mut sink = Sink::new("sidegrid.json");
                 sink.error(
@@ -216,9 +219,7 @@ impl Run<'_> {
             } else {
                 TOP_FILES.contains(&entry.name.as_str())
             };
-            if entry.link {
-                self.link(entry);
-            } else if !known {
+            if !entry.link && !known && !entry.name.to_ascii_lowercase().ends_with(".css") {
                 let mut sink = Sink::new(&entry.name);
                 sink.warning(
                     Rule::Inside,
@@ -248,20 +249,18 @@ impl Run<'_> {
             theme::check(doc, dir, credited, sink)
         });
 
-        for entry in top
-            .iter()
-            .filter(|e| e.folder && !e.link && e.name != "dev")
-        {
-            self.no_css(&entry.path, 0);
-        }
+        self.scan(self.root, 0);
     }
 
     fn link(&mut self, entry: &Entry) {
         let mut sink = self.sink(&entry.path);
-        sink.warning(
+        sink.error(
             Rule::Inside,
             "",
-            format!("\"{}\" is a link, which is not followed", entry.name),
+            format!(
+                "\"{}\" is a link, and a package holds real files only",
+                entry.name
+            ),
             "put the real files here",
         );
         self.take(sink);
@@ -286,7 +285,6 @@ impl Run<'_> {
         };
         for item in items {
             if item.link {
-                self.link(&item);
                 continue;
             }
             if !item.folder {
@@ -308,9 +306,7 @@ impl Run<'_> {
                 continue;
             };
             for other in inside.iter().filter(|e| e.name != kind.file) {
-                if other.link {
-                    self.link(other);
-                } else if !kind.beside.contains(&other.name.as_str()) {
+                if !other.link && !kind.beside.contains(&other.name.as_str()) {
                     let mut sink = self.sink(&other.path);
                     sink.warning(
                         Rule::Inside,
@@ -331,12 +327,14 @@ impl Run<'_> {
                     let mut sink = self.sink(&file);
                     if let Some(doc) = read_json(&file, &mut sink) {
                         explain::check(kind.title, &doc, &mut sink);
-                        check(&item.path, &doc, &mut sink);
+                        if !sink.capped {
+                            check(&item.path, &doc, &mut sink);
+                        }
                         kept.push(doc);
                     }
                     self.take(sink);
                 }
-                Some(found) if found.link => self.link(found),
+                Some(found) if found.link => {}
                 _ => {
                     let mut sink = Sink::new(self.relative(&file));
                     sink.error(
@@ -352,15 +350,26 @@ impl Run<'_> {
         kept
     }
 
-    /// A package describes looks in theme.json, so a stylesheet is never right.
-    fn no_css(&mut self, dir: &Path, depth: usize) {
-        if depth > DEEPEST {
-            return;
-        }
+    /// What no part of a package may hold, at any depth: a link, a stylesheet, a folder that goes too deep.
+    fn scan(&mut self, dir: &Path, depth: usize) {
         let Ok(found) = entries(dir) else { return };
-        for entry in found.into_iter().filter(|e| !e.link) {
-            if entry.folder {
-                self.no_css(&entry.path, depth + 1);
+        for entry in found {
+            if depth == 0 && entry.name == "dev" {
+                continue;
+            }
+            if entry.link {
+                self.link(&entry);
+            } else if entry.folder && depth >= DEEPEST {
+                let mut sink = self.sink(&entry.path);
+                sink.error(
+                    Rule::Inside,
+                    "",
+                    format!("folders go no deeper than {DEEPEST}"),
+                    "move it up",
+                );
+                self.take(sink);
+            } else if entry.folder {
+                self.scan(&entry.path, depth + 1);
             } else if entry.name.to_ascii_lowercase().ends_with(".css") {
                 let mut sink = self.sink(&entry.path);
                 sink.error(
@@ -375,30 +384,24 @@ impl Run<'_> {
     }
 }
 
-/// `publisher.name` for a package, one lowercase name for an item.
+/// The same rule everywhere: the `Id` schema. A package is two of them with a dot between.
 fn check_id(name: &str, sink: &mut Sink) {
-    let segment = |s: &str| {
-        !s.is_empty()
-            && s.len() <= 48
-            && s.chars()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
-    };
     let parts: Vec<&str> = name.split('.').collect();
     let is_package = sink.file == ".";
     let fits = if is_package {
-        parts.len() == 2 && parts.iter().all(|p| segment(p))
+        parts.len() == 2 && parts.iter().all(|p| is_id(p))
     } else {
-        parts.len() == 1 && segment(name)
+        parts.len() == 1 && is_id(name)
     };
     if !fits {
         let (shape, fix) = if is_package {
             (
-                "publisher.name, in small letters, digits and dashes",
+                "publisher.name, in small letters, digits and dashes, none starting with a dash",
                 "rename the folder, for example f3nn3x.proxmox",
             )
         } else {
             (
-                "small letters, digits and dashes, at most 48",
+                "small letters, digits and dashes, at most 48, not starting with a dash",
                 "rename the folder",
             )
         };
@@ -408,16 +411,24 @@ fn check_id(name: &str, sink: &mut Sink) {
             format!("\"{name}\" is not a name: it has to be {shape}"),
             fix,
         );
-    } else if is_package && matches!(parts[0], "sidegrid" | "mine") {
-        sink.error(
-            Rule::Names,
-            "",
-            format!(
-                "\"{}\" is reserved: it is Sidegrid's and the user's own",
-                parts[0]
-            ),
-            "use your own name as publisher",
-        );
+        return;
+    }
+    for part in &parts {
+        if device(part) {
+            sink.error(
+                Rule::Names,
+                "",
+                format!("\"{part}\" is a name Windows keeps for a device"),
+                "use another name",
+            );
+        } else if is_package && reserved(part) {
+            sink.error(
+                Rule::Names,
+                "",
+                format!("\"{part}\" is reserved: it is Sidegrid's, or the user's own"),
+                "use your own name",
+            );
+        }
     }
 }
 

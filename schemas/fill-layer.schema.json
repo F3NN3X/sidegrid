@@ -11,33 +11,57 @@
       "properties": {
         "gradient": {
           "type": "array",
+          "minItems": 2,
+          "maxItems": 16,
+          "description": "Colours in order, each with a place in per cent if you like.",
           "items": {
             "anyOf": [
               {
                 "$ref": "color.schema.json"
               },
               {
-                "type": "array",
-                "prefixItems": [
-                  {
+                "type": "object",
+                "title": "GradientStop",
+                "properties": {
+                  "color": {
                     "$ref": "color.schema.json"
                   },
-                  {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 100
+                  "at": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\{[a-z0-9-]+\\}$"
+                      }
+                    ],
+                    "description": "Where, in per cent."
                   }
+                },
+                "required": [
+                  "color",
+                  "at"
                 ],
-                "items": false,
-                "minItems": 2
+                "additionalProperties": false
               }
             ]
-          },
-          "description": "Colours, each with a place in per cent if you like.",
-          "minItems": 2
+          }
         },
         "angle": {
-          "$ref": "tunable.schema.json",
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -360,
+              "maximum": 360
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ],
           "description": "In degrees. 180 is downwards."
         },
         "radial": {
@@ -70,10 +94,30 @@
           "$ref": "color.schema.json"
         },
         "size": {
-          "$ref": "tunable.schema.json"
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 400
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ]
         },
         "width": {
-          "$ref": "tunable.schema.json"
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ]
         }
       },
       "required": [
@@ -91,15 +135,35 @@
           "description": "A file in images/."
         },
         "size": {
-          "type": "string",
-          "enum": [
-            "cover",
-            "contain",
-            "repeat"
-          ]
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "cover",
+                "contain"
+              ]
+            },
+            {
+              "type": "number",
+              "minimum": 4,
+              "maximum": 4000
+            }
+          ],
+          "description": "cover fills the box, contain shows all of it, and a number repeats it as a tile that wide."
         },
         "alpha": {
-          "$ref": "tunable.schema.json"
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ],
+          "description": "0 to 1."
         }
       },
       "required": [
@@ -116,10 +180,32 @@
           "description": "One of your drawings, as a tile."
         },
         "size": {
-          "$ref": "tunable.schema.json"
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 4,
+              "maximum": 4000
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ],
+          "description": "How wide a tile is."
         },
         "alpha": {
-          "$ref": "tunable.schema.json"
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ],
+          "description": "0 to 1."
         }
       },
       "required": [

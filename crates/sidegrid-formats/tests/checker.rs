@@ -33,14 +33,18 @@ fn same_numbers(value: &Value) -> Value {
 }
 
 fn round_trip<T: serde::de::DeserializeOwned + serde::Serialize>(path: &str) {
-    let original = read(&builtin().join(path));
+    round_trip_file::<T>(&builtin().join(path));
+}
+
+fn round_trip_file<T: serde::de::DeserializeOwned + serde::Serialize>(path: &Path) {
+    let original = read(path);
     let typed: T = serde_json::from_value(original.clone())
-        .unwrap_or_else(|e| panic!("{path} does not read: {e}"));
+        .unwrap_or_else(|e| panic!("{path:?} does not read: {e}"));
     let written = serde_json::to_value(typed).expect("written again");
     assert_eq!(
         same_numbers(&written),
         same_numbers(&original),
-        "{path} changes when it is read and written"
+        "{path:?} changes when it is read and written"
     );
 }
 
@@ -49,6 +53,20 @@ fn builtin_files_read_into_their_types_and_back() {
     round_trip::<types::Source>("sources/pc/source.json");
     round_trip::<types::Widget>("widgets/cpu/widget.json");
     round_trip::<types::Theme>("themes/classic/theme.json");
+}
+
+fn everything() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/packages/f3nn3x.everything")
+}
+
+/// Every field and every form of the formats, in one theme and one widget.
+#[test]
+fn every_form_is_valid_and_survives_a_round_trip() {
+    let report = check_package(&everything());
+    assert!(report.findings.is_empty(), "{}", report.to_text());
+    round_trip_file::<types::Package>(&everything().join("sidegrid.json"));
+    round_trip_file::<types::Widget>(&everything().join("widgets/all/widget.json"));
+    round_trip_file::<types::Theme>(&everything().join("themes/all/theme.json"));
 }
 
 #[derive(Clone, Copy)]
@@ -194,7 +212,7 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
             Widget,
             vec![(g("gauge"), Some(json!("cpu.name")))],
             "view.col[1].row[0].gauge",
-            "needs a top",
+            "shows a number",
         ),
         mistake(
             Widget,
@@ -328,6 +346,103 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
             "options[0].default",
             "not one of the choices",
         ),
+        // A mistake inside one item of a list is reported at the item
+        mistake(
+            Theme,
+            vec![(
+                "/styles/card/box/fill",
+                Some(json!(["card", { "pattern": "hatch" }])),
+            )],
+            "styles.card.box.fill[1]",
+            "needs \"color\"",
+        ),
+        mistake(
+            Theme,
+            vec![("/styles/card/box/corners", Some(json!([1, 2, 3, "bad"])))],
+            "styles.card.box.corners[3]",
+            "does not fit",
+        ),
+        mistake(
+            Widget,
+            vec![(g("tap"), Some(json!([{ "page": "a" }, { "pgae": "b" }])))],
+            "view.col[1].row[0].tap[1].pgae",
+            "no action called \"pgae\"",
+        ),
+        // A misspelled element among ordinary fields
+        mistake(
+            Widget,
+            vec![(
+                "/view/col/0",
+                Some(json!({ "guage": "cpu.load", "grow": 1, "id": "a" })),
+            )],
+            "view.col[0].guage",
+            "no element called \"guage\"",
+        ),
+        mistake(
+            Widget,
+            vec![(
+                "/view/col/0",
+                Some(json!({ "aaa": "x", "grow": 1, "bar": "cpu.load", "baar": 1 })),
+            )],
+            "view.col[0].baar",
+            "did you mean \"bar\"",
+        ),
+        // A colour only a palette gives
+        mistake(
+            Theme,
+            vec![
+                ("/palettes/0/colors/my-sky", Some(json!("#88ccff"))),
+                ("/styles/card/box/fill", Some(json!("my-sky"))),
+            ],
+            "styles.card.box.fill",
+            "only in a palette",
+        ),
+        mistake(
+            Theme,
+            vec![("/styles/card/box/fill", Some(json!("{depth}")))],
+            "styles.card.box.fill",
+            "no option called \"depth\"",
+        ),
+        mistake(
+            Theme,
+            vec![("/background/drawing", Some(json!("{shape}")))],
+            "background.drawing",
+            "no option called \"shape\"",
+        ),
+        // Levels that go the wrong way
+        mistake(
+            Source,
+            vec![(
+                "/values/cpu.load/levels",
+                Some(json!({ "lit": 90, "warning": 50 })),
+            )],
+            "values.cpu.load.levels",
+            "have to climb",
+        ),
+        mistake(
+            Source,
+            vec![(
+                "/values/cpu.load/levels",
+                Some(json!({ "lit": 10, "danger": 90, "low": true })),
+            )],
+            "values.cpu.load.levels",
+            "have to fall",
+        ),
+        mistake(
+            Source,
+            vec![(
+                "/values/this.name",
+                Some(json!({ "label": "x", "type": "text" })),
+            )],
+            "values.this.name",
+            "cannot start with \"this\"",
+        ),
+        mistake(
+            Widget,
+            vec![("/view/col/0/state", Some(json!("warnning")))],
+            "view.col[0].state",
+            "did you mean \"warning\"",
+        ),
         // Sources
         mistake(
             Source,
@@ -406,4 +521,96 @@ fn the_folder_is_held_to_the_rules_of_a_package() {
     ] {
         assert!(text.contains(expected), "missing {expected:?} in:\n{text}");
     }
+}
+
+/// A time and a size nobody should be able to make the checker spend.
+#[test]
+fn long_chains_and_long_words_finish_quickly() {
+    use sidegrid_formats::finding::Sink;
+    let started = std::time::Instant::now();
+    let mut colors = serde_json::Map::new();
+    let mut boxes = serde_json::Map::new();
+    for i in 0..20_000 {
+        colors.insert(format!("my-a{i}"), json!(format!("my-a{}", i + 1)));
+        boxes.insert(format!("b{i}"), json!({ "use": format!("b{}", i + 1) }));
+    }
+    colors.insert("my-a20000".into(), json!("accent"));
+    for role in ["screen", "card", "text", "accent"] {
+        colors.entry(role.to_string()).or_insert(json!("#000000"));
+    }
+    let word = "x".repeat(100_000);
+    let doc = json!({
+        "format": 1, "title": "Long", "colors": colors, "boxes": boxes,
+        "styles": { "card": { "box": { "fill": word, "use": word } } },
+    });
+    // Past the schema's size caps, so the walk itself is what is being tried.
+    let mut sink = Sink::new("theme.json");
+    sidegrid_formats::theme::check(&doc, Path::new("."), None, &mut sink);
+    assert!(sink.findings.len() <= 201);
+    assert!(
+        sink.findings
+            .iter()
+            .all(|f| f.problem.len() < 600 && f.fix.len() < 600)
+    );
+
+    // The same through a package, where the schema's caps are met first.
+    let mut widget = original(File::Widget);
+    edit(&mut widget, gauge_at(), Some(json!({ "gauge": word })));
+    let dir = package(200, File::Widget, &widget.to_string());
+    let report = check_package(&dir);
+    let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
+    assert!(report.errors() > 0);
+    assert!(
+        started.elapsed().as_secs() < 5,
+        "took {:?}",
+        started.elapsed()
+    );
+}
+
+fn gauge_at() -> &'static str {
+    "/view/col/1/row/0"
+}
+
+/// A link is never followed or read, and is an error.
+#[test]
+fn a_link_in_a_package_is_an_error_and_not_followed() {
+    let outside = std::env::temp_dir().join(format!("sidegrid-outside-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&outside);
+    fs::create_dir_all(&outside).expect("a folder outside");
+    fs::write(outside.join("stray.css"), "a {}").expect("a file outside");
+
+    let dir = package(300, File::Theme, &original(File::Theme).to_string());
+    let link = dir.join("themes").join("classic").join("fonts");
+    let made = if cfg!(windows) {
+        std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(&link)
+            .arg(&outside)
+            .output()
+            .is_ok_and(|o| o.status.success())
+    } else {
+        #[cfg(unix)]
+        let made = std::os::unix::fs::symlink(&outside, &link).is_ok();
+        #[cfg(not(unix))]
+        let made = false;
+        made
+    };
+    if !made {
+        println!("skipped: a link could not be made here");
+    } else {
+        let report = check_package(&dir);
+        let text = report.to_text();
+        assert!(text.contains("is a link"), "{text}");
+        assert!(!text.contains("stray.css"), "followed the link:\n{text}");
+        if cfg!(windows) {
+            // Removes the junction, not what it points at.
+            let _ = std::process::Command::new("cmd")
+                .args(["/C", "rmdir"])
+                .arg(&link)
+                .output();
+        }
+    }
+    let _ = fs::remove_dir_all(dir.parent().expect("scratch root"));
+    assert!(outside.join("stray.css").exists(), "the target was touched");
+    let _ = fs::remove_dir_all(&outside);
 }

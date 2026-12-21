@@ -3,8 +3,9 @@ use crate::bundle;
 use crate::explain::{join, suggest};
 use crate::finding::{Rule, Sink};
 use crate::names::{list, nearest};
+use crate::package::is_link;
 use serde_json::{Map, Value};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 
@@ -39,23 +40,33 @@ pub fn check(doc: &Value, dir: &Path, credited: Option<bool>, sink: &mut Sink) {
         .and_then(Value::as_array)
         .map_or(&[], Vec::as_slice);
 
-    let mut mine: BTreeSet<String> = BTreeSet::new();
-    for colors in std::iter::once(doc.get("colors")).chain(palettes.iter().map(|p| p.get("colors")))
-    {
-        mine.extend(
-            colors
-                .and_then(Value::as_object)
-                .into_iter()
-                .flat_map(|c| c.keys())
-                .filter(|k| k.starts_with("my-"))
-                .cloned(),
-        );
-    }
+    let mine = |colors: Option<&Value>| -> BTreeSet<String> {
+        colors
+            .and_then(Value::as_object)
+            .into_iter()
+            .flat_map(|c| c.keys())
+            .filter(|k| k.starts_with("my-"))
+            .cloned()
+            .collect()
+    };
+    let roles = words("ColorRole");
+    let base = mine(doc.get("colors"));
+    let in_palettes: BTreeSet<String> = palettes
+        .iter()
+        .flat_map(|p| mine(p.get("colors")))
+        .collect();
+    let usable: BTreeSet<String> = roles
+        .iter()
+        .map(|r| r.to_string())
+        .chain(base.iter().cloned())
+        .collect();
+    let known: BTreeSet<String> = usable.iter().chain(in_palettes.iter()).cloned().collect();
     let mut theme = Theme {
         sink,
         dir,
-        roles: words("ColorRole"),
-        mine,
+        roles,
+        usable,
+        known,
         options: named("options", "id"),
         boxes: doc
             .get("boxes")
@@ -97,8 +108,9 @@ pub fn check(doc: &Value, dir: &Path, credited: Option<bool>, sink: &mut Sink) {
     theme.walk_effects(doc.pointer("/effects/own"));
 
     let has_fonts = !theme.fonts.is_empty();
-    let has_images =
-        theme.pictures || fs::read_dir(dir.join("images")).is_ok_and(|mut d| d.next().is_some());
+    let has_images = theme.pictures
+        || (real_folder(&dir.join("images"))
+            && fs::read_dir(dir.join("images")).is_ok_and(|mut d| d.next().is_some()));
     if credited == Some(false) && (has_fonts || has_images) {
         let what = if has_fonts { "fonts" } else { "pictures" };
         theme.sink.warning(
@@ -114,7 +126,10 @@ struct Theme<'a> {
     sink: &'a mut Sink,
     dir: &'a Path,
     roles: Vec<&'static str>,
-    mine: BTreeSet<String>,
+    /// The roles and the names the base colors give: what a style may use.
+    usable: BTreeSet<String>,
+    /// Those and the names only a palette gives.
+    known: BTreeSet<String>,
     options: Vec<String>,
     boxes: Vec<String>,
     fonts: Vec<String>,
@@ -125,14 +140,6 @@ struct Theme<'a> {
 }
 
 impl Theme<'_> {
-    fn colours_known(&self) -> Vec<&str> {
-        self.roles
-            .iter()
-            .copied()
-            .chain(self.mine.iter().map(String::as_str))
-            .collect()
-    }
-
     /// Under colors: the four that are needed, and no colour that points at an unknown one or in a circle.
     fn colors(&mut self, colors: Option<&Value>, palettes: &[Value]) {
         let Some(base) = colors.and_then(Value::as_object) else {
@@ -148,21 +155,21 @@ impl Theme<'_> {
                 );
             }
         }
-        self.colour_map(base, "colors");
+        self.colour_map(base, "colors", false);
         self.circles(base, "colors");
         for (i, palette) in palettes.iter().enumerate() {
             let Some(own) = palette.get("colors").and_then(Value::as_object) else {
                 continue;
             };
             let at = format!("palettes[{i}].colors");
-            self.colour_map(own, &at);
+            self.colour_map(own, &at, true);
             let mut merged = base.clone();
             merged.extend(own.iter().map(|(k, v)| (k.clone(), v.clone())));
             self.circles(&merged, &at);
         }
     }
 
-    fn colour_map(&mut self, colors: &Map<String, Value>, at: &str) {
+    fn colour_map(&mut self, colors: &Map<String, Value>, at: &str, palette: bool) {
         for (key, source) in colors {
             let here = join(at, key);
             let names: Vec<(&str, String)> = match source {
@@ -174,7 +181,8 @@ impl Theme<'_> {
                 _ => Vec::new(),
             };
             for (name, place) in names.into_iter().filter(|(n, _)| !n.starts_with('#')) {
-                if !self.colours_known().contains(&name) {
+                let allowed = if palette { &self.known } else { &self.usable };
+                if !allowed.contains(name) {
                     self.unknown_colour(name, &place);
                 }
             }
@@ -203,7 +211,7 @@ impl Theme<'_> {
                 format!(
                     "\"{}\" ends up pointing at itself: {}",
                     cycle[0],
-                    cycle.join(" -> ")
+                    way_round(&cycle)
                 ),
                 "give one of them a colour of its own",
             );
@@ -288,7 +296,7 @@ impl Theme<'_> {
                 format!(
                     "the box \"{}\" ends up using itself: {}",
                     cycle[0],
-                    cycle.join(" -> ")
+                    way_round(&cycle)
                 ),
                 "take \"use\" out of one of them",
             );
@@ -371,6 +379,7 @@ impl Theme<'_> {
                     let here = join(at, key);
                     match (key.as_str(), child) {
                         ("use", Value::String(name)) => {
+                            self.tokens(name, &here, false);
                             if !self.boxes.contains(name) {
                                 let fix = suggest_or(name, &self.boxes, "add it under boxes");
                                 self.sink.error(
@@ -382,6 +391,7 @@ impl Theme<'_> {
                             }
                         }
                         ("font", Value::String(name)) => {
+                            self.tokens(name, &here, false);
                             if name != "mono" && !self.fonts.contains(name) {
                                 let fix = suggest_or(
                                     name,
@@ -397,19 +407,23 @@ impl Theme<'_> {
                             }
                         }
                         ("drawing", Value::String(name)) => {
+                            self.tokens(name, &here, false);
                             self.file("drawings", name, Some(".svg"), &here)
                         }
                         ("drawing", Value::Array(names)) => {
                             for (i, name) in names.iter().filter_map(Value::as_str).enumerate() {
-                                self.file("drawings", name, Some(".svg"), &format!("{here}[{i}]"));
+                                let place = format!("{here}[{i}]");
+                                self.tokens(name, &place, false);
+                                self.file("drawings", name, Some(".svg"), &place);
                             }
                         }
                         ("image", Value::String(name)) => {
                             self.pictures = true;
+                            self.tokens(name, &here, false);
                             self.file("images", name, None, &here);
                         }
-                        // A card's name is written here, not a value.
-                        ("text", Value::String(_)) => {}
+                        // An ornament's words may name the card.
+                        ("text", Value::String(text)) => self.tokens(text, &here, true),
                         _ => self.walk(child, &here, COLOUR_KEYS.contains(&key.as_str()), level_ok),
                     }
                 }
@@ -419,15 +433,11 @@ impl Theme<'_> {
                     self.walk(item, &format!("{at}[{i}]"), colour, level_ok);
                 }
             }
-            Value::String(text) if colour => self.colour(text, at, level_ok),
             Value::String(text) => {
-                if let Some(name) = text
-                    .strip_prefix('{')
-                    .and_then(|t| t.strip_suffix('}'))
-                    .filter(|n| !n.contains(['{', '}']))
-                {
-                    self.option(name, at);
+                if colour {
+                    self.colour(text, at, level_ok);
                 }
+                self.tokens(text, at, false);
             }
             _ => {}
         }
@@ -448,20 +458,18 @@ impl Theme<'_> {
             Some((base, share)) => (base, Some(share)),
             None => (text, None),
         };
-        if let Some(share) = share {
-            match share.strip_prefix('{').and_then(|s| s.strip_suffix('}')) {
-                Some(name) => self.option(name, at),
-                None if share.parse::<u8>().is_ok_and(|n| n <= 100) => {}
-                None => self.sink.error(
-                    Rule::Roles,
-                    at,
-                    format!("the share \"{share}\" is not a number from 0 to 100"),
-                    "write it as accent/40",
-                ),
-            }
+        // What is in braces is an option, and `tokens` says whether there is one.
+        if let Some(share) =
+            share.filter(|s| !s.starts_with('{') && !s.parse::<u8>().is_ok_and(|n| n <= 100))
+        {
+            self.sink.error(
+                Rule::Roles,
+                at,
+                format!("the share \"{share}\" is not a number from 0 to 100"),
+                "write it as accent/40",
+            );
         }
-        if let Some(name) = base.strip_prefix('{').and_then(|b| b.strip_suffix('}')) {
-            self.option(name, at);
+        if base.starts_with('{') {
         } else if base == "level" {
             if !level_ok {
                 self.sink.error(
@@ -471,14 +479,20 @@ impl Theme<'_> {
                     "use it for bar-fill, or in a drawing; elsewhere name a role",
                 );
             }
-        } else if !self.colours_known().contains(&base) {
+        } else if self.known.contains(base) && !self.usable.contains(base) {
+            self.sink.error(
+                Rule::Roles,
+                at,
+                format!("\"{base}\" exists only in a palette, and a palette only changes colours"),
+                format!("add \"{base}\" under the theme's own colors"),
+            );
+        } else if !self.usable.contains(base) {
             self.unknown_colour(base, at);
         }
     }
 
     fn unknown_colour(&mut self, name: &str, at: &str) {
-        let known = self.colours_known();
-        let fix = match nearest(name, known.iter().copied()) {
+        let fix = match nearest(name, self.usable.iter().map(String::as_str)) {
             Some(near) => format!("did you mean \"{near}\"?"),
             None if name.starts_with("my-") => format!("add \"{name}\" under colors"),
             None => format!(
@@ -488,6 +502,20 @@ impl Theme<'_> {
         };
         self.sink
             .error(Rule::Roles, at, format!("\"{name}\" is not a colour"), fix);
+    }
+
+    /// Every `{name}` in a string is an option of the theme. In an ornament's words `{widget}` is the card's name.
+    fn tokens(&mut self, text: &str, at: &str, widget: bool) {
+        let mut rest = text;
+        while let Some((_, after)) = rest.split_once('{') {
+            let Some((name, next)) = after.split_once('}') else {
+                break;
+            };
+            if !(widget && name == "widget") {
+                self.option(name, at);
+            }
+            rest = next;
+        }
     }
 
     fn option(&mut self, name: &str, at: &str) {
@@ -513,7 +541,9 @@ impl Theme<'_> {
             return;
         }
         let file = format!("{name}{}", extension.unwrap_or(""));
-        let found = fs::symlink_metadata(self.dir.join(sub).join(&file)).is_ok_and(|m| m.is_file());
+        let found = real_folder(&self.dir.join(sub))
+            && fs::symlink_metadata(self.dir.join(sub).join(&file))
+                .is_ok_and(|m| m.is_file() && !is_link(&m));
         if !found {
             self.sink.error(
                 Rule::Complete,
@@ -549,40 +579,65 @@ fn uses(value: &Value, found: &mut Vec<String>) {
     }
 }
 
-/// Each circle in a graph of names that point at each other, once, as the way round it.
-fn find_cycles(graph: &BTreeMap<String, Vec<String>>) -> Vec<Vec<String>> {
-    fn visit(
-        node: &str,
-        graph: &BTreeMap<String, Vec<String>>,
-        path: &mut Vec<String>,
-        done: &mut BTreeSet<String>,
-        found: &mut Vec<Vec<String>>,
-    ) {
-        if let Some(start) = path.iter().position(|p| p == node) {
-            let mut cycle = path[start..].to_vec();
-            cycle.push(node.to_string());
-            found.push(cycle);
-            return;
-        }
-        if done.contains(node) {
-            return;
-        }
-        path.push(node.to_string());
-        for next in graph
-            .get(node)
-            .into_iter()
-            .flatten()
-            .filter(|n| graph.contains_key(*n))
-        {
-            visit(next, graph, path, done, found);
-        }
-        path.pop();
-        done.insert(node.to_string());
+/// Whether this is a folder and not a link to one.
+fn real_folder(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|m| m.is_dir() && !is_link(&m))
+}
+
+/// The way round a circle, short enough to read.
+fn way_round(cycle: &[String]) -> String {
+    const SHOWN: usize = 8;
+    let mut way = cycle
+        .iter()
+        .take(SHOWN)
+        .cloned()
+        .collect::<Vec<_>>()
+        .join(" -> ");
+    if cycle.len() > SHOWN {
+        way.push_str(" -> ...");
     }
+    way
+}
+
+/// Each circle in a graph of names that point at each other, once, as the way round it. Walks with a stack of its
+/// own, so a chain of any length is fine.
+fn find_cycles(graph: &BTreeMap<String, Vec<String>>) -> Vec<Vec<String>> {
     let mut found = Vec::new();
-    let mut done = BTreeSet::new();
-    for node in graph.keys() {
-        visit(node, graph, &mut Vec::new(), &mut done, &mut found);
+    let mut done: HashSet<&str> = HashSet::new();
+    for start in graph.keys() {
+        if done.contains(start.as_str()) {
+            continue;
+        }
+        // The names on the way, each with how many of its edges are gone through, and where each lies on it.
+        let mut path: Vec<(&str, usize)> = vec![(start, 0)];
+        let mut place: HashMap<&str, usize> = HashMap::from([(start.as_str(), 0)]);
+        while let Some(&(node, next)) = path.last() {
+            let edges = graph.get(node).map_or(&[][..], Vec::as_slice);
+            let Some(target) = edges.get(next) else {
+                done.insert(node);
+                place.remove(node);
+                path.pop();
+                continue;
+            };
+            if let Some(last) = path.last_mut() {
+                last.1 += 1;
+            }
+            if !graph.contains_key(target) || done.contains(target.as_str()) {
+                continue;
+            }
+            match place.get(target.as_str()) {
+                Some(&at) => {
+                    let mut cycle: Vec<String> =
+                        path[at..].iter().map(|(n, _)| n.to_string()).collect();
+                    cycle.push(target.clone());
+                    found.push(cycle);
+                }
+                None => {
+                    place.insert(target, path.len());
+                    path.push((target, 0));
+                }
+            }
+        }
     }
     found
 }

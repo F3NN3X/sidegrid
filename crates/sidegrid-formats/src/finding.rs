@@ -41,10 +41,37 @@ pub struct Finding {
     pub fix: String,
 }
 
+/// More findings than this in one file are not worth listing.
+const MOST_FINDINGS: usize = 200;
+/// A name longer than this is cut short where it is shown.
+const LONGEST_NAME: usize = 60;
+
 /// The findings of one file, as they are found.
 pub struct Sink {
     pub file: String,
     pub findings: Vec<Finding>,
+    /// A size the schema caps was broken, so what's inside is not worth checking further.
+    pub capped: bool,
+    full: bool,
+}
+
+/// Names a person wrote can be any length, and a message must not be.
+fn short(text: &str) -> String {
+    let mut shown = String::with_capacity(text.len().min(512));
+    let mut run = 0usize;
+    for c in text.chars() {
+        if matches!(c, ' ' | '"' | '.' | '[' | ']') {
+            run = 0;
+        } else {
+            run += 1;
+        }
+        if run <= LONGEST_NAME {
+            shown.push(c);
+        } else if run == LONGEST_NAME + 1 {
+            shown.push('…');
+        }
+    }
+    shown
 }
 
 impl Sink {
@@ -52,6 +79,8 @@ impl Sink {
         Self {
             file: file.into(),
             findings: Vec::new(),
+            capped: false,
+            full: false,
         }
     }
 
@@ -63,13 +92,28 @@ impl Sink {
         problem: impl Into<String>,
         fix: impl Into<String>,
     ) {
+        if self.full {
+            return;
+        }
+        if self.findings.len() == MOST_FINDINGS {
+            self.full = true;
+            self.findings.push(Finding {
+                rule: Rule::Format,
+                level: Level::Note,
+                file: self.file.clone(),
+                at: String::new(),
+                problem: "… and more".to_string(),
+                fix: String::new(),
+            });
+            return;
+        }
         self.findings.push(Finding {
             rule,
             level,
             file: self.file.clone(),
-            at: at.to_string(),
-            problem: problem.into(),
-            fix: fix.into(),
+            at: short(at),
+            problem: short(&problem.into()),
+            fix: short(&fix.into()),
         });
     }
 

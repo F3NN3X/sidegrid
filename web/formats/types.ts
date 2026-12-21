@@ -144,7 +144,7 @@ export type Bound = number | "auto" | ValueName;
  */
 export type StateWord = "ok" | "info" | "warning" | "danger" | "on" | "off";
 /**
- * When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit. When danger is lower than warning, low is what's bad.
+ * When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "Levels".
@@ -164,6 +164,10 @@ export type Levels =
        * Wrong.
        */
       danger?: number;
+      /**
+       * Low is what's bad: each level starts at its number and goes down.
+       */
+      low?: true;
     };
 /**
  * How a value is written. Left out, the unit decides.
@@ -220,7 +224,7 @@ export type Unit =
   | "usd"
   | "dB";
 /**
- * What a surface is filled with. A list is layers, the top one first.
+ * What a surface is filled with. A list is layers, the top one first. null takes it away.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "Fill".
@@ -234,7 +238,8 @@ export type Fill =
   | [FillLayer, FillLayer, FillLayer, FillLayer, FillLayer]
   | [FillLayer, FillLayer, FillLayer, FillLayer, FillLayer, FillLayer]
   | [FillLayer, FillLayer, FillLayer, FillLayer, FillLayer, FillLayer, FillLayer]
-  | [FillLayer, FillLayer, FillLayer, FillLayer, FillLayer, FillLayer, FillLayer, FillLayer];
+  | [FillLayer, FillLayer, FillLayer, FillLayer, FillLayer, FillLayer, FillLayer, FillLayer]
+  | null;
 /**
  * One layer of a fill.
  *
@@ -250,13 +255,6 @@ export type FillLayer = Color | Gradient | Pattern | ImageFill | DrawingFill;
  */
 export type Color = string;
 /**
- * A number, or "{depth}" for one the user sets under options.
- *
- * This interface was referenced by `Formats`'s JSON-Schema
- * via the `definition` "Tunable".
- */
-export type Tunable = number | string;
-/**
  * The edge of a box. null takes it away.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -269,7 +267,29 @@ export type Line = Color | null | LineStyle;
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "Corner".
  */
-export type Corner = Tunable | string;
+export type Corner = number | string;
+/**
+ * One, or several with the top one first. null takes it away.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Shadows".
+ */
+export type Shadows =
+  | null
+  | Shadow
+  | [Shadow]
+  | [Shadow, Shadow]
+  | [Shadow, Shadow, Shadow]
+  | [Shadow, Shadow, Shadow, Shadow]
+  | [Shadow, Shadow, Shadow, Shadow, Shadow]
+  | [Shadow, Shadow, Shadow, Shadow, Shadow, Shadow];
+/**
+ * Light round it. null takes it away.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Glow".
+ */
+export type Glow = null | GlowStyle;
 /**
  * One building block of a widget. Its first word says which.
  *
@@ -382,6 +402,20 @@ export type PartState =
   | "current"
   | "odd"
   | "pressed";
+/**
+ * A line under the text. null takes it away.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Underline".
+ */
+export type Underline = null | UnderlineStyle;
+/**
+ * A number, or "{depth}" for one the user sets under options.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Tunable".
+ */
+export type Tunable = number | string;
 
 export interface Formats {}
 export interface OpenPage {
@@ -509,28 +543,24 @@ export interface Box {
    * One for all, or four from the top left, clockwise.
    */
   corners?: Corner | [Corner, Corner, Corner, Corner];
-  /**
-   * One, or several with the top one first.
-   */
-  shadow?:
-    | Shadow
-    | [Shadow]
-    | [Shadow, Shadow]
-    | [Shadow, Shadow, Shadow]
-    | [Shadow, Shadow, Shadow, Shadow]
-    | [Shadow, Shadow, Shadow, Shadow, Shadow]
-    | [Shadow, Shadow, Shadow, Shadow, Shadow, Shadow];
+  shadow?: Shadows;
   glow?: Glow;
   /**
    * The space inside: one number, or top, right, bottom and left.
    */
-  pad?: Tunable | [Tunable, Tunable, Tunable, Tunable];
-  hand?: Tunable;
+  pad?: number | string | [number | string, number | string, number | string, number | string];
+  /**
+   * How unsteadily it's drawn, 1 to 3.
+   */
+  hand?: number | string;
   /**
    * In degrees, at most 3. Two numbers give each card its own.
    */
-  turn?: Tunable | [number, number];
-  glass?: Tunable;
+  turn?: number | string | [number, number];
+  /**
+   * Blurs what's behind it, 1 to 24.
+   */
+  glass?: number | string;
   /**
    * Small things on the box, under the text.
    *
@@ -540,42 +570,212 @@ export interface Box {
 }
 export interface Gradient {
   /**
-   * Colours, each with a place in per cent if you like.
+   * Colours in order, each with a place in per cent if you like.
    *
    * @minItems 2
+   * @maxItems 16
    */
-  gradient: [Color | never[], Color | never[], ...(Color | never[])[]];
-  angle?: Tunable;
+  gradient:
+    | [Color | GradientStop, Color | GradientStop]
+    | [Color | GradientStop, Color | GradientStop, Color | GradientStop]
+    | [Color | GradientStop, Color | GradientStop, Color | GradientStop, Color | GradientStop]
+    | [Color | GradientStop, Color | GradientStop, Color | GradientStop, Color | GradientStop, Color | GradientStop]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ]
+    | [
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop,
+        Color | GradientStop
+      ];
+  /**
+   * In degrees. 180 is downwards.
+   */
+  angle?: number | string;
   /**
    * A round one, and where: circle at 30% 20%.
    */
   radial?: string;
 }
+export interface GradientStop {
+  color: Color;
+  /**
+   * Where, in per cent.
+   */
+  at: number | string;
+}
 export interface Pattern {
   pattern: "hatch" | "lines" | "columns" | "dots" | "grid" | "checks";
   color: Color;
-  size?: Tunable;
-  width?: Tunable;
+  size?: number | string;
+  width?: number | string;
 }
 export interface ImageFill {
   /**
    * A file in images/.
    */
   image: string;
-  size?: "cover" | "contain" | "repeat";
-  alpha?: Tunable;
+  /**
+   * cover fills the box, contain shows all of it, and a number repeats it as a tile that wide.
+   */
+  size?: ("cover" | "contain") | number;
+  /**
+   * 0 to 1.
+   */
+  alpha?: number | string;
 }
 export interface DrawingFill {
   /**
    * One of your drawings, as a tile.
    */
   drawing: string;
-  size?: Tunable;
-  alpha?: Tunable;
+  /**
+   * How wide a tile is.
+   */
+  size?: number | string;
+  /**
+   * 0 to 1.
+   */
+  alpha?: number | string;
 }
 export interface LineStyle {
   color: Color;
-  width?: Tunable;
+  width?: number | string;
   style?: "solid" | "dashed" | "dotted" | "double";
   /**
    * @minItems 1
@@ -599,18 +799,18 @@ export interface LineStyle {
  * via the `definition` "Shadow".
  */
 export interface Shadow {
-  x?: Tunable;
-  y?: Tunable;
-  blur?: Tunable;
-  spread?: Tunable;
+  x?: number | string;
+  y?: number | string;
+  blur?: number | string;
+  spread?: number | string;
   color: Color;
   /**
    * Falls inward, for a sunken surface or a light upper edge.
    */
   inside?: boolean;
 }
-export interface Glow {
-  size: Tunable;
+export interface GlowStyle {
+  size: number | string;
   color: Color;
 }
 /**
@@ -625,8 +825,14 @@ export interface Ornament {
    * Which place of the box it starts from.
    */
   at: "tl" | "t" | "tr" | "l" | "c" | "r" | "bl" | "b" | "br";
-  x?: Tunable;
-  y?: Tunable;
+  /**
+   * Inwards from that place.
+   */
+  x?: number | string;
+  /**
+   * Inwards from that place.
+   */
+  y?: number | string;
   /**
    * In px, or 50%, or 100%-20.
    */
@@ -654,11 +860,23 @@ export interface Ornament {
    * A name from fonts, or mono.
    */
   font?: string;
-  size?: Tunable;
+  /**
+   * Of the text, in px.
+   */
+  size?: number | string;
   color?: Color;
-  spacing?: Tunable;
-  turn?: Tunable;
-  alpha?: Tunable;
+  /**
+   * Between the letters, in em.
+   */
+  spacing?: number | string;
+  /**
+   * In degrees.
+   */
+  turn?: number | string;
+  /**
+   * 0 to 1.
+   */
+  alpha?: number | string;
   /**
    * Hidden on boxes smaller than this: width, height.
    *
@@ -1415,41 +1633,33 @@ export interface TextStyle {
   /**
    * 100 to 900.
    */
-  weight?: number;
+  weight?: number | string;
   case?: "upper" | "lower" | "normal";
-  spacing?: Tunable;
+  /**
+   * Between the letters, in em.
+   */
+  spacing?: number | string;
   /**
    * Leaning.
    */
   slant?: boolean;
   /**
-   * Its size against the other texts.
+   * Its size against the other texts, 0.8 to 1.3.
    */
-  scale?: number;
+  scale?: number | string;
   fill?: Fill;
   outline?: Outline;
-  /**
-   * null takes it away.
-   */
-  shadow?:
-    null | Shadow | [] | [Shadow] | [Shadow, Shadow] | [Shadow, Shadow, Shadow] | [Shadow, Shadow, Shadow, Shadow];
-  glow?: TextGlow;
-  /**
-   * null takes it away.
-   */
-  underline?: null | Underline;
+  shadow?: Shadows;
+  glow?: Glow;
+  underline?: Underline;
 }
 export interface Outline {
-  width: Tunable;
+  width: number | string;
   color: Color;
 }
-export interface TextGlow {
-  size: Tunable;
-  color: Color;
-}
-export interface Underline {
+export interface UnderlineStyle {
   color?: Color;
-  width?: Tunable;
+  width?: number | string;
   style?: "solid" | "double" | "wavy" | "dotted";
 }
 /**
@@ -1754,29 +1964,59 @@ export interface Effects {
     | [OwnEffect, OwnEffect, OwnEffect, OwnEffect, OwnEffect, OwnEffect, OwnEffect, OwnEffect];
 }
 export interface ScanlinesEffect {
-  strength?: Tunable;
-  every?: Tunable;
-  size?: Tunable;
+  /**
+   * 0 to 1.
+   */
+  strength?: number | string;
+  /**
+   * Seconds between.
+   */
+  every?: number | string;
+  size?: number | string;
 }
 export interface VignetteEffect {
-  strength?: Tunable;
-  every?: Tunable;
-  size?: Tunable;
+  /**
+   * 0 to 1.
+   */
+  strength?: number | string;
+  /**
+   * Seconds between.
+   */
+  every?: number | string;
+  size?: number | string;
 }
 export interface GrainEffect {
-  strength?: Tunable;
-  every?: Tunable;
-  size?: Tunable;
+  /**
+   * 0 to 1.
+   */
+  strength?: number | string;
+  /**
+   * Seconds between.
+   */
+  every?: number | string;
+  size?: number | string;
 }
 export interface GlitchEffect {
-  strength?: Tunable;
-  every?: Tunable;
-  size?: Tunable;
+  /**
+   * 0 to 1.
+   */
+  strength?: number | string;
+  /**
+   * Seconds between.
+   */
+  every?: number | string;
+  size?: number | string;
 }
 export interface FlickerEffect {
-  strength?: Tunable;
-  every?: Tunable;
-  size?: Tunable;
+  /**
+   * 0 to 1.
+   */
+  strength?: number | string;
+  /**
+   * Seconds between.
+   */
+  every?: number | string;
+  size?: number | string;
 }
 export interface OwnEffect {
   /**

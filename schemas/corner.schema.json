@@ -4,11 +4,17 @@
   "description": "squircle 12, round 12, cut 12, notch 12, scoop 12 or square. A number alone is round. A share of the box: cut 50% 25%.",
   "anyOf": [
     {
-      "$ref": "tunable.schema.json"
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000
     },
     {
       "type": "string",
-      "pattern": "^(square|(squircle|round|cut|notch|scoop) \\d+(\\.\\d+)?%?( \\d+(\\.\\d+)?%?)?)$"
+      "pattern": "^\\{[a-z0-9-]+\\}$"
+    },
+    {
+      "type": "string",
+      "pattern": "^(square|(squircle|round|cut|notch|scoop) (\\d+(\\.\\d+)?|\\{[a-z0-9-]+\\})%?( (\\d+(\\.\\d+)?|\\{[a-z0-9-]+\\})%?)?)$"
     }
   ]
 }

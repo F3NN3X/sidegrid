@@ -3,10 +3,11 @@
 pub mod bundle;
 pub mod explain;
 pub mod finding;
+mod levels;
 pub mod names;
-mod package;
+pub(crate) mod package;
 mod source;
-mod theme;
+pub mod theme;
 pub mod types;
 mod widget;
 

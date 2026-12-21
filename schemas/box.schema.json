@@ -31,47 +31,36 @@
       "description": "One for all, or four from the top left, clockwise."
     },
     "shadow": {
-      "anyOf": [
-        {
-          "$ref": "shadow.schema.json"
-        },
-        {
-          "type": "array",
-          "items": {
-            "$ref": "shadow.schema.json"
-          },
-          "minItems": 1,
-          "maxItems": 6
-        }
-      ],
-      "description": "One, or several with the top one first."
+      "$ref": "shadows.schema.json"
     },
     "glow": {
-      "type": "object",
-      "properties": {
-        "size": {
-          "$ref": "tunable.schema.json"
-        },
-        "color": {
-          "$ref": "color.schema.json"
-        }
-      },
-      "required": [
-        "size",
-        "color"
-      ],
-      "additionalProperties": false,
-      "title": "Glow"
+      "$ref": "glow.schema.json"
     },
     "pad": {
       "anyOf": [
         {
-          "$ref": "tunable.schema.json"
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
         },
         {
           "type": "array",
           "items": {
-            "$ref": "tunable.schema.json"
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 200
+              },
+              {
+                "type": "string",
+                "pattern": "^\\{[a-z0-9-]+\\}$"
+              }
+            ]
           },
           "minItems": 4,
           "maxItems": 4
@@ -80,13 +69,29 @@
       "description": "The space inside: one number, or top, right, bottom and left."
     },
     "hand": {
-      "$ref": "tunable.schema.json",
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ],
       "description": "How unsteadily it's drawn, 1 to 3."
     },
     "turn": {
       "anyOf": [
         {
-          "$ref": "tunable.schema.json"
+          "type": "number",
+          "minimum": -3,
+          "maximum": 3
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
         },
         {
           "type": "array",
@@ -102,7 +107,17 @@
       "description": "In degrees, at most 3. Two numbers give each card its own."
     },
     "glass": {
-      "$ref": "tunable.schema.json",
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        {
+          "type": "string",
+          "pattern": "^\\{[a-z0-9-]+\\}$"
+        }
+      ],
       "description": "Blurs what's behind it, 1 to 24."
     },
     "decor": {

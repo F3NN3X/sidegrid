@@ -43,6 +43,7 @@ pub fn check(title: &str, document: &Value, sink: &mut Sink) {
         return;
     };
     for error in validator.iter_errors(document) {
+        sink.capped |= breaks_cap(&error);
         explain(&error, sink);
     }
 }
@@ -260,75 +261,48 @@ fn alternatives(
     let thing = noun(path);
     let a_thing = with_article(&thing);
     let described = describe(path);
-    let branches: &[Value] = bundle::at(path)
-        .and_then(Value::as_array)
-        .map_or(&[], Vec::as_slice);
     let here = error.instance_path().as_str();
-
-    struct Form<'a> {
-        title: String,
-        about: String,
-        key: Option<String>,
-        errors: &'a [ValidationError<'static>],
-    }
-    let forms: Vec<Form> = context
-        .iter()
-        .enumerate()
-        .map(|(i, errors)| {
-            let node = branches.get(i).map(resolve);
-            Form {
-                title: branches.get(i).map(title_of).unwrap_or_default(),
-                about: node
-                    .and_then(|n| n.get("description"))
-                    .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .to_string(),
-                key: node
-                    .and_then(|n| n.get("required"))
-                    .and_then(Value::as_array)
-                    .and_then(|r| r.first())
-                    .and_then(Value::as_str)
-                    .map(str::to_string),
-                errors,
-            }
-        })
-        .collect();
-
-    // A form was not meant when the value is of another kind, or lacks the word that names the form.
-    let meant: Vec<&Form> = forms
-        .iter()
-        .filter(|f| {
-            !f.errors.iter().any(|e| {
-                e.instance_path().as_str() == here
-                    && match e.kind() {
-                        ValidationErrorKind::Type { .. } => true,
-                        ValidationErrorKind::Required { property } => {
-                            property.as_str() == f.key.as_deref()
-                        }
-                        _ => false,
-                    }
-            })
-        })
-        .collect();
+    let forms = forms(error, context);
+    let meant: Vec<&Form> = forms.iter().filter(|f| !f.unmeant).collect();
 
     if meant.is_empty() {
         let keys: Vec<&str> = forms.iter().filter_map(|f| f.key.as_deref()).collect();
-        let known = instance
-            .as_object()
-            .map(|o| o.keys().find(|k| !keys.contains(&k.as_str())));
-        match known {
-            Some(Some(word)) => sink.error(
-                Rule::Format,
-                &join(at, word),
-                format!("no {thing} called \"{word}\""),
-                suggest(word, &keys),
-            ),
-            Some(None) => sink.error(
-                Rule::Complete,
-                at,
-                format!("this {thing} is empty"),
-                format!("start it with one of: {}", list(keys.iter().copied())),
-            ),
+        // What every kind may have says nothing about which kind this is.
+        let common: Vec<&str> = forms.first().map_or(Vec::new(), |first| {
+            first
+                .props
+                .iter()
+                .copied()
+                .filter(|p| forms.iter().all(|f| f.props.contains(p)))
+                .collect()
+        });
+        match instance.as_object() {
+            Some(object) => {
+                let unknown: Vec<&str> = object
+                    .keys()
+                    .map(String::as_str)
+                    .filter(|k| !keys.contains(k) && !common.contains(k))
+                    .collect();
+                let word = unknown
+                    .iter()
+                    .copied()
+                    .find(|k| nearest(k, keys.iter().copied()).is_some())
+                    .or_else(|| unknown.first().copied());
+                match word {
+                    Some(word) => sink.error(
+                        Rule::Format,
+                        &join(at, word),
+                        format!("no {thing} called \"{word}\""),
+                        suggest(word, &keys),
+                    ),
+                    None => sink.error(
+                        Rule::Complete,
+                        at,
+                        format!("this {thing} does not say which kind it is"),
+                        format!("start it with one of: {}", list(keys.iter().copied())),
+                    ),
+                }
+            }
             None => {
                 let kinds: Vec<String> = forms
                     .iter()
@@ -394,6 +368,88 @@ fn alternatives(
         for e in form.errors {
             explain(e, sink);
         }
+    }
+}
+
+/// One of the forms a value could have had.
+struct Form<'a> {
+    title: String,
+    about: String,
+    /// The word that names the form, when one does.
+    key: Option<String>,
+    props: Vec<&'static str>,
+    errors: &'a [ValidationError<'static>],
+    /// Whether the value was never meant to be this form.
+    unmeant: bool,
+}
+
+fn forms<'a>(
+    error: &ValidationError<'_>,
+    context: &'a [Vec<ValidationError<'static>>],
+) -> Vec<Form<'a>> {
+    let branches: &[Value] = bundle::at(error.schema_path().as_str())
+        .and_then(Value::as_array)
+        .map_or(&[], Vec::as_slice);
+    let here = error.instance_path().as_str();
+    context
+        .iter()
+        .enumerate()
+        .map(|(i, errors)| {
+            let node = branches.get(i).map(resolve);
+            let key = node
+                .and_then(|n| n.get("required"))
+                .and_then(Value::as_array)
+                .and_then(|r| r.first())
+                .and_then(Value::as_str)
+                .map(str::to_string);
+            // A form was not meant when the value is of another kind, lacks the word that names the form, or
+            // fits none of the forms inside that form either.
+            let unmeant = errors.iter().any(|e| {
+                e.instance_path().as_str() == here
+                    && match e.kind() {
+                        ValidationErrorKind::Type { .. } => true,
+                        ValidationErrorKind::Required { property } => {
+                            property.as_str() == key.as_deref()
+                        }
+                        ValidationErrorKind::OneOfNotValid { context }
+                        | ValidationErrorKind::AnyOf { context } => {
+                            let inner = forms(e, context);
+                            !inner.is_empty() && inner.iter().all(|f| f.unmeant)
+                        }
+                        _ => false,
+                    }
+            });
+            Form {
+                title: branches.get(i).map(title_of).unwrap_or_default(),
+                about: node
+                    .and_then(|n| n.get("description"))
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_string(),
+                key,
+                props: node
+                    .and_then(|n| n.get("properties"))
+                    .and_then(Value::as_object)
+                    .map(|o| o.keys().map(String::as_str).collect())
+                    .unwrap_or_default(),
+                errors,
+                unmeant,
+            }
+        })
+        .collect()
+}
+
+/// Whether the error, or one inside it, is about a size the schema caps.
+fn breaks_cap(error: &ValidationError<'_>) -> bool {
+    match error.kind() {
+        ValidationErrorKind::MaxItems { .. }
+        | ValidationErrorKind::MaxProperties { .. }
+        | ValidationErrorKind::MaxLength { .. } => true,
+        ValidationErrorKind::OneOfNotValid { context } | ValidationErrorKind::AnyOf { context } => {
+            context.iter().flatten().any(breaks_cap)
+        }
+        ValidationErrorKind::PropertyNames { error } => breaks_cap(error),
+        _ => false,
     }
 }
 
