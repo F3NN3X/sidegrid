@@ -137,7 +137,7 @@ function moved(svg: SVGSVGElement, view: { x: number; y: number; width: number; 
     node.removeAttribute("data-fill");
   }
   for (const node of [...svg.querySelectorAll("[data-loop]")]) {
-    const [kind, seconds] = (node.getAttribute("data-loop") ?? "").split(/\s+/);
+    const [kind, seconds] = (node.getAttribute("data-loop") ?? "").trim().split(/\s+/);
     node.removeAttribute("data-loop");
     if (!LOOPS.has(kind)) continue;
     const group = wrapped(node);

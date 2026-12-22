@@ -9,6 +9,8 @@ use std::time::Duration;
 /// What the stand-in does after the effect is loaded: its harness, in the same module.
 const HARNESS: &str = include_str!("effect.js");
 const GUARD: &str = include_str!("effect_guard.js");
+/// How flashes are counted: the file the page that draws the effect has too.
+const TURNS: &str = include_str!("../../../web/engine/effects/turns.js");
 const EVENTS: [&str; 6] = ["arrive", "state", "change", "page", "alert", "touch"];
 const DRAWING_CALLS: [&str; 7] = [
     "rect", "circle", "ellipse", "path", "curve", "image", "inside",
@@ -17,8 +19,6 @@ const DRAWING_CALLS: [&str; 7] = [
 const FRAMES: usize = 90;
 /// More than this drawn at once is slow on a weak PC.
 const MOST_THINGS: u64 = 150;
-/// Changes between light and dark in one second: two of them are a flash, and three flashes are the most.
-const MOST_CHANGES: usize = 6;
 
 /// `colours` are the names an effect may draw in, with the colour each has in the theme's standard palette. `pictures` are the
 /// files of the theme's `images/` folder. `options` are what the theme's options start at.
@@ -53,11 +53,15 @@ pub fn check(
             return;
         }
     }
-    // The effect is a module of its own, and the harness that runs it another: they share no scope. A third runs first and keeps
-    // what the harness needs of the built-ins.
+    // The effect is a module of its own, and the harness that runs it another: they share no scope. Two more run first and keep
+    // what they and the harness need of the built-ins.
     let mut script = match Script::load_with(
         HARNESS,
-        &[("guard.js", GUARD), ("effect.js", source)],
+        &[
+            ("guard.js", GUARD),
+            ("turns.js", TURNS),
+            ("effect.js", source),
+        ],
         // Only for an effect that never ends: how fast it is depends on the PC, and is for the page to measure.
         Limits {
             time: Duration::from_secs(15),
@@ -76,23 +80,26 @@ pub fn check(
             return;
         }
     };
-    let luma = |color: &str| {
+    // How light a colour is, and how red beyond its green and blue.
+    let seen = |color: &str| {
         let [r, g, b] = [1, 3, 5].map(|i| {
             color
                 .get(i..i + 2)
                 .and_then(|h| u8::from_str_radix(h, 16).ok())
                 .map_or(0.0, |v| f64::from(v) / 255.0)
         });
-        0.2126 * r + 0.7152 * g + 0.0722 * b
+        (0.2126 * r + 0.7152 * g + 0.0722 * b, r - g - b)
     };
-    let lights: Map<String, Value> = colours
-        .iter()
-        .map(|(name, color)| (name.clone(), json!(luma(color))))
-        .collect();
+    let (mut lights, mut reds) = (Map::new(), Map::new());
+    for (name, color) in colours {
+        let (luma, red) = seen(color);
+        lights.insert(name.clone(), json!(luma));
+        reds.insert(name.clone(), json!(red));
+    }
     let plan = json!({
         "frames": FRAMES,
-                "luma": lights,
-        "card": colours.get("card").map_or(0.0, |c| luma(c)),
+        "luma": lights,
+        "red": reds,
         "options": options,
         "events": EVENTS.iter().map(|e| (e.to_string(), Value::Bool(true))).collect::<Map<String, Value>>(),
     });
@@ -207,12 +214,11 @@ fn report(outcome: &Value, pictures: &BTreeSet<String>, sink: &mut Sink) {
             );
         }
     }
-    let changes = outcome["flips"].as_u64().unwrap_or(0) as usize;
-    if changes > MOST_CHANGES {
+    if outcome["flashes"] == true {
         sink.error(
             Rule::Flash,
             "",
-            format!("a quarter of the picture or more turns between light and dark {changes} times in a second, and at most {MOST_CHANGES} (three flashes) is allowed"),
+            "more than a quarter of the picture turns between light and dark, or to red and back, more than 6 times in a second (three flashes)",
             "fade it, or change a smaller part of the screen",
         );
     }

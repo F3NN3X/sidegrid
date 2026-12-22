@@ -154,7 +154,7 @@ function Body({ failed, ...given }: Given & { box: Room; failed: (error: unknown
   if (gone || !widget) throw new CardError(gone ?? `${card.widget} is gone.`);
   if (!widget.view) throw new CardError("This widget is drawn by a script, which can't run yet.");
   const body = useRef<HTMLDivElement>(null);
-  const { fitter } = shared;
+  const { fitter, loads } = shared;
   const meaning = useMemo(() => new Meaning(), []);
   const told = useMemo<Told>(() => {
     const ask = (what: Parameters<typeof fitter.ask>[1]) => () => {
@@ -167,12 +167,16 @@ function Body({ failed, ...given }: Given & { box: Room; failed: (error: unknown
       added: ask("again"),
       recount: ask("rows"),
       means: meaning.say,
+      loads: (name, share) => loads.read(card.id, name, share),
     };
-  }, [failed, fitter, meaning]);
+  }, [failed, fitter, meaning, loads, card.id]);
   useLayoutEffect(() => {
     meaning.on(body.current?.parentElement ?? undefined);
-    return () => meaning.on(undefined);
-  }, [meaning]);
+    return () => {
+      meaning.on(undefined);
+      loads.forget(card.id);
+    };
+  }, [meaning, loads, card.id]);
   const { scope, view, name } = useArranged({ ...given, widget }, told);
   const { width, height } = box;
   // biome-ignore lint/correctness/useExhaustiveDependencies: another scope is another card.

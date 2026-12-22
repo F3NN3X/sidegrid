@@ -170,7 +170,7 @@ struct Door {
 fn full() -> Response {
     let say = "Too much is asked at once. Try again in a moment.";
     let mut answer = Wrong::new(StatusCode::SERVICE_UNAVAILABLE, "full-house", say).into_response();
-    headers::put(&mut answer, false);
+    headers::put(&mut answer, headers::Kind::Page);
     let close = HeaderValue::from_static("close");
     answer.headers_mut().insert(header::CONNECTION, close);
     answer

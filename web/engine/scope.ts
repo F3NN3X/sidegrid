@@ -1,6 +1,7 @@
 // One card as its elements see it: what makes a name, a text or a condition of its widget into something that can be read again and
 // again, and what a touch on it changes.
 import type { Actions, Condition, ElementCommon, Heading, StateWord, WireUnits } from "../formats/types";
+import type { Loads } from "./effects/loads";
 import type { Fitter } from "./fit/fit";
 import { holds } from "./logic/condition";
 import { filled } from "./logic/filled";
@@ -49,6 +50,7 @@ export interface Shared {
   readers: Readers;
   fitter: Fitter;
   dress: Dress;
+  loads: Loads;
 }
 
 export interface Shown extends Reading {
@@ -71,6 +73,8 @@ export interface Told {
   recount: () => void;
   /** What something on it means now. Undefined: it has gone, with all that was in it. */
   means: (node: Element, words: readonly string[] | undefined) => void;
+  /** A value with a scale was read, and how full it is, from 0 to 1. */
+  loads: (name: string, share: number) => void;
 }
 
 /** Something that can be read each time one of its values is another. */
@@ -211,6 +215,7 @@ export class Scope {
       const scale = { ends, around: about(least, most) };
       const read = reading(value, how, scale, this.units, fromNow ? look.now() : 0);
       const [state, role] = steady(`${read.state} ${read.role}`, look).split(" ") as [Reading["state"], string];
+      if (typeof value === "number" && ends.high !== undefined) this.#told.loads(name, read.share);
       return {
         ...read,
         state,

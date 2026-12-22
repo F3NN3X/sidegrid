@@ -2208,6 +2208,30 @@ fn drawings_effects_and_files_that_break_the_rules_are_found() {
             ),
             "turns between light and dark",
         ),
+        // In the colour of the card it may lie over: over anything else it is seen.
+        fault(
+            "effects/rain.js",
+            effect(
+                "fx.frame((t, dt, g) => { if (Math.floor(t / 66) % 2) g.rect(0, 0, 1280, 720, { fill: \"card\" }); });",
+            ),
+            "turns between light and dark",
+        ),
+        // One half goes light while the other goes dark.
+        fault(
+            "effects/rain.js",
+            effect(
+                "fx.frame((t, dt, g) => g.rect(Math.floor(t / 66) % 2 * 640, 0, 640, 720, { fill: \"text\" }));",
+            ),
+            "turns between light and dark",
+        ),
+        // Small ones, each in its own time, that are more than a quarter only together.
+        fault(
+            "effects/rain.js",
+            effect(
+                "fx.frame((t, dt, g) => { const on = Math.floor(t / 66) % 2; for (const x of on ? [0, 320] : [640]) g.rect(x, 0, 160, 720, { fill: \"text\" }); });",
+            ),
+            "turns between light and dark",
+        ),
         fault(
             "effects/rain.js",
             effect("Object.prototype.toJSON = () => 'x';"),

@@ -14,6 +14,10 @@
   font: inherit;
   font-style: normal;
 }
+/* With an effect between a card and its text, a card isn't one piece (effects.css). */
+:host([data-card]) .under {
+  z-index: var(--under, -1);
+}
 .under i {
   font-style: normal;
 }

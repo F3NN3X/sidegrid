@@ -68,7 +68,8 @@ function sourceOf(sample: Sample, needs: string[]): Source {
 function drawnOf(screen: Screen): Drawn {
   const own: WireOwnScreen = {
     version: "1",
-    display: {},
+    // A picture stands still.
+    display: { effects: "none" },
     screen,
     widgets,
     themes: Object.fromEntries(themes.map((name) => [name, "1"])),

@@ -178,7 +178,13 @@ async fn gate(State(shared): State<Arc<Shared>>, request: Request, next: Next) -
     if pages::is_api(&path) && !status.is_success() && !is(&answer, "application/json") {
         answer = Wrong::of(status).into_response();
     }
-    let framed = is(&answer, "text/html") && !at_studio;
-    headers::put(&mut answer, framed);
+    let kind = if pages::is_worker(&path) {
+        headers::Kind::Worker
+    } else if is(&answer, "text/html") && !at_studio {
+        headers::Kind::Framed
+    } else {
+        headers::Kind::Page
+    };
+    headers::put(&mut answer, kind);
     answer
 }

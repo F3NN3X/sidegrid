@@ -22,8 +22,15 @@ function seeded(seed) {
 }
 
 /** Every number goes up and down by a tenth of itself, each at its own pace, a step for each time it is asked for. */
-function moving() {
+export function moving() {
   const { sensors } = JSON.parse(readFileSync(FIXTURE, "utf8"));
+  // As many cores as version 1's page shows.
+  for (let core = 5; core <= 32; core++)
+    sensors[`libre.acme_core_8_cpu_core__${core}`] = {
+      value: 20 + core,
+      unit: "%",
+      name: `Acme Core 8 CPU Core #${core}`,
+    };
   const random = seeded(1);
   const all = Object.entries(sensors).map(([name, sensor]) => [name, sensor, random() * 6, 5 + random() * 25]);
   let step = 0;
@@ -42,7 +49,7 @@ const card = (id, widget, at, value) => ({
   ...(value && { settings: { value } }),
 });
 /** As near to the heavy page of 1.x as there are elements for. */
-const HEAVY = [
+export const HEAVY = [
   card("glance", "glance", [0, 0, 12, 1]),
   card("system", "system", [0, 1, 6, 3]),
   card("cores", "cores", [6, 1, 3, 3]),
