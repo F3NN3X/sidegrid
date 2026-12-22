@@ -104,9 +104,11 @@ const looks = (page, id = "cpu") =>
     return `${getComputedStyle(title).fontFamily} ${getComputedStyle(node).backgroundImage}`;
   });
 const fits = async (page) => Number(await page.locator(".host").getAttribute("data-fits"));
-/** Every card of the page has its sizes, so only what happens next is counted. */
+/** Every card of the page has its sizes, also for the values that come after it, so only what happens next is counted. */
 async function settled(page) {
   for (const { id } of cards) await expect(page.locator(`[data-card="${id}"] .body[data-fitted]`)).not.toHaveCount(0);
+  // A slow page is there before its values, and those of the temperature come last.
+  await expect(page.locator('[data-card="cpu"] .value:not(.room) [data-part="number"]').nth(1)).toHaveText("61");
   await expect(page.locator("[data-card] .body:not([data-fitted])")).toHaveCount(0);
 }
 /** Everything in a card, each with a mark; and how many of them there still are. */

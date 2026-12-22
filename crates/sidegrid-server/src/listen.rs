@@ -164,23 +164,28 @@ mod tests {
         assert!(on(here, port).is_err());
     }
 
+    /// Whoever listens for other devices has Windows' firewall ask the person at the PC, again for each new build. So only GitHub does.
+    fn ways() -> &'static [bool] {
+        let is_githubs = std::env::var_os("CI").is_some();
+        if is_githubs { &[false, true] } else { &[false] }
+    }
+
     #[tokio::test]
     async fn the_port_is_its_own_over_ipv6_too() {
         let there = |host, port| std::net::TcpListener::bind((host, port));
         let (here, all) = (Ipv6Addr::LOCALHOST, Ipv6Addr::UNSPECIFIED);
         let theirs = there(here, 0).expect("a port");
         let port = theirs.local_addr().expect("its address").port();
-        for others in [false, true] {
+        for &others in ways() {
             assert!(both(others, port).is_err(), "it was there first");
         }
         assert_eq!(port::owner(port), Some(std::process::id()));
         drop(theirs);
-        for others in [false, true] {
+        for &others in ways() {
             let ours = both(others, port).expect("free again");
             assert!(ours.six.is_some() && there(here, port).is_err());
             // With others on this PC's own name leads to all of its addresses.
-            let any = there(all, port);
-            assert!(!others || any.is_err());
+            assert!(!others || there(all, port).is_err());
             let to = tokio::net::TcpStream::connect((here, port));
             let (to, taken) = tokio::join!(to, ours.accept());
             let taken = taken.expect("over IPv6");
