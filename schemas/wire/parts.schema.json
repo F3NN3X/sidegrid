@@ -54,13 +54,22 @@
         ],
         "additionalProperties": false
       }
+    },
+    "units": {
+      "$ref": "units.schema.json"
+    },
+    "scripts": {
+      "type": "boolean",
+      "description": "Whether the scripts of widgets and effects may run. The app gets a widget's own as GET /api/widgets/<package>/<widget>/view.js."
     }
   },
   "required": [
     "widgets",
     "themes",
     "screens",
-    "commands"
+    "commands",
+    "units",
+    "scripts"
   ],
   "additionalProperties": false,
   "$defs": {

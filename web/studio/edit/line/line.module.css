@@ -1,0 +1,68 @@
+.screens {
+  padding: 0 4px;
+}
+
+.title {
+  min-width: 0;
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.where {
+  display: grid;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: default;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.where:hover,
+.where[aria-expanded="true"] {
+  background: var(--key-up);
+}
+
+.where > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.where > small {
+  color: var(--dim);
+  font:
+    11px / 1.3 "Geist Mono",
+    Consolas,
+    monospace;
+}
+
+.name {
+  max-width: 420px;
+}
+
+.space {
+  flex: 1;
+}
+
+.old {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--warn);
+  font-size: 12px;
+}
+
+.old > button {
+  min-height: 28px;
+  padding: 0 9px;
+}
+
+.next {
+  display: flex;
+  color: var(--dim);
+}

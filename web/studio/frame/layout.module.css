@@ -39,6 +39,17 @@
   outline-offset: -2px;
 }
 
+.canvas > .middle {
+  position: relative;
+  margin: calc(-1 * var(--rim)) 0 calc(-1 * var(--rim)) calc(-1 * (var(--rim) + var(--dock)));
+  padding: 0;
+  overflow: hidden;
+}
+
+.canvas > .middle:last-child {
+  margin-right: calc(-1 * var(--rim));
+}
+
 .list > .card {
   display: flex;
   flex-direction: column;

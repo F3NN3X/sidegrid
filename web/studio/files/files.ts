@@ -50,6 +50,12 @@ export class Files {
     this.#open.get(path)?.told(version);
   }
 
+  /** Nobody could tell for a while: all of them are read again. */
+  again() {
+    // No file ever has this version, so each looks which one it has.
+    for (const document of this.#open.values()) document.told("?");
+  }
+
   /** For when the window closes: saves what waits. Whether everything is saved then. */
   async flush(): Promise<boolean> {
     const all = await Promise.all([...this.#open.values()].map((document) => document.flush()));

@@ -22,7 +22,7 @@ use std::time::SystemTime;
 const STARTER: &str = "sidegrid/starter";
 
 /// What the script of a widget is called.
-const SCRIPT: &str = "view.js";
+pub const SCRIPT: &str = "view.js";
 
 pub struct Page {
     pub id: String,
@@ -97,16 +97,19 @@ fn changes_file(root: &Path, theme: &str) -> PathBuf {
     root.join("mine/changes").join(format!("{theme}.json"))
 }
 
-/// The scripts of these widgets. One that isn't there or is no text is left out, and the page says so. None that comes with Sidegrid has one.
+/// The script of a widget. None that comes with Sidegrid has one.
+pub fn script(root: &Path, widget: &str) -> Option<String> {
+    let file = part_folder(root, widget, "widgets")?.join(SCRIPT);
+    let is_large = std::fs::metadata(&file).ok()?.len() > LARGEST_SCRIPT;
+    let bytes = disk::read(root, &file).ok()?.filter(|_| !is_large)?;
+    String::from_utf8(bytes).ok()
+}
+
+/// The scripts of these widgets. One that isn't there or is no text is left out, and the page says so.
 fn scripts(root: &Path, shown: &Shown) -> BTreeMap<String, String> {
     let with = shown.widgets.iter();
     let with = with.filter(|(_, widget)| widget["script"] == SCRIPT);
-    let one = |(name, _): (&String, &Value)| {
-        let file = part_folder(root, name, "widgets")?.join(SCRIPT);
-        let is_large = std::fs::metadata(&file).ok()?.len() > LARGEST_SCRIPT;
-        let bytes = disk::read(root, &file).ok()?.filter(|_| !is_large)?;
-        Some((name.clone(), String::from_utf8(bytes).ok()?))
-    };
+    let one = |(name, _): (&String, &Value)| Some((name.clone(), script(root, name)?));
     with.filter_map(one).collect()
 }
 

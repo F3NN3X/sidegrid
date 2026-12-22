@@ -1,9 +1,9 @@
-import { memo, useEffect, useRef, useState } from "react";
-import { connectLive, type Live } from "../../engine/values/live.ts";
+import { memo, useEffect, useState } from "react";
 import { written } from "../../engine/values/written.ts";
 import type { WireValueList } from "../../formats/types.ts";
 import { Empty } from "../../ui/note.tsx";
 import { Parts } from "../../ui/parts.tsx";
+import { theLive } from "../live.ts";
 import { ask, onServer } from "../server.ts";
 import styles from "./values.module.css";
 
@@ -31,7 +31,7 @@ const Row = memo(function Row(row: { id: string; label: string; value: string; a
 /** Every value there is, as it is now. */
 export function Values() {
   const [list, setList] = useState<WireValueList>({ sources: [], values: [] });
-  const live = useRef<Live>(undefined);
+  const live = theLive();
   const [, setTick] = useState(0);
 
   useEffect(() => {
@@ -51,12 +51,10 @@ export function Values() {
     const stop = onServer(() => {
       known = new Set();
       void look();
-      if (live.current) return;
-      live.current = connectLive({ url: "/api/live", fetch: (path, options) => ask(String(path), options) });
-      live.current.listen("*", (name) => {
-        lacks ||= !known.has(name);
-        known.add(name);
-      });
+    });
+    const leave = live.listen("*", (name) => {
+      lacks ||= !known.has(name);
+      known.add(name);
     });
     const timer = setInterval(() => {
       if (lacks) void look();
@@ -65,13 +63,12 @@ export function Values() {
     return () => {
       stop();
       clearInterval(timer);
-      live.current?.close();
-      live.current = undefined;
+      leave();
     };
-  }, []);
+  }, [live]);
 
   const titles = new Map(list.sources.map((source) => [source.id, source.title]));
-  const held = list.values.filter((value) => live.current?.get(value.id) !== undefined);
+  const held = list.values.filter((value) => live.get(value.id) !== undefined);
   if (held.length === 0) {
     return (
       <Empty icon="sources" title="No values yet">
@@ -98,8 +95,8 @@ export function Values() {
                 key={value.id}
                 id={value.id}
                 label={value.label}
-                value={written(live.current?.get(value.id), value)}
-                age={ago(live.current?.age(value.id) ?? 0)}
+                value={written(live.get(value.id), value)}
+                age={ago(live.age(value.id) ?? 0)}
                 source={titles.get(value.source) ?? value.source}
               />
             ))}

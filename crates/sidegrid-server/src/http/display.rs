@@ -5,7 +5,7 @@ use super::control::within;
 use super::live::not_on_it;
 use super::{Shared, asked, display, pages, said};
 use crate::displays::Caller;
-use crate::logic::{Act, MOST_MUTED, words};
+use crate::logic::{Act, MOST_MUTED, SCRIPT, script, words};
 use crate::store::{Refused, disk};
 use crate::themes;
 use crate::values::commands::{NotDone, check};
@@ -14,11 +14,11 @@ use axum::extract::{Extension, Path, State};
 use axum::http::{StatusCode, Uri, header};
 use axum::response::IntoResponse;
 use serde_json::{Map, Value, json as value};
-use sidegrid_formats::installed::Use;
+use sidegrid_formats::installed::{self, Use};
 use sidegrid_formats::screen::part_folder;
 use sidegrid_formats::types::{WireDo, WireTouch};
 use sidegrid_sources::Host;
-use std::path::PathBuf;
+use std::path::{Path as FilePath, PathBuf};
 use std::sync::Arc;
 
 type App = State<Arc<Shared>>;
@@ -157,7 +157,8 @@ pub async fn theme_file(
     Ok((headers, read.await?).into_response())
 }
 
-/// A picture of a widget that is on the screen, as `files/<name>` in the widget.
+/// A picture of a widget that is on the screen, as `files/<name>` in the widget. The app gets its script too: a display has that with its
+/// screen.
 pub async fn widget_file(
     State(shared): App,
     Extension(caller): Who,
@@ -168,6 +169,16 @@ pub async fn widget_file(
         return Err(not_on_it());
     }
     let folder = part_folder(shared.store.root(), &name, "widgets");
+    if caller == Caller::App && file == SCRIPT && shared.values.may_run() {
+        let read = shared.files(move |store| {
+            // One whose files are others now than those the user said yes to doesn't run.
+            let is_used =
+                |root: &FilePath| package == "mine" || installed::state(root, &package) == Use::Yes;
+            let read = |root: &FilePath| is_used(root).then(|| script(root, &name))?;
+            store.within(read).ok_or(Refused::Missing)
+        });
+        return Ok(([(header::CONTENT_TYPE, pages::kind(SCRIPT))], read.await?).into_response());
+    }
     let folder = folder.filter(|_| file.starts_with("files/"));
     data_file(&shared, folder.ok_or_else(Wrong::missing)?, file).await
 }

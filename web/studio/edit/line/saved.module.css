@@ -1,0 +1,62 @@
+.saved {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--dim);
+  cursor: default;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.saved > i {
+  width: 6px;
+  height: 6px;
+}
+
+button.saved {
+  color: var(--warn);
+}
+
+button.saved:hover,
+button.saved[aria-expanded="true"] {
+  background: var(--key-up);
+}
+
+.why {
+  width: 340px;
+}
+
+.why:popover-open {
+  display: grid;
+  gap: 2px;
+}
+
+.why > p {
+  padding: 7px 10px;
+}
+
+.finding {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  cursor: default;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.finding > span {
+  color: var(--dim);
+}
+
+button.finding:hover {
+  background: var(--on);
+}

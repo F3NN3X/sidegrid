@@ -1,0 +1,95 @@
+.pages {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  left: calc(50% + (var(--dock) + var(--rim)) / 2);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  max-width: calc(100% - var(--dock) - var(--rim) * 3);
+  padding: 5px 6px;
+  translate: -50% 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--pop);
+  box-shadow: var(--lift);
+  white-space: nowrap;
+}
+
+.pages > button {
+  width: 34px;
+  min-height: 30px;
+}
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto hidden;
+  border: 0;
+  scrollbar-width: none;
+  --before: #000000;
+  --after: #000000;
+  mask-image: linear-gradient(90deg, var(--before), #000000 36px calc(100% - 36px), var(--after));
+}
+
+.tabs[data-before] {
+  --before: transparent;
+}
+
+.tabs[data-after] {
+  --after: transparent;
+}
+
+.tabs > button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: none;
+  color: var(--dim);
+  cursor: default;
+  font-weight: 500;
+}
+
+.tabs > button:hover {
+  background: var(--key-up);
+  color: var(--text);
+}
+
+.tabs > button[aria-current] {
+  border-color: var(--line);
+  background: var(--bar);
+  color: var(--text);
+}
+
+.tabs > button:focus-visible {
+  outline-offset: -2px;
+}
+
+.tabs > button > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.shown {
+  color: var(--good);
+}
+
+.tabs > input.name {
+  flex: none;
+  width: 170px;
+  min-height: 30px;
+}

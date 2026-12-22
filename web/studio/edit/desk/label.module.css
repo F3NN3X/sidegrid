@@ -1,0 +1,49 @@
+.label {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: max-content;
+  height: 30px;
+  padding: 0 3px 0 11px;
+  border-radius: 7px;
+  background: var(--pick);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+  color: var(--on-pick);
+  white-space: nowrap;
+}
+
+.label > b {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.label > span {
+  margin: 0 5px 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.label > button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  cursor: default;
+  --icon: 14px;
+}
+
+.label > button:hover {
+  background: rgb(0 0 0 / 0.16);
+}
+
+.label > button:focus-visible {
+  outline-color: var(--on-pick);
+  outline-offset: -2px;
+}

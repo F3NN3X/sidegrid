@@ -44,16 +44,19 @@ export function TopLine({ place }: { place: (element: HTMLElement | null) => voi
   );
 }
 
+/** Puts something into the top line, for a section that has more to say there than Top can. */
+export function InTop({ children }: { children: ReactNode }) {
+  const place = useContext(TopPlace);
+  return place && createPortal(children, place);
+}
+
 /** A section's part of the top line: where you are, something short about it, and what can be done here. */
 export function Top({ title, about, children }: { title: string; about?: string; children?: ReactNode }) {
-  const place = useContext(TopPlace);
-  if (!place) return null;
-  return createPortal(
-    <>
+  return (
+    <InTop>
       <h1>{title}</h1>
       <span className={styles.about}>{about}</span>
       {children}
-    </>,
-    place,
+    </InTop>
   );
 }

@@ -127,6 +127,13 @@ fn everything_there_is_can_be_copied_and_still_names_the_same() {
     let restart = named(&all, "commands", "pkg.f3nn3x.everything.*.restart");
     assert!(restart["command"].get("send").is_none(), "{restart}");
     named(&all, "commands", "timer.start");
+    let script = "/api/widgets/f3nn3x.everything/memory-map/view.js";
+    let script = server.as_app("GET", script, &[], b"");
+    let own = Path::new(FIXTURES).join("f3nn3x.everything/widgets/memory-map/view.js");
+    assert_eq!(
+        (script.status, script.body),
+        (200, fs::read(own).expect("read"))
+    );
 
     // Each of them can be copied, and nothing is wrong with the copy.
     let mut each = Vec::new();

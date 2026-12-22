@@ -35,6 +35,13 @@ export function findings() {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
 
+  /** What is in a list that scrolls sideways can be brought into view. */
+  const isScrolled = (e) => {
+    for (let at = e.parentElement; at; at = at.parentElement)
+      if (["auto", "scroll"].includes(getComputedStyle(at).overflowX) && at.scrollWidth > at.clientWidth) return true;
+    return false;
+  };
+
   for (const e of document.querySelectorAll("body *")) {
     if (e.closest("svg") || !isSeen(e)) continue;
     const box = e.getBoundingClientRect();
@@ -44,7 +51,7 @@ export function findings() {
       if (["auto", "scroll"].includes(style.overflowX)) said.add(`scrolls sideways: ${nameOf(e)}`);
       else if (style.overflowX !== "visible") said.add(`cut off: ${nameOf(e)}`);
     }
-    if (box.right > innerWidth + 1 || box.left < -1) said.add(`sticks out: ${nameOf(e)}`);
+    if ((box.right > innerWidth + 1 || box.left < -1) && !isScrolled(e)) said.add(`sticks out: ${nameOf(e)}`);
     const hasText = [...e.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.data.trim());
     if (!hasText || e.closest(":disabled")) continue;
     const back = behind(e);
