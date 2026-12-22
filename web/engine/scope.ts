@@ -5,6 +5,7 @@ import type { Loads } from "./effects/loads";
 import type { Fitter } from "./fit/fit";
 import { holds } from "./logic/condition";
 import { filled } from "./logic/filled";
+import type { Lit } from "./over/lit";
 import { own } from "./own";
 import type { Source } from "./source";
 import { Steady } from "./steady";
@@ -51,6 +52,7 @@ export interface Shared {
   fitter: Fitter;
   dress: Dress;
   loads: Loads;
+  lit: Lit;
 }
 
 export interface Shown extends Reading {

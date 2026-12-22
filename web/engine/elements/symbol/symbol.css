@@ -38,7 +38,7 @@
     transition: clip-path 0.4s;
   }
   .symbol[data-spins] > [data-part="icon"] {
-    animation: round var(--round, 2s) linear infinite;
+    animation: round var(--round, 2s) linear infinite var(--play, running);
   }
 }
 @keyframes round {

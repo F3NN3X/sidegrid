@@ -14,16 +14,16 @@ export interface Read {
   closed: (Box & { round: number })[];
 }
 
-/** `quiet` are the ids of the cards without effects, and `variants` how many looks the theme deals out to its cards. */
+/** `quiet` are the ids of the cards without effects. */
 export function readCards(
   stage: HTMLElement,
-  { quiet, variants, load }: { quiet: Set<string>; variants: number; load: (card: string) => number },
+  { quiet, load }: { quiet: Set<string>; load: (card: string) => number },
 ): Read {
   const at = stage.getBoundingClientRect();
   // The page can be drawn smaller than it is.
   const zoom = stage.offsetWidth / at.width || 1;
   const read: Read = { cards: [], nodes: [], closed: [] };
-  for (const [i, node] of [...stage.querySelectorAll<HTMLElement>(".card")].entries()) {
+  for (const node of stage.querySelectorAll<HTMLElement>(".card")) {
     const box = { x: node.offsetLeft, y: node.offsetTop, w: node.offsetWidth, h: node.offsetHeight };
     if (quiet.has(node.dataset.card ?? "")) continue;
     const [style, round] = [getComputedStyle(node), roundOf(node)];
@@ -38,7 +38,7 @@ export function readCards(
     read.cards.push({
       ...box,
       id: read.cards.length,
-      variant: variants > 0 ? i % variants : 0,
+      variant: Number(node.dataset.vary ?? 0),
       state: stateOf(node),
       load: load(node.dataset.card ?? ""),
       round,

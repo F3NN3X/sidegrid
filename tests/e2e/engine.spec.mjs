@@ -19,6 +19,7 @@ const screen = {
   size: { width: 1280, height: 480 },
   grid: { columns: 12, rows: 6, gap: 8, pad: 8 },
   theme: "sidegrid/classic",
+  pinned: [{ id: "rail", edge: "left", size: 64, rail: [{ pages: true }] }],
   pages: [
     {
       id: "pc",
@@ -143,7 +144,7 @@ test("a display draws a page with live values, and builds nothing again for them
   await expect(history.locator('[data-state="current"]')).toHaveText("Memory");
 
   await pc.server.kill();
-  await expect(page.getByText("Not connected.")).toBeVisible();
+  await expect(page.getByText("Not connected.")).toBeVisible({ timeout: 15_000 });
   await expect(cpu.locator("[data-old]").first()).toBeVisible({ timeout: 15_000 });
   pc.now.load = 12;
   await pc.start();

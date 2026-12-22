@@ -1,0 +1,92 @@
+// How a stage puts a theme on: its sheet, those of the cards that differ from it, and what it draws on them.
+import { useEffect, useLayoutEffect, useMemo } from "react";
+import type { Page, Screen, Widget } from "../../formats/types";
+import { freeInside, freeRound, type Item, type Size } from "../grid/place";
+import { own as ownOf } from "../own";
+import { type Shared, WORN } from "../scope";
+import { engineSheet } from "../sheet";
+import { backOf, groundOf } from "./back";
+import type { Palette } from "./colors";
+import { type Dressable, type Dressables, Painter } from "./painter";
+import { cardSheet } from "./sheet";
+import type { Outfit } from "./wardrobe";
+
+type Dressed = ReturnType<typeof useDress>;
+
+/** What a theme that draws on the cards has to know of them: their names, how near they are to each other, and their own colours. */
+export function dressablesOf(
+  items: Item[],
+  widgets: Record<string, Widget>,
+  dress: Dressed,
+  page: Size = NO_SIZE,
+): Dressables {
+  const boxes = items.map(({ box }) => box);
+  const free = freeRound(boxes, page);
+  const cards = items.map(({ card }, i): [string, Dressable] => {
+    const name = card.title || ownOf(widgets, card.widget ?? "")?.title || "";
+    return [card.id, { name, free: free[i], palette: dress.palettes.get(card.id) }];
+  });
+  return { cards: new Map(cards), inside: freeInside(boxes, page), page };
+}
+const NO_SIZE: Size = { width: 0, height: 0 };
+
+/** The sheet of each card that has something of its own beside the theme's, by its number, and all of those. */
+export function useDress(
+  items: Item[],
+  { screen, shown }: { screen?: Screen; shown?: Page },
+  outfit: Outfit | undefined,
+) {
+  return useMemo(() => {
+    const [dresses, sheets] = [new Map<string, number>(), new Set<CSSStyleSheet>()];
+    const [said, palettes]: [string[], Map<string, Palette>] = [[], new Map()];
+    if (!outfit) return { dresses, sheets, said, palettes };
+    const ground = groundOf(backOf(screen, shown), outfit.whole);
+    for (const { card } of items) {
+      const { id, colors, surface, opacity = screen?.cards?.opacity } = card;
+      try {
+        const made = cardSheet({ ...outfit, ground }, { colors, surface, opacity });
+        if (!made) continue;
+        dresses.set(id, made.id);
+        sheets.add(made.sheet);
+        if (made.palette) palettes.set(id, made.palette);
+        said.push(
+          ...made.lost.map((name) => `The colour ${name} of the card ${id} isn't known here, so it is the theme's.`),
+        );
+      } catch (error) {
+        // The others go on.
+        said.push(`The card ${id} is as the theme has it, since its own look can't be drawn: ${error}`);
+      }
+    }
+    return { dresses, sheets, said, palettes };
+  }, [items, screen, shown, outfit]);
+}
+
+/** Puts the theme on: one sheet that all cards share, and those of the cards that differ. No card is built again for it. */
+export function useTheme(
+  root: ShadowRoot | undefined,
+  outfit: Outfit | undefined,
+  { sheets: own, said }: { sheets: Set<CSSStyleSheet>; said: string[] },
+  { shared, all, worn }: { shared?: Shared; all: Dressables; worn?: (outfit: Outfit) => void },
+) {
+  // What is drawn for the first time now reads it before the page is laid out.
+  if (shared) shared.dress.outfit = outfit;
+  const painter = useMemo(() => root && new Painter(root), [root]);
+  useEffect(() => () => painter?.close(), [painter]);
+  useLayoutEffect(() => {
+    if (!root || !outfit || !shared) return;
+    root.adoptedStyleSheets = [engineSheet(), outfit.sheet, ...own];
+    // First what the elements draw, since a drawing says where its texts stand, and then the sizes.
+    shared.readers.changed(WORN);
+    shared.fitter.wears(outfit.shape);
+  }, [root, outfit, own, shared]);
+  useLayoutEffect(() => {
+    if (outfit) painter?.wear(outfit, all);
+  }, [painter, outfit, all]);
+  useEffect(() => {
+    if (!outfit) return;
+    const lines = [...outfit.said, ...said];
+    for (const line of lines) console.info(`${outfit.use}: ${line}`);
+    worn?.({ ...outfit, said: lines });
+  }, [outfit, said, worn]);
+  return painter;
+}

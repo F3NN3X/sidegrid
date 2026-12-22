@@ -1,10 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type TouchEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { whyGone } from "../engine/missing.ts";
 import type { Drawn } from "../engine/source.ts";
 import { Stage } from "../engine/stage.tsx";
 import { connectLive, type Live, type LiveStatus } from "../engine/values/live.ts";
-import { filled } from "../engine/values/written.ts";
-import type { Screen, WireLiveAlert, WireLivePage, WireOwnScreen, WireValue, WireValueList } from "../formats/types.ts";
+import type {
+  WireLiveAlert,
+  WireLiveIsland,
+  WireLivePage,
+  WireLivePower,
+  WireOwnScreen,
+  WireValue,
+  WireValueList,
+} from "../formats/types.ts";
+import { type Lost, useLost } from "./lost.ts";
 import { seldom } from "./seldom.ts";
 import { ask, send } from "./server.ts";
 import { sourceOf } from "./source.ts";
@@ -27,6 +35,8 @@ function useShown(gone: () => void) {
   const [drawn, setDrawn] = useState<Drawn>();
   const [page, setPage] = useState<WireLivePage>();
   const [alert, setAlert] = useState<WireLiveAlert>();
+  const [island, setIsland] = useState<WireLiveIsland>();
+  const [power, setPower] = useState<WireLivePower>();
   const [status, setStatus] = useState<LiveStatus>("connecting");
   const last = useRef(0);
   const reads = useRef(0);
@@ -72,51 +82,91 @@ function useShown(gone: () => void) {
     connection.on("screen", () => void read());
     connection.on("page", setPage);
     connection.on("alert", setAlert);
+    connection.on("island", setIsland);
+    connection.on("power", setPower);
     connection.on("pair", gone);
     connection.onStatus(setStatus);
     setLive(connection);
     return () => connection.close();
   }, [gone, read]);
   const source = useMemo(() => live && sourceOf(live, wondering.wonder), [live, wondering]);
-  return { source, drawn, page, alert, status };
+  const says = useMemo(() => ({ alert: alert?.show, lit: alert?.lit, island }), [alert, island]);
+  return { source, drawn, page, says, power, status };
 }
 
-/** A key for each page. The rail takes its place once it is drawn. */
-function Pages({ screen, page }: { screen: Screen; page?: string }) {
-  // One that a rail leaves out is opened by a rule, a key or a link.
-  const pages = screen.pages.filter((one) => one.rail !== false);
-  if (pages.length < 2) return null;
-  const shown = screen.pages.find((one) => one.id === page) ?? screen.pages[0];
-  return (
-    <nav>
-      {pages.map(({ id, title }) => (
-        <button
-          key={id}
-          type="button"
-          aria-current={id === shown.id ? "page" : undefined}
-          onClick={() => void send("/api/touch", { page: id }).catch(() => {})}
-        >
-          {title}
-        </button>
-      ))}
-    </nav>
-  );
+/** Milliseconds between two touches that are told: the server only has to know that there is somebody. */
+const TOUCHED = 2000;
+
+/** Tells the server of every touch, whatever it is on: a display that is dimmed wakes, and the rules wait. */
+function useTouches(isIdle: boolean) {
+  // The key that woke it, for as long as it is down.
+  const woke = useRef<string>(undefined);
+  useEffect(() => {
+    let last = Number.NEGATIVE_INFINITY;
+    const touched = ({ timeStamp }: Event) => {
+      if (!isIdle && timeStamp - last < TOUCHED) return;
+      last = timeStamp;
+      void send("/api/touch", {}).catch(() => {});
+    };
+    // On a dark display a key only wakes it, as a finger does: nobody chooses what isn't seen.
+    const typed = (event: KeyboardEvent) => {
+      const isHeld = event.repeat && event.code === woke.current;
+      woke.current = isIdle || isHeld ? event.code : undefined;
+      if (isIdle && !event.repeat) touched(event);
+      if (woke.current === undefined || (event.key !== "Enter" && event.key !== " ")) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    const stop = new AbortController();
+    const { signal } = stop;
+    addEventListener("pointerdown", touched, { capture: true, passive: true, signal });
+    addEventListener("keydown", typed, { capture: true, signal });
+    return () => stop.abort();
+  }, [isIdle]);
+}
+
+/** While nobody can say that it is to be lit again, it is. */
+const LIT: WireLivePower = { brightness: 100, idle: false };
+
+/**
+ * How dark the display is. One that is dimmed because nobody was there takes the first touch for itself: nobody presses what isn't seen. It
+ * can be lit again while the finger is still down, and then the browser would press what is under it.
+ */
+function Veil({ power: { brightness, idle } }: { power: WireLivePower }) {
+  const [dark, wakes] = [{ opacity: 1 - brightness / 100 }, (event: TouchEvent) => event.preventDefault()];
+  return <div className="veil" data-idle={idle ? "" : undefined} style={dark} onTouchEnd={wakes} />;
+}
+
+function Note({ lost: { since, isGone } }: { lost: Lost }) {
+  const at = new Date(since).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  return <p>{isGone ? `Sidegrid isn't running. Last seen at ${at}.` : "Not connected."}</p>;
 }
 
 /** What the display shows. `gone` is called when its key is no good any more. */
 export function Shown({ gone }: { gone: () => void }) {
-  const { source, drawn, page, alert, status } = useShown(gone);
+  const { source, drawn, page, says, power: told, status } = useShown(gone);
+  const lost = useLost(status);
+  const power = told && lost ? LIT : told;
+  useTouches(power?.idle === true);
   const own = drawn?.own;
   // A widget says in its own place that it's gone. The rest is the screen this display was given.
-  const cards = [...(own?.screen?.pages.flatMap((page) => page.cards) ?? []), ...(own?.screen?.pinned ?? [])];
-  const missing = own?.gone.filter((name) => !cards.some((card) => card.widget === name)) ?? [];
-  const says = own ? missing.map((name) => whyGone(name, own)) : [];
-  const show = alert?.show;
+  const pinned = own?.screen?.pinned ?? [];
+  const cards = [...(own?.screen?.pages.flatMap((page) => page.cards) ?? []), ...pinned];
+  const names = [...cards, ...pinned.flatMap(({ rail }) => rail ?? [])].map((one) => "widget" in one && one.widget);
+  const missing = own?.gone.filter((name) => !names.includes(name)) ?? [];
+  const notes = own ? missing.map((name) => whyGone(name, own)) : [];
   return (
     <>
-      {own?.screen && <Pages screen={own.screen} page={page?.page ?? undefined} />}
       {source && own?.screen && (
-        <Stage source={source} drawn={drawn as Drawn} page={page?.page ?? undefined} alert={show} />
+        <div className="page" data-gone={lost?.isGone ? "" : undefined}>
+          <Stage
+            source={source}
+            drawn={drawn as Drawn}
+            page={page?.page ?? undefined}
+            says={says}
+            isDark={power?.brightness === 0}
+          />
+        </div>
       )}
       {own && !own.screen && (
         <main>
@@ -124,19 +174,12 @@ export function Shown({ gone }: { gone: () => void }) {
         </main>
       )}
       <aside>
-        {status === "lost" && <p>Not connected.</p>}
-        {says.map((say) => (
+        {lost && <Note lost={lost} />}
+        {notes.map((say) => (
           <p key={say}>{say}</p>
         ))}
-        {show && (
-          <p role="alert">
-            {show.title} {filled(show.text)}{" "}
-            <button type="button" disabled={status !== "open"} onClick={() => send("/api/seen", { id: show.id })}>
-              Seen
-            </button>
-          </p>
-        )}
       </aside>
+      {power && <Veil power={power} />}
     </>
   );
 }

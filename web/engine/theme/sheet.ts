@@ -176,6 +176,8 @@ function* rulesOf({ whole, palette, pictures, families, ground, card }: Sheet): 
       ...boxRules(box, fields, { palette, pictures, isCard }),
       ...textRules(text, written, given),
       ...(isGround ? readable(palette, back) : undefined),
+      // The text on it can be read there, so on a key in the colour of the text its own can.
+      ...(isGround && part === "alert" ? { "--ground": back[0] } : undefined),
     };
     const bold = isQuiet ? {} : bolder(style.text?.weight, plainWeight(styles, part), text);
     Object.assign(rules, bold);

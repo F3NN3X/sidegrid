@@ -41,6 +41,11 @@ fn a_card_uses_what_it_was_given_and_not_what_it_could_be() {
         (values(&private), private.uses.private),
         (vec!["calendar.next"], true)
     );
+    let island = of(json!([]), json!({ "island": { "idle": ["time", "next"] } }));
+    assert_eq!(
+        (values(&island), island.uses.private),
+        (vec!["calendar.next", "calendar.next.at"], true)
+    );
 
     // One of a list by its key is read from the list, and the end of a scale that is a value comes with it.
     let row = of(

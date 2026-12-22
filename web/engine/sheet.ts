@@ -32,6 +32,7 @@ import toggle from "./elements/toggle/toggle.css?inline";
 import trend from "./elements/trend/trend.css?inline";
 import engine from "./engine.css?inline";
 import icon from "./icons/icon.css?inline";
+import over from "./over/over.css?inline";
 
 const ALL = [
   engine,
@@ -65,6 +66,7 @@ const ALL = [
   timeline,
   toggle,
   backdrop,
+  over,
   effects,
 ];
 

@@ -72,6 +72,8 @@ function sourceOf(sample: Sample, needs: string[]): Source {
     theme: themeOf,
     themeFile,
     run: async () => false,
+    touch: async () => false,
+    seen: async () => false,
   };
 }
 

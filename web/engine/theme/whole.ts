@@ -236,7 +236,8 @@ function* later(
   if (ghost) yield { of: "number", what: "ghost" };
   for (const what of Object.keys(layouts)) yield { of: "layouts", what };
   for (const [what, how] of Object.entries(motion))
-    if (how !== "none" && (typeof how !== "object" || how?.style !== "none")) yield { of: "motion", what };
+    if (what !== "page" && how !== "none" && (typeof how !== "object" || how?.style !== "none"))
+      yield { of: "motion", what };
   for (const what of Object.keys(effects)) yield { of: "effects", what };
 }
 

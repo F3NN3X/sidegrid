@@ -22,6 +22,8 @@ export interface Now {
   size?: Size;
   loads: Loads;
   alert?: Pick<WireAlert, "id" | "severity">;
+  /** The display shows nothing at all now. */
+  isDark?: boolean;
 }
 
 /** Milliseconds between one card that comes and the next, when the theme doesn't say. */
@@ -71,6 +73,7 @@ export class EffectsOf {
       if (plan) this.#begin(plan, slot);
     }
     if (!this.#listening) return;
+    if (before && before.isDark !== now.isDark) this.#seen();
     this.#reach();
     if (!this.#run) return;
     if (before?.outfit !== now.outfit) this.#run.tell({ palette: now.outfit.whole.palette });
@@ -124,13 +127,16 @@ export class EffectsOf {
           this.#run?.tell({ moment: { at: { x, y, w, h }, turns } }),
       );
     if (hasScripts) this.#play(plan, slot, signal);
-    const seen = () => {
-      this.#run?.tell({ isHidden: document.hidden });
-      if (document.hidden) this.#moments?.stop();
-      else this.#moments?.go();
-    };
-    document.addEventListener("visibilitychange", seen, { signal });
-    seen();
+    document.addEventListener("visibilitychange", () => this.#seen(), { signal });
+    this.#seen();
+  }
+
+  /** What nobody sees isn't drawn. */
+  #seen() {
+    const isHidden = document.hidden || this.#now?.isDark === true;
+    this.#run?.tell({ isHidden });
+    if (isHidden) this.#moments?.stop();
+    else this.#moments?.go();
   }
 
   #play({ scripts, level }: Plan, slot: HTMLElement, signal: AbortSignal) {
@@ -229,8 +235,7 @@ export class EffectsOf {
     const before = this.#read;
     if (this.#isMoved || !before) {
       const quiet = new Set(this.#quiet().map(({ card }) => card.id));
-      const variants = outfit.whole.styles.get("card")?.vary?.length ?? 0;
-      this.#read = readCards(stage, { quiet, variants, load: loads.of });
+      this.#read = readCards(stage, { quiet, load: loads.of });
       this.#isMoved = false;
       this.#reach();
     } else {
@@ -244,11 +249,11 @@ export class EffectsOf {
     const ids = nodes.map(({ dataset }) => dataset.card ?? "");
     const [cardsOf, had] = [JSON.stringify(ids), new Set(before?.nodes.map(({ dataset }) => dataset.card))];
     const isNew = cardsOf !== this.#cardsOf || page !== this.#pageOf;
-    const isPage = page !== this.#pageOf;
     [this.#cardsOf, this.#pageOf] = [cardsOf, page];
     const events: Happened[] = [];
     if (isNew) {
-      const come = cards.filter(({ id }) => isPage || !had.has(ids[id]));
+      // What stays while the pages change was there already.
+      const come = cards.filter(({ id }) => !had.has(ids[id]));
       events.push(...come.map(({ id }, place) => this.#arrives(id, place)));
     } else {
       for (const { id, state } of cards)

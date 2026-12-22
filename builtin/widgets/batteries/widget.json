@@ -247,6 +247,29 @@
   ],
   "pick": [
     {
+      "below": {
+        "width": 130
+      },
+      "if": {
+        "value": "set.view",
+        "is": [
+          "list",
+          "pills"
+        ]
+      },
+      "use": "narrow"
+    },
+    {
+      "below": {
+        "width": 130
+      },
+      "if": {
+        "value": "set.view",
+        "is": "single"
+      },
+      "use": "narrow-single"
+    },
+    {
       "if": {
         "value": "set.view",
         "is": "ring"
@@ -1426,6 +1449,242 @@
         }
       ],
       "gap": 4
+    },
+    "narrow": {
+      "repeat": "batteries",
+      "where": {
+        "all": [
+          {
+            "any": [
+              "set.away",
+              "!item.state",
+              {
+                "value": "item.state",
+                "not": "off"
+              }
+            ]
+          },
+          {
+            "any": [
+              "!set.devices",
+              {
+                "all": [
+                  "!set.without",
+                  {
+                    "value": "item.key",
+                    "is": "{set.devices}"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  "set.without",
+                  {
+                    "value": "item.key",
+                    "not": "{set.devices}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "sort": "set.order",
+      "empty": "No device to show",
+      "grow": 1,
+      "gap": 8,
+      "as": {
+        "col": [
+          {
+            "row": [
+              {
+                "symbol": "{item.icon}",
+                "if": "set.icon"
+              },
+              {
+                "symbol": "bolt",
+                "size": "S",
+                "if": {
+                  "all": [
+                    "set.bolt",
+                    {
+                      "value": "item.state",
+                      "is": "ok"
+                    }
+                  ]
+                }
+              }
+            ],
+            "gap": 4,
+            "justify": "center",
+            "if": {
+              "any": [
+                "set.icon",
+                {
+                  "all": [
+                    "set.bolt",
+                    {
+                      "value": "item.state",
+                      "is": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "bar": "item.level",
+            "blocks": 4,
+            "size": "S",
+            "state": {
+              "danger": {
+                "value": "item.state",
+                "is": "danger"
+              }
+            },
+            "if": "set.charge"
+          },
+          {
+            "number": "item.level",
+            "size": "S",
+            "align": "center",
+            "state": {
+              "danger": {
+                "value": "item.state",
+                "is": "danger"
+              }
+            },
+            "if": "set.percent"
+          }
+        ],
+        "gap": 3
+      }
+    },
+    "narrow-single": {
+      "repeat": "batteries",
+      "where": {
+        "any": [
+          {
+            "value": "item.key",
+            "is": "{set.device}"
+          },
+          {
+            "all": [
+              {
+                "value": "set.device",
+                "is": "auto"
+              },
+              {
+                "all": [
+                  {
+                    "any": [
+                      "set.away",
+                      "!item.state",
+                      {
+                        "value": "item.state",
+                        "not": "off"
+                      }
+                    ]
+                  },
+                  {
+                    "any": [
+                      "!set.devices",
+                      {
+                        "all": [
+                          "!set.without",
+                          {
+                            "value": "item.key",
+                            "is": "{set.devices}"
+                          }
+                        ]
+                      },
+                      {
+                        "all": [
+                          "set.without",
+                          {
+                            "value": "item.key",
+                            "not": "{set.devices}"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "sort": "item.level",
+      "empty": "No device to show",
+      "grow": 1,
+      "limit": 1,
+      "as": {
+        "col": [
+          {
+            "row": [
+              {
+                "symbol": "{item.icon}",
+                "if": "set.icon"
+              },
+              {
+                "symbol": "bolt",
+                "size": "S",
+                "if": {
+                  "all": [
+                    "set.bolt",
+                    {
+                      "value": "item.state",
+                      "is": "ok"
+                    }
+                  ]
+                }
+              }
+            ],
+            "gap": 4,
+            "justify": "center",
+            "if": {
+              "any": [
+                "set.icon",
+                {
+                  "all": [
+                    "set.bolt",
+                    {
+                      "value": "item.state",
+                      "is": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "bar": "item.level",
+            "blocks": 4,
+            "size": "S",
+            "state": {
+              "danger": {
+                "value": "item.state",
+                "is": "danger"
+              }
+            },
+            "if": "set.charge"
+          },
+          {
+            "number": "item.level",
+            "size": "S",
+            "align": "center",
+            "state": {
+              "danger": {
+                "value": "item.state",
+                "is": "danger"
+              }
+            },
+            "if": "set.percent"
+          }
+        ],
+        "gap": 3
+      }
     }
   }
 }

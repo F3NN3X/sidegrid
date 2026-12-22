@@ -47,8 +47,8 @@ try {
   if (asked.before)
     console.log(
       [
-        "The pages are not the same. 1.x has its own widgets, its rail, and its themes' effects; 2.0 has no effects, no rail and no island",
-        "yet, and the widgets nearest to those of 1.x. The light page is a clock and two numbers in both.",
+        "The pages are not the same. 1.x has its own widgets and its themes' effects; 2.0 has the widgets nearest to those, and a rail",
+        "and an island of its own. The light page is a clock and two numbers in both.",
         "First widget: in 1.x the first card is in the page, before its theme is on it; in 2.0 all cards have their sizes, in their theme.",
         "Another theme: from asking for it until all cards wear it and a frame is drawn, in both.",
       ].join("\n"),

@@ -96,11 +96,15 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .back > [data-motion="drift"] {
-    animation: drift 60s ease-in-out infinite alternate;
+    animation: drift 60s ease-in-out infinite alternate var(--play, running);
   }
   .back > [data-motion="zoom"] {
-    animation: zoom 40s ease-in-out infinite alternate;
+    animation: zoom 40s ease-in-out infinite alternate var(--play, running);
   }
+}
+/* Nobody sees it. Everything that goes round for ever reads this, also in the roots of what a theme draws. */
+.stage[data-dark] {
+  --play: paused;
 }
 @keyframes drift {
   from {

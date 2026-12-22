@@ -9,6 +9,10 @@ export const partsOf = (list: Element) => ({
 });
 export const itemsOf = (list: Element) => [...partsOf(list).body.querySelectorAll<HTMLElement>(":scope > .item")];
 
+/** How high the line is that says how many more there are, to a part of a px: rounded, a row can stick out by as much. */
+export const heightOfMore = (more: Element | null) =>
+  more ? Number.parseFloat(getComputedStyle(more).height) || 0 : 0;
+
 /** Whether they all stand beside each other. */
 export const isAcross = (list: Element) => partsOf(list).body.matches("[data-across=all]");
 
@@ -117,7 +121,7 @@ export function countRows(list: Element): number {
     return first < 0 ? items.length : first;
   };
   const all = within(body.clientHeight);
-  return all === items.length ? all : within(body.clientHeight - (more?.offsetHeight ?? 0));
+  return all === items.length ? all : within(body.clientHeight - heightOfMore(more));
 }
 
 /**
@@ -130,7 +134,7 @@ export function fewerLines(list: Element): number | undefined {
   const { body, more } = partsOf(list);
   const top = items[0].offsetTop;
   const turns = isTurning(list);
-  const room = roomForTurns(body, items) - (turns || items.length === 1 ? 0 : (more?.offsetHeight ?? 0));
+  const room = roomForTurns(body, items) - (turns || items.length === 1 ? 0 : heightOfMore(more));
   // Without turns only the first ones are seen: more than one when they stand beside each other.
   const all = (turns ? items : items.filter(({ offsetTop }) => offsetTop === top)).flatMap((item) => {
     const texts = [...item.querySelectorAll<HTMLElement>(".text[data-lines]")];

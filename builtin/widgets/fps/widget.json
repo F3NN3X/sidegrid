@@ -6,7 +6,7 @@
   "size": { "min": { "width": 120, "height": 72 }, "usual": { "width": 300, "height": 200 } },
   "needs": "game.running",
   "idle": "No game is running",
-  "hint": "{gpu.name}, {display.size} at {display.hz}",
+  "hint": "{gpu.name}",
   "view": {
     "col": [
       {

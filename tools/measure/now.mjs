@@ -60,17 +60,35 @@ export const HEAVY = [
   card("clock", "value", [9, 4, 2, 2], "now"),
   card("memory", "value", [11, 4, 1, 2], "mem.load"),
 ];
+/** What is around it on every page: a rail with two values, and an island that shows them, as version 1's does. */
+export const AROUND = {
+  pinned: [
+    {
+      id: "rail",
+      edge: "left",
+      size: 72,
+      rail: [
+        { pages: true },
+        { space: true },
+        { id: "rail-cpu", widget: "sidegrid/value", settings: { value: "cpu.load" } },
+        { id: "rail-gpu", widget: "sidegrid/value", settings: { value: "gpu.load" } },
+      ],
+    },
+  ],
+  island: { idle: ["values"], values: [{ value: "cpu.load" }, { value: "gpu.load" }] },
+};
 const LIGHT = [
   card("clock", "value", [0, 0, 6, 6], "now"),
   card("cpu", "value", [6, 0, 6, 3], "cpu.load"),
   card("graphics", "value", [6, 3, 6, 3], "gpu.load"),
 ];
-const screenOf = (title, cards) => ({
+const screenOf = (title, cards, around) => ({
   format: 1,
   title,
   size: { width: 1920, height: 550 },
   grid: { columns: 12, rows: 6, gap: 8, pad: 8 },
   theme: `mine/${THEMES[0]}`,
+  ...around,
   pages: [
     { id: "cards", title, cards },
     { id: "empty", title: "Empty", cards: [] },
@@ -100,7 +118,7 @@ export async function startNow(browser) {
     await context.close();
     return address;
   };
-  const screens = { heavy: screenOf("Heavy", HEAVY), light: screenOf("Light", LIGHT) };
+  const screens = { heavy: screenOf("Heavy", HEAVY, AROUND), light: screenOf("Light", LIGHT) };
   for (const [name, screen] of Object.entries(screens)) await save(name, screen);
   const addresses = { heavy: await letIn("heavy"), light: await letIn("light") };
   /** On these pages, or on both. */
