@@ -11,6 +11,8 @@ export interface Section {
   id: string;
   title: string;
   icon: IconName;
+  /** It opens from this section, and has no place of its own in the dock. */
+  of?: string;
   /** Its page, which is fetched when it is opened for the first time. */
   load: () => Promise<{ default: ComponentType<SectionProps> }>;
 }
@@ -21,6 +23,13 @@ export const SECTIONS: readonly [Section, ...Section[]] = [
   { id: "edit", title: "Edit", icon: "edit", load: () => import("../edit/section.tsx") },
   { id: "theme", title: "Theme", icon: "palette", load: () => import("../theme/section.tsx") },
   { id: "widgets", title: "Widgets", icon: "widgets", load: () => import("../widgets/section.tsx") },
+  {
+    id: "builder",
+    title: "Change a widget",
+    icon: "widgets",
+    of: "widgets",
+    load: () => import("../builder/section.tsx"),
+  },
   { id: "library", title: "Library", icon: "library", load: () => import("../library/section.tsx") },
   { id: "marketplace", title: "Marketplace", icon: "marketplace", load: () => import("../marketplace/section.tsx") },
   { id: "rules", title: "Rules", icon: "rules", load: () => import("../rules/section.tsx") },

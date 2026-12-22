@@ -16,8 +16,12 @@ export const lastWord = (name: string) => {
   return word.charAt(0).toUpperCase() + word.slice(1);
 };
 
+/** Says where an element stands in its widget's file, for whoever changes it there. On a display nobody asks. */
+export const marks: { of?: (spec: object) => string } = {};
+
 /** What the outermost node of every element has: its share of the room, and when it goes. */
-export const common = ({ drop, grow }: ElementCommon) => ({
-  "data-drop": drop,
-  style: grow ? { flexGrow: grow, flexShrink: 1, flexBasis: 0 } : undefined,
+export const common = (spec: ElementCommon) => ({
+  "data-drop": spec.drop,
+  "data-at": marks.of?.(spec),
+  style: spec.grow ? { flexGrow: spec.grow, flexShrink: 1, flexBasis: 0 } : undefined,
 });

@@ -1,10 +1,11 @@
-import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type FormEvent, useId, useMemo, useState } from "react";
 import { Button } from "../../../ui/button.tsx";
 import { Choice } from "../../../ui/choice.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Field, Text } from "../../../ui/field.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Small } from "../../draw/small.tsx";
+import { IS_AWAY, onTheirWay, useOnItsWay } from "../../files/on-its-way.ts";
 import { useFile } from "../../files/use.ts";
 import { idFor, LONGEST, MINE } from "../../files/whole.ts";
 import { go } from "../../frame/address.ts";
@@ -21,9 +22,6 @@ const nameFor = (title: string, { width, height }: Shape) => {
   return title.slice(0, LONGEST - more.length) + more;
 };
 
-/** Names of copies that are on their way: the dialog can be closed and opened again meanwhile. */
-const onTheirWay = new Set<string>();
-
 /** Shows how the screen would be arranged for this size, and makes that a screen of its own. */
 export function ArrangeQuestion({ edit, size, onClose }: { edit: Editing; size: Shape; onClose: () => void }) {
   const { id, screen, around, drawn } = edit;
@@ -32,17 +30,8 @@ export function ArrangeQuestion({ edit, size, onClose }: { edit: Editing; size: 
   const { file: displays, doc } = useFile("displays");
   const [display, setDisplay] = useState("");
   const [said, setSaid] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [isAway, setAway] = useState(false);
+  const { isBusy, isAway, isHeld, isOpen, begin, onAway, end } = useOnItsWay();
   const form = useId();
-  /** Whether it is still open: another section can be, when the answer comes. */
-  const isOpen = useRef(true);
-  useEffect(() => {
-    isOpen.current = true;
-    return () => {
-      isOpen.current = false;
-    };
-  }, []);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -53,15 +42,14 @@ export function ArrangeQuestion({ edit, size, onClose }: { edit: Editing; size: 
       ...[...around.screens.keys()].flatMap((one) => (one.startsWith(MINE) ? [one.slice(MINE.length)] : [])),
     ]);
     const to = idFor(title, taken, "screen");
-    setBusy(true);
+    begin();
     setSaid("");
     onTheirWay.add(to);
-    const asked = { from: id, to, title, size, widgets, screen, found, onAway: () => setAway(true) };
+    const asked = { from: id, to, title, size, widgets, screen, found, onAway };
     const why = await make(asked).finally(() => onTheirWay.delete(to));
     if (why) {
       if (!isOpen.current) return say(`${title} isn't made: ${why}`);
-      setBusy(false);
-      setAway(false);
+      end();
       return setSaid(`It isn't made: ${why}`);
     }
     const its = doc?.displays.find((one) => one.id === display);
@@ -74,8 +62,6 @@ export function ArrangeQuestion({ edit, size, onClose }: { edit: Editing; size: 
     onClose();
     go("edit", to);
   };
-  /** Not while the copy is on its way: it would be made all the same. But nobody has to wait for a server that is away. */
-  const isHeld = busy && !isAway;
   const close = () => isHeld || onClose();
   const isUpright = size.height > size.width;
   return (
@@ -88,18 +74,14 @@ export function ArrangeQuestion({ edit, size, onClose }: { edit: Editing; size: 
           <Button onClick={onClose} disabled={isHeld}>
             {isAway ? "Close" : "Cancel"}
           </Button>
-          <Button kind="main" type="submit" form={form} disabled={busy || "why" in found}>
+          <Button kind="main" type="submit" form={form} disabled={isBusy || "why" in found}>
             Make the copy
           </Button>
         </>
       }
     >
       <p>{`This makes a copy with every widget on it. ${screen.title} stays as it is, and what you change in one isn't changed in the other.`}</p>
-      {isAway && (
-        <Note kind="alert">
-          Sidegrid doesn't answer. You can close this: when it answers again, you are told whether the copy is made.
-        </Note>
-      )}
+      {isAway && <Note kind="alert">{IS_AWAY}</Note>}
       {said && <Note kind="alert">{said}</Note>}
       {"why" in found ? (
         <Note kind="alert">{found.why}</Note>

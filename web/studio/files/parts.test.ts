@@ -23,7 +23,9 @@ function made(next: (most: number) => number) {
     title: `${next(3)}`,
     cards: cards.filter(({ on }) => on === i).map(({ one }) => one),
   }));
-  return { format: 1, pages, ...(next(2) ? { rules: some((id) => ({ id })) } : {}) };
+  // What has no id is told apart only by where it is.
+  const view = Array.from({ length: 1 + next(3) }, () => ({ text: `${next(3)}`, ...(next(2) ? { size: "M" } : {}) }));
+  return { format: 1, pages, view, ...(next(2) ? { rules: some((id) => ({ id })) } : {}) };
 }
 
 it("makes one document of the other with their difference, and back", () => {
@@ -33,6 +35,8 @@ it("makes one document of the other with their difference, and back", () => {
     const parts = JSON.parse(JSON.stringify(diff(before, after)));
     expect(put(parts, before, true)).toEqual({ doc: after, hasOthers: false, hasGone: false });
     expect(put(back(parts), after, true)).toEqual({ doc: before, hasOthers: false, hasGone: false });
+    // In the order it was written in, too.
+    expect(JSON.stringify(put(back(parts), after, true).doc)).toBe(JSON.stringify(before));
     // Done a second time, it changes nothing.
     expect(put(parts, after, false).doc).toEqual(after);
   }
@@ -75,4 +79,28 @@ it("puts both in when two add the first of something", () => {
   const both = put(mine, theirs, true).doc;
   expect(both).toEqual({ pages: [], rules: [{ id: "theirs" }, { id: "mine" }] });
   expect(put(back(mine), both, true).doc).toEqual(theirs);
+});
+
+it("undoes a change to one of a list without ids when somebody else changed another one there", () => {
+  const col = (...all: object[]) => ({ view: { col: all } });
+  const [a, b, c] = [{ text: "A" }, { text: "B", size: "M" }, { row: [{ text: "C" }, { text: "D" }] }];
+  const undo = back(diff(col(a, b, c), col(a, { ...b, size: "L" }, c)));
+  const undone = (now: object, to: object) =>
+    expect(put(undo, now, true)).toEqual({ doc: to, hasOthers: false, hasGone: false });
+  const inner = { row: [{ text: "C" }, { text: "Other" }] };
+  undone(col({ text: "Other" }, { ...b, size: "L" }, inner), col({ text: "Other" }, b, inner));
+  // Something else of the same one.
+  undone(col(a, { text: "Other", size: "L" }, c), col(a, { text: "Other", size: "M" }, c));
+
+  // With another length, or in another order, it can't be told which one it was: nothing is done, and that is said.
+  const left = (now: object, parts = undo) =>
+    expect(put(parts, now, true)).toEqual({ doc: now, hasOthers: true, hasGone: false });
+  const large = { text: "Other", size: "L" };
+  left(col(large, a, { ...b, size: "L" }, c));
+  left(col(a, c));
+  left(col({ ...b, size: "L" }, large, c), back(diff(col(large, b, c), col(large, { ...b, size: "L" }, c))));
+  // Two that changed places are one change: half of it would lose one of them.
+  left(col(b, { text: "Other" }, c), back(diff(col(a, b, c), col(b, a, c))));
+  // Also when it isn't known whether it was saved.
+  expect(put(undo, col(large, a, c, c), false)).toEqual({ doc: col(large, a, c, c), hasOthers: true, hasGone: false });
 });

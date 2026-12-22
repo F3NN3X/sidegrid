@@ -11,7 +11,12 @@ export function StatElement({ spec, scope }: { spec: Stat; scope: Scope }) {
     <div className="stat" {...common(spec)} data-over={over ? "" : undefined}>
       {icon && <Icon name={icon} scope={scope} />}
       <Line part="label" template={label ?? scope.label(stat)} zone={zone} scope={scope} />
-      <NumberElement spec={{ number: stat, size, state, min, max, levels, format, unit }} zone={zone} scope={scope} />
+      <NumberElement
+        isInside
+        spec={{ number: stat, size, state, min, max, levels, format, unit }}
+        zone={zone}
+        scope={scope}
+      />
     </div>
   );
 }

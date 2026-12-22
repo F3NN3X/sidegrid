@@ -12,6 +12,7 @@ import { Form } from "../../form/form.tsx";
 import { Line } from "../../form/line.tsx";
 import { Pictures } from "../../form/pictures.tsx";
 import { type Chosen, GONE, isDrawn, unknownIn, wear } from "../../form/settings.ts";
+import { go } from "../../frame/address.ts";
 import { IconChoice } from "../../pick/icon/icon.tsx";
 import { BehindCard } from "../background/behind-card.tsx";
 import { type Editing, titleOf } from "../editing.ts";
@@ -132,6 +133,11 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
         </Form>
         <Group>
           <Heading {...common} />
+          {widget && (
+            <Button icon="edit" onClick={() => go("builder", ...card.widget.split("/"), edit.id, id)}>
+              Change this widget
+            </Button>
+          )}
         </Group>
         <Touch {...common} />
         <Dress {...common} />

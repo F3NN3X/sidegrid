@@ -1,36 +1,8 @@
-// Widgets of the user's own: a copy of another one, and what was deleted in this window, to take back as long as it is open.
+// Widgets of the user's own that were deleted in this window, to take back as long as it is open.
 import { useSyncExternalStore } from "react";
 import type { Around } from "../draw/around.ts";
-import { files } from "../files/use.ts";
-import { copy, GONE, idFor, MINE, putBack, throwAway, versionOf, versionWhenBack } from "../files/whole.ts";
-
-export const idOf = (name: string) => name.slice(MINE.length);
-
-/** Changes that are typed and not saved yet go with it. Why they can't, or undefined. One with mistakes stays as it was saved last. */
-async function saved(name: string): Promise<string | undefined> {
-  if (!name.startsWith(MINE)) return undefined;
-  const waits = await files.save("widgets", idOf(name));
-  return waits && waits.is !== "refused" ? "Its last changes can't be saved now." : undefined;
-}
-
-/** The server says in the copy of a plugin's widget whose values it reads. */
-export async function makeOwn(
-  from: string,
-  title: string,
-  around: Around,
-): Promise<{ name: string } | { why: string }> {
-  const waits = await saved(from);
-  if (waits) return { why: waits };
-  const taken = new Set([...around.widgets.keys()].filter((name) => name.startsWith(MINE)).map(idOf));
-  for (;;) {
-    const id = idFor(title, taken, "widget");
-    const not = await copy("widgets", id, { from, title });
-    if (!not) return { name: MINE + id };
-    // Another window was first with this name.
-    if (not.code !== "stale" || taken.has(id)) return { why: not.say };
-    taken.add(id);
-  }
-}
+import { idOf, saved } from "../files/own.ts";
+import { GONE, putBack, throwAway, versionOf, versionWhenBack } from "../files/whole.ts";
 
 export interface Deleted {
   id: string;

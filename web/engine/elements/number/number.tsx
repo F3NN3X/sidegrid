@@ -69,8 +69,16 @@ export function figure(node: Element, scope: Scope, isBare = false): (now: Shown
   };
 }
 
-/** `zone` is where a time is told, for an element that has one. */
-export function NumberElement({ spec, zone, scope }: { spec: NumberSpec; zone?: string; scope: Scope }) {
+interface Props {
+  spec: NumberSpec;
+  /** Where a time is told, for an element that has one. */
+  zone?: string;
+  /** It belongs to another element, and is none of the widget's file. */
+  isInside?: boolean;
+  scope: Scope;
+}
+
+export function NumberElement({ spec, zone, isInside, scope }: Props) {
   const start = (node: HTMLDivElement) => {
     const [read, readState, update] = [
       scope.value(spec.number, spec, undefined, zone === undefined ? undefined : zoneOf(zone, scope)),
@@ -80,7 +88,13 @@ export function NumberElement({ spec, zone, scope }: { spec: NumberSpec; zone?: 
     return (look: Look) => update(read(look), readState(look));
   };
   return (
-    <div className="number" {...common(spec)} data-size={spec.size} data-align={spec.align} ref={scope.write(start)}>
+    <div
+      className="number"
+      {...(!isInside && common(spec))}
+      data-size={spec.size}
+      data-align={spec.align}
+      ref={scope.write(start)}
+    >
       <Figure />
     </div>
   );

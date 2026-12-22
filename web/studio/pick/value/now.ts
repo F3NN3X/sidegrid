@@ -1,5 +1,14 @@
 // What the values are now, for who chooses one. Only what is asked for is listened to, and that is only what is seen.
-import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Known } from "../../../engine/values/known.ts";
 import { Names } from "../../../engine/values/names.ts";
 import { type Look, Readers } from "../../../engine/values/readers.ts";
@@ -116,10 +125,14 @@ export function useNow(id: string, reads: Reads): string | undefined {
   return now ?? (isLate ? "" : undefined);
 }
 
+/** What names are called that mean something only where they stand, such as `set.spin` in a widget. Undefined: it is none of those. */
+export const CalledHere = createContext<(name: string) => string | undefined>(() => undefined);
+
 /** What people call a value, as a card does. A name nobody knows stands for itself. */
 export function useNameOf(): (value: string) => string {
   const { known = NONE } = useAround() ?? {};
   const names = useMemo(() => namesOf(known), [known]);
+  const here = useContext(CalledHere);
   const [, again] = useReducer((count: number) => count + 1, 0);
   /** The lists that were looked in and aren't there yet. */
   const lacks = useRef(new Set<string>());
@@ -137,5 +150,5 @@ export function useNameOf(): (value: string) => string {
     if (rows === undefined || rows === null) lacks.current.add(list);
     return rows;
   };
-  return (value) => names.called(value, { live }).label ?? value;
+  return (value) => here(value) ?? names.called(value, { live }).label ?? value;
 }

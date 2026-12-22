@@ -53,6 +53,9 @@ const NOW: Record<Now, { state: State; words: string }> = {
   no: { state: "none", words: "Not true now" },
   unknown: { state: "none", words: "Not known now" },
 };
+/** Of something in a list there is one for each: none of them is the one that is told here. */
+const OF_EACH = { state: "none", words: "It differs for each one in the list" } as const;
+const isOfEach = (condition: Condition) => /"!?(item\.|n")|\{item\.|\{n\}/.test(JSON.stringify(condition));
 
 /** Whether it is true now, by the live values. */
 function Truth({ condition, of }: { condition: Condition; of?: string }) {
@@ -70,7 +73,8 @@ function Truth({ condition, of }: { condition: Condition; of?: string }) {
     },
     [names, condition],
   );
-  const { state, words } = NOW[useRead(read)];
+  const now = useRead(read);
+  const { state, words } = now === "unknown" && isOfEach(condition) ? OF_EACH : NOW[now];
   return (
     <small className={styles.now}>
       <Dot state={state} />
@@ -289,11 +293,15 @@ function Sentence({ condition, tell, isMoment, onChange }: PartProps) {
   const { value, ask: own } = asked(condition) as { value: string; ask: Ask };
   const sort = useSortOf(value);
   const { is, not, above, below, has } = (isItem(condition) ? condition : {}) as Partial<Comparison>;
+  /** Only in a sentence that still asks this: it can be gone by then, or ask something else. */
   const put = (field: keyof Comparison) => (next: unknown, how?: How) =>
-    onChange((now) => ({ ...(now as Comparison), [field]: next }) as Condition, {
-      ...how,
-      as: how?.as && `${field} ${how.as}`,
-    });
+    onChange(
+      (now) =>
+        isItem(now) && (now as Partial<Comparison>)[field] !== undefined
+          ? ({ ...(now as Comparison), [field]: next } as Condition)
+          : GONE,
+      { ...how, as: how?.as && `${field} ${how.as}` },
+    );
   const offered = asksOf(sort, isMoment);
   // What is asked now stays among them, whatever the value is by now.
   const all = offered.includes(own) ? offered : [own, ...offered];
@@ -302,7 +310,9 @@ function Sentence({ condition, tell, isMoment, onChange }: PartProps) {
       <span className={styles.value}>
         <ValueButton
           chosen={value}
-          onChoose={(next) => next !== value && onChange((now) => about(now as Condition, next, sort, tell.sort(next)))}
+          onChoose={(next) =>
+            next !== value && onChange((now) => (now === undefined ? GONE : about(now, next, sort, tell.sort(next))))
+          }
         />
       </span>
       <Choice
@@ -310,7 +320,9 @@ function Sentence({ condition, tell, isMoment, onChange }: PartProps) {
         aria-label="What is asked"
         options={all.map((one) => ({ value: one, title: wordsOf(one, sort) }))}
         value={own}
-        onChange={({ target }) => onChange((now) => ask(value, target.value as Ask, sort, now))}
+        onChange={({ target }) =>
+          onChange((now) => (now === undefined ? GONE : ask(value, target.value as Ask, sort, now)))
+        }
       />
       {above !== undefined && <End of={value} bound={above} tell={tell} onValue={put("above")} />}
       {own === "between" && <span>and</span>}
