@@ -1,0 +1,54 @@
+{
+  "about": "What names with a setting in them stand for: `is` is what the page reads, and `uses` all that a display is told for it.",
+  "settings": [
+    { "type": "choice", "id": "drive", "title": "Drive", "from": "drives", "auto": "cpu.name", "default": "auto" },
+    {
+      "type": "list",
+      "id": "own",
+      "title": "Your own names",
+      "key": "row",
+      "fields": [
+        { "type": "text", "id": "row", "title": "Drive", "default": "" },
+        { "type": "text", "id": "name", "title": "Name", "default": "" },
+        { "type": "value", "id": "shows", "title": "Value", "default": "" }
+      ],
+      "default": []
+    }
+  ],
+  "values": {
+    "cpu.name": "Disk 2",
+    "gpu.load": 7,
+    "drives": [{ "name": "Disk 1", "load": 10 }, { "name": "Disk 2", "load": 20 }]
+  },
+  "cases": [
+    { "about": "Auto is the row that the value names", "name": "drives.{set.drive}.load", "chosen": {}, "is": 20 },
+    { "about": "nothing chosen is Auto", "name": "drives.{set.drive}.load", "chosen": { "drive": "" }, "is": 20 },
+    { "about": "a chosen row", "name": "drives.{set.drive}.load", "chosen": { "drive": "Disk 1" }, "is": 10 },
+    {
+      "about": "one that is gone is Auto",
+      "name": "drives.{set.drive}.load",
+      "chosen": { "drive": "Disk 9" },
+      "is": 20
+    },
+    { "about": "the setting itself is the key", "name": "set.drive", "chosen": {}, "is": "Disk 2" },
+    {
+      "about": "a field of a row by its key",
+      "name": "set.own.{cpu.name}.name",
+      "chosen": { "own": [{ "row": "disk 1", "name": "One" }, { "row": "Disk 2", "name": "Two" }] },
+      "is": "Two"
+    },
+    {
+      "about": "no row with that key",
+      "name": "set.own.{cpu.name}.name",
+      "chosen": { "own": [{ "row": "Disk 1", "name": "One" }] }
+    },
+    {
+      "about": "a value that a row names",
+      "name": "{set.own.{cpu.name}.shows}",
+      "chosen": { "own": [{ "row": "Disk 2", "shows": "gpu.load" }] },
+      "is": 7,
+      "uses": ["gpu.load"]
+    }
+  ],
+  "uses": ["cpu.name", "drives"]
+}

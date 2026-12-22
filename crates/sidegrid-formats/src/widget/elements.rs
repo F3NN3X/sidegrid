@@ -58,7 +58,11 @@ impl Check<'_> {
             }
         }
         self.holds(kind, object, at);
-        self.templates(object, &["note", "label", "icon", "letters", "zone"], at);
+        self.templates(
+            object,
+            &["note", "label", "icon", "letters", "zone", "well"],
+            at,
+        );
         for (i, text) in object
             .get("names")
             .and_then(Value::as_array)
@@ -79,6 +83,12 @@ impl Check<'_> {
         }
         if let Some(Value::String(name)) = object.get("minutes") {
             self.number_name(name, &join(at, "minutes"));
+        }
+        let lines = object.get("lines").and_then(Value::as_array);
+        for (i, line) in lines.into_iter().flatten().enumerate() {
+            if let Some(name) = line.get("at").and_then(Value::as_str) {
+                self.number_name(name, &format!("{}[{i}].at", join(at, "lines")));
+            }
         }
         if let Some(condition) = object.get("if") {
             self.condition(condition, &join(at, "if"));
@@ -342,6 +352,12 @@ impl Check<'_> {
             let Some(info) = self.name(&name, &at) else {
                 continue;
             };
+            if kind == "blocks" && object.contains_key("well") {
+                let words = [Kind::Word, Kind::Text, Kind::Bool];
+                let what = "with \"well\" shows a word, or on and off";
+                self.require(&info, &words, what, "blocks", &name, &at);
+                continue;
+            }
             let series = kind == "trend" && info.kind == Kind::Series;
             if !info.history && info.kind != Kind::Any && !series {
                 let article = if kind == "trend" { "a trend" } else { "blocks" };

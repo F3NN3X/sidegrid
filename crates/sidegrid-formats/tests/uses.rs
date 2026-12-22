@@ -2,6 +2,7 @@
 use serde_json::{Value, json};
 use sidegrid_formats::screen::{Shown, screen, shown};
 use sidegrid_formats::used::Given;
+use sidegrid_formats::{Place, check_document};
 use std::path::Path;
 
 fn of(cards: Value, more: Value) -> Shown {
@@ -122,4 +123,54 @@ fn the_built_in_widgets_and_the_starter_say_what_they_read() {
         assert!(!names.is_empty() || !found.uses.commands.is_empty(), "{id}");
         assert!(!names.contains(&"*"), "{id}: {names:?}");
     }
+}
+
+/// `web/engine/values/names.test.ts` reads the same cases, and gets no more than these values for them.
+#[test]
+fn a_row_that_a_setting_finds_uses_what_the_page_reads() {
+    let shared: Value =
+        serde_json::from_str(include_str!("../../../tests/cases/names.json")).expect("the cases");
+    let root = std::env::temp_dir().join(format!("sidegrid-names-{}", std::process::id()));
+    let folder = root.join("mine/widgets/names");
+    std::fs::create_dir_all(&folder).expect("a folder");
+    let strings = |all: &Value| -> Vec<String> {
+        let all = all.as_array().into_iter().flatten();
+        all.filter_map(Value::as_str).map(str::to_string).collect()
+    };
+    for case in shared["cases"].as_array().expect("cases") {
+        let widget = json!({
+            "format": 1, "title": "Names", "icon": "cpu", "settings": shared["settings"],
+            "view": { "col": [{ "number": case["name"] }, { "text": "{set.drive} {set.own.x.name}" }] }
+        });
+        std::fs::write(folder.join("widget.json"), widget.to_string()).expect("a file");
+        let wrong = check_document(&root, Place::Widget("names"), &widget);
+        assert!(wrong.is_empty(), "{wrong:#?}");
+        let cards = json!([card("mine/names", case["chosen"].clone())]);
+        let doc = json!({
+            "format": 1, "title": "Desk", "size": { "width": 800, "height": 480 }, "grid": { "columns": 4, "rows": 4 },
+            "theme": "sidegrid/classic", "pages": [{ "id": "one", "title": "One", "cards": cards }]
+        });
+        let found = shown(&root, doc);
+        let mut wanted = strings(&shared["uses"]);
+        wanted.extend(strings(&case["uses"]));
+        wanted.sort();
+        assert_eq!(values(&found), wanted, "{}", case["about"]);
+    }
+    // Which row Auto is shows only while it runs, so a command with it may name any.
+    let widget = json!({
+        "format": 1, "title": "Names", "icon": "cpu", "settings": shared["settings"],
+        "view": { "button": "Go", "tap": { "do": "deck.press", "with": { "deck": "{set.drive}", "key": "4" } } }
+    });
+    std::fs::write(folder.join("widget.json"), widget.to_string()).expect("a file");
+    let doc = json!({
+        "format": 1, "title": "Desk", "size": { "width": 800, "height": 480 }, "grid": { "columns": 4, "rows": 4 },
+        "theme": "sidegrid/classic", "pages": [{ "id": "one", "title": "One", "cards": [card("mine/names", json!({}))] }]
+    });
+    let found = shown(&root, doc);
+    let with = &found.uses.commands[0].with;
+    assert_eq!(
+        (&with["deck"], &with["key"]),
+        (&Given::Any, &Given::This("4".into()))
+    );
+    std::fs::remove_dir_all(root).expect("it goes");
 }

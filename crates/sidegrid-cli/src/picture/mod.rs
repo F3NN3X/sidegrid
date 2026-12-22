@@ -6,11 +6,12 @@ mod report;
 mod shut;
 
 use edge::{Drawn, draw};
-use jobs::{Job, Kind, Package};
+use jobs::{Guest, Job, Kind, Package};
 use sidegrid_formats::{Finding, Report};
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::thread;
@@ -55,11 +56,23 @@ fn drawn(edge: &Path, page: &str, jobs: &[Job], out: &Path) -> Vec<Drawn> {
     done.into_iter().map(|(_, one)| one).collect()
 }
 
+/// The page and the browser, once nothing of it can stay behind.
+fn begin(out: &Path) -> Result<(Cow<'static, str>, PathBuf), String> {
+    let page = page()?;
+    let edge = edge::find()
+        .ok_or("Microsoft Edge is not on this PC, and the pictures are drawn with it")?;
+    shut::begin().map_err(|e| format!("cannot make sure that Edge ends with this command: {e}"))?;
+    fs::create_dir_all(out).map_err(|e| format!("cannot make {}: {e}", out.display()))?;
+    Ok((page, edge))
+}
+
 /// What is there after a run.
 #[derive(Default)]
 struct Made {
     files: Vec<String>,
     findings: Vec<Finding>,
+    /// For each picture, on how many of its cards there is something of each kind.
+    counts: Vec<(String, BTreeMap<String, usize>)>,
     /// Why there is no picture of some, when Edge says nothing at all.
     failed: Vec<String>,
 }
@@ -70,6 +83,8 @@ impl Made {
             match drawn {
                 Drawn::Done(told) => {
                     self.files.push(job.file.clone());
+                    self.counts
+                        .push((job.file.clone(), report::counts(job, &told)));
                     self.findings.extend(report::findings(job, &told));
                 }
                 Drawn::Hung(at) => {
@@ -86,6 +101,14 @@ impl Made {
                 Drawn::Stopped => {}
             }
         }
+    }
+
+    fn is_there(&self) -> Result<(), String> {
+        if self.files.is_empty() && self.failed.len() == self.findings.len() {
+            let why = self.failed.first().map_or("", String::as_str);
+            return Err(format!("Edge draws nothing here: {why}"));
+        }
+        Ok(())
     }
 }
 
@@ -121,11 +144,7 @@ pub fn picture(
     if wanted.is_empty() {
         return Err("there is no theme, widget or screen in it to draw".to_string());
     }
-    let page = page()?;
-    let edge = edge::find()
-        .ok_or("Microsoft Edge is not on this PC, and the pictures are drawn with it")?;
-    shut::begin().map_err(|e| format!("cannot make sure that Edge ends with this command: {e}"))?;
-    fs::create_dir_all(out).map_err(|e| format!("cannot make {}: {e}", out.display()))?;
+    let (page, edge) = begin(out)?;
 
     let mut made = Made::default();
     let mut theme = package.own_theme();
@@ -150,10 +169,7 @@ pub fn picture(
             return Err("Stopped. The pictures that were done are there.".to_string());
         }
     }
-    if made.files.is_empty() && made.failed.len() == made.findings.len() {
-        let why = made.failed.first().map_or("", String::as_str);
-        return Err(format!("Edge draws nothing here: {why}"));
-    }
+    made.is_there()?;
     let report = Report {
         package: id.to_string(),
         findings: made.findings,
@@ -161,4 +177,54 @@ pub fn picture(
         moves: false,
     };
     Ok((report, made.files))
+}
+
+/// Each widget in Classic and in each of these themes, with every preset: a picture for each widget and theme in `out`, and one list of
+/// what can be seen to be wrong, which is given back and lies beside them.
+pub fn report(
+    root: &Path,
+    id: &str,
+    only: Option<&str>,
+    themes: &[&Path],
+    out: &Path,
+) -> Result<String, String> {
+    let package = Package::read(root, id);
+    let mut wanted = chosen(&package, only)?;
+    wanted.retain(|(kind, _)| *kind == Kind::Widget);
+    if wanted.is_empty() {
+        return Err("--in is for widgets, and there is none in it to draw".to_string());
+    }
+    let mut guests: Vec<Guest> = Vec::new();
+    for folder in themes {
+        let guest = Guest::read(folder)?;
+        if guest.name == "classic" || guests.iter().any(|one| one.name == guest.name) {
+            return Err(format!(
+                "\"{}\" is drawn already: give each theme once, and Classic not at all",
+                guest.name
+            ));
+        }
+        guests.push(guest);
+    }
+    let (page, edge) = begin(out)?;
+    let worn = || [None].into_iter().chain(guests.iter().map(Some));
+    let jobs: Vec<Job> = wanted
+        .iter()
+        .flat_map(|(_, name)| worn().map(|guest| package.presets(name, guest)))
+        .collect();
+    let mut made = Made::default();
+    made.take(&jobs, drawn(&edge, &page, &jobs, out));
+    if shut::is_stopped() {
+        return Err("Stopped. The pictures that were done are there.".to_string());
+    }
+    made.is_there()?;
+    let text = Report {
+        package: id.to_string(),
+        findings: made.findings,
+        access: Vec::new(),
+        moves: false,
+    }
+    .to_text();
+    let list = format!("{text}\n{}", report::summary(&made.counts));
+    fs::write(out.join("list.txt"), &list).map_err(|e| format!("cannot write list.txt: {e}"))?;
+    Ok(list)
 }

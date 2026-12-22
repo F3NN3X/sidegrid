@@ -937,6 +937,10 @@
           "description": "How many blocks. 40 when left out.",
           "minimum": 5,
           "maximum": 120
+        },
+        "well": {
+          "$ref": "#/$defs/Template",
+          "description": "For a value that is a word or on and off: what it says when all is well. Each block then is ok or danger. Words are only known from when the card is shown."
         }
       },
       "required": [
@@ -1276,7 +1280,7 @@
             },
             "dim": {
               "type": "number",
-              "description": "How much darker, in per cent.",
+              "description": "How much of the picture the card covers, in per cent. 80 when left out.",
               "minimum": 0,
               "maximum": 100
             },
@@ -1287,11 +1291,10 @@
               "maximum": 60
             }
           },
-          "required": [
-            "picture"
-          ],
           "additionalProperties": false,
-          "title": "CardBackdrop"
+          "title": "CardBackdrop",
+          "minProperties": 1,
+          "description": "The picture behind the card. Without picture it is about the widget's own."
         },
         "scale": {
           "type": "number",
@@ -1649,8 +1652,15 @@
           "description": "A list to choose from, such as the graphics cards."
         },
         "auto": {
-          "type": "boolean",
-          "description": "Adds Auto, which lets Sidegrid choose. Its value is \"auto\"."
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "Adds Auto, which lets Sidegrid choose. With true its value is \"auto\". With from it can name a value that holds the key of a row, such as gpu.id: Auto is then that row, and so is a chosen row that is gone. The setting then reads as that row's key, never as \"auto\"."
         },
         "many": {
           "type": "boolean",
@@ -4014,7 +4024,7 @@
         },
         {
           "type": "string",
-          "pattern": "^\\{[^{}]+\\}$"
+          "pattern": "^\\{[^{}]+(\\{[^{}]+\\}[^{}]*)*\\}$"
         }
       ]
     },
@@ -4027,34 +4037,50 @@
         "back",
         "battery",
         "bell",
+        "bluetooth",
         "bolt",
+        "box",
         "calendar",
         "camera",
+        "chart",
         "chat",
+        "check",
         "clear",
         "clock",
         "close",
         "cloud",
+        "coin",
         "cpu",
+        "database",
         "disk",
         "down",
+        "download",
         "drizzle",
         "drop",
+        "eye",
         "fan",
         "file",
         "fog",
+        "folder",
         "game",
+        "gear",
         "globe",
         "gpu",
         "headphones",
         "headset",
+        "heart",
         "heat",
         "home",
+        "key",
         "keyboard",
+        "laptop",
         "light",
+        "link",
         "list",
+        "lock",
         "memory",
         "mic",
+        "monitor",
         "moon",
         "mouse",
         "music",
@@ -4066,21 +4092,37 @@
         "phone",
         "picture",
         "play",
+        "plus",
+        "power",
         "prev",
         "rain",
         "record",
+        "refresh",
+        "robot",
         "scene",
+        "search",
         "server",
+        "shield",
         "sliders",
         "snow",
+        "speaker",
+        "star",
         "storm",
         "sun",
+        "terminal",
         "timer",
         "train",
         "trophy",
+        "unlock",
         "up",
+        "upload",
+        "usb",
+        "user",
+        "users",
+        "video",
         "volume",
         "weather",
+        "wifi",
         "wind"
       ]
     },
@@ -4783,6 +4825,10 @@
           "description": "At most this many.",
           "minimum": 1,
           "maximum": 100
+        },
+        "key": {
+          "$ref": "#/$defs/Id",
+          "description": "The field that names an item. One of them is then read by it: set.icons.{item.id}.icon."
         },
         "default": {
           "type": "array",
@@ -5639,7 +5685,7 @@
             },
             "dim": {
               "type": "number",
-              "description": "How much darker, in per cent.",
+              "description": "How much of the picture the card covers, in per cent. 80 when left out.",
               "minimum": 0,
               "maximum": 100
             },
@@ -5650,11 +5696,10 @@
               "maximum": 60
             }
           },
-          "required": [
-            "picture"
-          ],
           "additionalProperties": false,
-          "title": "CardBackdrop"
+          "title": "CardBackdrop",
+          "minProperties": 1,
+          "description": "The picture behind the card. Without picture it is about the widget's own."
         },
         "scale": {
           "type": "number",
@@ -9938,6 +9983,46 @@
             "log"
           ],
           "description": "log when small and large values have to show together."
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "TrendLine",
+            "description": "A level line across a graph.",
+            "properties": {
+              "at": {
+                "oneOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "$ref": "#/$defs/ValueName"
+                  }
+                ],
+                "description": "Where it lies: a number in the unit of the first value, or a value. One outside the scale isn't drawn."
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "dim",
+                  "lit",
+                  "ok",
+                  "info",
+                  "warning",
+                  "danger"
+                ],
+                "description": "Its colour. dim when left out."
+              }
+            },
+            "required": [
+              "at"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Level lines, such as 60 and 144 Hz.",
+          "minItems": 1,
+          "maxItems": 4
         }
       },
       "required": [

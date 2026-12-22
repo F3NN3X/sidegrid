@@ -42,11 +42,17 @@ function keep<T>(all: Map<string, T>, name: string, one: T): T {
   all.set(name, one);
   return one;
 }
+const told = new Set<string>();
+/** Says it once in the console, as what is missing in a theme is said. */
+function tell(line: string) {
+  if (!told.has(line) && told.size < 100) console.info(line);
+  told.add(line);
+}
 
 /** What a card is made from. */
 export type Placed = Pick<
   Card,
-  "id" | "connection" | "settings" | "values" | "hide" | "layout" | "title" | "icon" | "scale" | "overflow"
+  "id" | "connection" | "settings" | "values" | "hide" | "layout" | "title" | "icon" | "scale" | "overflow" | "backdrop"
 > &
   Pick<Pinned, "widget">;
 
@@ -54,7 +60,9 @@ export type Placed = Pick<
 export function within(value: unknown, path: string[], key: string): unknown {
   let at = value;
   for (const part of path) {
-    if (Array.isArray(at)) at = at.find((row) => safe(own(row as Record<string, unknown> | null, key)) === part);
+    // One whose name nobody knows is no row, and not the first that has no name either.
+    if (Array.isArray(at))
+      at = part ? at.find((row) => safe(own(row as Record<string, unknown> | null, key)) === part) : undefined;
     else if (at && typeof at === "object") at = own(at as Record<string, unknown>, part);
     else return undefined;
   }
@@ -95,6 +103,10 @@ interface All {
   found: Map<string, Found>;
   reals: Map<string, string>;
   set: Map<string, unknown>;
+  /** Of the choices whose Auto is a row of a list: that list, and the value that names the row. */
+  autos: Map<string, { from: string; auto: string }>;
+  /** Of the list settings whose rows are found by a field: that field. */
+  keys: Map<string, string>;
   my: Map<string, unknown>;
   stats?: Stats;
   /** What stands in front of a value of its own plugin or source. */
@@ -117,17 +129,20 @@ export class Names {
   }
 
   static of(card: Placed, widget: Widget, known: Known, my: Map<string, unknown>, stats?: Stats): Names {
-    const set = new Map<string, unknown>();
+    const [set, autos, keys]: [All["set"], All["autos"], All["keys"]] = [new Map(), new Map(), new Map()];
     const given = card.settings as Record<string, unknown> | undefined;
     for (const setting of widget.settings ?? []) {
       const value = own(given, setting.id) ?? ("default" in setting ? setting.default : undefined);
       // A time is written as text in the file, in the time of whoever reads it.
       const isTime = setting.type === "time" && typeof value === "string";
       set.set(setting.id, isTime ? Date.parse(value) || undefined : value);
+      if (setting.type === "list" && setting.key) keys.set(setting.id, setting.key);
+      if (setting.type === "choice" && setting.from && typeof setting.auto === "string")
+        autos.set(setting.id, { from: setting.from, auto: setting.auto });
     }
     const from = widget.source ?? `pkg.${card.widget?.split("/")[0]}`;
     const source = card.connection ? `${from}.${card.connection}` : from;
-    return new Names({ known, found: new Map(), reals: new Map(), set, my, stats, source, card: card.id });
+    return new Names({ known, found: new Map(), reals: new Map(), set, autos, keys, my, stats, source, card: card.id });
   }
 
   /** The same for one item of a list. */
@@ -255,12 +270,33 @@ export class Names {
     return Array.isArray(list) ? list.map((item) => within(item, path, "id")) : undefined;
   }
 
+  /** A setting; or a field of one of its rows, by the row's key: set.icons.main.icon. */
+  #setting([id, ...path]: string[], look: Look): unknown {
+    const { set, autos, keys } = this.#all;
+    const [value, auto, key] = [set.get(id), autos.get(id), keys.get(id)];
+    if (path.length > 0) return key === undefined ? undefined : within(value, path, key);
+    return auto ? this.#rowOf(id, value, auto, look) : value;
+  }
+
+  /** The key of the row that was chosen. With Auto, and when that row is gone, it is the one a value names. */
+  #rowOf(id: string, chosen: unknown, { from, auto }: { from: string; auto: string }, look: Look): unknown {
+    const get = (name: string) => this.get(this.whole(name)(look), look);
+    if (chosen !== undefined && chosen !== "" && chosen !== "auto") {
+      const [list, key] = [get(from), this.keyOf(this.whole(from)(look))];
+      const isThere = (row: Record<string, unknown> | null) => safe(own(row, key)) === safe(chosen);
+      // As long as nobody has said which there are, it isn't gone.
+      if (!Array.isArray(list) || list.some(isThere)) return chosen;
+      tell(`The card ${this.#all.card}: ${chosen} isn't in ${from} now, so its setting ${id} is Auto.`);
+    }
+    return get(auto);
+  }
+
   /** The value of a whole name. */
   get(name: string, look: Look): unknown {
     const [first, ...rest] = name.split(".");
     const id = rest.join(".");
     if (first === "item" || first === "up" || name === "n") return this.#part(first, rest, look);
-    if (first === "set") return this.#all.set.get(id);
+    if (first === "set") return this.#setting(rest, look);
     if (first === "my") {
       look.own(this.mine(id));
       return this.#all.my.get(id);

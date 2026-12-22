@@ -185,7 +185,7 @@ One of several, or several with many. Either written here, or taken from a list.
 | `default` | text or number or list of text or number | What is chosen until somebody changes it. | yes |
 | `options` | list of [SettingOption](#settingoption) | What there is to choose from. | no |
 | `from` | [ValueName](README.md#valuename) | A list to choose from, such as the graphics cards. | no |
-| `auto` | `true` or `false` | Adds Auto, which lets Sidegrid choose. Its value is "auto". | no |
+| `auto` | `true` or `false` or [ValueName](README.md#valuename) | Adds Auto, which lets Sidegrid choose. With true its value is "auto". With from it can name a value that holds the key of a row, such as gpu.id: Auto is then that row, and so is a chosen row that is gone. The setting then reads as that row's key, never as "auto". | no |
 | `many` | `true` or `false` | Several may be chosen. | no |
 
 It also has the fields every form of [Setting](#setting) has.
@@ -285,6 +285,7 @@ A list the user fills in, such as keys.
 | `type` | `list` | Always `list`. | yes |
 | `fields` | list of [ListField](#listfield) | What each item has. | yes |
 | `max` | whole number (1 to 100) | At most this many. | no |
+| `key` | [Id](README.md#id) | The field that names an item. One of them is then read by it: set.icons.{item.id}.icon. | no |
 | `default` | list of object | — | yes |
 
 It also has the fields every form of [Setting](#setting) has.
@@ -315,6 +316,15 @@ A name for a set of settings.
 | `id` | [Id](README.md#id) | A name: small letters, digits and dashes, at most 48, not starting with a dash. | yes |
 | `title` | text | The name people see. | yes |
 | `set` | object | Settings and their values. | yes |
+
+## TrendLine
+
+A level line across a graph.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `at` | number or [ValueName](README.md#valuename) | Where it lies: a number in the unit of the first value, or a value. One outside the scale isn't drawn. | yes |
+| `role` | `dim`, `lit`, `ok`, `info`, `warning` or `danger` | Its colour. dim when left out. | no |
 
 ## Pick
 

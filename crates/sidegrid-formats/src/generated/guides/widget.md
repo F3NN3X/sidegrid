@@ -9,7 +9,7 @@ A widget says which values to show and how they belong together. The theme decid
 1. `sidegrid new widget acme.demo` makes a package folder that already passes `sidegrid check`. The name is `publisher.name`: small letters, digits and dashes, with a dot between.
 2. Change `widgets/<name>/widget.json`. A package may hold several widgets, one folder each. Make several small widgets rather than one that fills a page.
 3. Run `sidegrid check <folder>` after every change. It reads every file and says what is wrong, where, and how to fix it. Run `sidegrid check <folder> --strict` before you share: it fails on warnings too.
-4. Run `sidegrid picture <folder>` and look at `pictures/widget-<name>.png`: the widget in its least and its usual size, in Classic and in the package's own theme, with usual, bad, missing, long and very large values. It also lists what has no room, is cut, is hard to read or isn't drawn. It uses the Microsoft Edge on your PC, without a network, and `--only <name>` draws one of them.
+4. Run `sidegrid picture <folder>` and look at `pictures/widget-<name>.png`: the widget in its least and its usual size, in Classic and in the package's own theme, with usual, bad, missing, long and very large values. It also lists what has no room, is cut, is hard to read or isn't drawn. It uses the Microsoft Edge on your PC, without a network, and `--only <name>` draws one of them. Add `--in <theme folder>`, as often as you like, to draw every preset in Classic and in those themes too: one picture for each widget and theme, and everything it found in `pictures/list.txt`.
 5. Look at the widget in Sidegrid, with your own values. Don't call it done before you have looked.
 
 ## A small widget
@@ -317,7 +317,7 @@ One of several, or several with many. Either written here, or taken from a list.
 - `default` (text or number or list of text or number, needed): What is chosen until somebody changes it.
 - `options` (list of SettingOption): What there is to choose from.
 - `from` (ValueName): A list to choose from, such as the graphics cards.
-- `auto` (`true` or `false`): Adds Auto, which lets Sidegrid choose. Its value is "auto".
+- `auto` (`true` or `false` or ValueName): Adds Auto, which lets Sidegrid choose. With true its value is "auto". With from it can name a value that holds the key of a row, such as gpu.id: Auto is then that row, and so is a chosen row that is gone. The setting then reads as that row's key, never as "auto".
 - `many` (`true` or `false`): Several may be chosen.
 
 It also has the fields every form of Setting has.
@@ -399,6 +399,7 @@ A list the user fills in, such as keys.
 - `type` (`list`, needed): Always `list`.
 - `fields` (list of ListField, needed): What each item has.
 - `max` (whole number (1 to 100)): At most this many.
+- `key` (Id): The field that names an item. One of them is then read by it: set.icons.{item.id}.icon.
 - `default` (list of object, needed): —
 
 It also has the fields every form of Setting has.
@@ -755,8 +756,16 @@ It starts with the word `trend`.
 - `axis` (`true` or `false`): Shows the scale.
 - `roles` (list of SeriesRole): The colour of each line, in the same order.
 - `scale` (`even` or `log`): log when small and large values have to show together.
+- `lines` (list of TrendLine): Level lines, such as 60 and 144 Hz.
 
 It also takes everything in ElementCommon and ElementReading.
+
+## TrendLine
+
+A level line across a graph.
+
+- `at` (number or ValueName, needed): Where it lies: a number in the unit of the first value, or a value. One outside the scale isn't drawn.
+- `role` (`dim`, `lit`, `ok`, `info`, `warning` or `danger`): Its colour. dim when left out.
 
 ## Chart
 
@@ -799,6 +808,7 @@ It starts with the word `blocks`.
 - `blocks` (ValueName, needed): A value's past as blocks, each in the colour of its level.
 - `minutes` (Minutes): How far back. 30 when left out.
 - `count` (whole number (5 to 120)): How many blocks. 40 when left out.
+- `well` (Template): For a value that is a word or on and off: what it says when all is well. Each block then is ok or danger. Words are only known from when the card is shown.
 
 It also takes everything in ElementCommon and ElementReading.
 
@@ -1038,7 +1048,7 @@ More about one item of a list. The app decides whether it opens in the card or o
 
 The icons that come with Sidegrid. A theme may redraw any of them.
 
-The words: `alert`, `back`, `battery`, `bell`, `bolt`, `calendar`, `camera`, `chat`, `clear`, `clock`, `close`, `cloud`, `cpu`, `disk`, `down`, `drizzle`, `drop`, `fan`, `file`, `fog`, `game`, `globe`, `gpu`, `headphones`, `headset`, `heat`, `home`, `keyboard`, `light`, `list`, `memory`, `mic`, `moon`, `mouse`, `music`, `mute`, `network`, `news`, `next`, `pause`, `phone`, `picture`, `play`, `prev`, `rain`, `record`, `scene`, `server`, `sliders`, `snow`, `storm`, `sun`, `timer`, `train`, `trophy`, `up`, `volume`, `weather`, `wind`.
+The words: `alert`, `back`, `battery`, `bell`, `bluetooth`, `bolt`, `box`, `calendar`, `camera`, `chart`, `chat`, `check`, `clear`, `clock`, `close`, `cloud`, `coin`, `cpu`, `database`, `disk`, `down`, `download`, `drizzle`, `drop`, `eye`, `fan`, `file`, `fog`, `folder`, `game`, `gear`, `globe`, `gpu`, `headphones`, `headset`, `heart`, `heat`, `home`, `key`, `keyboard`, `laptop`, `light`, `link`, `list`, `lock`, `memory`, `mic`, `monitor`, `moon`, `mouse`, `music`, `mute`, `network`, `news`, `next`, `pause`, `phone`, `picture`, `play`, `plus`, `power`, `prev`, `rain`, `record`, `refresh`, `robot`, `scene`, `search`, `server`, `shield`, `sliders`, `snow`, `speaker`, `star`, `storm`, `sun`, `terminal`, `timer`, `train`, `trophy`, `unlock`, `up`, `upload`, `usb`, `user`, `users`, `video`, `volume`, `weather`, `wifi`, `wind`.
 
 ### Id
 

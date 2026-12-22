@@ -3,6 +3,7 @@ use super::jobs::{Job, Kind};
 use serde::Deserialize;
 use serde_json::Value;
 use sidegrid_formats::{Finding, Level, Rule, Sink};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// So many of one kind are listed for one picture, and so many places of each.
 const MOST: usize = 3;
@@ -111,6 +112,59 @@ fn noted(said: &Said, usual: bool) -> Option<&'static str> {
     }
 }
 
+/// What the page says of every card: which layout of its widget is on it.
+const LAYOUT: &str = "layout";
+
+/// On how many cards of a picture there is something of each kind. What is left out counts too, at the usual values.
+pub fn counts(job: &Job, told: &Value) -> BTreeMap<String, usize> {
+    let all: Vec<Said> = Vec::deserialize(&told["problems"]).unwrap_or_default();
+    let frames: Vec<_> = job.rows.iter().flatten().collect();
+    let is_counted = |said: &&Said| {
+        let frame = said.picture.and_then(|i| frames.get(i));
+        let usual = frame.is_none_or(|frame| frame.sample == "usual");
+        judged(said, job.kind, usual).is_some() || (usual && said.what == "dropped")
+    };
+    let cards: BTreeSet<_> = all
+        .iter()
+        .filter(is_counted)
+        .map(|said| (&said.what, said.picture))
+        .collect();
+    let mut counts = BTreeMap::new();
+    for (what, _) in cards {
+        *counts.entry(what.clone()).or_default() += 1;
+    }
+    counts
+}
+
+/// The kinds, each with its number of cards, and the pictures with the most first.
+pub fn summary(all: &[(String, BTreeMap<String, usize>)]) -> String {
+    let mut kinds: BTreeMap<&str, usize> = BTreeMap::new();
+    for (what, count) in all.iter().flat_map(|(_, counts)| counts) {
+        *kinds.entry(what).or_default() += count;
+    }
+    let mut text = format!(
+        "{} pictures. Cards with something of each kind:\n",
+        all.len()
+    );
+    for (what, count) in &kinds {
+        text.push_str(&format!("  {count:>4}  {what}\n"));
+    }
+    let sum = |counts: &BTreeMap<String, usize>| counts.values().sum::<usize>();
+    let mut worst: Vec<_> = all.iter().filter(|(_, counts)| sum(counts) > 0).collect();
+    worst.sort_by_key(|(_, counts)| std::cmp::Reverse(sum(counts)));
+    text.push_str("By picture, the most first:\n");
+    for (file, counts) in worst {
+        let each = counts.iter().map(|(what, count)| format!("{what} {count}"));
+        let each: Vec<String> = each.collect();
+        text.push_str(&format!(
+            "  {:>4}  {file}: {}\n",
+            sum(counts),
+            each.join(", ")
+        ));
+    }
+    text
+}
+
 struct Group {
     what: String,
     of: String,
@@ -195,6 +249,20 @@ pub fn findings(job: &Job, told: &Value) -> Vec<Finding> {
         let rule = of.map_or(Rule::Visible, |g| g.rule);
         let problem = format!("and {} more like this: {what}", count - MOST);
         sink.add(level, rule, "", problem, "look at the picture");
+    }
+    let seen: Vec<&str> = all
+        .iter()
+        .filter(|said| said.what == LAYOUT)
+        .map(|said| said.of.as_str())
+        .collect();
+    for layout in job
+        .layouts
+        .iter()
+        .filter(|one| !seen.contains(&one.as_str()))
+    {
+        let problem = format!("the layout \"{layout}\" is on none of these pictures");
+        let fix = "add a preset with the settings that pick it; one that a small card picks needs a smaller size.min";
+        sink.add(Level::Warning, Rule::Complete, "", problem, fix);
     }
     for (note, at, of) in notes {
         let problem = format!("{note}: {}", of.join(", "));

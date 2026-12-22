@@ -10,6 +10,7 @@
     "lab.cover": { "type": "picture", "label": "Cover" },
     "lab.clip": { "type": "video", "label": "Clip" },
     "lab.tone": { "type": "color", "label": "Team colour" },
+    "lab.item": { "type": "id", "label": "The item in front" },
     "lab.level": { "type": "meter", "label": "Level" },
     "lab.wave": { "type": "series", "label": "Wave" },
     "lab.weather": { "type": "word", "label": "Weather" },

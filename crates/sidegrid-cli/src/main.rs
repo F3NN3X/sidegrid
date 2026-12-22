@@ -15,11 +15,13 @@ const HELP: &str = "sidegrid: checks, packs and starts packages for Sidegrid.
       Says what is wrong with a package folder, or a packed file, or the state/ of a data folder.
       Exits 0 when there are no errors (with --strict: no warnings either), 1 when there are, 2 when it could not look.
       --with gives other packages a screen may name parts of.
-  sidegrid picture <folder> [--only <name>] [--out <folder>]
+  sidegrid picture <folder> [--in <theme folder>]... [--only <name>] [--out <folder>]
       Draws every theme, every widget and every page of a screen with made-up values, one picture each, and lists what is wrong
       on them: no room, hard to read, not drawn, slow, stopped. It checks the folder first, and uses the Edge of this PC.
       The pictures go into a folder called pictures where you are, or dev/pictures when that is the package.
       --only draws one theme, widget or screen.
+      --in is a report on the widgets alone: each in Classic and in this theme, as often as you give one, with every preset, and
+      one list of what is wrong, also as list.txt. It exits 0 when it could look, whatever it finds.
       Exits as check does: 0, 1 when something is wrong, 2 when it could not look.
   sidegrid pack <folder> [--out <file or folder>]
       Writes <id>-<version>.sidegrid. It refuses a package that has errors in it.
@@ -28,7 +30,7 @@ const HELP: &str = "sidegrid: checks, packs and starts packages for Sidegrid.
       Makes a folder for a package that already passes the check, with a README and a guide for whoever writes it.
   sidegrid --help, sidegrid --version";
 
-const USAGE: &str = "usage: sidegrid check <folder|file.sidegrid> [--with <folder>...] [--json] [--strict]\n       sidegrid picture <folder> [--only <name>] [--out <folder>]\n       sidegrid pack <folder> [--out <file>]\n       sidegrid new <plugin|widget|theme|screen> <publisher.name>\n       sidegrid --help";
+const USAGE: &str = "usage: sidegrid check <folder|file.sidegrid> [--with <folder>...] [--json] [--strict]\n       sidegrid picture <folder> [--in <theme folder>]... [--only <name>] [--out <folder>]\n       sidegrid pack <folder> [--out <file>]\n       sidegrid new <plugin|widget|theme|screen> <publisher.name>\n       sidegrid --help";
 
 /// What the command is started with when it is the helper that runs a plugin's script. Nobody types it.
 const SCRIPT_HELPER: &str = "--script-helper";
@@ -158,11 +160,16 @@ fn show(report: &Report, json: bool, strict: bool) -> ExitCode {
 
 fn picture_command(args: &[String]) -> ExitCode {
     let (mut target, mut only, mut out) = (None, None, None);
+    let mut themes = Vec::new();
     let mut rest = args.iter();
     while let Some(arg) = rest.next() {
         let into = match arg.as_str() {
             "--only" => &mut only,
             "--out" => &mut out,
+            "--in" => {
+                themes.push(None);
+                themes.last_mut().expect("it was just put there")
+            }
             flag if flag.starts_with("--") => {
                 return cannot(&format!("no option called {flag}\n{USAGE}"));
             }
@@ -209,6 +216,18 @@ fn picture_command(args: &[String]) -> ExitCode {
     let usual = if is_here { "dev/pictures" } else { "pictures" };
     let out = PathBuf::from(out.map_or(usual, String::as_str));
     let only = only.map(String::as_str);
+    let themes: Vec<&Path> = themes.into_iter().flatten().map(Path::new).collect();
+    if !themes.is_empty() {
+        return match picture::report(path, &checked.package, only, &themes, &out) {
+            Ok(list) => {
+                print!("{list}");
+                let folder = std::path::absolute(&out).unwrap_or(out);
+                println!("The pictures and this list are in {}", folder.display());
+                ExitCode::SUCCESS
+            }
+            Err(why) => cannot(&why),
+        };
+    }
     match picture::picture(path, &checked.package, only, &out) {
         Ok((report, files)) => {
             let code = show(&report, false, false);

@@ -41,6 +41,10 @@
       "minimum": 1,
       "maximum": 100
     },
+    "key": {
+      "$ref": "../id.schema.json",
+      "description": "The field that names an item. One of them is then read by it: set.icons.{item.id}.icon."
+    },
     "default": {
       "type": "array",
       "items": {

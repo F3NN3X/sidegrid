@@ -106,7 +106,8 @@
               "min": 0,
               "max": 100,
               "levels": { "lit": 50, "warning": 80, "danger": 95 }
-            }
+            },
+            "item.temp": { "max": 120, "levels": { "warning": 90 } }
           },
           "hide": ["clock"],
           "overflow": "turn",
@@ -133,7 +134,8 @@
           "id": "playing",
           "widget": "sidegrid/now-playing",
           "at": [0, 0, 4, 6],
-          "settings": { "look": "record", "progress": "none", "keys": false }
+          "settings": { "look": "record", "progress": "none", "keys": false },
+          "backdrop": { "dim": 40, "blur": 2 }
         }
       ]
     }

@@ -59,6 +59,46 @@
         "log"
       ],
       "description": "log when small and large values have to show together."
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "TrendLine",
+        "description": "A level line across a graph.",
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "../value-name.schema.json"
+              }
+            ],
+            "description": "Where it lies: a number in the unit of the first value, or a value. One outside the scale isn't drawn."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "dim",
+              "lit",
+              "ok",
+              "info",
+              "warning",
+              "danger"
+            ],
+            "description": "Its colour. dim when left out."
+          }
+        },
+        "required": [
+          "at"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Level lines, such as 60 and 144 Hz.",
+      "minItems": 1,
+      "maxItems": 4
     }
   },
   "required": [

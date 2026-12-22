@@ -80,8 +80,15 @@
       "description": "A list to choose from, such as the graphics cards."
     },
     "auto": {
-      "type": "boolean",
-      "description": "Adds Auto, which lets Sidegrid choose. Its value is \"auto\"."
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "Adds Auto, which lets Sidegrid choose. With true its value is \"auto\". With from it can name a value that holds the key of a row, such as gpu.id: Auto is then that row, and so is a chosen row that is gone. The setting then reads as that row's key, never as \"auto\"."
     },
     "many": {
       "type": "boolean",

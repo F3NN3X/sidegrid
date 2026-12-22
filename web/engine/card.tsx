@@ -251,7 +251,9 @@ function Shown(given: Named & { isCovered?: boolean }) {
   const whole = <Element key={name} spec={view} scope={scope} />;
   return (
     <>
-      {widget.backdrop && !isCovered && <BackdropLayer spec={widget.backdrop} scope={scope} />}
+      {widget.backdrop && !isCovered && (
+        <BackdropLayer spec={widget.backdrop} own={card.backdrop?.picture ? undefined : card.backdrop} scope={scope} />
+      )}
       <div className="body" ref={body} data-covered={isCovered ? "" : undefined}>
         {widget.needs === undefined ? (
           whole

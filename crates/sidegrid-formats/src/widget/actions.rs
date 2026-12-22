@@ -165,10 +165,12 @@ impl Check<'_> {
         }
     }
 
-    /// The setting that a text is as a whole, when the card's settings are known.
+    /// The setting that a text is as a whole, when the card's settings are known. Which row Auto is, only shows while it runs, and a chosen
+    /// row that is gone is Auto too.
     fn whole_setting(&self, text: &str) -> Option<&Value> {
         let id = text.strip_prefix("{set.")?.strip_suffix('}')?;
-        self.chosen.as_ref()?.get(id)
+        let chosen = self.chosen.as_ref()?;
+        chosen.get(id).filter(|_| !self.autos.contains(id))
     }
 
     /// The command as it is sent from here. What is filled in while it runs can be anything.
@@ -315,7 +317,9 @@ impl Check<'_> {
 
 /// Whether it is filled in from what the widget remembers or from a list, which the server can't know beforehand.
 fn names_what_runs(text: &str) -> bool {
-    let runs = |name: &str| name.starts_with("my.") || name.starts_with("item.");
+    let own = |name: &str| name.starts_with("my.") || name.starts_with("item.");
+    // Also inside: {set.rooms.{item.id}.screen}.
+    let runs = |name: &str| name.split('{').any(own);
     slots(text).into_iter().flatten().any(|slot| match slot {
         Slot::Value { name, .. } => runs(&name),
         Slot::Of(a, b) => runs(&a) || runs(&b),

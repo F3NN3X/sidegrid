@@ -122,6 +122,14 @@ impl Check<'_> {
                 );
                 continue;
             };
+            if self.autos.contains(id) {
+                self.sink.error(
+                    Rule::Meaning,
+                    at,
+                    format!("Auto of \"{name}\" is the row that a value names, and a pick reads settings only"),
+                    "a value that changes would make the layout jump: use another setting",
+                );
+            }
             if let Some((_, _, kind)) = self.settings.get(id)
                 && matches!(kind.as_str(), "value" | "values" | "list")
             {

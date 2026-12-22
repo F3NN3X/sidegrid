@@ -131,6 +131,8 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
     const minutesOf = (look: Look) => (span ? Number(span(look).value) || 5 : Number(minutes));
     const reads = names.map((name, i) => scope.past(name, spec, minutesOf, `${key} ${i}`));
     const drawings = [...node.querySelectorAll(".lines")];
+    const levels = [...node.querySelectorAll(".at")];
+    const ats = (spec.lines ?? []).map(({ at }) => (typeof at === "string" ? scope.raw(at) : () => ({ value: at })));
     const places = [...node.querySelectorAll(".axis > span")];
     return (look: Look) => {
       const all = reads.map((read) => read(look));
@@ -146,6 +148,11 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
         mark(below, "d", area);
         mark(end, "d", lead === "none" || isColumned ? undefined : leadOf(one, at));
         if (i === 0 && !spec.roles) mark(drawings[i], "data-role", one.now.role);
+      });
+      const { y } = placing(all[0], scale, spec.scale === "log");
+      ats.forEach((read, i) => {
+        const at = Number(read(look).value ?? Number.NaN) * first.how.times;
+        mark(levels[i], "d", at >= scale.low && at <= scale.high ? `M0 ${y(at)}H${WIDTH}` : undefined);
       });
       mark(node, "data-old", first.isOld ? "" : undefined);
       scope.means(node, first.state);
@@ -166,6 +173,9 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
         <div className="plot">
           <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
             <path className="grid" d={`M0 0H${WIDTH}M0 ${HEIGHT / 2}H${WIDTH}M0 ${HEIGHT}H${WIDTH}`} />
+            {spec.lines?.map(({ at, role = "dim" }) => (
+              <path key={at} className="at" data-role={role} />
+            ))}
             {names.map((name, i) => (
               <g key={name} className="lines" data-role={roleOf(i)}>
                 <path className="area" />

@@ -204,7 +204,7 @@ A widget on a page: where it lies, and what was chosen for it.
 | `colors` | object of [FreeColor](README.md#freecolor), by name | Colours for this card, by role. | no |
 | `surface` | `theme`, `plain` or `none` | theme as the theme draws it, plain without its lines and ornaments, none without a surface. | no |
 | `opacity` | number (0 to 100) | How solid the card is, in per cent, within what the theme allows. | no |
-| `backdrop` | [CardBackdrop](#cardbackdrop) | — | no |
+| `backdrop` | [CardBackdrop](#cardbackdrop) | The picture behind the card. Without picture it is about the widget's own. | no |
 | `scale` | number (0.7 to 1.5) | A little larger or smaller than the app would make it. | no |
 | `values` | object of [ValueChange](elements.md#valuechange), by name | Changes to single values, by name. | no |
 | `hide` | list of [Id](README.md#id) | Optional parts that aren't shown, by id. | no |
@@ -218,10 +218,12 @@ A widget on a page: where it lies, and what was chosen for it.
 
 ## CardBackdrop
 
+The picture behind the card. Without picture it is about the widget's own.
+
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `picture` | [Picture](README.md#picture) | A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value, with a file's ending after it if you like: {media.cover}.png. | yes |
-| `dim` | number (0 to 100) | How much darker, in per cent. | no |
+| `picture` | [Picture](README.md#picture) | A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value, with a file's ending after it if you like: {media.cover}.png. | no |
+| `dim` | number (0 to 100) | How much of the picture the card covers, in per cent. 80 when left out. | no |
 | `blur` | number (0 to 60) | In px. | no |
 
 ## Rule
@@ -253,7 +255,7 @@ Something that stays while the pages change: on an edge, or in place on the grid
 | `colors` | object of [FreeColor](README.md#freecolor), by name | Colours for this card, by role. | no |
 | `surface` | `theme`, `plain` or `none` | theme as the theme draws it, plain without its lines and ornaments, none without a surface. | no |
 | `opacity` | number (0 to 100) | How solid the card is, in per cent, within what the theme allows. | no |
-| `backdrop` | [CardBackdrop](#cardbackdrop) | — | no |
+| `backdrop` | [CardBackdrop](#cardbackdrop) | The picture behind the card. Without picture it is about the widget's own. | no |
 | `scale` | number (0.7 to 1.5) | A little larger or smaller than the app would make it. | no |
 | `values` | object of [ValueChange](elements.md#valuechange), by name | Changes to single values, by name. | no |
 | `hide` | list of [Id](README.md#id) | Optional parts that aren't shown, by id. | no |

@@ -87,7 +87,7 @@
         },
         "dim": {
           "type": "number",
-          "description": "How much darker, in per cent.",
+          "description": "How much of the picture the card covers, in per cent. 80 when left out.",
           "minimum": 0,
           "maximum": 100
         },
@@ -98,11 +98,10 @@
           "maximum": 60
         }
       },
-      "required": [
-        "picture"
-      ],
       "additionalProperties": false,
-      "title": "CardBackdrop"
+      "title": "CardBackdrop",
+      "minProperties": 1,
+      "description": "The picture behind the card. Without picture it is about the widget's own."
     },
     "scale": {
       "type": "number",
