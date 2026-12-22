@@ -54,6 +54,18 @@ export const movePage =
     return withPages(doc, doc.pages.toSpliced(at, 1).toSpliced(at + by, 0, page));
   };
 
+/** Before that page, or behind all. When that one is gone, it stays where it is. */
+export const orderPage =
+  (id: string, before: string | undefined): Change<Screen> =>
+  (doc) => {
+    const page = doc.pages.find((one) => one.id === id);
+    if (!page || (before !== undefined && !doc.pages.some((one) => one.id === before))) return undefined;
+    if (before === id) return doc;
+    const others = doc.pages.filter((one) => one !== page);
+    const at = others.findIndex((one) => one.id === before);
+    return withPages(doc, others.toSpliced(at < 0 ? others.length : at, 0, page));
+  };
+
 /** The rules that show it go with it, and what is pinned to it alone: both would lead nowhere. */
 export const removePage =
   (id: string): Change<Screen> =>

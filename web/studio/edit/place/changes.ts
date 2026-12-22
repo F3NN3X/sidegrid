@@ -17,10 +17,10 @@ function areFree(screen: Screen, was: Page, cards: Card[], ids: string[]): boole
   });
 }
 
-/** The page's cards with these in their new cells, when each of them is there. */
+/** The page's cards with these in their new cells, when each of them is there and none is locked. */
 function withPlaces(cards: Card[], to: readonly Lying[]): Card[] | undefined {
   const places = new Map(to.map(({ id, at }) => [id, at]));
-  if (!to.every(({ id }) => cards.some((card) => card.id === id))) return undefined;
+  if (!to.every(({ id }) => cards.some((card) => card.id === id && !card.locked))) return undefined;
   return cards.map((card) => {
     const at = places.get(card.id);
     return at ? { ...card, at } : card;
@@ -51,7 +51,8 @@ export const addCard = (
 ): Change<Screen> =>
   onPage(page, (cards, doc, own) => {
     const placed = withPlaces(cards, others);
-    if (!placed || (instead !== undefined && !placed.some(({ id }) => id === instead))) return undefined;
+    if (!placed || (instead !== undefined && !placed.some(({ id, locked }) => id === instead && !locked)))
+      return undefined;
     const name = widget.split("/").at(-1) ?? widget;
     const taken = idsOf(doc, "cards");
     const id = taken.has(name) ? newId(name, taken) : name;

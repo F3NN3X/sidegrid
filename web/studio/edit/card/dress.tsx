@@ -25,14 +25,21 @@ interface Props {
   card: Card;
   widget: Widget | undefined;
   setCard: SetCard;
+  /** Of several cards at once: what isn't the same on all of them, by its field or its role. `card` hasn't got it then. */
+  differs?: ReadonlySet<string>;
 }
 
-function Colors({ edit, card: { colors = {} }, setCard }: Props) {
+const NONE: ReadonlySet<string> = new Set();
+const DIFFER = "Not the same on all of them";
+
+function Colors({ edit, card: { colors = {} }, setCard, differs = NONE }: Props) {
   const palette = usePalette(edit);
   const set = (role: string, color: string | undefined, as?: string) =>
     setCard((now) => put(now, "colors", orNone(put(now.colors ?? {}, role, color))), { as });
   // One that this version has no words for is shown by its name.
-  const named = [...new Set([...roles.slice(0, FIRST), ...Object.keys(colors)])];
+  const named = [
+    ...new Set([...roles.slice(0, FIRST), ...Object.keys(colors), ...roles.filter((role) => differs.has(role))]),
+  ];
   const others = roles.filter((role) => !named.includes(role));
   return (
     <>
@@ -43,7 +50,8 @@ function Colors({ edit, card: { colors = {} }, setCard }: Props) {
           <Line
             key={role}
             label={ROLES[role as keyof typeof ROLES] ?? role}
-            onReset={color === undefined ? undefined : () => set(role, undefined)}
+            hint={differs.has(role) && DIFFER}
+            onReset={color === undefined && !differs.has(role) ? undefined : () => set(role, undefined)}
           >
             <ColorInput
               label={ROLES[role as keyof typeof ROLES] ?? role}
@@ -70,27 +78,31 @@ function Colors({ edit, card: { colors = {} }, setCard }: Props) {
 
 /** How the card itself looks: what it wears otherwise than the theme says. */
 export function Dress(props: Props) {
-  const { edit, card, setCard } = props;
+  const { edit, card, setCard, differs = NONE } = props;
   const { colors = {}, surface, opacity, scale, effects } = card;
   const set = <K extends keyof Card>(key: K, value: Card[K] | undefined, as?: string) =>
     setCard((now) => put(now, key, value), { as });
+  const about = (key: keyof Card, isOwn: boolean) => ({
+    hint: differs.has(key) && DIFFER,
+    onReset: isOwn || differs.has(key) ? () => set(key as "scale", undefined) : undefined,
+  });
   const usual = edit.screen.cards?.opacity ?? 100;
   const own = [surface, opacity, scale, effects].filter((one) => one !== undefined).length;
   const see = (through: number) => set("opacity", 100 - through === usual ? undefined : 100 - through, "opacity");
   const size = (percent: number) => set("scale", percent === 100 ? undefined : percent / 100, "scale");
   return (
-    <Fold id="card.look" title="Look of the card" changed={own + Object.keys(colors).length}>
-      <Line label="Surface">
+    <Fold id="card.look" title="Look of the card" changed={own + Object.keys(colors).length + differs.size}>
+      <Line label="Surface" hint={differs.has("surface") && DIFFER}>
         <Segments
           options={SURFACES}
-          value={surface ?? "theme"}
+          value={differs.has("surface") ? undefined : (surface ?? "theme")}
           onValue={(next) => set("surface", next === "theme" ? undefined : next)}
         />
       </Line>
-      <Line label="See-through" onReset={opacity === undefined ? undefined : () => set("opacity", undefined)}>
+      <Line label="See-through" {...about("opacity", opacity !== undefined)}>
         <Slider value={Math.round(100 - (opacity ?? usual))} unit="%" onDrag={see} onValue={see} />
       </Line>
-      <Line label="Content size" onReset={scale === undefined ? undefined : () => set("scale", undefined)}>
+      <Line label="Content size" {...about("scale", scale !== undefined)}>
         <Slider
           value={Math.round((scale ?? 1) * 100)}
           min={70}
@@ -101,7 +113,7 @@ export function Dress(props: Props) {
           onValue={size}
         />
       </Line>
-      <Line label="Effects of the theme">
+      <Line label="Effects of the theme" hint={differs.has("effects") && DIFFER}>
         <Switch
           checked={effects !== false}
           onChange={({ target }) => set("effects", target.checked ? undefined : false)}

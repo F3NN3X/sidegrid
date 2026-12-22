@@ -3,7 +3,7 @@ import type { Box } from "../../../engine/grid/place.ts";
 import type { Card, Widget } from "../../../formats/types.ts";
 import type { DeskApi } from "../desk/api.ts";
 import type { Editing } from "../editing.ts";
-import type { At, Ground, Point } from "./rules.ts";
+import type { At, Ground, Lying, Point } from "./rules.ts";
 
 type Size = Pick<Box, "width" | "height">;
 
@@ -14,16 +14,18 @@ const USUAL: Size = { width: 320, height: 200 };
 const LITTLE = 0.25;
 
 /** The least a widget can do with, in px. Undefined: it doesn't say. */
-const leastOf = ({ drawn, around }: Editing, widget: string): Size | undefined =>
+export const leastOf = ({ drawn, around }: Editing, widget: string): Size | undefined =>
   ((drawn.own.widgets[widget] as Widget | undefined) ?? around.widgets.get(widget)?.doc)?.size?.min;
 
 /** Whether a widget can show something in these cells. */
-export function hasLeast(edit: Editing, { boxOf }: DeskApi, widget: string, at: At): boolean {
+export function hasLeast(edit: Editing, { boxOf }: Pick<DeskApi, "boxOf">, widget: string, at: At): boolean {
   const least = leastOf(edit, widget);
   if (!least) return true;
   const { width, height } = boxOf(at);
   return width >= least.width && height >= least.height;
 }
+
+export const lyingOf = ({ id, at, locked }: Card): Lying => ({ id, at, ...(locked && { isLocked: true }) });
 
 /** `widget`: the one that is new, if there is one. A card that is too small already can stay so, and become larger. */
 export function groundOf(edit: Editing, desk: DeskApi, widget?: string): Ground {
@@ -36,7 +38,7 @@ export function groundOf(edit: Editing, desk: DeskApi, widget?: string): Ground 
     const name = card?.widget ?? widget;
     return name === undefined || hasLeast(edit, desk, name, at);
   };
-  return { columns, rows, cards: [...all.values()].map(({ id, at }) => ({ id, at })), pinned: desk.pinned, works };
+  return { columns, rows, cards: [...all.values()].map(lyingOf), pinned: desk.pinned, works };
 }
 
 /** Where the first cell begins, and how far it is from one to the next. */

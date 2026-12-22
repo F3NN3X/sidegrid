@@ -14,6 +14,8 @@ import { Pictures } from "../../form/pictures.tsx";
 import { type Chosen, GONE, isDrawn, unknownIn, wear } from "../../form/settings.ts";
 import { IconChoice } from "../../pick/icon/icon.tsx";
 import { type Editing, titleOf } from "../editing.ts";
+import { Gone } from "../several/gone.tsx";
+import { State } from "../several/state.tsx";
 import { onCard, orNone, put } from "./changes.ts";
 import { Connection, connectionsFor } from "./connection.tsx";
 import { Dress } from "./dress.tsx";
@@ -95,13 +97,12 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
             </Note>
           </div>
         )}
+        <State edit={edit} card={card} />
         {widget ? (
           <Unknown ids={unknownIn(settings, chosen)} setCard={setCard} />
         ) : (
           <Group>
-            <Note>
-              <p>{`The widget ${card.widget} isn't there now. What was chosen for it is kept until it is back.`}</p>
-            </Note>
+            <Gone edit={edit} widget={card.widget} />
           </Group>
         )}
         {looks.presets.length > 0 && (

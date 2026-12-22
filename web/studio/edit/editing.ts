@@ -13,9 +13,13 @@ export interface Editing {
   screen: Screen;
   /** The page that is shown. */
   page: Page;
-  /** The card on it that is chosen. Undefined: none is, so it is about the page. */
+  /** The card on it that is chosen. Undefined: none is, or several are. */
   chosen: Card | undefined;
+  /** All that are chosen. None: it is about the page. */
+  picked: readonly Card[];
   choose: (card: string | undefined) => void;
+  /** Chooses these, and no others. */
+  pick: (cards: readonly string[]) => void;
   /** Goes to another page. */
   show: (page: string) => void;
   /** As it is drawn: with its widgets by name, and what is known of the values. */
@@ -33,3 +37,7 @@ export function titleOf(card: Card, { drawn }: Pick<Editing, "drawn">): string {
   const widget = drawn.own.widgets[card.widget] as { title?: string } | undefined;
   return card.title || widget?.title || card.widget;
 }
+
+/** What is done something with, in words: the name of one, or how many there are. */
+export const nameOfAll = (cards: readonly Card[], edit: Pick<Editing, "drawn">) =>
+  cards.length === 1 && cards[0] ? titleOf(cards[0], edit) : `${cards.length} widgets`;

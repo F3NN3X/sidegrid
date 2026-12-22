@@ -1,0 +1,124 @@
+/* Over the canvas, and beside the dock. The picker and the list lie under it. */
+.all {
+  position: absolute;
+  z-index: 6;
+  top: var(--rim);
+  right: var(--rim);
+  bottom: var(--rim);
+  left: calc(var(--rim) * 2 + var(--dock));
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: var(--tray);
+  box-shadow: var(--lift);
+}
+
+.under {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding-left: 2px;
+}
+
+.under > small {
+  flex: none;
+  color: var(--dim);
+}
+
+.under > button {
+  width: 28px;
+  min-height: 28px;
+}
+
+.under > span {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-weight: 500;
+}
+
+.under > input {
+  flex: 1;
+  min-width: 0;
+  min-height: 30px;
+}
+
+.all > header {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 10px 8px 18px;
+}
+
+.all > header > small {
+  flex: 1;
+  color: var(--dim);
+}
+
+.all > header > button {
+  align-self: center;
+}
+
+.all > ul {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(max(120px, min(190px, 200px * var(--shape))), 1fr));
+  align-content: start;
+  gap: 18px 16px;
+  margin: 0;
+  padding: 8px 18px 18px;
+  overflow: auto;
+  list-style: none;
+}
+
+.all li {
+  position: relative;
+  min-width: 0;
+}
+
+.all li[data-carried] {
+  opacity: 0.45;
+}
+
+.all li[data-mark]::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -10px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--pick);
+  content: "";
+}
+
+.all li[data-mark="after"]::before {
+  right: -10px;
+  left: auto;
+}
+
+/* A finger that goes down scrolls, and one that goes across takes the page along. */
+.face {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  cursor: default;
+  touch-action: pan-y;
+}
+
+.face:hover {
+  border-color: var(--line-up);
+}
+
+.face[aria-current] {
+  border-color: var(--pick);
+  box-shadow: 0 0 0 1px var(--pick);
+}

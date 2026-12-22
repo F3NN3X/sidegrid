@@ -1,21 +1,26 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type MouseEvent, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { drawIcon } from "../../../engine/icons/icon.tsx";
 import type { AnyIcon, Page, Screen } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Icon } from "../../../ui/icon.tsx";
 import { Menu, type MenuItem } from "../../../ui/menu.tsx";
+import type { Place } from "../../../ui/pop.tsx";
 import { useDisplays } from "../../frame/displays.ts";
 import { say } from "../../frame/messages.tsx";
 import type { Editing } from "../editing.ts";
 import { Rename } from "../rename.tsx";
+import { placeOf } from "../several/menu.tsx";
+import { AllPages } from "./all.tsx";
 import { addPage, LONGEST_TITLE, MOST_PAGES, movePage, railPage, removePage, renamePage } from "./changes.ts";
 import styles from "./pages.module.css";
+import { railOf } from "./rail.tsx";
 
 /** One by its name. A picture of the user's own isn't fetched for this. */
 function PageIcon({ icon }: { icon?: AnyIcon }) {
   if (typeof icon !== "string" || /[./{]/.test(icon)) return null;
   return (
     <svg
+      className={styles.icon}
       aria-hidden="true"
       ref={(node) => {
         if (node) drawIcon(node, icon, undefined);
@@ -23,8 +28,6 @@ function PageIcon({ icon }: { icon?: AnyIcon }) {
     />
   );
 }
-
-const hasRail = ({ pinned = [] }: Screen) => pinned.some(({ rail = [] }) => rail.some((item) => "pages" in item));
 
 /** What went with it, in words. */
 function wentWith(id: string, { rules = [] }: Screen): string {
@@ -39,11 +42,29 @@ export function Pages({ edit }: { edit: Editing }) {
   const displays = useDisplays();
   const tabs = useRef<HTMLFieldSetElement>(null);
   const [named, setNamed] = useState<string>();
+  const [isAll, setAll] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const closeAll = useCallback(() => {
+    setAll(false);
+    opener.current?.focus();
+  }, []);
+  const pageRail = railOf(screen);
+  const hasRail = pageRail !== undefined && !pageRail.off;
   // Somebody else took it away. When it comes back, nobody is naming it any more.
   if (named !== undefined && !pages.some(({ id }) => id === named)) setNamed(undefined);
-  /** The one that gets the focus back when it is there again. */
-  const renamed = useRef<string>(undefined);
-  const [asked, setAsked] = useState<{ page: Page; by: Element }>();
+  /** The one that gets the focus back when it is there again, or has been moved. */
+  const next = useRef<string>(undefined);
+  const nav = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (next.current === undefined) return;
+    const found = [...(nav.current?.querySelectorAll<HTMLElement>(`[data-page="${CSS.escape(next.current)}"]`) ?? [])];
+    // With all pages open there are two, and the last one is that in the pictures.
+    const to = found.at(-1);
+    if (!to) return;
+    next.current = undefined;
+    to.focus();
+  });
+  const [asked, setAsked] = useState<{ page: Page; by: Element | Place }>();
   const isOn = (id: string) =>
     Array.isArray(displays) &&
     displays.some((one) => one.connections > 0 && one.screen === `mine/${own}` && one.page === id);
@@ -89,6 +110,48 @@ export function Pages({ edit }: { edit: Editing }) {
     file.change(removePage(id));
     say(`${title} removed${wentWith(id, screen)}. Ctrl+Z brings it back.`);
   };
+  const move = (id: string, by: 1 | -1) => {
+    if (!pages[pages.findIndex((one) => one.id === id) + by]) return;
+    file.change(movePage(id, by));
+    // What is moved among others loses the focus.
+    next.current = id;
+  };
+  const typed = (one: Page, event: KeyboardEvent) => {
+    const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key] as 1 | -1 | undefined;
+    if (event.key !== "F2" && !(by && event.ctrlKey)) return;
+    event.preventDefault();
+    if (by) move(one.id, by);
+    else setNamed(one.id);
+  };
+  const ask = (page: Page, event: MouseEvent) => {
+    event.preventDefault();
+    setAsked({ page, by: event.type === "contextmenu" ? placeOf(event) : event.currentTarget });
+  };
+  const field = (one: Page) => (
+    <Rename
+      key={one.id}
+      label="Name of the page"
+      title={one.title}
+      longest={LONGEST_TITLE}
+      className={styles.name}
+      onName={(title) => file.change(renamePage(one.id, title))}
+      onEnd={(byKey) => {
+        if (byKey) next.current = one.id;
+        setNamed(undefined);
+      }}
+    />
+  );
+  const inside = (one: Page) => (
+    <>
+      <PageIcon icon={one.icon} />
+      <span className={styles.title}>{one.title}</span>
+      {isOn(one.id) && (
+        <span className={styles.shown} role="img" aria-label="On a display now">
+          <Icon name="monitor" />
+        </span>
+      )}
+    </>
+  );
   const itemsOf = (one: Page): MenuItem[] => {
     const at = pages.findIndex(({ id }) => id === one.id);
     const isInRail = one.rail !== false;
@@ -98,67 +161,68 @@ export function Pages({ edit }: { edit: Editing }) {
       onChoose: () => file.change(railPage(one.id, !isInRail)),
     };
     return [
-      { id: "name", title: "Rename", onChoose: () => setNamed(one.id) },
-      { id: "left", title: "Move left", off: at <= 0, onChoose: () => file.change(movePage(one.id, -1)) },
+      { id: "name", title: "Rename", icon: "edit", keys: "F2", onChoose: () => setNamed(one.id) },
+      { id: "left", title: "Move left", keys: "Ctrl+←", off: at <= 0, onChoose: () => move(one.id, -1) },
       {
         id: "right",
         title: "Move right",
+        keys: "Ctrl+→",
         off: at === pages.length - 1,
-        onChoose: () => file.change(movePage(one.id, 1)),
+        onChoose: () => move(one.id, 1),
       },
-      ...(hasRail(screen) ? [rail] : []),
+      ...(hasRail ? [rail] : []),
       "line",
-      { id: "remove", title: "Remove", bad: true, off: pages.length < 2, onChoose: () => remove(one) },
+      { id: "remove", title: "Remove", icon: "trash", bad: true, off: pages.length < 2, onChoose: () => remove(one) },
     ];
   };
 
   return (
-    <nav className={styles.pages} aria-label="Pages of the screen">
-      <fieldset ref={tabs} className={styles.tabs}>
-        {pages.map((one) =>
-          one.id === named ? (
-            <Rename
-              key={one.id}
-              label="Name of the page"
-              title={one.title}
-              longest={LONGEST_TITLE}
-              className={styles.name}
-              onName={(title) => file.change(renamePage(one.id, title))}
-              onEnd={(byKey) => {
-                if (byKey) renamed.current = one.id;
-                setNamed(undefined);
-              }}
-            />
-          ) : (
-            <button
-              key={one.id}
-              ref={(tab) => {
-                if (!tab || renamed.current !== one.id) return;
-                renamed.current = undefined;
-                tab.focus();
-              }}
-              type="button"
-              aria-current={one.id === page.id ? "page" : undefined}
-              data-tip="Twice: rename. Right button: more"
-              onClick={() => (one.id === page.id ? choose(undefined) : show(one.id))}
-              onDoubleClick={() => setNamed(one.id)}
-              onContextMenu={(event) => {
-                event.preventDefault();
-                setAsked({ page: one, by: event.currentTarget });
-              }}
-            >
-              <PageIcon icon={one.icon} />
-              <span>{one.title}</span>
-              {isOn(one.id) && (
-                <span className={styles.shown} role="img" aria-label="On a display now">
-                  <Icon name="monitor" />
-                </span>
-              )}
-            </button>
-          ),
-        )}
-      </fieldset>
-      <Button kind="bare" icon="plus" tip="New page" disabled={pages.length >= MOST_PAGES} onClick={add} />
+    <nav ref={nav} aria-label="Pages of the screen">
+      <div className={styles.pages}>
+        <fieldset ref={tabs} className={styles.tabs}>
+          {pages.map((one) =>
+            one.id === named && !isAll ? (
+              field(one)
+            ) : (
+              <button
+                key={one.id}
+                type="button"
+                data-page={one.id}
+                aria-current={one.id === page.id ? "page" : undefined}
+                data-tip="Twice: rename. Right button: more"
+                onClick={() => (one.id === page.id ? choose(undefined) : show(one.id))}
+                onDoubleClick={() => setNamed(one.id)}
+                onKeyDown={(event) => typed(one, event)}
+                onContextMenu={(event) => ask(one, event)}
+              >
+                {inside(one)}
+              </button>
+            ),
+          )}
+        </fieldset>
+        <Button kind="bare" icon="plus" tip="New page" disabled={pages.length >= MOST_PAGES} onClick={add} />
+        <Button
+          ref={opener}
+          kind="bare"
+          icon="screens"
+          tip="All pages"
+          aria-expanded={isAll}
+          onClick={() => {
+            // What is chosen on the canvas isn't seen while they are there.
+            choose(undefined);
+            setAll(true);
+          }}
+        />
+      </div>
+      {isAll && (
+        <AllPages
+          edit={edit}
+          onClose={closeAll}
+          onMore={ask}
+          onKeyDown={typed}
+          nameOf={(one) => (one.id === named ? field(one) : <span>{inside(one)}</span>)}
+        />
+      )}
       {asked && (
         <Menu label={asked.page.title} by={asked.by} items={itemsOf(asked.page)} onClose={() => setAsked(undefined)} />
       )}

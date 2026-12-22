@@ -6,6 +6,7 @@ import { Line } from "../../form/line.tsx";
 import { IconChoice } from "../../pick/icon/icon.tsx";
 import type { Editing } from "../editing.ts";
 import { LONGEST_TITLE } from "../pages/changes.ts";
+import { RailGroup } from "../pages/rail.tsx";
 import { onPage, put, setGrid, takenBy } from "./changes.ts";
 import styles from "./shown.module.css";
 
@@ -64,6 +65,7 @@ export function PagePanel({ edit: { file, screen, page } }: { edit: Editing }) {
         </Line>
         {cards.length > 0 && <small className={styles.none}>Choose a widget on the page to change it.</small>}
       </Group>
+      <RailGroup file={file} screen={screen} />
       <Group title="Grid of the whole screen">
         {grid("columns", "Columns", taken.columns)}
         {grid("rows", "Rows", taken.rows)}

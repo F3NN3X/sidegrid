@@ -11,7 +11,12 @@ import { groundOf } from "./ground.ts";
 import { drop, type Held, moved, resize, type Side, seek } from "./rules.ts";
 import { show, shownOf } from "./shown.ts";
 
-const KEYS: Record<string, Side> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "above", ArrowDown: "below" };
+export const KEYS: Record<string, Side> = {
+  ArrowLeft: "left",
+  ArrowRight: "right",
+  ArrowUp: "above",
+  ArrowDown: "below",
+};
 const FAR = "That is as far as it goes.";
 
 /** What the chosen card does with a key, and how to let go of what the keys hold. */

@@ -1,19 +1,22 @@
-import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentProps, type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { Box } from "../../../engine/grid/place.ts";
 import type { Card } from "../../../formats/types.ts";
 import { say } from "../../frame/messages.tsx";
 import type { DeskApi } from "../desk/api.ts";
-import { type Editing, titleOf } from "../editing.ts";
+import { type Editing, nameOfAll, titleOf } from "../editing.ts";
 import { placeCards } from "./changes.ts";
-import { move, type Placer, pull } from "./drag.ts";
+import { move, moveAll, type Placer, pull, stay } from "./drag.ts";
 import { giveUp } from "./follow.ts";
 import { Edges, Ghost, TooSmall } from "./ghost.tsx";
 import { useHeld } from "./keys.ts";
+import { useHeldAll } from "./keys-all.ts";
 import { show } from "./shown.ts";
 import { useTooSmall } from "./small.ts";
 
 /** What the frame of a card does beside choosing it, and where it is while something is dragged. */
-export interface Framed extends Pick<ComponentProps<"button">, "onPointerDown" | "onKeyDown"> {
+export interface Framed extends Pick<ComponentProps<"button">, "onKeyDown"> {
+  /** `cards`: those that are chosen with this press, and that go together. `onStill`: it was let go in the same place. */
+  onPointerDown?: (event: PointerEvent, cards: readonly Card[], onStill: () => void) => void;
   /** Where the frame is now, and the label with it. Left out: where the card lies. */
   box?: Box;
   /** What can't be seen now. The frame is still there, and keeps the focus and the pointer. */
@@ -32,7 +35,7 @@ export interface Placing {
 export function usePlacing(edit: Editing, desk: DeskApi): Placing {
   const now = useRef({ edit, desk });
   now.current = { edit, desk };
-  const [busy, setBusy] = useState<{ card: string; hides: Framed["hides"] }>();
+  const [busy, setBusy] = useState<{ cards: readonly string[]; hides: Framed["hides"] }>();
   /** The cards that have just got another size, and of which nobody knows yet whether that is enough. */
   const sized = useRef(new Set<string>());
   const small = useTooSmall(desk, (id, isSmall) => {
@@ -49,8 +52,8 @@ export function usePlacing(edit: Editing, desk: DeskApi): Placing {
   );
 
   const find = (id: string) => now.current.edit.page.cards.find((card) => card.id === id);
-  const put: Placer["put"] = (id, { at, others }, how) => {
-    const to = [{ id, at }, ...others].filter((one) => String(find(one.id)?.at) !== String(one.at));
+  const putAll: Placer["putAll"] = (all, how) => {
+    const to = all.filter((one) => String(find(one.id)?.at) !== String(one.at));
     if (to.length === 0) return false;
     const { file, page } = now.current.edit;
     for (const one of to) {
@@ -64,21 +67,43 @@ export function usePlacing(edit: Editing, desk: DeskApi): Placing {
   const placer: Placer = {
     now: () => now.current,
     find,
-    put,
-    hide: (card, hides) => setBusy(card === undefined ? undefined : { card, hides }),
+    put: (id, { at, others }, how) => putAll([{ id, at }, ...others], how),
+    putAll,
+    hide: (card, hides) => setBusy(card === undefined ? undefined : { cards: [card].flat(), hides }),
   };
-  const { typed, letGo } = useHeld(placer);
+  const one = useHeld(placer);
+  const all = useHeldAll(placer);
 
-  const { chosen, page } = edit;
+  const { chosen, picked, page } = edit;
+  /** Why these can't be moved. */
+  const whyLocked = (cards: readonly Card[]) => {
+    const locked = cards.filter((card) => card.locked);
+    if (locked.length === 0) return undefined;
+    const isAre = locked.length === 1 ? "is" : "are";
+    return `${nameOfAll(locked, edit)} ${isAre} locked${cards.length > 1 ? ", so none is moved" : ""}. Ctrl+L unlocks.`;
+  };
   const box = chosen && desk.boxes.get(chosen.id);
   return {
     frame: (card) => ({
-      hides: busy?.card === card.id ? busy.hides : undefined,
-      onPointerDown: (event) => {
-        letGo();
-        move(placer, card.id, event);
+      hides: busy?.cards.includes(card.id) ? busy.hides : undefined,
+      onPointerDown: (event, cards, onStill) => {
+        one.letGo();
+        all.letGo();
+        const why = whyLocked(cards);
+        const ids = cards.map(({ id }) => id);
+        if (why) stay(why, event, onStill);
+        else if (cards.length > 1) moveAll(placer, ids, card.id, event, onStill);
+        else move(placer, card.id, event, onStill);
       },
-      onKeyDown: (event) => typed(card, event),
+      onKeyDown: (event) => {
+        const cards = picked.filter(({ off }) => !off);
+        const why = /^Arrow/.test(event.key) && !event.ctrlKey && !event.altKey ? whyLocked(cards) : undefined;
+        if (why) {
+          event.preventDefault();
+          say(why);
+        } else if (cards.length > 1) all.typed(cards, event);
+        else one.typed(card, event);
+      },
     }),
     over: (
       <>
@@ -86,7 +111,9 @@ export function usePlacing(edit: Editing, desk: DeskApi): Placing {
           const own = small.has(id) && chosen?.id !== id ? desk.boxes.get(id) : undefined;
           return own && <TooSmall key={id} box={own} />;
         })}
-        {chosen && box && !busy && <Edges box={box} onPull={(side, event) => pull(placer, chosen.id, side, event)} />}
+        {chosen && box && !busy && !chosen.locked && (
+          <Edges box={box} onPull={(side, event) => pull(placer, chosen.id, side, event)} />
+        )}
         <Ghost boxOf={desk.boxOf} />
       </>
     ),

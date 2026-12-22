@@ -5,27 +5,44 @@ import styles from "./ghost.module.css";
 import type { Side } from "./rules.ts";
 import { useShown } from "./shown.ts";
 
-const px = (length: number) => `calc(${length}px * var(--k))`;
-const styleOf = ({ left, top, width, height }: Box) => ({
+export const px = (length: number) => `calc(${length}px * var(--k))`;
+export const styleOf = ({ left, top, width, height }: Box) => ({
   left: px(left),
   top: px(top),
   width: px(width),
   height: px(height),
 });
 
+/** What all of these lie in. */
+export function roundOf(boxes: readonly Box[]): Box {
+  const left = Math.min(...boxes.map((box) => box.left));
+  const top = Math.min(...boxes.map((box) => box.top));
+  const width = Math.max(...boxes.map((box) => box.left + box.width)) - left;
+  return { left, top, width, height: Math.max(...boxes.map((box) => box.top + box.height)) - top };
+}
+
 /** Where what is dragged would go, what that does, and where the others would lie then. */
 export function Ghost({ boxOf }: Pick<DeskApi, "boxOf">) {
   const shown = useShown();
   if (!shown) return null;
-  const { at, others, words, is } = shown;
-  const box = boxOf(at);
+  const { at, more = [], others, words, is } = shown;
+  const boxes = [at, ...more].map(boxOf);
+  const box = roundOf(boxes);
   const [middle, top] = [px(box.left + box.width / 2), px(box.top + box.height / 2)];
   return (
     <>
       {others.map((other) => (
         <div key={other.id} className={styles.other} style={styleOf(boxOf(other.at))} />
       ))}
-      <div data-ghost className={is ? `${styles.ghost} ${styles[is]}` : styles.ghost} style={styleOf(box)} />
+      {boxes.map((one, i) => (
+        <div
+          // biome-ignore lint/suspicious/noArrayIndexKey: they have no name, and there are as many as long as something is dragged.
+          key={i}
+          data-ghost
+          className={is ? `${styles.ghost} ${styles[is]}` : styles.ghost}
+          style={styleOf(one)}
+        />
+      ))}
       {words && (
         <p
           className={is ? `${styles.words} ${styles[is]}` : styles.words}

@@ -8,6 +8,8 @@ interface Follow {
   onMove: (event: PointerEvent) => void;
   /** `isDone`: it was let go. Otherwise it was given up, and nothing is to happen. Not called when it never began. */
   onEnd: (isDone: boolean) => void;
+  /** It was let go before it began: that was a press. */
+  onStill?: () => void;
 }
 
 /** There is one at a time. */
@@ -22,7 +24,7 @@ export const giveUp = () => stop?.(false);
  */
 export function follow(
   { pointerId, clientX, clientY }: PointerEvent,
-  { slack = 4, cursor, onBegin, onMove, onEnd }: Follow,
+  { slack = 4, cursor, onBegin, onMove, onEnd, onStill }: Follow,
 ) {
   giveUp();
   const root = document.documentElement;
@@ -32,7 +34,7 @@ export function follow(
     if (listening.signal.aborted) return;
     listening.abort();
     stop = undefined;
-    if (!hasBegun) return;
+    if (!hasBegun) return isDone ? onStill?.() : undefined;
     root.style.cursor = "";
     onEnd(isDone);
   };

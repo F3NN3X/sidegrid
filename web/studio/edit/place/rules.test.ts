@@ -269,3 +269,17 @@ it("undoes and puts back nothing on a card that somebody else put there, and sto
   by.doc.undo();
   expect(by.doc.state().doc).toEqual(were);
 });
+
+it("moves and changes nothing that is locked", () => {
+  const cards = lying([0, 0, 4, 4], [4, 0, 4, 4], [0, 4, 4, 4]).map((one) =>
+    one.id === "b" ? { ...one, isLocked: true } : one,
+  );
+  const ground: Ground = { ...groundOf(), cards, pinned: [], works: () => true };
+  const [a] = cards as [Lying];
+  const size: [number, number] = [4, 4];
+  for (const x of [4.1, 6, 7.9]) expect(drop(ground, { x, y: 2 }, { card: "a", size }).kind).toBe("no");
+  expect(drop(ground, { x: 6, y: 2 }, { size }).kind).toBe("no");
+  expect(resize(ground, a, "right", 1)).toMatchObject({ at: a.at, others: [] });
+  // Its edge goes away from the locked one, which stays as it is.
+  expect(resize(ground, a, "right", -1)).toEqual({ at: [0, 0, 3, 4], others: [] });
+});

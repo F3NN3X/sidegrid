@@ -21,6 +21,7 @@
     0 0 0 3px rgb(0 0 0 / 0.55);
 }
 
+.card.framed,
 .card[aria-pressed="true"] {
   box-shadow:
     0 0 0 2px var(--pick),
@@ -47,5 +48,15 @@
   border-radius: 9px;
   background: rgb(0 0 0 / 0.75);
   color: #ffffff;
+  pointer-events: none;
+}
+
+/* What is pulled over free ground, to choose all that it touches. */
+.marquee {
+  position: absolute;
+  z-index: 3;
+  border: 1px solid var(--pick);
+  background: color-mix(in srgb, var(--pick) 14%, transparent);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4);
   pointer-events: none;
 }
