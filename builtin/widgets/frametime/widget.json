@@ -1,23 +1,243 @@
 {
   "format": 1,
   "title": "Frame time",
-  "about": "How long each frame of the game takes, as a graph.",
   "icon": "clock",
-  "size": { "min": { "width": 180, "height": 90 }, "usual": { "width": 420, "height": 200 } },
+  "about": "How long the frames of the game take, with lines at the frame rates you choose: every frame of the last 10 seconds, or one reading a second for longer. A spike is a stutter.",
+  "size": { "min": { "width": 180, "height": 120 }, "usual": { "width": 420, "height": 260 } },
   "needs": "game.running",
-  "idle": "Frame times show here in a game",
+  "idle": "No game is running",
+  "hint": "Needs Rust Panel's RTSS plugin",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "detail",
+      "title": "The graph shows",
+      "hint": "Every frame needs a sensor program that gives them, such as Rust Panel with its RTSS plugin.",
+      "default": "frametime",
+      "options": [
+        { "value": "frametime", "title": "One reading a second" },
+        { "value": "frames", "title": "Every frame of the last 10 seconds" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "line",
+      "title": "A line at",
+      "hint": "A frame above the line was slower than this.",
+      "default": 16.667,
+      "options": [
+        { "value": -1, "title": "None" },
+        { "value": 33.333, "title": "30 frames a second" },
+        { "value": 16.667, "title": "60 frames a second" },
+        { "value": 11.111, "title": "90 frames a second" },
+        { "value": 8.333, "title": "120 frames a second" },
+        { "value": 6.944, "title": "144 frames a second" },
+        { "value": 6.061, "title": "165 frames a second" },
+        { "value": 4.167, "title": "240 frames a second" },
+        { "value": 2.778, "title": "360 frames a second" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "other",
+      "title": "Another line at",
+      "default": 6.944,
+      "options": [
+        { "value": -1, "title": "None" },
+        { "value": 33.333, "title": "30 frames a second" },
+        { "value": 16.667, "title": "60 frames a second" },
+        { "value": 11.111, "title": "90 frames a second" },
+        { "value": 8.333, "title": "120 frames a second" },
+        { "value": 6.944, "title": "144 frames a second" },
+        { "value": 6.061, "title": "165 frames a second" },
+        { "value": 4.167, "title": "240 frames a second" },
+        { "value": 2.778, "title": "360 frames a second" }
+      ]
+    },
+    {
+      "type": "number",
+      "id": "minutes",
+      "title": "Minutes in the graph",
+      "min": 1,
+      "max": 30,
+      "default": 2,
+      "if": { "value": "set.detail", "is": "frametime" }
+    }
+  ],
+  "pick": [{ "below": { "width": 300, "height": 170 }, "use": "small" }],
   "view": {
     "col": [
+      { "heading": "Frame time", "icon": "clock", "id": "heading", "optional": "Heading" },
+      { "text": "{game.name}", "style": "label", "if": "game.name", "id": "name", "optional": "Game", "drop": 6 },
       {
-        "heading": "Frame time",
-        "note": "{game.frametime}"
+        "row": [
+          { "stat": "game.frametime", "label": "Now", "over": true, "size": "L", "grow": 1 },
+          {
+            "stat": "game.fps",
+            "label": "Frame rate",
+            "if": { "value": "game.fps", "above": -1 },
+            "id": "rate",
+            "optional": "Frame rate",
+            "drop": 3,
+            "over": true,
+            "grow": 1
+          },
+          {
+            "stat": "game.low",
+            "label": "1 % low",
+            "if": { "value": "game.low", "above": -1 },
+            "id": "low",
+            "optional": "1 % low",
+            "drop": 1,
+            "over": true,
+            "grow": 1
+          },
+          {
+            "stat": "game.worst",
+            "label": "0.1 % low",
+            "if": { "value": "game.worst", "above": -1 },
+            "id": "worst",
+            "optional": "0.1 % low",
+            "drop": 2,
+            "over": true,
+            "grow": 1
+          }
+        ],
+        "gap": 12,
+        "align": "end"
+      },
+      {
+        "trend": "game.{set.detail}",
+        "min": 0,
+        "lines": [{ "at": "set.line", "role": "lit" }, { "at": "set.other", "role": "dim" }],
+        "grow": 1,
+        "if": { "all": [{ "value": "set.detail", "is": "frames" }, "game.{set.detail}"] }
+      },
+      {
+        "row": [
+          { "text": "10 s ago", "style": "label", "size": "XS" },
+          { "text": "Now", "style": "label", "size": "XS" }
+        ],
+        "justify": "between",
+        "if": { "all": [{ "value": "set.detail", "is": "frames" }, "game.{set.detail}"] },
+        "drop": 5
       },
       {
         "trend": "game.frametime",
+        "minutes": "set.minutes",
         "axis": true,
-        "minutes": 1,
-        "grow": 1
+        "lines": [{ "at": "set.line", "role": "lit" }, { "at": "set.other", "role": "dim" }],
+        "grow": 1,
+        "if": { "any": [{ "value": "set.detail", "is": "frametime" }, { "value": "game.every", "is": false }] }
+      },
+      {
+        "col": [{ "text": "Waiting for frames", "style": "label", "align": "center" }],
+        "justify": "center",
+        "grow": 1,
+        "if": {
+          "all": [
+            { "value": "set.detail", "is": "frames" },
+            { "value": "game.{set.detail}", "missing": true },
+            { "any": ["game.every", { "value": "game.every", "missing": true }] }
+          ]
+        }
+      },
+      {
+        "text": "One reading a second: your sensor program doesn't give every frame",
+        "style": "label",
+        "size": "XS",
+        "align": "center",
+        "lines": 2,
+        "if": { "all": [{ "value": "set.detail", "is": "frames" }, { "value": "game.every", "is": false }] }
+      },
+      {
+        "row": [
+          { "text": "Line at 30 fps", "style": "label", "size": "XS", "if": { "value": "set.line", "is": 33.333 } },
+          { "text": "Line at 60 fps", "style": "label", "size": "XS", "if": { "value": "set.line", "is": 16.667 } },
+          { "text": "Line at 90 fps", "style": "label", "size": "XS", "if": { "value": "set.line", "is": 11.111 } },
+          { "text": "Line at 120 fps", "style": "label", "size": "XS", "if": { "value": "set.line", "is": 8.333 } },
+          { "text": "Line at 144 fps", "style": "label", "size": "XS", "if": { "value": "set.line", "is": 6.944 } },
+          { "text": "Line at 165 fps", "style": "label", "size": "XS", "if": { "value": "set.line", "is": 6.061 } },
+          { "text": "Line at 240 fps", "style": "label", "size": "XS", "if": { "value": "set.line", "is": 4.167 } },
+          { "text": "Line at 360 fps", "style": "label", "size": "XS", "if": { "value": "set.line", "is": 2.778 } },
+          { "text": "Line at 30 fps", "style": "label", "size": "XS", "if": { "value": "set.other", "is": 33.333 } },
+          { "text": "Line at 60 fps", "style": "label", "size": "XS", "if": { "value": "set.other", "is": 16.667 } },
+          { "text": "Line at 90 fps", "style": "label", "size": "XS", "if": { "value": "set.other", "is": 11.111 } },
+          { "text": "Line at 120 fps", "style": "label", "size": "XS", "if": { "value": "set.other", "is": 8.333 } },
+          { "text": "Line at 144 fps", "style": "label", "size": "XS", "if": { "value": "set.other", "is": 6.944 } },
+          { "text": "Line at 165 fps", "style": "label", "size": "XS", "if": { "value": "set.other", "is": 6.061 } },
+          { "text": "Line at 240 fps", "style": "label", "size": "XS", "if": { "value": "set.other", "is": 4.167 } },
+          { "text": "Line at 360 fps", "style": "label", "size": "XS", "if": { "value": "set.other", "is": 2.778 } }
+        ],
+        "gap": 16,
+        "justify": "center",
+        "id": "names",
+        "optional": "What the lines are",
+        "drop": 4,
+        "if": { "any": [{ "value": "set.line", "not": -1 }, { "value": "set.other", "not": -1 }] }
       }
-    ]
-  }
+    ],
+    "gap": 6
+  },
+  "layouts": {
+    "small": {
+      "col": [
+        {
+          "number": "game.frametime",
+          "size": "L",
+          "if": {
+            "any": [
+              { "value": "set.detail", "is": "frametime" },
+              "game.every",
+              { "value": "game.every", "missing": true }
+            ]
+          }
+        },
+        {
+          "number": "game.frametime",
+          "size": "M",
+          "if": { "all": [{ "value": "set.detail", "is": "frames" }, { "value": "game.every", "is": false }] }
+        },
+        {
+          "trend": "game.{set.detail}",
+          "min": 0,
+          "lines": [{ "at": "set.line", "role": "lit" }, { "at": "set.other", "role": "dim" }],
+          "grow": 1,
+          "if": { "all": [{ "value": "set.detail", "is": "frames" }, "game.{set.detail}"] },
+          "drop": 2
+        },
+        {
+          "trend": "game.frametime",
+          "minutes": "set.minutes",
+          "lines": [{ "at": "set.line", "role": "lit" }, { "at": "set.other", "role": "dim" }],
+          "grow": 1,
+          "if": { "any": [{ "value": "set.detail", "is": "frametime" }, { "value": "game.every", "is": false }] },
+          "drop": 2
+        },
+        {
+          "col": [{ "text": "Waiting for frames", "style": "label", "align": "center" }],
+          "justify": "center",
+          "grow": 1,
+          "if": {
+            "all": [
+              { "value": "set.detail", "is": "frames" },
+              { "value": "game.{set.detail}", "missing": true },
+              { "any": ["game.every", { "value": "game.every", "missing": true }] }
+            ]
+          },
+          "drop": 2
+        },
+        {
+          "text": "1 reading a second",
+          "style": "label",
+          "size": "XS",
+          "align": "center",
+          "if": { "all": [{ "value": "set.detail", "is": "frames" }, { "value": "game.every", "is": false }] }
+        }
+      ],
+      "gap": 4,
+      "justify": "center"
+    }
+  },
+  "presets": [{ "id": "frames", "title": "Every frame", "set": { "detail": "frames" } }]
 }

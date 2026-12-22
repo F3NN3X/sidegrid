@@ -1,50 +1,209 @@
 {
   "format": 1,
   "title": "Frame rate",
-  "about": "How many frames a second the game makes, with the lowest 1 % and the time of a frame.",
   "icon": "game",
-  "size": { "min": { "width": 120, "height": 72 }, "usual": { "width": 300, "height": 200 } },
+  "about": "How many frames a second the game makes, with its lows, the time of a frame and a graph. As figures or as a gauge.",
+  "size": { "min": { "width": 140, "height": 80 }, "usual": { "width": 360, "height": 220 } },
   "needs": "game.running",
   "idle": "No game is running",
-  "hint": "{gpu.name}",
+  "hint": "Needs Rust Panel or InfoPanel",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "figures",
+      "options": [{ "value": "figures", "title": "Figures" }, { "value": "gauge", "title": "Gauge" }]
+    },
+    {
+      "type": "switch",
+      "id": "graph",
+      "title": "Graph under the gauge",
+      "default": false,
+      "if": { "value": "set.view", "is": "gauge" }
+    },
+    {
+      "type": "choice",
+      "id": "shows",
+      "title": "The graph shows",
+      "default": "rate",
+      "options": [{ "value": "rate", "title": "Frame rate" }, { "value": "time", "title": "Frame time" }],
+      "if": { "any": [{ "value": "set.view", "is": "figures" }, "set.graph"] }
+    },
+    {
+      "type": "number",
+      "id": "minutes",
+      "title": "Minutes in the graph",
+      "min": 1,
+      "max": 30,
+      "default": 1,
+      "if": { "any": [{ "value": "set.view", "is": "figures" }, "set.graph"] }
+    }
+  ],
+  "presets": [
+    { "id": "gauge", "title": "Gauge", "set": { "view": "gauge" } },
+    { "id": "gauge-graph", "title": "Gauge with a graph", "set": { "view": "gauge", "graph": true } }
+  ],
+  "pick": [
+    { "below": { "width": 260, "height": 160 }, "use": "small" },
+    { "if": { "value": "set.view", "is": "gauge" }, "use": "gauge" }
+  ],
   "view": {
     "col": [
+      { "heading": "Frame rate", "icon": "game", "id": "heading", "optional": "Heading" },
+      { "text": "{game.name}", "style": "label", "if": "game.name", "id": "name", "optional": "Game", "drop": 6 },
       {
         "row": [
-          {
-            "number": "game.fps",
-            "size": "XXL",
-            "grow": 1
-          },
+          { "number": "game.fps", "size": "XXL", "grow": 1 },
           {
             "col": [
               {
                 "stat": "game.low",
-                "label": "1 % low"
+                "label": "1 % low",
+                "if": { "value": "game.low", "above": -1 },
+                "id": "low",
+                "optional": "1 % low",
+                "drop": 2
+              },
+              {
+                "stat": "game.worst",
+                "label": "0.1 % low",
+                "if": { "value": "game.worst", "above": -1 },
+                "id": "worst",
+                "optional": "0.1 % low",
+                "drop": 4
               },
               {
                 "stat": "game.frametime",
-                "label": "Frame time"
+                "label": "Frame time",
+                "if": { "value": "game.frametime", "above": -1 },
+                "id": "time",
+                "optional": "Frame time",
+                "drop": 3
               }
             ],
             "grow": 1,
             "justify": "center",
-            "id": "details",
-            "optional": "Details",
-            "drop": 2
+            "gap": 4
           }
         ],
+        "gap": 16,
         "grow": 1
       },
       {
         "trend": "game.fps",
+        "minutes": "set.minutes",
         "axis": true,
-        "minutes": 1,
         "grow": 1,
+        "if": { "all": [{ "value": "set.shows", "is": "rate" }, { "value": "game.fps", "above": -1 }] },
         "id": "graph",
         "optional": "Graph",
         "drop": 1
+      },
+      {
+        "trend": "game.frametime",
+        "minutes": "set.minutes",
+        "axis": true,
+        "grow": 1,
+        "if": { "all": [{ "value": "set.shows", "is": "time" }, { "value": "game.frametime", "above": -1 }] },
+        "id": "graph-time",
+        "optional": "Graph, frame time",
+        "drop": 1
       }
     ]
+  },
+  "layouts": {
+    "small": {
+      "col": [
+        { "number": "game.fps", "size": "XL", "grow": 1, "align": "center" },
+        {
+          "stat": "game.low",
+          "label": "1 % low",
+          "if": { "value": "game.low", "above": -1 },
+          "id": "small-low",
+          "optional": "1 % low",
+          "drop": 1
+        }
+      ],
+      "justify": "center",
+      "gap": 2
+    },
+    "gauge": {
+      "col": [
+        { "heading": "Frame rate", "icon": "game", "id": "gauge-heading", "optional": "Heading" },
+        {
+          "text": "{game.name}",
+          "style": "label",
+          "if": "game.name",
+          "id": "gauge-name",
+          "optional": "Game",
+          "drop": 6
+        },
+        {
+          "row": [
+            { "gauge": "game.fps", "label": "", "grow": 1 },
+            {
+              "col": [
+                {
+                  "stat": "game.low",
+                  "label": "1 % low",
+                  "if": { "value": "game.low", "above": -1 },
+                  "id": "gauge-low",
+                  "optional": "1 % low",
+                  "drop": 2
+                },
+                {
+                  "stat": "game.worst",
+                  "label": "0.1 % low",
+                  "if": { "value": "game.worst", "above": -1 },
+                  "id": "gauge-worst",
+                  "optional": "0.1 % low",
+                  "drop": 4
+                },
+                {
+                  "stat": "game.frametime",
+                  "label": "Frame time",
+                  "if": { "value": "game.frametime", "above": -1 },
+                  "id": "gauge-time",
+                  "optional": "Frame time",
+                  "drop": 3
+                }
+              ],
+              "grow": 1,
+              "justify": "center",
+              "gap": 4
+            }
+          ],
+          "gap": 16,
+          "grow": 2
+        },
+        {
+          "row": [
+            { "stat": "gpu.load", "label": "Graphics card", "if": { "value": "gpu.load", "above": -1 }, "grow": 1 },
+            { "stat": "cpu.load", "label": "Processor", "if": { "value": "cpu.load", "above": -1 }, "grow": 1 }
+          ],
+          "gap": 16,
+          "id": "gauge-more",
+          "optional": "Extra readings",
+          "drop": 7
+        },
+        {
+          "trend": "game.fps",
+          "minutes": "set.minutes",
+          "axis": true,
+          "grow": 1,
+          "if": { "all": [{ "value": "set.shows", "is": "rate" }, { "value": "game.fps", "above": -1 }, "set.graph"] }
+        },
+        {
+          "trend": "game.frametime",
+          "minutes": "set.minutes",
+          "axis": true,
+          "grow": 1,
+          "if": {
+            "all": [{ "value": "set.shows", "is": "time" }, { "value": "game.frametime", "above": -1 }, "set.graph"]
+          }
+        }
+      ]
+    }
   }
 }

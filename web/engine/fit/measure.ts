@@ -161,10 +161,11 @@ export const lacksIn = ({ boxes }: Parts, isOpen: boolean): Lack[] =>
     return lacks.filter(({ side, by }) => by > 1 && !(isAlong && side === "Height"));
   });
 
-/** The lists that show fewer rows than are worth a list. */
+/** The lists that show fewer rows than are worth a list. One that leaves out what has no room is worth it with one. */
 export const shortIn = ({ lists, leastRows }: Parts, rows: number[]): Lack[] =>
   lists.flatMap((list, i) => {
-    if (list.offsetParent === null || rows[i] >= Math.min(itemsOf(list).length, leastRows)) return [];
+    const least = isLoose(list) ? 1 : leastRows;
+    if (list.offsetParent === null || rows[i] >= Math.min(itemsOf(list).length, least)) return [];
     return [{ node: list, side: "Height", by: Math.max(leastOfList(leastRows)(list) - list.clientHeight, 2) }];
   });
 
@@ -177,6 +178,73 @@ export const leastOfList = (rows: number) => (list: HTMLElement) => {
   const { offsetTop, offsetHeight } = items[Math.min(items.length, rows) - 1];
   return offsetTop + offsetHeight + (items.length > rows ? heightOfMore(more) : 0);
 };
+
+/** Whether what has no room on its one line is left out. A field that is to be full isn't one. */
+export const isLoose = (list: Element) =>
+  isAcross(list) && list.matches('[data-overflow="cut"]') && !partsOf(list).body.matches("[data-fill]");
+
+/** Before any of them gives: all of what is left out where there is no room. How many others show is counted. */
+export const allAcross = ({ lists }: Parts) =>
+  lists.map((list) => (isLoose(list) ? itemsOf(list).length : Number.POSITIVE_INFINITY));
+
+/** How wide a list can be. In a column that puts it at one side it is only as wide as what is in it. */
+function roomFor(list: Element): number {
+  const column = list.parentElement;
+  if (!column?.matches(".col")) return list.clientWidth;
+  const { paddingLeft, paddingRight } = getComputedStyle(column);
+  return column.clientWidth - Number.parseFloat(paddingLeft) - Number.parseFloat(paddingRight);
+}
+
+/** What is shown on one line: how many there are, how many of them have room, and how wide one is with the space after it. */
+function lineOf(list: Element) {
+  const { body } = partsOf(list);
+  const items = itemsOf(list).filter((item) => item.offsetWidth > 0);
+  const gap = Number.parseFloat(getComputedStyle(body).columnGap) || 0;
+  const room = roomFor(list);
+  let step = (Number.parseFloat(body.style.getPropertyValue("--wide")) || 0) + gap;
+  let fits = 0;
+  // They are all as wide as the widest of them.
+  for (const item of items) {
+    // To a part of a px: rounded up, the widths of many would be more than there is.
+    const needs = Number.parseFloat(getComputedStyle(item).width) + item.scrollWidth - item.clientWidth;
+    const cut = isLoose(list) ? Math.max(0, ...[...item.querySelectorAll(".text")].map(cutOff)) : 0;
+    // A part of a px is as bad as one.
+    const whole = cut > 0 ? needs + cut + 1 : needs;
+    // One that isn't whole when it is alone either is cut.
+    const next = Math.max(step, (whole <= room ? whole : needs) + gap);
+    if (fits > 0 && (fits + 1) * next - gap > room + 1) break;
+    step = next;
+    fits++;
+  }
+  return { shown: items.length, fits, step };
+}
+
+/**
+ * How many of each list to show when what stands on one line needs more room than there is. Where the lists take room from each other, the
+ * longest gives first, the last one of several. `isStuck`: nothing else helps, so any list gives. Else only those that leave out what has
+ * no room, and that also for a text that is cut. Undefined: none can give anything. It is told from one look, so it only has to be nearly
+ * right.
+ */
+export function fewerAcross(parts: Parts, isStuck: boolean): number[] | undefined {
+  const { lists } = parts;
+  const lines = lists.map((list) => ((isStuck ? isAcross(list) : isLoose(list)) ? lineOf(list) : undefined));
+  const most = lines.map((line) => line?.fits ?? 0);
+  for (const { node, side, by } of lacksIn(parts, true)) {
+    if (side !== "Width") continue;
+    const near = lines.flatMap((line, i) =>
+      line && (node.contains(lists[i]) || lists[i].contains(node)) ? [{ ...line, i }] : [],
+    );
+    let left = by - near.reduce((sum, { i, shown, step }) => sum + (shown - most[i]) * step, 0);
+    while (left > 1) {
+      const longest = near.reduce((a, b) => (most[b.i] >= most[a.i] ? b : a), near[0]);
+      if (!longest || most[longest.i] <= 1) break;
+      most[longest.i]--;
+      left -= longest.step;
+    }
+  }
+  const gives = lines.map((line, i) => line !== undefined && most[i] < line.shown);
+  return gives.includes(true) ? most.map((count, i) => (gives[i] ? count : Number.POSITIVE_INFINITY)) : undefined;
+}
 
 /** How many places of a field that is to be full aren't there, or aren't whole, such as the last weeks of a month. */
 export const placesLost = ({ lists }: Parts, rows: number[]) =>

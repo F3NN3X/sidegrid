@@ -140,6 +140,26 @@ const NAMES: Record<string, string[]> = { "calendar.weekdays": ["Mo", "Tu", "We"
 const IDS: Record<string, string[]> = { services: ["sensor-api"] };
 /** What kind each row of a list is: the same ones are in the list of those that are measured. */
 const KINDS = ["output", "input", "output", "input", "app"];
+/** How the frame times of a game are spread: most are quick, and a few are not. */
+const SPREAD = [
+  [6, 4],
+  [7, 21],
+  [8, 34],
+  [9, 18],
+  [10, 12],
+  [12, 5],
+  [14, 2.5],
+  [16, 1.4],
+  [18, 1],
+  [20, 0.6],
+  [25, 0.3],
+  [35, 0.2],
+];
+/** All the bars it can have, as a game with every kind of frame would. */
+const WHOLE_SPREAD = [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 25, 35, 50, 100].map((from, i) => [
+  from,
+  1 + 17 * Math.exp(-((i - 7) ** 2) / 8),
+]);
 const LONG = "Example with a name that is longer than most of them ever are";
 /** The long ones that people really have. */
 const LONGEST: Record<string, string[]> = {
@@ -341,6 +361,12 @@ function textOf(name: string, sample: Sample, i: number): string {
 
 function rowsOf(name: string, value: Value, sample: Sample, known: Known): unknown[] {
   if (WHOLE[name]) return WHOLE[name](sample);
+  if (name.startsWith("game.spread"))
+    return (sample === "largest" ? WHOLE_SPREAD : SPREAD).map(([from, share]) => ({
+      from,
+      share,
+      ...(from >= 18 && { state: from >= 35 ? "danger" : "warning" }),
+    }));
   const [usual, most] = MANY[name] ?? [ROWS[name] ?? 5, ROWS[name] ?? 24];
   const count = sample === "largest" ? most : usual;
   return Array.from({ length: count }, (_, i) => {
@@ -400,6 +426,8 @@ function sampled(name: string, value: Value, sample: Sample, known: Known, i = 0
     case "word":
       return STANDS[name]?.[sample] ?? wordOf(value, sample, i);
     case "id":
+      // A page of the screen that comes with Sidegrid.
+      if (name === "screen.page") return "pc";
       // As the rows are named, so a value that names one finds it.
       return `sidegrid-${i + 1}`;
     case "text":
@@ -409,6 +437,11 @@ function sampled(name: string, value: Value, sample: Sample, known: Known, i = 0
         ? { left: 100, right: 100 }
         : { left: 30 + ((i * 23) % 60), right: 26 + ((i * 31) % 60) };
     case "series":
+      if (name === "game.frames")
+        // Quick ones, some that are a little slower, and two that are seen as a stutter.
+        return Array.from({ length: 240 }, (_, at) =>
+          at === 71 || at === 188 ? 31 : 7.6 + Math.abs(Math.sin(at * 1.7)) * 1.8 + (at % 37 === 0 ? 4 : 0),
+        );
       if (name.startsWith("audio."))
         // As music is: loud and deep, and less of what is high.
         return Array.from({ length: 32 }, (_, at) => Math.round(66 - at * 1.4 + Math.sin(at * 1.3) * 12));

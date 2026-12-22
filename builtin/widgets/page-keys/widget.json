@@ -1,0 +1,136 @@
+{
+  "format": 1,
+  "title": "Page keys",
+  "icon": "home",
+  "about": "A key for each of your pages, with the one that is shown marked.",
+  "size": { "min": { "width": 120, "height": 72 }, "usual": { "width": 420, "height": 110 } },
+  "settings": [
+    {
+      "type": "list",
+      "id": "pages",
+      "title": "Pages",
+      "max": 24,
+      "fields": [
+        {
+          "type": "text",
+          "id": "page",
+          "title": "Page",
+          "hint": "The page's \"id\", as screen.json has it under \"pages\": pc, for one. Not its title. A key with an id that isn't there opens nothing.",
+          "default": ""
+        },
+        { "type": "text", "id": "title", "title": "Name", "default": "" },
+        { "type": "icon", "id": "icon", "title": "Icon", "default": "" }
+      ],
+      "default": [{ "page": "pc", "title": "PC", "icon": "home" }, { "page": "game", "title": "Game", "icon": "game" }]
+    },
+    {
+      "type": "switch",
+      "id": "names",
+      "title": "Names",
+      "hint": "A page without an icon always has its name.",
+      "default": true
+    },
+    {
+      "type": "number",
+      "id": "columns",
+      "title": "Keys in a row",
+      "hint": "0 takes as many as have room.",
+      "min": 0,
+      "max": 12,
+      "default": 0
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "repeat": "set.pages",
+        "fill": true,
+        "gap": 8,
+        "grow": 1,
+        "empty": "No pages yet",
+        "across": "auto",
+        "wide": 40,
+        "if": { "value": "set.columns", "is": 0 },
+        "as": {
+          "row": [
+            {
+              "col": [
+                { "symbol": "{item.icon}", "size": "L", "if": "item.icon" },
+                {
+                  "text": "{item.title}",
+                  "align": "center",
+                  "lines": 2,
+                  "if": { "all": ["item.title", { "any": ["set.names", "!item.icon"] }] },
+                  "drop": 1
+                }
+              ],
+              "box": "tile",
+              "align": "center",
+              "justify": "center",
+              "gap": 4,
+              "state": { "current": { "value": "screen.page", "is": "{item.page}" } },
+              "tap": { "page": "{item.page}" },
+              "if": "item.page",
+              "grow": 1
+            },
+            {
+              "col": [
+                { "text": "{item.title}", "align": "center", "style": "label", "if": "item.title", "drop": 1 },
+                { "text": "No page chosen", "style": "label", "size": "XS", "align": "center", "lines": 2 }
+              ],
+              "align": "center",
+              "justify": "center",
+              "gap": 4,
+              "grow": 1,
+              "if": "!item.page"
+            }
+          ]
+        }
+      },
+      {
+        "repeat": "set.pages",
+        "fill": true,
+        "gap": 8,
+        "grow": 1,
+        "empty": "No pages yet",
+        "across": "set.columns",
+        "if": { "value": "set.columns", "above": 0 },
+        "as": {
+          "row": [
+            {
+              "col": [
+                { "symbol": "{item.icon}", "size": "L", "if": "item.icon" },
+                {
+                  "text": "{item.title}",
+                  "align": "center",
+                  "lines": 2,
+                  "if": { "all": ["item.title", { "any": ["set.names", "!item.icon"] }] },
+                  "drop": 1
+                }
+              ],
+              "box": "tile",
+              "align": "center",
+              "justify": "center",
+              "gap": 4,
+              "state": { "current": { "value": "screen.page", "is": "{item.page}" } },
+              "tap": { "page": "{item.page}" },
+              "if": "item.page",
+              "grow": 1
+            },
+            {
+              "col": [
+                { "text": "{item.title}", "align": "center", "style": "label", "if": "item.title", "drop": 1 },
+                { "text": "No page chosen", "style": "label", "size": "XS", "align": "center", "lines": 2 }
+              ],
+              "align": "center",
+              "justify": "center",
+              "gap": 4,
+              "grow": 1,
+              "if": "!item.page"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

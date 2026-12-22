@@ -297,6 +297,8 @@ The game being played: frame rate, frame times and what holds it back.
 | `game.frametime` | Frame time | number, ms |
 | `game.limit` | What holds the game back | word: cpu, gpu, memory, heat, power, none |
 | `game.why` | Why it is held back | text |
+| `game.every` | The sensor program gives every frame | bool |
+| `game.frames` | Every frame of the last 10 seconds | series, ms |
 | `game.spread` | Frame times, sorted | list of items with from, share, state |
 | `game.spread.10s` | Frame times of the last 10 seconds, sorted | list of items with from, share, state |
 | `game.spread.1m` | Frame times of the last minute, sorted | list of items with from, share, state |

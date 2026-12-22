@@ -63,6 +63,15 @@
       "label": "Why it is held back",
       "type": "text"
     },
+    "game.every": {
+      "label": "The sensor program gives every frame",
+      "type": "bool"
+    },
+    "game.frames": {
+      "label": "Every frame of the last 10 seconds",
+      "type": "series",
+      "unit": "ms"
+    },
     "game.spread": {
       "label": "Frame times, sorted",
       "type": "list",

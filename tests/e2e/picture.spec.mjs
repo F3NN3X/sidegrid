@@ -139,6 +139,43 @@ test("only what makes room is dropped, and never a graph for a long name", async
   expect(narrow).toEqual([]);
 });
 
+test("a bar leaves out whole items for want of room, and a wider one never shows fewer", async ({ page }) => {
+  const { presets } = JSON.parse(readFileSync("builtin/widgets/strip/widget.json", "utf8"));
+  const widths = Array.from({ length: 24 }, (_, i) => 300 + i * 40);
+  for (const id of ["usual", "game", "islands"]) {
+    const settings = encodeURIComponent(JSON.stringify(presets.find((one) => one.id === id)?.set ?? {}));
+    for (const height of [48, 84]) {
+      const sizes = widths.map((width) => `${width}x${height}`).join(",");
+      const said = await drawn(
+        page,
+        `strip-${id}-${height}`,
+        `widget=sidegrid/strip&sizes=${sizes}&settings=${settings}&samples=usual`,
+      );
+      expect(said, `${id} ${height}`).toEqual([]);
+      const shown = await page
+        .locator(".host")
+        .evaluateAll((hosts) =>
+          hosts.map(
+            ({ shadowRoot }) => [...shadowRoot.querySelectorAll(".item")].filter((one) => one.checkVisibility()).length,
+          ),
+        );
+      expect(shown, `${id} ${height}`).toEqual([...shown].sort((a, b) => a - b));
+      expect(shown.at(-1)).toBeGreaterThan(shown[0]);
+    }
+  }
+});
+
+test("a list that leaves out what has no room never makes its texts small to show one more", async ({ page }) => {
+  await drawn(page, "forecast-days", "widget=sidegrid/forecast&sizes=300x200,260x200,200x240&samples=usual");
+  const sizes = await page
+    .locator(".host")
+    .evaluateAll((hosts) =>
+      hosts.map(({ shadowRoot }) => Number(shadowRoot.querySelector(".body").style.getPropertyValue("--number"))),
+    );
+  expect(sizes).toHaveLength(3);
+  for (const size of sizes) expect(size).toBeGreaterThan(0.75);
+});
+
 test("every element there is gets drawn", async ({ page }) => {
   const failed = [];
   page.on("pageerror", (error) => failed.push(error.message));
