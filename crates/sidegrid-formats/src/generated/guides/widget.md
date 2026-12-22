@@ -844,7 +844,7 @@ It starts with the word `repeat`.
 - `across` (whole number (1 to 24), `auto` or `all` or ValueName): How many side by side. auto fits as many as wide allows, all puts them on one line. Left out, they lie below each other.
 - `fill` (`true` or `false`): Shares all the height there is.
 - `gap` (number (0 to 40)): The space between them.
-- `wide` (number (16 to 1000)): With auto or all: how wide each is at least, in px.
+- `wide` (number (8 to 1000)): With auto or all: how wide each is at least, in px.
 
 It also takes everything in ElementCommon and ElementList.
 

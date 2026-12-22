@@ -1,745 +1,849 @@
 {
   "format": 1,
   "title": "System",
-  "about": "Processor, graphics card and memory side by side, each with its load, temperature and graph.",
+  "about": "Processor, graphics card, memory, drives and network in one card: those you choose, in your order.",
   "icon": "cpu",
-  "size": { "min": { "width": 420, "height": 230 }, "usual": { "width": 900, "height": 300 } },
+  "size": { "min": { "width": 220, "height": 130 }, "usual": { "width": 900, "height": 300 } },
   "settings": [
     {
-      "type": "switch",
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "panel",
+      "options": [
+        { "value": "panel", "title": "Panel" },
+        { "value": "graphs", "title": "Graphs" },
+        { "value": "gauges", "title": "Gauges" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "sections",
+      "title": "Show",
+      "default": ["CPU", "GPU", "Memory"],
+      "options": [
+        { "value": "CPU", "title": "CPU" },
+        { "value": "GPU", "title": "GPU" },
+        { "value": "Memory", "title": "Memory" },
+        { "value": "GPU memory", "title": "GPU memory" },
+        { "value": "Drives", "title": "Drives" },
+        { "value": "Network", "title": "Network" }
+      ],
+      "many": true,
+      "hint": "They stand in the order you choose them."
+    },
+    {
+      "type": "choice",
       "id": "cpu",
       "title": "Processor",
-      "default": true
+      "hint": "Auto is the one that does the work.",
+      "from": "cpus",
+      "auto": "cpu.id",
+      "default": "auto"
     },
     {
-      "type": "switch",
+      "type": "choice",
       "id": "gpu",
       "title": "Graphics card",
-      "default": true
+      "hint": "Auto is the one that does the work.",
+      "from": "gpus",
+      "auto": "gpu.id",
+      "default": "auto"
     },
     {
       "type": "switch",
-      "id": "mem",
-      "title": "Memory",
-      "default": true
+      "id": "more",
+      "title": "More of the graphics card",
+      "hint": "Its memory speed and how much of its power limit it uses. Takes the room of the graph on a small card.",
+      "default": false,
+      "if": { "value": "set.view", "is": "panel" }
     },
     {
       "type": "switch",
-      "id": "gpu-vram",
-      "title": "Graphics memory",
-      "default": true
+      "id": "rings",
+      "title": "Rings",
+      "default": true,
+      "if": { "value": "set.view", "is": "panel" }
+    },
+    {
+      "type": "choice",
+      "id": "cores",
+      "title": "Cores",
+      "default": "field",
+      "options": [
+        { "value": "field", "title": "Field of colour" },
+        { "value": "bars", "title": "Bars" },
+        { "value": "off", "title": "Off" }
+      ],
+      "if": { "value": "set.view", "is": "panel" }
+    },
+    {
+      "type": "switch",
+      "id": "graph",
+      "title": "Graphs",
+      "default": true,
+      "if": { "value": "set.view", "is": "panel" }
+    },
+    {
+      "type": "number",
+      "id": "minutes",
+      "title": "Minutes in the graphs",
+      "min": 1,
+      "max": 60,
+      "default": 1,
+      "if": { "value": "set.view", "not": "gauges" }
+    },
+    {
+      "type": "choice",
+      "id": "drives",
+      "title": "Drives",
+      "hint": "None chosen shows all of them.",
+      "from": "drives",
+      "many": true,
+      "default": [],
+      "if": { "value": "set.view", "is": "panel" }
+    },
+    {
+      "type": "choice",
+      "id": "drive",
+      "title": "Drive",
+      "hint": "Auto is the first one. For Graphs, Gauges and a small card.",
+      "from": "drives",
+      "auto": true,
+      "default": "auto"
+    },
+    {
+      "type": "choice",
+      "id": "shows",
+      "title": "The drive shows",
+      "hint": "For Graphs, Gauges and a small card.",
+      "default": "busy",
+      "options": [
+        { "value": "busy", "title": "How busy it is" },
+        { "value": "load", "title": "How full it is" },
+        { "value": "read", "title": "Reading" },
+        { "value": "write", "title": "Writing" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "adapter",
+      "title": "Network adapter",
+      "hint": "Auto is the one in use.",
+      "from": "net.adapters",
+      "auto": "net.id",
+      "default": "auto"
+    },
+    {
+      "type": "choice",
+      "id": "direction",
+      "title": "Network shows",
+      "hint": "For Graphs, Gauges and a small card.",
+      "default": ["down"],
+      "options": [{ "value": "down", "title": "Download" }, { "value": "up", "title": "Upload" }],
+      "many": true
     }
   ],
   "presets": [
+    { "id": "graphs", "title": "Graphs", "set": { "view": "graphs" } },
+    { "id": "gauges", "title": "Gauges", "set": { "view": "gauges" } },
     {
-      "id": "cpu-gpu",
-      "title": "Processor and graphics card",
-      "set": {
-        "mem": false,
-        "gpu-vram": false
-      }
+      "id": "everything",
+      "title": "Everything",
+      "set": { "sections": ["CPU", "GPU", "Memory", "GPU memory", "Drives", "Network"] }
     }
   ],
   "pick": [
-    { "below": { "width": 600 }, "use": "two" },
-    { "below": { "height": 230 }, "use": "low" },
-    { "below": { "width": 860 }, "use": "two" }
+    { "below": { "width": 320, "height": 220 }, "use": "small" },
+    { "if": { "value": "set.view", "is": "graphs" }, "use": "graphs" },
+    { "if": { "value": "set.view", "is": "gauges" }, "use": "gauges" },
+    { "below": { "width": 600, "height": 260 }, "use": "graphs" },
+    { "below": { "height": 170 }, "use": "graphs" }
   ],
   "view": {
-    "row": [
-      {
-        "col": [
-          {
-            "row": [
-              {
-                "gauge": "cpu.load",
-                "label": "",
-                "grow": 2
-              },
-              {
-                "col": [
-                  {
-                    "text": "Processor",
-                    "style": "title",
-                    "size": "M"
-                  },
-                  {
-                    "text": "{cpu.name}",
-                    "style": "label",
-                    "lines": 2,
-                    "id": "cpu-name",
-                    "optional": "CPU name",
-                    "drop": 4
-                  }
-                ],
-                "grow": 3,
-                "justify": "center",
-                "gap": 2
-              }
-            ],
-            "gap": 12,
-            "grow": 2
-          },
-          {
-            "stat": "cpu.temp",
-            "label": "Temp"
-          },
-          {
-            "stat": "cpu.power",
-            "label": "Power",
-            "id": "cpu-power",
-            "optional": "CPU power",
-            "drop": 1
-          },
-          {
-            "stat": "cpu.clock",
-            "label": "Clock",
-            "id": "cpu-clock",
-            "optional": "CPU clock",
-            "drop": 2
-          },
-          {
-            "trend": "cpu.load",
-            "roles": [
-              "series-1"
-            ],
-            "grow": 1,
-            "id": "cpu-graph",
-            "optional": "CPU graph",
-            "drop": 5
-          }
-        ],
-        "grow": 1,
-        "if": "set.cpu",
-        "gap": 6
-      },
-      {
-        "col": [
-          {
-            "row": [
-              {
-                "gauge": "gpu.load",
-                "label": "",
-                "grow": 2
-              },
-              {
-                "col": [
-                  {
-                    "text": "Graphics card",
-                    "style": "title",
-                    "size": "M"
-                  },
-                  {
-                    "text": "{gpu.name}",
-                    "style": "label",
-                    "lines": 2,
-                    "id": "gpu-name",
-                    "optional": "GPU name",
-                    "drop": 4
-                  }
-                ],
-                "grow": 3,
-                "justify": "center",
-                "gap": 2
-              }
-            ],
-            "gap": 12,
-            "grow": 2
-          },
-          {
-            "stat": "gpu.temp",
-            "label": "Temp"
-          },
-          {
-            "stat": "gpu.power",
-            "label": "Power",
-            "id": "gpu-power",
-            "optional": "GPU power",
-            "drop": 1
-          },
-          {
-            "stat": "gpu.clock",
-            "label": "Clock",
-            "id": "gpu-clock",
-            "optional": "GPU clock",
-            "drop": 2
-          },
-          {
-            "trend": "gpu.load",
-            "roles": [
-              "series-2"
-            ],
-            "grow": 1,
-            "id": "gpu-graph",
-            "optional": "GPU graph",
-            "drop": 5
-          }
-        ],
-        "grow": 1,
-        "if": "set.gpu",
-        "gap": 6
-      },
-      {
-        "col": [
-          {
-            "row": [
-              {
-                "gauge": "mem.load",
-                "label": "",
-                "grow": 2
-              },
-              {
-                "col": [
-                  {
-                    "text": "Memory",
-                    "style": "title",
-                    "size": "M"
-                  },
-                  {
-                    "text": "{mem.total}",
-                    "style": "label",
-                    "id": "mem-name",
-                    "optional": "Memory size",
-                    "drop": 4
-                  }
-                ],
-                "grow": 3,
-                "justify": "center",
-                "gap": 2
-              }
-            ],
-            "gap": 12,
-            "grow": 2
-          },
-          {
-            "stat": "mem.used",
-            "label": "Used"
-          },
-          {
-            "stat": "mem.free",
-            "label": "Free",
-            "id": "mem-free",
-            "optional": "Memory free",
-            "drop": 1
-          },
-          {
-            "stat": "page.load",
-            "label": "Page file",
-            "id": "page-file",
-            "optional": "Page file",
-            "drop": 2
-          },
-          {
-            "trend": "mem.load",
-            "roles": [
-              "series-3"
-            ],
-            "grow": 1,
-            "id": "mem-graph",
-            "optional": "Memory graph",
-            "drop": 5
-          }
-        ],
-        "grow": 1,
-        "if": "set.mem",
-        "gap": 6
-      },
-      {
-        "col": [
-          {
-            "row": [
-              {
-                "gauge": "gpu.vram.load",
-                "label": "",
-                "grow": 2
-              },
-              {
-                "col": [
-                  {
-                    "text": "Graphics memory",
-                    "style": "title",
-                    "size": "M"
-                  },
-                  {
-                    "text": "{gpu.vram.total}",
-                    "style": "label",
-                    "id": "vram-name",
-                    "optional": "VRAM size",
-                    "drop": 4
-                  }
-                ],
-                "grow": 3,
-                "justify": "center",
-                "gap": 2
-              }
-            ],
-            "gap": 12,
-            "grow": 2
-          },
-          {
-            "stat": "gpu.vram",
-            "label": "Used"
-          },
-          {
-            "stat": "gpu.vram.free",
-            "label": "Free",
-            "id": "vram-free",
-            "optional": "VRAM free",
-            "drop": 1
-          },
-          {
-            "stat": "gpu.fan",
-            "label": "Fan",
-            "id": "gpu-fan",
-            "optional": "GPU fan",
-            "drop": 2
-          },
-          {
-            "trend": "gpu.vram.load",
-            "roles": [
-              "series-4"
-            ],
-            "grow": 1,
-            "id": "vram-graph",
-            "optional": "VRAM graph",
-            "drop": 5
-          }
-        ],
-        "grow": 1,
-        "if": "set.gpu-vram",
-        "gap": 6
-      }
-    ],
-    "gap": 22
-  },
-  "layouts": {
-    "two": {
+    "repeat": "set.sections",
+    "where": {
+      "any": [
+        { "value": "item", "is": "Memory" },
+        { "all": [{ "value": "item", "is": "CPU" }, "cpus"] },
+        { "all": [{ "value": "item", "is": ["GPU", "GPU memory"] }, "gpus"] },
+        { "all": [{ "value": "item", "is": "Drives" }, "drives"] },
+        { "all": [{ "value": "item", "is": "Network" }, "net.adapters"] }
+      ]
+    },
+    "across": "auto",
+    "wide": 220,
+    "fill": true,
+    "gap": 22,
+    "grow": 1,
+    "empty": "No readings",
+    "as": {
       "col": [
         {
-          "row": [
+          "col": [
             {
-              "col": [
+              "row": [
+                { "gauge": "cpus.{set.cpu}.load", "label": "", "grow": 2, "if": "set.rings" },
                 {
-                  "row": [
+                  "col": [
+                    { "text": "CPU", "style": "title", "size": "M" },
+                    { "number": "cpus.{set.cpu}.load", "size": "L", "if": "!set.rings" },
                     {
-                      "gauge": "cpu.load",
-                      "label": "",
-                      "grow": 2
-                    },
-                    {
-                      "col": [
-                        {
-                          "text": "Processor",
-                          "style": "title",
-                          "size": "M"
-                        },
-                        {
-                          "text": "{cpu.name}",
-                          "style": "label",
-                          "lines": 2,
-                          "id": "cpu-name",
-                          "optional": "CPU name",
-                          "drop": 4
-                        }
-                      ],
-                      "grow": 3,
-                      "justify": "center",
-                      "gap": 2
+                      "text": "{cpus.{set.cpu}.name}",
+                      "style": "label",
+                      "lines": 2,
+                      "if": "cpus.{set.cpu}.name",
+                      "id": "cpu-name",
+                      "optional": "CPU, name",
+                      "drop": 9
                     }
                   ],
-                  "gap": 12,
-                  "grow": 2
+                  "grow": 3,
+                  "justify": "center",
+                  "gap": 2
+                }
+              ],
+              "gap": 12,
+              "grow": 2
+            },
+            {
+              "stat": "cpus.{set.cpu}.temp",
+              "label": "Temp",
+              "size": "S",
+              "if": "cpus.{set.cpu}.temp",
+              "id": "cpu-temp",
+              "optional": "CPU, temp"
+            },
+            {
+              "stat": "cpus.{set.cpu}.power",
+              "label": "Power",
+              "size": "S",
+              "if": "cpus.{set.cpu}.power",
+              "id": "cpu-power",
+              "optional": "CPU, power",
+              "drop": 2
+            },
+            {
+              "stat": "cpus.{set.cpu}.clock",
+              "label": "Speed",
+              "size": "S",
+              "if": "cpus.{set.cpu}.clock",
+              "id": "cpu-speed",
+              "optional": "CPU, speed",
+              "drop": 3
+            },
+            {
+              "row": [
+                {
+                  "heat": "cpu.{set.cpu}.cores",
+                  "of": "load",
+                  "max": 100,
+                  "levels": "load",
+                  "grow": 1,
+                  "if": { "all": [{ "value": "set.cores", "is": "field" }, "cpu.{set.cpu}.cores"] }
                 },
                 {
-                  "stat": "cpu.temp",
-                  "label": "Temp"
-                },
-                {
-                  "stat": "cpu.power",
-                  "label": "Power",
-                  "id": "cpu-power",
-                  "optional": "CPU power",
-                  "drop": 1
-                },
-                {
-                  "stat": "cpu.clock",
-                  "label": "Clock",
-                  "id": "cpu-clock",
-                  "optional": "CPU clock",
-                  "drop": 2
+                  "repeat": "cpu.{set.cpu}.cores",
+                  "across": "auto",
+                  "wide": 9,
+                  "fill": true,
+                  "gap": 2,
+                  "grow": 1,
+                  "if": { "all": [{ "value": "set.cores", "is": "bars" }, "cpu.{set.cpu}.cores"] },
+                  "as": { "bar": "item.load", "upright": true, "max": 100, "levels": "load" }
                 },
                 {
                   "trend": "cpu.load",
-                  "roles": [
-                    "series-1"
-                  ],
+                  "roles": ["series-1"],
+                  "minutes": "set.minutes",
                   "grow": 1,
-                  "id": "cpu-graph",
-                  "optional": "CPU graph",
-                  "drop": 5
+                  "if": { "all": ["set.graph", { "value": "cpu.id", "is": "{set.cpu}" }] }
                 }
               ],
               "grow": 1,
-              "if": "set.cpu",
-              "gap": 6
-            },
-            {
-              "col": [
-                {
-                  "row": [
-                    {
-                      "gauge": "gpu.load",
-                      "label": "",
-                      "grow": 2
-                    },
-                    {
-                      "col": [
-                        {
-                          "text": "Graphics card",
-                          "style": "title",
-                          "size": "M"
-                        },
-                        {
-                          "text": "{gpu.name}",
-                          "style": "label",
-                          "lines": 2,
-                          "id": "gpu-name",
-                          "optional": "GPU name",
-                          "drop": 4
-                        }
-                      ],
-                      "grow": 3,
-                      "justify": "center",
-                      "gap": 2
-                    }
-                  ],
-                  "gap": 12,
-                  "grow": 2
-                },
-                {
-                  "stat": "gpu.temp",
-                  "label": "Temp"
-                },
-                {
-                  "stat": "gpu.power",
-                  "label": "Power",
-                  "id": "gpu-power",
-                  "optional": "GPU power",
-                  "drop": 1
-                },
-                {
-                  "stat": "gpu.clock",
-                  "label": "Clock",
-                  "id": "gpu-clock",
-                  "optional": "GPU clock",
-                  "drop": 2
-                },
-                {
-                  "trend": "gpu.load",
-                  "roles": [
-                    "series-2"
-                  ],
-                  "grow": 1,
-                  "id": "gpu-graph",
-                  "optional": "GPU graph",
-                  "drop": 5
-                }
-              ],
-              "grow": 1,
-              "if": "set.gpu",
-              "gap": 6
+              "drop": 10,
+              "if": { "any": ["set.graph", { "value": "set.cores", "not": "off" }] }
             }
           ],
           "grow": 1,
-          "gap": 18
-        },
-        {
-          "row": [
-            {
-              "col": [
-                {
-                  "row": [
-                    {
-                      "gauge": "mem.load",
-                      "label": "",
-                      "grow": 2
-                    },
-                    {
-                      "col": [
-                        {
-                          "text": "Memory",
-                          "style": "title",
-                          "size": "M"
-                        },
-                        {
-                          "text": "{mem.total}",
-                          "style": "label",
-                          "id": "mem-name",
-                          "optional": "Memory size",
-                          "drop": 4
-                        }
-                      ],
-                      "grow": 3,
-                      "justify": "center",
-                      "gap": 2
-                    }
-                  ],
-                  "gap": 12,
-                  "grow": 2
-                },
-                {
-                  "stat": "mem.used",
-                  "label": "Used"
-                },
-                {
-                  "stat": "mem.free",
-                  "label": "Free",
-                  "id": "mem-free",
-                  "optional": "Memory free",
-                  "drop": 1
-                },
-                {
-                  "stat": "page.load",
-                  "label": "Page file",
-                  "id": "page-file",
-                  "optional": "Page file",
-                  "drop": 2
-                },
-                {
-                  "trend": "mem.load",
-                  "roles": [
-                    "series-3"
-                  ],
-                  "grow": 1,
-                  "id": "mem-graph",
-                  "optional": "Memory graph",
-                  "drop": 5
-                }
-              ],
-              "grow": 1,
-              "if": "set.mem",
-              "gap": 6
-            },
-            {
-              "col": [
-                {
-                  "row": [
-                    {
-                      "gauge": "gpu.vram.load",
-                      "label": "",
-                      "grow": 2
-                    },
-                    {
-                      "col": [
-                        {
-                          "text": "Graphics memory",
-                          "style": "title",
-                          "size": "M"
-                        },
-                        {
-                          "text": "{gpu.vram.total}",
-                          "style": "label",
-                          "id": "vram-name",
-                          "optional": "VRAM size",
-                          "drop": 4
-                        }
-                      ],
-                      "grow": 3,
-                      "justify": "center",
-                      "gap": 2
-                    }
-                  ],
-                  "gap": 12,
-                  "grow": 2
-                },
-                {
-                  "stat": "gpu.vram",
-                  "label": "Used"
-                },
-                {
-                  "stat": "gpu.vram.free",
-                  "label": "Free",
-                  "id": "vram-free",
-                  "optional": "VRAM free",
-                  "drop": 1
-                },
-                {
-                  "stat": "gpu.fan",
-                  "label": "Fan",
-                  "id": "gpu-fan",
-                  "optional": "GPU fan",
-                  "drop": 2
-                },
-                {
-                  "trend": "gpu.vram.load",
-                  "roles": [
-                    "series-4"
-                  ],
-                  "grow": 1,
-                  "id": "vram-graph",
-                  "optional": "VRAM graph",
-                  "drop": 5
-                }
-              ],
-              "grow": 1,
-              "if": "set.gpu-vram",
-              "gap": 6
-            }
-          ],
-          "grow": 1,
-          "gap": 18
-        }
-      ],
-      "gap": 12
-    },
-    "low": {
-      "row": [
-        {
-          "col": [
-            {
-              "text": "Processor",
-              "style": "title",
-              "size": "M",
-              "align": "center"
-            },
-            {
-              "gauge": "cpu.load",
-              "label": "",
-              "grow": 1
-            },
-            {
-              "stat": "cpu.temp",
-              "label": "Temp"
-            },
-            {
-              "stat": "cpu.power",
-              "label": "Power",
-              "id": "cpu-power",
-              "optional": "CPU power",
-              "drop": 1
-            },
-            {
-              "stat": "cpu.clock",
-              "label": "Clock",
-              "id": "cpu-clock",
-              "optional": "CPU clock",
-              "drop": 2
-            }
-          ],
-          "grow": 1,
-          "if": "set.cpu",
-          "gap": 6
+          "gap": 4,
+          "if": { "value": "item", "is": "CPU" }
         },
         {
           "col": [
             {
-              "text": "Graphics card",
-              "style": "title",
-              "size": "M",
-              "align": "center"
+              "row": [
+                { "gauge": "gpus.{set.gpu}.load", "label": "", "grow": 2, "if": "set.rings" },
+                {
+                  "col": [
+                    { "text": "GPU", "style": "title", "size": "M" },
+                    { "number": "gpus.{set.gpu}.load", "size": "L", "if": "!set.rings" },
+                    {
+                      "text": "{gpus.{set.gpu}.name}",
+                      "style": "label",
+                      "lines": 2,
+                      "if": "gpus.{set.gpu}.name",
+                      "id": "gpu-name",
+                      "optional": "GPU, name",
+                      "drop": 9
+                    }
+                  ],
+                  "grow": 3,
+                  "justify": "center",
+                  "gap": 2
+                }
+              ],
+              "gap": 12,
+              "grow": 2
             },
             {
-              "gauge": "gpu.load",
-              "label": "",
-              "grow": 1
+              "stat": "gpus.{set.gpu}.temp",
+              "label": "Temp",
+              "size": "S",
+              "if": "gpus.{set.gpu}.temp",
+              "id": "gpu-temp",
+              "optional": "GPU, temp"
             },
             {
-              "stat": "gpu.temp",
-              "label": "Temp"
-            },
-            {
-              "stat": "gpu.power",
+              "stat": "gpus.{set.gpu}.power",
               "label": "Power",
+              "size": "S",
+              "if": "gpus.{set.gpu}.power",
               "id": "gpu-power",
-              "optional": "GPU power",
-              "drop": 1
+              "optional": "GPU, power",
+              "drop": 2
             },
             {
-              "stat": "gpu.clock",
-              "label": "Clock",
-              "id": "gpu-clock",
-              "optional": "GPU clock",
-              "drop": 2
+              "stat": "gpus.{set.gpu}.clock",
+              "label": "Speed",
+              "size": "S",
+              "if": "gpus.{set.gpu}.clock",
+              "id": "gpu-speed",
+              "optional": "GPU, speed",
+              "drop": 3
+            },
+            {
+              "stat": "gpus.{set.gpu}.hotspot",
+              "label": "Hot spot",
+              "size": "S",
+              "if": "gpus.{set.gpu}.hotspot",
+              "id": "gpu-hotspot",
+              "optional": "GPU, hot spot",
+              "drop": 4
+            },
+            {
+              "stat": "gpus.{set.gpu}.fan",
+              "label": "Fan",
+              "size": "S",
+              "if": { "value": "gpus.{set.gpu}.fan", "above": -1 },
+              "id": "gpu-fan",
+              "optional": "GPU, fan",
+              "drop": 5
+            },
+            {
+              "stat": "gpus.{set.gpu}.memclock",
+              "label": "Memory speed",
+              "size": "S",
+              "if": { "all": ["set.more", "gpus.{set.gpu}.memclock"] },
+              "id": "gpu-memory-speed",
+              "optional": "GPU, memory speed",
+              "drop": 6
+            },
+            {
+              "stat": "gpus.{set.gpu}.power-share",
+              "label": "Of its power limit",
+              "size": "S",
+              "if": { "all": ["set.more", { "value": "gpus.{set.gpu}.power-share", "above": -1 }] },
+              "id": "gpu-power-share",
+              "optional": "GPU, share of the power limit",
+              "drop": 7
+            },
+            {
+              "trend": "gpu.load",
+              "roles": ["series-2"],
+              "minutes": "set.minutes",
+              "grow": 1,
+              "drop": 10,
+              "if": { "all": ["set.graph", { "value": "gpu.id", "is": "{set.gpu}" }] }
             }
           ],
           "grow": 1,
-          "if": "set.gpu",
-          "gap": 6
+          "gap": 4,
+          "if": { "value": "item", "is": "GPU" }
         },
         {
           "col": [
             {
-              "text": "Memory",
-              "style": "title",
-              "size": "M",
-              "align": "center"
-            },
-            {
-              "gauge": "mem.load",
-              "label": "",
-              "grow": 1
-            },
-            {
-              "stat": "mem.used",
-              "label": "Used"
-            },
-            {
-              "stat": "mem.free",
-              "label": "Free",
-              "id": "mem-free",
-              "optional": "Memory free",
-              "drop": 1
+              "row": [
+                { "gauge": "mem.load", "label": "", "grow": 2, "if": "set.rings" },
+                {
+                  "col": [
+                    { "text": "Memory", "style": "title", "size": "M" },
+                    { "number": "mem.load", "size": "L", "if": "!set.rings" },
+                    {
+                      "text": "{mem.used of mem.total}",
+                      "style": "label",
+                      "if": "mem.used",
+                      "id": "memory-used",
+                      "optional": "Memory, in use",
+                      "drop": 9
+                    }
+                  ],
+                  "grow": 3,
+                  "justify": "center",
+                  "gap": 2
+                }
+              ],
+              "gap": 12,
+              "grow": 2
             },
             {
               "stat": "page.load",
               "label": "Page file",
+              "size": "S",
+              "if": "page.load",
               "id": "page-file",
-              "optional": "Page file",
-              "drop": 2
+              "optional": "Memory, page file",
+              "drop": 3
+            },
+            {
+              "trend": "mem.load",
+              "roles": ["series-3"],
+              "minutes": "set.minutes",
+              "grow": 1,
+              "drop": 10,
+              "if": "set.graph"
             }
           ],
           "grow": 1,
-          "if": "set.mem",
-          "gap": 6
+          "gap": 4,
+          "if": { "value": "item", "is": "Memory" }
         },
         {
           "col": [
             {
-              "text": "Graphics memory",
-              "style": "title",
-              "size": "M",
-              "align": "center"
+              "row": [
+                { "gauge": "gpus.{set.gpu}.vram-load", "label": "", "grow": 2, "if": "set.rings" },
+                {
+                  "col": [
+                    { "text": "GPU memory", "style": "title", "size": "M" },
+                    { "number": "gpus.{set.gpu}.vram-load", "size": "L", "if": "!set.rings" },
+                    {
+                      "text": "{gpus.{set.gpu}.vram of gpus.{set.gpu}.vram-total}",
+                      "style": "label",
+                      "if": "gpus.{set.gpu}.vram",
+                      "drop": 9
+                    }
+                  ],
+                  "grow": 3,
+                  "justify": "center",
+                  "gap": 2
+                }
+              ],
+              "gap": 12,
+              "grow": 2
             },
             {
-              "gauge": "gpu.vram.load",
-              "label": "",
-              "grow": 1
-            },
-            {
-              "stat": "gpu.vram",
-              "label": "Used"
-            },
-            {
-              "stat": "gpu.vram.free",
-              "label": "Free",
-              "id": "vram-free",
-              "optional": "VRAM free",
-              "drop": 1
-            },
-            {
-              "stat": "gpu.fan",
-              "label": "Fan",
-              "id": "gpu-fan",
-              "optional": "GPU fan",
-              "drop": 2
+              "trend": "gpu.vram.load",
+              "roles": ["series-4"],
+              "minutes": "set.minutes",
+              "grow": 1,
+              "drop": 10,
+              "if": { "all": ["set.graph", { "value": "gpu.id", "is": "{set.gpu}" }] }
             }
           ],
           "grow": 1,
-          "if": "set.gpu-vram",
-          "gap": 6
+          "gap": 4,
+          "if": { "value": "item", "is": "GPU memory" }
+        },
+        {
+          "col": [
+            { "text": "Drives", "style": "title", "size": "M" },
+            {
+              "repeat": "drives",
+              "where": { "any": ["!set.drives", { "value": "item.key", "is": "{set.drives}" }] },
+              "grow": 1,
+              "gap": 8,
+              "as": {
+                "col": [
+                  { "row": [{ "text": "{item.name}", "grow": 1 }, { "number": "item.load", "size": "S" }], "gap": 8 },
+                  { "bar": "item.load", "size": "S" },
+                  {
+                    "row": [
+                      {
+                        "text": "{item.temp}",
+                        "style": "label",
+                        "if": "item.temp",
+                        "id": "drive-temp",
+                        "optional": "Drives, temp",
+                        "drop": 1
+                      },
+                      {
+                        "text": "{item.read} read, {item.write} written",
+                        "style": "label",
+                        "if": { "value": "item.read", "above": -1 },
+                        "id": "drive-speed",
+                        "optional": "Drives, speed",
+                        "drop": 5
+                      },
+                      {
+                        "text": "{item.life} life",
+                        "style": "label",
+                        "if": { "value": "item.life", "above": -1 },
+                        "id": "drive-life",
+                        "optional": "Drives, life left",
+                        "drop": 4
+                      }
+                    ],
+                    "gap": 10,
+                    "justify": "between"
+                  }
+                ],
+                "gap": 3
+              }
+            }
+          ],
+          "grow": 1,
+          "gap": 6,
+          "if": { "value": "item", "is": "Drives" }
+        },
+        {
+          "col": [
+            { "text": "Network", "style": "title", "size": "M" },
+            { "text": "{net.adapters.{set.adapter}.name}", "style": "label", "drop": 9 },
+            { "stat": "net.adapters.{set.adapter}.down", "label": "Download" },
+            { "stat": "net.adapters.{set.adapter}.up", "label": "Upload" },
+            {
+              "trend": ["net.down", "net.up"],
+              "roles": ["series-6", "series-3"],
+              "minutes": "set.minutes",
+              "grow": 1,
+              "drop": 10,
+              "if": { "all": ["set.graph", { "value": "net.id", "is": "{set.adapter}" }] }
+            }
+          ],
+          "grow": 1,
+          "gap": 5,
+          "if": { "value": "item", "is": "Network" }
         }
       ],
-      "gap": 18
+      "gap": 4
+    }
+  },
+  "layouts": {
+    "small": {
+      "table": "set.sections",
+      "where": {
+        "any": [
+          { "value": "item", "is": "Memory" },
+          { "all": [{ "value": "item", "is": "CPU" }, "cpus"] },
+          { "all": [{ "value": "item", "is": ["GPU", "GPU memory"] }, "gpus"] },
+          { "all": [{ "value": "item", "is": "Drives" }, "drives"] },
+          { "all": [{ "value": "item", "is": "Network" }, "net.adapters"] }
+        ]
+      },
+      "grow": 1,
+      "empty": "No readings",
+      "columns": [
+        { "cell": { "text": "{item}" }, "grow": 1 },
+        {
+          "cell": {
+            "col": [
+              { "number": "cpus.{set.cpu}.temp", "size": "S", "if": { "value": "item", "is": "CPU" } },
+              { "number": "gpus.{set.gpu}.temp", "size": "S", "if": { "value": "item", "is": "GPU" } },
+              {
+                "repeat": "drives",
+                "where": {
+                  "any": [{ "value": "item.key", "is": "{set.drive}" }, { "value": "set.drive", "is": "auto" }]
+                },
+                "limit": 1,
+                "empty": "–",
+                "if": { "value": "item", "is": "Drives" },
+                "as": { "number": "item.temp", "size": "S" }
+              }
+            ]
+          },
+          "align": "end",
+          "drop": 1
+        },
+        {
+          "cell": {
+            "col": [
+              { "number": "cpus.{set.cpu}.load", "size": "M", "if": { "value": "item", "is": "CPU" } },
+              { "number": "gpus.{set.gpu}.load", "size": "M", "if": { "value": "item", "is": "GPU" } },
+              { "number": "mem.load", "size": "M", "if": { "value": "item", "is": "Memory" } },
+              { "number": "gpus.{set.gpu}.vram-load", "size": "M", "if": { "value": "item", "is": "GPU memory" } },
+              {
+                "repeat": "drives",
+                "where": {
+                  "any": [{ "value": "item.key", "is": "{set.drive}" }, { "value": "set.drive", "is": "auto" }]
+                },
+                "limit": 1,
+                "empty": "–",
+                "if": { "value": "item", "is": "Drives" },
+                "as": { "number": "item.{set.shows}", "size": "M" }
+              },
+              {
+                "repeat": "set.direction",
+                "limit": 1,
+                "empty": "–",
+                "if": { "all": [{ "value": "item", "is": "Network" }, "set.direction"] },
+                "as": {
+                  "row": [
+                    { "symbol": "down", "size": "S", "if": { "value": "item", "is": "down" } },
+                    { "symbol": "up", "size": "S", "if": { "value": "item", "is": "up" } },
+                    { "number": "net.adapters.{set.adapter}.down", "size": "M", "if": { "value": "item", "is": "down" } },
+                    { "number": "net.adapters.{set.adapter}.up", "size": "M", "if": { "value": "item", "is": "up" } }
+                  ],
+                  "gap": 4
+                }
+              }
+            ]
+          },
+          "align": "end"
+        }
+      ]
+    },
+    "graphs": {
+      "repeat": "set.sections",
+      "where": {
+        "any": [
+          { "value": "item", "is": "Memory" },
+          { "all": [{ "value": "item", "is": "CPU" }, "cpus"] },
+          { "all": [{ "value": "item", "is": ["GPU", "GPU memory"] }, "gpus"] },
+          { "all": [{ "value": "item", "is": "Drives" }, "drives"] },
+          { "all": [{ "value": "item", "is": "Network" }, "net.adapters"] }
+        ]
+      },
+      "across": "auto",
+      "wide": 200,
+      "fill": true,
+      "gap": 16,
+      "grow": 1,
+      "empty": "No readings",
+      "as": {
+        "col": [
+          {
+            "col": [
+              {
+                "row": [
+                  { "text": "CPU", "grow": 1 },
+                  { "number": "cpus.{set.cpu}.temp", "size": "S", "if": "cpus.{set.cpu}.temp", "drop": 2 },
+                  { "number": "cpus.{set.cpu}.load", "size": "M" }
+                ],
+                "gap": 10
+              },
+              { "bar": "cpus.{set.cpu}.load", "size": "S", "drop": 1 },
+              {
+                "trend": "cpu.load",
+                "roles": ["series-1"],
+                "minutes": "set.minutes",
+                "grow": 1,
+                "drop": 3,
+                "if": { "value": "cpu.id", "is": "{set.cpu}" }
+              }
+            ],
+            "grow": 1,
+            "gap": 4,
+            "if": { "value": "item", "is": "CPU" }
+          },
+          {
+            "col": [
+              {
+                "row": [
+                  { "text": "GPU", "grow": 1 },
+                  { "number": "gpus.{set.gpu}.temp", "size": "S", "if": "gpus.{set.gpu}.temp", "drop": 2 },
+                  { "number": "gpus.{set.gpu}.load", "size": "M" }
+                ],
+                "gap": 10
+              },
+              { "bar": "gpus.{set.gpu}.load", "size": "S", "drop": 1 },
+              {
+                "trend": "gpu.load",
+                "roles": ["series-2"],
+                "minutes": "set.minutes",
+                "grow": 1,
+                "drop": 3,
+                "if": { "value": "gpu.id", "is": "{set.gpu}" }
+              }
+            ],
+            "grow": 1,
+            "gap": 4,
+            "if": { "value": "item", "is": "GPU" }
+          },
+          {
+            "col": [
+              { "row": [{ "text": "Memory", "grow": 1 }, { "number": "mem.load", "size": "M" }], "gap": 10 },
+              { "bar": "mem.load", "size": "S", "drop": 1 },
+              { "trend": "mem.load", "roles": ["series-3"], "minutes": "set.minutes", "grow": 1, "drop": 3 }
+            ],
+            "grow": 1,
+            "gap": 4,
+            "if": { "value": "item", "is": "Memory" }
+          },
+          {
+            "col": [
+              {
+                "row": [{ "text": "GPU memory", "grow": 1 }, { "number": "gpus.{set.gpu}.vram-load", "size": "M" }],
+                "gap": 10
+              },
+              { "bar": "gpus.{set.gpu}.vram-load", "size": "S", "drop": 1 },
+              {
+                "trend": "gpu.vram.load",
+                "roles": ["series-4"],
+                "minutes": "set.minutes",
+                "grow": 1,
+                "drop": 3,
+                "if": { "value": "gpu.id", "is": "{set.gpu}" }
+              }
+            ],
+            "grow": 1,
+            "gap": 4,
+            "if": { "value": "item", "is": "GPU memory" }
+          },
+          {
+            "repeat": "drives",
+            "where": { "any": [{ "value": "item.key", "is": "{set.drive}" }, { "value": "set.drive", "is": "auto" }] },
+            "limit": 1,
+            "fill": true,
+            "grow": 1,
+            "if": { "value": "item", "is": "Drives" },
+            "as": {
+              "col": [
+                {
+                  "row": [{ "text": "{item.name}", "grow": 1 }, { "number": "item.{set.shows}", "size": "M" }],
+                  "gap": 10
+                },
+                { "bar": "item.{set.shows}", "size": "S", "drop": 1 }
+              ],
+              "gap": 4
+            }
+          },
+          {
+            "col": [
+              {
+                "row": [
+                  { "text": "Network", "grow": 1 },
+                  {
+                    "row": [
+                      { "symbol": "down", "size": "S" },
+                      { "number": "net.adapters.{set.adapter}.down", "size": "S" }
+                    ],
+                    "gap": 4,
+                    "if": { "value": "set.direction", "has": "down" }
+                  },
+                  {
+                    "row": [
+                      { "symbol": "up", "size": "S" },
+                      { "number": "net.adapters.{set.adapter}.up", "size": "S" }
+                    ],
+                    "gap": 4,
+                    "if": { "value": "set.direction", "has": "up" }
+                  }
+                ],
+                "gap": 10
+              },
+              {
+                "trend": "net.down",
+                "roles": ["series-6"],
+                "minutes": "set.minutes",
+                "grow": 1,
+                "drop": 3,
+                "if": {
+                  "all": [{ "value": "set.direction", "has": "down" }, { "value": "net.id", "is": "{set.adapter}" }]
+                }
+              },
+              {
+                "trend": "net.up",
+                "roles": ["series-3"],
+                "minutes": "set.minutes",
+                "grow": 1,
+                "drop": 3,
+                "if": {
+                  "all": [{ "value": "set.direction", "has": "up" }, { "value": "net.id", "is": "{set.adapter}" }]
+                }
+              }
+            ],
+            "grow": 1,
+            "gap": 4,
+            "if": { "value": "item", "is": "Network" }
+          }
+        ],
+        "gap": 4
+      }
+    },
+    "gauges": {
+      "repeat": "set.sections",
+      "where": {
+        "any": [
+          { "value": "item", "is": "Memory" },
+          { "all": [{ "value": "item", "is": "CPU" }, "cpus"] },
+          { "all": [{ "value": "item", "is": ["GPU", "GPU memory"] }, "gpus"] },
+          { "all": [{ "value": "item", "is": "Drives" }, "drives"] },
+          { "all": [{ "value": "item", "is": "Network" }, "net.adapters"] }
+        ]
+      },
+      "across": "auto",
+      "wide": 90,
+      "fill": true,
+      "gap": 12,
+      "grow": 1,
+      "empty": "No readings",
+      "as": {
+        "col": [
+          { "gauge": "cpus.{set.cpu}.load", "label": "", "grow": 1, "if": { "value": "item", "is": "CPU" } },
+          { "gauge": "gpus.{set.gpu}.load", "label": "", "grow": 1, "if": { "value": "item", "is": "GPU" } },
+          { "gauge": "mem.load", "label": "", "grow": 1, "if": { "value": "item", "is": "Memory" } },
+          {
+            "gauge": "gpus.{set.gpu}.vram-load",
+            "label": "",
+            "grow": 1,
+            "if": { "value": "item", "is": "GPU memory" }
+          },
+          { "text": "{item}", "align": "center", "if": { "value": "item", "not": ["Drives", "Network"] } },
+          {
+            "repeat": "drives",
+            "where": { "any": [{ "value": "item.key", "is": "{set.drive}" }, { "value": "set.drive", "is": "auto" }] },
+            "limit": 1,
+            "fill": true,
+            "grow": 1,
+            "if": { "value": "item", "is": "Drives" },
+            "as": {
+              "col": [
+                { "gauge": "item.{set.shows}", "label": "", "grow": 1 },
+                { "text": "{item.name}", "align": "center" }
+              ],
+              "gap": 4
+            }
+          },
+          {
+            "row": [
+              {
+                "col": [
+                  { "gauge": "net.adapters.{set.adapter}.down", "label": "", "grow": 1 },
+                  { "text": "Download", "align": "center" }
+                ],
+                "gap": 4,
+                "grow": 1,
+                "if": { "value": "set.direction", "has": "down" }
+              },
+              {
+                "col": [
+                  { "gauge": "net.adapters.{set.adapter}.up", "label": "", "grow": 1 },
+                  { "text": "Upload", "align": "center" }
+                ],
+                "gap": 4,
+                "grow": 1,
+                "if": { "value": "set.direction", "has": "up" }
+              }
+            ],
+            "gap": 12,
+            "grow": 1,
+            "if": { "value": "item", "is": "Network" }
+          }
+        ],
+        "gap": 4
+      }
     }
   }
 }

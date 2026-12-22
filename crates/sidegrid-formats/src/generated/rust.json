@@ -6442,7 +6442,7 @@
         "wide": {
           "type": "number",
           "description": "With auto or all: how wide each is at least, in px.",
-          "minimum": 16,
+          "minimum": 8,
           "maximum": 1000
         }
       },

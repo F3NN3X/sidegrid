@@ -1,0 +1,136 @@
+{
+  "format": 1,
+  "title": "Temperatures",
+  "about": "Every temperature Sidegrid knows of this PC, the hottest first. As bars or as gauges.",
+  "icon": "heat",
+  "size": { "min": { "width": 200, "height": 110 }, "usual": { "width": 380, "height": 220 } },
+  "needs": "temps",
+  "idle": "No temperatures",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "bars",
+      "options": [{ "value": "bars", "title": "Bars" }, { "value": "gauges", "title": "Gauges" }]
+    },
+    {
+      "type": "choice",
+      "id": "order",
+      "title": "Order",
+      "default": "-item.temp",
+      "options": [{ "value": "-item.temp", "title": "Hottest first" }, { "value": "", "title": "Always the same" }]
+    },
+    {
+      "type": "switch",
+      "id": "limits",
+      "title": "Use each part's own limit",
+      "default": true,
+      "hint": "A part that says how hot it may get is marked when it is hotter."
+    },
+    { "type": "switch", "id": "fans", "title": "Fans", "default": true, "if": { "value": "set.view", "is": "gauges" } }
+  ],
+  "presets": [{ "id": "gauges", "title": "Gauges", "set": { "view": "gauges" } }],
+  "pick": [
+    { "below": { "width": 330, "height": 190 }, "use": "view" },
+    { "below": { "height": 130 }, "use": "view" },
+    { "if": { "value": "set.view", "is": "gauges" }, "use": "gauges" }
+  ],
+  "view": {
+    "col": [
+      { "heading": "Temperatures", "icon": "heat", "id": "heading", "optional": "Heading", "drop": 3 },
+      {
+        "table": "temps",
+        "sort": "set.order",
+        "grow": 1,
+        "columns": [
+          {
+            "cell": {
+              "row": [
+                {
+                  "row": [
+                    { "symbol": "cpu", "size": "S", "if": { "value": "item.kind", "is": "cpu" } },
+                    { "symbol": "gpu", "size": "S", "if": { "value": "item.kind", "is": "gpu" } },
+                    { "symbol": "memory", "size": "S", "if": { "value": "item.kind", "is": "memory" } },
+                    { "symbol": "disk", "size": "S", "if": { "value": "item.kind", "is": "disk" } }
+                  ],
+                  "if": "item.kind",
+                  "id": "kind",
+                  "optional": "Icon",
+                  "drop": 2
+                },
+                { "text": "{item.name}" }
+              ],
+              "gap": 8
+            },
+            "grow": 1
+          },
+          {
+            "cell": {
+              "bar": "item.temp",
+              "size": "S",
+              "state": { "danger": { "all": ["set.limits", { "value": "item.temp", "above": "item.limit" }] } }
+            },
+            "grow": 1,
+            "id": "bar",
+            "optional": "Bar",
+            "drop": 1
+          },
+          {
+            "cell": {
+              "number": "item.temp",
+              "state": { "danger": { "all": ["set.limits", { "value": "item.temp", "above": "item.limit" }] } }
+            },
+            "align": "end"
+          }
+        ]
+      }
+    ]
+  },
+  "layouts": {
+    "gauges": {
+      "col": [
+        {
+          "repeat": "temps",
+          "sort": "set.order",
+          "limit": 4,
+          "across": "auto",
+          "wide": 78,
+          "fill": true,
+          "gap": 10,
+          "grow": 1,
+          "as": {
+            "col": [
+              {
+                "gauge": "item.temp",
+                "label": "",
+                "state": { "danger": { "all": ["set.limits", { "value": "item.temp", "above": "item.limit" }] } },
+                "grow": 1
+              },
+              { "text": "{item.name}", "align": "center" }
+            ],
+            "gap": 2
+          }
+        },
+        {
+          "repeat": "fans",
+          "limit": 4,
+          "across": "auto",
+          "wide": 130,
+          "gap": 6,
+          "if": { "all": ["set.fans", "fans"] },
+          "drop": 1,
+          "as": {
+            "row": [
+              { "symbol": "fan", "size": "S" },
+              { "text": "{item.name}", "style": "label", "grow": 1 },
+              { "number": "item.speed", "size": "S" }
+            ],
+            "gap": 6
+          }
+        }
+      ],
+      "gap": 10
+    }
+  }
+}

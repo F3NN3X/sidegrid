@@ -12,6 +12,8 @@ const FROM = "http://pictures.test";
 
 let built;
 test.beforeAll(async () => {
+  // It asks cargo for the themes, which waits for as long as the Rust steps of the check build something.
+  test.setTimeout(300_000);
   built = mkdtempSync(join(tmpdir(), "sidegrid-pictures-"));
   await buildPicture(built);
 });
@@ -133,7 +135,7 @@ test("only what makes room is dropped, and never a graph for a long name", async
   expect(await gone("system", "900x300", "long")).toEqual([]);
   expect(await gone("system", "1200x700", "long")).toEqual([]);
   expect(await gone("fps", "800x160", "usual")).toEqual(["trend 1"]);
-  expect(await gone("cpu", "220x700", "usual")).not.toContain("trend 4");
+  expect(await gone("cpu", "220x700", "usual")).not.toContain("trend 7");
   // One smaller than its widget is made for is shown when all on it can be read.
   const narrow = await wrong(page, "values-narrow", 'widget=sidegrid/values&sizes=150x400&settings={"columns":1}');
   expect(narrow).toEqual([]);

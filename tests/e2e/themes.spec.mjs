@@ -273,7 +273,9 @@ test("a theme or a screen that isn't what it should be leaves no display blank",
   let [wrong, isBroken] = [wrongs[0], false];
   await page.route("**/api/themes/mine/odd?*", async (route) => {
     const answer = await route.fetch();
-    const whole = await answer.json();
+    // The page was loaded again before it was here: nobody waits for this one.
+    const whole = await answer.json().catch(() => undefined);
+    if (!whole) return;
     await route.fulfill({ response: answer, json: { ...whole, theme: { ...whole.theme, ...wrong } } });
   });
   await page.route("**/api/screen", async (route) => {

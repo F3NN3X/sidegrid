@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "title": "Uptime",
+  "about": "How long the PC has been on.",
+  "icon": "clock",
+  "size": { "min": { "width": 240, "height": 80 }, "usual": { "width": 380, "height": 140 } },
+  "needs": "pc.uptime",
+  "idle": "Nobody knows how long the PC has been on",
+  "settings": [{ "type": "switch", "id": "seconds", "title": "Seconds", "default": true }],
+  "view": {
+    "col": [
+      { "heading": "Uptime", "icon": "clock", "note": "{pc.name}", "id": "heading", "optional": "Heading", "drop": 2 },
+      {
+        "row": [
+          {
+            "col": [
+              { "text": "{pc.uptime:d}", "style": "title", "size": "XL", "align": "center" },
+              { "text": "Days", "style": "label", "align": "center" }
+            ],
+            "box": "tile",
+            "justify": "center",
+            "grow": 1,
+            "gap": 2,
+            "if": { "value": "pc.uptime", "above": 86399 }
+          },
+          {
+            "col": [
+              { "text": "{pc.uptime:h}", "style": "title", "size": "XL", "align": "center" },
+              { "text": "Hours", "style": "label", "align": "center" }
+            ],
+            "box": "tile",
+            "justify": "center",
+            "grow": 1,
+            "gap": 2
+          },
+          {
+            "col": [
+              { "text": "{pc.uptime:m}", "style": "title", "size": "XL", "align": "center" },
+              { "text": "Min", "style": "label", "align": "center" }
+            ],
+            "box": "tile",
+            "justify": "center",
+            "grow": 1,
+            "gap": 2
+          },
+          {
+            "col": [
+              { "text": "{pc.uptime:s}", "style": "title", "size": "XL", "align": "center" },
+              { "text": "Sec", "style": "label", "align": "center" }
+            ],
+            "box": "tile",
+            "justify": "center",
+            "grow": 1,
+            "gap": 2,
+            "if": "set.seconds",
+            "drop": 1
+          }
+        ],
+        "gap": 8,
+        "grow": 1
+      }
+    ]
+  }
+}

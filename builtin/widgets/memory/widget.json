@@ -1,0 +1,68 @@
+{
+  "format": 1,
+  "title": "Memory",
+  "about": "How full the memory is, with a graph and the page file.",
+  "icon": "memory",
+  "size": { "min": { "width": 170, "height": 110 }, "usual": { "width": 380, "height": 240 } },
+  "needs": "mem.total",
+  "idle": "No memory readings",
+  "view": {
+    "col": [
+      {
+        "heading": "Memory",
+        "icon": "memory",
+        "note": "{mem.free} free",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 5
+      },
+      {
+        "row": [
+          { "number": "mem.load", "size": "L", "grow": 1 },
+          { "trend": "mem.load", "minutes": 10, "grow": 2, "id": "memory-graph", "optional": "Graph", "drop": 3 }
+        ],
+        "gap": 16,
+        "grow": 1
+      },
+      {
+        "col": [
+          {
+            "row": [{ "text": "In use", "style": "label", "grow": 1 }, { "text": "{mem.used of mem.total}" }],
+            "gap": 8
+          },
+          { "bar": "mem.used", "size": "M" }
+        ],
+        "gap": 4,
+        "if": { "value": "mem.used", "above": -1 },
+        "id": "memory-used",
+        "optional": "In use",
+        "drop": 1
+      },
+      {
+        "col": [
+          {
+            "row": [{ "text": "Page file", "style": "label", "grow": 1 }, { "text": "{page.used of page.total}" }],
+            "gap": 8
+          },
+          { "bar": "page.used", "size": "S" }
+        ],
+        "gap": 4,
+        "if": "page.total",
+        "id": "page-file",
+        "optional": "Page file",
+        "drop": 2
+      }
+    ]
+  },
+  "pick": [{ "below": { "width": 280, "height": 170 }, "use": "small" }],
+  "layouts": {
+    "small": {
+      "col": [
+        { "number": "mem.load", "size": "XXL", "grow": 1 },
+        { "text": "{mem.used of mem.total}", "style": "label", "if": "mem.used", "drop": 1 },
+        { "bar": "mem.load", "size": "M", "levels": "full" }
+      ],
+      "gap": 6
+    }
+  }
+}
