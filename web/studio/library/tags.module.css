@@ -1,0 +1,30 @@
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tags > li {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  padding-left: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--key);
+}
+
+.tags > li > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tags button {
+  width: 26px;
+  min-height: 26px;
+  --icon: 13px;
+}

@@ -1,0 +1,16 @@
+.file {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--key);
+}
+
+.file > h3 {
+  overflow-wrap: anywhere;
+}
+
+.after {
+  color: var(--dim);
+}

@@ -134,7 +134,7 @@ pub fn can_be_drawn(bytes: &[u8], kind: &str) -> bool {
 }
 
 /// Width and height of a picture, from its header.
-fn pixels(bytes: &[u8], kind: &str) -> Option<(u32, u32)> {
+pub fn pixels(bytes: &[u8], kind: &str) -> Option<(u32, u32)> {
     let be = |at: usize, n: usize| {
         bytes
             .get(at..at + n)

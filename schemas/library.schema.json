@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Library",
+  "description": "state/library.json: the tags of the pictures, videos and fonts in the library. The files themselves are in mine/files/.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "The version of the format."
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "LibraryFile",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its name in the library, such as desk.webp. One that isn't there any more can come back.",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "pattern": "\\S"
+            },
+            "uniqueItems": true,
+            "maxItems": 30
+          }
+        },
+        "required": [
+          "id",
+          "tags"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20000
+    }
+  },
+  "required": [
+    "format",
+    "files"
+  ],
+  "additionalProperties": false
+}

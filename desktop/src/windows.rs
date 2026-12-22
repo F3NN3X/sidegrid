@@ -129,6 +129,8 @@ fn create(
         // It shows when it is where it belongs.
         .visible(false)
         .background_color(BACKGROUND)
+        // Files that are dropped on it are for the page. Tauri would keep them.
+        .disable_drag_drop_handler()
         // With the data folder, so a run on a scratch folder leaves nothing in the real one.
         .data_directory(keeper.root().join("cache").join("webview"))
         // The page has the token, so the window shows nothing but our own.

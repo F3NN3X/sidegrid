@@ -2,7 +2,7 @@
 use super::answer::Wrong;
 use super::{
     Shared, agents, alerts, backups, connections, control, copies, copy, decks, display, drafts,
-    files, history, live, monitors, outside_picture, own, packages, pages, pair, parts,
+    files, history, library, live, monitors, outside_picture, own, packages, pages, pair, parts,
     plugin_picture, status, ticket, values,
 };
 use crate::connections::{BACK, DONE};
@@ -109,7 +109,10 @@ const OFFER: &str = "/api/package-offers/{name}";
 const ALERT_TEST: &str = "/api/alerts/{id}/test";
 const SCREEN_FILE: &str = "/api/screen/files/{name}";
 const PART_FILE: &str = "/api/screens/{package}/{id}/{*file}";
-const LIBRARY: &str = "/api/library/{name}";
+const LIBRARY: &str = "/api/library";
+const LIBRARY_FILE: &str = "/api/library/{name}";
+const LIBRARY_SMALL: &str = "/api/library/{name}/small";
+const LIBRARY_BACK: &str = "/api/library/{name}/back";
 const THEME: &str = "/api/themes/{package}/{theme}";
 const THEME_FILE: &str = "/api/themes/{package}/{theme}/{*file}";
 const AGENT_LIMITS: &str = "/api/agents/limits";
@@ -134,6 +137,11 @@ pub fn table() -> Vec<Route> {
         route(Method::POST, CHECK, ThisPc, files::check),
         route(Method::GET, "/api/parts", ThisPc, parts::all),
         route(Method::GET, PART_FILE, ThisPc, parts::screen_file),
+        route(Method::GET, LIBRARY, ThisPc, library::all),
+        route(Method::POST, LIBRARY, ThisPc, library::add).most(MOST_PACKAGE),
+        route(Method::DELETE, LIBRARY_FILE, ThisPc, library::delete),
+        route(Method::GET, LIBRARY_SMALL, ThisPc, library::small),
+        route(Method::POST, LIBRARY_BACK, ThisPc, library::put_back),
         route(Method::GET, DRAFT, ThisPc, drafts::read),
         route(Method::PUT, DRAFT, ThisPc, drafts::keep),
         route(Method::DELETE, DRAFT, ThisPc, drafts::remove),
@@ -188,7 +196,7 @@ pub fn table() -> Vec<Route> {
         route(Method::POST, "/api/answer", Display, agents::answer),
         route(Method::GET, "/api/screen", Display, display::screen),
         route(Method::GET, SCREEN_FILE, Display, display::file),
-        route(Method::GET, LIBRARY, Display, display::library),
+        route(Method::GET, LIBRARY_FILE, Display, library::one),
         route(Method::GET, THEME, Display, display::theme),
         route(Method::GET, THEME_FILE, Display, display::theme_file),
         route(Method::GET, WIDGET_FILE, Display, display::widget_file),

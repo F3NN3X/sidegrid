@@ -4452,6 +4452,32 @@ export interface IslandRule {
   off?: boolean;
 }
 /**
+ * state/library.json: the tags of the pictures, videos and fonts in the library. The files themselves are in mine/files/.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Library".
+ */
+export interface Library {
+  /**
+   * The version of the format.
+   */
+  format: 1;
+  /**
+   * @maxItems 20000
+   */
+  files: LibraryFile[];
+}
+export interface LibraryFile {
+  /**
+   * Its name in the library, such as desk.webp. One that isn't there any more can come back.
+   */
+  id: string;
+  /**
+   * @maxItems 30
+   */
+  tags: string[];
+}
+/**
  * On or off.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -7344,6 +7370,22 @@ export interface WireAddedDeck {
   id: string;
 }
 /**
+ * The answer to a file that was added to the library.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireAddedFile".
+ */
+export interface WireAddedFile {
+  /**
+   * What it is called there. The server makes the name.
+   */
+  name: string;
+  /**
+   * The very same was there already, under this name.
+   */
+  had: boolean;
+}
+/**
  * The answer to GET and PUT /api/agents: the coding agents on this PC, and what Sidegrid writes in their settings. While it is off their settings are only read, and seen and files are only there, for GET /api/agents?lines=1 and right after it was switched off.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -7972,6 +8014,82 @@ export interface WireLetIn {
   id: string;
 }
 /**
+ * GET /api/library: every file of the user's own, with what uses it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLibrary".
+ */
+export interface WireLibrary {
+  files: WireLibraryFile[];
+  /**
+   * What can't be read now, so nobody knows which files it uses.
+   */
+  unsure: WireLibraryUse[];
+}
+export interface WireLibraryFile {
+  /**
+   * Its name in the folder. A screen names it with mine/ in front, and a font without its ending.
+   */
+  name: string;
+  /**
+   * What it is by its bytes, whatever it is called. other: nothing that can be shown.
+   */
+  kind: "picture" | "icon" | "video" | "font" | "other";
+  bytes: number;
+  /**
+   * When it was written, such as 2026-01-31T18:30:00Z.
+   */
+  changed?: string;
+  width?: number;
+  height?: number;
+  /**
+   * Another one when the file is. Left out: it isn't the library's to delete.
+   */
+  version?: string;
+  /**
+   * Every file with this word here has the same bytes. Left out: there is no other one like it.
+   */
+  same?: string;
+  /**
+   * Why it can't be used, in a sentence.
+   */
+  problem?: string;
+  uses: WireLibraryUse[];
+  /**
+   * Stands for all that a delete has to tell of first, and is given back with it: ?told=. Left out: nothing uses it.
+   */
+  told?: string;
+}
+/**
+ * Something of the user's own that uses a file.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLibraryUse".
+ */
+export interface WireLibraryUse {
+  kind: "settings" | "displays" | "connections" | "alerts" | "screens" | "widgets" | "themes" | "changes";
+  /**
+   * Of the screen, the widget or the theme, or of the one alert.
+   */
+  id?: string;
+  /**
+   * The name people see.
+   */
+  title?: string;
+  /**
+   * Of a screen: the names of the pages that use it. Empty when it is only used on all of them.
+   */
+  pages?: string[];
+  /**
+   * Of a screen: it is used on all pages, as its background or what is pinned.
+   */
+  everywhere?: boolean;
+  /**
+   * The screen is a template.
+   */
+  template?: boolean;
+}
+/**
  * What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, asks, pair) come at once, and all of them when it connects. The files event is for the app and the studio alone.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -8338,7 +8456,17 @@ export interface WireChanged {
   /**
    * packages: one was installed, changed or taken away, and with it all it brings.
    */
-  kind: "settings" | "displays" | "connections" | "alerts" | "screens" | "widgets" | "themes" | "changes" | "packages";
+  kind:
+    | "settings"
+    | "displays"
+    | "connections"
+    | "alerts"
+    | "library"
+    | "screens"
+    | "widgets"
+    | "themes"
+    | "changes"
+    | "packages";
   /**
    * As GET /api/files/<kind> has it, or the id of the package. Left out for the kinds there is one of.
    */

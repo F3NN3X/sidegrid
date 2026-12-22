@@ -120,6 +120,7 @@ impl From<Refused> for Wrong {
                 "wrong",
                 "It has mistakes in it, so it was not saved.",
             ),
+            Refused::Used(say) => (Is::CONFLICT, "used", say.as_str()),
             Refused::Unusable(why) => (Is::UNPROCESSABLE_ENTITY, "unusable", why.as_str()),
             Refused::Broken(why, _) => (Is::UNPROCESSABLE_ENTITY, "broken", why.as_str()),
             Refused::LeavesOut(_) => (

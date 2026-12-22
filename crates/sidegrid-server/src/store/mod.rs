@@ -13,6 +13,7 @@ mod drafts;
 mod health;
 mod keys;
 mod kind;
+mod library;
 pub mod picture;
 mod replaced;
 mod restore;
@@ -30,6 +31,7 @@ pub use backup::{KEPT_BY_SOURCE, Made, TOLD};
 pub use beside::all as beside;
 pub use copy::built_in_files;
 pub use kind::{Doc, Kind};
+pub use library::{LARGEST_SIDE, Listed as InLibrary, Use};
 pub use replaced::Copy;
 pub use settings::{settings, written};
 pub use watch::{EVERY as LOOKS_EVERY, Hears, Name};
@@ -57,6 +59,8 @@ pub enum Refused {
     Name,
     /// The file is another one than the change was made from: the version it has now, if it is there.
     Stale(Option<String>),
+    /// Something uses it, and whoever wants it gone wasn't told of that: what does.
+    Used(String),
     /// The checker finds errors in the document.
     Wrong(Vec<Finding>),
     /// What was sent is not what it has to be.
@@ -140,6 +144,7 @@ pub struct Store {
     /// What the user should know, by what it is about.
     notes: Mutex<BTreeMap<&'static str, String>>,
     watch: Arc<Watch>,
+    library: Mutex<library::Library>,
 }
 
 /// A document with its bytes. None: another program holds it.
@@ -173,6 +178,7 @@ impl Store {
             health: Health::default(),
             notes: Mutex::default(),
             watch: Arc::default(),
+            library: Mutex::default(),
         };
         if store.found(&restore::finish(root, MARK_PATIENCE)) && !store.is_new_program() {
             versions::settle(root, program, || store.make_backup(None, || {}));

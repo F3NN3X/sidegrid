@@ -1,0 +1,7 @@
+.large > span {
+  border-radius: 10px;
+}
+
+.facts {
+  color: var(--dim);
+}

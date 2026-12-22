@@ -1,0 +1,46 @@
+.preview {
+  position: relative;
+  display: grid;
+  place-content: center;
+  place-items: center;
+  gap: 6px;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--field);
+  color: var(--dim);
+  --icon: 26px;
+}
+
+.preview > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Lines can be black or white, and are seen on this. */
+.icon {
+  background: var(--line-up);
+  color: var(--text);
+}
+
+.icon > img {
+  inset: 18%;
+  width: 64%;
+  height: 64%;
+}
+
+.font > span {
+  color: var(--text);
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+.player {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  border-radius: 10px;
+  background: var(--field);
+}

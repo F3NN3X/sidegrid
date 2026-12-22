@@ -15,6 +15,9 @@ path = "src/main.rs"
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 getrandom = "0.4"
+# The pictures of the library: read, turned and made smaller. All of it is Rust, so a broken file reaches no memory (image, MIT or
+# Apache-2.0; below it zune-jpeg, image-webp and png, the same; moxcms, BSD-3-Clause or Apache-2.0).
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["service", "tokio"] }
 # The history. SQLite itself is compiled with it, so nothing has to be installed.

@@ -1,4 +1,4 @@
-//! What the files of a data folder's `state/` say that the schema cannot: alerts, displays, connections and settings.
+//! What the files of a data folder's `state/` say that the schema cannot: alerts, displays, connections, settings and the library.
 mod address;
 mod alerts;
 mod connections;
@@ -20,11 +20,12 @@ use std::fs;
 use std::path::Path;
 
 /// The files that may be in `state/` and are checked, with the format each is held to.
-const FILES: [(&str, &str); 4] = [
+const FILES: [(&str, &str); 5] = [
     ("alerts", "Alerts"),
     ("displays", "Displays"),
     ("connections", "Connections"),
     ("settings", "Settings"),
+    ("library", "Library"),
 ];
 
 /// What the checks of one file read around it: the data folder, and what an alert's names may stand for.
@@ -78,9 +79,9 @@ pub fn check_state(root: &Path) -> Report {
     }
 }
 
-/// What else is in state/ that is ours: a file that is named like one of the four but is not, which nobody would read.
+/// What else is in state/ that is ours: a file that is named like one of these but is not, which nobody would read.
 fn unknown(root: &Path) -> Vec<Finding> {
-    // The files the app keeps there besides the four.
+    // The files the app keeps there besides them.
     const OTHER: [&str; 2] = ["secrets", "installed"];
     let known: Vec<&str> = FILES.iter().map(|(n, _)| *n).chain(OTHER).collect();
     let mut sink = Sink::new("state");
@@ -130,6 +131,11 @@ fn check_file(name: &str, doc: &Value, ctx: &Ctx<'_>, sink: &mut Sink) {
         "alerts" => alerts::check(doc, ctx, &mut Used::default(), sink),
         "displays" => displays::check(doc, ctx.root, sink),
         "connections" => connections::check(doc, ctx.root, sink),
+        "library" => {
+            let files = items(doc.get("files")).iter().enumerate();
+            let ids = files.map(|(i, file)| (format!("files[{i}].id"), text(file, "id").into()));
+            unique("file", &ids.collect::<Vec<_>>(), sink);
+        }
         _ => settings::check(doc, ctx.root, sink),
     }
 }

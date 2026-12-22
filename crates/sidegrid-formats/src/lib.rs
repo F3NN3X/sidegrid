@@ -49,4 +49,4 @@ pub use path::{fill_path, percent_decode};
 pub use scaffold::{Kind, create};
 pub use sidegrid_scripts::Helper;
 pub use state::{check_state, hide_secrets, keep_secrets};
-pub use theme_files::{LARGEST_SCRIPT, can_be_drawn};
+pub use theme_files::{LARGEST_SCRIPT, can_be_drawn, pixels};

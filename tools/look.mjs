@@ -4,7 +4,7 @@
 // The server is one of its own, on a folder of its own, and every name and value is made up.
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
 import { build } from "vite";
@@ -27,6 +27,7 @@ const AT_ONCE = 4;
  *   name      what the picture is called
  *   at        where it is, when that is not just the section
  *   files     what the user has made, by its name in the server's files. Those of all states are there for each of them
+ *   folder    what lies in the server's folder, by its path there, as bytes. Those of all states are there too
  *   answers   what the server is made to say, by its path. "gone": it doesn't answer. `{ events }`: a stream. A function: what it says
  *             itself, changed. Left out, it says it itself
  *   until     what is there when it can be looked at
@@ -159,6 +160,10 @@ let token;
 try {
   token = await server.start();
   await Promise.all(jobs.flatMap((state) => Object.entries(state.files ?? {})).map(put));
+  for (const [path, bytes] of jobs.flatMap((state) => Object.entries(state.folder ?? {}))) {
+    mkdirSync(dirname(join(server.folder, path)), { recursive: true });
+    writeFileSync(join(server.folder, path), bytes);
+  }
   const waiting = [...jobs];
   const one = async () => {
     for (let state = waiting.shift(); state; state = waiting.shift()) await look(state);

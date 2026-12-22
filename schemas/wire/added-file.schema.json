@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireAddedFile",
+  "description": "The answer to a file that was added to the library.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "What it is called there. The server makes the name."
+    },
+    "had": {
+      "type": "boolean",
+      "description": "The very same was there already, under this name."
+    }
+  },
+  "required": [
+    "name",
+    "had"
+  ],
+  "additionalProperties": false
+}

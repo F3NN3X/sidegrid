@@ -1,0 +1,15 @@
+.notes {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.failed {
+  display: grid;
+  gap: 4px;
+  max-height: 180px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}

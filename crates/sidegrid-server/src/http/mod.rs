@@ -15,6 +15,7 @@ mod frames;
 pub mod guard;
 mod headers;
 mod history;
+mod library;
 pub mod limits;
 mod live;
 mod monitors;
