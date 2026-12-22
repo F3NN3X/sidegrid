@@ -117,6 +117,8 @@ test("a screen is edited, a display shows it at once, and nothing is lost while 
   // What is undone on another page is shown.
   await rename("Second", "Later");
   await pages.getByRole("button", { name: "Morning" }).click();
+  // On a busy PC the key comes before the page, and then it is for the one before it.
+  await expect(pages.getByRole("button", { name: "Morning" })).toHaveAttribute("aria-current", "page");
   await studio.keyboard.press("Control+z");
   await expect(pages.getByRole("button", { name: "Second" })).toHaveAttribute("aria-current", "page");
   await pages.getByRole("button", { name: "Morning" }).click();

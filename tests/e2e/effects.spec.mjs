@@ -60,13 +60,14 @@ const HIDDEN = {
     "const hay = 'a'.repeat(3e6), needle = 'a'.repeat(1e5) + 'b'; export default (fx) => fx.frame((t) => t > 2000 && hay.indexOf(needle));",
     "was stopped: it doesn't answer.",
   ],
-  // Busy in every third frame, for about as long on any PC.
+  // Busy in every third frame, for about as long on any PC: more than its share, and far from the half second that is no answer. A PC that
+  // has much else to do takes several times as long for it.
   Third: [
     `const hay = "a".repeat(1e6);
     export default (fx) => {
       let [n, size] = [0, 60];
       fx.frame((t, dt) => {
-        if (n % 3 === 1 && dt < 130) size *= 1.3;
+        if (n % 3 === 1 && dt < 75) size *= 1.3;
         if (n++ % 3 === 0) hay.indexOf("a".repeat(size) + "b");
       });
     };`,
