@@ -228,3 +228,139 @@ async fn a_redirect_is_not_followed() {
     assert_eq!(hits.load(Ordering::SeqCst), 0);
     assert!(host.values().is_empty());
 }
+
+/// Declared, and sent by nobody: each with the reason why.
+const NOT_SENT: [(&str, &str); 0] = [];
+
+/// The code that sends values, by file: without its tests and what is only said about it.
+fn code() -> Vec<String> {
+    fn read(folder: &std::path::Path, all: &mut Vec<String>) {
+        for entry in std::fs::read_dir(folder).expect("a folder") {
+            let path = entry.expect("an entry").path();
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            if path.is_dir() && name != "tests" {
+                read(&path, all);
+            } else if name.ends_with(".rs") && !name.contains("tests") && name != "stand_in.rs" {
+                let text = std::fs::read_to_string(&path).expect("a file");
+                let text = text.replace("\r\n", "\n");
+                let tests = text.find("#[cfg(test)]\nmod tests {").unwrap_or(text.len());
+                let lines = text[..tests].lines();
+                let lines = lines.filter(|line| !line.trim_start().starts_with("//"));
+                all.push(lines.collect::<Vec<_>>().join("\n"));
+            }
+        }
+    }
+    let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut all = Vec::new();
+    read(&here.join("src"), &mut all);
+    read(&here.join("../sidegrid-server/src"), &mut all);
+    all
+}
+
+/// Whether a file seems to write this name, whole or put together as in `"weather.{field}"`. Then what is put in has to be in the file too.
+/// It reads the code and runs nothing, so a word that stands there for something else counts as well, and the fields of a list aren't looked
+/// at.
+fn writes(file: &str, name: &str) -> bool {
+    let has = |word: &str| {
+        let mut parts = file.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '-'));
+        word == "*" || parts.any(|part| part == word)
+    };
+    // That somebody asks whether a value is wanted sends nothing.
+    let file = file.replace("wanted(\"", "wanted(");
+    file.split('"').any(|text| {
+        let (own, parts): (Vec<&str>, Vec<&str>) =
+            (text.split('.').collect(), name.split('.').collect());
+        let is_put_in = |part: &str| part.starts_with('{') && part.ends_with('}');
+        own.len() == parts.len()
+            && !is_put_in(own[0])
+            && own
+                .iter()
+                .zip(&parts)
+                .all(|(a, b)| a == b || is_put_in(a) && has(b))
+    })
+}
+
+/// A value that is declared and that nobody sends stays empty for ever, and a widget that shows it too.
+#[tokio::test]
+async fn every_value_that_is_declared_is_sent_by_somebody() {
+    // The made-up PC with everything it has, and a game that starts while it is watched.
+    let mut body: serde_json::Value = serde_json::from_str(PC).expect("json");
+    let idle = body.to_string();
+    let game = "plugins.Acme.FPS.fps.";
+    for (name, reading) in [
+        ("fps", json!({ "value": 144, "unit": "FPS" })),
+        ("fps-low-1", json!({ "value": 90, "unit": "FPS" })),
+        ("fps-low-0.1", json!({ "value": 60, "unit": "FPS" })),
+        ("frametime", json!({ "value": 6.9, "unit": "ms" })),
+        ("window-title", json!({ "text": "Some Game", "unit": "" })),
+        ("gpu-limit", json!({ "text": "GPU bound", "unit": "" })),
+        (
+            "gpu-name",
+            json!({ "text": "Acme Graphics X1", "unit": "" }),
+        ),
+        ("gpu-power-limit", json!({ "value": 300, "unit": "W" })),
+        (
+            "frametime-history",
+            json!({ "text": "-", "unit": "", "table": { "columns": ["ms"], "rows": [["6.90"], ["41,20 ms"]] } }),
+        ),
+    ] {
+        body["sensors"][format!("{game}{name}")] = reading;
+    }
+    let (address, requests, server) = stand_in(Box::leak(idle.into_boxed_str())).await;
+    let host = Arc::new(Recorder::new().with_setting("network.data.address", json!(address)));
+    let api = Arc::new(SensorApi::every(Duration::from_millis(40)));
+    let running = start(api.clone(), host.clone());
+    until("two requests", || requests.load(Ordering::SeqCst) >= 2).await;
+    running.stop().await;
+    server.abort();
+    // The app that has the sensors is another one now, and what was seen before still counts.
+    let (address, requests, server) = stand_in(Box::leak(body.to_string().into_boxed_str())).await;
+    host.set_setting("network.data.address", json!(address));
+    let running = start(api, host.clone());
+    until("two requests", || requests.load(Ordering::SeqCst) >= 2).await;
+    running.stop().await;
+    server.abort();
+    assert_eq!(host.log(), Vec::<String>::new());
+    let sent = host.values();
+
+    let (code, mut missing) = (code(), Vec::new());
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../builtin/sources");
+    for source in std::fs::read_dir(folder).expect("the sources") {
+        let source = source.expect("a folder");
+        let text = std::fs::read_to_string(source.path().join("source.json")).expect("a source");
+        let file: serde_json::Value = serde_json::from_str(&text).expect("json");
+        let is_sensors = source.file_name() == "pc" || source.file_name() == "game";
+        for (name, def) in file["values"].as_object().into_iter().flatten() {
+            // Of the sensors it is seen, field by field, and of the others it is read in the code.
+            let is_seen = is_sensors && !sidegrid_sources::WINDOWS_NAMES.contains(&name.as_str());
+            if !is_seen {
+                if !code.iter().any(|file| writes(file, name)) {
+                    missing.push(name.clone());
+                }
+                continue;
+            }
+            let one = name.replace('*', "acme-core-8");
+            let value = sent.get(&one).filter(|v| !v.is_null());
+            if value.is_none() {
+                missing.push(name.clone());
+            }
+            for field in def["fields"]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .map(|(f, _)| f)
+            {
+                let mut rows = value.and_then(|v| v.as_array()).into_iter().flatten();
+                if !rows.any(|row| !row[field].is_null()) {
+                    missing.push(format!("{name}.{field}"));
+                }
+            }
+        }
+    }
+    missing.retain(|name| !NOT_SENT.iter().any(|(known, _)| known == name));
+    assert_eq!(
+        missing,
+        Vec::<String>::new(),
+        "declared, and sent by nobody"
+    );
+}

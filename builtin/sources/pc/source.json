@@ -12,6 +12,10 @@
       "label": "Time since start",
       "unit": "s"
     },
+    "cpu.id": {
+      "label": "Processor in use, as in the list of them",
+      "type": "id"
+    },
     "cpu.name": {
       "label": "Processor",
       "type": "text"
@@ -67,8 +71,103 @@
           "min": 0,
           "max": 100,
           "levels": "load"
+        },
+        "clock": {
+          "unit": "Hz",
+          "min": 0,
+          "max": "auto"
+        },
+        "power": {
+          "unit": "W",
+          "min": 0,
+          "max": "auto",
+          "format": "1"
+        },
+        "voltage": {
+          "unit": "V",
+          "min": 0,
+          "max": "auto",
+          "format": "2"
         }
       }
+    },
+    "cpu.*.cores": {
+      "label": "Cores of one processor",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "load": {
+          "unit": "%",
+          "min": 0,
+          "max": 100,
+          "levels": "load"
+        },
+        "clock": {
+          "unit": "Hz",
+          "min": 0,
+          "max": "auto"
+        },
+        "power": {
+          "unit": "W",
+          "min": 0,
+          "max": "auto",
+          "format": "1"
+        },
+        "voltage": {
+          "unit": "V",
+          "min": 0,
+          "max": "auto",
+          "format": "2"
+        }
+      }
+    },
+    "cpus": {
+      "label": "Processors",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "load": {
+          "unit": "%",
+          "min": 0,
+          "max": 100,
+          "levels": "load"
+        },
+        "temp": {
+          "unit": "°C",
+          "min": 20,
+          "max": 100,
+          "levels": "temp"
+        },
+        "power": {
+          "unit": "W",
+          "min": 0,
+          "max": "auto"
+        },
+        "clock": {
+          "unit": "Hz",
+          "min": 0,
+          "max": "auto"
+        },
+        "peak": {
+          "unit": "%",
+          "min": 0,
+          "max": 100,
+          "levels": "load"
+        }
+      }
+    },
+    "gpu.id": {
+      "label": "Graphics card in use, as in the list of them",
+      "type": "id"
     },
     "gpu.name": {
       "label": "Graphics card",
@@ -90,6 +189,14 @@
       "levels": "temp",
       "history": true
     },
+    "gpu.hotspot": {
+      "label": "Graphics card hot spot",
+      "unit": "°C",
+      "min": 20,
+      "max": 110,
+      "levels": "temp",
+      "history": true
+    },
     "gpu.memtemp": {
       "label": "Graphics memory temperature",
       "unit": "°C",
@@ -103,8 +210,24 @@
       "max": "auto",
       "history": true
     },
+    "gpu.power.limit": {
+      "label": "Graphics card power limit",
+      "unit": "W"
+    },
+    "gpu.power.share": {
+      "label": "Share of the graphics card's power limit",
+      "unit": "%",
+      "min": 0,
+      "max": 100
+    },
     "gpu.clock": {
       "label": "Graphics card speed",
+      "unit": "Hz",
+      "min": 0,
+      "max": "auto"
+    },
+    "gpu.memclock": {
+      "label": "Graphics memory speed",
       "unit": "Hz",
       "min": 0,
       "max": "auto"
@@ -138,6 +261,88 @@
     "gpu.vram.free": {
       "label": "Graphics memory free",
       "unit": "iB"
+    },
+    "gpus": {
+      "label": "Graphics cards",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "load": {
+          "unit": "%",
+          "min": 0,
+          "max": 100,
+          "levels": "load"
+        },
+        "temp": {
+          "unit": "°C",
+          "min": 20,
+          "max": 100,
+          "levels": "temp"
+        },
+        "hotspot": {
+          "unit": "°C",
+          "min": 20,
+          "max": 110,
+          "levels": "temp"
+        },
+        "memtemp": {
+          "unit": "°C",
+          "min": 20,
+          "max": 110
+        },
+        "power": {
+          "unit": "W",
+          "min": 0,
+          "max": "item.power-limit"
+        },
+        "power-limit": {
+          "unit": "W"
+        },
+        "power-share": {
+          "unit": "%",
+          "min": 0,
+          "max": 100
+        },
+        "clock": {
+          "unit": "Hz",
+          "min": 0,
+          "max": "auto"
+        },
+        "memclock": {
+          "unit": "Hz",
+          "min": 0,
+          "max": "auto"
+        },
+        "fan": {
+          "unit": "rpm",
+          "min": 0,
+          "max": "auto"
+        },
+        "vram": {
+          "unit": "iB",
+          "min": 0,
+          "max": "item.vram-total",
+          "levels": "full"
+        },
+        "vram-total": {
+          "unit": "iB"
+        },
+        "vram-load": {
+          "unit": "%",
+          "min": 0,
+          "max": 100,
+          "levels": "full"
+        },
+        "vram-free": {
+          "unit": "iB"
+        }
+      }
     },
     "mem.load": {
       "label": "Memory load",
@@ -178,6 +383,10 @@
       "label": "Page file",
       "unit": "iB"
     },
+    "net.id": {
+      "label": "Network adapter in use, as in the list of them",
+      "type": "id"
+    },
     "net.name": {
       "label": "Network adapter",
       "type": "text"
@@ -214,8 +423,11 @@
     "net.adapters": {
       "label": "Network adapters",
       "type": "list",
-      "key": "name",
+      "key": "id",
       "fields": {
+        "id": {
+          "type": "id"
+        },
         "name": {
           "type": "text"
         },
@@ -226,6 +438,18 @@
         "up": {
           "unit": "B/s",
           "max": "auto"
+        },
+        "down-total": {
+          "unit": "B"
+        },
+        "up-total": {
+          "unit": "B"
+        },
+        "use": {
+          "unit": "%",
+          "min": 0,
+          "max": 100,
+          "format": "2"
         }
       }
     },
@@ -368,6 +592,9 @@
           "min": 20,
           "max": 100,
           "levels": "temp"
+        },
+        "limit": {
+          "unit": "°C"
         },
         "kind": {
           "type": "word",

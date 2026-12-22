@@ -25,6 +25,7 @@ const NUMBERS: Record<string, [usual: number, largest: number]> = {
   ms: [8.4, 999],
   s: [5460, 863_000],
   dB: [-18.4, -60.2],
+  V: [1.18, 1.52],
 };
 /** Values that are nothing like others with their unit. */
 const OWN: Record<string, [usual: number, largest: number]> = {
@@ -40,6 +41,9 @@ const ROWS: Record<string, number> = { "calendar.days": 31, "calendar.weekdays":
 /** Lists of many small things. */
 const MANY: Record<string, [number, number]> = {
   "cpu.cores": [16, 64],
+  "cpu.sidegrid-1.cores": [16, 64],
+  cpus: [1, 2],
+  gpus: [2, 3],
   "agents.claude.limits": [2, 3],
   "wavelink.channels": [5, 8],
   "agents.claude.days": [35, 35],
@@ -58,6 +62,8 @@ const LONG = "Example with a name that is longer than most of them ever are";
 const LONGEST: Record<string, string[]> = {
   "cpu.name": ["AMD Ryzen 9 9950X3D 16-Core Processor"],
   "gpu.name": ["NVIDIA GeForce RTX 4070 Ti SUPER"],
+  "cpus.name": ["Intel(R) Core(TM) Ultra 9 285K Processor"],
+  "gpus.name": ["NVIDIA GeForce RTX 4070 Ti SUPER"],
   "net.name": ["Intel(R) Ethernet Controller I226-V"],
   "display.size": ["7680 x 2160"],
   "calendar.month": ["September"],

@@ -41,7 +41,7 @@ pub struct Kind {
     pub belongs: String,
     pub title: String,
     pub address: Address,
-    /// It is a place, found by its name.
+    /// It is one of several places that a source is read for.
     pub place: bool,
     /// There is never more than one.
     pub one: bool,
@@ -198,6 +198,11 @@ impl Kind {
             .chain(needed.filter_map(|f| f["id"].as_str()))
     }
 
+    /// Whether it is a place on the map, found by its name: it has the field that the name goes in.
+    pub fn is_searched(&self) -> bool {
+        self.place && self.fields.iter().any(|f| f["id"] == "place")
+    }
+
     /// Whether a value of the source has this word where a place has its id.
     pub fn is_value(&self, id: &str) -> bool {
         let name = format!("{}.{id}", self.belongs);
@@ -210,7 +215,7 @@ impl Kind {
         let mut told: Map<String, Value> = self.from.as_object().cloned().unwrap_or_default();
         told.insert("for".into(), self.belongs.as_str().into());
         told.entry("fields").or_insert_with(|| json!([]));
-        if self.place {
+        if self.is_searched() {
             told.insert("place".into(), true.into());
         }
         if self.plugin {

@@ -183,6 +183,17 @@ fn an_old_backup_brings_a_place_back_whole_and_no_key_to_an_old_address() {
 }
 
 #[test]
+fn a_host_to_ping_is_a_place_that_is_not_on_the_map() {
+    let (_root, saved) = scratch("ping");
+    let ping = |fields: Value| typed(json!({ "for": "ping", "fields": fields }));
+    let id = saved.add(ping(json!({ "host": "nas.example", "port": 445 })));
+    assert_eq!(id.expect("added"), "nas-example");
+    assert!(saved.add(ping(json!({ "port": 445 }))).is_err());
+    let far = json!({ "host": "nas.example", "latitude": 59.9, "longitude": 10.7 });
+    assert!(saved.add(ping(far)).is_err());
+}
+
+#[test]
 fn saved_again_it_is_tried_again() {
     let (_root, saved) = scratch("again");
     let same = || obs(HERE, json!({ "password": "one" }));

@@ -1,0 +1,92 @@
+{
+  "format": 1,
+  "title": "Ping",
+  "about": "How long hosts of your choice take to answer, such as your router, a server or a website.",
+  "keep": 150,
+  "places": {
+    "title": "Host",
+    "fields": [
+      {
+        "type": "text",
+        "id": "host",
+        "title": "Name or address",
+        "hint": "Such as nas.local, 192.168.1.1 or example.com.",
+        "required": true
+      },
+      {
+        "type": "number",
+        "id": "port",
+        "title": "Port",
+        "hint": "One that it answers on: 443 for a website, 445 for a shared folder.",
+        "default": 443,
+        "min": 1,
+        "max": 65535
+      },
+      {
+        "type": "number",
+        "id": "every",
+        "title": "Seconds between two tries",
+        "default": 5,
+        "min": 2,
+        "max": 60,
+        "unit": "s"
+      }
+    ]
+  },
+  "values": {
+    "ping.name": {
+      "label": "Host",
+      "type": "text"
+    },
+    "ping.ms": {
+      "label": "Time to answer",
+      "unit": "ms",
+      "min": 0,
+      "max": "auto",
+      "format": "1",
+      "levels": {
+        "warning": 100,
+        "danger": 250
+      },
+      "history": true
+    },
+    "ping.mean": {
+      "label": "Time to answer, average of the last tries",
+      "unit": "ms",
+      "min": 0,
+      "max": "auto",
+      "format": "1"
+    },
+    "ping.jitter": {
+      "label": "Jitter",
+      "unit": "ms",
+      "min": 0,
+      "max": "auto",
+      "format": "1"
+    },
+    "ping.lost": {
+      "label": "Tries without an answer",
+      "unit": "%",
+      "min": 0,
+      "max": 100
+    },
+    "ping.state": {
+      "label": "Whether the host answers",
+      "type": "word",
+      "states": {
+        "waiting": "info",
+        "ok": "ok",
+        "no-answer": "danger",
+        "not-found": "warning",
+        "no-network": "off"
+      },
+      "map": {
+        "waiting": "Trying",
+        "ok": "Answers",
+        "no-answer": "Doesn't answer",
+        "not-found": "Name not found",
+        "no-network": "This PC has no network"
+      }
+    }
+  }
+}

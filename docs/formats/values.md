@@ -293,6 +293,9 @@ The game being played: frame rate, frame times and what holds it back.
 | `game.limit` | What holds the game back | word: cpu, gpu, memory, heat, power, none |
 | `game.why` | Why it is held back | text |
 | `game.spread` | Frame times, sorted | list of items with from, share, state |
+| `game.spread.10s` | Frame times of the last 10 seconds, sorted | list of items with from, share, state |
+| `game.spread.1m` | Frame times of the last minute, sorted | list of items with from, share, state |
+| `game.spread.5m` | Frame times of the last 5 minutes, sorted | list of items with from, share, state |
 
 ### Music
 
@@ -348,24 +351,33 @@ What the sensors of this PC say: processor, graphics card, memory, drives, netwo
 | --- | --- | --- |
 | `pc.name` | This PC | text |
 | `pc.uptime` | Time since start | number, s |
+| `cpu.id` | Processor in use, as in the list of them | id |
 | `cpu.name` | Processor | text |
 | `cpu.load` | Processor load | number, % |
 | `cpu.temp` | Processor temperature | number, °C |
 | `cpu.power` | Processor power | number, W |
 | `cpu.clock` | Processor speed | number, Hz |
 | `cpu.peak` | Busiest core | number, % |
-| `cpu.cores` | Processor cores | list of items with id, load |
+| `cpu.cores` | Processor cores | list of items with id, load, clock, power, voltage |
+| `cpu.*.cores` | Cores of one processor | list of items with id, load, clock, power, voltage |
+| `cpus` | Processors | list of items with id, name, load, temp, power, clock, peak |
+| `gpu.id` | Graphics card in use, as in the list of them | id |
 | `gpu.name` | Graphics card | text |
 | `gpu.load` | Graphics card load | number, % |
 | `gpu.temp` | Graphics card temperature | number, °C |
+| `gpu.hotspot` | Graphics card hot spot | number, °C |
 | `gpu.memtemp` | Graphics memory temperature | number, °C |
 | `gpu.power` | Graphics card power | number, W |
+| `gpu.power.limit` | Graphics card power limit | number, W |
+| `gpu.power.share` | Share of the graphics card's power limit | number, % |
 | `gpu.clock` | Graphics card speed | number, Hz |
+| `gpu.memclock` | Graphics memory speed | number, Hz |
 | `gpu.fan` | Graphics card fan | number, rpm |
 | `gpu.vram` | Graphics memory used | number, iB |
 | `gpu.vram.total` | Graphics memory | number, iB |
 | `gpu.vram.load` | Graphics memory load | number, % |
 | `gpu.vram.free` | Graphics memory free | number, iB |
+| `gpus` | Graphics cards | list of items with id, name, load, temp, hotspot, memtemp, power, power-limit, power-share, clock, memclock, fan, vram, vram-total, vram-load, vram-free |
 | `mem.load` | Memory load | number, % |
 | `mem.used` | Memory used | number, iB |
 | `mem.free` | Memory free | number, iB |
@@ -373,19 +385,20 @@ What the sensors of this PC say: processor, graphics card, memory, drives, netwo
 | `page.load` | Page file load | number, % |
 | `page.used` | Page file used | number, iB |
 | `page.total` | Page file | number, iB |
+| `net.id` | Network adapter in use, as in the list of them | id |
 | `net.name` | Network adapter | text |
 | `net.down` | Download speed | number, B/s |
 | `net.up` | Upload speed | number, B/s |
 | `net.down.total` | Downloaded since start | number, B |
 | `net.up.total` | Uploaded since start | number, B |
 | `net.use` | Adapter use | number, % |
-| `net.adapters` | Network adapters | list of items with name, down, up |
+| `net.adapters` | Network adapters | list of items with id, name, down, up, down-total, up-total, use |
 | `net.cards` | Network cards | list of items with name, state, speed, ip4, ip6 |
 | `drives` | Drives | list of items with name, model, load, used, free, total, temp, life, read, write, busy, written, hours, spare, limit |
 | `drives.read` | All drives, reading | number, B/s |
 | `drives.write` | All drives, writing | number, B/s |
 | `drives.hottest` | Hottest drive | number, °C |
-| `temps` | Temperatures | list of items with name, temp, kind |
+| `temps` | Temperatures | list of items with name, temp, limit, kind |
 | `power.total` | Processor and graphics power | number, W |
 | `power.parts` | Power by part | list of items with name, power, limit |
 | `fans` | Fans | list of items with name, speed, duty |
@@ -394,6 +407,19 @@ What the sensors of this PC say: processor, graphics card, memory, drives, netwo
 | `programs.threads` | Threads | number |
 | `display.hz` | Refresh rate | number, Hz |
 | `display.size` | Resolution | text |
+
+### Ping
+
+How long hosts of your choice take to answer, such as your router, a server or a website.
+
+| Name | What it is | Takes |
+| --- | --- | --- |
+| `ping.name` | Host | text |
+| `ping.ms` | Time to answer | number, ms |
+| `ping.mean` | Time to answer, average of the last tries | number, ms |
+| `ping.jitter` | Jitter | number, ms |
+| `ping.lost` | Tries without an answer | number, % |
+| `ping.state` | Whether the host answers | word: waiting, ok, no-answer, not-found, no-network |
 
 ### Sensors
 

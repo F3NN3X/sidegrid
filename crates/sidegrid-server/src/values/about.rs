@@ -97,6 +97,16 @@ pub fn named(name: &str) -> Option<Named<'_>> {
     })
 }
 
+/// The same values with a place in the middle: `ping.ms` is `ping.<place>.ms` too, and is kept and written down like it.
+fn for_places(values: &Value) -> Value {
+    let all = values.as_object().into_iter().flatten();
+    let all = all.filter_map(|(name, def)| {
+        let (source, rest) = name.split_once('.')?;
+        Some((format!("{source}.*.{rest}"), def.clone()))
+    });
+    Value::Object(all.collect())
+}
+
 /// Whether a name fits one in which `*` stands for one part.
 pub fn fits(pattern: &str, name: &str) -> bool {
     pattern.split('.').count() == name.split('.').count()
@@ -128,6 +138,9 @@ impl Default for About {
         for (_, source) in embedded_sources() {
             let keep = source["keep"].as_f64().map(Duration::from_secs_f64);
             own.add(&source["values"], keep);
+            if source.get("places").is_some() {
+                own.add(&for_places(&source["values"]), keep);
+            }
         }
         Self {
             own,
@@ -264,5 +277,7 @@ mod tests {
             assert!(about.traits(name).fast, "{name}");
         }
         assert!(!about.traits("audio.channels").fast);
+        // One of several places is kept as the first is.
+        assert!(about.has_history("ping.nas.ms") && !about.has_history("ping.nas.name"));
     }
 }

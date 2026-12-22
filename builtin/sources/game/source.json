@@ -89,6 +89,87 @@
           }
         }
       }
+    },
+    "game.spread.10s": {
+      "label": "Frame times of the last 10 seconds, sorted",
+      "type": "list",
+      "key": "from",
+      "fields": {
+        "from": {
+          "unit": "ms",
+          "format": "int"
+        },
+        "share": {
+          "unit": "%",
+          "min": 0,
+          "max": "auto"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "ok": "ok",
+            "info": "info",
+            "warning": "warning",
+            "danger": "danger",
+            "on": "on",
+            "off": "off"
+          }
+        }
+      }
+    },
+    "game.spread.1m": {
+      "label": "Frame times of the last minute, sorted",
+      "type": "list",
+      "key": "from",
+      "fields": {
+        "from": {
+          "unit": "ms",
+          "format": "int"
+        },
+        "share": {
+          "unit": "%",
+          "min": 0,
+          "max": "auto"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "ok": "ok",
+            "info": "info",
+            "warning": "warning",
+            "danger": "danger",
+            "on": "on",
+            "off": "off"
+          }
+        }
+      }
+    },
+    "game.spread.5m": {
+      "label": "Frame times of the last 5 minutes, sorted",
+      "type": "list",
+      "key": "from",
+      "fields": {
+        "from": {
+          "unit": "ms",
+          "format": "int"
+        },
+        "share": {
+          "unit": "%",
+          "min": 0,
+          "max": "auto"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "ok": "ok",
+            "info": "info",
+            "warning": "warning",
+            "danger": "danger",
+            "on": "on",
+            "off": "off"
+          }
+        }
+      }
     }
   }
 }

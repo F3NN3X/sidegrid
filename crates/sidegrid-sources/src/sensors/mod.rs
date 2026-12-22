@@ -2,6 +2,7 @@
 //!
 //! It fills `pc`, `game` and `batteries`, and every reading, by the source and name it has there, as `sensors.<source>.<id>`.
 mod batteries;
+mod frames;
 mod game;
 mod generic;
 mod pc;
@@ -13,7 +14,7 @@ use crate::reading::{Described, State, Stop};
 use pc::Picks;
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// Where Rust Panel and InfoPanel 2 listen, in the order they are asked.
 const ADDRESSES: [&str; 2] = ["http://127.0.0.1:39210", "http://127.0.0.1:3921"];
@@ -27,6 +28,14 @@ static PROVIDER: std::sync::Once = std::sync::Once::new();
 pub struct SensorApi {
     every: Duration,
     within: Duration,
+    kept: tokio::sync::Mutex<Kept>,
+}
+
+/// What is remembered from one answer to the next, also when the app that gives them is started again.
+#[derive(Default)]
+struct Kept {
+    pc: pc::Memory,
+    game: game::Game,
 }
 
 impl Default for SensorApi {
@@ -38,14 +47,15 @@ impl Default for SensorApi {
 impl SensorApi {
     /// Asked this often, and given this long to answer.
     pub fn with_limits(every: Duration, within: Duration) -> Self {
-        Self { every, within }
+        Self {
+            every,
+            within,
+            kept: tokio::sync::Mutex::default(),
+        }
     }
 
     pub fn every(every: Duration) -> Self {
-        Self {
-            every,
-            within: ANSWER_WITHIN,
-        }
+        Self::with_limits(every, ANSWER_WITHIN)
     }
 }
 
@@ -81,7 +91,9 @@ impl SensorApi {
         // The last answer that could be read.
         let mut last: Option<Arc<Vec<u8>>> = None;
         let mut described = Vec::<Described>::new();
-        let (mut kinds, mut memory) = (HashMap::new(), pc::Memory::default());
+        let mut kinds = HashMap::new();
+        // Nobody else holds it: the source runs once at a time.
+        let mut kept = self.kept.lock().await;
         // What the state said last beside "ok", so that it is only said again when it changes, or after waiting.
         let mut said: Option<Option<String>> = None;
         let mut waiting = false;
@@ -114,11 +126,23 @@ impl SensorApi {
                         readings.extend(pc::readings(
                             &answer.sensors,
                             &picks,
-                            &mut memory,
+                            game::power_limit(&answer.sensors),
+                            &mut kept.pc,
                             started,
                             &unfit,
                         ));
-                        readings.extend(game::readings(&answer.sensors, &unfit));
+                        let now = game::Now {
+                            at: started,
+                            unix: unix_millis(),
+                        };
+                        let wants = |name: &str| context.wanted(name);
+                        readings.extend(game::readings(
+                            &answer,
+                            &mut kept.game,
+                            now,
+                            wants,
+                            &unfit,
+                        ));
                         readings.push(batteries::readings(&answer.sensors, &unfit));
                         context.publish(readings);
                         let now = note(&every.unknown, &unfit, &answer);
@@ -236,6 +260,11 @@ async fn parse(body: &Arc<Vec<u8>>) -> Result<wire::Answer, String> {
     tokio::task::spawn_blocking(move || wire::parse(&body))
         .await
         .map_err(|e| e.to_string())?
+}
+
+fn unix_millis() -> i64 {
+    let since = SystemTime::now().duration_since(UNIX_EPOCH);
+    since.map_or(0, |since| since.as_millis() as i64)
 }
 
 fn text_setting(context: &Context, path: &str) -> Option<String> {
