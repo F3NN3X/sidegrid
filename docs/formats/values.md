@@ -526,7 +526,7 @@ The channels and mixes of Elgato Wave Link.
 
 ### Weather
 
-The weather where you are: now, the next hours and the next days.
+The weather where you are: now, the next hours and the next days. Weather data by MET Norway (https://api.met.no) and Open-Meteo.com (https://open-meteo.com), both under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 
 | Name | What it is | Takes |
 | --- | --- | --- |
@@ -542,9 +542,15 @@ The weather where you are: now, the next hours and the next days.
 | `weather.rain` | Rain today | number, mm |
 | `weather.low` | Lowest temperature in the coming days | number, °C |
 | `weather.high` | Highest temperature in the coming days | number, °C |
+| `weather.uv` | UV index without clouds | number |
+| `weather.uv-high` | Highest UV index today, without clouds | number |
+| `weather.sun` | Whether the sun rises and sets today | word:  |
+| `weather.sunrise` | Sunrise | time |
+| `weather.sunset` | Sunset | time |
+| `weather.zone` | Time zone of the place | text |
 | `weather.temps` | Temperature, next 24 hours | series, °C |
-| `weather.days` | Forecast, by day | list of items with date, kind, high, low, rain |
-| `weather.hours` | Forecast, by hour | list of items with time, kind, temp, chance |
+| `weather.days` | Forecast, by day | list of items with date, kind, high, low, rain, uv, sun, sunrise, sunset |
+| `weather.hours` | Forecast, by hour | list of items with time, kind, temp, chance, uv |
 
 ### YouTube
 

@@ -9,6 +9,8 @@ export type Sample = (typeof SAMPLES)[number];
 
 /** When it is on all pictures: a Wednesday evening. */
 export const NOW = new Date(2026, 8, 30, 21, 48, 7).getTime();
+/** The made-up places are in the zone of who draws them, as the times are. */
+const HERE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const MINUTE = 60_000;
 
 /** A date somebody has chosen, for a setting that starts without one. */
@@ -61,6 +63,30 @@ const OWN: Record<string, [usual: number, largest: number]> = {
   "steam.recent.all": [4.1e5, 3.6e7],
   "timer.length": [1500, 360_000],
   "timer.round": [2, 12],
+  // A mild day, and the coldest there is.
+  "weather.temp": [14, -38],
+  "weather.feels": [12, -52],
+  "weather.low": [6, -41],
+  "weather.high": [19, -28],
+  "weather.days.low": [7, -41],
+  "weather.days.high": [16, -28],
+  "weather.hours.temp": [14, -38],
+  "weather.wind": [5, 38],
+  "weather.gust": [9, 61],
+  "weather.pressure": [1013, 1048],
+  "weather.rain": [1.4, 124],
+  "weather.days.rain": [2.4, 124],
+  "weather.uv": [3, 14],
+  "weather.uv-high": [5, 14],
+  "weather.days.uv": [4, 14],
+  "weather.hours.uv": [3, 14],
+};
+/** Times that are not a while ago, by their row. */
+const TIMES: Record<string, (i: number) => number> = {
+  "weather.hours.time": (i) => new Date(NOW).setMinutes(0, 0, 0) + i * 60 * MINUTE,
+  "weather.days.date": (i) => new Date(NOW).setHours(12, 0, 0, 0) + i * 1440 * MINUTE,
+  "weather.sunrise": () => new Date(NOW).setHours(7, 12, 0, 0),
+  "weather.sunset": () => new Date(NOW).setHours(18, 55, 0, 0),
 };
 /** What stands for any name is one of these. */
 const namedOf = (name: string) => name.replace("*", "sidegrid-1");
@@ -72,6 +98,7 @@ const MANY: Record<string, [number, number]> = {
   "cpu.sidegrid-1.cores": [16, 64],
   cpus: [1, 2],
   gpus: [2, 3],
+  "weather.hours": [48, 48],
   "agents.claude.limits": [2, 3],
   "wavelink.channels": [5, 8],
   "agents.claude.days": [35, 35],
@@ -103,6 +130,9 @@ const LONGEST: Record<string, string[]> = {
   "calendar.month": ["September 2026"],
   "drives.name": ["Samsung SSD 990 PRO with Heatsink 4TB", "Seagate IronWolf Pro ST20000NT001", "Backup"],
   "batteries.name": ["Logitech G PRO X SUPERLIGHT 2 DEX", "Xbox Elite Wireless Controller Series 2"],
+  "weather.place": ["Santa Cruz de Tenerife"],
+  "weather.text": ["Thunderstorm with hail"],
+  "weather.zone": [HERE],
   "steam.status": ["Playing now"],
   "steam.session": ["123:45"],
   "steam.average": ["12:45"],
@@ -131,6 +161,9 @@ const LONGEST: Record<string, string[]> = {
 
 /** Texts that are nothing like others, by the whole name of their value. */
 const TEXTS: Record<string, string[]> = {
+  "weather.place": ["Lakeside"],
+  "weather.text": ["Clear"],
+  "weather.zone": [HERE],
   "steam.status": ["Playing now"],
   "steam.session": ["01:42"],
   "steam.average": ["01:15"],
@@ -255,7 +288,8 @@ function rowsOf(name: string, value: Value, sample: Sample, known: Known): unkno
   const [usual, most] = MANY[name] ?? [ROWS[name] ?? 5, ROWS[name] ?? 24];
   const count = sample === "largest" ? most : usual;
   return Array.from({ length: count }, (_, i) => {
-    const named = (field: string) => (OWN[`${name}.${field}`] ? `${name}.${field}` : field);
+    const named = (field: string) =>
+      OWN[`${name}.${field}`] || TIMES[`${name}.${field}`] ? `${name}.${field}` : field;
     // The end of a scale can be another field of the same row.
     const topOf = ({ max }: Value) => {
       const field = typeof max === "string" && max.startsWith("item.") ? max.slice(5) : "";
@@ -294,7 +328,7 @@ function sampled(name: string, value: Value, sample: Sample, known: Known, i = 0
       return name === "n" ? i + 1 : numberOf(name, value, sample, known, i);
     case "time":
       if (name === "calendar.next.at") return NOW + 72 * MINUTE;
-      return name === "now" ? NOW : NOW - (i + 1) * 47 * MINUTE;
+      return name === "now" ? NOW : (TIMES[name]?.(i) ?? NOW - (i + 1) * 47 * MINUTE);
     case "bool":
       return true;
     case "word":

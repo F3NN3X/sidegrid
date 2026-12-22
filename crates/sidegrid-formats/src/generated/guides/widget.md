@@ -643,6 +643,7 @@ It starts with the word `stat`.
 - `stat` (ValueName, needed): A value with its name on the same line.
 - `label` (Template): Left out, the value's own name.
 - `icon` (IconName or text): An icon's name, or "{item.kind}" for one that follows a value.
+- `zone` (Template): A time in it is that of another time zone, such as Europe/Oslo. Empty: this PC's.
 - `over` (`true` or `false`): The name above the value.
 
 It also takes everything in ElementCommon and ElementReading.
@@ -1150,5 +1151,5 @@ A widget reads these by name.
 - **Timer**: `timer.length`, `timer.left`, `timer.state`, `timer.round`, `timer.round.kind`. Commands: `timer.start`, `timer.focus`, `timer.pause`, `timer.stop`.
 - **Twitch**: `twitch.channel`, `twitch.live`, `twitch.viewers`.
 - **Wave Link**: `wavelink.connected`, `wavelink.channels`, `wavelink.mixes`. Commands: `wavelink.level`, `wavelink.mute`.
-- **Weather**: `weather.place`, `weather.text`, `weather.kind`, `weather.temp`, `weather.feels`, `weather.wind`, `weather.gust`, `weather.humidity`, `weather.pressure`, `weather.rain`, `weather.low`, `weather.high`, `weather.temps`, `weather.days`, `weather.hours`.
+- **Weather**: `weather.place`, `weather.text`, `weather.kind`, `weather.temp`, `weather.feels`, `weather.wind`, `weather.gust`, `weather.humidity`, `weather.pressure`, `weather.rain`, `weather.low`, `weather.high`, `weather.uv`, `weather.uv-high`, `weather.sun`, `weather.sunrise`, `weather.sunset`, `weather.zone`, `weather.temps`, `weather.days`, `weather.hours`.
 - **YouTube**: `youtube.channel`, `youtube.live`, `youtube.viewers`.

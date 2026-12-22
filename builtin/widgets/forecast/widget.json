@@ -1,22 +1,219 @@
 {
   "format": 1,
-  "title": "Forecast",
-  "about": "The weather now and for the coming days, with the hours and a graph on a larger card.",
+  "title": "Weather",
+  "about": "The weather now, the next hours and the coming days, with wind, rain, UV index without clouds and the sun. Seven views.",
   "icon": "weather",
   "source": "weather",
-  "needs": "this.temp",
-  "idle": "Waiting for the weather",
+  "size": {
+    "min": {
+      "width": 220,
+      "height": 120
+    },
+    "usual": {
+      "width": 480,
+      "height": 300
+    }
+  },
+  "needs": "this.zone",
+  "idle": "No weather yet",
+  "hint": "Choose a place under Connections, or see there what is wrong",
   "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "full",
+      "options": [
+        {
+          "value": "full",
+          "title": "Everything"
+        },
+        {
+          "value": "now",
+          "title": "Now"
+        },
+        {
+          "value": "forecast",
+          "title": "Forecast"
+        },
+        {
+          "value": "minimal",
+          "title": "Temperature only"
+        },
+        {
+          "value": "glance",
+          "title": "At a glance"
+        },
+        {
+          "value": "week",
+          "title": "Week"
+        },
+        {
+          "value": "hours",
+          "title": "Hours"
+        }
+      ]
+    },
     {
       "type": "number",
       "id": "days",
       "title": "Days",
-      "min": 3,
+      "hint": "Fewer when there is no room for them.",
+      "min": 1,
       "max": 7,
-      "default": 7
+      "default": 5,
+      "if": {
+        "value": "set.view",
+        "is": [
+          "full",
+          "forecast",
+          "week"
+        ]
+      }
+    },
+    {
+      "type": "number",
+      "id": "hours",
+      "title": "Hours",
+      "hint": "Fewer when there is no room for them.",
+      "min": 2,
+      "max": 24,
+      "default": 12,
+      "if": {
+        "value": "set.view",
+        "is": "hours"
+      }
+    }
+  ],
+  "presets": [
+    {
+      "id": "now",
+      "title": "Now",
+      "set": {
+        "view": "now"
+      }
+    },
+    {
+      "id": "forecast",
+      "title": "Forecast",
+      "set": {
+        "view": "forecast"
+      }
+    },
+    {
+      "id": "minimal",
+      "title": "Temperature only",
+      "set": {
+        "view": "minimal"
+      }
+    },
+    {
+      "id": "glance",
+      "title": "At a glance",
+      "set": {
+        "view": "glance"
+      }
+    },
+    {
+      "id": "week",
+      "title": "Week",
+      "set": {
+        "view": "week"
+      }
+    },
+    {
+      "id": "hours",
+      "title": "Hours",
+      "set": {
+        "view": "hours"
+      }
     }
   ],
   "pick": [
+    {
+      "below": {
+        "width": 340
+      },
+      "if": {
+        "value": "set.view",
+        "is": "now"
+      },
+      "use": "tall"
+    },
+    {
+      "if": {
+        "value": "set.view",
+        "is": "now"
+      },
+      "use": "now"
+    },
+    {
+      "below": {
+        "height": 200
+      },
+      "if": {
+        "value": "set.view",
+        "is": "forecast"
+      },
+      "use": "forecast-low"
+    },
+    {
+      "if": {
+        "value": "set.view",
+        "is": "forecast"
+      },
+      "use": "forecast"
+    },
+    {
+      "if": {
+        "value": "set.view",
+        "is": "minimal"
+      },
+      "use": "minimal"
+    },
+    {
+      "if": {
+        "value": "set.view",
+        "is": "glance"
+      },
+      "use": "glance"
+    },
+    {
+      "if": {
+        "value": "set.view",
+        "is": "week"
+      },
+      "use": "week"
+    },
+    {
+      "below": {
+        "width": 300
+      },
+      "if": {
+        "value": "set.view",
+        "is": "hours"
+      },
+      "use": "hours-narrow"
+    },
+    {
+      "if": {
+        "value": "set.view",
+        "is": "hours"
+      },
+      "use": "hours"
+    },
+    {
+      "below": {
+        "height": 200
+      },
+      "use": "low"
+    },
+    {
+      "below": {
+        "width": 340
+      },
+      "use": "tall"
+    },
     {
       "below": {
         "width": 700
@@ -31,7 +228,10 @@
           {
             "heading": "{this.place}",
             "icon": "weather",
-            "note": "{this.text}"
+            "note": "{this.text}",
+            "id": "heading",
+            "optional": "Heading",
+            "drop": 9
           },
           {
             "row": [
@@ -42,92 +242,229 @@
               {
                 "number": "this.temp",
                 "size": "XXL",
+                "align": "start",
                 "grow": 1
               }
             ],
-            "grow": 1,
-            "gap": 18
+            "gap": 14,
+            "align": "center",
+            "grow": 1
           },
           {
             "stat": "this.feels",
             "label": "Feels like",
+            "if": {
+              "value": "this.feels",
+              "above": -300
+            },
             "id": "feels",
             "optional": "Feels like",
-            "drop": 3
+            "drop": 6
           },
           {
             "stat": "this.wind",
             "label": "Wind",
+            "if": {
+              "value": "this.wind",
+              "above": -300
+            },
             "id": "wind",
             "optional": "Wind",
-            "drop": 2
+            "drop": 3
           },
           {
             "stat": "this.humidity",
             "label": "Humidity",
+            "if": {
+              "value": "this.humidity",
+              "above": -300
+            },
             "id": "humidity",
             "optional": "Humidity",
-            "drop": 2
+            "drop": 4
+          },
+          {
+            "stat": "this.uv",
+            "label": "UV index",
+            "if": {
+              "value": "this.uv",
+              "above": -300
+            },
+            "id": "uv",
+            "optional": "UV index without clouds",
+            "drop": 5
           },
           {
             "stat": "this.rain",
             "label": "Rain today",
+            "if": {
+              "value": "this.rain",
+              "above": -300
+            },
             "id": "rain",
             "optional": "Rain today",
-            "drop": 3
+            "drop": 6
+          },
+          {
+            "stat": "this.sunrise",
+            "label": "Sunrise",
+            "if": "this.sunrise",
+            "id": "sunrise",
+            "optional": "Sunrise",
+            "drop": 7,
+            "zone": "{this.zone}"
+          },
+          {
+            "stat": "this.sunset",
+            "label": "Sunset",
+            "if": "this.sunset",
+            "id": "sunset",
+            "optional": "Sunset",
+            "drop": 7,
+            "zone": "{this.zone}"
+          },
+          {
+            "text": "{this.sun}",
+            "lines": 2,
+            "if": {
+              "value": "this.sun",
+              "is": [
+                "up",
+                "down"
+              ]
+            },
+            "id": "sun",
+            "optional": "No sunrise or sunset",
+            "drop": 7
+          },
+          {
+            "stat": "this.gust",
+            "label": "Gusts",
+            "if": {
+              "value": "this.gust",
+              "above": -300
+            },
+            "id": "gust",
+            "optional": "Gusts",
+            "drop": 8
+          },
+          {
+            "stat": "this.pressure",
+            "label": "Pressure",
+            "if": {
+              "value": "this.pressure",
+              "above": -300
+            },
+            "id": "pressure",
+            "optional": "Pressure",
+            "drop": 8
           }
         ],
-        "grow": 1
+        "grow": 1,
+        "gap": 4
       },
       {
         "col": [
           {
-            "heading": "Next 24 hours"
-          },
-          {
-            "trend": "this.temps",
-            "min": "auto",
-            "max": "auto",
-            "axis": false,
-            "grow": 2,
+            "col": [
+              {
+                "text": "Temperature, next 24 hours",
+                "style": "label"
+              },
+              {
+                "trend": "this.temps",
+                "min": "auto",
+                "max": "auto",
+                "axis": false,
+                "grow": 1
+              }
+            ],
+            "gap": 2,
+            "grow": 1,
             "id": "graph",
             "optional": "Graph",
-            "drop": 2
+            "drop": 5
           },
           {
-            "repeat": "this.hours",
-            "limit": 8,
-            "as": {
-              "col": [
-                {
-                  "text": "{item.time}",
-                  "style": "label"
+            "col": [
+              {
+                "text": "Hour by hour",
+                "style": "label"
+              },
+              {
+                "repeat": "this.hours",
+                "limit": 8,
+                "across": "all",
+                "wide": 46,
+                "overflow": "cut",
+                "gap": 6,
+                "as": {
+                  "col": [
+                    {
+                      "text": "{item.time}",
+                      "style": "label",
+                      "zone": "{this.zone}"
+                    },
+                    {
+                      "art": "item.kind",
+                      "size": "S"
+                    },
+                    {
+                      "text": "{item.temp}"
+                    },
+                    {
+                      "text": "{item.chance}",
+                      "style": "label",
+                      "if": {
+                        "value": "item.chance",
+                        "above": -300
+                      },
+                      "id": "chance",
+                      "optional": "Chance of rain",
+                      "drop": 1
+                    }
+                  ],
+                  "align": "center",
+                  "justify": "center",
+                  "gap": 3
                 },
-                {
-                  "art": "item.kind",
-                  "size": "S"
-                },
-                {
-                  "text": "{item.temp}"
-                }
-              ],
-              "align": "center",
-              "gap": 3
-            },
+                "grow": 1
+              }
+            ],
+            "gap": 2,
             "grow": 1,
             "id": "hours",
             "optional": "Hours",
-            "drop": 1,
-            "across": "all"
+            "drop": 1
           },
           {
             "table": "this.days",
             "limit": "set.days",
-            "grow": 3,
+            "overflow": "cut",
+            "grow": 2,
+            "id": "days",
+            "optional": "Days",
             "columns": [
               {
                 "cell": {
-                  "text": "{item.date:weekday}"
+                  "col": [
+                    {
+                      "text": "Today",
+                      "style": "text",
+                      "if": {
+                        "value": "n",
+                        "is": 1
+                      }
+                    },
+                    {
+                      "text": "{item.date}",
+                      "style": "text",
+                      "if": {
+                        "value": "n",
+                        "above": 1
+                      }
+                    }
+                  ]
                 }
               },
               {
@@ -153,7 +490,8 @@
                     "this.high"
                   ]
                 },
-                "grow": 1
+                "grow": 1,
+                "drop": 2
               },
               {
                 "cell": {
@@ -164,10 +502,16 @@
               {
                 "cell": {
                   "text": "{item.rain}",
-                  "style": "label"
+                  "style": "label",
+                  "if": {
+                    "value": "item.rain",
+                    "above": 0
+                  }
                 },
                 "align": "end",
-                "drop": 1
+                "id": "day-rain",
+                "optional": "Rain of each day",
+                "drop": 3
               }
             ]
           }
@@ -189,48 +533,206 @@
             {
               "number": "this.temp",
               "size": "XL",
-              "grow": 1
+              "align": "start"
+            },
+            {
+              "col": [
+                {
+                  "text": "{this.text}",
+                  "if": "this.text",
+                  "id": "words",
+                  "optional": "In words",
+                  "style": "label",
+                  "drop": 4,
+                  "align": "end"
+                },
+                {
+                  "text": "{this.place}",
+                  "style": "label",
+                  "id": "place",
+                  "optional": "Place",
+                  "drop": 5,
+                  "align": "end"
+                }
+              ],
+              "grow": 1,
+              "justify": "center",
+              "gap": 2
+            }
+          ],
+          "gap": 14,
+          "align": "center"
+        },
+        {
+          "row": [
+            {
+              "col": [
+                {
+                  "stat": "this.feels",
+                  "label": "Feels like",
+                  "if": {
+                    "value": "this.feels",
+                    "above": -300
+                  },
+                  "id": "feels",
+                  "optional": "Feels like",
+                  "drop": 6,
+                  "size": "XS"
+                },
+                {
+                  "stat": "this.rain",
+                  "label": "Rain",
+                  "if": {
+                    "value": "this.rain",
+                    "above": -300
+                  },
+                  "id": "rain",
+                  "optional": "Rain today",
+                  "drop": 9,
+                  "size": "XS"
+                },
+                {
+                  "stat": "this.uv",
+                  "label": "UV index",
+                  "if": {
+                    "value": "this.uv",
+                    "above": -300
+                  },
+                  "id": "uv",
+                  "optional": "UV index without clouds",
+                  "drop": 12,
+                  "size": "XS"
+                }
+              ],
+              "grow": 1,
+              "gap": 3
             },
             {
               "col": [
                 {
                   "stat": "this.wind",
                   "label": "Wind",
+                  "if": {
+                    "value": "this.wind",
+                    "above": -300
+                  },
                   "id": "wind",
                   "optional": "Wind",
-                  "drop": 3
+                  "drop": 7,
+                  "size": "XS"
                 },
                 {
-                  "stat": "this.humidity",
-                  "label": "Humidity",
-                  "id": "humidity",
-                  "optional": "Humidity",
-                  "drop": 3
+                  "stat": "this.sunrise",
+                  "label": "Sunrise",
+                  "if": "this.sunrise",
+                  "id": "sunrise",
+                  "optional": "Sunrise",
+                  "drop": 10,
+                  "zone": "{this.zone}",
+                  "size": "XS"
+                },
+                {
+                  "text": "{this.sun}",
+                  "style": "label",
+                  "if": {
+                    "value": "this.sun",
+                    "is": [
+                      "up",
+                      "down"
+                    ]
+                  },
+                  "id": "sun",
+                  "optional": "No sunrise or sunset",
+                  "drop": 10,
+                  "lines": 2
+                },
+                {
+                  "stat": "this.gust",
+                  "label": "Gusts",
+                  "if": {
+                    "value": "this.gust",
+                    "above": -300
+                  },
+                  "id": "gust",
+                  "optional": "Gusts",
+                  "drop": 13,
+                  "size": "XS"
                 }
               ],
               "grow": 1,
-              "justify": "center",
-              "gap": 4
+              "gap": 3
+            },
+            {
+              "col": [
+                {
+                  "stat": "this.humidity",
+                  "label": "Humidity",
+                  "if": {
+                    "value": "this.humidity",
+                    "above": -300
+                  },
+                  "id": "humidity",
+                  "optional": "Humidity",
+                  "drop": 8,
+                  "size": "XS"
+                },
+                {
+                  "stat": "this.sunset",
+                  "label": "Sunset",
+                  "if": "this.sunset",
+                  "id": "sunset",
+                  "optional": "Sunset",
+                  "drop": 11,
+                  "zone": "{this.zone}",
+                  "size": "XS"
+                },
+                {
+                  "stat": "this.pressure",
+                  "label": "Pressure",
+                  "if": {
+                    "value": "this.pressure",
+                    "above": -300
+                  },
+                  "id": "pressure",
+                  "optional": "Pressure",
+                  "drop": 14,
+                  "size": "XS"
+                }
+              ],
+              "grow": 1,
+              "gap": 3
             }
           ],
-          "gap": 14
-        },
-        {
-          "text": "{this.text} in {this.place}. Feels like {this.feels}",
-          "style": "label",
-          "id": "summary",
-          "optional": "Summary",
-          "drop": 2
+          "gap": 16
         },
         {
           "repeat": "this.days",
           "limit": "set.days",
+          "across": "all",
+          "wide": 40,
+          "overflow": "cut",
+          "gap": 6,
           "grow": 1,
+          "id": "days",
+          "optional": "Days",
+          "drop": 2,
           "as": {
             "col": [
               {
+                "text": "Today",
+                "style": "label",
+                "if": {
+                  "value": "n",
+                  "is": 1
+                }
+              },
+              {
                 "text": "{item.date}",
-                "style": "label"
+                "style": "label",
+                "if": {
+                  "value": "n",
+                  "above": 1
+                }
               },
               {
                 "art": "item.kind",
@@ -242,17 +744,821 @@
               {
                 "text": "{item.low}",
                 "style": "label",
+                "drop": 2
+              }
+            ],
+            "align": "center",
+            "justify": "center",
+            "gap": 3
+          }
+        }
+      ],
+      "gap": 8
+    },
+    "now": {
+      "col": [
+        {
+          "heading": "{this.place}",
+          "icon": "weather",
+          "note": "{this.text}",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 9
+        },
+        {
+          "row": [
+            {
+              "col": [
+                {
+                  "row": [
+                    {
+                      "art": "this.kind",
+                      "size": "XL"
+                    },
+                    {
+                      "number": "this.temp",
+                      "size": "XXL",
+                      "align": "start",
+                      "grow": 1
+                    }
+                  ],
+                  "gap": 14,
+                  "align": "center"
+                },
+                {
+                  "stat": "this.feels",
+                  "label": "Feels like",
+                  "if": {
+                    "value": "this.feels",
+                    "above": -300
+                  },
+                  "id": "feels",
+                  "optional": "Feels like",
+                  "drop": 6
+                }
+              ],
+              "grow": 1,
+              "justify": "center",
+              "gap": 6
+            },
+            {
+              "col": [
+                {
+                  "stat": "this.wind",
+                  "label": "Wind",
+                  "if": {
+                    "value": "this.wind",
+                    "above": -300
+                  },
+                  "id": "wind",
+                  "optional": "Wind",
+                  "drop": 3
+                },
+                {
+                  "stat": "this.humidity",
+                  "label": "Humidity",
+                  "if": {
+                    "value": "this.humidity",
+                    "above": -300
+                  },
+                  "id": "humidity",
+                  "optional": "Humidity",
+                  "drop": 4
+                },
+                {
+                  "stat": "this.uv",
+                  "label": "UV index",
+                  "if": {
+                    "value": "this.uv",
+                    "above": -300
+                  },
+                  "id": "uv",
+                  "optional": "UV index without clouds",
+                  "drop": 5
+                },
+                {
+                  "stat": "this.rain",
+                  "label": "Rain today",
+                  "if": {
+                    "value": "this.rain",
+                    "above": -300
+                  },
+                  "id": "rain",
+                  "optional": "Rain today",
+                  "drop": 6
+                },
+                {
+                  "stat": "this.sunrise",
+                  "label": "Sunrise",
+                  "if": "this.sunrise",
+                  "id": "sunrise",
+                  "optional": "Sunrise",
+                  "drop": 7,
+                  "zone": "{this.zone}"
+                },
+                {
+                  "stat": "this.sunset",
+                  "label": "Sunset",
+                  "if": "this.sunset",
+                  "id": "sunset",
+                  "optional": "Sunset",
+                  "drop": 7,
+                  "zone": "{this.zone}"
+                },
+                {
+                  "text": "{this.sun}",
+                  "lines": 2,
+                  "if": {
+                    "value": "this.sun",
+                    "is": [
+                      "up",
+                      "down"
+                    ]
+                  },
+                  "id": "sun",
+                  "optional": "No sunrise or sunset",
+                  "drop": 7
+                },
+                {
+                  "stat": "this.gust",
+                  "label": "Gusts",
+                  "if": {
+                    "value": "this.gust",
+                    "above": -300
+                  },
+                  "id": "gust",
+                  "optional": "Gusts",
+                  "drop": 8
+                },
+                {
+                  "stat": "this.pressure",
+                  "label": "Pressure",
+                  "if": {
+                    "value": "this.pressure",
+                    "above": -300
+                  },
+                  "id": "pressure",
+                  "optional": "Pressure",
+                  "drop": 8
+                }
+              ],
+              "grow": 1,
+              "justify": "center",
+              "gap": 4
+            }
+          ],
+          "gap": 24,
+          "grow": 1
+        }
+      ]
+    },
+    "tall": {
+      "col": [
+        {
+          "heading": "{this.place}",
+          "icon": "weather",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 9
+        },
+        {
+          "row": [
+            {
+              "art": "this.kind",
+              "size": "L"
+            },
+            {
+              "number": "this.temp",
+              "size": "XL",
+              "align": "start",
+              "grow": 1
+            }
+          ],
+          "gap": 14,
+          "align": "center",
+          "grow": 1
+        },
+        {
+          "text": "{this.text}",
+          "if": "this.text",
+          "id": "words",
+          "optional": "In words",
+          "style": "label",
+          "drop": 8
+        },
+        {
+          "stat": "this.feels",
+          "label": "Feels like",
+          "if": {
+            "value": "this.feels",
+            "above": -300
+          },
+          "id": "feels",
+          "optional": "Feels like",
+          "drop": 2
+        },
+        {
+          "stat": "this.wind",
+          "label": "Wind",
+          "if": {
+            "value": "this.wind",
+            "above": -300
+          },
+          "id": "wind",
+          "optional": "Wind",
+          "drop": 3
+        },
+        {
+          "stat": "this.humidity",
+          "label": "Humidity",
+          "if": {
+            "value": "this.humidity",
+            "above": -300
+          },
+          "id": "humidity",
+          "optional": "Humidity",
+          "drop": 4
+        },
+        {
+          "stat": "this.uv",
+          "label": "UV index",
+          "if": {
+            "value": "this.uv",
+            "above": -300
+          },
+          "id": "uv",
+          "optional": "UV index without clouds",
+          "drop": 5
+        },
+        {
+          "stat": "this.rain",
+          "label": "Rain today",
+          "if": {
+            "value": "this.rain",
+            "above": -300
+          },
+          "id": "rain",
+          "optional": "Rain today",
+          "drop": 6
+        },
+        {
+          "stat": "this.sunrise",
+          "label": "Sunrise",
+          "if": "this.sunrise",
+          "id": "sunrise",
+          "optional": "Sunrise",
+          "drop": 7,
+          "zone": "{this.zone}"
+        },
+        {
+          "stat": "this.sunset",
+          "label": "Sunset",
+          "if": "this.sunset",
+          "id": "sunset",
+          "optional": "Sunset",
+          "drop": 7,
+          "zone": "{this.zone}"
+        },
+        {
+          "text": "{this.sun}",
+          "lines": 2,
+          "if": {
+            "value": "this.sun",
+            "is": [
+              "up",
+              "down"
+            ]
+          },
+          "id": "sun",
+          "optional": "No sunrise or sunset",
+          "drop": 7
+        },
+        {
+          "stat": "this.gust",
+          "label": "Gusts",
+          "if": {
+            "value": "this.gust",
+            "above": -300
+          },
+          "id": "gust",
+          "optional": "Gusts",
+          "drop": 8
+        },
+        {
+          "stat": "this.pressure",
+          "label": "Pressure",
+          "if": {
+            "value": "this.pressure",
+            "above": -300
+          },
+          "id": "pressure",
+          "optional": "Pressure",
+          "drop": 8
+        },
+        {
+          "repeat": "this.days",
+          "limit": "set.days",
+          "across": "all",
+          "wide": 40,
+          "overflow": "cut",
+          "gap": 6,
+          "id": "days",
+          "optional": "Days",
+          "drop": 1,
+          "if": {
+            "value": "set.view",
+            "is": "full"
+          },
+          "as": {
+            "col": [
+              {
+                "text": "Today",
+                "style": "label",
+                "if": {
+                  "value": "n",
+                  "is": 1
+                }
+              },
+              {
+                "text": "{item.date}",
+                "style": "label",
+                "if": {
+                  "value": "n",
+                  "above": 1
+                }
+              },
+              {
+                "art": "item.kind",
+                "size": "M"
+              },
+              {
+                "text": "{item.high}"
+              },
+              {
+                "text": "{item.low}",
+                "style": "label",
+                "drop": 2
+              }
+            ],
+            "align": "center",
+            "justify": "center",
+            "gap": 3
+          }
+        }
+      ],
+      "gap": 4
+    },
+    "low": {
+      "col": [
+        {
+          "row": [
+            {
+              "art": "this.kind",
+              "size": "L"
+            },
+            {
+              "number": "this.temp",
+              "size": "XL",
+              "align": "start"
+            },
+            {
+              "repeat": "this.days",
+              "limit": "set.days",
+              "across": "all",
+              "wide": 40,
+              "overflow": "cut",
+              "gap": 6,
+              "grow": 1,
+              "id": "days",
+              "optional": "Days",
+              "drop": 2,
+              "as": {
+                "col": [
+                  {
+                    "text": "Today",
+                    "style": "label",
+                    "if": {
+                      "value": "n",
+                      "is": 1
+                    }
+                  },
+                  {
+                    "text": "{item.date}",
+                    "style": "label",
+                    "if": {
+                      "value": "n",
+                      "above": 1
+                    }
+                  },
+                  {
+                    "art": "item.kind",
+                    "size": "M"
+                  },
+                  {
+                    "text": "{item.high}"
+                  },
+                  {
+                    "text": "{item.low}",
+                    "style": "label",
+                    "drop": 2
+                  }
+                ],
+                "align": "center",
+                "justify": "center",
+                "gap": 3
+              }
+            }
+          ],
+          "gap": 16,
+          "align": "center"
+        },
+        {
+          "row": [
+            {
+              "text": "{this.text}",
+              "if": "this.text",
+              "id": "words",
+              "optional": "In words",
+              "style": "label",
+              "grow": 1
+            },
+            {
+              "text": "{this.place}",
+              "style": "label",
+              "id": "place",
+              "optional": "Place",
+              "drop": 4
+            }
+          ],
+          "gap": 12,
+          "drop": 3
+        }
+      ],
+      "justify": "center",
+      "gap": 6
+    },
+    "forecast": {
+      "col": [
+        {
+          "heading": "{this.place}",
+          "icon": "weather",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 9
+        },
+        {
+          "table": "this.days",
+          "limit": "set.days",
+          "overflow": "cut",
+          "grow": 1,
+          "columns": [
+            {
+              "cell": {
+                "col": [
+                  {
+                    "text": "Today",
+                    "style": "text",
+                    "if": {
+                      "value": "n",
+                      "is": 1
+                    }
+                  },
+                  {
+                    "text": "{item.date}",
+                    "style": "text",
+                    "if": {
+                      "value": "n",
+                      "above": 1
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "cell": {
+                "art": "item.kind"
+              }
+            },
+            {
+              "cell": {
+                "text": "{item.low}",
+                "style": "label"
+              },
+              "align": "end"
+            },
+            {
+              "cell": {
+                "range": [
+                  "item.low",
+                  "item.high"
+                ],
+                "within": [
+                  "this.low",
+                  "this.high"
+                ]
+              },
+              "grow": 1,
+              "drop": 2
+            },
+            {
+              "cell": {
+                "text": "{item.high}"
+              },
+              "align": "end"
+            },
+            {
+              "cell": {
+                "text": "{item.rain}",
+                "style": "label",
+                "if": {
+                  "value": "item.rain",
+                  "above": 0
+                }
+              },
+              "align": "end",
+              "id": "day-rain",
+              "optional": "Rain of each day",
+              "drop": 3
+            }
+          ]
+        }
+      ]
+    },
+    "forecast-low": {
+      "repeat": "this.days",
+      "limit": "set.days",
+      "across": "all",
+      "wide": 40,
+      "overflow": "cut",
+      "gap": 6,
+      "grow": 1,
+      "as": {
+        "col": [
+          {
+            "text": "Today",
+            "style": "label",
+            "if": {
+              "value": "n",
+              "is": 1
+            }
+          },
+          {
+            "text": "{item.date}",
+            "style": "label",
+            "if": {
+              "value": "n",
+              "above": 1
+            }
+          },
+          {
+            "art": "item.kind",
+            "size": "M"
+          },
+          {
+            "text": "{item.high}"
+          },
+          {
+            "text": "{item.low}",
+            "style": "label",
+            "drop": 2
+          }
+        ],
+        "align": "center",
+        "justify": "center",
+        "gap": 3
+      }
+    },
+    "minimal": {
+      "row": [
+        {
+          "art": "this.kind",
+          "size": "L",
+          "id": "picture",
+          "optional": "Picture",
+          "drop": 2
+        },
+        {
+          "col": [
+            {
+              "number": "this.temp",
+              "size": "XXL",
+              "align": "center"
+            },
+            {
+              "text": "{this.text}",
+              "if": "this.text",
+              "id": "words",
+              "optional": "In words",
+              "style": "label",
+              "align": "center",
+              "drop": 1
+            }
+          ],
+          "justify": "center",
+          "gap": 2
+        }
+      ],
+      "justify": "center",
+      "align": "center",
+      "gap": 16
+    },
+    "glance": {
+      "col": [
+        {
+          "row": [
+            {
+              "art": "this.kind",
+              "size": "XXL"
+            },
+            {
+              "number": "this.temp",
+              "size": "XXL",
+              "align": "center"
+            }
+          ],
+          "justify": "center",
+          "align": "center",
+          "gap": 20
+        },
+        {
+          "text": "{this.text}",
+          "if": "this.text",
+          "id": "words",
+          "optional": "In words",
+          "align": "center",
+          "drop": 2
+        },
+        {
+          "text": "{this.place}",
+          "style": "label",
+          "id": "place",
+          "optional": "Place",
+          "align": "center",
+          "drop": 1
+        }
+      ],
+      "justify": "center",
+      "gap": 4
+    },
+    "week": {
+      "col": [
+        {
+          "repeat": "this.days",
+          "limit": "set.days",
+          "across": "all",
+          "wide": 40,
+          "overflow": "cut",
+          "gap": 6,
+          "grow": 1,
+          "as": {
+            "col": [
+              {
+                "text": "Today",
+                "style": "label",
+                "if": {
+                  "value": "n",
+                  "is": 1
+                }
+              },
+              {
+                "text": "{item.date}",
+                "style": "label",
+                "if": {
+                  "value": "n",
+                  "above": 1
+                }
+              },
+              {
+                "art": "item.kind",
+                "size": "L"
+              },
+              {
+                "text": "{item.high}"
+              },
+              {
+                "text": "{item.low}",
+                "style": "label",
+                "drop": 2
+              }
+            ],
+            "align": "center",
+            "justify": "center",
+            "gap": 3
+          }
+        },
+        {
+          "text": "{this.place}",
+          "style": "label",
+          "id": "place",
+          "optional": "Place",
+          "align": "center",
+          "drop": 1
+        }
+      ],
+      "gap": 6
+    },
+    "hours": {
+      "col": [
+        {
+          "heading": "{this.place}",
+          "icon": "weather",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 9
+        },
+        {
+          "repeat": "this.hours",
+          "limit": "set.hours",
+          "across": "auto",
+          "wide": 62,
+          "overflow": "cut",
+          "gap": 6,
+          "grow": 1,
+          "fill": true,
+          "as": {
+            "col": [
+              {
+                "text": "{item.time}",
+                "style": "label",
+                "zone": "{this.zone}"
+              },
+              {
+                "art": "item.kind",
+                "size": "M"
+              },
+              {
+                "text": "{item.temp}"
+              },
+              {
+                "text": "{item.chance}",
+                "style": "label",
+                "if": {
+                  "value": "item.chance",
+                  "above": -300
+                },
+                "id": "chance",
+                "optional": "Chance of rain",
                 "drop": 1
               }
             ],
             "align": "center",
             "justify": "center",
-            "gap": 4
-          },
-          "across": "all"
+            "gap": 3
+          }
         }
-      ],
-      "gap": 6
+      ]
+    },
+    "hours-narrow": {
+      "col": [
+        {
+          "heading": "{this.place}",
+          "icon": "weather",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 9
+        },
+        {
+          "table": "this.hours",
+          "limit": "set.hours",
+          "overflow": "cut",
+          "grow": 1,
+          "columns": [
+            {
+              "cell": {
+                "text": "{item.time}",
+                "style": "label",
+                "zone": "{this.zone}"
+              }
+            },
+            {
+              "cell": {
+                "art": "item.kind"
+              }
+            },
+            {
+              "cell": {
+                "text": "{item.temp}"
+              },
+              "align": "end",
+              "grow": 1
+            },
+            {
+              "cell": {
+                "text": "{item.chance}",
+                "style": "label",
+                "if": {
+                  "value": "item.chance",
+                  "above": -300
+                }
+              },
+              "align": "end",
+              "id": "chance",
+              "optional": "Chance of rain",
+              "drop": 1
+            }
+          ]
+        }
+      ]
     }
   }
 }

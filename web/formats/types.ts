@@ -2147,6 +2147,7 @@ export interface Stat {
   stat: ValueName;
   label?: Template;
   icon?: Icon;
+  zone?: Template;
   /**
    * The name above the value.
    */
