@@ -38,7 +38,7 @@ test("F1 opens the article for where the user is, and takes nothing away", async
   await expect(search).toBeFocused();
   await expect(search).toHaveValue("tw");
 
-  await studio.getByRole("button", { name: "Screens" }).click();
+  await studio.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Screens" }).click();
   await expect(studio.getByRole("button", { name: "New screen" })).toBeVisible();
   await studio.keyboard.press("F1");
   await expect(help.getByRole("region", { name: "Displays" })).toBeFocused();
@@ -79,7 +79,7 @@ test("a link in Help asks before it takes a dialog away that is filled in", asyn
   await expect(studio).toHaveURL(/#edit\/kitchen/);
   await expect(question).toBeHidden();
 
-  await studio.getByRole("button", { name: "Screens" }).click();
+  await studio.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Screens" }).click();
   await studio.getByRole("button", { name: "Add a display" }).click();
   await studio.getByRole("dialog", { name: "Add a display" }).getByLabel("Code").fill("ABC");
   await studio.keyboard.press("F1");
