@@ -36,6 +36,21 @@ const OWN: Record<string, [usual: number, largest: number]> = {
   "deck.sidegrid-1.rows": [2, 4],
   "temps.limit": [95, 105],
   "power.parts.limit": [360, 1500],
+  // As many as the percent beside them says.
+  "steam.unlocked": [19.2, 999],
+  "steam.all": [55.6, 1000],
+  "steam.level": [24, 5000],
+  "steam.online": [6, 999],
+  "steam.playing": [3, 99],
+  "steam.total": [48, 2000],
+  "steam.games": [212, 29_999],
+  "steam.recent.sessions": [14, 180],
+  // Hours, days and years of play.
+  "steam.played": [3.2e5, 3.6e7],
+  "steam.lifetime": [6.4e6, 1.8e8],
+  "steam.recent.time": [9.1e4, 1.2e6],
+  "steam.recent.two": [1.8e4, 6e5],
+  "steam.recent.all": [4.1e5, 3.6e7],
 };
 /** What stands for any name is one of these. */
 const namedOf = (name: string) => name.replace("*", "sidegrid-1");
@@ -72,7 +87,56 @@ const LONGEST: Record<string, string[]> = {
   "calendar.month": ["September"],
   "drives.name": ["Samsung SSD 990 PRO with Heatsink 4TB", "Seagate IronWolf Pro ST20000NT001", "Backup"],
   "batteries.name": ["Logitech G PRO X SUPERLIGHT 2 DEX", "Xbox Elite Wireless Controller Series 2"],
+  "steam.status": ["Playing now"],
+  "steam.session": ["123:45"],
+  "steam.average": ["12:45"],
+  "steam.name": ["The Lantern Keeper of the Harbour"],
+  "steam.game": ["Harbour Lights: The Lantern Keeper's Tale - Definitive Edition"],
+  "steam.latest": ["Keeper of the Northern Lighthouse"],
+  "steam.recent.name": [
+    "Harbour Lights: The Lantern Keeper's Tale - Definitive Edition",
+    "Tin Rockets 2: Beyond the Paper Moon - Game of the Year Edition",
+    "Meadow Keeper Simulator 2026: Complete Collection",
+    "Low Orbit: The Long Way Home (Early Access)",
+    "The Long Winter of the Northern Lighthouse",
+  ],
+  "steam.friends.name": [
+    "The Lantern Keeper of the Harbour",
+    "xX_TinRocketPilot_from_Orbit_Xx",
+    "Marlow (away until next Monday)",
+    "Juniper and the Seven Mountains",
+    "Old Lantern at the End of a Pier",
+  ],
+  "steam.friends.game": ["Harbour Lights: The Lantern Keeper's Tale - Definitive Edition"],
+  "steam.friends.seen": ["11 months ago"],
+  "steam.news.game": ["Harbour Lights: The Lantern Keeper's Tale - Definitive Edition"],
+  "steam.news.date": ["Nov 30"],
 };
+
+/** Texts that are nothing like others, by the whole name of their value. */
+const TEXTS: Record<string, string[]> = {
+  "steam.status": ["Playing now"],
+  "steam.session": ["01:42"],
+  "steam.average": ["01:15"],
+  "steam.game": ["Harbour Lights"],
+  "steam.most": ["Harbour Lights"],
+  "steam.latest": ["First light"],
+  "steam.recent.name": ["Harbour Lights", "Tin Rockets", "Meadow Keeper", "Low Orbit", "The Long Winter"],
+  "steam.friends.name": ["Pebble", "Marlow", "tinyfox", "Juniper", "Old Lantern"],
+  "steam.friends.game": ["Tin Rockets", "Harbour Lights", "Low Orbit"],
+  "steam.friends.seen": ["3 hours ago", "2 days ago"],
+  "steam.news.title": [
+    "Update 1.4: new islands to find",
+    "The winter event has begun",
+    "Patch notes for this week",
+    "A look at what comes next year",
+    "Now with controller support",
+  ],
+  "steam.news.game": ["Tin Rockets", "Harbour Lights", "Low Orbit"],
+  "steam.news.date": ["Dec 18", "Dec 12", "Nov 30"],
+};
+/** Who is in a game, who is there and who was there, as a list of friends has them. */
+const FRIENDS = ["In game", "Online", "Away", "Offline", "Busy"];
 
 type Known = Record<string, Value>;
 
@@ -108,6 +172,10 @@ function wordOf({ states = {}, map = {} }: Value, sample: Sample, i: number): st
 function textOf(name: string, sample: Sample, i: number): string {
   if (name === "icon") return WORDS.icon[i % WORDS.icon.length];
   const longest = LONGEST[name];
+  const own = TEXTS[name];
+  // What names a row is another text in each.
+  const isAgain = i >= (own?.length ?? 0) && /\.(name|title)$/.test(name);
+  if (own && sample !== "long") return `${own[i % own.length]}${isAgain ? ` ${i + 1}` : ""}`;
   if (sample === "long") return longest?.[i % longest.length] ?? (i > 0 ? `${LONG} ${i + 1}` : LONG);
   const words = WORDS[name.split(".").at(-1) ?? ""] ?? ["Example"];
   return `${words[i % words.length]} ${i < words.length ? (name.length % 9) + 1 : i}`;
@@ -128,6 +196,9 @@ function rowsOf(name: string, value: Value, sample: Sample, known: Known): unkno
       // Of a row that is there, somebody knows the name.
       const isName = field === (value.key ?? "id") || field === "name";
       const own = `${name}.${field}`;
+      if (name === "steam.friends" && field === "state" && sample !== "missing")
+        return [field, FRIENDS[i % FRIENDS.length]];
+      if (TEXTS[own] && (isName || sample !== "missing")) return [field, textOf(own, sample, i)];
       if (sample === "long" && LONGEST[own]) return [field, textOf(own, sample, i)];
       if (field === "name" && NAMES[name]) return [field, NAMES[name][i]];
       return [
@@ -135,7 +206,13 @@ function rowsOf(name: string, value: Value, sample: Sample, known: Known): unkno
         sampled(named(field), { ...one, max: topOf(one) }, isName && sample === "missing" ? "usual" : sample, known, i),
       ];
     });
-    return Object.fromEntries(fields);
+    const row = Object.fromEntries(fields);
+    // Only who plays has a game, and only of who is gone it is known since when.
+    if (name === "steam.friends") {
+      if (row.state !== "In game") row.game = null;
+      if (row.state !== "Offline") row.seen = null;
+    }
+    return row;
   });
 }
 
@@ -180,6 +257,7 @@ function sampled(name: string, value: Value, sample: Sample, known: Known, i = 0
 const SIZES: [string, number, number][] = [
   ["banner", 920, 430],
   ["logo", 320, 110],
+  ["poster", 300, 450],
 ];
 /** A picture for a value that is one: two colours and a round, in the size such a one has. */
 export async function pictureOf(name: string): Promise<Blob | undefined> {
@@ -189,10 +267,19 @@ export async function pictureOf(name: string): Promise<Blob | undefined> {
   if (!context) return undefined;
   const hue = [...name].reduce((sum, letter) => sum + letter.charCodeAt(0) * 7, 0) % 360;
   context.fillStyle = `hsl(${hue} 45% 38%)`;
-  context.fillRect(0, 0, width, height);
+  // Only the letters of a logo are drawn, and what is behind it is seen.
+  if (!name.includes("logo")) context.fillRect(0, 0, width, height);
   context.fillStyle = `hsl(${(hue + 50) % 360} 60% 66%)`;
-  context.arc(width * 0.62, height * 0.55, height * 0.32, 0, 7);
-  context.fill();
+  if (name.includes("logo")) {
+    // As most logos are.
+    context.fillStyle = "white";
+    context.font = "700 44px sans-serif";
+    context.textBaseline = "middle";
+    context.fillText("Harbour Lights", 0, height / 2, width);
+  } else {
+    context.arc(width * 0.62, height * 0.55, height * 0.32, 0, 7);
+    context.fill();
+  }
   return canvas.convertToBlob();
 }
 

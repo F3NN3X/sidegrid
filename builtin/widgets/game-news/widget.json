@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "title": "Game news",
+  "about": "The latest headlines about the games you play.",
+  "icon": "news",
+  "size": { "min": { "width": 200, "height": 100 }, "usual": { "width": 380, "height": 260 } },
+  "needs": "steam.name",
+  "idle": "Nothing from Steam",
+  "hint": "Sign in to Steam under Connections, or see there what is wrong",
+  "view": {
+    "col": [
+      { "heading": "Game news", "icon": "news", "id": "heading", "optional": "Heading", "drop": 3 },
+      {
+        "repeat": "steam.news",
+        "grow": 1,
+        "gap": 10,
+        "if": "steam.news",
+        "as": {
+          "col": [
+            { "text": "{item.title}", "lines": 2 },
+            {
+              "row": [
+                { "text": "{item.game}", "style": "label", "size": "XS", "grow": 1 },
+                { "text": "{item.date}", "style": "label", "size": "XS" }
+              ],
+              "gap": 10
+            }
+          ],
+          "gap": 2
+        }
+      },
+      {
+        "col": [
+          { "text": "No news yet", "size": "M", "lines": 2, "align": "center" },
+          {
+            "text": "News about the games you played lately shows here",
+            "style": "label",
+            "lines": 3,
+            "align": "center",
+            "drop": 1
+          }
+        ],
+        "gap": 4,
+        "justify": "center",
+        "grow": 1,
+        "if": "!steam.news"
+      }
+    ]
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "format": 1,
+  "title": "Steam profile",
+  "about": "Your picture, status and level on Steam, and how many friends are there.",
+  "icon": "user",
+  "size": { "min": { "width": 220, "height": 110 }, "usual": { "width": 460, "height": 190 } },
+  "needs": "steam.name",
+  "idle": "Nothing from Steam",
+  "hint": "Sign in to Steam under Connections, or see there what is wrong",
+  "view": {
+    "row": [
+      {
+        "image": "steam.picture",
+        "letters": "{steam.name}",
+        "style": "avatar",
+        "id": "picture",
+        "optional": "Picture",
+        "drop": 5
+      },
+      {
+        "col": [
+          { "text": "{steam.name}", "style": "title", "size": "L", "lines": 2 },
+          {
+            "row": [
+              {
+                "lamp": "steam.state",
+                "state": {
+                  "ok": { "value": "steam.state", "is": "Online" },
+                  "on": { "value": "steam.state", "is": ["In game", "In-Game"] },
+                  "info": { "value": "steam.state", "is": ["Away", "Snooze", "Busy"] },
+                  "off": { "value": "steam.state", "is": "Offline" }
+                }
+              },
+              {
+                "text": "{steam.state}",
+                "state": {
+                  "ok": { "value": "steam.state", "is": "Online" },
+                  "on": { "value": "steam.state", "is": ["In game", "In-Game"] },
+                  "info": { "value": "steam.state", "is": ["Away", "Snooze", "Busy"] },
+                  "off": { "value": "steam.state", "is": "Offline" }
+                }
+              },
+              {
+                "text": "Level {steam.level}",
+                "style": "label",
+                "if": { "value": "steam.level", "above": -1 },
+                "id": "level",
+                "optional": "Level",
+                "drop": 3
+              }
+            ],
+            "gap": 8,
+            "align": "center",
+            "if": "steam.state"
+          },
+          {
+            "row": [
+              {
+                "stat": "steam.total",
+                "label": "Friends",
+                "over": true,
+                "size": "M",
+                "grow": 1,
+                "if": { "value": "steam.total", "above": -1 }
+              },
+              {
+                "stat": "steam.online",
+                "label": "Online",
+                "over": true,
+                "size": "M",
+                "grow": 1,
+                "if": { "value": "steam.online", "above": -1 }
+              },
+              {
+                "stat": "steam.playing",
+                "label": "Playing",
+                "over": true,
+                "size": "M",
+                "grow": 1,
+                "if": { "value": "steam.playing", "above": -1 },
+                "drop": 6
+              }
+            ],
+            "gap": 16,
+            "if": { "value": "steam.total", "above": -1 },
+            "id": "friends",
+            "optional": "Friends",
+            "drop": 1
+          }
+        ],
+        "gap": 8,
+        "justify": "center",
+        "grow": 1
+      }
+    ],
+    "gap": 16
+  }
+}

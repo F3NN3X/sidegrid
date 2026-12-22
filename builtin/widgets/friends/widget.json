@@ -1,90 +1,193 @@
 {
   "format": 1,
   "title": "Friends",
-  "about": "Your Steam friends, with those who are there first.",
-  "icon": "chat",
-  "needs": "steam.friends",
-  "idle": "No friends to show",
-  "hint": "Sign in to Steam under Connections",
+  "about": "Your Steam friends, with what they play and when they were last online.",
+  "icon": "users",
+  "size": { "min": { "width": 180, "height": 100 }, "usual": { "width": 380, "height": 240 } },
+  "needs": "steam.name",
+  "idle": "Nothing from Steam",
+  "hint": "Sign in to Steam under Connections, or see there what is wrong",
   "settings": [
     {
-      "type": "switch",
-      "id": "online",
-      "title": "Only who is online",
-      "default": false
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "list",
+      "options": [{ "value": "list", "title": "List" }, { "value": "table", "title": "Table" }]
     },
+    { "type": "switch", "id": "playing", "title": "Only who is playing", "default": false },
+    { "type": "switch", "id": "online", "title": "Only who is online", "if": "!set.playing", "default": false },
     {
       "type": "switch",
-      "id": "playing",
-      "title": "Only who is playing",
-      "default": false
+      "id": "seen",
+      "title": "Last online",
+      "if": { "all": ["!set.playing", "!set.online"] },
+      "default": true
+    },
+    { "type": "switch", "id": "counts", "title": "How many there are", "default": false },
+    {
+      "type": "choice",
+      "id": "order",
+      "title": "Order",
+      "default": "",
+      "options": [{ "value": "", "title": "Who is playing first" }, { "value": "item.name", "title": "By name" }]
     }
   ],
+  "presets": [{ "id": "table", "title": "Table", "set": { "view": "table" } }],
+  "pick": [{ "if": { "value": "set.view", "is": "table" }, "use": "table" }],
   "view": {
-    "table": "steam.friends",
-    "where": {
-      "all": [
-        {
-          "any": [
-            "!set.online",
+    "col": [
+      { "heading": "Friends", "icon": "users", "id": "heading", "optional": "Heading", "drop": 4 },
+      {
+        "text": "{steam.online} online, {steam.playing} playing, {steam.total} in all",
+        "style": "label",
+        "if": { "all": ["set.counts", { "value": "steam.total", "above": -1 }] },
+        "drop": 3
+      },
+      {
+        "repeat": "steam.friends",
+        "gap": 8,
+        "where": {
+          "all": [
+            { "any": ["!set.playing", "item.game"] },
+            { "any": ["!set.online", { "value": "item.state", "not": "Offline" }] }
+          ]
+        },
+        "sort": "set.order",
+        "grow": 1,
+        "empty": "Nobody to show now",
+        "if": { "value": "steam.total", "above": -1 },
+        "as": {
+          "row": [
             {
-              "value": "item.state",
-              "not": [
-                "Offline",
-                "Snooze"
-              ]
+              "lamp": "item.state",
+              "state": {
+                "ok": { "value": "item.state", "is": "Online" },
+                "on": { "value": "item.state", "is": ["In game", "In-Game"] },
+                "warning": { "value": "item.state", "is": ["Away", "Snooze"] },
+                "danger": { "value": "item.state", "is": "Busy" },
+                "off": { "value": "item.state", "is": "Offline" }
+              }
+            },
+            {
+              "col": [
+                { "text": "{item.name}" },
+                { "text": "{item.game}", "style": "label", "size": "XS", "if": "item.game" },
+                { "text": "{item.state}", "style": "label", "size": "XS", "if": "!item.game" }
+              ],
+              "gap": 0,
+              "grow": 1
+            },
+            {
+              "text": "{item.seen}",
+              "style": "label",
+              "size": "XS",
+              "if": { "all": ["set.seen", "item.seen"] },
+              "drop": 1
+            }
+          ],
+          "gap": 10,
+          "align": "center"
+        }
+      },
+      {
+        "col": [
+          { "text": "No friends to show", "size": "M", "lines": 2, "align": "center" },
+          {
+            "text": "Steam tells them when everybody may see your friends list",
+            "style": "label",
+            "lines": 3,
+            "align": "center",
+            "drop": 1
+          }
+        ],
+        "gap": 4,
+        "justify": "center",
+        "grow": 1,
+        "if": { "value": "steam.friends", "missing": true }
+      }
+    ]
+  },
+  "layouts": {
+    "table": {
+      "col": [
+        { "heading": "Friends", "icon": "users", "id": "heading", "optional": "Heading", "drop": 4 },
+        {
+          "text": "{steam.online} online, {steam.playing} playing, {steam.total} in all",
+          "style": "label",
+          "if": { "all": ["set.counts", { "value": "steam.total", "above": -1 }] },
+          "drop": 3
+        },
+        {
+          "table": "steam.friends",
+          "where": {
+            "all": [
+              { "any": ["!set.playing", "item.game"] },
+              { "any": ["!set.online", { "value": "item.state", "not": "Offline" }] }
+            ]
+          },
+          "sort": "set.order",
+          "grow": 1,
+          "empty": "Nobody to show now",
+          "if": { "value": "steam.total", "above": -1 },
+          "columns": [
+            {
+              "cell": {
+                "lamp": "item.state",
+                "state": {
+                  "ok": { "value": "item.state", "is": "Online" },
+                  "on": { "value": "item.state", "is": ["In game", "In-Game"] },
+                  "warning": { "value": "item.state", "is": ["Away", "Snooze"] },
+                  "danger": { "value": "item.state", "is": "Busy" },
+                  "off": { "value": "item.state", "is": "Offline" }
+                }
+              }
+            },
+            { "cell": { "text": "{item.name}" }, "head": "Friend", "grow": 4 },
+            {
+              "cell": {
+                "text": "{item.state}",
+                "state": {
+                  "ok": { "value": "item.state", "is": "Online" },
+                  "on": { "value": "item.state", "is": ["In game", "In-Game"] },
+                  "warning": { "value": "item.state", "is": ["Away", "Snooze"] },
+                  "danger": { "value": "item.state", "is": "Busy" },
+                  "off": { "value": "item.state", "is": "Offline" }
+                }
+              },
+              "head": "Status",
+              "drop": 1
+            },
+            {
+              "cell": {
+                "row": [
+                  { "text": "{item.game}", "style": "label", "if": "item.game", "lines": 2 },
+                  { "text": "{item.seen}", "style": "label", "if": { "all": ["!item.game", "set.seen", "item.seen"] } }
+                ]
+              },
+              "head": "Lately",
+              "grow": 4,
+              "drop": 2
             }
           ]
         },
         {
-          "any": [
-            "!set.playing",
-            "item.game"
-          ]
+          "col": [
+            { "text": "No friends to show", "size": "M", "lines": 2, "align": "center" },
+            {
+              "text": "Steam tells them when everybody may see your friends list",
+              "style": "label",
+              "lines": 3,
+              "align": "center",
+              "drop": 1
+            }
+          ],
+          "gap": 4,
+          "justify": "center",
+          "grow": 1,
+          "if": { "value": "steam.friends", "missing": true }
         }
       ]
-    },
-    "grow": 1,
-    "empty": "Nobody is online",
-    "columns": [
-      {
-        "cell": {
-          "lamp": "item.state"
-        }
-      },
-      {
-        "cell": {
-          "text": "{item.name}"
-        },
-        "head": "Friend",
-        "grow": 2
-      },
-      {
-        "cell": {
-          "text": "{item.state}",
-          "state": "item.state"
-        },
-        "head": "Status",
-        "grow": 1
-      },
-      {
-        "cell": {
-          "text": "{item.game}",
-          "style": "label"
-        },
-        "head": "Playing",
-        "drop": 1,
-        "grow": 1
-      },
-      {
-        "cell": {
-          "text": "{item.seen}",
-          "style": "label"
-        },
-        "head": "Last online",
-        "align": "end",
-        "drop": 2
-      }
-    ]
+    }
   }
 }

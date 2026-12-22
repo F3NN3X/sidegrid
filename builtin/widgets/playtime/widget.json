@@ -3,8 +3,10 @@
   "title": "Last two weeks",
   "about": "The games you played in the last two weeks, and how much of the time each one took.",
   "icon": "clock",
-  "needs": "steam.recent",
-  "idle": "Nothing played in the last two weeks",
+  "size": { "min": { "width": 220, "height": 120 }, "usual": { "width": 420, "height": 240 } },
+  "needs": "steam.name",
+  "idle": "Nothing from Steam",
+  "hint": "Sign in to Steam under Connections, or see there what is wrong",
   "view": {
     "col": [
       {
@@ -12,61 +14,61 @@
           {
             "stat": "steam.recent.time",
             "label": "Last two weeks",
-            "size": "L",
             "over": true,
-            "grow": 1
+            "size": "L",
+            "grow": 1,
+            "if": { "value": "steam.recent.time", "above": -1 }
           },
           {
             "stat": "steam.recent.sessions",
-            "label": "Games",
-            "size": "L",
+            "label": "Sessions",
             "over": true,
-            "grow": 1
+            "size": "L",
+            "grow": 1,
+            "if": { "value": "steam.recent.sessions", "above": 0 },
+            "id": "sessions",
+            "optional": "Sessions",
+            "drop": 3
           }
         ],
-        "gap": 24
+        "gap": 24,
+        "if": { "value": "steam.recent.time", "above": -1 }
       },
-      {
-        "share": "steam.recent",
-        "by": "two",
-        "size": "M"
-      },
+      { "share": "steam.recent", "by": "two", "size": "M", "if": "steam.recent" },
       {
         "table": "steam.recent",
         "grow": 1,
+        "empty": "Nothing played in the last two weeks",
+        "if": { "value": "steam.recent.time", "above": -1 },
         "columns": [
-          {
-            "cell": {
-              "swatch": "n"
-            }
-          },
-          {
-            "cell": {
-              "text": "{item.name}"
-            },
-            "grow": 1
-          },
-          {
-            "cell": {
-              "text": "{item.two}"
-            },
-            "align": "end"
-          },
-          {
-            "cell": {
-              "text": "{item.all} in all",
-              "style": "label"
-            },
-            "align": "end"
-          }
+          { "cell": { "swatch": "n" } },
+          { "cell": { "text": "{item.name}" }, "grow": 1 },
+          { "cell": { "text": "{item.two}" }, "align": "end" }
         ]
       },
       {
         "text": "{steam.games} games, {steam.lifetime} in all",
         "style": "label",
+        "if": { "all": [{ "value": "steam.games", "above": -1 }, { "value": "steam.lifetime", "above": -1 }] },
         "id": "total",
         "optional": "Total",
-        "drop": 1
+        "drop": 2
+      },
+      {
+        "col": [
+          { "text": "No play time to show", "size": "M", "lines": 2, "align": "center" },
+          {
+            "text": "Steam tells it when everybody may see your game details",
+            "style": "label",
+            "lines": 3,
+            "align": "center",
+            "drop": 1
+          }
+        ],
+        "gap": 4,
+        "justify": "center",
+        "grow": 1,
+        "if": { "value": "steam.recent", "missing": true }
       }
     ]
   }
