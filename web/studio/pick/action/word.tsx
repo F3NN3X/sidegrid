@@ -1,0 +1,105 @@
+import { useCallback } from "react";
+import type { Look } from "../../../engine/values/readers.ts";
+import { Choice } from "../../../ui/choice.tsx";
+import { NumberField } from "../../../ui/number.tsx";
+import { Switch } from "../../../ui/switch.tsx";
+import type { How } from "../../files/document.ts";
+import { useFormAround, useRead } from "../../form/around.tsx";
+import { rowsOf } from "../../form/choice.tsx";
+import { Line } from "../../form/line.tsx";
+import { inWords } from "../../form/words.ts";
+import { Kept } from "../kept.tsx";
+import { Template, useKept } from "../template.tsx";
+import { isFilled, type Needs, typeOf, type Word } from "./steps.ts";
+
+const TYPED: How = { as: "typed", isTyped: true };
+/** As long as a text can be, as schemas/template.schema.json has it. */
+const LONGEST = 400;
+
+/** One of what these lists have now. As long as nobody says what they have, it can be typed. */
+function OneOfList(props: { lists: readonly string[]; value: string; onValue: (value: string, how?: How) => void }) {
+  const { lists, value, onValue } = props;
+  const { names } = useFormAround();
+  const of = lists.join(" ");
+  const read = useCallback(
+    (look: Look) => {
+      const all = of.split(" ").map((list) => (list ? rowsOf(names, list, look) : undefined));
+      return all.some(Boolean) ? all.flatMap((rows) => rows ?? []) : undefined;
+    },
+    [names, of],
+  );
+  const rows = useRead(read);
+  if (!rows?.length) return <Template value={value} maxLength={LONGEST} onValue={(next) => onValue(next, TYPED)} />;
+  const options = rows.map((row) => ({ value: String(row.value), title: row.title }));
+  // Some can be named by what they are called too.
+  if (options.some(({ title }) => title === value) && !options.some((one) => one.value === value))
+    options.unshift({ value, title: value });
+  return <Choice options={options} value={value} onChange={({ target }) => onValue(target.value)} />;
+}
+
+interface Props {
+  /** By which the file has it. */
+  id: string;
+  /** Undefined: whatever is there isn't asked for any more. */
+  needs: Needs | undefined;
+  /** What it is before somebody says what. */
+  start?: Word;
+  /** It is only shown. */
+  isFixed?: boolean;
+  lists?: readonly string[];
+  value: Word | undefined;
+  onValue: (value: Word | undefined, how?: How) => void;
+}
+
+/** One thing that a command needs to know, or that the widget remembers. */
+export function WordLine({ id, needs, start, isFixed = false, lists = [], value, onValue }: Props) {
+  const isKept = useKept(value);
+  const label = inWords(id);
+  const isOther = needs && value !== undefined && typeOf(value) !== needs.type;
+  if (!needs || isKept || isOther) {
+    const why = needs || isFixed ? "" : ", which nothing asks for any more";
+    return (
+      <Line label={label} isTall hint={needs?.about}>
+        <Kept
+          away={needs ? "Choose another" : undefined}
+          onAway={isFixed ? undefined : () => onValue(needs && !needs.isOptional ? start : undefined)}
+        >
+          {isFilled(value) ? `What ${String(value).replace(/[{}]/g, "")} is then` : `“${value}”${why}`}
+        </Kept>
+      </Line>
+    );
+  }
+  const { type, isOptional, about } = needs;
+  const hint = [about, isOptional && "It can be left empty."].filter(Boolean).join(" ") || undefined;
+  if (type === "bool")
+    return (
+      <Line label={label} hint={hint}>
+        <Switch checked={value === true} onChange={({ target }) => onValue(target.checked)} />
+      </Line>
+    );
+  if (type === "number")
+    return (
+      <Line label={label} hint={hint}>
+        <NumberField
+          value={value as number | undefined}
+          // One that is needed can't be none.
+          onValue={(next) => (next !== undefined || isOptional) && onValue(next, { as: "typed" })}
+        />
+      </Line>
+    );
+  const said = (value ?? "") as string;
+  const say = (next: string, how?: How) => onValue(next === "" && isOptional ? undefined : next, how);
+  return (
+    <Line
+      isWide
+      label={label}
+      hint={hint ?? (said === "" && !isOptional ? "It does nothing without this." : undefined)}
+    >
+      {lists.length > 0 ? (
+        <OneOfList lists={lists} value={said} onValue={say} />
+      ) : (
+        <Template value={said} maxLength={LONGEST} onValue={(next) => say(next, TYPED)} />
+      )}
+    </Line>
+  );
+}

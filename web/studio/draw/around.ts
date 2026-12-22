@@ -10,6 +10,7 @@ import type {
   WireConnections,
   WireLack,
   WirePackages,
+  WirePartCommand,
   WireParts,
   WirePartsPart,
   WireShownConnection,
@@ -28,6 +29,11 @@ export interface Part<T> extends Omit<WirePartsPart, "doc"> {
 }
 type Named<T> = ReadonlyMap<string, Part<T>>;
 
+/** `kind`: which of the kinds of connection its plugin has. */
+export interface OfPlugin extends WireShownConnection {
+  kind: string;
+}
+
 /** Each part of it is the same object as before unless it says something else. */
 export interface Around {
   widgets: Named<Widget>;
@@ -35,6 +41,8 @@ export interface Around {
   screens: Named<Screen>;
   /** What can be done, by the names an action has for it. */
   commands: Readonly<Record<string, WireCommand>>;
+  /** The same with all that is said of each, for who chooses one. */
+  can: readonly WirePartCommand[];
   units: WireUnits;
   /** The scripts of widgets and effects may run. */
   scripts: boolean;
@@ -43,7 +51,7 @@ export interface Around {
   /** What brings them. */
   sources: WireSource[];
   /** Those of plugins, in the user's order. */
-  connections: WireShownConnection[];
+  connections: OfPlugin[];
   /** Those of Sidegrid's own sources, such as the places of the weather. */
   places: WireShownConnection[];
   /** The packages that can't be used, and why. */
@@ -127,6 +135,7 @@ async function readParts() {
     themes: named(parts.themes, now.themes),
     screens: named(parts.screens, now.screens),
     commands: same(now.commands, commandsOf(parts)) as Around["commands"],
+    can: same(now.can, parts.commands),
     units: same(now.units, parts.units),
     scripts: parts.scripts,
     lacks: packages || !now.lacks ? same(now.lacks, Object.fromEntries(lacks)) : now.lacks,
@@ -156,7 +165,10 @@ async function readConnections() {
   const shown = (isPlugin: boolean) =>
     list.connections
       .filter((one) => isOfPlugin(one) === isPlugin)
-      .map(({ id, title, for: of }) => ({ id, name: title, of: isPlugin ? `pkg.${of.split("/")[0]}` : of }));
+      .map(({ id, title, for: of }) => {
+        const [first, kind = ""] = of.split("/");
+        return { id, name: title, of: isPlugin ? `pkg.${first}` : of, kind };
+      });
   put({ connections: same(now.connections, shown(true)), places: same(now.places, shown(false)) });
 }
 

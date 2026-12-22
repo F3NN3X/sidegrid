@@ -1,0 +1,547 @@
+import { type ReactNode, type RefObject, useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import type { Get } from "../../../engine/logic/condition.ts";
+import { filled } from "../../../engine/logic/filled.ts";
+import { joined } from "../../../engine/values/format.ts";
+import type { Names } from "../../../engine/values/names.ts";
+import type { Look } from "../../../engine/values/readers.ts";
+import { manner, reading } from "../../../engine/values/reading.ts";
+import type { Bound, Comparison, Condition, ConditionScalar } from "../../../formats/types.ts";
+import { Button } from "../../../ui/button.tsx";
+import { Choice } from "../../../ui/choice.tsx";
+import { Dot, type State } from "../../../ui/dot.tsx";
+import { NoField, useFieldGroup } from "../../../ui/field.tsx";
+import { NumberField } from "../../../ui/number.tsx";
+import { Segments } from "../../../ui/segments.tsx";
+import { useAround } from "../../draw/around.ts";
+import type { How } from "../../files/document.ts";
+import { useFormAround, useRead } from "../../form/around.tsx";
+import { useKeys } from "../../form/ordered.tsx";
+import { changeItem, GONE, isItem, removeItem } from "../../form/settings.ts";
+import { Kept } from "../kept.tsx";
+import { Template, useKept } from "../template.tsx";
+import { ValueButton } from "../value/button.tsx";
+import { useNameOf } from "../value/now.ts";
+import styles from "./condition.module.css";
+import {
+  type Ask,
+  about,
+  ask,
+  asked,
+  asksOf,
+  first,
+  grouped,
+  groupOf,
+  inWords,
+  type Now,
+  nowOf,
+  type Sort,
+  sortOf,
+  type Tell,
+  type Way,
+  wordsOf,
+} from "./sentence.ts";
+
+/** Undefined: there is none any more. */
+export type Change = (now: Condition | undefined) => Condition | undefined | typeof GONE;
+type OnChange = (change: Change, how?: How) => void;
+
+const TYPED: How = { as: "typed", isTyped: true };
+const LONGEST = 200;
+
+const NOW: Record<Now, { state: State; words: string }> = {
+  yes: { state: "ok", words: "True now" },
+  no: { state: "none", words: "Not true now" },
+  unknown: { state: "none", words: "Not known now" },
+};
+
+/** Whether it is true now, by the live values. */
+function Truth({ condition, of }: { condition: Condition; of?: string }) {
+  const { names } = useFormAround();
+  const read = useCallback(
+    (look: Look) => {
+      const get: Get = (name) => names.get(names.whole(name)(look), look);
+      const fill = (text: string) => names.whole(text)(look);
+      try {
+        return nowOf(filled(condition, fill, get), get);
+      } catch {
+        // Of a newer version, in a form that can't even be looked through.
+        return "unknown";
+      }
+    },
+    [names, condition],
+  );
+  const { state, words } = NOW[useRead(read)];
+  return (
+    <small className={styles.now}>
+      <Dot state={state} />
+      {of ? `${of}: ${words.charAt(0).toLowerCase()}${words.slice(1)}` : words}
+    </small>
+  );
+}
+
+/** What has only a unit is a number. */
+const typeOf = (names: Names, value: string) => {
+  const { type, unit } = names.info(value);
+  return type ?? (unit && "number");
+};
+
+/** What is known of each value a condition can be about. */
+function useTell(): Tell {
+  const { names, readers } = useFormAround();
+  const nameOf = useNameOf();
+  const { units } = useAround() ?? {};
+  return useMemo(() => {
+    const now = (value: string) => readers.once((look) => names.get(names.whole(value)(look), look));
+    return {
+      name: nameOf,
+      // What nobody describes, such as a setting, is of the type that it is now.
+      sort: (value) => sortOf(typeOf(names, value), now(value)),
+      word(value, word) {
+        if (typeof word === "string" && word.includes("{")) return `what ${word.replace(/[{}]/g, "")} says`;
+        const option = names.option(value, word);
+        if (option) return option;
+        if (word === "") return "empty";
+        if (!units) return String(word);
+        const how = manner(names.info(value));
+        const { text, unit } = reading(word, how, { ends: {}, around: { low: 0, high: 1 } }, units, Date.now());
+        return joined([text, unit]);
+      },
+    };
+  }, [names, nameOf, readers, units]);
+}
+
+const useSortOf = (value: string): Sort => {
+  const { names } = useFormAround();
+  const type = typeOf(names, value);
+  return useRead(
+    useCallback((look: Look) => sortOf(type, names.get(names.whole(value)(look), look)), [names, type, value]),
+  );
+};
+
+/** One that was changed in its place is still the same one, whatever is in it now. */
+const IN_PLACE = { isChanged: () => true };
+
+/** Gives the focus to what `find` finds after the next drawing, for when what has it goes away. Called with a place, it does. */
+function useFocusAfter(find: (at: number) => HTMLElement | null | undefined) {
+  const next = useRef<number>(undefined);
+  useLayoutEffect(() => {
+    const at = next.current;
+    next.current = undefined;
+    if (at !== undefined) find(at)?.focus();
+  });
+  return (at: number) => {
+    next.current = at;
+  };
+}
+
+/** A word or a number that a value is held against, of the kind that is there already. */
+function Against(props: {
+  of: string;
+  value: ConditionScalar;
+  tell: Tell;
+  onValue: (v: ConditionScalar, h?: How) => void;
+}) {
+  const { of, value, tell, onValue } = props;
+  const { names } = useFormAround();
+  const { map = {}, states = {} } = names.info(of);
+  const isKept = useKept(value);
+  if (isKept) return <span>{tell.word(of, value)}</span>;
+  if (typeof value === "number")
+    return (
+      <span className={styles.number}>
+        <NumberField
+          aria-label="Number"
+          value={value}
+          onValue={(next) => next !== undefined && onValue(next, { as: "typed" })}
+        />
+        <Unit of={of} value={value} tell={tell} />
+      </span>
+    );
+  if (typeof value === "boolean")
+    return (
+      <Choice
+        aria-label="On or off"
+        options={[
+          { value: "true", title: "On" },
+          { value: "false", title: "Off" },
+        ]}
+        value={String(value)}
+        onChange={({ target }) => onValue(target.value === "true")}
+      />
+    );
+  const words = [...new Set([...Object.keys(map), ...Object.keys(states)])];
+  if (words.length === 0)
+    return <Template aria-label="Word" value={value} maxLength={LONGEST} onValue={(next) => onValue(next, TYPED)} />;
+  const all = [...(words.includes(value) ? [] : [value]), ...words];
+  return (
+    <Choice
+      aria-label="Word"
+      options={all.map((word) => ({ value: word, title: word === "" ? "Choose one" : tell.word(of, word) }))}
+      value={value}
+      onChange={({ target }) => onValue(target.value)}
+    />
+  );
+}
+
+/** The unit behind a number. Where people would read it otherwise, such as 8 GB, it says that. */
+function Unit({ of, value, tell }: { of: string; value: number; tell: Tell }) {
+  const { names } = useFormAround();
+  const { unit, suffix } = names.info(of);
+  const own = unit ?? suffix;
+  if (!own) return null;
+  const said = tell.word(of, value);
+  return <small>{Number.parseFloat(said.replaceAll(",", "")) === value ? own : `${own}, ${said}`}</small>;
+}
+
+/** An end that a number is held against: a number, or another value. */
+function End(props: { of: string; bound: Bound; tell: Tell; onValue: (bound: Bound, how?: How) => void }) {
+  const { of, bound, tell, onValue } = props;
+  const box = useRef<HTMLSpanElement>(null);
+  const focusAfter = useFocusAfter(() => box.current?.querySelector<HTMLElement>("input, button"));
+  /** It is the other kind now, and what was pressed is gone. */
+  const change = (next: Bound) => {
+    focusAfter(0);
+    onValue(next);
+  };
+  return (
+    <span ref={box} className={styles.end}>
+      {typeof bound === "number" ? (
+        <>
+          <Against of={of} value={bound} tell={tell} onValue={(next, how) => onValue(next as number, how)} />
+          <ValueButton label="Or a value" chosen="" only={["number"]} onChoose={change} />
+        </>
+      ) : (
+        <>
+          <span className={styles.value}>
+            <ValueButton chosen={bound} only={["number"]} onChoose={onValue} />
+          </span>
+          <Button onClick={() => change(0)}>A number</Button>
+        </>
+      )}
+    </span>
+  );
+}
+
+/** One or several words. With several each can be taken away. */
+function Words(props: {
+  of: string;
+  sort: Sort;
+  value: ConditionScalar | readonly ConditionScalar[];
+  tell: Tell;
+  isNot: boolean;
+  onValue: (value: ConditionScalar | readonly ConditionScalar[], how?: How) => void;
+}) {
+  const { of, sort, value, tell, isNot, onValue } = props;
+  const isList = Array.isArray(value);
+  const all: readonly ConditionScalar[] = isList ? value : [value as ConditionScalar];
+  const last = all[all.length - 1];
+  const start = typeof last === "number" ? 0 : sort === "number" ? 0 : typeof last === "boolean" ? !last : "";
+  const { keys } = useKeys(all, IN_PLACE);
+  const away = useRef<(HTMLButtonElement | null)[]>([]);
+  const more = useRef<HTMLButtonElement>(null);
+  // Of one alone there is nothing to take away.
+  const focusAfter = useFocusAfter((at) => away.current[Math.min(at, all.length - 1)] ?? more.current);
+  return (
+    <>
+      {all.map((one, i) => (
+        <span key={keys[i]} className={styles.word}>
+          {i > 0 && <small>{isNot ? "nor" : "or"}</small>}
+          <Against
+            of={of}
+            value={one}
+            tell={tell}
+            onValue={(next, how) =>
+              onValue(isList ? all.with(i, next) : next, { ...how, as: how?.as && `${i} ${how.as}` })
+            }
+          />
+          {all.length > 1 && (
+            <Button
+              ref={(button) => {
+                away.current[i] = button;
+              }}
+              kind="bare"
+              icon="close"
+              tip="Take this one away"
+              aria-label={`Take ${tell.word(of, one)} away`}
+              onClick={() => {
+                focusAfter(i);
+                onValue(all.toSpliced(i, 1));
+              }}
+            />
+          )}
+        </span>
+      ))}
+      <Button ref={more} onClick={() => onValue([...all, start])}>
+        {isNot ? "Nor" : "Or"}
+      </Button>
+    </>
+  );
+}
+
+interface PartProps {
+  condition: Condition;
+  tell: Tell;
+  isMoment: boolean;
+  onChange: OnChange;
+}
+
+function Sentence({ condition, tell, isMoment, onChange }: PartProps) {
+  const { value, ask: own } = asked(condition) as { value: string; ask: Ask };
+  const sort = useSortOf(value);
+  const { is, not, above, below, has } = (isItem(condition) ? condition : {}) as Partial<Comparison>;
+  const put = (field: keyof Comparison) => (next: unknown, how?: How) =>
+    onChange((now) => ({ ...(now as Comparison), [field]: next }) as Condition, {
+      ...how,
+      as: how?.as && `${field} ${how.as}`,
+    });
+  const offered = asksOf(sort, isMoment);
+  // What is asked now stays among them, whatever the value is by now.
+  const all = offered.includes(own) ? offered : [own, ...offered];
+  return (
+    <div className={styles.sentence}>
+      <span className={styles.value}>
+        <ValueButton
+          chosen={value}
+          onChoose={(next) => next !== value && onChange((now) => about(now as Condition, next, sort, tell.sort(next)))}
+        />
+      </span>
+      <Choice
+        className={styles.ask}
+        aria-label="What is asked"
+        options={all.map((one) => ({ value: one, title: wordsOf(one, sort) }))}
+        value={own}
+        onChange={({ target }) => onChange((now) => ask(value, target.value as Ask, sort, now))}
+      />
+      {above !== undefined && <End of={value} bound={above} tell={tell} onValue={put("above")} />}
+      {own === "between" && <span>and</span>}
+      {below !== undefined && <End of={value} bound={below} tell={tell} onValue={put("below")} />}
+      {is !== undefined && <Words {...{ of: value, sort, tell }} value={is} isNot={false} onValue={put("is")} />}
+      {not !== undefined && <Words {...{ of: value, sort, tell }} value={not} isNot onValue={put("not")} />}
+      {has !== undefined && (
+        <span className={styles.text}>
+          <Template
+            aria-label="Word"
+            value={String(has)}
+            maxLength={LONGEST}
+            onValue={(next) => put("has")(next, TYPED)}
+          />
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** A group in a group is as deep as it is drawn. What is deeper is told in words. */
+const DEEPEST = 1;
+const WAYS: { value: Way; title: string }[] = [
+  { value: "all", title: "All of these" },
+  { value: "any", title: "One of these" },
+];
+
+const capital = (words: string) => `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+
+interface DeepProps extends PartProps {
+  depth: number;
+  /** One was taken away, and what is left is no group any more: who has it says where the focus goes. */
+  onLast: () => void;
+}
+
+function Part({ depth, onLast, ...props }: DeepProps) {
+  const { condition, tell, onChange } = props;
+  if (asked(condition)) return <Sentence {...props} />;
+  if (groupOf(condition) && depth <= DEEPEST) return <Several {...props} {...{ depth, onLast }} />;
+  return (
+    <Kept
+      onAway={
+        depth === 0
+          ? () => {
+              onLast();
+              onChange(() => undefined);
+            }
+          : undefined
+      }
+    >
+      {capital(inWords(condition, tell))}
+    </Kept>
+  );
+}
+
+function Several({ condition, tell, isMoment, depth, onLast, onChange }: DeepProps) {
+  const { way, parts } = groupOf(condition) as { way: Way; parts: readonly Condition[] };
+  const { keys } = useKeys(parts, IN_PLACE);
+  const away = useRef<(HTMLButtonElement | null)[]>([]);
+  const focusAfter = useFocusAfter((at) => away.current[Math.min(at, parts.length - 1)]);
+  /** Does it to the parts there are by then. */
+  const onParts = (change: (parts: readonly Condition[]) => readonly unknown[] | typeof GONE, how?: How) =>
+    onChange((now) => {
+      const group = groupOf(now);
+      const next = group && change(group.parts);
+      if (!next || next === GONE) return GONE;
+      return next.length === 0 ? undefined : grouped(group.way, next);
+    }, how);
+  const remove = (part: Condition, at: number) => {
+    if (parts.length > 2) focusAfter(at);
+    else onLast();
+    onChange((now) => {
+      const group = groupOf(now);
+      const next = group && removeItem(part, at)(group.parts);
+      if (!next || next === GONE) return GONE;
+      // One alone is a sentence, and no group any more.
+      return next.length > 1 ? grouped(group.way, next) : (next[0] as Condition | undefined);
+    });
+  };
+  const add = (part: Condition) => onParts((all) => [...all, part]);
+  const other = way === "all" ? "any" : "all";
+  return (
+    <div className={depth > 0 ? `${styles.several} ${styles.inner}` : styles.several}>
+      {(parts.length > 1 || depth > 0) && (
+        <Segments
+          label="How many have to be true"
+          options={WAYS}
+          value={way}
+          onValue={(next) =>
+            onChange((now) => {
+              const group = groupOf(now);
+              return group ? grouped(next, group.parts) : GONE;
+            })
+          }
+        />
+      )}
+      <ul>
+        {parts.map((part, at) => {
+          const isGroup = groupOf(part) !== undefined && depth < DEEPEST;
+          return (
+            <li key={keys[at]}>
+              <Part
+                {...{ condition: part, tell, isMoment }}
+                depth={depth + 1}
+                onLast={() => focusAfter(at)}
+                onChange={(change, how) =>
+                  onParts(
+                    (all) => {
+                      const next = change(part);
+                      if (next === GONE) return GONE;
+                      return next === undefined ? removeItem(part, at)(all) : changeItem(part, at, next)(all);
+                    },
+                    { ...how, as: how?.as && `${at} ${how.as}` },
+                  )
+                }
+              />
+              <p className={styles.foot}>
+                <Truth condition={part} of={isGroup ? "Together" : undefined} />
+                <Button
+                  ref={(button) => {
+                    away.current[at] = button;
+                  }}
+                  kind="bare"
+                  icon="close"
+                  tip="Take it away"
+                  aria-label={`Take away: ${inWords(part, tell)}`}
+                  onClick={() => remove(part, at)}
+                />
+              </p>
+            </li>
+          );
+        })}
+      </ul>
+      <div className={styles.add}>
+        <ValueButton
+          label={depth > 0 ? "Another one here" : "Another one"}
+          chosen=""
+          onChoose={(value) => add(first(value, tell.sort(value)))}
+        />
+        {depth < DEEPEST && (
+          <ValueButton
+            label={other === "any" ? "One of several" : "Several together"}
+            chosen=""
+            onChoose={(value) => add(grouped(other, [first(value, tell.sort(value))]))}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+interface Props {
+  value: Condition | undefined;
+  /** What is so without one, in a sentence. */
+  none?: ReactNode;
+  /** It is for what happens once, such as an alert: then a value can be asked whether it changes. */
+  isMoment?: boolean;
+  onChange: OnChange;
+}
+
+/** When something is so, as a sentence: "Processor load is over 80 %". It stands in a FormProvider. */
+export function ConditionChooser(props: Props) {
+  const box = useRef<HTMLDivElement>(null);
+  return (
+    // It is several controls, and in a field all of them together have its name.
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset has its name in itself.
+    <div ref={box} role="group" className={styles.condition} {...useFieldGroup()}>
+      <NoField>
+        <Whole {...props} box={box} />
+      </NoField>
+    </div>
+  );
+}
+
+function Whole({ value, none, isMoment = false, onChange, box }: Props & { box: RefObject<HTMLDivElement | null> }) {
+  const tell = useTell();
+  const away = useRef<HTMLButtonElement>(null);
+  const start = useRef<HTMLDivElement>(null);
+  // Taking away what is left, or else choosing the first one again.
+  const focusAfter = useFocusAfter(() => away.current ?? start.current?.querySelector("button"));
+  /** The one that was added is the last, or the only one. Its value comes first in it. */
+  const focusAdded = useFocusAfter(() =>
+    (box.current?.querySelector("ul > li:last-child") ?? box.current)?.querySelector("button"),
+  );
+  if (value === undefined)
+    return (
+      <>
+        {none && <small>{none}</small>}
+        <div ref={start} className={styles.add}>
+          <ValueButton
+            label="Choose a value"
+            chosen=""
+            onChoose={(next) => {
+              focusAdded(0);
+              onChange(() => first(next, tell.sort(next)));
+            }}
+          />
+        </div>
+      </>
+    );
+  const isOne = asked(value) !== undefined;
+  const isSeveral = groupOf(value) !== undefined;
+  return (
+    <>
+      <Part condition={value} depth={0} onLast={() => focusAfter(0)} {...{ tell, isMoment, onChange }} />
+      <p className={styles.foot}>
+        <Truth condition={value} of={isSeveral ? "All in all" : undefined} />
+        {(isOne || isSeveral) && (
+          <Button
+            ref={away}
+            onClick={() => {
+              focusAfter(0);
+              onChange(() => undefined);
+            }}
+          >
+            Take it away
+          </Button>
+        )}
+      </p>
+      {isOne && (
+        <div className={styles.add}>
+          <ValueButton
+            label="And another one"
+            chosen=""
+            onChoose={(next) => {
+              focusAdded(0);
+              onChange((now) => (now === undefined ? GONE : grouped("all", [now, first(next, tell.sort(next))])));
+            }}
+          />
+        </div>
+      )}
+    </>
+  );
+}

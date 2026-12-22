@@ -114,9 +114,14 @@ const isEdited = (a: unknown, b: unknown) =>
 
 /**
  * Which item each one was before the list was changed, by whoever: by its number then. Undefined: it is new, or nobody can tell. One
- * that was changed in its place is the same one, as long as only one of its fields is another and nothing else was changed.
+ * that was changed in its place is the same one, as long as only one of its fields is another and nothing else was changed. `isChanged`
+ * can say otherwise what one can become.
  */
-export function follow(before: readonly unknown[], now: readonly unknown[]): (number | undefined)[] {
+export function follow(
+  before: readonly unknown[],
+  now: readonly unknown[],
+  isChanged = isEdited,
+): (number | undefined)[] {
   const shorter = Math.min(before.length, now.length);
   let first = 0;
   while (first < shorter && same(before[first], now[first])) first++;
@@ -133,7 +138,7 @@ export function follow(before: readonly unknown[], now: readonly unknown[]): (nu
   });
   const [at] = left;
   const isOne = left.size === 1 && before.length === now.length;
-  return isOne && found[at] === undefined && isEdited(before[at], now[at]) ? found.with(at, at) : found;
+  return isOne && found[at] === undefined && isChanged(before[at], now[at]) ? found.with(at, at) : found;
 }
 
 /** An item with one field changed. The engine fills in no defaults there, so all but an empty one is written. */

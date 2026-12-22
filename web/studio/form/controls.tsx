@@ -1,17 +1,15 @@
-import type { Actions, NumberSetting, Setting } from "../../formats/types.ts";
+import type { NumberSetting, Setting } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
-import { Choice } from "../../ui/choice.tsx";
 import { NumberField } from "../../ui/number.tsx";
 import { Slider } from "../../ui/slider.tsx";
 import type { How } from "../files/document.ts";
 import { ValueButton } from "../pick/value/button.tsx";
 import { useNameOf } from "../pick/value/now.ts";
-import { useFormAround } from "./around.tsx";
 import styles from "./controls.module.css";
 import { Draft } from "./draft.tsx";
 import { Ordered } from "./ordered.tsx";
-import { defaultOf, type ListChange } from "./settings.ts";
-import { actionInWords, isPicture, pictureInWords } from "./words.ts";
+import type { ListChange } from "./settings.ts";
+import { isPicture, pictureInWords } from "./words.ts";
 
 /** What a control is given: what is chosen, which is the default when nothing is, and how it says that it is something else. */
 export interface Control<T, S extends Setting = Setting> {
@@ -40,25 +38,6 @@ export function NumberControl(props: Control<number | undefined, NumberSetting> 
       {unit && <span>{unit}</span>}
     </span>
   );
-}
-
-const OPENS = "page ";
-
-/** What is there in words, and what can take its place without knowing anything more. */
-export function ActionControl(props: Control<Actions | undefined> & { isInList: boolean }) {
-  const { setting, value, onValue, isInList } = props;
-  const around = useFormAround();
-  const { pages } = around;
-  const one = typeof value === "object" && !Array.isArray(value) && "page" in value ? value.page : undefined;
-  const page = pages.find(({ id }) => id === one);
-  const own = value === undefined ? "" : page ? OPENS + page.id : "own";
-  const options = [
-    ...(own === "own" ? [{ value: own, title: actionInWords(value as Actions, around) }] : []),
-    { value: "", title: isInList || defaultOf(setting) === undefined ? "Nothing" : "As it comes" },
-    ...pages.map(({ id, title }) => ({ value: OPENS + id, title: `Opens ${title}` })),
-  ];
-  const choose = (to: string) => to !== "own" && onValue(to ? { page: to.slice(OPENS.length) } : undefined);
-  return <Choice options={options} value={own} onChange={({ target }) => choose(target.value)} />;
 }
 
 export function PictureControl({ value, onValue }: Control<string | undefined>) {

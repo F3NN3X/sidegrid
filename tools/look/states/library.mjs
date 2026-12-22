@@ -6,7 +6,7 @@ import { button, LONG, range, text } from "../made-up.mjs";
 const read = (path) => readFileSync(new URL(`../../../${path}`, import.meta.url));
 
 /** A picture of this size as a PNG: hills under a sky, in other colours for each number. `clear`: without the sky. */
-function hills(width, height, number, clear = false) {
+export function hills(width, height, number, clear = false) {
   const hue = (shift) => [0, 1, 2].map((i) => Math.round(120 + 100 * Math.sin(number * 1.7 + shift + i * 2)));
   const [sky, far, near] = [hue(0), hue(1.4), hue(2.8)];
   const rows = Buffer.alloc((width * 4 + 1) * height);
@@ -113,7 +113,7 @@ const drawn = (p) =>
   );
 const until = (p) => p.locator("li[data-name]");
 /** Puts files into the server's folder before it starts. */
-const lay = (what) => (folder) => {
+export const lay = (what) => (folder) => {
   for (const [path, bytes] of Object.entries(what)) {
     mkdirSync(dirname(join(folder, path)), { recursive: true });
     writeFileSync(join(folder, path), bytes);

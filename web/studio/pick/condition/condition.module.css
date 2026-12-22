@@ -1,0 +1,110 @@
+.condition,
+.several {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.condition > small {
+  color: var(--dim);
+}
+
+.several > div[role="radiogroup"] {
+  justify-self: start;
+}
+
+.several > ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.several > ul > li {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 4px 4px 10px;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: var(--bar);
+}
+
+.inner {
+  padding-right: 6px;
+}
+
+.inner > ul > li {
+  background: var(--tray);
+}
+
+.sentence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.end {
+  display: contents;
+}
+
+.value {
+  display: inline-flex;
+  flex: 1 1 150px;
+  min-width: 0;
+  max-width: 320px;
+}
+
+.sentence > .ask {
+  flex: 0 1 auto;
+  width: auto;
+}
+
+.text {
+  flex: 1 1 100px;
+  min-width: 0;
+}
+
+.number,
+.word {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.number > input {
+  width: 112px;
+}
+
+.number > small,
+.word > small {
+  color: var(--dim);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.now {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--dim);
+}
+
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
