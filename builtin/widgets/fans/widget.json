@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "title": "Fans",
+  "about": "How fast each fan turns. The icons turn with them.",
+  "icon": "fan",
+  "size": { "min": { "width": 190, "height": 100 }, "usual": { "width": 380, "height": 220 } },
+  "needs": "fans",
+  "idle": "No fans found",
+  "settings": [{ "type": "switch", "id": "spin", "title": "Turn the icons", "default": true }],
+  "pick": [{ "below": { "width": 300, "height": 160 }, "use": "list" }],
+  "view": {
+    "col": [
+      { "heading": "Fans", "icon": "fan", "id": "heading", "optional": "Heading", "drop": 2 },
+      {
+        "repeat": "fans",
+        "across": "auto",
+        "wide": 150,
+        "fill": true,
+        "gap": 8,
+        "grow": 1,
+        "as": {
+          "row": [
+            { "symbol": "fan", "size": "L", "spin": "item.speed", "if": "set.spin" },
+            { "symbol": "fan", "size": "L", "if": "!set.spin" },
+            {
+              "col": [
+                { "text": "{item.name}", "style": "label" },
+                { "number": "item.speed", "size": "M" },
+                { "bar": "item.duty", "size": "S", "if": { "value": "item.duty", "above": -1 }, "drop": 1 }
+              ],
+              "grow": 1,
+              "justify": "center",
+              "gap": 2
+            }
+          ],
+          "gap": 10,
+          "align": "center",
+          "box": "tile"
+        }
+      }
+    ]
+  },
+  "layouts": {
+    "list": {
+      "repeat": "fans",
+      "grow": 1,
+      "gap": 6,
+      "as": {
+        "row": [
+          {
+            "row": [
+              { "symbol": "fan", "size": "S", "spin": "item.speed", "if": "set.spin" },
+              { "symbol": "fan", "size": "S", "if": "!set.spin" }
+            ],
+            "drop": 1
+          },
+          { "text": "{item.name}", "grow": 1 },
+          { "number": "item.speed", "size": "S" }
+        ],
+        "gap": 8
+      }
+    }
+  }
+}

@@ -33,6 +33,8 @@ const OWN: Record<string, [usual: number, largest: number]> = {
   "net.use": [0.6, 100],
   "deck.sidegrid-1.columns": [3, 8],
   "deck.sidegrid-1.rows": [2, 4],
+  "temps.limit": [95, 105],
+  "power.parts.limit": [360, 1500],
 };
 /** What stands for any name is one of these. */
 const namedOf = (name: string) => name.replace("*", "sidegrid-1");
@@ -114,13 +116,23 @@ function rowsOf(name: string, value: Value, sample: Sample, known: Known): unkno
   const [usual, most] = MANY[name] ?? [ROWS[name] ?? 5, ROWS[name] ?? 24];
   const count = sample === "largest" ? most : usual;
   return Array.from({ length: count }, (_, i) => {
+    const named = (field: string) => (OWN[`${name}.${field}`] ? `${name}.${field}` : field);
+    // The end of a scale can be another field of the same row.
+    const topOf = ({ max }: Value) => {
+      const field = typeof max === "string" && max.startsWith("item.") ? max.slice(5) : "";
+      const top = value.fields?.[field];
+      return top ? numberOf(named(field), top, sample, known, i) : max;
+    };
     const fields = Object.entries(value.fields ?? {}).map(([field, one]) => {
       // Of a row that is there, somebody knows the name.
       const isName = field === (value.key ?? "id") || field === "name";
       const own = `${name}.${field}`;
       if (sample === "long" && LONGEST[own]) return [field, textOf(own, sample, i)];
       if (field === "name" && NAMES[name]) return [field, NAMES[name][i]];
-      return [field, sampled(field, one, isName && sample === "missing" ? "usual" : sample, known, i)];
+      return [
+        field,
+        sampled(named(field), { ...one, max: topOf(one) }, isName && sample === "missing" ? "usual" : sample, known, i),
+      ];
     });
     return Object.fromEntries(fields);
   });
@@ -138,7 +150,8 @@ function sampled(name: string, value: Value, sample: Sample, known: Known, i = 0
     case "word":
       return wordOf(value, sample, i);
     case "id":
-      return `${name}-${i}`;
+      // As the rows are named, so a value that names one finds it.
+      return `sidegrid-${i + 1}`;
     case "text":
       return textOf(name, sample, i);
     case "meter":

@@ -1,23 +1,197 @@
 {
   "format": 1,
   "title": "Cores",
-  "about": "The load of every processor core as a field of colour.",
+  "about": "The load, speed, power or voltage of every processor core, as a field of colour or as numbers.",
   "icon": "cpu",
   "size": { "min": { "width": 180, "height": 90 }, "usual": { "width": 320, "height": 200 } },
-  "needs": "cpu.cores",
+  "needs": { "all": ["cpus", "cpu.id"] },
   "idle": "No processor readings",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "device",
+      "title": "Processor",
+      "hint": "Auto is the one that does the work.",
+      "from": "cpus",
+      "auto": "cpu.id",
+      "default": "auto"
+    },
+    {
+      "type": "choice",
+      "id": "metric",
+      "title": "Show",
+      "default": "Load",
+      "options": [
+        { "value": "Load", "title": "Load" },
+        { "value": "Speed", "title": "Speed" },
+        { "value": "Power", "title": "Power" },
+        { "value": "Voltage", "title": "Voltage" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "values",
+      "title": "Numbers",
+      "default": "auto",
+      "options": [
+        { "value": "auto", "title": "When there is room" },
+        { "value": "on", "title": "Always" },
+        { "value": "off", "title": "Never" }
+      ]
+    }
+  ],
+  "presets": [
+    { "id": "numbers", "title": "Numbers", "set": { "values": "on" } },
+    { "id": "speed", "title": "Speed", "set": { "metric": "Speed" } }
+  ],
+  "pick": [
+    { "if": { "value": "set.values", "is": "on" }, "use": "numbers" },
+    { "if": { "value": "set.values", "is": "off" }, "use": "view" },
+    { "below": { "width": 560 }, "use": "view" },
+    { "below": { "height": 320 }, "use": "view" },
+    { "if": { "value": "set.values", "is": "auto" }, "use": "numbers" }
+  ],
   "view": {
     "col": [
+      { "heading": "Cores", "icon": "cpu", "note": "{set.metric}", "id": "heading", "optional": "Heading", "drop": 1 },
       {
-        "heading": "Cores",
-        "icon": "cpu",
-        "note": "Busiest {cpu.peak}"
+        "repeat": "cpu.{set.device}.cores",
+        "where": { "value": "item.load", "above": -1 },
+        "limit": 1,
+        "fill": true,
+        "grow": 1,
+        "empty": "Load not known",
+        "if": { "value": "set.metric", "is": "Load" },
+        "as": {
+          "heat": "cpu.{set.device}.cores",
+          "of": "load",
+          "min": 0,
+          "max": 100,
+          "levels": "load",
+          "unit": "%",
+          "grow": 1
+        }
       },
       {
-        "heat": "cpu.cores",
-        "of": "load",
-        "grow": 1
+        "repeat": "cpu.{set.device}.cores",
+        "where": { "value": "item.clock", "above": -1 },
+        "limit": 1,
+        "fill": true,
+        "grow": 1,
+        "empty": "Speed not known",
+        "if": { "value": "set.metric", "is": "Speed" },
+        "as": { "heat": "cpu.{set.device}.cores", "of": "clock", "min": 0, "max": "auto", "unit": "Hz", "grow": 1 }
+      },
+      {
+        "repeat": "cpu.{set.device}.cores",
+        "where": { "value": "item.power", "above": -1 },
+        "limit": 1,
+        "fill": true,
+        "grow": 1,
+        "empty": "Power not known",
+        "if": { "value": "set.metric", "is": "Power" },
+        "as": { "heat": "cpu.{set.device}.cores", "of": "power", "min": 0, "max": "auto", "unit": "W", "grow": 1 }
+      },
+      {
+        "repeat": "cpu.{set.device}.cores",
+        "where": { "value": "item.voltage", "above": -1 },
+        "limit": 1,
+        "fill": true,
+        "grow": 1,
+        "empty": "Voltage not known",
+        "if": { "value": "set.metric", "is": "Voltage" },
+        "as": { "heat": "cpu.{set.device}.cores", "of": "voltage", "min": 0, "max": "auto", "unit": "V", "grow": 1 }
       }
     ]
+  },
+  "layouts": {
+    "numbers": {
+      "col": [
+        {
+          "heading": "Cores",
+          "icon": "cpu",
+          "note": "{set.metric}",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 1
+        },
+        {
+          "repeat": "cpu.{set.device}.cores",
+          "where": { "value": "item.load", "above": -1 },
+          "across": "auto",
+          "wide": 58,
+          "fill": true,
+          "gap": 8,
+          "grow": 1,
+          "empty": "Load not known",
+          "if": { "value": "set.metric", "is": "Load" },
+          "as": {
+            "col": [
+              { "number": "item.load", "align": "center", "min": 0, "unit": "%", "max": 100, "levels": "load" },
+              { "bar": "item.load", "size": "S", "min": 0, "unit": "%", "max": 100, "levels": "load" }
+            ],
+            "justify": "center",
+            "gap": 4
+          }
+        },
+        {
+          "repeat": "cpu.{set.device}.cores",
+          "where": { "value": "item.clock", "above": -1 },
+          "across": "auto",
+          "wide": 58,
+          "fill": true,
+          "gap": 8,
+          "grow": 1,
+          "empty": "Speed not known",
+          "if": { "value": "set.metric", "is": "Speed" },
+          "as": {
+            "col": [
+              { "number": "item.clock", "align": "center", "min": 0, "unit": "Hz", "max": "auto" },
+              { "bar": "item.clock", "size": "S", "min": 0, "unit": "Hz", "max": "auto" }
+            ],
+            "justify": "center",
+            "gap": 4
+          }
+        },
+        {
+          "repeat": "cpu.{set.device}.cores",
+          "where": { "value": "item.power", "above": -1 },
+          "across": "auto",
+          "wide": 58,
+          "fill": true,
+          "gap": 8,
+          "grow": 1,
+          "empty": "Power not known",
+          "if": { "value": "set.metric", "is": "Power" },
+          "as": {
+            "col": [
+              { "number": "item.power", "align": "center", "min": 0, "unit": "W", "max": "auto", "format": "1" },
+              { "bar": "item.power", "size": "S", "min": 0, "unit": "W", "max": "auto", "format": "1" }
+            ],
+            "justify": "center",
+            "gap": 4
+          }
+        },
+        {
+          "repeat": "cpu.{set.device}.cores",
+          "where": { "value": "item.voltage", "above": -1 },
+          "across": "auto",
+          "wide": 58,
+          "fill": true,
+          "gap": 8,
+          "grow": 1,
+          "empty": "Voltage not known",
+          "if": { "value": "set.metric", "is": "Voltage" },
+          "as": {
+            "col": [
+              { "number": "item.voltage", "align": "center", "min": 0, "unit": "V", "max": "auto", "format": "2" },
+              { "bar": "item.voltage", "size": "S", "min": 0, "unit": "V", "max": "auto", "format": "2" }
+            ],
+            "justify": "center",
+            "gap": 4
+          }
+        }
+      ]
+    }
   }
 }

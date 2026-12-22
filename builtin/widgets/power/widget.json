@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "title": "Power",
+  "about": "What the processor and the graphics card draw together, and each one's part of it.",
+  "icon": "bolt",
+  "size": { "min": { "width": 180, "height": 110 }, "usual": { "width": 380, "height": 260 } },
+  "needs": "power.parts",
+  "idle": "No power readings",
+  "view": {
+    "col": [
+      { "heading": "Power", "icon": "bolt", "id": "heading", "optional": "Heading", "drop": 2 },
+      {
+        "row": [
+          { "number": "power.total", "size": "L", "grow": 1 },
+          { "trend": "power.total", "minutes": 10, "grow": 2, "id": "power-graph", "optional": "Graph", "drop": 4 }
+        ],
+        "gap": 16,
+        "grow": 1
+      },
+      { "share": "power.parts", "by": "power", "size": "M", "id": "power-share", "optional": "Shares", "drop": 3 },
+      {
+        "table": "power.parts",
+        "grow": 1,
+        "columns": [
+          { "cell": { "swatch": "n" } },
+          { "cell": { "text": "{item.name}" }, "grow": 1 },
+          { "cell": { "number": "item.power" }, "align": "end" },
+          {
+            "cell": { "text": "of {item.limit}", "style": "label", "if": "item.limit" },
+            "align": "end",
+            "id": "power-limit",
+            "optional": "Limit",
+            "drop": 5
+          }
+        ]
+      }
+    ]
+  }
+}

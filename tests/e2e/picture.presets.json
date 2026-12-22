@@ -11,10 +11,5 @@
     "value graph 120x90 too small: trouble",
     "value graph 120x90 too small: usual"
   ],
-  "layouts": [
-    "agents: low is not drawn",
-    "batteries: narrow is not drawn",
-    "batteries: narrow-single is not drawn",
-    "system: low is not drawn"
-  ]
+  "layouts": ["agents: low is not drawn", "batteries: narrow is not drawn", "batteries: narrow-single is not drawn"]
 }

@@ -1,0 +1,309 @@
+{
+  "format": 1,
+  "title": "GPU",
+  "about": "How busy the graphics card is, with its memory, temperatures, power, speed and fan. As figures or as rings.",
+  "icon": "gpu",
+  "size": { "min": { "width": 220, "height": 130 }, "usual": { "width": 440, "height": 300 } },
+  "needs": { "all": ["gpus", "gpu.id"] },
+  "idle": "No graphics card readings",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "figures",
+      "options": [{ "value": "figures", "title": "Figures" }, { "value": "rings", "title": "Rings" }]
+    },
+    {
+      "type": "choice",
+      "id": "device",
+      "title": "Graphics card",
+      "hint": "Auto is the one that does the work.",
+      "from": "gpus",
+      "auto": "gpu.id",
+      "default": "auto"
+    },
+    {
+      "type": "choice",
+      "id": "outer",
+      "title": "Outer ring",
+      "default": "vram-load",
+      "options": [
+        { "value": "vram-load", "title": "Memory" },
+        { "value": "load", "title": "Load" },
+        { "value": "power-share", "title": "Power" },
+        { "value": "temp", "title": "Temp" }
+      ],
+      "if": { "value": "set.view", "is": "rings" }
+    },
+    {
+      "type": "choice",
+      "id": "inner",
+      "title": "Inner ring",
+      "default": "load",
+      "options": [
+        { "value": "vram-load", "title": "Memory" },
+        { "value": "load", "title": "Load" },
+        { "value": "power-share", "title": "Power" },
+        { "value": "temp", "title": "Temp" }
+      ],
+      "if": { "value": "set.view", "is": "rings" }
+    }
+  ],
+  "presets": [{ "id": "rings", "title": "Rings", "set": { "view": "rings" } }],
+  "my": { "outer": 1, "inner": 2 },
+  "pick": [
+    { "below": { "width": 300, "height": 180 }, "use": "small" },
+    { "if": { "value": "set.view", "is": "rings" }, "use": "rings" }
+  ],
+  "view": {
+    "col": [
+      {
+        "heading": "GPU",
+        "icon": "gpu",
+        "note": "{gpus.{set.device}.name}",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 5
+      },
+      {
+        "row": [
+          { "gauge": "gpus.{set.device}.load", "label": "Load", "grow": 1 },
+          {
+            "col": [
+              {
+                "stat": "gpus.{set.device}.temp",
+                "label": "Temp",
+                "if": { "value": "gpus.{set.device}.temp", "above": -1 }
+              },
+              {
+                "stat": "gpus.{set.device}.power",
+                "label": "Power",
+                "if": { "value": "gpus.{set.device}.power", "above": -1 },
+                "id": "gpu-power",
+                "optional": "Power",
+                "drop": 1
+              },
+              {
+                "stat": "gpus.{set.device}.clock",
+                "label": "Speed",
+                "if": { "value": "gpus.{set.device}.clock", "above": -1 },
+                "id": "gpu-clock",
+                "optional": "Speed",
+                "drop": 3
+              },
+              {
+                "stat": "gpus.{set.device}.hotspot",
+                "label": "Hot spot",
+                "if": { "value": "gpus.{set.device}.hotspot", "above": -1 },
+                "id": "gpu-hotspot",
+                "optional": "Hot spot",
+                "drop": 8
+              },
+              {
+                "stat": "gpus.{set.device}.fan",
+                "label": "Fan",
+                "if": { "value": "gpus.{set.device}.fan", "above": -1 },
+                "id": "gpu-fan",
+                "optional": "Fan",
+                "drop": 9
+              },
+              {
+                "stat": "gpus.{set.device}.memtemp",
+                "label": "Memory temp",
+                "if": { "value": "gpus.{set.device}.memtemp", "above": -1 },
+                "id": "gpu-memtemp",
+                "optional": "Memory temp",
+                "drop": 10
+              },
+              {
+                "stat": "gpus.{set.device}.memclock",
+                "label": "Memory speed",
+                "if": { "value": "gpus.{set.device}.memclock", "above": -1 },
+                "id": "gpu-memclock",
+                "optional": "Memory speed",
+                "drop": 11
+              },
+              {
+                "stat": "gpus.{set.device}.power-share",
+                "label": "Of power limit",
+                "if": { "value": "gpus.{set.device}.power-share", "above": -1 },
+                "id": "gpu-limit",
+                "optional": "Of power limit",
+                "drop": 12
+              }
+            ],
+            "grow": 1,
+            "justify": "center",
+            "gap": 4
+          }
+        ],
+        "gap": 16,
+        "grow": 3
+      },
+      {
+        "col": [
+          {
+            "row": [
+              { "text": "Memory", "style": "label", "grow": 1 },
+              { "text": "{gpus.{set.device}.vram of gpus.{set.device}.vram-total}" }
+            ],
+            "gap": 8
+          },
+          { "bar": "gpus.{set.device}.vram-load", "size": "S" }
+        ],
+        "gap": 4,
+        "if": { "value": "gpus.{set.device}.vram-load", "above": -1 },
+        "id": "gpu-memory",
+        "optional": "Memory",
+        "drop": 2
+      },
+      {
+        "trend": "gpu.load",
+        "grow": 1,
+        "if": { "value": "gpu.id", "is": "{set.device}" },
+        "id": "gpu-graph",
+        "optional": "Graph",
+        "drop": 7
+      }
+    ]
+  },
+  "layouts": {
+    "small": {
+      "row": [
+        { "gauge": "gpus.{set.device}.load", "label": "", "grow": 1 },
+        {
+          "col": [
+            { "number": "gpus.{set.device}.temp", "size": "L", "if": "gpus.{set.device}.temp" },
+            { "number": "gpus.{set.device}.power", "size": "M", "if": "gpus.{set.device}.power", "drop": 1 }
+          ],
+          "grow": 1,
+          "justify": "center",
+          "gap": 6
+        }
+      ],
+      "gap": 12
+    },
+    "rings": {
+      "row": [
+        {
+          "rings": ["gpus.{set.device}.{set.outer}", "gpus.{set.device}.{set.inner}"],
+          "roles": ["series-1", "series-2"],
+          "grow": 1,
+          "middle": { "number": "gpus.{set.device}.temp", "align": "center" }
+        },
+        {
+          "col": [
+            {
+              "text": "{gpus.{set.device}.name}",
+              "style": "title",
+              "size": "S",
+              "lines": 2,
+              "if": "gpus.{set.device}.name",
+              "id": "ring-name",
+              "optional": "Name",
+              "drop": 3
+            },
+            {
+              "row": [
+                { "swatch": "my.outer" },
+                {
+                  "stat": "gpus.{set.device}.vram-load",
+                  "label": "Memory",
+                  "grow": 1,
+                  "if": { "value": "set.outer", "is": "vram-load" }
+                },
+                {
+                  "stat": "gpus.{set.device}.load",
+                  "label": "Load",
+                  "grow": 1,
+                  "if": { "value": "set.outer", "is": "load" }
+                },
+                {
+                  "stat": "gpus.{set.device}.power-share",
+                  "label": "Power",
+                  "grow": 1,
+                  "if": { "value": "set.outer", "is": "power-share" }
+                },
+                {
+                  "stat": "gpus.{set.device}.temp",
+                  "label": "Temp",
+                  "grow": 1,
+                  "if": { "value": "set.outer", "is": "temp" }
+                }
+              ],
+              "gap": 8
+            },
+            {
+              "row": [
+                { "swatch": "my.inner" },
+                {
+                  "stat": "gpus.{set.device}.vram-load",
+                  "label": "Memory",
+                  "grow": 1,
+                  "if": { "value": "set.inner", "is": "vram-load" }
+                },
+                {
+                  "stat": "gpus.{set.device}.load",
+                  "label": "Load",
+                  "grow": 1,
+                  "if": { "value": "set.inner", "is": "load" }
+                },
+                {
+                  "stat": "gpus.{set.device}.power-share",
+                  "label": "Power",
+                  "grow": 1,
+                  "if": { "value": "set.inner", "is": "power-share" }
+                },
+                {
+                  "stat": "gpus.{set.device}.temp",
+                  "label": "Temp",
+                  "grow": 1,
+                  "if": { "value": "set.inner", "is": "temp" }
+                }
+              ],
+              "gap": 8
+            },
+            {
+              "stat": "gpus.{set.device}.power",
+              "label": "Power",
+              "if": { "value": "gpus.{set.device}.power", "above": -1 },
+              "id": "ring-power",
+              "optional": "Power",
+              "drop": 2
+            },
+            {
+              "stat": "gpus.{set.device}.clock",
+              "label": "Speed",
+              "if": { "value": "gpus.{set.device}.clock", "above": -1 },
+              "id": "ring-clock",
+              "optional": "Speed",
+              "drop": 4
+            },
+            {
+              "stat": "gpus.{set.device}.fan",
+              "label": "Fan",
+              "if": { "value": "gpus.{set.device}.fan", "above": -1 },
+              "id": "ring-fan",
+              "optional": "Fan",
+              "drop": 5
+            },
+            {
+              "stat": "gpus.{set.device}.memtemp",
+              "label": "Memory temp",
+              "if": { "value": "gpus.{set.device}.memtemp", "above": -1 },
+              "id": "ring-memtemp",
+              "optional": "Memory temp",
+              "drop": 6
+            }
+          ],
+          "grow": 1,
+          "justify": "center",
+          "gap": 6,
+          "drop": 7
+        }
+      ],
+      "gap": 16
+    }
+  }
+}

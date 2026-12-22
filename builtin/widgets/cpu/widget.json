@@ -1,66 +1,189 @@
 {
   "format": 1,
   "title": "CPU",
-  "about": "How busy the processor is, with its temperature, power and speed.",
+  "about": "How busy the processor is, with its temperature, power, speed and every core.",
   "icon": "cpu",
   "size": { "min": { "width": 220, "height": 130 }, "usual": { "width": 440, "height": 300 } },
+  "settings": [
+    {
+      "type": "choice",
+      "id": "device",
+      "title": "Processor",
+      "hint": "Auto is the one that does the work.",
+      "from": "cpus",
+      "auto": "cpu.id",
+      "default": "auto"
+    },
+    {
+      "type": "choice",
+      "id": "cores",
+      "title": "Cores",
+      "default": "bars",
+      "options": [
+        { "value": "bars", "title": "Bars" },
+        { "value": "field", "title": "Field of colour" },
+        { "value": "off", "title": "Off" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "metric",
+      "title": "Cores show",
+      "default": "load",
+      "options": [{ "value": "load", "title": "Load" }, { "value": "clock", "title": "Speed" }],
+      "if": { "value": "set.cores", "not": "off" }
+    }
+  ],
+  "presets": [
+    { "id": "field", "title": "Cores as a field", "set": { "cores": "field" } },
+    { "id": "plain", "title": "Without cores", "set": { "cores": "off" } }
+  ],
   "view": {
     "col": [
       {
         "heading": "CPU",
         "icon": "cpu",
-        "note": "{cpu.name}"
+        "note": "{cpus.{set.device}.name}",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 5
       },
       {
         "row": [
-          {
-            "gauge": "cpu.load",
-            "label": "Load",
-            "grow": 1
-          },
+          { "gauge": "cpus.{set.device}.load", "label": "Load", "grow": 1 },
           {
             "col": [
               {
-                "stat": "cpu.temp",
+                "stat": "cpus.{set.device}.temp",
                 "label": "Temp",
-                "size": "L"
+                "if": { "value": "cpus.{set.device}.temp", "above": -1 }
               },
               {
-                "divider": true,
-                "drop": 2
-              },
-              {
-                "stat": "cpu.power",
+                "stat": "cpus.{set.device}.power",
                 "label": "Power",
+                "if": { "value": "cpus.{set.device}.power", "above": -1 },
                 "id": "cpu-power",
                 "optional": "Power",
                 "drop": 2
               },
               {
-                "divider": true,
+                "stat": "cpus.{set.device}.clock",
+                "label": "Speed",
+                "if": { "value": "cpus.{set.device}.clock", "above": -1 },
+                "id": "cpu-clock",
+                "optional": "Speed",
                 "drop": 3
               },
               {
-                "stat": "cpu.clock",
-                "label": "Clock",
-                "id": "cpu-clock",
-                "optional": "Clock",
-                "drop": 3
+                "stat": "cpus.{set.device}.peak",
+                "label": "Busiest core",
+                "if": { "value": "cpus.{set.device}.peak", "above": -1 },
+                "id": "cpu-peak",
+                "optional": "Busiest core",
+                "drop": 6
               }
             ],
             "grow": 1,
-            "justify": "center"
+            "justify": "center",
+            "gap": 6
           }
         ],
+        "gap": 16,
         "grow": 2
       },
       {
         "trend": "cpu.load",
         "grow": 1,
+        "if": { "value": "cpu.id", "is": "{set.device}" },
         "id": "cpu-graph",
         "optional": "Graph",
+        "drop": 7
+      },
+      {
+        "repeat": "cpu.{set.device}.cores",
+        "across": "auto",
+        "wide": 9,
+        "fill": true,
+        "gap": 2,
+        "grow": 1,
+        "as": { "bar": "item.load", "upright": true, "min": 0, "max": 100, "levels": "load" },
+        "if": {
+          "all": [
+            { "value": "set.cores", "is": "bars" },
+            { "value": "set.metric", "is": "load" },
+            "cpu.{set.device}.cores"
+          ]
+        },
+        "drop": 4
+      },
+      {
+        "repeat": "cpu.{set.device}.cores",
+        "across": "auto",
+        "wide": 9,
+        "fill": true,
+        "gap": 2,
+        "grow": 1,
+        "as": { "bar": "item.clock", "upright": true, "min": 0, "max": "auto" },
+        "if": {
+          "all": [
+            { "value": "set.cores", "is": "bars" },
+            { "value": "set.metric", "is": "clock" },
+            "cpu.{set.device}.cores"
+          ]
+        },
+        "drop": 4
+      },
+      {
+        "heat": "cpu.{set.device}.cores",
+        "of": "load",
+        "min": 0,
+        "max": 100,
+        "levels": "load",
+        "unit": "%",
+        "grow": 1,
+        "if": {
+          "all": [
+            { "value": "set.cores", "is": "field" },
+            { "value": "set.metric", "is": "load" },
+            "cpu.{set.device}.cores"
+          ]
+        },
+        "drop": 4
+      },
+      {
+        "heat": "cpu.{set.device}.cores",
+        "of": "clock",
+        "min": 0,
+        "max": "auto",
+        "unit": "Hz",
+        "grow": 1,
+        "if": {
+          "all": [
+            { "value": "set.cores", "is": "field" },
+            { "value": "set.metric", "is": "clock" },
+            "cpu.{set.device}.cores"
+          ]
+        },
         "drop": 4
       }
     ]
+  },
+  "pick": [{ "below": { "width": 300, "height": 180 }, "use": "small" }],
+  "layouts": {
+    "small": {
+      "row": [
+        { "gauge": "cpus.{set.device}.load", "label": "", "grow": 1 },
+        {
+          "col": [
+            { "number": "cpus.{set.device}.temp", "size": "L", "if": "cpus.{set.device}.temp" },
+            { "number": "cpus.{set.device}.power", "size": "M", "if": "cpus.{set.device}.power", "drop": 1 }
+          ],
+          "grow": 1,
+          "justify": "center",
+          "gap": 6
+        }
+      ],
+      "gap": 12
+    }
   }
 }
