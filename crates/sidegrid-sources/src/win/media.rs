@@ -3,6 +3,7 @@
 //! but the four acts of the source.
 
 use crate::media::cover::{self, Change};
+use crate::media::tint;
 use crate::media::{Act, Link, Machine, Track};
 use crate::reading::Stop;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -11,12 +12,16 @@ use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 use tokio::sync::watch;
 use windows::Foundation::TypedEventHandler;
+use windows::Graphics::Imaging::{
+    BitmapAlphaMode, BitmapDecoder, BitmapPixelFormat, BitmapTransform, ColorManagementMode,
+    ExifOrientationMode,
+};
 use windows::Media::Control::{
     GlobalSystemMediaTransportControlsSession as Session,
     GlobalSystemMediaTransportControlsSessionManager as Manager,
     GlobalSystemMediaTransportControlsSessionMediaProperties as Properties,
 };
-use windows::Storage::Streams::{DataReader, IInputStream};
+use windows::Storage::Streams::{DataReader, DataWriter, IInputStream, InMemoryRandomAccessStream};
 use windows::Win32::System::Com::CoIncrementMTAUsage;
 use windows::core::{Interface, RuntimeType};
 use windows_future::{AsyncOperationCompletedHandler, IAsyncOperation};
@@ -197,11 +202,37 @@ fn read_cover(props: &Properties, busy: &super::Busy) -> Option<Vec<u8>> {
     Some(bytes)
 }
 
+/// How many pixels each side of the picture has that a colour is looked for in.
+const SMALL: u32 = 48;
+
+/// A picture made small, as red, green, blue and how solid each pixel is. Windows takes it apart. None for one that it can't read.
+fn small(bytes: &[u8], busy: &super::Busy) -> Option<Vec<u8>> {
+    let stream = InMemoryRandomAccessStream::new().ok()?;
+    let writer = DataWriter::CreateDataWriter(&stream.GetOutputStreamAt(0).ok()?).ok()?;
+    writer.WriteBytes(bytes).ok()?;
+    wait(writer.StoreAsync(), CALL_LIMIT, Some(busy))?;
+    let decoder = wait(BitmapDecoder::CreateAsync(&stream), CALL_LIMIT, Some(busy))?;
+    let transform = BitmapTransform::new().ok()?;
+    transform.SetScaledWidth(SMALL).ok()?;
+    transform.SetScaledHeight(SMALL).ok()?;
+    let read = decoder.GetPixelDataTransformedAsync(
+        BitmapPixelFormat::Rgba8,
+        BitmapAlphaMode::Straight,
+        &transform,
+        ExifOrientationMode::IgnoreExifOrientation,
+        ColorManagementMode::DoNotColorManage,
+    );
+    let pixels = wait(read, CALL_LIMIT, Some(busy))?.DetachPixelData().ok()?;
+    Some(pixels.to_vec())
+}
+
 /// What the thread keeps between reads of the cover.
 #[derive(Default)]
 struct Covers {
     track: cover::Track,
     held: Option<Arc<Vec<u8>>>,
+    /// Its colour, worked out once.
+    tint: Option<String>,
     id: u64,
 }
 
@@ -256,11 +287,14 @@ fn read(session: &Session, id: &str, covers: &mut Covers, busy: &super::Busy) ->
         Change::Keep => {}
         Change::Set(bytes) => {
             covers.id += 1;
+            let pixels = small(&bytes, busy);
+            covers.tint = pixels.and_then(|pixels| tint::of(&pixels));
             covers.held = Some(Arc::new(bytes));
         }
         Change::Clear => {
             covers.id += 1;
             covers.held = None;
+            covers.tint = None;
         }
     }
     Some(Track {
@@ -276,6 +310,7 @@ fn read(session: &Session, id: &str, covers: &mut Covers, busy: &super::Busy) ->
             if covers.held.is_some() { covers.id } else { 0 },
             covers.held.clone(),
         ),
+        tint: covers.tint.clone(),
     })
 }
 
@@ -402,5 +437,29 @@ fn run(
     drop(followed);
     if let Some(token) = manager_token {
         let _ = manager.RemoveCurrentSessionChanged(token);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn windows_takes_a_picture_apart_for_its_colour() {
+        // SAFETY: as in `run`: it keeps COM there for this process, and nothing has to be undone.
+        assert!(unsafe { CoIncrementMTAUsage() }.is_ok());
+        let mut bytes = Vec::new();
+        let mut encoder = png::Encoder::new(&mut bytes, 300, 200);
+        encoder.set_color(png::ColorType::Rgb);
+        let mut writer = encoder.write_header().unwrap();
+        writer
+            .write_image_data(&[200, 40, 40].repeat(300 * 200))
+            .unwrap();
+        writer.finish().unwrap();
+        let busy = super::super::Busy::new();
+        let pixels = small(&bytes, &busy).expect("it is a picture");
+        assert_eq!(pixels.len(), (SMALL * SMALL * 4) as usize);
+        assert_eq!(tint::of(&pixels).as_deref(), Some("#c82828"));
+        assert!(small(b"no picture", &busy).is_none());
     }
 }

@@ -1,5 +1,6 @@
 //! What a source hands over: readings, what a name is, and how the source is doing.
 use serde_json::Value;
+use tokio::sync::oneshot;
 
 /// One value's name and what it is now. Null is "not known", never 0.
 #[derive(Debug, Clone, PartialEq)]
@@ -88,6 +89,33 @@ impl Stop {
 pub struct Command {
     pub name: String,
     pub with: Value,
+}
+
+/// How a command went: done, or why not, in a sentence for whoever asked.
+pub type Went = Result<(), String>;
+
+/// A command with whoever waits to hear how it went.
+pub struct Asked {
+    pub command: Command,
+    pub(crate) went: Option<oneshot::Sender<Went>>,
+}
+
+impl From<Command> for Asked {
+    fn from(command: Command) -> Self {
+        Self {
+            command,
+            went: None,
+        }
+    }
+}
+
+impl Asked {
+    /// Whoever hears nothing before this is gone takes it as not done.
+    pub fn answer(self, went: Went) {
+        if let Some(hears) = self.went {
+            let _ = hears.send(went);
+        }
+    }
 }
 
 /// A notification of Windows, handed over as it came.

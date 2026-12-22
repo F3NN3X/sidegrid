@@ -2,32 +2,49 @@
 // nobody can see it or while it would look the same.
 import type { ElementStyles } from "../../../formats/types";
 import { within } from "../../theme/paint";
+import { Drawing, Follower, soonest } from "../sound/follow";
+import { type Lately, PLAIN, placed, type Shape, shaped } from "./shape";
 
 type Style = NonNullable<ElementStyles["spectrum"]>;
 
-/** The fewest bars, and how much of the height a held peak falls in a second. */
-const [FEWEST, FALL] = [6, 0.5];
+/** The fewest bars there are when nobody says how many. */
+const FEWEST = 6;
 /** The height of a segment with the room over it, and of what is lit of it, in px. */
 const [STEP, LIT] = [5, 3];
+/** A mark of the theme's falls at once, in seconds: this is as good as none and still one. */
+const SOON = 0.001;
+/** How often a boost goes on while the sound stays the same, in ms: as often as readings come. */
+const AGAIN = 50;
+/** Of the place of a bar at most this much is left free, when there are more bars than there is room for. */
+const MOST_GAP = 0.35;
 
-/** The loudest of the bands in each of `count` places, from 0 to 1. */
-function levelsOf(bands: number[], count: number): number[] {
-  return Array.from({ length: count }, (_, i) => {
-    const from = Math.floor((i * bands.length) / count);
-    const to = Math.max(Math.ceil(((i + 1) * bands.length) / count), from + 1);
-    return Math.min(Math.max(Math.max(0, ...bands.slice(from, to)) / 100, 0), 1);
-  });
+/** How a widget has the sound shown. */
+export interface How {
+  shape: Shape;
+  /** Seconds. Without a hold the theme says whether there are marks. */
+  rise: number;
+  fall: number;
+  hold?: number;
+  /** With less movement a mark goes at once when its time is over. */
+  drops?: boolean;
+  /** How many bars. Undefined: as many as there is room for. */
+  count?: number;
 }
+export const AS_IT_COMES: How = { shape: PLAIN, rise: 0, fall: 0 };
 
 export class Bars {
   readonly #canvas: HTMLCanvasElement;
   #style: Style = {};
   #bands: number[] = [];
-  #peaks: number[] = [];
+  #how = AS_IT_COMES;
+  /** How high each band is to be, and each bar on its way there. */
+  #levels: number[] = [];
+  #bars: Follower[] = [];
+  readonly #lately: Lately = { highest: 0 };
+  readonly #drawing = new Drawing((now) => this.#draw(now));
   #size: [number, number] = [0, 0];
   /** The colours of what is lit and what isn't, read from the sheet once for a theme. */
   #colors: [string, string] | undefined;
-  #at = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.#canvas = canvas;
@@ -49,33 +66,85 @@ export class Bars {
     this.draw();
   }
 
+  /** Another scale or another way to move. */
+  go(how: How) {
+    if (JSON.stringify(how) === JSON.stringify(this.#how)) return;
+    this.#how = how;
+    this.#shape();
+    this.draw();
+  }
+
   show(value: unknown) {
     const bands = Array.isArray(value) ? value.map((one) => (typeof one === "number" ? one : 0)) : [];
     if (bands.length === this.#bands.length && bands.every((one, i) => one === this.#bands[i])) return;
     this.#bands = bands;
-    this.draw();
+    this.#shape();
+    this.#tell(performance.now());
+    this.#drawing.wake();
   }
 
+  #shape() {
+    this.#levels = shaped(this.#bands, this.#how.shape, this.#lately, performance.now());
+  }
+
+  #tell(now: number) {
+    placed(this.#levels, this.#bars.length).forEach((level, i) => {
+      this.#bars[i].tell(level, now);
+    });
+  }
+
+  /** Draws it now, whatever of it is another. */
   draw() {
+    this.#drawing.now();
+  }
+
+  close() {
+    this.#drawing.close();
+  }
+
+  /** As many as there are bars. New ones are at once where they belong. */
+  #have(count: number, now: number) {
+    if (this.#bars.length !== count) this.#bars = Array.from({ length: count }, () => new Follower());
+    this.#tell(now);
+  }
+
+  #draw(now: number): number | undefined {
     const [width, height] = this.#size;
     const context = this.#canvas.getContext("2d");
-    if (!context || width < 1 || height < 1 || document.hidden) return;
+    if (!context || width < 1 || height < 1 || document.hidden) return undefined;
     if (!this.#colors) {
       const { color, caretColor } = getComputedStyle(this.#canvas);
       this.#colors = [color, caretColor];
     }
     const [lit, off] = this.#colors;
     const { style = "bars" } = this.#style;
-    const gap = within(this.#style.gap ?? 3, 0, 30) ?? 3;
+    const wanted = within(this.#style.gap ?? 3, 0, 30) ?? 3;
     const wide = within(this.#style.width ?? 14, 1, 60) ?? 14;
-    const count = Math.min(Math.max(Math.floor(width / (wide + gap)), FEWEST), Math.max(this.#bands.length, 32));
+    const fitting = Math.min(Math.max(Math.floor(width / (wide + wanted)), FEWEST), Math.max(this.#bands.length, 32));
+    const count = this.#how.count ?? fitting;
     const pitch = width / count;
+    const gap = this.#how.count === undefined ? wanted : Math.min(wanted, pitch * MOST_GAP);
     const bar = Math.max(pitch - gap, 1);
-    const levels = levelsOf(this.#bands, count);
-    const peaks = this.#held(levels);
+    const isBoosting = this.#how.shape.isBoosted && this.#levels.some((level) => level > 0);
+    if (isBoosting && !this.#lately.rests) this.#shape();
+    this.#have(count, now);
+    const { hold, rise, fall, drops } = this.#how;
+    // A theme's marks fall as the readings come, and ask for no frame of their own.
+    const isMarked = hold === undefined ? this.#style.peak === true : hold > 0;
+    const isStill = hold === undefined && rise === 0 && fall === 0;
+    const moves = { rise, fall, hold: isMarked ? (hold ?? SOON) : 0, drops: hold !== undefined && drops };
+    const next = soonest(this.#bars.map((one) => one.step(now, moves)));
+    const levels = this.#bars.map(({ level }) => level);
+    // Silence holds nothing up where no frame would come to let it fall.
+    if (isStill && levels.every((level) => level === 0)) for (const one of this.#bars) one.mark = 0;
+    const peaks = isMarked ? this.#bars.map(({ mark }) => mark) : undefined;
+    const after = soonest([isStill ? undefined : next, isBoosting && !this.#lately.rests ? AGAIN : undefined]);
 
     context.clearRect(0, 0, width, height);
-    if (style === "line") return this.#line(context, levels, peaks, lit);
+    if (style === "line") {
+      this.#line(context, levels, peaks, lit);
+      return after;
+    }
     const [on, rest] = [new Path2D(), new Path2D()];
     const isStepped = style === "segments" || style === "dots";
     const step = style === "dots" ? Math.min(bar + gap, height) : STEP;
@@ -108,17 +177,7 @@ export class Bars {
     context.fill(rest);
     context.fillStyle = lit;
     context.fill(on);
-  }
-
-  /** Where the highest of each place was lately, for a theme that shows it. Silence holds nothing up. */
-  #held(levels: number[]): number[] | undefined {
-    if (!this.#style.peak) return undefined;
-    const now = performance.now();
-    const fallen = (Math.min(now - this.#at, 1000) / 1000) * FALL;
-    this.#at = now;
-    const isSilent = levels.every((level) => level === 0);
-    this.#peaks = levels.map((level, i) => (isSilent ? 0 : Math.max(level, (this.#peaks[i] ?? 0) - fallen)));
-    return this.#peaks;
+    return after;
   }
 
   #line(context: CanvasRenderingContext2D, levels: number[], peaks: number[] | undefined, color: string) {

@@ -2,7 +2,7 @@
 use crate::accounts::NoToken;
 use crate::connection::{Connection, Secret};
 use crate::declared::Declared;
-use crate::reading::{Command, Described, Kind, Notice, Reading, State, Stop};
+use crate::reading::{Asked, Command, Described, Kind, Notice, Reading, State, Stop};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
@@ -102,6 +102,10 @@ pub trait Source: Send + Sync + 'static {
     fn declares(&self) -> &'static [&'static str];
     /// Reads until it is asked to stop (`Ok`) or cannot go on (`Err`). It is started again after either.
     fn run<'a>(&'a self, context: &'a Context) -> Run<'a>;
+    /// Whether it says how each command went. Whoever sent one to another hears only that it was handed over.
+    fn answers(&self) -> bool {
+        false
+    }
     /// How long it gets to end by itself once it is asked to stop. Most have nothing to end.
     fn last(&self) -> Duration {
         Duration::ZERO
@@ -114,7 +118,7 @@ pub struct Context {
     host: Arc<dyn Host>,
     declared: Declared,
     stop: watch::Receiver<bool>,
-    commands: tokio::sync::Mutex<mpsc::Receiver<Command>>,
+    commands: tokio::sync::Mutex<mpsc::Receiver<Asked>>,
     changes: tokio::sync::Mutex<watch::Receiver<u64>>,
     made: Mutex<HashMap<String, Kind>>,
     dropped: Mutex<HashSet<String>>,
@@ -125,7 +129,7 @@ impl Context {
         source: &dyn Source,
         host: Arc<dyn Host>,
         stop: watch::Receiver<bool>,
-        commands: mpsc::Receiver<Command>,
+        commands: mpsc::Receiver<Asked>,
     ) -> Self {
         Self {
             source: source.id(),
@@ -291,6 +295,11 @@ impl Context {
 
     /// The next thing somebody asked it to do; none when nobody can any more.
     pub async fn command(&self) -> Option<Command> {
+        Some(self.asked().await?.command)
+    }
+
+    /// The same, for a source that says how it went ([`Source::answers`]).
+    pub async fn asked(&self) -> Option<Asked> {
         self.commands.lock().await.recv().await
     }
 

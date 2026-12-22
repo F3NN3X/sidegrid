@@ -1,9 +1,9 @@
 //! Runs a source, and runs it again when it ends. Each source has a task of its own, so none can hold up another.
 use crate::host::{Context, Host, Source};
-use crate::reading::{Command, State, Stop};
+use crate::reading::{Asked, Command, State, Stop, Went};
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::sync::{mpsc, watch};
+use tokio::sync::{mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 use tokio::time::Instant;
 
@@ -20,7 +20,7 @@ const GOOD_RUN: Duration = Duration::from_secs(60);
 /// A source that is running.
 pub struct Running {
     stop: watch::Sender<bool>,
-    commands: mpsc::Sender<Command>,
+    commands: Asks,
     task: JoinHandle<()>,
 }
 
@@ -28,34 +28,52 @@ pub struct Running {
 pub fn start(source: Arc<dyn Source>, host: Arc<dyn Host>) -> Running {
     let (stop, stopped) = watch::channel(false);
     let (commands, asked) = mpsc::channel(16);
+    let answers = source.answers();
     let context = Arc::new(Context::new(source.as_ref(), host, stopped, asked));
     let task = tokio::spawn(keep_running(source, context));
     Running {
         stop,
-        commands,
+        commands: Asks { commands, answers },
         task,
     }
 }
 
 /// The way to ask a running source for something, for whoever doesn't hold it.
 #[derive(Clone)]
-pub struct Asks(mpsc::Sender<Command>);
+pub struct Asks {
+    commands: mpsc::Sender<Asked>,
+    answers: bool,
+}
 
 impl Asks {
     /// False when the source does not take it: it ended, or has too much to do.
     pub fn command(&self, command: Command) -> bool {
-        self.0.try_send(command).is_ok()
+        self.commands.try_send(command.into()).is_ok()
+    }
+
+    /// The same, and how to hear how it went, from a source that says so. None when the source does not take it.
+    pub fn ask(&self, command: Command) -> Option<Option<oneshot::Receiver<Went>>> {
+        if !self.answers {
+            return self.command(command).then_some(None);
+        }
+        let (went, hears) = oneshot::channel();
+        let asked = Asked {
+            command,
+            went: Some(went),
+        };
+        self.commands.try_send(asked).ok()?;
+        Some(Some(hears))
     }
 }
 
 impl Running {
     pub fn asks(&self) -> Asks {
-        Asks(self.commands.clone())
+        self.commands.clone()
     }
 
     /// Gives the source something to do. False when it does not take it: it ended, or has too much to do.
     pub fn command(&self, command: Command) -> bool {
-        self.commands.try_send(command).is_ok()
+        self.commands.command(command)
     }
 
     pub async fn stop(self) {

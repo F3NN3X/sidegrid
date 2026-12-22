@@ -402,10 +402,29 @@
       },
       {
         "meter": "lab.level",
-        "upright": true
+        "upright": true,
+        "min": -48,
+        "max": 0,
+        "levels": {
+          "warning": -20,
+          "danger": "set.rows"
+        },
+        "response": "quick",
+        "curve": "console",
+        "hold": 1.5,
+        "scale": "set.big"
       },
       {
-        "spectrum": "lab.wave"
+        "spectrum": "lab.wave",
+        "bands": "set.rows",
+        "min": -60,
+        "max": -12,
+        "tilt": 3,
+        "rise": 0.06,
+        "fall": 0.3,
+        "hold": 1,
+        "boost": true,
+        "gain": 1.4
       },
       {
         "trend": [

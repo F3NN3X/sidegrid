@@ -5,7 +5,7 @@ mod link;
 mod wire;
 
 use crate::host::{Context, Run, Source};
-use crate::reading::{Command, Reading, State, finite};
+use crate::reading::{Asked, Command, Reading, State, finite};
 use crate::scale;
 use crate::ticker::every;
 use serde_json::{Value, json};
@@ -75,8 +75,11 @@ impl<C: Connector> WaveLink<C> {
         let end = Instant::now() + delay;
         loop {
             tokio::select! {
-                command = context.command() => match command {
-                    Some(command) => context.log(&format!("{}: Wave Link is not running", command.name)),
+                asked = context.asked() => match asked {
+                    Some(asked) => {
+                        context.log(&format!("{}: Wave Link is not running", asked.command.name));
+                        asked.answer(Err("Wave Link is not running.".into()));
+                    }
                     None => return false,
                 },
                 on = context.pause(end.saturating_duration_since(Instant::now())) => return on,
@@ -92,6 +95,10 @@ impl<C: Connector> Source for WaveLink<C> {
 
     fn declares(&self) -> &'static [&'static str] {
         &["wavelink"]
+    }
+
+    fn answers(&self) -> bool {
+        true
     }
 
     fn run<'a>(&'a self, context: &'a Context) -> Run<'a> {
@@ -160,10 +167,20 @@ struct Known {
     /// What each meter was last said to be, and when: Wave Link sends only the meters that moved.
     held: HashMap<String, (f64, f64, Instant)>,
     news: bool,
+    /// Whether a channel was asked to be muted, until it is read again. Never shown: what shows is what Wave Link last said.
+    asked: HashMap<String, bool>,
+}
+
+/// A command that Wave Link has yet to answer. Whoever sent it hears that it wasn't done when the session ends first.
+struct Sent {
+    asked: Asked,
+    row: String,
+    at: Instant,
 }
 
 async fn session(context: &Context, mut connection: Connection) -> Ended {
     let (mut next_id, mut pending) = (0u64, HashMap::<u64, (Read, Instant)>::new());
+    let mut sent = HashMap::<u64, Sent>::new();
     let mut known = Known::default();
     let mut subscribed = HashSet::<String>::new();
     let mut meters_wanted = false;
@@ -176,7 +193,7 @@ async fn session(context: &Context, mut connection: Connection) -> Ended {
         every(ANSWER / 3),
     );
     refresh.tick().await;
-    while tokio::time::timeout(Duration::ZERO, context.command())
+    while tokio::time::timeout(Duration::ZERO, context.asked())
         .await
         .is_ok_and(|c| c.is_some())
     {}
@@ -198,6 +215,17 @@ async fn session(context: &Context, mut connection: Connection) -> Ended {
                 }
                 match wire::classify(&frame) {
                     Incoming::Response { id, result } => {
+                        if let Some(command) = sent.remove(&id) {
+                            // One that took long can have been read too early.
+                            due.get_or_insert(Instant::now() + SETTLE);
+                            let went = result.map(drop).map_err(|_| {
+                                context.log(&format!("Wave Link refused {}", command.asked.command.name));
+                                known.asked.remove(&command.row);
+                                "Wave Link refused this.".to_string()
+                            });
+                            command.asked.answer(went);
+                            continue;
+                        }
                         let Some((read, _)) = pending.remove(&id) else { continue };
                         // A read that is refused, or answered with something else, leaves the rows that there were.
                         let rows = match &result {
@@ -209,6 +237,10 @@ async fn session(context: &Context, mut connection: Connection) -> Ended {
                             }
                         };
                         let kept = if read == Read::Channels { &mut known.channels } else { &mut known.mixes };
+                        if let Some(rows) = &rows {
+                            // What was read says it now, but for what Wave Link hasn't answered yet.
+                            known.asked.retain(|id, _| sent.values().any(|s| s.row == *id) || !rows.iter().any(|r| r.id == *id));
+                        }
                         *kept = rows.or_else(|| kept.take()).or(Some(Vec::new()));
                         if known.channels.is_some() && known.mixes.is_some() {
                             publish(context, &known, meters_wanted);
@@ -229,12 +261,21 @@ async fn session(context: &Context, mut connection: Connection) -> Ended {
                     Incoming::Other => {}
                 }
             }
-            command = context.command() => {
-                let Some(command) = command else { return Ended::Stop };
+            asked = context.asked() => {
+                let Some(asked) = asked else { return Ended::Stop };
                 next_id += 1;
-                match level_request(&command, &known, next_id) {
-                    Ok(text) => send!(text),
-                    Err(why) => context.log(&format!("{}: {why}", command.name)),
+                match request_of(&asked.command, &mut known, next_id) {
+                    Ok((row, text)) => {
+                        sent.insert(next_id, Sent { asked, row, at: Instant::now() });
+                        send!(text);
+                        // What is being read can be from before this.
+                        pending.clear();
+                        due = Some(Instant::now() + SETTLE);
+                    }
+                    Err(why) => {
+                        context.log(&format!("{}: {why}", asked.command.name));
+                        asked.answer(Err(format!("Wave Link can't do this: {why}.")));
+                    }
                 }
             }
             () = async { match due { Some(at) => sleep_until(at).await, None => std::future::pending().await } } => {
@@ -250,7 +291,8 @@ async fn session(context: &Context, mut connection: Connection) -> Ended {
                 due.get_or_insert(Instant::now());
             }
             _ = sweep.tick() => {
-                if pending.values().any(|(_, sent)| sent.elapsed() > ANSWER) {
+                let mut waiting = pending.values().map(|(_, at)| at).chain(sent.values().map(|s| &s.at));
+                if waiting.any(|at| at.elapsed() > ANSWER) {
                     return Ended::Lost("Wave Link does not answer".into());
                 }
             }
@@ -303,28 +345,43 @@ async fn session(context: &Context, mut connection: Connection) -> Ended {
     }
 }
 
-/// The request that a `wavelink.level` command makes, or why it makes none.
-fn level_request(command: &Command, known: &Known, id: u64) -> Result<String, String> {
-    if command.name != "wavelink.level" {
-        return Err("it is not a command of Wave Link".into());
-    }
+fn find<'a>(rows: &'a Option<Vec<Row>>, id: &str) -> Option<&'a Row> {
+    rows.iter().flatten().find(|r| r.id == id)
+}
+
+/// The request that a command makes, with the channel or mix it is for, or why it makes none.
+fn request_of(command: &Command, known: &mut Known, id: u64) -> Result<(String, String), String> {
     let row = command
         .with
         .get("channel")
         .and_then(Value::as_str)
         .ok_or("it needs the channel as text")?;
-    let value = command
-        .with
-        .get("value")
-        .and_then(Value::as_f64)
-        .filter(|v| v.is_finite())
-        .ok_or("it needs a number as value")?;
-    let level = value.round().clamp(0.0, 100.0) as u8;
-    let has = |rows: &Option<Vec<Row>>| rows.iter().flatten().any(|r| r.id == row);
-    match (has(&known.channels), has(&known.mixes)) {
-        (true, _) => Ok(wire::set_level(id, row, false, level)),
-        (_, true) => Ok(wire::set_level(id, row, true, level)),
-        _ => Err("that channel is gone".into()),
+    let (own, is_mix) = match (find(&known.channels, row), find(&known.mixes, row)) {
+        (Some(channel), _) => (channel, false),
+        (_, Some(mix)) => (mix, true),
+        _ => return Err("that channel is gone".into()),
+    };
+    match command.name.as_str() {
+        "wavelink.level" => {
+            let value = command
+                .with
+                .get("value")
+                .and_then(Value::as_f64)
+                .filter(|v| v.is_finite())
+                .ok_or("it needs a number as value")?;
+            let level = value.round().clamp(0.0, 100.0) as u8;
+            Ok((row.into(), wire::set_level(id, row, is_mix, level)))
+        }
+        "wavelink.mute" => {
+            let said = own
+                .muted
+                .ok_or("Wave Link does not say whether it is muted")?;
+            // Two presses in a row are two changes, also before Wave Link has said that the first was done.
+            let muted = !known.asked.get(row).copied().unwrap_or(said);
+            known.asked.insert(row.into(), muted);
+            Ok((row.into(), wire::set_mute(id, row, is_mix, muted)))
+        }
+        _ => Err("it is not a command of Wave Link".into()),
     }
 }
 

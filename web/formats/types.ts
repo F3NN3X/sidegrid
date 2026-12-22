@@ -2424,6 +2424,41 @@ export interface Meter {
    * Stands instead of lies.
    */
   upright?: boolean;
+  /**
+   * Where it begins, in dB. -60 when left out, and no meter says less.
+   */
+  min?: number | ValueName;
+  /**
+   * Where it ends, in dB. 0 when left out, which is as loud as sound gets.
+   */
+  max?: number | ValueName;
+  levels?: SoundLevels;
+  /**
+   * How it follows the sound. instant shows each reading as it comes, and is what it does when this is left out. quick is up at once and down slowly, as on a mixer. smooth is slow both ways, as an old meter with a needle.
+   */
+  response?: ("instant" | "quick" | "smooth") | ValueName;
+  /**
+   * How its dB are spread. even has the same room for each, and is what it does when this is left out. console has more room near 0 dB, where it matters, as on a mixer.
+   */
+  curve?: ("even" | "console") | ValueName;
+  /**
+   * How many seconds a line stays where it was loudest, before it falls. 0 or left out: no line.
+   */
+  hold?: number | ValueName;
+  scale?: SwitchOrName;
+}
+/**
+ * From how many dB on it is amber, and red.
+ */
+export interface SoundLevels {
+  /**
+   * Amber from here on.
+   */
+  warning?: number | ValueName;
+  /**
+   * Red from here on.
+   */
+  danger?: number | ValueName;
 }
 /**
  * Sound by pitch, live, in the theme's own style.
@@ -2460,6 +2495,39 @@ export interface Spectrum {
         [k: string]: Condition;
       };
   spectrum: ValueName;
+  /**
+   * How many bars it has. 0 or left out: as many as there is room for.
+   */
+  bands?: number | ValueName;
+  /**
+   * Where a bar begins, in dB. -70 when left out, and nothing says less.
+   */
+  min?: number | ValueName;
+  /**
+   * Where a bar is full, in dB. 0 when left out, which is as loud as sound gets.
+   */
+  max?: number | ValueName;
+  /**
+   * Lifts high pitches and lowers deep ones, by so many dB for each octave from 1 kHz. Music looks even with 3. 0 when left out.
+   */
+  tilt?: number | ValueName;
+  /**
+   * How many seconds a bar takes for most of its way up. 0 when left out: at once.
+   */
+  rise?: number | ValueName;
+  /**
+   * How many seconds a bar takes for most of its way down. 0 when left out: at once.
+   */
+  fall?: number | ValueName;
+  /**
+   * How many seconds a mark stays where a bar was highest, before it falls. 0: no marks. Left out, the theme decides.
+   */
+  hold?: number | ValueName;
+  boost?: SwitchOrName;
+  /**
+   * Makes every bar so many times as high, after boost. 1 when left out.
+   */
+  gain?: number | ValueName;
 }
 /**
  * A graph of values that keep their history.

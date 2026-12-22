@@ -73,8 +73,12 @@ impl Check<'_> {
         {
             self.template(text, &format!("{}[{i}]", join(at, "names")));
         }
-        for key in ["min", "max"] {
-            if let Some(bound) = object.get(key) {
+        let is_sound = matches!(kind, "meter" | "spectrum");
+        if is_sound {
+            self.sound(kind, object, at);
+        }
+        for key in ["min", "max"].iter().filter(|_| !is_sound) {
+            if let Some(bound) = object.get(*key) {
                 self.bound(bound, &join(at, key));
             }
         }
@@ -101,7 +105,8 @@ impl Check<'_> {
         if !LISTS.contains(&kind) {
             self.state(object, at);
         }
-        if kind != "table" {
+        // On these, "hold" is about the loudest and not about a finger.
+        if kind != "table" && !is_sound {
             for key in ["tap", "hold"] {
                 if let Some(action) = object.get(key) {
                     self.action(action, &join(at, key));
@@ -215,6 +220,59 @@ impl Check<'_> {
             }
             "draw" => self.draw(object, at),
             _ => {}
+        }
+    }
+
+    /// How a meter or a spectrum follows the sound: numbers, a switch and a word, each of which can be a setting too.
+    fn sound(&mut self, kind: &str, object: &Object, at: &str) {
+        for key in [
+            "min", "max", "bands", "tilt", "rise", "fall", "hold", "gain",
+        ] {
+            if let Some(name) = object.get(key).and_then(Value::as_str) {
+                self.number_name(name, &join(at, key));
+            }
+        }
+        for key in ["warning", "danger"] {
+            let level = object.get("levels").and_then(|levels| levels.get(key));
+            if let Some(name) = level.and_then(Value::as_str) {
+                self.number_name(name, &join(&join(at, "levels"), key));
+            }
+        }
+        let bool = [Kind::Bool];
+        for key in ["scale", "boost"] {
+            self.of_kind(object, key, &bool, "switches true or false", kind, at);
+        }
+        let of_words = [
+            (
+                "response",
+                words_of("/$defs/Meter/properties/response/anyOf/0/enum"),
+                "is a word for how it follows the sound",
+            ),
+            (
+                "curve",
+                words_of("/$defs/Meter/properties/curve/anyOf/0/enum"),
+                "is a word for how its dB are spread",
+            ),
+        ];
+        for (key, words, what) in of_words {
+            let here = join(at, key);
+            if let Some(name) = object.get(key).and_then(Value::as_str)
+                && !words.contains(&name)
+                && let Some(info) = self.name_in(name, &here, &words)
+            {
+                self.require(&info, &[Kind::Text, Kind::Word], what, key, name, &here);
+            }
+        }
+        let numbers = ["min", "max"].map(|key| object.get(key).and_then(Value::as_f64));
+        if let [Some(min), Some(max)] = numbers
+            && max - min < 6.0
+        {
+            self.sink.error(
+                Rule::Meaning,
+                &join(at, "max"),
+                format!("it ends at {max} dB and begins at {min} dB: that is no scale"),
+                "leave at least 6 dB between them",
+            );
         }
     }
 

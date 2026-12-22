@@ -7,6 +7,14 @@
       "label": "Sound by pitch",
       "type": "series"
     },
+    "audio.pitch.*": {
+      "label": "Sound by pitch of one output, by its id",
+      "type": "series"
+    },
+    "audio.id": {
+      "label": "Output in use, as in the list of them",
+      "type": "id"
+    },
     "audio.device": {
       "label": "Output in use",
       "type": "text"
@@ -162,10 +170,22 @@
         "name": {
           "type": "text"
         },
+        "kind": {
+          "type": "word",
+          "map": {
+            "output": "Output",
+            "input": "Microphone"
+          }
+        },
         "meter": {
           "type": "meter"
         },
         "peak": {
+          "unit": "dB",
+          "format": "1"
+        },
+        "rms": {
+          "label": "Average",
           "unit": "dB",
           "format": "1"
         },

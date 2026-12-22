@@ -1,0 +1,37 @@
+// A colour from the data on a tile, such as that of a cover: the tile takes some of it, and what is drawn on it takes it whole. What can
+// be read there is decided as it is for a theme's own colours.
+import { isDrawn, type Rules } from "./box";
+import { luminance, mix, readable as moved, type Palette, writtenIn } from "./colors";
+import { behind, plainOf } from "./paint";
+import { readable } from "./sheet";
+import { behindCards, type Whole } from "./whole";
+
+/** What a reader asks for that looks at `data-tint`, to run again when a tile has another. */
+export const TINTED = "tint";
+
+/** How much of it a surface takes, and a colour that surfaces are made of, in parts of the whole. */
+const [SURFACE, ROLES] = [0.3, { card: 0.3, track: 0.3, line: 0.4 }];
+
+/** What a tile has on itself then. Undefined for what is no colour. */
+export function tinted(whole: Whole, palette: Palette, tint: unknown): Rules | undefined {
+  const color = typeof tint === "string" ? writtenIn({ tint }).tint : undefined;
+  if (!color) return undefined;
+  // Text stands on the accent too, in the ink of the theme.
+  const strong = moved(color, palette.ink, 4.5, luminance(palette.ink) > 0.18 ? "#000000" : "#ffffff");
+  const own: Palette = { lit: color, accent: strong, on: strong };
+  for (const [role, by] of Object.entries(ROLES)) own[role] = mix(palette[role], color, by);
+  const all = { ...palette, ...own };
+  const box = whole.styles.get("tile")?.box ?? {};
+  const card = behind(whole.styles.get("card")?.box?.fill, behindCards(whole), palette);
+  const under = behind(box.fill, card, all);
+  // One that is a single colour is mixed with it. In a gradient and in a drawn shape are the colours above.
+  const isPlain = plainOf(box.fill) !== undefined && ![box.fill].flat().some((layer) => typeof layer === "object");
+  const surface = isPlain && !isDrawn(box) ? mix(under[0], color, SURFACE) : undefined;
+  return {
+    ...Object.fromEntries(Object.entries(own).map(([role, value]) => [`--own-${role}`, value])),
+    ...readable(all, surface ? [surface] : under),
+    ...(surface && { "background-color": surface }),
+    // Else it is the one that was worked out for the whole page.
+    "--shape-level": "var(--shape-lit)",
+  };
+}

@@ -71,7 +71,7 @@ function turn(color: string, degrees: number): string {
 }
 
 /** Moves a colour toward black or white until it can be read on `background`. */
-function readable(color: string, background: string, need: number, to: string): string {
+export function readable(color: string, background: string, need: number, to: string): string {
   let [now, by] = [color, 0];
   while (contrast(now, background) < need && by < 1) {
     by += STEP;

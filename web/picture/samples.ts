@@ -159,10 +159,15 @@ function sampled(name: string, value: Value, sample: Sample, known: Known, i = 0
         ? { left: 100, right: 100 }
         : { left: 30 + ((i * 23) % 60), right: 26 + ((i * 31) % 60) };
     case "series":
+      if (name.startsWith("audio."))
+        // As music is: loud and deep, and less of what is high.
+        return Array.from({ length: 32 }, (_, at) => Math.round(66 - at * 1.4 + Math.sin(at * 1.3) * 12));
       return Array.from({ length: 24 }, (_, at) => 12 + Math.sin(at / 3) * 6);
     case "picture":
     case "video":
       return `${name}-${i}`;
+    case "color":
+      return ["#c8542d", "#3f7fbf", "#5d9e4a"][i % 3];
     case "list":
       return rowsOf(name, value, sample, known);
     default:

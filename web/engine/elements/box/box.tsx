@@ -2,17 +2,39 @@ import type { Col as ColSpec, Row as RowSpec } from "../../../formats/types";
 import { both, useTouched } from "../../actions/use";
 import { Element } from "../../element";
 import type { Scope } from "../../scope";
+import { TINTED, tinted } from "../../theme/tint";
+import type { Look } from "../../values/readers";
 import { mark, states } from "../../write";
 import { BackdropLayer } from "../backdrop/backdrop";
 import { common } from "../common";
 
+/** Has a tile wear the colour that a value holds. */
+function tinting(node: HTMLElement, tint: string, scope: Scope) {
+  const read = scope.raw(tint);
+  let worn: unknown[] = [];
+  let names: string[] = [];
+  return (look: Look) => {
+    const [{ value }, outfit, palette] = [read(look), scope.worn(look), scope.palette(look)];
+    const now = [value, outfit, palette];
+    if (now.every((one, i) => one === worn[i])) return;
+    worn = now;
+    const rules = (outfit && palette && tinted(outfit.whole, palette, value)) ?? {};
+    for (const name of names) if (!Object.hasOwn(rules, name)) node.style.removeProperty(name);
+    names = Object.keys(rules);
+    for (const [name, one] of Object.entries(rules)) node.style.setProperty(name, one);
+    if (mark(node, "data-tint", names.length > 0 ? String(value) : undefined)) scope.changed([TINTED]);
+  };
+}
+
 /** Elements in a line, across or down. A tile has a surface of its own, and can be touched. */
 function Line({ spec, of, scope, name }: { spec: RowSpec | ColSpec; of: RowSpec["row"]; scope: Scope; name: string }) {
-  const { gap, align, justify, box, state, backdrop } = spec;
+  const { gap, align, justify, box, state, tint, backdrop } = spec;
   const start = (node: HTMLDivElement) => {
     const read = scope.states(state);
-    return (look: Parameters<typeof read>[0]) => {
+    const wear = tint === undefined ? undefined : tinting(node, tint, scope);
+    return (look: Look) => {
       const now = read(look);
+      wear?.(look);
       mark(node, "data-state", states(...now));
       scope.means(node, ...now);
       // A plain one has its surface only while it has a state.

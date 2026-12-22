@@ -25,6 +25,7 @@ fn track(title: &str, position: f64, cover: u64) -> Track {
         length: Some(180.0),
         position: Some(position),
         cover: (cover, (cover > 0).then(|| Arc::new(PNG.to_vec()))),
+        tint: (cover > 0).then(|| "#c82828".into()),
         ..Track::default()
     }
 }
@@ -58,6 +59,7 @@ async fn what_plays_is_published_and_the_position_moves_on_by_itself() {
     let values = host.values();
     assert_eq!(values["media.title"], json!("First"));
     assert_eq!(values["media.position"], json!(10));
+    assert_eq!(values["media.tint"], json!("#c82828"));
     assert!(
         values["media.cover"]
             .as_str()
@@ -80,6 +82,7 @@ async fn what_plays_is_published_and_the_position_moves_on_by_itself() {
     settle().await;
     assert_eq!(host.values()["media.title"], json!("Second"));
     assert_eq!(host.values()["media.cover"], Value::Null);
+    assert_eq!(host.values()["media.tint"], Value::Null);
 
     for (name, with) in [
         ("media.seek", json!({ "value": 500 })),

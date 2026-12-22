@@ -1,6 +1,8 @@
 .meter {
   /* What moves in it is nothing to the rest of the page. */
   contain: strict;
+  /* One layer for all of it: one for each fill costs more than drawing them. */
+  will-change: transform;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -9,12 +11,12 @@
   height: 14px;
 }
 .meter > [data-part="bar"] {
+  position: relative;
   flex: 1;
   overflow: hidden;
 }
 .meter [data-part="bar-fill"] {
   height: 100%;
-  will-change: transform;
 }
 .meter[data-upright] {
   flex-direction: row;
@@ -26,4 +28,77 @@
 /* Beside a fader it stands as high as that. */
 .row > .fader ~ .meter[data-upright] {
   align-self: stretch;
+}
+/* One for each colour, all as large as the bar and moved alike. Of each only its own part of the scale is seen. */
+.meter .zone {
+  position: absolute;
+  inset: 0;
+}
+/* Where it was loudest. Its line is at the end that moves. */
+.meter .held {
+  position: absolute;
+  inset: 0;
+}
+.meter .held[data-none] {
+  display: none;
+}
+.meter .held::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 2px;
+  background: var(--shape-level);
+}
+.meter[data-upright] .held::after {
+  inset: 0 0 auto;
+  width: auto;
+  height: 2px;
+}
+.meter .numbers {
+  display: none;
+}
+.meter[data-scaled] {
+  --letters: clamp(11px, calc(11px * var(--text)), 15px);
+  height: calc(18px + var(--letters));
+  min-height: calc(14px + var(--letters));
+}
+.meter[data-scaled] .numbers {
+  display: block;
+  position: relative;
+  height: var(--letters);
+  font-size: var(--letters);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  container-type: size;
+}
+/* The first and the last stay inside, and those between stand about their places. */
+.meter .numbers > span {
+  position: absolute;
+  left: calc(var(--at) * 100%);
+  transform: translateX(calc(var(--at) * -100%));
+}
+.meter[data-scaled][data-upright] {
+  width: calc(clamp(16px, 45%, 44px) + var(--letters) * 2);
+  height: auto;
+  min-height: 28px;
+}
+.meter[data-scaled][data-upright] .numbers {
+  width: calc(var(--letters) * 1.8);
+  height: auto;
+}
+.meter[data-upright] .numbers > span {
+  left: 0;
+  bottom: calc(var(--at) * 100%);
+  transform: translateY(calc(var(--at) * 100%));
+}
+@container (max-width: 110px) and (max-height: 60px) {
+  .meter .numbers > span:nth-child(even) {
+    display: none;
+  }
+}
+/* Standing, and no higher than two numbers would be: only the loudest. */
+@container (max-height: 36px) {
+  .meter[data-upright] .numbers > span:not(:first-child) {
+    display: none;
+  }
 }

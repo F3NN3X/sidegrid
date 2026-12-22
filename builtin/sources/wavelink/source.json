@@ -77,6 +77,12 @@
         "channel": "text",
         "value": "number"
       }
+    },
+    "wavelink.mute": {
+      "title": "Mute or unmute in Wave Link",
+      "with": {
+        "channel": "text"
+      }
     }
   }
 }

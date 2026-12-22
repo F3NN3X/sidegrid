@@ -731,8 +731,22 @@ It starts with the word `meter`.
 
 - `meter` (ValueName, needed): How loud something is, left and right, live.
 - `upright` (`true` or `false`): Stands instead of lies.
+- `min` (number (-60 to -10) or ValueName): Where it begins, in dB. -60 when left out, and no meter says less.
+- `max` (number (-30 to 6) or ValueName): Where it ends, in dB. 0 when left out, which is as loud as sound gets.
+- `levels` (SoundLevels): From how many dB on it is amber, and red.
+- `response` (`instant`, `quick` or `smooth` or ValueName): How it follows the sound. instant shows each reading as it comes, and is what it does when this is left out. quick is up at once and down slowly, as on a mixer. smooth is slow both ways, as an old meter with a needle.
+- `curve` (`even` or `console` or ValueName): How its dB are spread. even has the same room for each, and is what it does when this is left out. console has more room near 0 dB, where it matters, as on a mixer.
+- `hold` (number (0 to 10) or ValueName): How many seconds a line stays where it was loudest, before it falls. 0 or left out: no line.
+- `scale` (SwitchOrName): Shows the numbers of its scale beside it, in dB.
 
 It also takes everything in ElementCommon.
+
+## SoundLevels
+
+From how many dB on it is amber, and red.
+
+- `warning` (number (-60 to 0) or ValueName): Amber from here on.
+- `danger` (number (-60 to 0) or ValueName): Red from here on.
 
 ## Spectrum
 
@@ -741,6 +755,15 @@ Sound by pitch, live, in the theme's own style.
 It starts with the word `spectrum`.
 
 - `spectrum` (ValueName, needed): Sound by pitch, live, in the theme's own style.
+- `bands` (whole number (0 to 32) or ValueName): How many bars it has. 0 or left out: as many as there is room for.
+- `min` (number (-70 to -10) or ValueName): Where a bar begins, in dB. -70 when left out, and nothing says less.
+- `max` (number (-40 to 0) or ValueName): Where a bar is full, in dB. 0 when left out, which is as loud as sound gets.
+- `tilt` (number (0 to 6) or ValueName): Lifts high pitches and lowers deep ones, by so many dB for each octave from 1 kHz. Music looks even with 3. 0 when left out.
+- `rise` (number (0 to 2) or ValueName): How many seconds a bar takes for most of its way up. 0 when left out: at once.
+- `fall` (number (0 to 5) or ValueName): How many seconds a bar takes for most of its way down. 0 when left out: at once.
+- `hold` (number (0 to 10) or ValueName): How many seconds a mark stays where a bar was highest, before it falls. 0: no marks. Left out, the theme decides.
+- `boost` (SwitchOrName): Makes quiet sound larger, up to four times, so that the highest bar comes near the top.
+- `gain` (number (0.1 to 4) or ValueName): Makes every bar so many times as high, after boost. 1 when left out.
 
 It also takes everything in ElementCommon.
 
@@ -1106,14 +1129,14 @@ A widget reads these by name.
 - **Coding agents**: `agents.sessions`, `agents.limits`, `agents.claude.limits`, `agents.claude.today`, `agents.claude.week`, `agents.claude.days`, `agents.claude.models`, `agents.claude.projects`, `agents.codex.limits`, `agents.codex.today`, `agents.codex.week`, `agents.codex.days`, `agents.codex.models`, `agents.codex.projects`, `agents.waiting`.
 - **Alerts**: `alerts`.
 - **This display**: `screen.page`, `screen.locked`, `screen.paused`, `screen.saved`, `source.back`, `source.returns`, `screen.brightness`. Commands: `screen.lock`, `screen.next`, `screen.back`, `screen.dim`, `screen.island`, `screen.mute`.
-- **Sound**: `audio.spectrum`, `audio.device`, `audio.outputs`, `audio.inputs`, `audio.apps`, `audio.channels`, `audio.devices`. Commands: `audio.level`, `audio.mute`, `audio.solo`, `audio.use`.
+- **Sound**: `audio.spectrum`, `audio.pitch.*`, `audio.id`, `audio.device`, `audio.outputs`, `audio.inputs`, `audio.apps`, `audio.channels`, `audio.devices`. Commands: `audio.level`, `audio.mute`, `audio.solo`, `audio.use`.
 - **Batteries**: `batteries`.
 - **Appointments**: `calendar.events`, `calendar.next`, `calendar.next.at`, `calendar.next.near`.
 - **Chat**: `chat`, `chat.channel`.
 - **Clock**: `now`, `clock.day`, `clock.week`, `clock.year`, `calendar.days`, `calendar.weekdays`, `calendar.month`, `calendar.week`.
 - **Stream Deck**: `deck.connected`, `deck.decks`, `deck.*.name`, `deck.*.columns`, `deck.*.page`, `deck.*.pages`, `deck.*.keys`. Commands: `deck.press`, `deck.page`.
 - **Game**: `game.running`, `game.name`, `game.since`, `game.fps`, `game.low`, `game.worst`, `game.frametime`, `game.limit`, `game.why`, `game.spread`, `game.spread.10s`, `game.spread.1m`, `game.spread.5m`.
-- **Music**: `media.title`, `media.artist`, `media.album`, `media.app`, `media.cover`, `media.playing`, `media.length`, `media.position`. Commands: `media.play`, `media.next`, `media.back`, `media.seek`.
+- **Music**: `media.title`, `media.artist`, `media.album`, `media.app`, `media.cover`, `media.tint`, `media.playing`, `media.length`, `media.position`. Commands: `media.play`, `media.next`, `media.back`, `media.seek`.
 - **OBS**: `obs.connected`, `obs.streaming`, `obs.recording`, `obs.state`, `obs.since`, `obs.bitrate`, `obs.fps`, `obs.dropped`, `obs.muted`, `obs.scenes`. Commands: `obs.scene`, `obs.mic`, `obs.replay`, `obs.stream`.
 - **This PC**: `pc.name`, `pc.uptime`, `cpu.id`, `cpu.name`, `cpu.load`, `cpu.temp`, `cpu.power`, `cpu.clock`, `cpu.peak`, `cpu.cores`, `cpu.*.cores`, `cpus`, `gpu.id`, `gpu.name`, `gpu.load`, `gpu.temp`, `gpu.hotspot`, `gpu.memtemp`, `gpu.power`, `gpu.power.limit`, `gpu.power.share`, `gpu.clock`, `gpu.memclock`, `gpu.fan`, `gpu.vram`, `gpu.vram.total`, `gpu.vram.load`, `gpu.vram.free`, `gpus`, `mem.load`, `mem.used`, `mem.free`, `mem.total`, `page.load`, `page.used`, `page.total`, `net.id`, `net.name`, `net.down`, `net.up`, `net.down.total`, `net.up.total`, `net.use`, `net.adapters`, `net.cards`, `drives`, `drives.read`, `drives.write`, `drives.hottest`, `temps`, `power.total`, `power.parts`, `fans`, `programs`, `programs.count`, `programs.threads`, `display.hz`, `display.size`.
 - **Ping**: `ping.name`, `ping.ms`, `ping.mean`, `ping.jitter`, `ping.lost`, `ping.state`.
@@ -1122,6 +1145,6 @@ A widget reads these by name.
 - **Steam**: `steam.name`, `steam.picture`, `steam.level`, `steam.state`, `steam.friends`, `steam.online`, `steam.total`, `steam.playing`, `steam.game`, `steam.status`, `steam.session`, `steam.played`, `steam.average`, `steam.banner`, `steam.logo`, `steam.poster`, `steam.icon`, `steam.unlocked`, `steam.all`, `steam.achievements`, `steam.latest`, `steam.latest.picture`, `steam.today`, `steam.most`, `steam.news`, `steam.recent`, `steam.recent.time`, `steam.recent.sessions`, `steam.games`, `steam.lifetime`.
 - **Timer**: `timer.length`, `timer.left`, `timer.state`. Commands: `timer.start`, `timer.pause`, `timer.stop`.
 - **Twitch**: `twitch.channel`, `twitch.live`, `twitch.viewers`.
-- **Wave Link**: `wavelink.connected`, `wavelink.channels`, `wavelink.mixes`. Commands: `wavelink.level`.
+- **Wave Link**: `wavelink.connected`, `wavelink.channels`, `wavelink.mixes`. Commands: `wavelink.level`, `wavelink.mute`.
 - **Weather**: `weather.place`, `weather.text`, `weather.kind`, `weather.temp`, `weather.feels`, `weather.wind`, `weather.gust`, `weather.humidity`, `weather.pressure`, `weather.rain`, `weather.low`, `weather.high`, `weather.temps`, `weather.days`, `weather.hours`.
 - **YouTube**: `youtube.channel`, `youtube.live`, `youtube.viewers`.

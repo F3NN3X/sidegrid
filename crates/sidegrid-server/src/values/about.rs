@@ -273,7 +273,12 @@ mod tests {
             about.traits("sensors.libre.a").keep,
             Some(Duration::from_secs(12))
         );
-        for name in ["audio.devices", "audio.spectrum", "wavelink.mixes"] {
+        for name in [
+            "audio.devices",
+            "audio.spectrum",
+            "audio.pitch.output-a",
+            "wavelink.mixes",
+        ] {
             assert!(about.traits(name).fast, "{name}");
         }
         assert!(!about.traits("audio.channels").fast);

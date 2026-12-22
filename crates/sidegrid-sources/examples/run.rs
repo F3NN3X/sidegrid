@@ -3,6 +3,7 @@
 //! `wanted` makes it all wanted from the start. Counts, CPU and memory only, never what a value says.
 //!   cargo run -p sidegrid-sources --example run -- 60
 //! The third argument is a list of source ids to run, such as `audio,media`, and all of them when left out.
+//! With a fourth, such as `audio.spectrum`, pages want only these values in the second half.
 //! The sensor API is asked at the addresses of Rust Panel and InfoPanel, with GET only. Nothing is ever sent to this PC's sound,
 //! its media or Wave Link.
 use serde_json::Value;
@@ -30,7 +31,10 @@ async fn main() {
         .collect();
     tokio::time::sleep(Duration::from_secs(seconds / 2)).await;
     let (first, first_use) = (host.counts(), usage());
-    host.set_wanted(true);
+    match std::env::args().nth(4) {
+        Some(names) => host.want_only(&names.split(',').collect::<Vec<_>>()),
+        None => host.set_wanted(true),
+    }
     tokio::time::sleep(Duration::from_secs(seconds - seconds / 2)).await;
     let (second_use, counts) = (usage(), host.counts());
     println!("first half, nothing wanted: {first_use}");
