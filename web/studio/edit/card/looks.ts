@@ -9,21 +9,33 @@ import { inWords } from "../../form/words.ts";
 import type { Editing } from "../editing.ts";
 import { put } from "./changes.ts";
 
+/** What cards on this page wear. */
+export const wornOn = ({
+  screen,
+  page,
+}: Pick<Editing, "screen" | "page">): Pick<Screen, "theme" | "cards" | "font"> => ({
+  theme: page.theme ?? screen.theme,
+  ...(screen.cards && { cards: screen.cards }),
+  ...(screen.font && { font: screen.font }),
+});
+
+/** A screen with only this card, so many px large. */
+export const oneCard = (worn: ReturnType<typeof wornOn>, card: Card, width: number, height: number): Screen => ({
+  format: 1,
+  title: "One card",
+  size: { width: Math.max(100, Math.round(width)), height: Math.max(100, Math.round(height)) },
+  grid: { columns: 1, rows: 1, gap: 0, pad: 0 },
+  ...worn,
+  pages: [{ id: "one", title: "One", cards: [{ ...card, at: [0, 0, 1, 1] }] }],
+});
+
 /** Only this card, in the px it has on its page. */
-function alone({ screen, page, drawn }: Editing, card: Card): Screen {
+function alone(edit: Editing, card: Card): Screen {
+  const { screen, page, drawn } = edit;
   const { widgets } = drawn.own;
   const box = place(screen, page, screen.size, { widgets }).find((one) => one.card.id === card.id)?.box;
   const { width = 1, height = 1 } = box ?? {};
-  return {
-    format: 1,
-    title: "One card",
-    size: { width: Math.max(100, Math.round(width)), height: Math.max(100, Math.round(height)) },
-    grid: { columns: 1, rows: 1, gap: 0, pad: 0 },
-    theme: page.theme ?? screen.theme,
-    ...(screen.cards && { cards: screen.cards }),
-    ...(screen.font && { font: screen.font }),
-    pages: [{ id: "one", title: "One", cards: [{ ...card, at: [0, 0, 1, 1] }] }],
-  };
+  return oneCard(wornOn(edit), card, width, height);
 }
 
 const STANDARD = "";

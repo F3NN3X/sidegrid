@@ -4,12 +4,13 @@ import { Choice } from "../../ui/choice.tsx";
 import { NumberField } from "../../ui/number.tsx";
 import { Slider } from "../../ui/slider.tsx";
 import type { How } from "../files/document.ts";
-import { useFormAround, useNameOf } from "./around.tsx";
+import { ValueButton } from "../pick/value/button.tsx";
+import { useNameOf } from "../pick/value/now.ts";
+import { useFormAround } from "./around.tsx";
 import styles from "./controls.module.css";
 import { Draft } from "./draft.tsx";
 import { Ordered } from "./ordered.tsx";
 import { defaultOf, type ListChange } from "./settings.ts";
-import { ValueButton } from "./value.tsx";
 import { actionInWords, isPicture, pictureInWords } from "./words.ts";
 
 /** What a control is given: what is chosen, which is the default when nothing is, and how it says that it is something else. */

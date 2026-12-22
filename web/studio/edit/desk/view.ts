@@ -17,15 +17,18 @@ const [LEAST, MOST] = [0.1, 3];
 const [ROUND, DOCK, HIGH, LOW] = [24, 64, 92, 84];
 /** How high the label of a card is, and how far it stays from the window's edge. */
 const [LABEL, RIM] = [30, 8];
+/** Less than so much is too little for the screen: what would stand beside it lies over it then. */
+const LEFT = 300;
 /** So much of it always stays in view. */
 const [ACROSS, DOWN] = [80, 60];
 
 const between = (least: number, one: number, most: number) => Math.max(least, Math.min(most, one));
 
-function fitted(room: Size, size: Size): View {
-  const [width, height] = [room.width - DOCK - ROUND * 2, room.height - HIGH - LOW];
+function fitted(room: Size, size: Size, beside: number): View {
+  const from = DOCK + beside;
+  const [width, height] = [room.width - from - ROUND * 2, room.height - HIGH - LOW];
   const k = between(LEAST, Math.min(width / size.width, height / size.height), 1);
-  const x = DOCK + (room.width - DOCK - size.width * k) / 2;
+  const x = from + (room.width - from - size.width * k) / 2;
   return { k, x, y: HIGH + (height - size.height * k) / 2 };
 }
 
@@ -36,15 +39,18 @@ const inView = ({ k, x, y }: View, room: Size, size: Size): View => ({
 });
 
 /** Where a label can be, in px from the top left of the screen: beside the dock, under the pages and over the bars. */
-const labelsIn = ({ x, y }: View, room: Size) => ({
-  "--from": `${DOCK + RIM - x}px`,
+const labelsIn = ({ x, y }: View, room: Size, beside: number) => ({
+  "--from": `${DOCK + beside + RIM - x}px`,
   "--to": `${room.width - RIM - x}px`,
   "--free": `${UNDER_PAGES - y}px`,
   "--low": `${room.height - LOW - LABEL - y}px`,
 });
 
-/** `box` is what the screen lies on. Without a zoom of the user's own it is always as large as there is room for. */
-export function useView(box: RefObject<HTMLElement | null>, { width, height }: Size) {
+/**
+ * `box` is what the screen lies on. Without a zoom of the user's own it is always as large as there is room for. `wide` is what would like
+ * to stand at its left side, and `beside` how much of that has room there: all or nothing.
+ */
+export function useView(box: RefObject<HTMLElement | null>, { width, height }: Size, wide: number) {
   const [room, setRoom] = useState<Size>();
   const [own, setOwn] = useState<View>();
   useLayoutEffect(() => {
@@ -56,13 +62,14 @@ export function useView(box: RefObject<HTMLElement | null>, { width, height }: S
     return () => observer.disconnect();
   }, [box]);
   const size = useMemo(() => ({ width, height }), [width, height]);
-  const now = room && (own ? inView(own, room, size) : fitted(room, size));
+  const beside = room && room.width - DOCK - wide - ROUND * 2 >= LEFT ? wide : 0;
+  const now = room && (own ? inView(own, room, size) : fitted(room, size, beside));
 
   /** Changes it from how it is now. */
   const change = useCallback(
     (next: (view: View, room: Size) => View) =>
-      room && setOwn((before) => next(before ? inView(before, room, size) : fitted(room, size), room)),
-    [room, size],
+      room && setOwn((before) => next(before ? inView(before, room, size) : fitted(room, size, beside), room)),
+    [room, size, beside],
   );
   /** What is at this place stays there. Left out, it is the middle. */
   const zoom = useCallback(
@@ -84,5 +91,14 @@ export function useView(box: RefObject<HTMLElement | null>, { width, height }: S
     [change],
   );
   const fit = useCallback(() => setOwn(undefined), []);
-  return { view: now, labels: now && labelsIn(now, room), isFitted: own === undefined, zoom, step, move, fit };
+  return {
+    view: now,
+    labels: now && labelsIn(now, room, beside),
+    beside,
+    isFitted: own === undefined,
+    zoom,
+    step,
+    move,
+    fit,
+  };
 }

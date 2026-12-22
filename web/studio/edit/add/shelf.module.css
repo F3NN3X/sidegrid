@@ -1,0 +1,110 @@
+.shelf {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.shelf > :not(.all) {
+  flex: none;
+}
+
+.all {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -12px;
+  padding: 0 12px 12px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.all h3 {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  margin: 0 -12px;
+  padding: 8px 12px 6px;
+  background: var(--tray);
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.all ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  /* One that has a line of its own leaves no hole before it. */
+  grid-auto-flow: dense;
+  gap: 12px 10px;
+  margin: 0;
+  padding: 2px 0 8px;
+  list-style: none;
+}
+
+.all .wide {
+  grid-column: 1 / -1;
+  --most: 999px;
+  --least: 0;
+}
+
+.all button {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  gap: 1px;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: default;
+  text-align: left;
+  /* A finger that goes up or down moves the list, and one that goes to the side takes a widget along. */
+  touch-action: pan-y;
+}
+
+.all button > span {
+  display: grid;
+  align-items: center;
+  min-height: var(--least, 72px);
+  margin-bottom: 4px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--desk);
+}
+
+/* A high one is narrower than there is room for. */
+.all button > span > span {
+  width: min(100%, var(--most, 150px) * var(--shape));
+  margin: 0 auto;
+}
+
+.all button:hover > span {
+  border-color: var(--line-up);
+}
+
+.all button:focus-visible {
+  outline: none;
+}
+
+.all button:focus-visible > span {
+  outline: 2px solid var(--pick);
+  outline-offset: 2px;
+}
+
+.all b,
+.all small {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.all b {
+  font-weight: 500;
+}
+
+.all small,
+.none {
+  color: var(--dim);
+}

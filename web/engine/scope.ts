@@ -412,13 +412,21 @@ export class Scope {
     }
     if (way === "label") {
       const whole = this.names.whole(body);
+      let had: { real: string; label?: string; isThere: boolean } | undefined;
       return (look) => {
         const name = this.names.get(whole(look), look);
         const option = this.names.option(body, name);
         if (option !== undefined) return option;
         if (typeof name !== "string" || name === "") return undefined;
         const real = this.names.whole(name)(look);
-        return own(this.card.values, real)?.label ?? this.names.info(real).label ?? name;
+        const given = own(this.card.values, real)?.label;
+        if (given !== undefined) return given;
+        const now = { real, ...this.names.called(real, look) };
+        const before = had?.real === real ? had : undefined;
+        // One that comes and goes in its list keeps its name, and takes other room only once: when that is there for the first time.
+        if (!before?.isThere || now.isThere) had = now;
+        if (before && !before.isThere && now.isThere) this.learnt();
+        return had?.label ?? name;
       };
     }
     const reads = body

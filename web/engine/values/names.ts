@@ -35,6 +35,15 @@ export const safe = (value: unknown) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
+/** What people call those fields of a list that have no label and a short name. */
+const SHORT: Record<string, string> = { temp: "temperature", ip4: "address" };
+/** A name in the files as words. */
+const spoken = (name: string) => name.replace(/[-.]/g, " ");
+
+/** What people call a value of one in a list: Disk C, temperature. */
+export const calledIn = (row: string, field: string, label = own(SHORT, field) ?? spoken(field)) =>
+  label ? `${row}, ${label}` : row;
+
 /** So many names are remembered on a card. A widget's script can make up others without end. */
 const MOST = 1000;
 /** Remembers one more. */
@@ -88,8 +97,8 @@ export function within(value: unknown, path: string[], key: string): unknown {
 interface Found {
   /** What the connection is asked for: the value, or the list it is a field of. Undefined: nothing the server would give. */
   live?: string;
-  /** The place in that list, and the field that names its rows. */
-  within?: { path: string[]; key: string };
+  /** The place in that list, and the field that names its rows. `isNamed`: they have a name for people too. */
+  within?: { path: string[]; key: string; isNamed: boolean };
   /** It is the lowest, the mean or the highest of what was read. */
   which?: Which;
   info?: Info;
@@ -312,7 +321,8 @@ export class Names {
       if (of?.type !== "list") continue;
       const path = name.slice(at + 1).split(".");
       const live = known.may(list) ? list : undefined;
-      return { live, within: { path, key: of.key ?? "id" }, info: own(of.fields, path.slice(1).join(".")) as Info };
+      const place = { path, key: of.key ?? "id", isNamed: own(of.fields, "name") !== undefined };
+      return { live, within: place, info: own(of.fields, path.slice(1).join(".")) as Info };
     }
     return { live: known.may(name) ? name : undefined };
   }
@@ -453,6 +463,19 @@ export class Names {
     // In a list of several connections its key begins with the one it is from, and the server knows it without.
     const from = row.frame.lives ? `${(item as Record<string, unknown> | undefined)?.from}.` : "";
     return rowName(live, [safe(past.slice(from.length)), ...path]);
+  }
+
+  /**
+   * What people call a value. Of one in a list that is what its row is called now, and then the field. `isThere`: nobody has to guess,
+   * as from the name in the files while that row isn't there. No label: nobody says.
+   */
+  called(name: string, look: Pick<Look, "live">): { label?: string; isThere: boolean } {
+    const { info, live, within: place } = this.#of(name);
+    if (!place?.isNamed) return { label: info?.label, isThere: true };
+    const [word, ...field] = place.path;
+    const row = live === undefined ? undefined : within(look.live(live), [word, "name"], place.key);
+    const isThere = typeof row === "string" && row !== "";
+    return { label: calledIn(isThere ? row : spoken(word), field.join("."), info?.label), isThere };
   }
 
   /** Whether somebody has said what it is now, also when that is nothing: a row that isn't in its list is gone. */

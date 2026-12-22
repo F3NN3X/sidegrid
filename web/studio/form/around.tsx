@@ -82,9 +82,3 @@ export function useRead<T>(read: (look: Look) => T): T {
   );
   return held.current.found;
 }
-
-/** What people call a value. A name nobody knows stands for itself. */
-export function useNameOf(): (value: string) => string {
-  const { names } = useFormAround();
-  return (value) => names.about(value)?.label ?? value;
-}

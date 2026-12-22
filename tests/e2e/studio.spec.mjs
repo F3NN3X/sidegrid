@@ -93,7 +93,7 @@ test("a screen is edited, a display shows it at once, and nothing is lost while 
     return [Math.round(x), Math.round(y)];
   };
   await studio.getByRole("button", { name: "Add", exact: true }).click();
-  await studio.getByLabel("Search widgets").fill("clock");
+  await studio.getByLabel("Search the widgets").fill("clock");
   await studio.keyboard.press("Enter");
   const clock = shown("Clock", 2, 1);
   await expect(clock).toBeFocused();
@@ -122,6 +122,25 @@ test("a screen is edited, a display shows it at once, and nothing is lost while 
   await expect.poll(() => placeOf(cards().last())).toEqual(wasThere);
   await studio.keyboard.press("Control+z");
   await expect(cards()).toHaveCount(1);
+
+  // A value becomes a gauge: it is found, dragged onto the page, and its look is chosen from pictures. Each is one step to undo.
+  await studio.keyboard.press("/");
+  await studio.getByRole("radio", { name: "Values" }).click();
+  await studio.getByLabel("Search the values").fill("far the week");
+  await studio.getByRole("option").first().hover();
+  await studio.mouse.down();
+  const first = await studio.locator("[data-card]").first().boundingBox();
+  await studio.mouse.move(first.x + first.width * 2.5, first.y + first.height / 2, { steps: 4 });
+  await studio.mouse.up();
+  await expect(cards()).toHaveCount(2);
+  await expect(cards().last()).toContainText("%");
+  await details.getByRole("radio", { name: "Gauge", exact: true }).click();
+  await expect(display.locator(".gauge")).toBeVisible();
+  await studio.keyboard.press("Control+z");
+  await expect(display.locator(".gauge")).toBeHidden();
+  await studio.keyboard.press("Control+z");
+  await expect(cards()).toHaveCount(1);
+  expect(await saved()).toEqual(before);
 
   // What is undone on another page is shown.
   await rename("Second", "Later");

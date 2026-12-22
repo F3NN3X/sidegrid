@@ -1,90 +1,209 @@
-import { type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  memo,
+  type PointerEvent,
+  useDeferredValue,
+  useMemo,
+  useRef,
+} from "react";
+import type { Screen } from "../../../formats/types.ts";
 import { Text } from "../../../ui/field.tsx";
-import { Note } from "../../../ui/note.tsx";
-import { Pop } from "../../../ui/pop.tsx";
-import type { Around } from "../../draw/around.ts";
-import styles from "./add.module.css";
+import { Small } from "../../draw/small.tsx";
+import { useAnswers } from "../../pick/value/now.ts";
+import { oneCard, wornOn } from "../card/looks.ts";
+import type { Editing } from "../editing.ts";
+import { ofWidget, type Thing } from "./adding.ts";
+import { type Shown, search } from "./kinds.ts";
+import styles from "./shelf.module.css";
 
-export interface Found {
-  /** Such as `sidegrid/cpu`. */
+/** So many times as wide as high, and it has a line of its own. */
+const WIDE = 3;
+/** It is drawn in at most so many px, so that what is on it can still be read when it is this small. A widget works at any size over its least. */
+const [ACROSS, ACROSS_WIDE] = [330, 640];
+const USUAL = { width: 320, height: 200 };
+/** So many are there at once, which is more than are seen. The others come right after. */
+const FIRST = 12;
+
+/** The size a widget is drawn at here: its shape as it usually is. */
+function sizeOf({ around }: Editing, name: string): { width: number; height: number } {
+  const { usual, min } = around.widgets.get(name)?.doc?.size ?? {};
+  const { width, height } = usual ?? min ?? USUAL;
+  const most = width / height > WIDE ? ACROSS_WIDE : ACROSS;
+  const across = Math.max(min?.width ?? 0, Math.min(width, most));
+  return { width: across, height: Math.max(min?.height ?? 0, Math.round((height * across) / width)) };
+}
+
+/** What a widget hasn't got, by the source it shows: undefined when it is there. */
+function useLacks({ around }: Editing): (widget: Shown) => string | undefined {
+  const answers = useAnswers();
+  return ({ from }) => {
+    if (from === undefined) return undefined;
+    if (from.startsWith("pkg.")) {
+      const own = around.connections.filter(({ of }) => of === from);
+      if (own.length === 0) return "Nothing is connected";
+      return own.some(({ id }) => answers(`${from}.${id}`) !== false) ? undefined : "Not there now";
+    }
+    const source = around.sources.find(({ id }) => id === from);
+    return source && answers(source.reader) === false ? "Not there now" : undefined;
+  };
+}
+
+interface TileProps {
+  widget: Shown;
+  /** The name of the screen it would be on: files beside it are found by that. */
   name: string;
-  title: string;
-  about?: string;
+  screen: Screen;
+  lacks: string | undefined;
+  /** Tab leads to it. */
+  isFirst: boolean;
+  onChoose: (widget: Shown) => void;
+  onDrag: (widget: Shown, event: PointerEvent) => void;
 }
 
-/** Those that can be used, by their titles. */
-function listOf(widgets: Around["widgets"]): Found[] {
-  const all = [...widgets.values()].flatMap(({ name, doc }) =>
-    doc ? [{ name, title: doc.title, about: doc.about }] : [],
+/** Drawn again only when something of it is another: while somebody types they come and go. */
+const Tile = memo(function Tile({ widget, name, screen, lacks, isFirst, onChoose, onDrag }: TileProps) {
+  const { width, height } = screen.size;
+  return (
+    <li className={width / height > WIDE ? styles.wide : undefined}>
+      <button
+        type="button"
+        data-widget={widget.name}
+        data-tip={widget.about}
+        tabIndex={isFirst ? 0 : -1}
+        onClick={() => onChoose(widget)}
+        onPointerDown={(event) => onDrag(widget, event)}
+      >
+        <span style={{ "--shape": width / height } as CSSProperties}>
+          <span>
+            <Small name={name} screen={screen} />
+          </span>
+        </span>
+        <b>{widget.title}</b>
+        {lacks && <small>{lacks}</small>}
+      </button>
+    </li>
   );
-  return all.sort((a, b) => a.title.localeCompare(b.title) || a.name.localeCompare(b.name));
-}
+});
 
-/** Those with all of these words, first the ones that have them in their title. */
-function search(all: Found[], asked: string): Found[] {
-  const words = asked.toLowerCase().split(/\s+/).filter(Boolean);
-  const has = (text: string) => words.every((word) => text.toLowerCase().includes(word));
-  const titled = all.filter(({ title }) => has(title));
-  return [
-    ...titled,
-    ...all.filter((one) => !titled.includes(one) && has(`${one.title} ${one.about ?? ""} ${one.name}`)),
-  ];
+/** The one that an arrow key leads to. */
+function beside(all: HTMLElement[], from: HTMLElement, key: string): HTMLElement | undefined {
+  const at = all.indexOf(from);
+  if (key === "ArrowRight" || key === "ArrowLeft") return all[at + (key === "ArrowRight" ? 1 : -1)];
+  const own = from.getBoundingClientRect();
+  const isDown = key === "ArrowDown";
+  const others = (isDown ? all.slice(at + 1) : all.slice(0, Math.max(at, 0)).reverse()).map((one) => ({
+    one,
+    box: one.getBoundingClientRect(),
+  }));
+  const next = others.find(({ box }) => (isDown ? box.top >= own.bottom : box.bottom <= own.top));
+  if (!next) return undefined;
+  const line = others.filter(({ box }) => Math.abs(box.bottom - next.box.bottom) < 4);
+  const far = ({ left, right }: DOMRect) => Math.abs((left + right - own.left - own.right) / 2);
+  return line.reduce((a, b) => (far(b.box) < far(a.box) ? b : a)).one;
 }
 
 interface Props {
-  by: Element;
-  widgets: Around["widgets"];
-  onChoose: (widget: Found) => void;
-  onDrag: (widget: Found, event: PointerEvent) => void;
-  onClose: () => void;
-  /** What there is to say of the one that was chosen. */
-  children?: ReactNode;
+  edit: Editing;
+  /** All there are. */
+  widgets: readonly Shown[];
+  asked: string;
+  onAsk: (asked: string) => void;
+  onChoose: (thing: Thing) => void;
+  onDrag: (thing: Thing, event: PointerEvent) => void;
 }
 
-/** All widgets there are, with a search. */
-export function Shelf({ by, widgets, onChoose, onDrag, onClose, children }: Props) {
-  const [asked, ask] = useState("");
+/** The widgets as they look on this page, with the user's values: by kind, or those that are looked for. */
+export function Shelf({ edit, widgets, asked, onAsk, onChoose, onDrag }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  const all = useMemo(() => listOf(widgets), [widgets]);
-  const found = useMemo(() => search(all, asked), [all, asked]);
-  useEffect(() => box.current?.querySelector("input")?.focus(), []);
-  const typed = (event: KeyboardEvent) => {
-    const by = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-    const field = box.current?.querySelector("input");
-    if (event.key === "Enter" && event.target === field && found[0]) {
-      event.preventDefault();
-      return onChoose(found[0]);
+  // Typing doesn't wait for the pictures.
+  const later = useDeferredValue(asked);
+  const all = useMemo(() => search(widgets, later), [widgets, later]);
+  const hasRest = useDeferredValue(true, false);
+  const found = hasRest ? all : all.slice(0, FIRST);
+  const lacksOf = useLacks(edit);
+  const { around, screen, page } = edit;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only what the cards wear of these two, so nothing is drawn again for a card.
+  const worn = useMemo(() => wornOn({ screen, page }), [page.theme, screen.theme, screen.cards, screen.font]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: of all that is there it is the widgets and the connections.
+  const screens = useMemo(
+    () =>
+      new Map(
+        widgets.map(({ name, title }) => {
+          const { widget, connection } = ofWidget(edit, { name, title });
+          const { width, height } = sizeOf(edit, name);
+          const card = { id: "one", widget, at: [0, 0, 1, 1] as [number, number, number, number] };
+          return [name, oneCard(worn, connection ? { ...card, connection } : card, width, height)];
+        }),
+      ),
+    [widgets, worn, around.widgets, around.connections],
+  );
+  const now = useRef({ edit, onChoose, onDrag });
+  now.current = { edit, onChoose, onDrag };
+  // The same functions each time, so no tile is drawn again for them.
+  const [choose, drag] = useMemo(
+    () => [
+      (one: Shown) => now.current.onChoose(ofWidget(now.current.edit, one)),
+      (one: Shown, event: PointerEvent) => now.current.onDrag(ofWidget(now.current.edit, one), event),
+    ],
+    [],
+  );
+  const onKeyDown = (event: KeyboardEvent) => {
+    const from = event.target as HTMLElement;
+    const all = [...(box.current?.querySelectorAll<HTMLElement>("[data-widget]") ?? [])];
+    if (from.matches("input")) {
+      const [first] = search(widgets, asked);
+      if (event.key === "Enter" && first) choose(first);
+      else if (event.key === "ArrowDown") all[0]?.focus();
+      else return;
+    } else {
+      if (!event.key.startsWith("Arrow")) return;
+      const next = beside(all, from, event.key);
+      // Up from the first ones is the search again.
+      if (next) next.focus();
+      else if (event.key === "ArrowUp") box.current?.querySelector("input")?.focus();
     }
-    if (!by) return;
     event.preventDefault();
-    // Up from the first one is the search again.
-    const stops = [field, ...(box.current?.querySelectorAll<HTMLElement>("li > button") ?? [])];
-    const at = stops.indexOf(document.activeElement as HTMLInputElement);
-    stops[Math.max(0, Math.min(stops.length - 1, at + by))]?.focus();
   };
+  const isLooking = later.trim() !== "";
+  const kinds = isLooking ? [""] : [...new Set(found.map(({ kind }) => kind))];
   return (
-    <Pop by={by} onClose={onClose} role="dialog" aria-label="Add a widget" className={styles.pop} onKeyDown={typed}>
-      <div ref={box} className={styles.shelf}>
-        <Text
-          type="search"
-          aria-label="Search widgets"
-          placeholder="Search widgets"
-          value={asked}
-          onChange={(event) => ask(event.target.value)}
-        />
-        {children && <Note kind="alert">{children}</Note>}
-        {found.length === 0 && <p className={styles.none}>No widget is called that.</p>}
-        <ul>
-          {found.map((one) => (
-            <li key={one.name}>
-              <button type="button" onClick={() => onChoose(one)} onPointerDown={(event) => onDrag(one, event)}>
-                <b>{one.title}</b>
-                {one.about && <small>{one.about}</small>}
-              </button>
-            </li>
-          ))}
-        </ul>
+    // biome-ignore lint/a11y/noStaticElementInteractions: what is in it has the focus, and the arrows go from one to the next.
+    <div ref={box} className={styles.shelf} onKeyDown={onKeyDown}>
+      <Text
+        type="search"
+        aria-label="Search the widgets"
+        placeholder="Search the widgets"
+        value={asked}
+        onChange={({ target }) => {
+          onAsk(target.value);
+          box.current?.lastElementChild?.scrollTo(0, 0);
+        }}
+      />
+      {found.length === 0 && <p className={styles.none}>No widget is about that.</p>}
+      <div className={styles.all}>
+        {kinds.map((kind) => (
+          <section key={kind} aria-label={kind || "Found"}>
+            {kind && <h3>{kind}</h3>}
+            <ul>
+              {found
+                .filter((one) => isLooking || one.kind === kind)
+                .map((one) => (
+                  <Tile
+                    key={one.name}
+                    widget={one}
+                    name={`mine/${edit.id}`}
+                    screen={screens.get(one.name) as Screen}
+                    lacks={lacksOf(one)}
+                    isFirst={one === found[0]}
+                    onChoose={choose}
+                    onDrag={drag}
+                  />
+                ))}
+            </ul>
+          </section>
+        ))}
       </div>
-    </Pop>
+    </div>
   );
 }

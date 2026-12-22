@@ -5,6 +5,17 @@ const PATIENCE = 500;
 /** So many milliseconds out of sight, and it is let go. Until then it is there at once when somebody scrolls back. */
 const LONG = 30_000;
 
+/** Milliseconds after a key in which none is begun: who types never waits for one. */
+const REST = 250;
+let typed = Number.NEGATIVE_INFINITY;
+window.addEventListener(
+  "keydown",
+  () => {
+    typed = performance.now();
+  },
+  true,
+);
+
 type Turn = (isMine: boolean) => void;
 
 const all = new Map<Element, Turn>();
@@ -24,6 +35,11 @@ function plan() {
   requestIdleCallback(
     () => {
       isPlanned = false;
+      const rests = typed + REST - performance.now();
+      if (rests > 0) {
+        setTimeout(plan, rests);
+        return;
+      }
       const [next] = [...waiting].sort(inOrder);
       if (!next) return;
       waiting.delete(next);

@@ -38,6 +38,7 @@ export function shownOf(edit: Editing, lands: Lands, [width, height]: [number, n
     const isWhole = at[2] === width && at[3] === height;
     return { at, others: [], words: [title, !isWhole && sizeOf(at)].filter(Boolean).join(", ") };
   }
+  if (lands.kind === "into") return { at, others: [], words: lands.does };
   const on = edit.page.cards.find(({ id }) => id === lands.on);
   const does = { replace: "replaces", swap: "swaps with", share: "shares the room with" }[lands.kind];
   const words = `${title ?? ""} ${does} ${on ? titleOf(on, edit) : ""}`.trim();

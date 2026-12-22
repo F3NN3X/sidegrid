@@ -10,6 +10,9 @@ type Size = Pick<Box, "width" | "height">;
 /** What a widget is made for that doesn't say it. */
 const USUAL: Size = { width: 320, height: 200 };
 
+/** So much of a cell less than usual changes nothing. */
+const LITTLE = 0.25;
+
 /** The least a widget can do with, in px. Undefined: it doesn't say. */
 const leastOf = ({ drawn, around }: Editing, widget: string): Size | undefined =>
   ((drawn.own.widgets[widget] as Widget | undefined) ?? around.widgets.get(widget)?.doc)?.size?.min;
@@ -66,7 +69,11 @@ export function usualSize(edit: Editing, desk: DeskApi, widget: string): [number
   const own = edit.around.widgets.get(widget)?.doc?.size;
   const { width, height } = own?.usual ?? own?.min ?? USUAL;
   const { width: across, height: down } = cells(edit, desk);
-  let [w, h] = [width / across, height / down].map((count) => Math.max(1, Math.round(count))) as [number, number];
+  // Rather larger than smaller: a gauge in a flat card is a number again.
+  let [w, h] = [width / across, height / down].map((count) => Math.max(1, Math.ceil(count - LITTLE))) as [
+    number,
+    number,
+  ];
   const { min } = own ?? {};
   while (min && w < columns && desk.boxOf([0, 0, w, 1]).width < min.width) w++;
   while (min && h < rows && desk.boxOf([0, 0, 1, h]).height < min.height) h++;

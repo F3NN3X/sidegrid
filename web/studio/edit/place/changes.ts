@@ -35,7 +35,7 @@ export const placeCards = (page: string, to: readonly Lying[]): Change<Screen> =
     return next && areFree(doc, own, next, ids) ? next : undefined;
   });
 
-interface Added {
+interface Added extends Pick<Card, "settings" | "connection"> {
   widget: string;
   at: At;
   /** The cards that make room for it. */
@@ -45,13 +45,17 @@ interface Added {
 }
 
 /** Puts a new card on a page, the last one of its cards. */
-export const addCard = (page: string, { widget, at, others = [], instead }: Added): Change<Screen> =>
+export const addCard = (
+  page: string,
+  { widget, at, others = [], instead, settings, connection }: Added,
+): Change<Screen> =>
   onPage(page, (cards, doc, own) => {
     const placed = withPlaces(cards, others);
     if (!placed || (instead !== undefined && !placed.some(({ id }) => id === instead))) return undefined;
     const name = widget.split("/").at(-1) ?? widget;
     const taken = idsOf(doc, "cards");
-    const card: Card = { id: taken.has(name) ? newId(name, taken) : name, widget, at };
+    const id = taken.has(name) ? newId(name, taken) : name;
+    const card: Card = { id, widget, at, ...(settings && { settings }), ...(connection && { connection }) };
     const next = [...placed.filter(({ id }) => id !== instead), card];
     const ids = [card.id, ...others.map(({ id }) => id)];
     return areFree(doc, own, next, ids) ? next : undefined;

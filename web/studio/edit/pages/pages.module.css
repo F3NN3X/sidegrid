@@ -2,11 +2,11 @@
   position: absolute;
   z-index: 3;
   top: 10px;
-  left: calc(50% + (var(--dock) + var(--rim)) / 2);
+  left: calc(50% + (var(--dock) + var(--rim) + var(--beside, 0px)) / 2);
   display: flex;
   align-items: center;
   gap: 3px;
-  max-width: calc(100% - var(--dock) - var(--rim) * 3);
+  max-width: calc(100% - var(--dock) - var(--beside, 0px) - var(--rim) * 3);
   padding: 5px 6px;
   translate: -50% 0;
   border: 1px solid var(--line);

@@ -1,0 +1,79 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useField } from "../../../ui/field.tsx";
+import { Icon } from "../../../ui/icon.tsx";
+import { Pop } from "../../../ui/pop.tsx";
+import styles from "./button.module.css";
+import { find, type Only } from "./found.ts";
+import { ValueList } from "./list.tsx";
+import { useNameOf, useValues } from "./now.ts";
+
+interface ListProps {
+  by: Element;
+  chosen: string;
+  only?: Only;
+  /** What none is called. Left out: one has to be chosen. */
+  none?: string;
+  onChoose: (value: string) => void;
+  onClose: () => void;
+}
+
+/** Every value there is, over the rest until one is chosen. */
+function ValuePop({ by, chosen, only, none, onChoose, onClose }: ListProps) {
+  const [asked, ask] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  const all = useValues(only);
+  const found = useMemo(() => {
+    // Where somebody is now comes first, as long as nothing is looked for.
+    const now = asked ? undefined : all.find((one) => one.id === chosen);
+    return now ? [now, ...all.filter((one) => one !== now)] : find(all, asked);
+  }, [all, asked, chosen]);
+  // Not before it is open: what can't be seen takes no focus.
+  useEffect(() => box.current?.querySelector("input")?.focus(), []);
+  return (
+    <Pop by={by} className={styles.pop} onClose={onClose}>
+      <div ref={box} className={styles.box}>
+        <ValueList
+          {...{ found, asked, chosen, none }}
+          onAsk={ask}
+          onChoose={(value) => {
+            // First the focus goes back to where it was.
+            box.current?.closest<HTMLElement>("[popover]")?.hidePopover();
+            onChoose(value?.id ?? "");
+          }}
+        />
+      </div>
+    </Pop>
+  );
+}
+
+interface Props extends Omit<ListProps, "by" | "onClose"> {
+  /** What is on the button. Left out: the value that is chosen. */
+  label?: string;
+}
+
+/** A button with the value that is chosen, which opens the list of all of them. */
+export function ValueButton({ label, ...list }: Props) {
+  const [by, setBy] = useState<Element>();
+  const nameOf = useNameOf();
+  const { id, ...described } = useField();
+  const { chosen } = list;
+  return (
+    <>
+      <button
+        {...described}
+        type="button"
+        id={label ? undefined : id}
+        className={label ? styles.add : styles.button}
+        aria-haspopup="listbox"
+        aria-expanded={by !== undefined}
+        data-tip={label ? undefined : chosen || undefined}
+        onClick={(event) => setBy(event.currentTarget)}
+      >
+        {label && <Icon name="plus" />}
+        <span>{label ?? (chosen ? nameOf(chosen) : (list.none ?? "Choose a value"))}</span>
+        {!label && <Icon name="down" />}
+      </button>
+      {by && <ValuePop {...list} by={by} onClose={() => setBy(undefined)} />}
+    </>
+  );
+}
