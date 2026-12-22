@@ -223,8 +223,11 @@ fn integrated(name: &str) -> bool {
                     .strip_suffix('m')
                     .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
         });
-    // An Arc card has a number of its own ("Arc A770", "Arc Pro B50"), which the ones in a processor don't have ("Arc 140V").
+    // An Arc card has a number with a letter ("Arc A770", "Arc Pro B50"). In a processor it has none, or another one ("Arc 140V"),
+    // and there are two that look like a card's ("Arc B370", "Arc B390").
     let is_card = name.contains("arc")
+        && !name.contains("b370")
+        && !name.contains("b390")
         && words.iter().any(|w| {
             w.strip_prefix(['a', 'b'])
                 .is_some_and(|n| n.starts_with(|c: char| c.is_ascii_digit()))
@@ -249,7 +252,7 @@ fn an_arc_card_is_not_in_the_processor() {
     let inside = [
         "Intel(R) Arc(TM) Graphics",
         "Intel(R) Arc(TM) 140V GPU",
-        "Intel(R) UHD Graphics 770",
+        "Intel(R) Arc(TM) B390 GPU",
     ];
     assert_eq!(all(inside), [true; 3]);
 }
