@@ -7,10 +7,6 @@ publish = false
 [lib]
 name = "sidegrid_formats"
 
-[[bin]]
-name = "sidegrid"
-path = "src/main.rs"
-
 [dependencies]
 jsonschema = { version = "0.67", default-features = false }
 # The same one that zip has: whether an entry of an archive is what its data says and nothing more.

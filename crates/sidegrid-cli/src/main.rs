@@ -1,10 +1,12 @@
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 //! The `sidegrid` command.
+mod picture;
+
 use sidegrid_formats::{
     Helper, Kind, Known, Packed, Refused, Report, Setup, check_file, check_state, check_with,
     create, pack,
 };
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 const HELP: &str = "sidegrid: checks, packs and starts packages for Sidegrid.
@@ -13,6 +15,12 @@ const HELP: &str = "sidegrid: checks, packs and starts packages for Sidegrid.
       Says what is wrong with a package folder, or a packed file, or the state/ of a data folder.
       Exits 0 when there are no errors (with --strict: no warnings either), 1 when there are, 2 when it could not look.
       --with gives other packages a screen may name parts of.
+  sidegrid picture <folder> [--only <name>] [--out <folder>]
+      Draws every theme, every widget and every page of a screen with made-up values, one picture each, and lists what is wrong
+      on them: no room, hard to read, not drawn, slow, stopped. It checks the folder first, and uses the Edge of this PC.
+      The pictures go into a folder called pictures where you are, or dev/pictures when that is the package.
+      --only draws one theme, widget or screen.
+      Exits as check does: 0, 1 when something is wrong, 2 when it could not look.
   sidegrid pack <folder> [--out <file or folder>]
       Writes <id>-<version>.sidegrid. It refuses a package that has errors in it.
       The same files give the same bytes on every PC.
@@ -20,7 +28,7 @@ const HELP: &str = "sidegrid: checks, packs and starts packages for Sidegrid.
       Makes a folder for a package that already passes the check, with a README and a guide for whoever writes it.
   sidegrid --help, sidegrid --version";
 
-const USAGE: &str = "usage: sidegrid check <folder|file.sidegrid> [--with <folder>...] [--json] [--strict]\n       sidegrid pack <folder> [--out <file>]\n       sidegrid new <plugin|widget|theme|screen> <publisher.name>\n       sidegrid --help";
+const USAGE: &str = "usage: sidegrid check <folder|file.sidegrid> [--with <folder>...] [--json] [--strict]\n       sidegrid picture <folder> [--only <name>] [--out <folder>]\n       sidegrid pack <folder> [--out <file>]\n       sidegrid new <plugin|widget|theme|screen> <publisher.name>\n       sidegrid --help";
 
 /// What the command is started with when it is the helper that runs a plugin's script. Nobody types it.
 const SCRIPT_HELPER: &str = "--script-helper";
@@ -33,6 +41,7 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("check") => check(&args[1..]),
+        Some("picture") => picture_command(&args[1..]),
         Some("pack") => pack_command(&args[1..]),
         Some("new") => new(&args[1..]),
         Some("--help" | "-h" | "help") => {
@@ -96,6 +105,15 @@ fn check(args: &[String]) -> ExitCode {
         Ok(setup) => setup,
         Err(code) => return code,
     };
+    match report_of(target, &given, &setup) {
+        Ok(report) => show(&report, json, strict),
+        Err(code) => code,
+    }
+}
+
+/// Everything wrong with what is at this place, or the exit code when it is nothing to look at.
+fn report_of(target: &str, given: &[Known], setup: &Setup) -> Result<Report, ExitCode> {
+    let path = Path::new(target);
     let named = path
         .canonicalize()
         .ok()
@@ -108,18 +126,17 @@ fn check(args: &[String]) -> ExitCode {
         && !matches!(named.as_str(), "builtin" | "mine")
         && !parts.iter().any(|p| path.join(p).is_dir())
     {
-        return cannot(&format!(
+        return Err(cannot(&format!(
             "{target} is not something to check: give a package folder (it has a sidegrid.json), a data folder (it has a state/ folder) or a .sidegrid file"
-        ));
+        )));
     }
-    let report = if path.is_file() {
-        check_file(path, &given, &setup)
+    Ok(if path.is_file() {
+        check_file(path, given, setup)
     } else if path.join("state").is_dir() && !path.join("sidegrid.json").exists() {
         check_state(path)
     } else {
-        check_with(path, &[], &given, &setup.folder_named(path))
-    };
-    show(&report, json, strict)
+        check_with(path, &[], given, &setup.clone().folder_named(path))
+    })
 }
 
 /// The report as text or JSON, and the exit code it comes to.
@@ -136,6 +153,73 @@ fn show(report: &Report, json: bool, strict: bool) -> ExitCode {
         ExitCode::from(1)
     } else {
         ExitCode::SUCCESS
+    }
+}
+
+fn picture_command(args: &[String]) -> ExitCode {
+    let (mut target, mut only, mut out) = (None, None, None);
+    let mut rest = args.iter();
+    while let Some(arg) = rest.next() {
+        let into = match arg.as_str() {
+            "--only" => &mut only,
+            "--out" => &mut out,
+            flag if flag.starts_with("--") => {
+                return cannot(&format!("no option called {flag}\n{USAGE}"));
+            }
+            _ if target.is_none() => {
+                target = Some(arg);
+                continue;
+            }
+            _ => return cannot(&format!("one at a time\n{USAGE}")),
+        };
+        match rest.next().filter(|value| !value.starts_with("--")) {
+            Some(value) => *into = Some(value),
+            None => return cannot(&format!("{arg} needs a name\n{USAGE}")),
+        }
+    }
+    let Some(target) = target else {
+        return cannot(USAGE);
+    };
+    let path = Path::new(target);
+    if !path.is_dir() {
+        return cannot(&format!("{target} is not a folder"));
+    }
+    if path.join("state").is_dir() && !path.join("sidegrid.json").exists() {
+        return cannot(&format!(
+            "{target} is a data folder: give the folder mine in it"
+        ));
+    }
+    let setup = match setup() {
+        Ok(setup) => setup,
+        Err(code) => return code,
+    };
+    let checked = match report_of(target, &[], &setup) {
+        Ok(report) => report,
+        Err(code) => return code,
+    };
+    if checked.errors() > 0 {
+        print!("{}", checked.to_text());
+        eprintln!("Nothing was drawn: fix the errors first.");
+        return ExitCode::from(1);
+    }
+    // In the package itself they go where the check and the pack don't look.
+    let is_here = std::env::current_dir()
+        .and_then(|here| Ok(here.canonicalize()? == path.canonicalize()?))
+        .unwrap_or(false);
+    let usual = if is_here { "dev/pictures" } else { "pictures" };
+    let out = PathBuf::from(out.map_or(usual, String::as_str));
+    let only = only.map(String::as_str);
+    match picture::picture(path, &checked.package, only, &out) {
+        Ok((report, files)) => {
+            let code = show(&report, false, false);
+            let folder = std::path::absolute(&out).unwrap_or(out);
+            println!("Pictures in {}:", folder.display());
+            for file in files {
+                println!("  {file}");
+            }
+            code
+        }
+        Err(why) => cannot(&why),
     }
 }
 

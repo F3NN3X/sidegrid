@@ -1,0 +1,77 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { expect, test } from "@playwright/test";
+
+const { env } = process;
+const hasEdge = [env["ProgramFiles(x86)"], env.ProgramFiles, env.LOCALAPPDATA].some(
+  (folder) => folder && existsSync(join(folder, "Microsoft/Edge/Application/msedge.exe")),
+);
+
+const about = { format: 1, about: "For a test." };
+const widget = (view) => ({
+  ...about,
+  title: "One",
+  icon: "cpu",
+  size: { min: { width: 120, height: 80 }, usual: { width: 240, height: 150 } },
+  view,
+});
+/** Four mistakes that the check can't see, each in a part of its own, and a widget without any. */
+const FILES = {
+  "sidegrid.json": { ...about, title: "Planted", version: "0.1.0", author: "acme", license: "MIT" },
+  "widgets/good/widget.json": widget({ col: [{ text: "Load" }, { number: "cpu.load", grow: 1 }] }),
+  "widgets/wide/widget.json": widget({
+    col: [{ text: "This line of text is much too long for a card that is like this" }],
+  }),
+  "widgets/web/widget.json": widget({ col: [{ web: "https://example.com", grow: 1 }] }),
+  "themes/bad/theme.json": {
+    ...about,
+    title: "Bad",
+    colors: { screen: "#101418", card: "#1a2027", text: "#f1f4f7", accent: "#4fb3a5" },
+    styles: { label: { text: { fill: "text/15" } } },
+    effects: { own: [{ name: "Endless", file: "endless.js", layer: "over" }] },
+  },
+  // Only on the page that a theme is drawn on.
+  "themes/bad/effects/endless.js": "export default (fx) => fx.frame(() => { if (fx.size.w === 1440) for (;;); });",
+};
+
+test("the command draws a package in Edge, and names the mistakes that are seen on the pictures", () => {
+  test.skip(!hasEdge, "Microsoft Edge is not on this PC");
+  test.setTimeout(600_000);
+  execFileSync("cargo", ["build", "--quiet", "--locked", "-p", "sidegrid-cli"], { stdio: "inherit" });
+  const scratch = mkdtempSync(join(tmpdir(), "sidegrid-command-"));
+  try {
+    const folder = join(scratch, "acme.planted");
+    for (const [name, file] of Object.entries(FILES)) {
+      mkdirSync(dirname(join(folder, name)), { recursive: true });
+      writeFileSync(join(folder, name), typeof file === "string" ? file : JSON.stringify(file));
+    }
+    // What it leaves behind would be in here.
+    const temp = join(scratch, "temp");
+    mkdirSync(temp);
+    const options = { cwd: scratch, encoding: "utf8", env: { ...env, TEMP: temp, TMP: temp } };
+    const { status, stdout, stderr } = spawnSync(
+      join(process.cwd(), "target/debug/sidegrid"),
+      ["picture", folder],
+      options,
+    );
+    expect(stderr).toBe("");
+    for (const line of [
+      '"This line of text is much too long for a card that is like t…" is cut',
+      "hard to read: A label: contrast 1.6",
+      "the element web isn't drawn",
+      'The effect "Endless" rests for 5 minutes: it is too slow.',
+    ])
+      expect(stdout).toContain(line);
+    expect(stdout).not.toMatch(/widgets\/good.*Classic/);
+    expect(status).toBe(1);
+    const pictures = join(scratch, "pictures");
+    const all = ["theme-bad.png", "widget-good.png", "widget-web.png", "widget-wide.png"];
+    expect(readdirSync(pictures).sort()).toEqual(all);
+    for (const name of all) expect(readFileSync(join(pictures, name)).subarray(1, 4).toString()).toBe("PNG");
+    expect(readdirSync(temp)).toEqual([]);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});

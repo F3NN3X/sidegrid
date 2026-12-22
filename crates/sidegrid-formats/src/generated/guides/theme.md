@@ -9,7 +9,8 @@ The app decides what is shown, where it sits and what it means. A theme decides 
 1. `sidegrid new theme acme.dusk` makes a package folder that already passes `sidegrid check`. The name is `publisher.name`: small letters, digits and dashes, with a dot between.
 2. Change `themes/<name>/theme.json`. Files of your own lie beside it: `fonts/` (woff2), `images/`, `drawings/` and `effects/`.
 3. Run `sidegrid check <folder>` after every change. It says what is wrong, where, and how to fix it. Run `sidegrid check <folder> --strict` before you share: it fails on warnings too.
-4. Look at the theme in Sidegrid on a page with every kind of widget, in each palette, and with the effects off. Don't call it done before you have looked.
+4. Run `sidegrid picture <folder>` and look at `pictures/theme-<name>.png`: every element and state with made-up values, with the effects on and off, in trouble, with nothing known, and in each palette. It also lists what is hard to read, what takes long to draw and which effect was stopped. It uses the Microsoft Edge on your PC, without a network, and `--only <name>` draws one of them.
+5. Look at the theme in Sidegrid on a page with every kind of widget, in each palette, and with the effects off. Don't call it done before you have looked.
 
 ## A small theme
 

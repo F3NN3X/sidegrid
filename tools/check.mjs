@@ -16,7 +16,7 @@ const ROWS = [
     ["rust format", "cargo fmt --all --check"],
     ["rust lint", "cargo clippy --workspace --all-targets --locked --quiet -- -D warnings"],
     ["rust tests", "cargo test --workspace --locked --quiet"],
-    ["packages", "cargo run -q --locked -p sidegrid-formats --bin sidegrid -- check builtin --strict"],
+    ["packages", "cargo run -q --locked -p sidegrid-cli -- check builtin --strict"],
   ],
 ];
 
