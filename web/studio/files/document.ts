@@ -1,0 +1,550 @@
+import type { WireError, WireFinding, WireSaved } from "../../formats/types.ts";
+import type * as server from "../server.ts";
+import { back, diff, holds, type Part, put, same } from "./parts.ts";
+import type { Copy, Left, Unsaved } from "./unsaved.ts";
+
+/** The way to the server that a document needs. */
+export type Server = Pick<typeof server, "ask" | "onServer">;
+
+/**
+ * A change: the document with it in, as a copy. It finds its place by id and says undefined when that isn't there any more. It can be
+ * done again on a newer file, so it looks at nothing but the document it is given.
+ */
+export type Change<T> = (doc: T) => T | undefined;
+
+export interface How {
+  /** Changes with the same name, right after each other, are one step to undo: a slider, or typing in one field. */
+  as?: string;
+  /** It is typed: it is saved after a moment without another one. */
+  isTyped?: boolean;
+}
+
+/**
+ * `late`: saved, and the displays don't have it yet. `refused`: the checker finds errors, and it is only here until it is right.
+ * `waiting`: the server can't write it now.
+ */
+export type Is = "reading" | "saved" | "saving" | "late" | "refused" | "waiting" | "gone" | "missing" | "broken";
+
+export interface State<T> {
+  /** As it is here, saved or not. Undefined until it is read. */
+  doc?: T;
+  is: Is;
+  /** Why, in the server's words. */
+  why?: string;
+  /** What the checker says about it as it was last sent. */
+  findings: WireFinding[];
+  /**
+   * What the user can be told, a new one each time. `changed`: somebody else changed it, and that is shown now. `left`: something
+   * wasn't undone or put back, because somebody else changed it. `dropped`: a change is gone, with the place it was for.
+   */
+  said?: { about: "changed" | "left" | "dropped" | "old" | "copy"; text: string };
+  /** There is unsaved work of a closed window, or of a deleted file with this name, and it can't be told whether it is still wanted: `takeOld` or `dropOld`. */
+  hasOld: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+}
+
+type About = NonNullable<State<unknown>["said"]>["about"];
+type Trouble = { is: Is; why?: string };
+
+const SAY: Record<About, string> = {
+  changed: "This was changed somewhere else, and you see it as it is now.",
+  left: "Something was changed somewhere else in the meantime, so it stays as it is.",
+  dropped: "What you changed was taken away somewhere else, so your change to it is gone.",
+  old: "There is unsaved work on this from before. It is not put back by itself, because it can be out of date.",
+  copy: "The file was changed by hand while it was saved. That text is kept beside it.",
+};
+
+/** What one change made different. */
+interface Step {
+  parts: Part[];
+  /** Steps with the same number are undone together. */
+  group: number;
+}
+
+interface Answer {
+  status: number;
+  version?: string;
+  body?: unknown;
+}
+
+/** The file, and what is used when there is none. */
+interface File<T> {
+  doc: T;
+  version?: string;
+}
+
+const STEPS = 100;
+const TYPING = 300;
+/** After this long without another one, the next is a step of its own. */
+const APART = 1000;
+const AGAIN = 2000;
+/** The server itself waits up to ten seconds for a folder that another program holds. */
+const LIMIT = 15_000;
+
+/**
+ * One document that is open: as it was last read or saved, and what was changed since. It saves by itself, one save at a time.
+ *
+ * Known, and left: after a lost answer, what somebody else changed in the same place meanwhile can be overwritten. What is undone while
+ * the server is away, before the window closes, can still have been saved. A save of more than 15 seconds shows "gone". A file that is
+ * deleted and made again with the same content, unseen, counts as the same one.
+ */
+export class Doc<T extends object> {
+  readonly #server: Server;
+  readonly #unsaved: Unsaved | undefined;
+  readonly #path: string;
+  readonly #without: T | undefined;
+  readonly #listeners = new Set<() => void>();
+  readonly #uses: (isUsed: boolean) => void;
+  /** Stops hearing of the server. Undefined once it is let go. */
+  #off: (() => void) | undefined;
+  /** Until the last one that listened has left. Nothing is asked for it then, unless something isn't saved. */
+  #isUsed = true;
+
+  #saved: File<T> | undefined;
+  #now: T | undefined;
+  /** Not saved yet, in order. Only here is a change kept: one that takes steps back holds those. */
+  #pending: { change: Change<T>; step: Step }[] = [];
+  #done: Step[] = [];
+  #undone: Step[] = [];
+  #group = 0;
+  #last = { as: "", at: 0 };
+  /** What closed windows left, or what a deleted file had here, and nobody knows whether it is still wanted. */
+  #old: Left[] = [];
+
+  /**
+   * What is on its way: the first so many of what is pending. When no answer came (`isLost`) it can be in the file, or come there yet. So
+   * it is sent again as it was, and nothing else, until an answer tells. One that says it can't be done now (`isAnswered`) settles it too,
+   * when the file is still the same after it.
+   */
+  #sent: { doc: T; count: number; isLost: boolean; isAnswered?: boolean } | undefined;
+  /** The file has to be read before anything is saved. */
+  #isOld = false;
+  #told: { version?: string } | undefined;
+  /** It was deleted, also when there is a new one by now. */
+  #isDeleted = false;
+  /** When it is saved at the earliest. */
+  #due = 0;
+  #timer: ReturnType<typeof setTimeout> | undefined;
+  #running: Promise<void> | undefined;
+  #hasMore = false;
+
+  /** Why the file can't be read or written now. */
+  #away: Trouble | undefined = { is: "reading" };
+  /** The server refused it as it is, so it isn't sent again until something changes. */
+  #refused: Trouble | undefined;
+  /** With when it is asked again. */
+  #late: (Trouble & { at: number }) | undefined;
+  #findings: WireFinding[] = [];
+  #said: State<T>["said"];
+  #state: State<T>;
+
+  /**
+   * Without `unsaved` nothing of it is kept in the browser. `without` is what is used when there is no file. `uses` is called when nobody
+   * uses it any more and there is nothing in it to save or to undo, and when somebody does again.
+   */
+  constructor(way: Server, unsaved: Unsaved | undefined, path: string, without?: T, uses = (_isUsed: boolean) => {}) {
+    this.#server = way;
+    this.#unsaved = unsaved;
+    this.#path = path;
+    this.#without = without;
+    this.#uses = uses;
+    this.#state = this.#look();
+    this.#hear();
+  }
+
+  #hear() {
+    // Again when it was gone: what happened meanwhile nobody told.
+    this.#off = this.#server.onServer(() => {
+      this.#isOld = true;
+      void this.#run();
+    });
+  }
+
+  readonly state = () => this.#state;
+
+  readonly listen = (call: () => void) => {
+    this.#listeners.add(call);
+    if (!this.#isUsed) {
+      this.#isUsed = true;
+      if (!this.#off) {
+        this.#uses(true);
+        this.#hear();
+      }
+      void this.#run();
+    }
+    return () => {
+      this.#listeners.delete(call);
+      this.#isUsed = this.#listeners.size > 0;
+      // React can come back in the same moment.
+      queueMicrotask(() => this.#leave());
+    };
+  };
+
+  #leave() {
+    const has = [this.#pending, this.#done, this.#undone, this.#old].some(({ length }) => length > 0);
+    if (this.#isUsed || this.#running || has || !this.#off) return;
+    this.#off();
+    this.#off = undefined;
+    this.#isOld = true;
+    this.#uses(false);
+  }
+
+  /** Changes it here at once, and saves it. */
+  change(change: Change<T>, { as = "", isTyped = false }: How = {}) {
+    const at = Date.now();
+    const goesOn = as !== "" && as === this.#last.as && at - this.#last.at < APART;
+    this.#last = { as, at };
+    if (!goesOn) this.#group += 1;
+    if (!this.#do(change, this.#done)) return;
+    this.#undone = [];
+    this.#due = isTyped ? at + TYPING : 0;
+    this.#go();
+  }
+
+  undo() {
+    this.#turn(this.#done, this.#undone);
+  }
+
+  redo() {
+    this.#turn(this.#undone, this.#done);
+  }
+
+  /** The file has this version now, and none when it is gone. */
+  told(version?: string) {
+    this.#told = { version };
+    if (version === undefined && !this.#without) this.#isDeleted = true;
+    void this.#run();
+  }
+
+  /** Puts on what was left, as far as nobody changed it since. Each is a step to undo. What another window took or dropped is gone. */
+  takeOld() {
+    if (!this.#now) return;
+    const old = this.#old.splice(0).filter(({ isThere }) => isThere());
+    for (const copy of old) this.#putOn(copy);
+    this.#go();
+    for (const { forget } of old) forget();
+  }
+
+  dropOld() {
+    for (const { forget } of this.#old.splice(0)) forget();
+    this.#tell();
+  }
+
+  #putOn({ parts }: Copy) {
+    this.#group += 1;
+    this.#do((doc) => this.#put(parts, doc, true), this.#done);
+  }
+
+  /** Saves what waits, without waiting for more. Whether everything is saved then. */
+  async flush(): Promise<boolean> {
+    this.#due = 0;
+    await this.#run();
+    return this.#pending.length === 0;
+  }
+
+  /** Whether it changed anything. */
+  #do(change: Change<T>, steps: Step[]): boolean {
+    const next = this.#now && change(this.#now);
+    const parts = next ? diff(this.#now, next) : [];
+    if (parts.length === 0) return false;
+    this.#now = next;
+    const step = { parts, group: this.#group };
+    this.#pending.push({ change, step });
+    steps.push(step);
+    const [oldest] = steps;
+    if (new Set(steps.map(({ group }) => group)).size > STEPS)
+      steps.splice(0, steps.filter(({ group }) => group === oldest?.group).length);
+    return true;
+  }
+
+  /** Takes the last steps back. That is a change too, and its own step goes to the other list. */
+  #turn(from: Step[], to: Step[]) {
+    const last = from.at(-1);
+    if (!last) return;
+    const steps = from.splice(from.findIndex(({ group }) => group === last.group)).reverse();
+    this.#last.as = "";
+    this.#group += 1;
+    this.#do((doc) => {
+      let now = doc;
+      for (const { parts } of steps) now = this.#put(back(parts), now, true);
+      return now;
+    }, to);
+    this.#due = 0;
+    this.#go();
+  }
+
+  #put(parts: Part[], doc: T, careful: boolean): T {
+    const done = put(parts, doc, careful);
+    if (done.hasGone) this.#say("dropped");
+    if (done.hasOthers) this.#say("left");
+    return done.doc;
+  }
+
+  /** Something is another way than before. */
+  #go() {
+    this.#refused = undefined;
+    this.#keep();
+    void this.#run();
+    this.#tell();
+  }
+
+  #copy(): Copy | undefined {
+    const parts = this.#pending.length > 0 ? diff(this.#saved?.doc, this.#now) : [];
+    return parts.length > 0 ? { from: this.#saved?.version, isSent: this.#sent !== undefined, parts } : undefined;
+  }
+
+  #keep() {
+    this.#unsaved?.keep(this.#path, this.#copy());
+  }
+
+  #say(about: About) {
+    this.#said = { about, text: SAY[about] };
+  }
+
+  #find(findings: WireFinding[] = []) {
+    if (!same(findings, this.#findings)) this.#findings = findings;
+  }
+
+  #look(): State<T> {
+    const saved: Trouble = this.#pending.length > 0 ? { is: "saving" } : (this.#late ?? { is: "saved" });
+    const { is, why } = this.#away ?? this.#refused ?? saved;
+    return {
+      is,
+      why,
+      doc: this.#now,
+      findings: this.#findings,
+      said: this.#said,
+      hasOld: this.#now !== undefined && this.#old.length > 0,
+      canUndo: this.#done.length > 0,
+      canRedo: this.#undone.length > 0,
+    };
+  }
+
+  /** Only when something is different. */
+  #tell() {
+    const [old, now] = [this.#state, this.#look()];
+    if ((Object.keys(now) as (keyof State<T>)[]).every((name) => now[name] === old[name])) return;
+    this.#state = now;
+    for (const call of this.#listeners) call();
+  }
+
+  /** Reads and saves until there is nothing to do, or it has to wait. */
+  #run(): Promise<void> {
+    this.#hasMore = true;
+    this.#running ??= this.#loop();
+    return this.#running;
+  }
+
+  async #loop() {
+    try {
+      while (this.#hasMore) {
+        this.#hasMore = false;
+        while (await this.#next()) this.#tell();
+      }
+    } finally {
+      this.#running = undefined;
+    }
+    this.#tell();
+    this.#leave();
+  }
+
+  /** Does the next thing. Whether there can be more. */
+  async #next(): Promise<boolean> {
+    clearTimeout(this.#timer);
+    if (!this.#isUsed && this.#pending.length === 0) return false;
+    if (this.#isDeleted) this.#clear();
+    if (this.#told && this.#told.version !== this.#saved?.version) this.#isOld = true;
+    this.#told = undefined;
+    if (this.#isOld) return this.#read();
+    if (!this.#saved) return false;
+    if (this.#sent) return this.#save(this.#saved);
+    if (this.#pending.length === 0 || same(this.#now, this.#saved.doc)) return this.#rest(this.#saved);
+    const wait = this.#due - Date.now();
+    if (!this.#refused && wait <= 0) return this.#save(this.#saved);
+    this.#away = undefined;
+    if (!this.#refused) this.#later(wait);
+    return false;
+  }
+
+  #later(wait: number) {
+    this.#timer = setTimeout(() => void this.#run(), wait);
+  }
+
+  /** Nothing is left to save. */
+  async #rest(saved: File<T>): Promise<boolean> {
+    if (this.#pending.length > 0) this.#find();
+    this.#pending = [];
+    this.#away = undefined;
+    this.#refused = undefined;
+    this.#keep();
+    if (!this.#late) return false;
+    // Saved again as it is, the server answers whether the displays have it now.
+    const wait = this.#late.at - Date.now();
+    if (wait <= 0) return this.#save(saved);
+    this.#later(wait);
+    return false;
+  }
+
+  /** Asks the server. Undefined when no whole answer came. */
+  async #ask(method: string, body?: unknown, headers?: HeadersInit): Promise<Answer | undefined> {
+    const stop = new AbortController();
+    const limit = setTimeout(() => stop.abort(), LIMIT);
+    try {
+      const sent = body === undefined ? undefined : JSON.stringify(body);
+      const how = { method, headers, body: sent, signal: stop.signal };
+      const answer = await this.#server.ask(`/api/files/${this.#path}`, how);
+      const text = await answer.text();
+      const version = answer.headers.get("etag")?.replaceAll('"', "");
+      return { status: answer.status, version, body: text ? JSON.parse(text) : undefined };
+    } catch {
+      return undefined;
+    } finally {
+      clearTimeout(limit);
+    }
+  }
+
+  /** The server is gone, or is another one now and this page has no token for it yet, or it can't do it now. It is tried again. */
+  #isAway(answer: Answer | undefined): boolean {
+    if (answer && answer.status !== 401 && answer.status < 500) return false;
+    this.#away = answer && answer.status >= 500 ? { is: "waiting", why: whyOf(answer) } : { is: "gone" };
+    this.#isOld = true;
+    this.#later(AGAIN);
+    return true;
+  }
+
+  async #read(): Promise<boolean> {
+    this.#isOld = false;
+    const answer = await this.#ask("GET");
+    if (this.#isAway(answer)) return false;
+    const isThere = answer?.status === 200;
+    if (!isThere && !(answer?.status === 404 && this.#without)) {
+      const isMissing = answer?.status === 404;
+      if (isMissing) {
+        this.#unsaved?.clear(this.#path);
+        this.#clear();
+      }
+      this.#away = { is: isMissing ? "missing" : "broken", why: answer && whyOf(answer) };
+      this.#isOld = true;
+      return false;
+    }
+    const found = { doc: (isThere ? answer?.body : this.#without) as T, version: answer?.version };
+    if (!this.#saved) await this.#start(found);
+    else if (found.version !== this.#saved.version) this.#renew(found, this.#saved);
+    else if (this.#sent?.isAnswered) this.#sent = undefined;
+    this.#keep();
+    return true;
+  }
+
+  /** The file was deleted. A new one with its name gets nothing of it by itself: what wasn't saved is offered. */
+  #clear() {
+    const copy = this.#copy();
+    this.#old = this.#old.filter(({ isThere }) => isThere());
+    if (copy) this.#old.push({ ...copy, isThere: () => true, forget: () => {} });
+    this.#saved = this.#now = this.#sent = this.#refused = this.#late = undefined;
+    [this.#pending, this.#done, this.#undone] = [[], [], []];
+    this.#find();
+    this.#away = { is: "reading" };
+    this.#isDeleted = false;
+    this.#isOld = true;
+    this.#keep();
+  }
+
+  /** Read for the first time: with what a window that was closed didn't get saved, where that is surely still wanted. */
+  async #start(found: File<T>) {
+    const left = (await this.#unsaved?.left(this.#path)) ?? [];
+    this.#saved = found;
+    this.#now = found.doc;
+    for (const copy of left) {
+      const isIn = holds(found.doc, copy.parts);
+      if (!isIn && (copy.isSent || copy.from !== found.version)) {
+        this.#old.push(copy);
+        continue;
+      }
+      if (!isIn) this.#putOn(copy);
+      this.#keep();
+      copy.forget();
+    }
+    if (this.#old.length > 0) this.#say("old");
+  }
+
+  /** The file is another one: what isn't saved is done again on it. */
+  #renew(found: File<T>, old: File<T>) {
+    if (this.#sent) {
+      const { doc, count } = this.#sent;
+      if (holds(found.doc, diff(old.doc, doc))) this.#pending.splice(0, count);
+      // Perhaps it was saved and changed again. Only what sets a place to what it was set to can be done twice.
+      else
+        for (const one of this.#pending.slice(0, count)) {
+          const { parts } = one.step;
+          one.change = (now) => this.#put(parts, now, false);
+        }
+    }
+    this.#sent = undefined;
+    const before = this.#now;
+    this.#saved = found;
+    this.#now = found.doc;
+    const said = this.#said;
+    this.#pending = this.#pending.filter(({ change, step }) => {
+      const next = this.#again(change);
+      if (!next) this.#say("dropped");
+      step.parts = next ? diff(this.#now, next) : [];
+      this.#now = next ?? this.#now;
+      return step.parts.length > 0;
+    });
+    this.#done = this.#done.filter(({ parts }) => parts.length > 0);
+    this.#undone = this.#undone.filter(({ parts }) => parts.length > 0);
+    if (this.#said === said && !same(before, this.#now)) this.#say("changed");
+    this.#refused = undefined;
+    this.#late = undefined;
+  }
+
+  #again(change: Change<T>): T | undefined {
+    try {
+      return change(this.#now as T);
+    } catch {
+      // It counted on something that isn't there any more.
+      return undefined;
+    }
+  }
+
+  async #save({ version }: File<T>): Promise<boolean> {
+    this.#sent ??= { doc: this.#now as T, count: this.#pending.length, isLost: false };
+    const { doc, count, isLost } = this.#sent;
+    this.#keep();
+    const from: HeadersInit = version === undefined ? { "If-None-Match": "*" } : { "If-Match": `"${version}"` };
+    const answer = await this.#ask("PUT", doc, { "content-type": "application/json", ...from });
+    const { error } = (answer?.body ?? {}) as Partial<WireError>;
+    const isLate = error?.code === "late";
+    const isAway = !isLate && this.#isAway(answer);
+    const isStale = error?.code === "stale" || answer?.status === 404;
+    if (isStale) this.#isOld = true;
+    // These say nothing about one that was sent before and is lost. The file does, once it is another one.
+    const isOpen = !answer || (isLost && (isAway || isStale));
+    this.#sent = isOpen ? { doc, count, isLost: true, isAnswered: answer !== undefined } : undefined;
+    if (!isAway && !isStale) {
+      this.#away = undefined;
+      if (error && !isLate) this.#refuse(error, count);
+      else this.#hasSaved(doc, count, error, answer?.body as WireSaved);
+    }
+    this.#keep();
+    return !isAway;
+  }
+
+  #refuse({ say, findings }: WireError["error"], count: number) {
+    this.#late = undefined;
+    this.#find(findings);
+    // What came meanwhile can have put it right.
+    if (count > 0 && this.#pending.length === count) this.#refused = { is: "refused", why: say };
+  }
+
+  #hasSaved(doc: T, count: number, late: WireError["error"] | undefined, saved: WireSaved) {
+    this.#saved = { doc, version: late ? late.version : saved.version };
+    this.#pending.splice(0, count);
+    this.#late = late && { is: "late", why: late.say, at: Date.now() + AGAIN };
+    this.#find(late ? [] : saved.findings);
+    if (!late && saved.copy) this.#say("copy");
+  }
+}
+
+const whyOf = ({ body }: Answer) => (body as Partial<WireError> | undefined)?.error?.say;
