@@ -3,6 +3,7 @@ import { Component, type CSSProperties, memo, type ReactNode, useLayoutEffect, u
 import type { Element as Spec, Widget, WireUnits } from "../formats/types";
 import { arrange, headingOf } from "./arrange";
 import { CardError, Element, While } from "./element";
+import { BackdropLayer } from "./elements/backdrop/backdrop";
 import { Line } from "./elements/text/text";
 import type { Box } from "./grid/place";
 import { Scope, type Shared, type Told } from "./scope";
@@ -187,16 +188,19 @@ function Body({ failed, ...given }: Given & { box: Room; failed: (error: unknown
   }, [scope, width, height, fitter]);
   const whole = <Element key={name} spec={view} scope={scope} />;
   return (
-    <div className="body" ref={body}>
-      {widget.needs === undefined ? (
-        whole
-      ) : (
-        <While when={widget.needs} scope={scope} instead={<Idle widget={widget} scope={scope} />}>
-          {whole}
-        </While>
-      )}
-      <p className="too-small">Too small</p>
-    </div>
+    <>
+      {widget.backdrop && <BackdropLayer spec={widget.backdrop} scope={scope} />}
+      <div className="body" ref={body}>
+        {widget.needs === undefined ? (
+          whole
+        ) : (
+          <While when={widget.needs} scope={scope} instead={<Idle widget={widget} scope={scope} />}>
+            {whole}
+          </While>
+        )}
+        <p className="too-small">Too small</p>
+      </div>
+    </>
   );
 }
 

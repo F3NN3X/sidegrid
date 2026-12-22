@@ -1,0 +1,38 @@
+import type { Share } from "../../../formats/types";
+import type { Scope } from "../../scope";
+import type { Look } from "../../values/readers";
+import { common } from "../common";
+
+/** The most parts that are drawn: more would be thinner than a px. */
+const MOST = 100;
+/** How many colours for lines there are: after the last comes the first again, as for swatch. */
+export const SERIES = 6;
+
+/** How a whole is shared out: one bar, a part for each item in its colour. */
+export function ShareElement({ spec, scope }: { spec: Share; scope: Scope }) {
+  const start = (node: HTMLDivElement) => {
+    const read = scope.field(spec.share, spec.by);
+    return (look: Look) => {
+      const all = read(look).slice(0, MOST);
+      while (node.children.length > all.length) node.lastElementChild?.remove();
+      while (node.children.length < all.length) node.append(document.createElement("i"));
+      all.forEach(({ value }, i) => {
+        const part = node.children[i] as HTMLElement;
+        const much = typeof value === "number" && value > 0 ? value : 0;
+        part.hidden = much === 0;
+        part.style.setProperty("flex-grow", String(much));
+        part.style.setProperty("background", `var(--own-series-${(i % SERIES) + 1})`);
+      });
+    };
+  };
+  return (
+    <div
+      className="share"
+      data-part="bar"
+      aria-hidden="true"
+      {...common(spec)}
+      data-size={spec.size ?? "M"}
+      ref={scope.write(start)}
+    />
+  );
+}

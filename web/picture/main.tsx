@@ -181,7 +181,10 @@ const ofTheme = ({ said, whole }: Outfit): Pick<Problem, "what" | "of">[] => [
 function laterIn({ screen }: Picture): Pick<Problem, "what" | "of">[] {
   const used = screen.pages.flatMap(({ cards }) => cards.map(({ widget }) => widgets[widget]));
   const found = [];
-  if (JSON.stringify([screen, used]).includes('"backdrop":')) found.push("backdrop");
+  // A widget's own picture behind it is drawn. One behind an element, and a video, aren't yet.
+  const views = used.map((widget) => [widget?.view, widget?.layouts]);
+  if (used.some((widget) => widget?.backdrop?.video) || JSON.stringify([screen, views]).includes('"backdrop":'))
+    found.push("backdrop");
   const pictures = [screen, ...screen.pages].map(({ background }) => background?.picture);
   if (pictures.some((name) => /^https?:/.test(name ?? ""))) found.push("picture from the internet");
   return found.map((of) => ({ what: "later", of }));
@@ -207,7 +210,7 @@ createRoot(document.getElementById("app") as HTMLElement).render(
 const frame = () => new Promise((done) => requestAnimationFrame(done));
 const cardsIn = (host: Element) => [...(host.shadowRoot?.querySelectorAll(".card") ?? [])];
 
-const WAITING = ".body .picture:not([data-there])";
+const WAITING = ".body .picture:not([data-there]), .backdrop[data-wanted]:not([data-there])";
 const hostOf = (card: Element) => (card.getRootNode() as ShadowRoot).host;
 
 /** When every card has its size, and what was asked for has come. */

@@ -198,6 +198,8 @@ export class Painter {
     if (drawn) parts.push(drawn);
     node.toggleAttribute("data-drawn", parts.length > 0);
     if (PICTURED.has(part)) cut(node as HTMLElement, drawn ? { box, size, seed } : undefined);
+    // For a picture behind all of a card.
+    if (isCard) cut(node as HTMLElement, drawn ? { box: { ...box, pad: 0 }, size, seed } : undefined, "--outline");
     // One that can't be drawn takes none of the others along.
     const small = (box.decor ?? []).flatMap((one) => {
       const room = MOST_NODES - [...this.#held.values()].reduce((sum, { nodes }) => sum + nodes, 0);
@@ -253,13 +255,13 @@ export class Painter {
 /** Parts with a picture on them, which has the shape of the box. */
 const PICTURED = new Set(["cover", "avatar"]);
 /** Has what is on it end where its own outline does, as far in as it keeps free. */
-function cut(node: HTMLElement, drawn: { box: Box; size: Size; seed: number } | undefined) {
+function cut(node: HTMLElement, drawn: { box: Box; size: Size; seed: number } | undefined, name = "--clip") {
   const corners = drawn && cornersOf(drawn.box);
-  if (!drawn || !corners) return node.style.removeProperty("--clip");
+  if (!drawn || !corners) return node.style.removeProperty(name);
   const { box, size, seed } = drawn;
   const pad = Math.max(...[box.pad ?? 0].flat().map(Number), 0);
   const path = outline(size, corners, { inset: pad, hand: Number(box.hand ?? 0), seed, from: [-pad, -pad] });
-  node.style.setProperty("--clip", `path("${path}")`);
+  node.style.setProperty(name, `path("${path}")`);
 }
 
 const failed = new Set<string>();

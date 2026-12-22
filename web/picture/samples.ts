@@ -40,6 +40,8 @@ const ROWS: Record<string, number> = { "calendar.days": 31, "calendar.weekdays":
 /** Lists of many small things. */
 const MANY: Record<string, [number, number]> = {
   "cpu.cores": [16, 64],
+  "agents.claude.limits": [2, 3],
+  "wavelink.channels": [5, 8],
   "agents.claude.days": [35, 35],
   "deck.sidegrid-1.keys": [6, 32],
 };

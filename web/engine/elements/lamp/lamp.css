@@ -1,0 +1,40 @@
+.lamp {
+  --size: 12px;
+  display: block;
+  width: calc(var(--size) * var(--text));
+  height: calc(var(--size) * var(--text));
+}
+.lamp[data-size="XS"] {
+  --size: 9px;
+}
+.lamp[data-size="M"] {
+  --size: 18px;
+}
+.lamp[data-size="L"] {
+  --size: 28px;
+}
+.lamp[data-size="XL"] {
+  --size: 40px;
+}
+.lamp[data-size="XXL"] {
+  --size: 56px;
+}
+.row > .lamp {
+  align-self: center;
+}
+/* A theme's drawing is the whole lamp. */
+.stage.stage.stage .lamp[data-drawing] {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lamp[data-pulses] {
+    animation: lamp var(--round) ease-in-out var(--begun) infinite;
+  }
+}
+@keyframes lamp {
+  50% {
+    opacity: 0.35;
+  }
+}

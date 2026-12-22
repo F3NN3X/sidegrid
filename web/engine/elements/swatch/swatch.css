@@ -1,0 +1,24 @@
+.swatch {
+  --size: 10px;
+  display: block;
+  width: calc(var(--size) * var(--text));
+  height: calc(var(--size) * var(--text));
+  border-radius: 50%;
+  background: var(--own-track);
+}
+.swatch[data-size="XS"] {
+  --size: 7px;
+}
+.swatch[data-size="M"] {
+  --size: 14px;
+}
+.swatch[data-size="L"] {
+  --size: 22px;
+}
+.swatch[data-size="XL"],
+.swatch[data-size="XXL"] {
+  --size: 32px;
+}
+.row > .swatch {
+  align-self: center;
+}

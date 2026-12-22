@@ -4,11 +4,7 @@ import { extname, join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { buildPicture } from "../../tools/picture.mjs";
 
-/** Elements that aren't drawn yet, so the widgets with one of them aren't looked at. */
-const LATER = /"(blocks|button|chart|clock|draw|fader|lamp|rings|share|spectrum|swatch|timeline|toggle|video)":/;
-const widgets = readdirSync("builtin/widgets").filter(
-  (name) => !LATER.test(JSON.stringify(JSON.parse(readFileSync(`builtin/widgets/${name}/widget.json`, "utf8")).view)),
-);
+const widgets = readdirSync("builtin/widgets");
 /** Set to a folder to have the pictures too. */
 const { PICTURES } = process.env;
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
@@ -26,6 +22,8 @@ async function drawn(page, name, query) {
   await page.goto(`${FROM}/picture/index.html?${query}`);
   const said = await page.evaluate(() => window.pictures);
   if (PICTURES) await page.locator("#app").screenshot({ path: join(PICTURES, `${name}.png`) });
+  // An element that isn't drawn leaves an empty place, and no built-in widget may have one.
+  if ((await page.locator("[data-later]").count()) > 0) said.push({ name, what: "not drawn" });
   return said;
 }
 
@@ -48,7 +46,7 @@ test("every widget has room for what it shows, from its least size on", async ({
   const failed = [];
   page.on("pageerror", (error) => failed.push(error.message));
   page.on("console", (message) => message.type() === "error" && failed.push(message.text()));
-  expect(widgets.length).toBeGreaterThan(14);
+  expect(widgets.length).toBeGreaterThan(20);
   for (const name of widgets) {
     failed.push(...(await wrong(page, name, `widget=sidegrid/${name}`)));
     failed.push(...(await wrong(page, `${name}-light`, `widget=sidegrid/${name}&palette=light&samples=usual,trouble`)));

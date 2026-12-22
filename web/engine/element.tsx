@@ -4,18 +4,24 @@ import type { Condition, ElementCommon, Element as Spec } from "../formats/types
 import { ArtElement } from "./elements/art/art";
 import { BarElement } from "./elements/bar/bar";
 import { Col, Row } from "./elements/box/box";
+import { ButtonElement } from "./elements/button/button";
 import { common } from "./elements/common";
 import { DividerElement } from "./elements/divider/divider";
+import { FaderElement } from "./elements/fader/fader";
 import { GaugeElement } from "./elements/gauge/gauge";
 import { HeadingElement } from "./elements/heading/heading";
 import { HeatElement } from "./elements/heat/heat";
 import { ImageElement } from "./elements/image/image";
+import { LampElement } from "./elements/lamp/lamp";
 import { RepeatElement } from "./elements/list/repeat";
 import { TableElement } from "./elements/list/table";
 import { MeterElement } from "./elements/meter/meter";
 import { NumberElement } from "./elements/number/number";
 import { RangeElement } from "./elements/range/range";
+import { ShareElement } from "./elements/share/share";
+import { SpectrumElement } from "./elements/spectrum/spectrum";
 import { StatElement } from "./elements/stat/stat";
+import { SwatchElement } from "./elements/swatch/swatch";
 import { SymbolElement } from "./elements/symbol/symbol";
 import { TextElement } from "./elements/text/text";
 import { TrendElement } from "./elements/trend/trend";
@@ -47,12 +53,16 @@ const KINDS: Record<string, Kind> = {
   meter: MeterElement,
   image: ImageElement,
   art: ArtElement,
+  lamp: LampElement,
+  share: ShareElement,
+  swatch: SwatchElement,
+  spectrum: SpectrumElement,
+  button: ButtonElement,
+  fader: FaderElement,
 };
 
 /** Elements there are, and that aren't drawn yet. */
-const LATER = `blocks button chart clock draw fader lamp rings share spectrum swatch timeline toggle video web`.split(
-  /\s+/,
-);
+const LATER = `blocks chart clock draw rings timeline toggle video web`.split(/\s+/);
 const said = new Set<string>();
 
 /** The place of an element that isn't drawn yet. */

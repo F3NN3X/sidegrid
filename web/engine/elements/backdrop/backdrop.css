@@ -1,0 +1,27 @@
+/* A picture over the card's box and under all that is on it. */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  /* 0 while an effect lies between a card and its text (effects.css). */
+  z-index: var(--under, -1);
+  overflow: hidden;
+  border-radius: inherit;
+  /* A card that is drawn has its own outline: see theme/painter.ts. */
+  clip-path: var(--outline, none);
+  pointer-events: none;
+}
+.backdrop:not([data-there]) {
+  display: none;
+}
+.backdrop > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Faint, so the text on it can be read, and the card's line and what a theme draws there still show. */
+  opacity: 0.2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .backdrop[data-drift] > img {
+    animation: drift 60s ease-in-out infinite alternate;
+  }
+}

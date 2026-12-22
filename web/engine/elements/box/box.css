@@ -42,7 +42,8 @@
   justify-content: center;
 }
 :is(.row, .col)[data-justify="end"] {
-  justify-content: flex-end;
+  /* What has no room sticks out at the end, where fit can see it. */
+  justify-content: safe flex-end;
 }
 :is(.row, .col)[data-justify="between"] {
   justify-content: space-between;

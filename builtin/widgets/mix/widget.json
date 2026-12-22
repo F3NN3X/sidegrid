@@ -3,6 +3,7 @@
   "title": "Wave Link mixer",
   "about": "A fader and a level meter for each Wave Link channel.",
   "icon": "sliders",
+  "size": { "usual": { "width": 640, "height": 300 } },
   "needs": "wavelink.connected",
   "idle": "Wave Link isn't running",
   "view": {
@@ -36,6 +37,7 @@
                 },
                 {
                   "meter": "item.meter",
+                  "upright": true,
                   "grow": 1
                 }
               ],

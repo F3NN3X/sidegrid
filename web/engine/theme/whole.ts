@@ -218,7 +218,7 @@ function hidden(all: Map<string, Style>, hide: string[]) {
 }
 
 /** Elements a theme can say something of, and that aren't drawn yet, or not as it says. */
-const LATER = ["lamp", "fader", "toggle", "avatar", "spectrum"];
+const LATER = ["toggle", "avatar"];
 /** What a theme says that isn't drawn yet. */
 function* later(
   { elements, layouts = {}, motion = {}, effects = {}, styles = {} }: Partial<Theme>,

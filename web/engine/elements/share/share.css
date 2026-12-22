@@ -1,0 +1,33 @@
+.share {
+  --size: 14px;
+  display: flex;
+  gap: 2px;
+  height: calc(var(--size) * var(--heading));
+  min-height: 5px;
+  overflow: hidden;
+}
+.share[data-size="XS"] {
+  --size: 5px;
+}
+.share[data-size="S"] {
+  --size: 8px;
+}
+.share[data-size="L"] {
+  --size: 22px;
+}
+.share[data-size="XL"] {
+  --size: 32px;
+}
+.share[data-size="XXL"] {
+  --size: 48px;
+}
+.row > .share {
+  flex: 1;
+  align-self: center;
+}
+.share > i {
+  flex-basis: 0;
+}
+.share > i[hidden] {
+  display: none;
+}

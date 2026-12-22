@@ -161,6 +161,8 @@ function lookAtDrawings(card: Element): Problem[] {
     [".plot", GRAPH, "height"],
     [".plot", GRAPH, "width"],
     [".meter[data-upright]", GRAPH, "height"],
+    [".spectrum", GRAPH, "height"],
+    [".fader > .slide", GAUGE, "height"],
   ];
   for (const [selector, size, side] of least)
     for (const node of card.querySelectorAll(selector)) {
