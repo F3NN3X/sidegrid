@@ -1,0 +1,198 @@
+{
+  "format": 1,
+  "title": "Frame times, sorted",
+  "icon": "chart",
+  "about": "How many of the frames took how long. Bars far to the right are stutters.",
+  "size": { "min": { "width": 200, "height": 100 }, "usual": { "width": 420, "height": 240 } },
+  "needs": "game.running",
+  "idle": "No game is running",
+  "hint": "Needs Rust Panel's RTSS plugin",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "window",
+      "title": "Frames of",
+      "default": "1m",
+      "options": [
+        { "value": "10s", "title": "The last 10 seconds" },
+        { "value": "1m", "title": "The last minute" },
+        { "value": "5m", "title": "The last 5 minutes" }
+      ]
+    }
+  ],
+  "pick": [{ "below": { "width": 300, "height": 150 }, "use": "small" }],
+  "view": {
+    "col": [
+      { "heading": "Frame times", "icon": "chart", "id": "heading", "optional": "Heading" },
+      { "text": "{game.name}", "style": "label", "if": "game.name", "id": "name", "optional": "Game", "drop": 6 },
+      {
+        "col": [
+          { "text": "Your sensor program doesn't give every frame", "align": "center", "lines": 3 },
+          { "text": "Rust Panel's RTSS plugin does", "style": "label", "align": "center", "lines": 2, "drop": 9 }
+        ],
+        "if": {
+          "all": [{ "value": "game.spread.{set.window}", "missing": true }, { "value": "game.every", "is": false }]
+        },
+        "grow": 1,
+        "justify": "center",
+        "gap": 4
+      },
+      {
+        "col": [{ "text": "Waiting for frames", "style": "label", "align": "center", "lines": 2 }],
+        "if": {
+          "all": [
+            { "value": "game.spread.{set.window}", "missing": true },
+            { "any": ["game.every", { "value": "game.every", "missing": true }] }
+          ]
+        },
+        "grow": 1,
+        "justify": "center"
+      },
+      {
+        "col": [
+          {
+            "repeat": "game.spread.{set.window}",
+            "across": "all",
+            "fill": true,
+            "grow": 1,
+            "gap": 3,
+            "wide": 8,
+            "overflow": "cut",
+            "as": {
+              "col": [
+                {
+                  "row": [{ "bar": "item.share", "upright": true, "size": "L", "state": { "ok": "!item.state" } }],
+                  "justify": "center",
+                  "grow": 1
+                },
+                { "text": "{item.key}", "style": "label", "size": "XS", "align": "center", "drop": 4 }
+              ],
+              "gap": 2
+            }
+          },
+          {
+            "col": [
+              {
+                "text": "Milliseconds a frame took, last 10 seconds",
+                "style": "label",
+                "size": "XS",
+                "align": "center",
+                "lines": 2,
+                "if": { "value": "set.window", "is": "10s" }
+              },
+              {
+                "text": "Milliseconds a frame took, last minute",
+                "style": "label",
+                "size": "XS",
+                "align": "center",
+                "lines": 2,
+                "if": { "value": "set.window", "is": "1m" }
+              },
+              {
+                "text": "Milliseconds a frame took, last 5 minutes",
+                "style": "label",
+                "size": "XS",
+                "align": "center",
+                "lines": 2,
+                "if": { "value": "set.window", "is": "5m" }
+              }
+            ],
+            "id": "scale",
+            "optional": "What the numbers are",
+            "drop": 3
+          },
+          {
+            "row": [
+              {
+                "stat": "game.low",
+                "label": "1 % low",
+                "if": { "value": "game.low", "above": -1 },
+                "id": "low",
+                "optional": "1 % low",
+                "drop": 1,
+                "grow": 1
+              },
+              {
+                "stat": "game.worst",
+                "label": "0.1 % low",
+                "if": { "value": "game.worst", "above": -1 },
+                "id": "worst",
+                "optional": "0.1 % low",
+                "drop": 2,
+                "grow": 1
+              }
+            ],
+            "gap": 24
+          }
+        ],
+        "if": "game.spread.{set.window}",
+        "grow": 1,
+        "gap": 6
+      }
+    ]
+  },
+  "layouts": {
+    "small": {
+      "col": [
+        {
+          "col": [
+            { "text": "Your sensor program doesn't give every frame", "align": "center", "lines": 3 },
+            { "text": "Rust Panel's RTSS plugin does", "style": "label", "align": "center", "lines": 2, "drop": 9 }
+          ],
+          "if": {
+            "all": [{ "value": "game.spread.{set.window}", "missing": true }, { "value": "game.every", "is": false }]
+          },
+          "grow": 1,
+          "justify": "center",
+          "gap": 4
+        },
+        {
+          "col": [{ "text": "Waiting for frames", "style": "label", "align": "center", "lines": 2 }],
+          "if": {
+            "all": [
+              { "value": "game.spread.{set.window}", "missing": true },
+              { "any": ["game.every", { "value": "game.every", "missing": true }] }
+            ]
+          },
+          "grow": 1,
+          "justify": "center"
+        },
+        {
+          "col": [
+            {
+              "stat": "game.low",
+              "label": "1 % low",
+              "size": "S",
+              "if": { "value": "game.low", "above": -1 },
+              "id": "small-low",
+              "optional": "1 % low",
+              "drop": 1
+            },
+            {
+              "repeat": "game.spread.{set.window}",
+              "across": "all",
+              "fill": true,
+              "grow": 1,
+              "gap": 1,
+              "wide": 8,
+              "overflow": "cut",
+              "as": {
+                "col": [
+                  {
+                    "row": [{ "bar": "item.share", "upright": true, "size": "L", "state": { "ok": "!item.state" } }],
+                    "justify": "center",
+                    "grow": 1
+                  }
+                ],
+                "gap": 2
+              }
+            }
+          ],
+          "if": "game.spread.{set.window}",
+          "grow": 1,
+          "gap": 4
+        }
+      ]
+    }
+  }
+}

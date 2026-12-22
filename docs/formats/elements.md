@@ -465,7 +465,7 @@ How a list is chosen from, and what happens when it's too long.
 | `where` | [Condition](conditions-and-actions.md#condition) | Only the items this holds for. | no |
 | `sort` | text | The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order. An empty one keeps the order they come in. | no |
 | `limit` | whole number (1 to 200) or [ValueName](README.md#valuename) | At most this many. | no |
-| `overflow` | `more`, `turn`, `scroll` or `cut` | What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. A card can choose another. more when left out. | no |
+| `overflow` | `more`, `turn`, `scroll` or `cut` | What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. With cut and across all, whole items go before parts of one. A card can choose another. more when left out. | no |
 | `every` | number (3 to 120) | With turn: seconds until the next ones. | no |
 | `empty` | [Template](README.md#template) | What to say when the list is empty. | no |
 

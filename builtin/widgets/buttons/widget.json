@@ -1,86 +1,306 @@
 {
   "format": 1,
   "title": "Buttons",
-  "about": "Keys for touch: open a page, press a Stream Deck key, start a speed test.",
   "icon": "sliders",
-  "size": { "min": { "width": 280, "height": 72 }, "usual": { "width": 420, "height": 120 } },
+  "about": "Your own keys for touch: open a page, play music, press a Stream Deck key, switch OBS. A key can do more when held, or open more keys.",
+  "size": { "min": { "width": 180, "height": 120 }, "usual": { "width": 420, "height": 200 } },
   "settings": [
     {
       "type": "list",
       "id": "buttons",
-      "title": "Buttons",
+      "title": "Keys",
+      "max": 60,
       "fields": [
+        { "type": "text", "id": "title", "title": "Name", "default": "" },
+        { "type": "icon", "id": "icon", "title": "Icon", "default": "" },
         {
-          "type": "text",
-          "id": "title",
-          "title": "Text",
-          "default": ""
+          "type": "number",
+          "id": "color",
+          "title": "Colour",
+          "hint": "A dot in one of the theme's six colours. 0 is none.",
+          "min": 0,
+          "max": 6,
+          "step": 1,
+          "default": 0
+        },
+        { "type": "action", "id": "do", "title": "When touched", "hint": "It can also open more keys." },
+        { "type": "action", "id": "hold", "title": "When held" },
+        {
+          "type": "choice",
+          "id": "obs",
+          "title": "OBS key",
+          "hint": "Lights up with OBS, and says when OBS isn't running. What it does is chosen under When touched.",
+          "default": "",
+          "options": [
+            { "value": "", "title": "No" },
+            { "value": "scene", "title": "Lit while a scene is shown" },
+            { "value": "stream", "title": "Lit while OBS streams" },
+            { "value": "record", "title": "Lit while OBS records" },
+            { "value": "mic", "title": "Lit while the microphone is muted" },
+            { "value": "replay", "title": "Needs OBS, never lit" }
+          ]
         },
         {
-          "type": "icon",
-          "id": "icon",
-          "title": "Icon",
+          "type": "choice",
+          "id": "scene",
+          "title": "OBS scene",
+          "hint": "The scene that lights the key up. To switch to it as well, name it under When touched too.",
+          "from": "obs.scenes",
           "default": ""
-        },
-        {
-          "type": "action",
-          "id": "do",
-          "title": "When touched"
         }
       ],
       "default": [
-        {
-          "title": "First page",
-          "icon": "home",
-          "do": {
-            "page": "main"
-          }
-        },
-        {
-          "title": "Deck key 1",
-          "icon": "scene",
-          "do": {
-            "do": "deck.press",
-            "with": {
-              "deck": "sidegrid-1",
-              "key": "0"
-            }
-          }
-        }
+        { "title": "Play", "icon": "play", "do": { "do": "media.play" } },
+        { "title": "Next track", "icon": "next", "do": { "do": "media.next" } },
+        { "title": "Next page", "icon": "monitor", "do": { "do": "screen.next" }, "hold": { "do": "screen.back" } },
+        { "title": "Lock page", "icon": "lock", "do": { "do": "screen.lock" } }
       ]
     },
     {
       "type": "number",
       "id": "columns",
-      "title": "In a row",
-      "min": 1,
-      "max": 8,
-      "default": 3
+      "title": "Keys in a row",
+      "hint": "0 takes as many as have room.",
+      "min": 0,
+      "max": 12,
+      "default": 0
+    }
+  ],
+  "presets": [
+    {
+      "id": "obs",
+      "title": "OBS",
+      "set": {
+        "buttons": [
+          { "title": "Scene", "icon": "scene", "obs": "scene", "do": { "do": "obs.scene", "with": { "scene": "" } } },
+          { "title": "Stream", "icon": "video", "obs": "stream", "do": { "do": "obs.stream" } },
+          { "title": "Mic", "icon": "mic", "obs": "mic", "do": { "do": "obs.mic" } },
+          { "title": "Save replay", "icon": "refresh", "obs": "replay", "do": { "do": "obs.replay" } }
+        ]
+      }
     }
   ],
   "view": {
-    "repeat": "set.buttons",
-    "fill": true,
-    "gap": 10,
-    "grow": 1,
-    "as": {
-      "col": [
-        {
-          "symbol": "{item.icon}",
-          "size": "L"
-        },
-        {
-          "text": "{item.title}",
+    "col": [
+      {
+        "repeat": "set.buttons",
+        "fill": true,
+        "gap": 8,
+        "grow": 1,
+        "empty": "No keys yet",
+        "across": "auto",
+        "wide": 64,
+        "if": { "value": "set.columns", "is": 0 },
+        "as": {
+          "col": [
+            { "swatch": "item.color", "if": { "value": "item.color", "above": 0 }, "drop": 4 },
+            { "symbol": "{item.icon}", "size": "L", "if": "item.icon" },
+            {
+              "symbol": "scene",
+              "size": "L",
+              "if": { "all": ["!item.icon", "!item.title", { "value": "item.obs", "is": "scene" }] }
+            },
+            {
+              "symbol": "video",
+              "size": "L",
+              "if": { "all": ["!item.icon", "!item.title", { "value": "item.obs", "is": "stream" }] }
+            },
+            {
+              "symbol": "record",
+              "size": "L",
+              "if": { "all": ["!item.icon", "!item.title", { "value": "item.obs", "is": "record" }] }
+            },
+            {
+              "symbol": "mic",
+              "size": "L",
+              "if": { "all": ["!item.icon", "!item.title", { "value": "item.obs", "is": "mic" }] }
+            },
+            {
+              "symbol": "refresh",
+              "size": "L",
+              "if": { "all": ["!item.icon", "!item.title", { "value": "item.obs", "is": "replay" }] }
+            },
+            {
+              "symbol": "bolt",
+              "size": "L",
+              "if": { "all": ["!item.icon", "!item.title", "!item.obs", { "any": ["item.do", "item.hold"] }] }
+            },
+            {
+              "text": "{item.title}",
+              "align": "center",
+              "lines": 2,
+              "if": { "all": ["item.title", "item.icon"] },
+              "drop": 2
+            },
+            { "text": "{item.title}", "align": "center", "lines": 2, "if": { "all": ["item.title", "!item.icon"] } },
+            {
+              "text": "OBS is off",
+              "style": "label",
+              "size": "XS",
+              "align": "center",
+              "lines": 2,
+              "if": { "all": ["item.obs", "!obs.connected"] }
+            },
+            {
+              "text": "Choose a scene",
+              "style": "label",
+              "size": "XS",
+              "align": "center",
+              "lines": 2,
+              "if": { "all": [{ "value": "item.obs", "is": "scene" }, "!item.scene", "obs.connected"] },
+              "drop": 1
+            },
+            {
+              "text": "This scene is not there now",
+              "style": "label",
+              "size": "XS",
+              "align": "center",
+              "lines": 3,
+              "if": {
+                "all": [
+                  { "value": "item.obs", "is": "scene" },
+                  "item.scene",
+                  "obs.connected",
+                  "obs.scenes",
+                  { "value": "obs.scenes.{item.scene}.name", "missing": true }
+                ]
+              },
+              "drop": 1
+            }
+          ],
+          "box": "tile",
           "align": "center",
-          "if": "item.title"
+          "justify": "center",
+          "gap": 4,
+          "grow": 1,
+          "state": {
+            "on": {
+              "any": [
+                {
+                  "all": [
+                    { "value": "item.obs", "is": "scene" },
+                    { "value": "obs.scenes.{item.scene}.state", "is": "on" }
+                  ]
+                },
+                { "all": [{ "value": "item.obs", "is": "stream" }, "obs.streaming"] },
+                { "all": [{ "value": "item.obs", "is": "record" }, "obs.recording"] },
+                { "all": [{ "value": "item.obs", "is": "mic" }, "obs.muted"] }
+              ]
+            }
+          },
+          "tap": "item.do",
+          "hold": "item.hold"
         }
-      ],
-      "box": "tile",
-      "align": "center",
-      "justify": "center",
-      "gap": 6,
-      "tap": "item.do"
-    },
-    "across": "set.columns"
+      },
+      {
+        "repeat": "set.buttons",
+        "fill": true,
+        "gap": 8,
+        "grow": 1,
+        "empty": "No keys yet",
+        "across": "set.columns",
+        "if": { "value": "set.columns", "above": 0 },
+        "as": {
+          "col": [
+            { "swatch": "item.color", "if": { "value": "item.color", "above": 0 }, "drop": 4 },
+            { "symbol": "{item.icon}", "size": "L", "if": "item.icon" },
+            {
+              "symbol": "scene",
+              "size": "L",
+              "if": { "all": ["!item.icon", "!item.title", { "value": "item.obs", "is": "scene" }] }
+            },
+            {
+              "symbol": "video",
+              "size": "L",
+              "if": { "all": ["!item.icon", "!item.title", { "value": "item.obs", "is": "stream" }] }
+            },
+            {
+              "symbol": "record",
+              "size": "L",
+              "if": { "all": ["!item.icon", "!item.title", { "value": "item.obs", "is": "record" }] }
+            },
+            {
+              "symbol": "mic",
+              "size": "L",
+              "if": { "all": ["!item.icon", "!item.title", { "value": "item.obs", "is": "mic" }] }
+            },
+            {
+              "symbol": "refresh",
+              "size": "L",
+              "if": { "all": ["!item.icon", "!item.title", { "value": "item.obs", "is": "replay" }] }
+            },
+            {
+              "symbol": "bolt",
+              "size": "L",
+              "if": { "all": ["!item.icon", "!item.title", "!item.obs", { "any": ["item.do", "item.hold"] }] }
+            },
+            {
+              "text": "{item.title}",
+              "align": "center",
+              "lines": 2,
+              "if": { "all": ["item.title", "item.icon"] },
+              "drop": 2
+            },
+            { "text": "{item.title}", "align": "center", "lines": 2, "if": { "all": ["item.title", "!item.icon"] } },
+            {
+              "text": "OBS is off",
+              "style": "label",
+              "size": "XS",
+              "align": "center",
+              "lines": 2,
+              "if": { "all": ["item.obs", "!obs.connected"] }
+            },
+            {
+              "text": "Choose a scene",
+              "style": "label",
+              "size": "XS",
+              "align": "center",
+              "lines": 2,
+              "if": { "all": [{ "value": "item.obs", "is": "scene" }, "!item.scene", "obs.connected"] },
+              "drop": 1
+            },
+            {
+              "text": "This scene is not there now",
+              "style": "label",
+              "size": "XS",
+              "align": "center",
+              "lines": 3,
+              "if": {
+                "all": [
+                  { "value": "item.obs", "is": "scene" },
+                  "item.scene",
+                  "obs.connected",
+                  "obs.scenes",
+                  { "value": "obs.scenes.{item.scene}.name", "missing": true }
+                ]
+              },
+              "drop": 1
+            }
+          ],
+          "box": "tile",
+          "align": "center",
+          "justify": "center",
+          "gap": 4,
+          "grow": 1,
+          "state": {
+            "on": {
+              "any": [
+                {
+                  "all": [
+                    { "value": "item.obs", "is": "scene" },
+                    { "value": "obs.scenes.{item.scene}.state", "is": "on" }
+                  ]
+                },
+                { "all": [{ "value": "item.obs", "is": "stream" }, "obs.streaming"] },
+                { "all": [{ "value": "item.obs", "is": "record" }, "obs.recording"] },
+                { "all": [{ "value": "item.obs", "is": "mic" }, "obs.muted"] }
+              ]
+            }
+          },
+          "tap": "item.do",
+          "hold": "item.hold"
+        }
+      }
+    ]
   }
 }

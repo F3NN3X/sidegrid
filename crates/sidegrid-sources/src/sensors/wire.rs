@@ -23,7 +23,7 @@ pub struct Sensor {
 #[derive(Debug, Default)]
 pub struct Answer {
     pub sensors: Vec<Sensor>,
-    /// The first column of each table that has numbers in it, by its key: the frame times of a game.
+    /// The numbers in the first column of each table, by its key: the frame times of a game. None in one that is empty now.
     pub tables: Vec<(String, Vec<f64>)>,
     /// Readings that are neither a number nor a text, such as an empty entry.
     pub skipped: usize,
@@ -60,9 +60,8 @@ pub fn parse(body: &[u8]) -> Result<Answer, String> {
         .ok_or("the answer has no sensors")?;
     let mut answer = Answer::default();
     for (key, sensor) in sensors {
-        let table = sensor.get("table").map(column).unwrap_or_default();
-        if !table.is_empty() {
-            answer.tables.push((key.clone(), table));
+        if let Some(table) = sensor.get("table").filter(|table| table.is_object()) {
+            answer.tables.push((key.clone(), column(table)));
         }
         let number = sensor.get("value").and_then(Value::as_f64);
         let text = sensor

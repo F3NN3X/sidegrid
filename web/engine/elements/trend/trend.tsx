@@ -22,11 +22,14 @@ interface Drawn {
   to: number;
 }
 
-/** The ends of the scale: what the value says, or round numbers about what was read. */
-export function scaleOf({ ends, how }: Pick<Shown, "ends" | "how">, drawn: Drawn[]): Scale {
+/** The ends of the scale: what the value says, or round numbers about what was read and the level lines `at`. */
+export function scaleOf({ ends, how }: Pick<Shown, "ends" | "how">, drawn: Drawn[], at: number[] = []): Scale {
   let [least, most] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
-  for (const { points } of drawn)
-    for (const [, value] of points) if (value !== null) [least, most] = [Math.min(least, value), Math.max(most, value)];
+  const reach = (value: number) => {
+    [least, most] = [Math.min(least, value), Math.max(most, value)];
+  };
+  for (const { points } of drawn) for (const [, value] of points) if (value !== null) reach(value);
+  for (const value of at) if (Number.isFinite(value)) reach(value);
   const isEmpty = least > most;
   if (how.min === "auto" && how.card.min === undefined && !isEmpty) {
     const room = (most - least || 1) * 0.15;
@@ -138,7 +141,8 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
       const all = reads.map((read) => read(look));
       const { style = "area", lead = "none" } = scope.worn(look)?.whole.elements.trend ?? {};
       const first = all[0].now;
-      const scale = scaleOf(first, all);
+      const levelsNow = ats.map((read) => Number(read(look).value ?? Number.NaN) * first.how.times);
+      const scale = scaleOf(first, all, levelsNow);
       all.forEach((one, i) => {
         const at = placing(one, scale, spec.scale === "log");
         const [below, above, end] = drawings[i].children;
@@ -150,8 +154,7 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
         if (i === 0 && !spec.roles) mark(drawings[i], "data-role", one.now.role);
       });
       const { y } = placing(all[0], scale, spec.scale === "log");
-      ats.forEach((read, i) => {
-        const at = Number(read(look).value ?? Number.NaN) * first.how.times;
+      levelsNow.forEach((at, i) => {
         mark(levels[i], "d", at >= scale.low && at <= scale.high ? `M0 ${y(at)}H${WIDTH}` : undefined);
       });
       mark(node, "data-old", first.isOld ? "" : undefined);

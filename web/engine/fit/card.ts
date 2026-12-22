@@ -3,13 +3,16 @@
 // stays as it was while the others grow. Every size that is tried has the page laid out, so few are.
 import { mark } from "../write";
 import {
+  allAcross,
   canShrink,
   cutIn,
   cutsIn,
+  fewerAcross,
   HEADING,
   holderOf,
   holdsSize,
   isLabel,
+  isLoose,
   isUseless,
   labelsCut,
   lacksIn,
@@ -40,6 +43,8 @@ export interface Answer {
   gone: number[];
   /** How many rows each list shows. */
   rows: number[];
+  /** The most each list may show, where what stands on one line needs more room than it says. */
+  most?: number[];
   /** The most lines a text in each list may take, where not even one row has room with all of its own. */
   lines: (number | undefined)[];
   /** The texts that are a step smaller, by what they have in common. */
@@ -111,14 +116,18 @@ export function put(parts: Parts, answer: Answer) {
 export const putAgain = (parts: Parts, answer: Answer) =>
   put(parts, { ...answer, rows: parts.lists.map(roomOf), lines: parts.lists.map(linesOf) });
 
+/** How many rows of each list there is room for, and never more than the answer has. */
+const countIn = ({ lists }: Parts, { most = [] }: Answer) =>
+  lists.map((list, i) => Math.min(countRows(list), most[i] ?? Number.POSITIVE_INFINITY));
+
 /** Counts the rows of the lists again, at the size they have. Where not even one has room, its texts end after fewer lines. */
 export function* recount(parts: Parts, answer: Answer): Generator<void, Answer> {
-  let now: Answer = { ...answer, rows: [], lines: [] };
+  let now: Answer = { ...answer, rows: answer.most ?? [], lines: [] };
   for (;;) {
     put(parts, now);
     yield;
     const { lines: had } = now;
-    const rows = parts.lists.map(countRows);
+    const rows = countIn(parts, now);
     const lines = parts.lists.map((list, i) => (rows[i] === 0 ? fewerLines(list) : undefined) ?? had[i]);
     yield;
     if (lines.every((most, i) => most === had[i])) {
@@ -139,9 +148,14 @@ export const plain = (scale: number): Answer => ({ ...NONE, size: scale });
 
 /** Draws it with all rows, has it laid out, and says how many there is room for. */
 function* look(parts: Parts, answer: Answer): Generator<void, number[]> {
-  put(parts, answer);
+  const { most } = answer;
+  // Those that leave out what has no room take from each other until all have it.
+  const loose = parts.lists.map((list, i) => (most && isLoose(list) ? most[i] : undefined));
+  put(parts, { ...answer, rows: most ?? answer.rows });
   yield;
-  const across = parts.lists.map((list) => (isAcross(list) ? countRows(list) : Number.POSITIVE_INFINITY));
+  const count = () => countIn(parts, answer).map((rows, i) => loose[i] ?? rows);
+  const counted = count();
+  const across = parts.lists.map((list, i) => (isAcross(list) ? counted[i] : Number.POSITIVE_INFINITY));
   if (parts.lists.some((list, i) => across[i] < itemsOf(list).length)) {
     // How many there are of these depends only on the width, and the line for the others takes some of their height.
     yield;
@@ -150,7 +164,7 @@ function* look(parts: Parts, answer: Answer): Generator<void, number[]> {
     });
     yield;
   }
-  return parts.lists.map(countRows);
+  return count();
 }
 
 /** A size at which it all has room, and what is the most it could still have. */
@@ -200,15 +214,33 @@ function mended(parts: Parts, answer: Answer, rows: number[]): Mended | undefine
 
 const pxOf = (cuts: ReturnType<typeof cutsIn>) => cuts.reduce((sum, { by }) => sum + by, 0);
 
-/** Looks for how all of it has room at one size: `low`. */
-function* mend(parts: Parts, low: number, high: number, small: string[]): Generator<void, Base | undefined> {
-  let answer: Answer = { ...NONE, isSought: true, size: low, small, held: heldAt(small, low) };
+/**
+ * Looks for how all of it has room at one size: `low`. With `isFewer`, what stands on one line becomes fewer: before anything of it goes
+ * where the list leaves out what has no room, and else when nothing else helps.
+ */
+function* mend(
+  parts: Parts,
+  low: number,
+  high: number,
+  small: string[],
+  isFewer = false,
+): Generator<void, Base | undefined> {
+  const whole: Answer = {
+    ...NONE,
+    isSought: true,
+    size: low,
+    small,
+    held: heldAt(small, low),
+    most: isFewer ? allAcross(parts) : undefined,
+  };
+  let answer = whole;
   let before: (Base & { short: number }) | undefined;
   for (;;) {
     const rows = yield* look(parts, answer);
     const found = mended(parts, answer, rows);
     const cuts = cutsIn(parts, [...cutIn(parts)]);
     const places = placesLost(parts, rows);
+    const most = isFewer ? fewerAcross(parts, !found) : undefined;
     const base = {
       low,
       high,
@@ -220,6 +252,12 @@ function* mend(parts: Parts, low: number, high: number, small: string[]): Genera
       least: leastOf(parts),
     };
     yield;
+    if (most) {
+      // What went for the others may have room beside fewer of them.
+      const { small, held, most: had = [] } = answer;
+      [answer, before] = [{ ...whole, small, held, most: most.map((count, i) => Math.min(count, had[i])) }, undefined];
+      continue;
+    }
     if (!found) return undefined;
     // What went to make room for a text, and didn't, comes back.
     if (before && base.short >= before.short) return before;
@@ -236,7 +274,9 @@ function* mend(parts: Parts, low: number, high: number, small: string[]): Genera
  */
 export function* find(body: HTMLElement, scale: number, isSmall: boolean | undefined): Generator<void, Answer> {
   const parts = partsIn(body);
-  let good = yield* bestOf(parts, scale);
+  const isLeaving = parts.lists.some(isLoose);
+  let good = isLeaving ? yield* mend(parts, scale, LARGEST * scale, []) : yield* bestOf(parts, scale);
+  if (isLeaving && !(good && isAllThere(parts, good))) good = (yield* fewerOf(parts, scale)) ?? good;
   if (!good && isSmall === false && parts.lists.length > 0) good = yield* leastFor(parts, scale);
   if (!good || (isSmall && good.isPoor)) return TOO_SMALL;
   const answer = { ...(yield* grow(parts, good, scale)), isSought: undefined };
@@ -244,19 +284,60 @@ export function* find(body: HTMLElement, scale: number, isSmall: boolean | undef
   return parts.hasMessages || answer.rows.includes(0) ? yield* recount(parts, answer) : answer;
 }
 
-/** A size for a list that has no room for what is worth a list: one row, and if need be only as much of that as can be seen. */
+/** Whether nothing is left out or cut of the lists that would rather leave out whole items. */
+const isAllThere = ({ lists, drops }: Parts, { answer, off }: Base) =>
+  off === 0 &&
+  lists.every(
+    (list, i) =>
+      !isLoose(list) ||
+      (answer.rows[i] === itemsOf(list).length && !nodesOf(answer.gone, drops).some((node) => list.contains(node))),
+  );
+
+/**
+ * A size for a list that has no room for what is worth a list: one row, or fewer beside each other than it says there would be, and if need
+ * be only as much of one row as can be seen.
+ */
 function* leastFor(parts: Parts, scale: number): Generator<void, Base | undefined> {
   return (
-    (yield* mend({ ...parts, leastRows: 1 }, SMALLEST, scale, [])) ??
-    (yield* mend({ ...parts, leastRows: 0 }, SMALLEST, scale, []))
+    (yield* mend({ ...parts, leastRows: 1 }, SMALLEST, scale, [], true)) ??
+    (yield* mend({ ...parts, leastRows: 0 }, SMALLEST, scale, [], true))
   );
 }
+
+const sizesFrom = (scale: number) => [scale, TIGHT, SMALLEST].filter((size, i) => i === 0 || size < scale);
+
+/**
+ * The largest of a few sizes at which it has room with fewer items. Its texts are never made small only to show one more, but they are for
+ * a list that would show none, and for a label that is cut.
+ */
+function* fewerOf(parts: Parts, scale: number): Generator<void, Base | undefined> {
+  let high = LARGEST * scale;
+  let good: (Base & { empty: number }) | undefined;
+  for (const low of sizesFrom(scale)) {
+    const base = yield* mend(parts, low, high, [], true);
+    const empty = base ? emptyIn(parts, base) : 0;
+    if (base && (!good || empty < good.empty || (empty === good.empty && base.lost < good.lost)))
+      good = { ...base, empty };
+    if (good && good.empty === 0 && good.lost === 0) break;
+    high = low;
+  }
+  return good;
+}
+
+/** How many of the lists that leave out items show none. */
+const emptyIn = ({ lists, drops }: Parts, { answer }: Base) =>
+  lists.filter(
+    (list, i) =>
+      isLoose(list) &&
+      itemsOf(list).length > 0 &&
+      (answer.rows[i] === 0 || nodesOf(answer.gone, drops).some((node) => node.contains(list))),
+  ).length;
 
 /** The largest of a few sizes at which all has room, or a smaller one that shows more of it. */
 function* bestOf(parts: Parts, scale: number): Generator<void, Base | undefined> {
   let high = LARGEST * scale;
   let good: Base | undefined;
-  for (const low of [scale, TIGHT, SMALLEST].filter((size, i) => i === 0 || size < scale)) {
+  for (const low of sizesFrom(scale)) {
     const had = good;
     const base = yield* mend(parts, low, high, had?.answer.small ?? []);
     if (base && (!had || base.lost < had.lost)) good = base;

@@ -1,6 +1,6 @@
 //! `game.*`, from the frame-rate plugins that Rust Panel and InfoPanel bring: one with PresentMon and one with RTSS each. They say the
 //! same by other names.
-use super::frames::{Frames, SPANS};
+use super::frames::{EACH, Frames, SPANS};
 use super::units::Said;
 use super::wire::{Answer, Sensor};
 use crate::reading::Reading;
@@ -133,19 +133,19 @@ pub fn readings(
     } else if prefix.is_some() {
         game.idle = Some(now.at);
     }
-    if wanted.is_empty() || !running {
-        game.frames.rest();
-    } else {
-        let key = prefix.as_ref().map(|prefix| format!("{prefix}{HISTORY}"));
-        let table = answer
-            .tables
-            .iter()
-            .find(|(of, _)| Some(of) == key.as_ref());
-        match (table, frametime) {
-            (Some((_, table)), _) => game.frames.table(table, now.at),
-            (None, Some(took)) => game.frames.one(took, now.at),
-            (None, None) => {}
+    let wants_each = wants(EACH);
+    let key = prefix.as_ref().map(|prefix| format!("{prefix}{HISTORY}"));
+    let mut tables = answer.tables.iter();
+    let table = tables.find(|(of, _)| Some(of) == key.as_ref());
+    // One reading now and then says nothing of the frames between: without the table there is no spread.
+    match table {
+        Some((_, table)) if running && (wants_each || !wanted.is_empty()) => {
+            // A game that stands still has an empty one, and goes on from the last.
+            if !table.is_empty() {
+                game.frames.table(table, now.at);
+            }
         }
+        _ => game.frames.rest(),
     }
     let limit = text(&LIMIT).filter(|_| running);
     let number = |name: &str, number: Option<f64>| {
@@ -166,7 +166,10 @@ pub fn readings(
         number("game.frametime", frametime),
         Reading::new("game.limit", limit.as_ref().map(word)),
         Reading::new("game.why", limit),
+        Reading::new("game.every", prefix.as_ref().map(|_| table.is_some())),
     ];
+    let each = (running && wants_each).then(|| game.frames.each(now.at));
+    out.push(Reading::new(EACH, each.filter(|all| !all.is_empty())));
     for (name, span) in SPANS {
         let is_wanted = wanted.iter().any(|(wanted, _)| *wanted == name);
         let rows = (running && is_wanted).then(|| game.frames.spread(span, now.at));
@@ -282,9 +285,34 @@ mod tests {
             assert_eq!((&v["game.low"], &v["game.worst"]), (&json!(90), &json!(60)));
             assert_eq!(v["game.limit"], json!("gpu"));
             assert_eq!(v["game.frametime"], json!(6.9));
-            // It has no table: the one reading there is counts.
-            assert_eq!(v["game.spread"], json!([{ "from": 6.0, "share": 100.0 }]));
+            // It has no table of every frame, and one reading is no spread.
+            assert_eq!(v["game.spread"], json!(null));
+            assert_eq!(v["game.every"], json!(false));
         }
+    }
+
+    #[test]
+    fn a_game_that_stands_still_is_no_program_without_every_frame() {
+        let history = "plugins.RustPanel.FPS.fps.frametime-history";
+        let with = |table: &[f64]| Answer {
+            sensors: vec![sensor("RustPanel.FPS.fps.fps", "FPS", Some(100.0), None)],
+            tables: vec![(history.into(), table.to_vec())],
+            ..Answer::default()
+        };
+        let mut game = Game::default();
+        // Nothing was drawn yet, and then ten frames.
+        let v = after(0, &with(&[]), &mut game);
+        assert_eq!(
+            (&v["game.every"], &v["game.frames"]),
+            (&json!(true), &json!(null))
+        );
+        let v = after(1, &with(&[10.0; 10]), &mut game);
+        assert!(v["game.frames"].is_array() && v["game.spread"].is_array());
+        let v = after(400, &with(&[]), &mut game);
+        assert_eq!(
+            (&v["game.every"], &v["game.frames"]),
+            (&json!(true), &json!(null))
+        );
     }
 
     #[test]

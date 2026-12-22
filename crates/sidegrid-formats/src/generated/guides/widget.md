@@ -9,8 +9,8 @@ A widget says which values to show and how they belong together. The theme decid
 1. `sidegrid new widget acme.demo` makes a package folder that already passes `sidegrid check`. The name is `publisher.name`: small letters, digits and dashes, with a dot between.
 2. Change `widgets/<name>/widget.json`. A package may hold several widgets, one folder each. Make several small widgets rather than one that fills a page.
 3. Run `sidegrid check <folder>` after every change. It reads every file and says what is wrong, where, and how to fix it. Run `sidegrid check <folder> --strict` before you share: it fails on warnings too.
-4. Run `sidegrid picture <folder>` and look at `pictures/widget-<name>.png`: the widget in its least and its usual size, in Classic and in the package's own theme, with usual, bad, missing, long and very large values. It also lists what has no room, is cut, is hard to read or isn't drawn. It uses the Microsoft Edge on your PC, without a network, and `--only <name>` draws one of them. Add `--in <theme folder>`, as often as you like, to draw every preset in Classic and in those themes too: one picture for each widget and theme, and everything it found in `pictures/list.txt`.
-5. Look at the widget in Sidegrid, with your own values. Don't call it done before you have looked.
+4. Run `sidegrid picture <folder>` and look at `pictures/widget-<name>.png`: the widget in its least and its usual size, in Classic and in the package's own theme, with usual, bad, missing, long and very large values. It also lists what has no room, is cut, is hard to read or isn't drawn. It uses Microsoft Edge without a network. `--only <name>` draws one of them. Each `--in <theme folder>` adds a theme and draws every preset in it and in Classic: one picture for each widget and theme, and all that was found in `pictures/list.txt`.
+5. Look at the widget in Sidegrid, with your own values. It isn't done before that.
 
 ## A small widget
 
@@ -800,7 +800,7 @@ It also takes everything in ElementCommon and ElementReading.
 
 A level line across a graph.
 
-- `at` (number or ValueName, needed): Where it lies: a number in the unit of the first value, or a value. One outside the scale isn't drawn.
+- `at` (number or ValueName, needed): Where it lies: a number in the unit of the first value, or a value. The scale reaches as far as it, unless min or max say where that ends.
 - `role` (`dim`, `lit`, `ok`, `info`, `warning` or `danger`): Its colour. dim when left out.
 
 ## Chart
@@ -891,7 +891,7 @@ How a list is chosen from, and what happens when it's too long.
 - `where` (Condition): Only the items this holds for.
 - `sort` (text): The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order. An empty one keeps the order they come in.
 - `limit` (whole number (1 to 200) or ValueName): At most this many.
-- `overflow` (`more`, `turn`, `scroll` or `cut`): What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. A card can choose another. more when left out.
+- `overflow` (`more`, `turn`, `scroll` or `cut`): What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. With cut and across all, whole items go before parts of one. A card can choose another. more when left out.
 - `every` (number (3 to 120)): With turn: seconds until the next ones.
 - `empty` (Template): What to say when the list is empty.
 
@@ -1150,7 +1150,7 @@ A widget reads these by name.
 - **Chat**: `chat`, `chat.channel`.
 - **Clock**: `now`, `clock.minute`, `clock.day`, `clock.week`, `clock.year`, `calendar.days`, `calendar.weekdays`, `calendar.month`, `calendar.week`.
 - **Stream Deck**: `deck.connected`, `deck.decks`, `deck.*.name`, `deck.*.columns`, `deck.*.page`, `deck.*.pages`, `deck.*.keys`. Commands: `deck.press`, `deck.page`.
-- **Game**: `game.running`, `game.name`, `game.since`, `game.fps`, `game.low`, `game.worst`, `game.frametime`, `game.limit`, `game.why`, `game.spread`, `game.spread.10s`, `game.spread.1m`, `game.spread.5m`.
+- **Game**: `game.running`, `game.name`, `game.since`, `game.fps`, `game.low`, `game.worst`, `game.frametime`, `game.limit`, `game.why`, `game.every`, `game.frames`, `game.spread`, `game.spread.10s`, `game.spread.1m`, `game.spread.5m`.
 - **Music**: `media.title`, `media.artist`, `media.album`, `media.app`, `media.cover`, `media.tint`, `media.playing`, `media.length`, `media.position`. Commands: `media.play`, `media.next`, `media.back`, `media.seek`.
 - **OBS**: `obs.connected`, `obs.streaming`, `obs.recording`, `obs.state`, `obs.since`, `obs.recording-since`, `obs.bitrate`, `obs.fps`, `obs.dropped`, `obs.muted`, `obs.scenes`. Commands: `obs.scene`, `obs.mic`, `obs.replay`, `obs.stream`.
 - **This PC**: `pc.name`, `pc.uptime`, `cpu.id`, `cpu.name`, `cpu.load`, `cpu.temp`, `cpu.power`, `cpu.clock`, `cpu.peak`, `cpu.cores`, `cpu.*.cores`, `cpus`, `gpu.id`, `gpu.name`, `gpu.load`, `gpu.temp`, `gpu.hotspot`, `gpu.memtemp`, `gpu.power`, `gpu.power.limit`, `gpu.power.share`, `gpu.clock`, `gpu.memclock`, `gpu.fan`, `gpu.vram`, `gpu.vram.total`, `gpu.vram.load`, `gpu.vram.free`, `gpus`, `mem.load`, `mem.used`, `mem.free`, `mem.total`, `page.load`, `page.used`, `page.total`, `net.id`, `net.name`, `net.down`, `net.up`, `net.down.total`, `net.up.total`, `net.use`, `net.adapters`, `net.cards`, `drives`, `drives.read`, `drives.write`, `drives.hottest`, `temps`, `power.total`, `power.parts`, `fans`, `programs`, `programs.count`, `programs.threads`, `display.hz`, `display.size`.

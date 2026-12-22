@@ -35,7 +35,7 @@
         "scroll",
         "cut"
       ],
-      "description": "What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. A card can choose another. more when left out."
+      "description": "What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. With cut and across all, whole items go before parts of one. A card can choose another. more when left out."
     },
     "every": {
       "type": "number",

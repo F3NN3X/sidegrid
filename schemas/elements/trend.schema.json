@@ -76,7 +76,7 @@
                 "$ref": "../value-name.schema.json"
               }
             ],
-            "description": "Where it lies: a number in the unit of the first value, or a value. One outside the scale isn't drawn."
+            "description": "Where it lies: a number in the unit of the first value, or a value. The scale reaches as far as it, unless min or max say where that ends."
           },
           "role": {
             "type": "string",

@@ -7,8 +7,8 @@ A widget says which values to show and how they belong together. The theme decid
 1. `sidegrid new widget acme.demo` makes a package folder that already passes `sidegrid check`. The name is `publisher.name`: small letters, digits and dashes, with a dot between.
 2. Change `widgets/<name>/widget.json`. A package may hold several widgets, one folder each. Make several small widgets rather than one that fills a page.
 3. Run `sidegrid check <folder>` after every change. It reads every file and says what is wrong, where, and how to fix it. Run `sidegrid check <folder> --strict` before you share: it fails on warnings too.
-4. Run `sidegrid picture <folder>` and look at `pictures/widget-<name>.png`: the widget in its least and its usual size, in Classic and in the package's own theme, with usual, bad, missing, long and very large values. It also lists what has no room, is cut, is hard to read or isn't drawn. It uses the Microsoft Edge on your PC, without a network, and `--only <name>` draws one of them. Add `--in <theme folder>`, as often as you like, to draw every preset in Classic and in those themes too: one picture for each widget and theme, and everything it found in `pictures/list.txt`.
-5. Look at the widget in Sidegrid, with your own values. Don't call it done before you have looked.
+4. Run `sidegrid picture <folder>` and look at `pictures/widget-<name>.png`: the widget in its least and its usual size, in Classic and in the package's own theme, with usual, bad, missing, long and very large values. It also lists what has no room, is cut, is hard to read or isn't drawn. It uses Microsoft Edge without a network. `--only <name>` draws one of them. Each `--in <theme folder>` adds a theme and draws every preset in it and in Classic: one picture for each widget and theme, and all that was found in `pictures/list.txt`.
+5. Look at the widget in Sidegrid, with your own values. It isn't done before that.
 
 ## A small widget
 

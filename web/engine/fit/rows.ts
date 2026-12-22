@@ -67,11 +67,11 @@ export function turnRows(list: Element) {
 
 /** The least an item on one line with the others has, in px. */
 const NARROW = 24;
-/** How many there is room for beside each other, on one line. */
+/** How many there is room for beside each other, on one line. The first is always there: whether it has room is seen on itself. */
 function countAcross(body: HTMLElement, all: number): number {
   const { columnGap } = getComputedStyle(body);
   const [gap, wide] = [Number.parseFloat(columnGap) || 0, Number.parseFloat(body.style.getPropertyValue("--wide"))];
-  return Math.min(Math.floor((body.clientWidth + gap) / ((wide || NARROW) + gap)), all);
+  return Math.min(Math.max(Math.floor((body.clientWidth + gap) / ((wide || NARROW) + gap)), 1), all);
 }
 
 /** By this many px a row may stick out: sizes are told in whole px. With more, a g loses its tail. */

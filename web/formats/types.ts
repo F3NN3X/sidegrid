@@ -2658,7 +2658,7 @@ export interface Trend {
  */
 export interface TrendLine {
   /**
-   * Where it lies: a number in the unit of the first value, or a value. One outside the scale isn't drawn.
+   * Where it lies: a number in the unit of the first value, or a value. The scale reaches as far as it, unless min or max say where that ends.
    */
   at: number | ValueName;
   /**
@@ -2833,7 +2833,7 @@ export interface Repeat {
    */
   limit?: number | ValueName;
   /**
-   * What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. A card can choose another. more when left out.
+   * What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. With cut and across all, whole items go before parts of one. A card can choose another. more when left out.
    */
   overflow?: "more" | "turn" | "scroll" | "cut";
   /**
@@ -2904,7 +2904,7 @@ export interface Table {
    */
   limit?: number | ValueName;
   /**
-   * What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. A card can choose another. more when left out.
+   * What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. With cut and across all, whole items go before parts of one. A card can choose another. more when left out.
    */
   overflow?: "more" | "turn" | "scroll" | "cut";
   /**
@@ -4153,7 +4153,7 @@ export interface ElementList {
    */
   limit?: number | ValueName;
   /**
-   * What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. A card can choose another. more when left out.
+   * What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. With cut and across all, whole items go before parts of one. A card can choose another. more when left out.
    */
   overflow?: "more" | "turn" | "scroll" | "cut";
   /**
