@@ -256,6 +256,7 @@ function Opened({ id, page: asked, around, screens }: Props) {
       <Line
         {...{ id, screen, screens, own, changes }}
         page={page.id}
+        theme={choice.use}
         can={{
           undo: tried !== undefined || steps.can("undo", changes.file),
           redo: !tried && steps.can("redo", changes.file),

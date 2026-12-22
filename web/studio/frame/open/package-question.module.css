@@ -1,0 +1,93 @@
+.question,
+.bare {
+  display: grid;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+
+.question {
+  max-width: 680px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--pop);
+  box-shadow: var(--lift);
+}
+
+.question h2,
+.bare h2 {
+  font-size: 16px;
+}
+
+.about {
+  color: var(--dim);
+}
+
+.question fieldset,
+.bare fieldset {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.question legend,
+.bare legend {
+  padding: 0 0 8px;
+}
+
+.may {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.question > p + .may,
+.bare > p + .may {
+  margin-top: -6px;
+}
+
+.may small {
+  display: block;
+  color: var(--dim);
+}
+
+.inside {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.inside b {
+  margin-right: 4px;
+  font-weight: 500;
+}
+
+.inside span {
+  color: var(--dim);
+}
+
+.use {
+  display: grid;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.use h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.picture {
+  max-width: 100%;
+  max-height: 240px;
+  border-radius: 8px;
+  object-fit: contain;
+}

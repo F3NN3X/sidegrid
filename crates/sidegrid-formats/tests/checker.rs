@@ -2284,6 +2284,12 @@ fn colours_that_are_none_are_told_as_the_page_does() {
         let map = |key: &str| case[key].as_object().expect("colours");
         let lost = contrast::lost(map("colors"), map("over"));
         assert_eq!(json!(lost), case["lost"], "{}", case["name"]);
+        // What an export writes into the theme is what a page makes of it.
+        let laid = contrast::laid(map("colors"), map("over"));
+        let colors = contrast::resolve(&laid).expect("four colours").colors;
+        for (name, color) in map("expect") {
+            assert_eq!(json!(colors.get(name)), *color, "{name}: {}", case["name"]);
+        }
     }
     let screen = json!({
         "format": 1, "title": "Desk", "size": { "width": 800, "height": 480 }, "grid": { "columns": 4, "rows": 2 },
@@ -2642,7 +2648,8 @@ fn changes_that_no_longer_fit_wait_instead_of_failing() {
     let _ = fs::remove_dir_all(&root);
 }
 
-/// The file as a plain SVG: comments, editors' leftovers and ids nothing uses are gone, and the rest is written again the same.
+/// The file as a plain SVG: comments, what is written in it, editors' leftovers and ids nothing uses are gone, and the rest is written
+/// again the same.
 #[test]
 fn a_drawing_is_written_clean_and_stays_the_same() {
     let messy = r##"<?xml version="1.0"?>
@@ -2655,7 +2662,7 @@ fn a_drawing_is_written_clean_and_stays_the_same() {
     let once = sidegrid_formats::drawing::clean(messy, Kind::Other).expect("a drawing that reads");
     assert_eq!(
         once,
-        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><defs><linearGradient id="a"><stop offset="0" stop-color="accent"/><stop offset="1" stop-color="my-sun"/></linearGradient></defs><path d="M0 0L5 5" fill="url(#a)" stroke="none"/><title>A "line" &amp; more</title></svg>"#
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><defs><linearGradient id="a"><stop offset="0" stop-color="accent"/><stop offset="1" stop-color="my-sun"/></linearGradient></defs><path d="M0 0L5 5" fill="url(#a)" stroke="none"/></svg>"#
     );
     assert_eq!(
         sidegrid_formats::drawing::clean(&once, Kind::Other).as_deref(),

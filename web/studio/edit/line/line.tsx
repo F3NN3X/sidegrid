@@ -8,6 +8,8 @@ import { Saved } from "../../draw/saved.tsx";
 import { At, Old } from "../../draw/where.tsx";
 import type { Change, Doc, State } from "../../files/document.ts";
 import { go } from "../../frame/address.ts";
+import { FileMenu } from "../../frame/export/file-menu.tsx";
+import { say } from "../../frame/messages.tsx";
 import { InTop } from "../../frame/top.tsx";
 import { Rename } from "../rename.tsx";
 
@@ -17,6 +19,12 @@ const LONGEST = 60;
 const rename =
   (title: string): Change<Screen> =>
   (doc) => ({ ...doc, title });
+
+/** A template stays where it is, and new screens can start from it. */
+const asTemplate =
+  (is: boolean): Change<Screen> =>
+  ({ template: _, ...doc }) =>
+    is ? { ...doc, template: true } : doc;
 
 interface Props {
   id: string;
@@ -81,7 +89,13 @@ function Where({ id, file, screen, page, screens }: Omit<Props, "state" | "onGo"
 
 /** Edit's part of the top line. */
 export function Line({ state, onGo, onTurn, onPreview, ...where }: Props) {
-  const { file, screen, id } = where;
+  const { file, screen, id, page } = where;
+  const name = `mine/${id}`;
+  const isTemplate = screen.template === true;
+  const mark = () => {
+    file.change(asTemplate(!isTemplate));
+    say(isTemplate ? `${screen.title} is no template any more.` : `New screens can start from ${screen.title} now.`);
+  };
   return (
     <InTop>
       <Button kind="bare" className={styles.screens} onClick={() => go("screens")}>
@@ -91,9 +105,24 @@ export function Line({ state, onGo, onTurn, onPreview, ...where }: Props) {
         <Icon name="right" />
       </span>
       <Where {...where} />
+      <FileMenu
+        exports={[
+          { title: "Export this page…", what: { kind: "screen", name, page } },
+          { title: "Export this screen…", what: { kind: "screen", name } },
+        ]}
+        items={[
+          "line",
+          {
+            id: "template",
+            title: isTemplate ? "No longer a template" : "Save as template",
+            icon: "template",
+            onChoose: mark,
+          },
+        ]}
+      />
       <span className={styles.space} />
       {state.hasOld && <Old onTake={() => file.takeOld()} onDrop={() => file.dropOld()} what="screen" />}
-      <Saved state={state} screen={state.checked ?? screen} name={`mine/${id}`} onGo={onGo} />
+      <Saved state={state} screen={state.checked ?? screen} name={name} onGo={onGo} />
       <Button kind="bare" icon="undo" tip="Undo (Ctrl+Z)" disabled={!state.canUndo} onClick={() => onTurn("undo")} />
       <Button kind="bare" icon="redo" tip="Redo (Ctrl+Y)" disabled={!state.canRedo} onClick={() => onTurn("redo")} />
       <Button icon="eye" onClick={onPreview}>

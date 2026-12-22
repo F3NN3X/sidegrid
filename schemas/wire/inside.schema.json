@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireInside",
+  "description": "What is in a package.",
+  "type": "object",
+  "properties": {
+    "plugin": {
+      "type": "boolean",
+      "description": "It brings a source of data."
+    },
+    "widgets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/one"
+      },
+      "description": "Its widgets."
+    },
+    "themes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/one"
+      },
+      "description": "Its themes."
+    },
+    "screens": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/one"
+      },
+      "description": "Its screens. They are used as copies."
+    }
+  },
+  "required": [
+    "plugin",
+    "widgets",
+    "themes",
+    "screens"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "one": {
+      "description": "One of them.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

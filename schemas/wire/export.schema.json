@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireExport",
+  "description": "The answer to POST /api/export: what the user has to know before it is saved.",
+  "type": "object",
+  "properties": {
+    "export": {
+      "type": "string",
+      "description": "What to fetch it by: GET /api/export/<export>. It is given once, and only until another one is made."
+    },
+    "file": {
+      "type": "string",
+      "description": "What the file is called."
+    },
+    "id": {
+      "type": "string",
+      "description": "What the package is called."
+    },
+    "title": {
+      "type": "string"
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "inside": {
+      "type": "array",
+      "items": {
+        "$ref": "may.schema.json"
+      },
+      "description": "What is in it, a sentence each."
+    },
+    "left": {
+      "type": "array",
+      "items": {
+        "$ref": "may.schema.json"
+      },
+      "description": "What was left out, and where or why."
+    }
+  },
+  "required": [
+    "export",
+    "file",
+    "id",
+    "title",
+    "bytes",
+    "inside",
+    "left"
+  ],
+  "additionalProperties": false
+}

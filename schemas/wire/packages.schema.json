@@ -48,6 +48,51 @@
               "$ref": "may.schema.json"
             },
             "description": "What the user said yes to."
+          },
+          "inside": {
+            "$ref": "inside.schema.json",
+            "description": "Left out: its files aren't here."
+          },
+          "shared": {
+            "type": "boolean",
+            "description": "Somebody made it with Export, or it was a file by itself: it is from no publisher."
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "title": "WirePackageNeed",
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string",
+                  "description": "The oldest one that works."
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "ok",
+                    "missing",
+                    "older",
+                    "changed"
+                  ],
+                  "description": "older: the one that is here is too old. changed: it is here and can't be used."
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "version",
+                "state"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The other packages it uses."
           }
         },
         "required": [
@@ -57,7 +102,9 @@
           "author",
           "state",
           "kept",
-          "may"
+          "may",
+          "shared",
+          "needs"
         ],
         "additionalProperties": false
       }

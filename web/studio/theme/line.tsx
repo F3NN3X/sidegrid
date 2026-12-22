@@ -8,6 +8,7 @@ import { Saved } from "../draw/saved.tsx";
 import { At, Old } from "../draw/where.tsx";
 import type { Doc, State } from "../files/document.ts";
 import { go } from "../frame/address.ts";
+import { FileMenu } from "../frame/export/file-menu.tsx";
 import { InTop } from "../frame/top.tsx";
 
 type Opened<T extends object> = State<T> & { file: Doc<T> };
@@ -20,12 +21,14 @@ interface Props {
   /** The files that are changed here: the screen, and the changes to its theme. */
   own: Opened<Screen>;
   changes: Opened<ThemeChanges>;
+  /** The theme that is seen. */
+  theme: string;
   can: Record<"undo" | "redo", boolean>;
   onTurn: (to: "undo" | "redo") => void;
 }
 
 /** Theme's part of the top line. */
-export function Line({ id, screen, page, screens, own, changes, can, onTurn }: Props) {
+export function Line({ id, screen, page, screens, own, changes, theme, can, onTurn }: Props) {
   const items: MenuItem[] = [
     ...screens.map((one) => ({
       id: `screen ${one.id}`,
@@ -56,6 +59,7 @@ export function Line({ id, screen, page, screens, own, changes, can, onTurn }: P
         <Icon name="right" />
       </span>
       <At title={screen.title} about={screen.pages.find((one) => one.id === page)?.title ?? ""} items={items} />
+      <FileMenu exports={[{ title: "Export this theme…", what: { kind: "theme", name: theme } }]} />
       <span className={styles.space} />
       {olds.map(({ file: { file }, what }) => (
         <Old key={what} what={what} onTake={() => file.takeOld()} onDrop={() => file.dropOld()} />

@@ -1,5 +1,4 @@
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useRef, useState } from "react";
-import { Icon } from "../../ui/icon.tsx";
 import type { File } from "./files.ts";
 import { Preview } from "./picture.tsx";
 import styles from "./tiles.module.css";
@@ -122,15 +121,4 @@ export const Things = ({ label, children }: { label: string; children: ReactNode
   <ul className={`${styles.tiles} ${styles.wide}`} aria-label={label}>
     {children}
   </ul>
-);
-
-/** Said over the middle while files are held over the window. */
-export const DropHere = ({ children }: { children: ReactNode }) => (
-  <div className={styles.drop}>
-    <div>
-      <Icon name="upload" />
-      <b>Drop them to add them</b>
-      <span>{children}</span>
-    </div>
-  </div>
 );

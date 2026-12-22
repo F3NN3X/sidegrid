@@ -80,7 +80,6 @@ fn screen(root: &Path, own: Use, doc: &Value, is: Is<'_>) -> Option<Use> {
         shows(root, one, is)
     };
     let on = pages.iter().filter(|page| is_shown && with(page));
-    let called = |page: &Value| title(page).or_else(|| Some(page["id"].as_str()?.to_string()));
     Some(Use {
         pages: on.filter_map(called).collect(),
         everywhere: is_shown && shows(root, rest, is),
@@ -90,9 +89,62 @@ fn screen(root: &Path, own: Use, doc: &Value, is: Is<'_>) -> Option<Use> {
     })
 }
 
+/// What people call a page.
+fn called(page: &Value) -> Option<String> {
+    title(page).or_else(|| Some(page["id"].as_str()?.to_string()))
+}
+
+/// Whether any text or any name of a field in it is one.
+fn any(value: &Value, is: &dyn Fn(&str) -> bool) -> bool {
+    match value {
+        Value::String(text) => is(text),
+        Value::Array(all) => all.iter().any(|v| any(v, is)),
+        Value::Object(map) => map.iter().any(|(key, v)| is(key) || any(v, is)),
+        _ => false,
+    }
+}
+
 impl Store {
     /// What uses it, and what can't be read now, so nobody knows.
     pub fn value_uses(&self, is: Is<'_>) -> Result<(Vec<Use>, Vec<Use>), Refused> {
+        self.uses_of(&|kind, own, found| match kind {
+            Kind::Screens => screen(&self.root, own, found, is),
+            _ => has(found, found["source"].as_str(), is).then_some(own),
+        })
+    }
+
+    /// What has a widget, a theme or a screen of this package, or anything of its plugin. Also what is switched off, or the package gone.
+    pub fn package_uses(&self, id: &str) -> Result<(Vec<Use>, Vec<Use>), Refused> {
+        let (part, name) = (format!("{id}/"), format!("pkg.{id}"));
+        let is_of_it = |text: &str| {
+            let mut after = text
+                .match_indices(&name)
+                .map(|(at, own)| &text[at + own.len()..]);
+            text.starts_with(&part) || after.any(|rest| rest.is_empty() || rest.starts_with('.'))
+        };
+        self.uses_of(&|kind, own, found| {
+            if !any(found, &is_of_it) {
+                return None;
+            }
+            if kind != Kind::Screens {
+                return Some(own);
+            }
+            let (pages, rest) = apart(found, "pages");
+            let on = pages.iter().filter(|page| any(page, &is_of_it));
+            Some(Use {
+                pages: on.filter_map(called).collect(),
+                everywhere: any(&rest, &is_of_it),
+                template: found["template"] == true,
+                ..own
+            })
+        })
+    }
+
+    /// Looks through all that is the user's own with `is_one`, an alert at a time.
+    fn uses_of(
+        &self,
+        is_one: &dyn Fn(Kind, Use, &Value) -> Option<Use>,
+    ) -> Result<(Vec<Use>, Vec<Use>), Refused> {
         let (mut uses, mut unsure) = (Vec::new(), Vec::new());
         let _inside = self.enter();
         for kind in [
@@ -118,17 +170,17 @@ impl Store {
                     ..own.clone()
                 };
                 match kind {
-                    Kind::Screens => uses.extend(screen(&self.root, titled(&found), &found, is)),
                     Kind::Alerts => {
                         let (alerts, _) = apart(&found, "alerts");
-                        let with = alerts.iter().filter(|alert| has(alert, None, is));
-                        uses.extend(with.map(|alert| Use {
-                            id: alert["id"].as_str().map(str::to_string),
-                            ..titled(alert)
+                        uses.extend(alerts.iter().filter_map(|alert| {
+                            let own = Use {
+                                id: alert["id"].as_str().map(str::to_string),
+                                ..titled(alert)
+                            };
+                            is_one(kind, own, alert)
                         }));
                     }
-                    _ if has(&found, found["source"].as_str(), is) => uses.push(titled(&found)),
-                    _ => {}
+                    _ => uses.extend(is_one(kind, titled(&found), &found)),
                 }
             }
         }

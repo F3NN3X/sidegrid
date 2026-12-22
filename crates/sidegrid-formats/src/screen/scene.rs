@@ -60,6 +60,11 @@ impl<'a> Scene<'a> {
         self.around.packages.iter().find(|k| k.id == id).copied()
     }
 
+    /// The same for one that the screen doesn't name itself: a widget on it was made from that.
+    pub fn behind(&self, id: &str) -> Option<&'a Known> {
+        self.around.packages.iter().find(|k| k.id == id).copied()
+    }
+
     /// The packages named so far that are not the package itself or Sidegrid.
     pub fn used(&self) -> Vec<String> {
         self.used.borrow().iter().cloned().collect()

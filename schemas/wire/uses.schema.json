@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireUses",
-  "description": "GET /api/value-uses?name= and GET /api/connections/<id>/uses: what of the user's own shows, reads or does something with a value, or with anything of a connection.",
+  "description": "GET /api/value-uses?name=, GET /api/connections/<id>/uses and GET /api/packages/<id>/uses: what of the user's own shows, reads or does something with a value, with anything of a connection or with anything of a package.",
   "type": "object",
   "properties": {
     "uses": {

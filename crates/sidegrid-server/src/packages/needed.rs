@@ -97,8 +97,12 @@ fn with(
         }
     }
     let read = |other: &String| Known::read(&root.join(PACKAGES).join(other), other);
-    let mut given: Vec<_> = store.within(|_| rest.into_iter().map(read).collect());
-    given.push(Known::read(new.folder, new.id));
+    let given = store.within(|root| {
+        let mut given: Vec<_> = rest.into_iter().map(read).collect();
+        given.push(Known::read(new.folder, new.id));
+        let behind = Known::behind(root, &given);
+        given.into_iter().chain(behind).collect::<Vec<_>>()
+    });
     let report = check_with(&folder, &[], &given, &setup());
     if report.errors() > 0 {
         return Ok(None);

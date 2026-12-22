@@ -59,8 +59,18 @@ export function go(...parts: [section: string, ...rest: string[]]) {
   });
 }
 
-/** Puts an address right that leads nowhere. */
+/** An address that names no section there is becomes that of this one. */
+export function begin(section: string) {
+  history.replaceState(null, "", hashOf([section]));
+  follow();
+}
+
+/**
+ * Puts right what a section's own address has after its name. Not when the user is on the way to another one: a section stays where it
+ * was until the next one is there, and would call them back.
+ */
 export function replace(...parts: [section: string, ...rest: string[]]) {
+  if (location.hash !== written || address.section !== parts[0]) return;
   history.replaceState(null, "", hashOf(parts));
   follow();
 }

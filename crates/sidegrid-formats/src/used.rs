@@ -46,6 +46,8 @@ pub struct Sent {
     pub command: String,
     /// What it is given. What it takes and isn't given there is not in it.
     pub with: BTreeMap<String, Given>,
+    /// It is sent from a row, which is of one connection when the card shows several.
+    pub of_row: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -69,6 +71,7 @@ impl Used {
             self.sent.extend(all.map(|command| Sent {
                 command,
                 with: sent.with.clone(),
+                of_row: sent.of_row,
             }));
         }
         self.commands.extend(own.commands);

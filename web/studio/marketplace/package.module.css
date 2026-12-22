@@ -1,7 +1,19 @@
+.about {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
 .does > summary {
   color: var(--dim);
 }
 
-.does > ul {
+.does > :not(summary) {
   margin-top: 8px;
+}
+
+.needs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }

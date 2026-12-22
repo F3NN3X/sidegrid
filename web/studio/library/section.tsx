@@ -9,6 +9,7 @@ import { go } from "../frame/address.ts";
 import { useDrop } from "../frame/drop.ts";
 import { Layout } from "../frame/layout.tsx";
 import { say } from "../frame/messages.tsx";
+import { DropHere } from "../frame/open/files.tsx";
 import type { SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
@@ -23,7 +24,7 @@ import { Notes } from "./notes.tsx";
 import styles from "./section.module.css";
 import { allTags, tagsOf, useTags } from "./tags.tsx";
 import { OWN, OwnDetails, OwnThings, useOwn } from "./things.tsx";
-import { DropHere, Tiles } from "./tiles.tsx";
+import { Tiles } from "./tiles.tsx";
 import { count, sizeOf } from "./words.ts";
 
 const ENDINGS = ".png,.jpg,.jpeg,.webp,.svg,.mp4,.webm,.woff2";
@@ -283,7 +284,7 @@ export default function Library({ rest: [asked = ALL.id, tag] }: SectionProps) {
           {body()}
         </div>
       </Layout>
-      {isOver && <DropHere>{hint}</DropHere>}
+      {isOver && <DropHere title="Drop them to add them">{hint}</DropHere>}
       {toGo.length > 0 && question && library && (
         <DeleteQuestion
           files={toGo}

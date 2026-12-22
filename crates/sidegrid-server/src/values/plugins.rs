@@ -157,6 +157,26 @@ impl Values {
         all.iter().filter_map(one).collect()
     }
 
+    /// How many connections a command of a plugin could be for: those of its package, or of the kind that it says it is for.
+    pub fn connections_for(&self, command: &str) -> usize {
+        let Some(name) = named(command) else {
+            return 0;
+        };
+        let brought = lock(&self.of_plugins).brought.get(name.package).cloned();
+        let kind = brought.and_then(|own| {
+            let all = own.plugin["commands"].as_object()?;
+            let mut like = all.iter().filter(|(pattern, _)| fits(pattern, name.path));
+            let def = all.get(name.path).or_else(|| Some(like.next()?.1))?;
+            def["connection"].as_str().map(str::to_string)
+        });
+        let all = self.saved.of_plugins();
+        let is_one = |(belongs, _): &&(String, Connection)| {
+            let (package, own) = belongs.split_once('/').unwrap_or_default();
+            package == name.package && kind.as_deref().is_none_or(|kind| kind == own)
+        };
+        all.iter().filter(is_one).count()
+    }
+
     /// What the commands on a screen are: what each needs to know, and whether it has to be held or touched twice.
     pub fn commands_on(&self, may: &May) -> Value {
         let brings = lock(&self.of_plugins).brought.clone();

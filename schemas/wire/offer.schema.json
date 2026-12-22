@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireOffer",
-  "description": "The answer to POST /api/packages, with the file of a package, and to POST /api/package-folder: what the user has to know. Nothing is installed yet.",
+  "description": "The answer to POST /api/packages, with the file of a package or a screen, a theme or a widget by itself, and to POST /api/package-folder: what the user has to know. Nothing is installed yet.",
   "type": "object",
   "properties": {
     "offer": {
@@ -48,6 +48,13 @@
         "$ref": "may.schema.json"
       },
       "description": "What it may do, the most important first. For a newer one of what is installed: only what is new."
+    },
+    "left": {
+      "type": "array",
+      "items": {
+        "$ref": "may.schema.json"
+      },
+      "description": "What a screen by itself names and this PC doesn't have, so it goes in without it. Left out: nothing."
     },
     "others": {
       "type": "array",
@@ -134,6 +141,9 @@
         "delete"
       ],
       "additionalProperties": false
+    },
+    "inside": {
+      "$ref": "inside.schema.json"
     }
   },
   "required": [
@@ -146,7 +156,8 @@
     "moves",
     "ask",
     "asks",
-    "others"
+    "others",
+    "inside"
   ],
   "additionalProperties": false
 }

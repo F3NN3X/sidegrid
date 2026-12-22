@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 //! The formats of Sidegrid, and the checker that holds a package folder against them.
 pub mod access;
+mod baked;
 pub mod bundle;
 mod changes;
 pub mod contrast;
@@ -22,6 +23,7 @@ pub(crate) mod package;
 mod path;
 mod plugin;
 mod plugin_run;
+pub mod private;
 mod scaffold;
 pub mod screen;
 mod source;
@@ -34,6 +36,7 @@ mod widget;
 pub mod worn;
 
 pub use access::{Access, asks_again};
+pub use baked::baked;
 pub use copied::copied;
 pub use document::{Place, check_document};
 pub use finding::{Finding, Level, Report, Rule, Sink};
@@ -43,7 +46,8 @@ pub use pack::{
     clear_unpacked, digest, name_problem, pack, packed, unpack, unpack_in,
 };
 pub use package::{
-    Folder, Setup, access, belongs, check_package, check_package_with, check_with, embedded_sources,
+    Folder, LARGEST_ANY as LARGEST_IN_PACKAGE, Setup, access, belongs, check_package,
+    check_package_with, check_with, embedded_sources,
 };
 pub use path::{fill_path, percent_decode};
 pub use scaffold::{Kind, create, guide_for_own_theme};

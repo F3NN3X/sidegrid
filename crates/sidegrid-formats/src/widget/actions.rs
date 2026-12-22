@@ -1,5 +1,6 @@
 //! What a touch does: the names and words it holds, and the commands it sends.
 use super::Check;
+use super::Scene;
 use super::info::Kind;
 use crate::explain::join;
 use crate::finding::{Level, Rule};
@@ -8,7 +9,7 @@ use crate::used::{Given, Sent, Typed};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
-impl Check<'_> {
+impl<'a> Check<'a> {
     pub(super) fn action(&mut self, action: &Value, at: &str) {
         match action {
             Value::String(name) => {
@@ -208,6 +209,7 @@ impl Check<'_> {
         Sent {
             command: command.to_string(),
             with,
+            of_row: self.several && self.of_one > 0 && command.starts_with("this."),
         }
     }
 
@@ -232,6 +234,15 @@ impl Check<'_> {
         }
         // Its source can't be read, or isn't there, which has been said.
         if self.source_missing && name.starts_with("this.") {
+            return;
+        }
+        if name.starts_with("pkg.")
+            && let Some(scene) = self.scene
+        {
+            if let Some((key, title, def)) = self.plugin_command(scene, name, &here) {
+                self.reach.command(("", &key, def), title);
+                self.known_command(name, name, def, with, at, adds_value);
+            }
             return;
         }
         let Some(def) = self.scope.command(name) else {
@@ -259,11 +270,64 @@ impl Check<'_> {
         };
         if let Some(found) = self.scope.command_entry(name) {
             self.reach.command(found, &self.scope.source_title(found.0));
-            // A switch can have a command that only turns it round, which takes no value.
-            let takes = def.get("with").and_then(|with| with.get("value")).is_some();
-            let sent = self.sent(found.1, with, adds_value && takes);
-            self.reach.sent.push(sent);
+            self.known_command(name, found.1, def, with, at, adds_value);
         }
+    }
+
+    /// A command of a package's plugin, as a screen names it: the name it is declared under, what its package is called, and what it is.
+    /// None: it isn't there, which was said, or its package isn't here. Then it is kept: it works again when the package is back.
+    fn plugin_command(
+        &mut self,
+        scene: &'a Scene<'a>,
+        name: &str,
+        at: &str,
+    ) -> Option<(String, &'a str, &'a Value)> {
+        let parts: Vec<&str> = name.splitn(5, '.').collect();
+        let [_, publisher, short, connection, own] = parts[..] else {
+            let fix = "a plugin's command is pkg.publisher.name.connection.command";
+            let problem = format!("no command called \"{name}\"");
+            self.sink.error(Rule::Names, at, problem, fix);
+            return None;
+        };
+        if scene.around.in_package && connection != "*" {
+            self.sink.error(
+                Rule::Names,
+                at,
+                format!("\"{name}\" names a connection"),
+                "a ready-made screen names no connection: write * where it would be",
+            );
+            return None;
+        }
+        let package = format!("{publisher}.{short}");
+        let known = scene.uses(&package)?;
+        let Some((_, def)) = known.commands().find(|(id, _)| *id == own) else {
+            let all: Vec<&str> = known.commands().map(|(id, _)| id.as_str()).collect();
+            self.sink.error(
+                Rule::Names,
+                at,
+                format!("{package} has no command called \"{own}\""),
+                crate::explain::suggest(own, &all),
+            );
+            return None;
+        };
+        Some((format!("pkg.{package}.{own}"), known.id.as_str(), def))
+    }
+
+    /// Notes a command that there is as it is sent from here, and holds what it is given to what it takes. `sent`: the name it is noted by.
+    fn known_command(
+        &mut self,
+        name: &str,
+        sent: &str,
+        def: &Value,
+        with: Option<&Map<String, Value>>,
+        at: &str,
+        adds_value: bool,
+    ) {
+        let here = join(at, "do");
+        // A switch can have a command that only turns it round, which takes no value.
+        let takes = def.get("with").and_then(|with| with.get("value")).is_some();
+        let sent = self.sent(sent, with, adds_value && takes);
+        self.reach.sent.push(sent);
         let needs = def.get("with").and_then(Value::as_object);
         let known: Vec<&str> = needs
             .into_iter()

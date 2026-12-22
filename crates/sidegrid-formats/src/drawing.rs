@@ -2011,7 +2011,8 @@ impl Check<'_, '_> {
         }
     }
 
-    /// The checked tree as plain SVG: ids only where something points at them.
+    /// The checked tree as plain SVG: ids only where something points at them, and nothing that is written in it, which nobody sees and can
+    /// say whose it is.
     fn write(&self) -> String {
         let used: BTreeSet<&str> = self
             .kept
@@ -2039,7 +2040,7 @@ impl Check<'_, '_> {
         }
         let children: Vec<Node<'_, '_>> = node
             .children()
-            .filter(|c| c.is_element() || (c.is_text() && matches!(name, "title" | "desc")))
+            .filter(|c| c.is_element() && !matches!(c.tag_name().name(), "title" | "desc"))
             .collect();
         if children.is_empty() {
             out.push_str("/>");
@@ -2047,11 +2048,7 @@ impl Check<'_, '_> {
         }
         out.push('>');
         for child in children {
-            if child.is_element() {
-                self.write_node(child, used, out);
-            } else {
-                out.push_str(&escape(child.text().unwrap_or_default()).replace("&quot;", "\""));
-            }
+            self.write_node(child, used, out);
         }
         out.push_str(&format!("</{name}>"));
     }

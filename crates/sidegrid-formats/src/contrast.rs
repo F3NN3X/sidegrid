@@ -234,6 +234,47 @@ pub fn lost(under: &Map<String, Value>, over: &Map<String, Value>) -> Vec<String
     split(&base, rest).1
 }
 
+/// The colours of `over` laid over `under`, as a page does it (`recolored` in web/engine/theme/whole.ts, and the same cases hold both): each
+/// written out, and where one was the accent it goes along with another accent.
+pub fn laid(under: &Map<String, Value>, over: &Map<String, Value>) -> Map<String, Value> {
+    let written_in = |all: &Map<String, Value>, names: &mut dyn Iterator<Item = &String>| {
+        let mut worked = Worked::default();
+        let one = |name: &String| Some((name.clone(), written(name, all, &mut worked).0?.into()));
+        names.filter_map(one).collect::<Map<String, Value>>()
+    };
+    let mut all = under.clone();
+    all.extend(over.clone());
+    let mut found = written_in(&all, &mut over.keys());
+    let base = resolve(&along(under, &found)).map(|r| r.colors);
+    let mut all: Map<String, Value> = base
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(name, color)| (name, color.into()))
+        .collect();
+    let rest = over.iter().filter(|(name, _)| !found.contains_key(*name));
+    let rest: Map<String, Value> = rest.map(|(k, v)| (k.clone(), v.clone())).collect();
+    all.extend(rest.clone());
+    found.extend(written_in(&all, &mut rest.keys()));
+    along(under, &found)
+}
+
+fn along(under: &Map<String, Value>, over: &Map<String, Value>) -> Map<String, Value> {
+    let is_like_accent =
+        |name: &str| matches!(name, "lit" | "on" | "info" | "series-1") || name.starts_with("my-");
+    let mut colors = under.clone();
+    colors.extend(over.clone());
+    let was = under.get("accent").and_then(Value::as_str);
+    if let (Some(was), Some(now)) = (was.filter(|was| was.starts_with('#')), over.get("accent")) {
+        for (name, color) in under {
+            let is_it = color.as_str().is_some_and(|c| c.eq_ignore_ascii_case(was));
+            if is_it && is_like_accent(name) && !over.contains_key(name) {
+                colors.insert(name.clone(), now.clone());
+            }
+        }
+    }
+    colors
+}
+
 /// What a card or a change can name in a theme, with this palette: all it wrote, and what Classic lends to every theme.
 pub(crate) fn nameable(theme: &Value, palette: Option<&str>) -> Map<String, Value> {
     let classic = embedded_known().themes.get("classic");

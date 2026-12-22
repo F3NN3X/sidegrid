@@ -1,10 +1,12 @@
 //! The library: the pictures, videos and fonts of the user's own, in `mine/files/`. They are named by the server, known by their bytes,
 //! and thrown away only when what uses them was told. What lies there by hand is listed too.
+mod bare;
 mod made;
 mod parts;
 mod sort;
 pub(super) mod uses;
 
+pub use bare::bare;
 pub use made::LARGEST_SIDE;
 pub use uses::Use;
 
@@ -275,6 +277,13 @@ impl Store {
             }
         }
         Ok((all, uses.unsure))
+    }
+
+    /// The bytes of a file of the library, as it lies there.
+    pub fn of_library(&self, name: &str) -> Result<Vec<u8>, Refused> {
+        let _inside = self.enter();
+        let (path, _) = find(&self.root, name)?;
+        whole(&self.root, &path)
     }
 
     /// Adds a file: what it is called from now on, and whether the very same was there already. A picture is made only as large as it has to

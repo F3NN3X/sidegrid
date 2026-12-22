@@ -12195,6 +12195,56 @@
       ],
       "additionalProperties": false
     },
+    "WireExport": {
+      "title": "WireExport",
+      "description": "The answer to POST /api/export: what the user has to know before it is saved.",
+      "type": "object",
+      "properties": {
+        "export": {
+          "type": "string",
+          "description": "What to fetch it by: GET /api/export/<export>. It is given once, and only until another one is made."
+        },
+        "file": {
+          "type": "string",
+          "description": "What the file is called."
+        },
+        "id": {
+          "type": "string",
+          "description": "What the package is called."
+        },
+        "title": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inside": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireMay"
+          },
+          "description": "What is in it, a sentence each."
+        },
+        "left": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireMay"
+          },
+          "description": "What was left out, and where or why."
+        }
+      },
+      "required": [
+        "export",
+        "file",
+        "id",
+        "title",
+        "bytes",
+        "inside",
+        "left"
+      ],
+      "additionalProperties": false
+    },
     "WireFiles": {
       "title": "WireFiles",
       "description": "What the user has of one kind, without what is in them.",
@@ -12354,6 +12404,62 @@
         "min",
         "mean",
         "max"
+      ],
+      "additionalProperties": false
+    },
+    "WireInside": {
+      "title": "WireInside",
+      "description": "What is in a package.",
+      "type": "object",
+      "properties": {
+        "plugin": {
+          "type": "boolean",
+          "description": "It brings a source of data."
+        },
+        "widgets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireInsideOne"
+          },
+          "description": "Its widgets."
+        },
+        "themes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireInsideOne"
+          },
+          "description": "Its themes."
+        },
+        "screens": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireInsideOne"
+          },
+          "description": "Its screens. They are used as copies."
+        }
+      },
+      "required": [
+        "plugin",
+        "widgets",
+        "themes",
+        "screens"
+      ],
+      "additionalProperties": false
+    },
+    "WireInsideOne": {
+      "description": "One of them.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title"
       ],
       "additionalProperties": false
     },
@@ -13131,11 +13237,49 @@
           "additionalProperties": {
             "$ref": "#/$defs/Id"
           },
-          "description": "For a screen of a package: which connection it shows of a kind, by the package and its kind as a connection says it, such as f3nn3x.proxmox/server. Left out: the only one of that kind. A card gets one when the kind it reads can be told (the plugin has one kind, or the widget's commands are all for one); for the rest, the one that was named, if one alone was named for that package. Otherwise it has none yet."
+          "description": "For a screen of a package: which connection it shows of a kind, by the package and its kind as a connection says it, such as f3nn3x.proxmox/server, or by the source of Sidegrid's own, such as weather. Left out: the only one of that kind. A card gets one when the kind it reads can be told (the plugin has one kind, or the widget's commands are all for one); for the rest, the one that was named, if one alone was named for that package. Otherwise it has none yet."
         }
       },
       "required": [
         "from"
+      ],
+      "additionalProperties": false
+    },
+    "WireMakeExport": {
+      "title": "WireMakeExport",
+      "description": "POST /api/export: puts a screen, a page or a theme of the user's own into a package, with all of theirs that it uses.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "screen",
+            "theme"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "As a screen names it: mine/desk, or sidegrid/classic for a theme with the user's changes."
+        },
+        "page": {
+          "$ref": "#/$defs/Id",
+          "description": "Only this page of the screen."
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "What people see. Left out: as it is called."
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Who made it, as the user wants it said. Left out: nobody is named."
+        }
+      },
+      "required": [
+        "kind",
+        "name"
       ],
       "additionalProperties": false
     },
@@ -13199,7 +13343,7 @@
     },
     "WireOffer": {
       "title": "WireOffer",
-      "description": "The answer to POST /api/packages, with the file of a package, and to POST /api/package-folder: what the user has to know. Nothing is installed yet.",
+      "description": "The answer to POST /api/packages, with the file of a package or a screen, a theme or a widget by itself, and to POST /api/package-folder: what the user has to know. Nothing is installed yet.",
       "type": "object",
       "properties": {
         "offer": {
@@ -13246,6 +13390,13 @@
             "$ref": "#/$defs/WireMay"
           },
           "description": "What it may do, the most important first. For a newer one of what is installed: only what is new."
+        },
+        "left": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireMay"
+          },
+          "description": "What a screen by itself names and this PC doesn't have, so it goes in without it. Left out: nothing."
         },
         "others": {
           "type": "array",
@@ -13332,6 +13483,9 @@
             "delete"
           ],
           "additionalProperties": false
+        },
+        "inside": {
+          "$ref": "#/$defs/WireInside"
         }
       },
       "required": [
@@ -13344,7 +13498,8 @@
         "moves",
         "ask",
         "asks",
-        "others"
+        "others",
+        "inside"
       ],
       "additionalProperties": false
     },
@@ -13574,6 +13729,51 @@
                   "$ref": "#/$defs/WireMay"
                 },
                 "description": "What the user said yes to."
+              },
+              "inside": {
+                "$ref": "#/$defs/WireInside",
+                "description": "Left out: its files aren't here."
+              },
+              "shared": {
+                "type": "boolean",
+                "description": "Somebody made it with Export, or it was a file by itself: it is from no publisher."
+              },
+              "needs": {
+                "type": "array",
+                "items": {
+                  "title": "WirePackageNeed",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string",
+                      "description": "The oldest one that works."
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "missing",
+                        "older",
+                        "changed"
+                      ],
+                      "description": "older: the one that is here is too old. changed: it is here and can't be used."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "version",
+                    "state"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "The other packages it uses."
               }
             },
             "required": [
@@ -13583,7 +13783,9 @@
               "author",
               "state",
               "kept",
-              "may"
+              "may",
+              "shared",
+              "needs"
             ],
             "additionalProperties": false
           }
@@ -14786,7 +14988,7 @@
     },
     "WireUses": {
       "title": "WireUses",
-      "description": "GET /api/value-uses?name= and GET /api/connections/<id>/uses: what of the user's own shows, reads or does something with a value, or with anything of a connection.",
+      "description": "GET /api/value-uses?name=, GET /api/connections/<id>/uses and GET /api/packages/<id>/uses: what of the user's own shows, reads or does something with a value, with anything of a connection or with anything of a package.",
       "type": "object",
       "properties": {
         "uses": {

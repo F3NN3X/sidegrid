@@ -155,6 +155,8 @@ struct Check<'a> {
     own_plugin: bool,
     /// How many repeats over `connections` the walk is inside.
     per_connection: usize,
+    /// The same with those over a list of the widget's source: each of its rows is from one connection too.
+    of_one: usize,
     /// The source the widget names is not one there is, which has been said.
     source_missing: bool,
     script: bool,
@@ -211,6 +213,7 @@ impl<'a> Check<'a> {
             several: doc.get("several") == Some(&Value::Bool(true)),
             own_plugin,
             per_connection: 0,
+            of_one: 0,
             script: doc.get("script").is_some(),
             draws: strings(doc.get("draws")),
             settings: HashMap::new(),
