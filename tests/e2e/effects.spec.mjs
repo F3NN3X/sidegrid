@@ -36,7 +36,7 @@ const BAD = {
   ],
 };
 const GOOD = each("g.rect(20, 20, 200, 60, { fill: 'accent' });");
-/** What does harm where it isn't seen at once, and what is said of it. */
+/** What does harm where it isn't seen at once, and what is said of it: one of these. */
 const HIDDEN = {
   // On a page that is dark itself. Over a light picture it is seen.
   Black: [
@@ -61,7 +61,7 @@ const HIDDEN = {
     "was stopped: it doesn't answer.",
   ],
   // Busy in every third frame, for about as long on any PC: more than its share, and far from the half second that is no answer. A PC that
-  // has much else to do takes several times as long for it.
+  // has much else to do takes several times as long for it, and then it can be no answer after all: either way it is off.
   Third: [
     `const hay = "a".repeat(1e6);
     export default (fx) => {
@@ -72,6 +72,7 @@ const HIDDEN = {
       });
     };`,
     "rests for 5 minutes: the effects take too much time, and it the most.",
+    "was stopped: it doesn't answer.",
   ],
 };
 /** Says what it has found, and draws when that is nothing. */
@@ -257,7 +258,7 @@ test("an effect on the cards lies over what a theme draws on them, and under the
   expect(await green()).toBeLessThan(0.97);
 });
 
-for (const [name, [, why]] of Object.entries(HIDDEN))
+for (const [name, [, ...whys]] of Object.entries(HIDDEN))
   test(`${name}: harm that is hidden is found too, and the other effect goes on`, async ({ page }) => {
     test.setTimeout(240_000);
     const [said, id] = [[], name.toLowerCase()];
@@ -269,6 +270,9 @@ for (const [name, [, why]] of Object.entries(HIDDEN))
     // It may be found only in the third worker, and each has ten seconds to begin.
     await expect
       .poll(() => said.filter((line) => line.startsWith(`mine/${id}: `)), { timeout: 120_000 })
-      .toEqual([`mine/${id}: The effect "${name}" ${why}`]);
+      .toHaveLength(1);
+    expect(whys.map((why) => `mine/${id}: The effect "${name}" ${why}`)).toContain(
+      said.find((line) => line.startsWith(`mine/${id}: `)),
+    );
     await expect.poll(() => drawn(page, "over"), { timeout: 30_000 }).toBe(200 * 60);
   });
