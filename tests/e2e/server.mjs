@@ -69,7 +69,8 @@ export function ownServer(sources, more = {}) {
     kill,
     /** Where a display's page is. */
     display: () => `http://127.0.0.1:${port}/`,
-    studio: () => `http://studio.localhost:${port}/studio/`,
+    /** Where the studio is, with one of its sections open. */
+    studio: (section = "") => `http://studio.localhost:${port}/studio/#${section}`,
     async remove() {
       await kill();
       rmSync(folder, { recursive: true, force: true, maxRetries: 5 });

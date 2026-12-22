@@ -1,0 +1,43 @@
+.entry {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: default;
+  text-align: left;
+}
+
+.entry:hover {
+  background: var(--key-up);
+}
+
+.entry[aria-current] {
+  background: var(--on);
+}
+
+.entry:focus-visible {
+  outline-offset: -2px;
+}
+
+.entry > svg {
+  color: var(--dim);
+}
+
+.entry > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry > small {
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}

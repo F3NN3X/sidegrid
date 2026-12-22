@@ -1,0 +1,41 @@
+.choice {
+  position: relative;
+  display: inline-grid;
+  width: 100%;
+  min-width: 0;
+}
+
+.choice > select {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 30px 0 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: border-color 0.12s;
+}
+
+.choice > select:hover:not(:disabled) {
+  border-color: var(--line-up);
+}
+
+.choice option {
+  background: var(--pop);
+  color: var(--text);
+}
+
+.choice > svg {
+  position: absolute;
+  top: 0;
+  right: 9px;
+  bottom: 0;
+  margin: auto 0;
+  color: var(--dim);
+  pointer-events: none;
+  --icon: 14px;
+}

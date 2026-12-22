@@ -1,0 +1,123 @@
+import { type ReactNode, useState } from "react";
+import type { WireMay, WireOffer } from "../../formats/types.ts";
+import { Button, Buttons } from "../../ui/button.tsx";
+import { Note } from "../../ui/note.tsx";
+import { Tick } from "../../ui/switch.tsx";
+import { Hold } from "./hold.tsx";
+import styles from "./package-question.module.css";
+
+/** What a package may do. What a command sends stands small under it. */
+export function MayList({ may }: { may: WireMay[] }) {
+  return (
+    <ul className={styles.may}>
+      {may.map(({ say, more }) => (
+        <li key={`${say} ${more}`}>
+          {say}
+          {more && <small>{more}</small>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+interface Props {
+  offer: WireOffer;
+  /** It is being installed. */
+  busy: boolean;
+  /** `remove`: what an earlier package of its name kept goes. Left out when there is nothing. */
+  onYes: (remove?: boolean) => void;
+  onNo: () => void;
+}
+
+/** What the user is asked before a package is installed. */
+export function PackageQuestion({ offer, busy, onYes, onNo }: Props) {
+  const { before, kept } = offer;
+  const [remove, setRemove] = useState(kept?.delete);
+  const yes = () => onYes(remove);
+  const isOther = before !== undefined && before.author !== offer.author;
+  const word = offer.changed ? "Use" : before ? "Replace" : "Install";
+  const what = offer.changed ? `${word} ${offer.title} as it is now` : `${word} ${offer.title}`;
+  return (
+    <section aria-label={what} className={styles.question}>
+      <h2>{what}?</h2>
+      <p className={styles.about}>
+        Version {offer.version}. It says it was made by {offer.author}. Its name is {offer.id}.
+      </p>
+      {offer.changed && <Note kind="alert">Its files were changed after it was installed.</Note>}
+      {offer.about && <p>The author says: “{offer.about}”</p>}
+      {before && (
+        <Instead warn={isOther || before.older === true}>
+          It takes the place of version {before.version}
+          {isOther && `, which was made by ${before.author}`}
+          {before.older && ", which is newer"}.
+        </Instead>
+      )}
+      {offer.asks.length > 0 && (
+        <>
+          <p>{before && !isOther ? "This version also does this:" : "What it does:"}</p>
+          <MayList may={offer.asks} />
+        </>
+      )}
+      {offer.asks.length === 0 && before && !isOther && <p>It asks for nothing new.</p>}
+      {offer.others.map((other) => (
+        <div key={other.id} title={other.id}>
+          {other.works ? (
+            <>
+              <Note kind="alert">With this, {other.title} can also:</Note>
+              <MayList may={other.asks} />
+            </>
+          ) : (
+            <Note kind="alert">
+              {other.title} doesn't work with this version. What it uses of it stays empty until you install a newer{" "}
+              {other.title}, or the earlier version of this.
+            </Note>
+          )}
+        </div>
+      ))}
+      {kept && (
+        <fieldset disabled={busy}>
+          <legend>
+            {kept.title
+              ? `There is data here from ${kept.title} by ${kept.author}.`
+              : "There is data here from an earlier package."}{" "}
+            Its connections and their keys are part of that.
+          </legend>
+          <Tick type="radio" name="kept" checked={remove === true} onChange={() => setRemove(true)}>
+            Delete it
+          </Tick>
+          <Tick type="radio" name="kept" checked={remove === false} onChange={() => setRemove(false)}>
+            Keep it
+          </Tick>
+        </fieldset>
+      )}
+      {offer.moves && <p>This theme has moving parts and may contain flashing.</p>}
+      {offer.code && (
+        <Note kind="alert">
+          This package is not signed. It has code in it, and nobody can say for sure who made it.{" "}
+          {offer.changed
+            ? "Use it only when you know who changed it."
+            : "Install it only when you trust where you got it."}
+        </Note>
+      )}
+      <Buttons>
+        <Button onClick={onNo} disabled={busy}>
+          Cancel
+        </Button>
+        {offer.ask === "hold" ? (
+          <Hold onHeld={yes} disabled={busy} again={`Press again to ${word.toLowerCase()}`}>
+            Hold to {word.toLowerCase()}
+          </Hold>
+        ) : (
+          <Button kind="main" onClick={yes} disabled={busy}>
+            {word}
+          </Button>
+        )}
+      </Buttons>
+    </section>
+  );
+}
+
+/** What it replaces. Seen at once when that may not be what the user wants. */
+function Instead({ warn, children }: { warn: boolean; children: ReactNode }) {
+  return warn ? <Note kind="alert">{children}</Note> : <p>{children}</p>;
+}

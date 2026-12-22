@@ -1,0 +1,14 @@
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 8px;
+}
+
+.ask > div:first-child {
+  display: grid;
+  flex: 1 1 200px;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,25 @@
+import { Icon } from "../../ui/icon.tsx";
+import { go } from "./address.ts";
+import styles from "./dock.module.css";
+import { SECTIONS } from "./sections.ts";
+
+/** The sections as icons, down the left side. `joined`: the section's list grows out of it. */
+export function Dock({ here, joined }: { here: string; joined: boolean }) {
+  return (
+    <nav className={joined ? `${styles.dock} ${styles.joined}` : styles.dock} aria-label="Sections">
+      {SECTIONS.map(({ id, title, icon }) => (
+        <button
+          key={id}
+          type="button"
+          aria-label={title}
+          aria-current={id === here ? "page" : undefined}
+          data-tip={title}
+          data-tip-side="right"
+          onClick={() => id !== here && go(id)}
+        >
+          <Icon name={icon} />
+        </button>
+      ))}
+    </nav>
+  );
+}

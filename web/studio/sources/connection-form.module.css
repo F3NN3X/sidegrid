@@ -1,0 +1,48 @@
+.about {
+  display: grid;
+  gap: 8px;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+
+.about > ol {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.certificate {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--key);
+}
+
+.places {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field);
+  list-style: none;
+}
+
+.places button {
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: default;
+  text-align: left;
+}
+
+.places button:hover {
+  background: var(--key-up);
+}

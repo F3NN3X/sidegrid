@@ -1,0 +1,59 @@
+.menu {
+  display: grid;
+  gap: 1px;
+  min-width: 200px;
+}
+
+.menu > button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  cursor: default;
+  text-align: left;
+}
+
+/* The pointer moves the focus, so there is only ever one that is lit. */
+.menu > button:focus {
+  outline: none;
+  background: var(--on);
+}
+
+.menu > button > span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu > button > svg {
+  color: var(--dim);
+}
+
+.menu > button > i {
+  width: 16px;
+}
+
+.menu > .bad,
+.menu > .bad > svg {
+  color: var(--bad);
+}
+
+.menu kbd {
+  color: var(--dim);
+  font:
+    11px "Geist Mono",
+    Consolas,
+    monospace;
+}
+
+.menu > hr {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}

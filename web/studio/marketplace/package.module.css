@@ -1,0 +1,7 @@
+.does > summary {
+  color: var(--dim);
+}
+
+.does > ul {
+  margin-top: 8px;
+}

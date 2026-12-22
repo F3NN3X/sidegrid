@@ -1,0 +1,14 @@
+.waiting {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  color: var(--dim);
+  text-align: center;
+  animation: come 0.2s 0.8s both;
+}
+
+@keyframes come {
+  from {
+    opacity: 0;
+  }
+}

@@ -51,8 +51,9 @@ test("a display is let in by its code, and shows what the rules, a finger and th
   await expect(code).toHaveText(typed);
 
   const studio = await context.newPage();
-  await studio.goto(server.studio());
+  await studio.goto(server.studio("screens"));
   await giveToken(studio, token);
+  await studio.getByRole("button", { name: "Add a display" }).click();
   await studio.getByLabel("Code").fill(typed.toLowerCase());
   await studio.getByLabel("Name").fill("Tablet");
   await studio.getByRole("button", { name: "Let in" }).click();

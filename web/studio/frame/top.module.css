@@ -1,0 +1,43 @@
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: var(--top);
+  padding: 0 14px;
+  border-bottom: 1px solid var(--hair);
+  background: var(--bar);
+}
+
+.mark {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-right: 6px;
+  border-radius: 6px;
+}
+
+.own {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.own > h1 {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* It takes the room there is, so what comes after it is at the end. */
+.about {
+  flex: 1 1 0;
+  margin-left: 4px;
+  overflow: hidden;
+  color: var(--dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

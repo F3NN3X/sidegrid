@@ -1,0 +1,16 @@
+/* What the parts of this section have in common. */
+.lead {
+  max-width: 640px;
+  margin-bottom: 14px;
+  color: var(--dim);
+}
+
+.card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--tray);
+}

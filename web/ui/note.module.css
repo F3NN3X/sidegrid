@@ -1,0 +1,64 @@
+.note {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 14px 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--key);
+}
+
+.note > svg {
+  margin-top: 1px;
+  color: var(--dim);
+}
+
+.alert > svg {
+  color: var(--warn);
+}
+
+.note > div {
+  display: grid;
+  flex: 1;
+  gap: 8px;
+  justify-items: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  display: grid;
+  gap: 8px;
+  place-content: center;
+  justify-items: center;
+  min-height: 100%;
+  padding: 24px;
+  color: var(--dim);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.empty > span {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 8px;
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+  background: var(--tray);
+  --icon: 24px;
+}
+
+.empty > h2 {
+  color: var(--text);
+  font-size: 15px;
+}
+
+.empty > p {
+  max-width: 380px;
+}
+
+.empty > button {
+  margin-top: 10px;
+}

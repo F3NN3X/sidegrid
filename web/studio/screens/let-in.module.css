@@ -1,0 +1,18 @@
+.lead {
+  color: var(--dim);
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+input.code {
+  min-height: 44px;
+  font:
+    500 18px "Geist Mono",
+    Consolas,
+    monospace;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}

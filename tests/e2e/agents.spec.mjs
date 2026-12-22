@@ -33,7 +33,7 @@ test.afterAll(async () => {
 const written = () => readFileSync(file, "utf8");
 
 test("the lines are shown before they are written, and go out again", async ({ page }) => {
-  await page.goto(server.studio());
+  await page.goto(server.studio("sources/agents"));
   await giveToken(page, token);
   const agents = page.getByRole("region", { name: "Coding agents" });
   const of = (name) => agents.getByRole("article").filter({ has: page.getByRole("heading", { name }) });

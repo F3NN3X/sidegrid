@@ -23,7 +23,7 @@ async function nowhere() {
 }
 
 test("a connection is added, asks for its key again at another address, and goes", async ({ page }) => {
-  await page.goto(server.studio());
+  await page.goto(server.studio("sources"));
   await giveToken(page, token);
   const row = page.getByRole("row", { name: "OBS Studio" });
   await row.getByRole("button", { name: "Add" }).click();
@@ -61,10 +61,9 @@ test("a connection is added, asks for its key again at another address, and goes
   await expect(form).toBeVisible();
 
   await form.getByRole("button", { name: "Remove" }).click();
-  await row.getByRole("button", { name: "Keep" }).click();
-  await expect(row.getByRole("button", { name: "Change" })).toBeVisible();
+  await form.getByRole("button", { name: "Keep" }).click();
   await form.getByRole("button", { name: "Remove" }).click();
-  await row.getByRole("button", { name: "Remove" }).click();
+  await form.getByRole("button", { name: "Remove" }).click();
   await expect(row.getByRole("button", { name: "Add" })).toBeVisible();
 });
 
@@ -76,7 +75,7 @@ test("Enter searches for a place and saves nothing", async ({ page }) => {
   // Never the internet.
   const places = [{ name: "Oslo", country: "Norway", latitude: 59.9, longitude: 10.7 }];
   await page.route("**/api/places?*", (route) => route.fulfill({ json: { places } }));
-  await page.goto(server.studio());
+  await page.goto(server.studio("sources"));
   await giveToken(page, token);
   await page.getByRole("row", { name: "Place" }).getByRole("button", { name: "Add" }).click();
   const form = page.getByRole("form", { name: "Place" });
@@ -88,7 +87,7 @@ test("Enter searches for a place and saves nothing", async ({ page }) => {
 });
 
 test("signing in shows where to go, and waits for it", async ({ page }) => {
-  await page.goto(server.studio());
+  await page.goto(server.studio("sources"));
   await giveToken(page, token);
   const row = page.getByRole("row", { name: "YouTube" });
   await row.getByRole("button", { name: "Add" }).click();
@@ -145,7 +144,7 @@ test("a server's own certificate is only accepted by hand", async ({ page }) => 
     sent.push(route.request().postDataJSON().certificate);
     return route.fulfill({ status: 201, json: { id: "box" } });
   });
-  await page.goto(server.studio());
+  await page.goto(server.studio("sources"));
   await giveToken(page, token);
   await page.getByRole("row", { name: "Box" }).getByRole("button", { name: "Add" }).click();
   const form = page.getByRole("form", { name: "Box" });

@@ -1,10 +1,136 @@
-:root {
-  color-scheme: dark;
-  background: #09090b;
-  color: #ededf0;
-  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+@import "./colors.css";
+
+@font-face {
+  font-family: Geist;
+  src: url("./fonts/geist.woff2") format("woff2");
+  font-weight: 100 900;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("./fonts/geist-mono.woff2") format("woff2");
+  font-weight: 100 900;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
 }
 
 body {
   margin: 0;
+  overflow: hidden;
+  background: var(--desk);
+  color: var(--text);
+  font:
+    13px / 1.45 Geist,
+    "Segoe UI Variable Text",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  accent-color: var(--solid);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-up) transparent;
+  /* As in any program: its words aren't text to select. What can be copied says so. */
+  cursor: default;
+  user-select: none;
+}
+
+button,
+input,
+select,
+textarea {
+  color: inherit;
+  font: inherit;
+}
+
+input,
+textarea,
+code,
+[data-copy] {
+  user-select: text;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-size: inherit;
+  font-weight: 600;
+}
+
+h2 {
+  font-size: 14px;
+}
+
+b,
+strong {
+  font-weight: 600;
+}
+
+small {
+  font-size: 12px;
+}
+
+code {
+  font:
+    12px / 1.5 "Geist Mono",
+    Consolas,
+    ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+}
+
+/* It leads out of the app, so it is the one thing that looks like a link. */
+a {
+  color: var(--text);
+  text-underline-offset: 3px;
+}
+
+summary {
+  cursor: default;
+}
+
+/* What can't be used now. `data-off` is for what has no such state of its own. */
+:where(button, input, select, textarea):where(:disabled),
+[data-off] {
+  opacity: 0.45;
+}
+
+:focus-visible {
+  outline: 2px solid var(--pick);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--pick);
+  color: var(--on-pick);
+}
+
+::placeholder {
+  color: var(--dim);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    /* biome-ignore lint/complexity/noImportantStyles: over every rule that moves something. */
+    animation-duration: 1ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: over every rule that moves something. */
+    transition-duration: 1ms !important;
+  }
 }

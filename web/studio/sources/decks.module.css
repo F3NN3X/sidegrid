@@ -1,0 +1,87 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.head > h2 {
+  flex: 1;
+}
+
+.decks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.decks form {
+  display: grid;
+  gap: 12px;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+
+.fields > div {
+  width: 72px;
+}
+
+/* Its name has a line of its own where there is no room for all. */
+.fields > div:first-child {
+  flex: 1 1 200px;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--dim);
+}
+
+.keys {
+  display: grid;
+  gap: 6px;
+}
+
+.key {
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--key);
+  font-size: 11px;
+  line-height: 1.25;
+  white-space: pre-line;
+  touch-action: none;
+}
+
+.key:hover:not(:disabled) {
+  border-color: var(--line-up);
+}
+
+.key:active:not(:disabled) {
+  background: var(--on);
+}
+
+.key img {
+  display: block;
+  width: 100%;
+}

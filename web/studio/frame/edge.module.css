@@ -1,0 +1,85 @@
+.edge {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+}
+
+.left {
+  right: -13px;
+}
+
+.right {
+  left: -13px;
+}
+
+.edge > div {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.edge > div:focus-visible {
+  outline-offset: -3px;
+}
+
+/* A short line in the middle of it, which is there when it can be pulled. */
+.edge > div::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 44px);
+  left: 5px;
+  width: 3px;
+  height: 36px;
+  border-radius: 2px;
+  background: var(--line-up);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.edge:hover > div::after,
+.edge > div:focus-visible::after {
+  opacity: 1;
+}
+
+.edge > div.pulled::after {
+  background: var(--pick);
+  opacity: 1;
+}
+
+/* While it is pulled it stays: the pointer is held by it. */
+.edge[data-open="false"] > div:not(.pulled) {
+  display: none;
+}
+
+.edge > button {
+  position: absolute;
+  top: 50%;
+  left: -1px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--pop);
+  color: var(--dim);
+  cursor: default;
+  opacity: 0;
+  transition: opacity 0.12s;
+  --icon: 12px;
+}
+
+.edge:hover > button,
+.edge > button:focus-visible,
+.edge[data-open="false"] > button {
+  opacity: 1;
+}
+
+.edge > button:hover {
+  color: var(--text);
+}

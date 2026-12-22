@@ -1,0 +1,8 @@
+.screen {
+  width: 220px;
+}
+
+.about {
+  max-width: 640px;
+  color: var(--dim);
+}

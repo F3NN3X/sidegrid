@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 for (const [page, text] of [
-  ["studio", "Sidegrid Preview"],
+  ["studio", "Waiting for Sidegrid."],
   ["screen", "BCDFGH"],
 ]) {
   test(`${page} opens without errors`, async ({ page: tab }) => {
