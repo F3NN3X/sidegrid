@@ -503,9 +503,10 @@ export class Doc<T extends object> {
     if (!isThere && !(answer?.status === 404 && this.#without)) {
       const isMissing = answer?.status === 404;
       if (isMissing) {
-        // What the backup doesn't have can come back with another one.
+        // What the backup doesn't have can come back with another one, and what closed windows left is kept for that too.
         this.#clear(isRestored);
-        this.#unsaved?.clear(this.#path);
+        if (isRestored) this.#unsaved?.doubt(this.#path);
+        else this.#unsaved?.clear(this.#path);
       }
       this.#away = { is: isMissing ? "missing" : "broken", why: answer && whyOf(answer) };
       this.#isOld = true;

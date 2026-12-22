@@ -113,6 +113,30 @@ it("puts nothing of before on what a backup brought back, also when it is the sa
   expect(Object.keys(storage)).toEqual([]);
 });
 
+it("keeps what a window didn't get saved when everything was reset before it is back", async () => {
+  const doc = await opened();
+  server.isGone = true;
+  doc.change(named("one", "Mine"));
+  await stands(doc, "gone");
+  // That window is gone, and nobody told the next one.
+  const { doc: before } = server;
+  server.doc = undefined;
+  server.restored = "1";
+  server.isGone = false;
+  const next = await opened("missing");
+  next.told("?");
+  await next.flush();
+  expect(Object.keys(storage)).toHaveLength(1);
+  // The backup is put back.
+  server.doc = before;
+  server.restored = "2";
+  const again = await opened();
+  expect([again.state().hasOld, titles(again.state().doc)]).toEqual([true, ["First", "Second"]]);
+  again.takeOld();
+  await stands(again, "saved");
+  expect(titles(server.doc)).toEqual(["Mine", "Second"]);
+});
+
 it("saves what has no file after a backup is back, and doesn't go on without a pause when it is refused", async () => {
   vi.useFakeTimers();
   server.doc = undefined;

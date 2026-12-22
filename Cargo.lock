@@ -3678,10 +3678,13 @@ dependencies = [
 name = "sidegrid-desktop"
 version = "2.0.0-alpha.0"
 dependencies = [
+ "serde",
  "serde_json",
  "sidegrid-server",
  "tauri",
  "tauri-build",
+ "webview2-com",
+ "windows-core 0.62.2",
  "windows-sys 0.61.2",
 ]
 

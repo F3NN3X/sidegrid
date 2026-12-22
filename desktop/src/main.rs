@@ -4,17 +4,22 @@
 
 mod browser;
 mod closing;
+mod engine;
+mod fault;
 mod login;
 mod one;
 mod places;
 mod quit;
+mod rescue;
 mod running;
 mod server;
 mod tray;
 mod windows;
 
 use closing::Closing;
+use engine::Engine;
 use places::Places;
+use rescue::Rescue;
 use server::Keeper;
 use sidegrid_server::pc::session;
 use sidegrid_server::{folder, log, store};
@@ -58,6 +63,10 @@ fn main() -> ExitCode {
         .manage(keeper)
         .manage(places)
         .manage(Closing::default())
+        .manage(Engine::default())
+        .manage(Rescue::default())
+        .manage(windows::Making::default())
+        .register_uri_scheme_protocol(rescue::SCHEME, |_, asked| rescue::file(asked.uri().path()))
         .invoke_handler(tauri::generate_handler![
             windows::open_settings,
             windows::open_help,
@@ -67,7 +76,14 @@ fn main() -> ExitCode {
             windows::restart_server,
             browser::open_folder,
             browser::open_widget,
-            closing::closing
+            closing::closing,
+            rescue::rescue_state,
+            rescue::rescue_again,
+            rescue::rescue_port,
+            rescue::rescue_address,
+            rescue::rescue_settings,
+            rescue::rescue_reset,
+            rescue::rescue_log
         ])
         .setup(move |app| {
             tray::create(app.handle())?;
@@ -87,7 +103,7 @@ fn main() -> ExitCode {
         // The last window closed: the app and the server go on in the tray, unless the user wants it otherwise.
         RunEvent::ExitRequested {
             code: None, api, ..
-        } if stays_in_tray(app) => api.prevent_exit(),
+        } if stays_in_tray(app) || app.state::<Engine>().is_coming() => api.prevent_exit(),
         // Quit, the end of the session, or an installer that closes the app: the server is not to start it again.
         RunEvent::Exit => {
             app.state::<Places>().write();
@@ -115,6 +131,7 @@ fn a_page_only_calls_what_its_window_may() {
     use tauri::webview::{InvokeRequest, WebviewWindowBuilder};
     // What comes through is only answered.
     let app = mock_builder()
+        .register_uri_scheme_protocol(rescue::SCHEME, |_, _| rescue::file(""))
         .invoke_handler(|call| {
             call.resolver.resolve(());
             true
@@ -199,4 +216,34 @@ fn a_page_only_calls_what_its_window_may() {
         }
     }
     assert!(all().all(|cmd| !may("display", PAGE, cmd)));
+
+    // What helps when nothing else is there: only that window's own page, which is in the app.
+    const HELPS: &str = "http://rescue.localhost/";
+    let helps = [
+        "rescue_state",
+        "rescue_again",
+        "rescue_port",
+        "rescue_address",
+        "rescue_settings",
+        "rescue_reset",
+        "rescue_log",
+    ];
+    for cmd in helps {
+        assert!(may("rescue", HELPS, cmd), "{cmd}");
+        for window in ["studio", "settings", "help"] {
+            assert!(!may(window, PAGE, cmd), "{window} {cmd}");
+            assert!(!may(window, HELPS, cmd), "{window} {cmd}");
+        }
+        for page in [PAGE, "http://127.0.0.1:3932/", "https://example.com/"] {
+            assert!(!may("rescue", page, cmd), "{page} {cmd}");
+        }
+    }
+    for cmd in [
+        "restart_server",
+        "settings_changed",
+        "open_tools",
+        "closing",
+    ] {
+        assert!(!may("rescue", HELPS, cmd), "{cmd}");
+    }
 }

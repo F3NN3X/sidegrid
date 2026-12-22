@@ -95,16 +95,19 @@ pub enum Why {
     Update,
     /// Another one was put back.
     Restore,
+    /// Everything began anew.
+    Reset,
     /// It was brought here from a file.
     File,
     /// Its name doesn't say.
     Unknown,
 }
 
-const WHYS: [(Why, &str); 4] = [
+const WHYS: [(Why, &str); 5] = [
     (Why::You, "you"),
     (Why::Update, "update"),
     (Why::Restore, "restore"),
+    (Why::Reset, "reset"),
     (Why::File, "file"),
 ];
 
@@ -280,11 +283,18 @@ pub fn listed(root: &Path) -> Result<(Vec<String>, Vec<String>), Refused> {
 /// How a document is read: as it is at one moment, while others are saved.
 pub type ReadDoc<'a> = &'a dyn Fn(&Doc) -> Result<Option<Vec<u8>>, Refused>;
 
+/// Settings that can't be read, for a backup of everything before it goes: these are in it instead, and it says which ones aren't.
+pub struct Instead {
+    pub good: Option<Vec<u8>>,
+    pub lost: Vec<String>,
+}
+
 /// The documents come first, each read whole at one moment, and what lies beside them after: a picture is there before a document
 /// names it. `have_documents` is called in between. Gives the names of what is not in it.
 fn pack(
     root: &Path,
     out: File,
+    instead: Option<Instead>,
     read: ReadDoc<'_>,
     have_documents: impl FnOnce(),
 ) -> Result<Vec<String>, Refused> {
@@ -292,12 +302,24 @@ fn pack(
     let zipped = |e: zip::result::ZipError| disk::refused(&e.into());
     let mut zip = ZipWriter::new(out);
     let options = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
-    let mut hidden = Vec::new();
+    let Instead { good, lost } = instead.unwrap_or(Instead {
+        good: None,
+        lost: Vec::new(),
+    });
+    let mut hidden = lost;
+    if let Some(json) = &good {
+        zip.start_file(format!("{TOP}/{}", STATE[0]), options)
+            .map_err(zipped)?;
+        zip.write_all(json).map_err(refused)?;
+    }
     for name in listed(root)?.0 {
         let small = name.to_lowercase();
         let Some(doc) = Doc::at(&small) else {
             continue;
         };
+        if doc.kind == Kind::Settings && good.is_some() {
+            continue;
+        }
         // Thrown away since.
         let Some(mut json) = read(&doc)? else {
             continue;
@@ -372,11 +394,12 @@ pub fn told(why: Vec<(String, String)>) -> String {
 pub fn make(
     root: &Path,
     why: Why,
+    instead: Option<Instead>,
     read: ReadDoc<'_>,
     have_documents: impl FnOnce(),
 ) -> Result<Made, Refused> {
     let (name, left) = put(root, why, |out, new| {
-        let left = pack(root, out, read, have_documents)?;
+        let left = pack(root, out, instead, read, have_documents)?;
         // Whether it can be put back, looked at as it is then, before it counts as a backup.
         check_archive(new, &LIMITS).map_err(|why| Refused::Failed(told(why)))?;
         Ok(left)

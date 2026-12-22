@@ -309,6 +309,13 @@ const ALL = [
     hint: "Say what you did and what you saw, with the report from above. Everybody can read it there.",
     words: "bug issue report help github",
   },
+  {
+    id: "reset",
+    group: "trouble",
+    title: "Reset everything",
+    hint: "Your screens, settings, displays and connections go. What is there now goes into a backup first.",
+    words: "delete erase begin again factory defaults start over",
+  },
   { id: "version", group: "about", title: "Sidegrid", words: "version number" },
   { id: "news", group: "about", title: "What is new", words: "changelog changes version" },
   {

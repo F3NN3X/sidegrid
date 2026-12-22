@@ -5,8 +5,8 @@ import { useFocusKept } from "./focus.ts";
 import styles from "./frame.module.css";
 import { useLook } from "./look.ts";
 import { Messages } from "./messages.tsx";
+import { Line } from "./title-line.tsx";
 import top from "./top.module.css";
-import { Line } from "./top.tsx";
 import { LeaveQuestion } from "./unsaved.tsx";
 
 interface Props {

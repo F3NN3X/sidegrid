@@ -321,16 +321,22 @@ pub async fn read(State(shared): App) -> Answer {
     Ok(json(StatusCode::OK, &shared.told()))
 }
 
+/// A number as a port the server can have, or why it can't.
+pub fn usable_port(port: i64) -> Result<u16, String> {
+    let found = u16::try_from(port).ok().filter(|_| port >= FIRST);
+    let port = found.ok_or_else(|| format!("A port is a number from {FIRST} to 65534."))?;
+    if UNOPENED.contains(&port) {
+        return Err(format!(
+            "Browsers open no page at port {port}. Choose another one."
+        ));
+    }
+    Ok(port)
+}
+
 pub async fn change(State(shared): App, body: Bytes) -> Answer {
     let WireMove { port, others } = said(&body)?;
     let no = |say: String| Wrong::new(StatusCode::UNPROCESSABLE_ENTITY, "port", say);
-    let port = u16::try_from(port).ok().filter(|_| port >= FIRST);
-    let port = port.ok_or_else(|| no(format!("A port is a number from {FIRST} to 65534.")))?;
-    if UNOPENED.contains(&port) {
-        return Err(no(format!(
-            "Browsers open no page at port {port}. Choose another one."
-        )));
-    }
+    let port = usable_port(port).map_err(no)?;
     // On its own, so it is done whole, also when whoever asked is gone.
     let own = Arc::clone(&shared);
     let done = tokio::spawn(async move { own.go(Spot { port, others }).await });

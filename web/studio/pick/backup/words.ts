@@ -11,6 +11,7 @@ export const WHY: Record<WireBackupFile["why"], string> = {
   you: "You made it",
   update: "Before an update",
   restore: "Before another one was put back",
+  reset: "Before everything was reset",
   file: "From a file",
   unknown: "It doesn't say why it was made",
 };

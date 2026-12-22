@@ -2,7 +2,7 @@
 //! be done in one step, so a mark says that it has begun: a start that finds it goes on until it is done, and one that doesn't find
 //! it has everything as it was. What was replaced goes to `state/set-aside/`.
 use super::backup::{self, ABOUT, LIMITS, STATE, TOP};
-use super::{Refused, aside, disk, inside};
+use super::{LAST_GOOD, Refused, aside, disk, inside};
 use crate::{clock, log};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -24,6 +24,23 @@ const AGAIN: Duration = Duration::from_millis(100);
 struct Begun {
     before: String,
     new: Vec<String>,
+    /// Everything begins anew. The last good settings go too then, and those that were put aside: they would come back.
+    #[serde(default)]
+    reset: bool,
+}
+
+/// The settings that only go when everything begins anew, from the data folder down.
+pub fn old_settings(root: &Path) -> impl Iterator<Item = String> {
+    let aside = aside::all(root).into_iter().filter(|a| a.file == STATE[0]);
+    let good = [LAST_GOOD.to_string()].into_iter();
+    good.chain(aside.map(|a| a.now))
+        .filter(|name| !disk::is_missing(&root.join(name)))
+}
+
+/// Whether what lies here goes when everything begins anew. `left` is as a backup says it: a file, or a place in one.
+pub fn goes(left: &str) -> bool {
+    let file = left.split_once(": ").map_or(left, |(file, _)| file);
+    file.starts_with("mine/") || STATE.contains(&file)
 }
 
 fn places() -> impl Iterator<Item = &'static str> {
@@ -106,9 +123,9 @@ pub struct Stopped {
     pub halfway: bool,
 }
 
-/// Gives where everything is that was replaced.
-pub fn swap(root: &Path) -> Result<String, Stopped> {
-    let begun = begin(root).map_err(|e| {
+/// Gives where everything is that was replaced. `reset`: with nothing in its place.
+pub fn swap(root: &Path, reset: bool) -> Result<String, Stopped> {
+    let begun = begin(root, reset).map_err(|e| {
         forget(root);
         Stopped {
             why: disk::refused(&e),
@@ -127,7 +144,7 @@ pub fn swap(root: &Path) -> Result<String, Stopped> {
     }
 }
 
-fn begin(root: &Path) -> io::Result<Begun> {
+fn begin(root: &Path, reset: bool) -> io::Result<Begun> {
     let before = aside::before_restore(root)?;
     let begun = Begun {
         before: aside::within(root, &before),
@@ -135,6 +152,7 @@ fn begin(root: &Path) -> io::Result<Begun> {
             .filter(|p| new(root, p).exists())
             .map(str::to_string)
             .collect(),
+        reset,
     };
     disk::write(root, &root.join(MARK), &serde_json::to_vec(&begun)?).inspect_err(|_| {
         disk::remove_empty(root, &before);
@@ -172,6 +190,12 @@ fn forward(root: &Path, begun: &Begun) -> io::Result<()> {
             disk::take(root, &new, &now)?;
         }
     }
+    if begun.reset {
+        let before = root.join(&begun.before);
+        for name in old_settings(root).collect::<Vec<_>>() {
+            disk::take(root, &root.join(&name), &before.join(&name))?;
+        }
+    }
     // Before it counts as done, so no start finds the one without the other.
     disk::write(
         root,
@@ -206,9 +230,29 @@ fn back(root: &Path, begun: &Begun) -> io::Result<()> {
             disk::take(root, &old, &now)?;
         }
     }
+    if begun.reset {
+        settings_back(root, &before)?;
+    }
     disk::remove(root, &root.join(MARK))?;
     disk::remove_empty(root, &before.join("state"));
     forget(root);
+    Ok(())
+}
+
+/// Those that only a reset takes, where they were.
+fn settings_back(root: &Path, before: &Path) -> io::Result<()> {
+    let aside = disk::names(root, &before.join(aside::FOLDER))?;
+    let aside = aside
+        .iter()
+        .map(|at| format!("{}/{at}/{}", aside::FOLDER, STATE[0]));
+    for name in aside.chain([LAST_GOOD.to_string()]) {
+        let (now, old) = (root.join(&name), before.join(&name));
+        if old.exists() && !now.exists() {
+            disk::take(root, &old, &now)?;
+        }
+        // Also one that was made for a move that failed.
+        disk::remove_empty(&before.join("state"), old.parent().unwrap_or(before));
+    }
     Ok(())
 }
 
@@ -290,8 +334,14 @@ mod tests {
         put(&root, FILES[0], "first");
         put(&root, FILES[1], r#"{ "format": 1 }"#);
         put(&root, FILES[3], "one");
-        let made = backup::make(&root, backup::Why::You, &|doc| read(&root, doc), || {})
-            .expect("a backup");
+        let made = backup::make(
+            &root,
+            backup::Why::You,
+            None,
+            &|doc| read(&root, doc),
+            || {},
+        )
+        .expect("a backup");
         assert_eq!(made.left, ["state/secrets.json"]);
         put(&root, FILES[0], "second");
         put(&root, FILES[1], r#"{ "format": 1, "debug": true }"#);
@@ -316,7 +366,7 @@ mod tests {
             unpack(&root, &file).expect("unpacked");
             put(&root, "restore/.begun.1-0.new", "cut off");
             if stop > 0 {
-                let begun = begin(&root).expect("begun");
+                let begun = begin(&root, false).expect("begun");
                 let before = root.join(&begun.before);
                 let moves = [
                     (root.join("mine"), before.join("mine")),
@@ -354,7 +404,7 @@ mod tests {
         let (root, file) = folder("held");
         let old = all(&root);
         unpack(&root, &file).expect("unpacked");
-        begin(&root).expect("begun");
+        begin(&root, false).expect("begun");
         let held = File::options()
             .read(true)
             .share_mode(1)
@@ -381,7 +431,7 @@ mod tests {
             let (root, file) = folder(&format!("held-files-{stop}"));
             let old = all(&root);
             unpack(&root, &file).expect("unpacked");
-            let begun = begin(&root).expect("begun");
+            let begun = begin(&root, false).expect("begun");
             let before = root.join(&begun.before);
             let moves = [
                 (root.join("mine"), before.join("mine")),
@@ -436,7 +486,7 @@ mod tests {
         for theirs in [false, true] {
             let (root, file) = folder("in-between");
             unpack(&root, &file).expect("unpacked");
-            let begun = begin(&root).expect("begun");
+            let begun = begin(&root, false).expect("begun");
             let before = root.join(&begun.before);
             disk::take(&root, &root.join("mine"), &before.join("mine")).expect("a move");
             fs::create_dir_all(root.join("mine")).expect("made");

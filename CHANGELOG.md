@@ -22,3 +22,4 @@ Sidegrid is written anew. What is there so far:
 - Backups are made, put back, kept elsewhere and brought from another PC in Settings, which says first what is replaced.
 - Troubleshoot makes a report for whoever helps you, without names, addresses or keys, and shows all of it before it is saved.
 - A key starts a program you allowed, once that is switched on. Settings has the list under Safety, and what was started from which display.
+- When Sidegrid can't start, a page of its own says why and what helps, and its windows come back after a crash.

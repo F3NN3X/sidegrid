@@ -72,6 +72,12 @@ fn last_good(root: &Path) -> Option<Settings> {
     json.and_then(|json| usable(&json))
 }
 
+/// The same as it is written, for who changes something in it.
+pub(super) fn last_good_json(root: &Path) -> Option<Value> {
+    let json = disk::read(root, &root.join(LAST_GOOD)).ok().flatten()?;
+    text::usable(&json, "Settings").ok()
+}
+
 impl Store {
     /// The same, for the server. What can be used is the last good ones from then on, whoever wrote it.
     pub fn settings(&self, patience: Duration) -> (Settings, bool) {

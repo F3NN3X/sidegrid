@@ -264,6 +264,12 @@ export const states = [
       await p.getByRole("dialog").getByRole("alert").waitFor();
     },
   }),
+  group("trouble", "Troubleshoot", {
+    name: "reset",
+    answers: { ...answers, "/api/logs/server": { lines }, "/api/status": status },
+    act: (p) => button(p, "Reset everything…").waitFor(),
+    open: (p) => button(p, "Reset everything…").scrollIntoViewIfNeeded(),
+  }),
   group("about", "About", { answers }),
   group("about", "About", {
     name: "licences",

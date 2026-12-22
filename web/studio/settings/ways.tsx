@@ -8,6 +8,7 @@ import { FirstStart } from "./first-start.tsx";
 import { LANGUAGES } from "./languages.ts";
 import { Others, Port, Running } from "./network.tsx";
 import { Report } from "./report.tsx";
+import { Reset } from "./reset.tsx";
 import type { Row, RowId } from "./rows.ts";
 import { Allowed, Started } from "./safety/programs.tsx";
 import { DataFolder, Fault, Log, Tools } from "./trouble.tsx";
@@ -119,6 +120,7 @@ export const WAYS: Record<RowId, Way> = {
   report: { Whole: Report },
   folder: { Whole: DataFolder },
   fault: { Whole: Fault },
+  reset: { Whole: Reset },
   version: { Whole: Version },
   news: { Whole: News },
   licences: { Whole: Licences },

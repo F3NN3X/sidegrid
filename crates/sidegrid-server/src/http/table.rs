@@ -3,8 +3,8 @@ use super::answer::Wrong;
 use super::{
     Shared, agents, alerts, backups, connections, control, copies, copy, decks, display, drafts,
     export, files, first_start, history, library, live, logs, monitors, network, outside_picture,
-    own, packages, pages, pair, parts, plugin_picture, programs, report, rules, sensors, starts,
-    status, ticket, uses, values,
+    own, packages, pages, pair, parts, plugin_picture, programs, report, reset, rules, sensors,
+    starts, status, ticket, uses, values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -183,6 +183,7 @@ pub fn table() -> Vec<Route> {
         route(Method::POST, RESTORE, ThisPc, backups::restore),
         route(Method::POST, BACKUP_FILE, ThisPc, backups::take_in).most(READS_ITSELF),
         route(Method::GET, "/api/report", ThisPc, report::read),
+        route(Method::POST, "/api/reset", ThisPc, reset::reset),
         route(Method::POST, "/api/pair", Anyone, pair::ask),
         route(Method::GET, "/api/pair", Anyone, pair::fetch),
         route(Method::GET, "/api/displays", ThisPc, control::displays),

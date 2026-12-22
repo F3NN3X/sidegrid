@@ -147,7 +147,7 @@ impl From<Refused> for Wrong {
             Refused::Halfway => (
                 Is::SERVICE_UNAVAILABLE,
                 "halfway",
-                "A backup is being put back, and that goes on as soon as no other program holds its files.",
+                "A backup is being put back, or everything is being reset, and that goes on as soon as no other program holds its files.",
             ),
             Refused::Failed(why) => {
                 crate::log::say(&format!("a file could not be read or written: {why}"));
@@ -164,6 +164,13 @@ impl From<Refused> for Wrong {
         }
         wrong
     }
+}
+
+/// Why something was refused, in a sentence, for the app: it changes the files itself while no server runs.
+pub fn words(refused: Refused) -> String {
+    let wrong = Wrong::from(refused);
+    let first = wrong.findings.iter().find(|f| f.level == Level::Error);
+    first.map_or(wrong.say, |f| format!("{}: {}.", f.problem, f.fix))
 }
 
 impl IntoResponse for Wrong {

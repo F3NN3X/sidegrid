@@ -7661,9 +7661,9 @@ export interface WireBackupFile {
    */
   made: string;
   /**
-   * you: the user made it. update: before another version changed anything. restore: before another one was put back. file: it was brought here. unknown: it doesn't say. Only those before an update or a restore go by themselves: the last ten stay.
+   * you: the user made it. update: before another version changed anything. restore: before another one was put back. reset: before everything began anew. file: it was brought here. unknown: it doesn't say. Only those before an update or a restore go by themselves: the last ten stay.
    */
-  why: "you" | "update" | "restore" | "file" | "unknown";
+  why: "you" | "update" | "restore" | "reset" | "file" | "unknown";
   /**
    * The version of Sidegrid that made it. Left out: it doesn't say.
    */
