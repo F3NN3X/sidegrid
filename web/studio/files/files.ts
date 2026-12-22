@@ -28,17 +28,29 @@ export class Files {
     this.#unsaved = unsaved;
   }
 
-  /** `without` is what is used when there is no file, as with a theme that nothing was changed in yet. */
-  open<K extends keyof Kinds>(kind: K, id?: string, without?: Kinds[K]): Doc<Kinds[K]> {
+  /**
+   * `without` is what is used when there is no file, as with a theme that nothing was changed in yet. `clashesOf` says what can't be
+   * together in it, for undo.
+   */
+  open<K extends keyof Kinds>(
+    kind: K,
+    id?: string,
+    without?: Kinds[K],
+    clashesOf?: (doc: Kinds[K], among?: Kinds[K]) => string[],
+  ): Doc<Kinds[K]> {
     const path = pathOf(kind, id);
     const found = this.#open.get(path) as Doc<Kinds[K]> | undefined;
-    if (found) return found;
+    if (found) {
+      if (clashesOf) found.clashesOf = clashesOf;
+      return found;
+    }
     const unsaved = PRIVATE.includes(kind) ? undefined : this.#unsaved;
     const opened: Doc<Kinds[K]> = new Doc<Kinds[K]>(this.#server, unsaved, path, without, (isUsed) => {
       const other = this.#open.get(path);
       if (isUsed && !other) this.#open.set(path, opened as unknown as Doc<never>);
       else if (!isUsed && other === (opened as unknown)) this.#open.delete(path);
     });
+    if (clashesOf) opened.clashesOf = clashesOf;
     this.#open.set(path, opened as unknown as Doc<never>);
     return opened;
   }

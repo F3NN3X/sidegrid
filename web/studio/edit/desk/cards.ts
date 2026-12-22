@@ -5,7 +5,17 @@ import { idsOf, newId } from "../ids.ts";
 
 type At = Card["at"];
 
-const meets = ([x, y, w, h]: At, [a, b, c, d]: At) => x < a + c && a < x + w && y < b + d && b < y + h;
+export const meets = ([x, y, w, h]: At, [a, b, c, d]: At) => x < a + c && a < x + w && y < b + d && b < y + h;
+
+/** How far cells stick out of a grid, on each of its sides. */
+const outOf = ({ columns, rows }: { columns: number; rows: number }, [x, y, w, h]: At) =>
+  [-x, -y, x + w - columns, y + h - rows].map((by) => Math.max(0, by));
+
+/** Whether a card would stick out of the grid, and further than it did. `was`: where it lay. One that is new lay nowhere. */
+export function goesOut(grid: { columns: number; rows: number }, at: At, was?: At): boolean {
+  const before = was ? outOf(grid, was) : [];
+  return outOf(grid, at).some((by, i) => by > (before[i] ?? 0));
+}
 
 /** The cells of a page that pinned items take. */
 export function pinnedOn({ pinned = [] }: Screen, page: Page): At[] {
@@ -19,6 +29,25 @@ const takenOn = (screen: Screen, page: Page): At[] => [
   ...page.cards.filter((card) => !card.off).map(({ at }) => at),
   ...pinnedOn(screen, page),
 ];
+
+/**
+ * Which cards of a screen lie on another one or on something pinned: a name for each two, that stays the same while they do. Only of the
+ * cards that are `among` those of another state of it.
+ */
+export function overlapsOf(screen: Screen, among = screen): string[] {
+  const known = new Set(among.pages.flatMap(({ cards }) => cards.map(({ id }) => id)));
+  return screen.pages.flatMap((page) => {
+    const cards = page.cards.filter((card) => !card.off && known.has(card.id));
+    const pinned = pinnedOn(screen, page);
+    return cards.flatMap((card, i) => [
+      ...cards
+        .slice(i + 1)
+        .filter(({ at }) => meets(at, card.at))
+        .map(({ id }) => [page.id, ...[id, card.id].sort()].join(" ")),
+      ...pinned.filter((at) => meets(at, card.at)).map((at) => `${page.id} ${card.id} ${at}`),
+    ]);
+  });
+}
 
 /** The first place from the top left where so many cells are free. */
 export function freeAt(screen: Screen, page: Page, [across, down]: [number, number]): At | undefined {
@@ -54,7 +83,7 @@ export function roomFor(
 }
 
 /** Changes the cards of one page. */
-const onPage =
+export const onPage =
   (page: string, change: (cards: Card[], doc: Screen, page: Page) => Card[] | undefined): Change<Screen> =>
   (doc) => {
     const own = doc.pages.find(({ id }) => id === page);

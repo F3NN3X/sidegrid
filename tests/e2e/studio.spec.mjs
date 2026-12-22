@@ -85,6 +85,44 @@ test("a screen is edited, a display shows it at once, and nothing is lost while 
   await studio.keyboard.press("Control+z");
   await expect(studio.getByRole("button", { name: /1 by 1 cells$/ })).toBeVisible();
 
+  // A page is filled: one is added, moved with the pointer, and made larger with the keys. The display has each when it is let go.
+  const shown = (name, across, down) => studio.getByRole("button", { name: `${name}, ${across} by ${down} cells` });
+  const cards = () => display.locator(".card:not([data-pinned])");
+  const placeOf = async (of) => {
+    const { x, y } = await of.boundingBox();
+    return [Math.round(x), Math.round(y)];
+  };
+  await studio.getByRole("button", { name: "Add", exact: true }).click();
+  await studio.getByLabel("Search widgets").fill("clock");
+  await studio.keyboard.press("Enter");
+  const clock = shown("Clock", 2, 1);
+  await expect(clock).toBeFocused();
+  await expect(cards()).toHaveCount(2);
+  const [was, wasThere] = [await placeOf(clock), await placeOf(cards().last())];
+  const box = await clock.boundingBox();
+  await clock.hover();
+  await studio.mouse.down();
+  await studio.mouse.move(box.x + box.width / 2, box.y + box.height * 1.6, { steps: 4 });
+  // It isn't there before it is let go, and Escape gives it up.
+  await studio.keyboard.press("Escape");
+  await studio.mouse.up();
+  expect(await placeOf(clock)).toEqual(was);
+  await clock.hover();
+  await studio.mouse.down();
+  await studio.mouse.move(box.x + box.width / 2, box.y + box.height * 1.6, { steps: 4 });
+  await studio.mouse.up();
+  await expect.poll(() => placeOf(clock)).not.toEqual(was);
+  await expect.poll(() => placeOf(cards().last())).not.toEqual(wasThere);
+  await studio.keyboard.press("Shift+ArrowRight");
+  await expect(shown("Clock", 3, 1)).toBeVisible();
+  await studio.keyboard.press("Control+z");
+  await expect(clock).toBeVisible();
+  await studio.keyboard.press("Control+z");
+  await expect.poll(() => placeOf(clock)).toEqual(was);
+  await expect.poll(() => placeOf(cards().last())).toEqual(wasThere);
+  await studio.keyboard.press("Control+z");
+  await expect(cards()).toHaveCount(1);
+
   // What is undone on another page is shown.
   await rename("Second", "Later");
   await pages.getByRole("button", { name: "Morning" }).click();

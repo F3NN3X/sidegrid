@@ -44,9 +44,72 @@ const refused = screen("Kitchen", [
   { id: "game", title: "Game", cards: [] },
 ]);
 
+/** With free room, something pinned, a card that is too small, and two beside each other. */
+const roomy = screen(
+  "Kitchen display",
+  [
+    {
+      id: "main",
+      title: "Main",
+      cards: [
+        card("clock", "clock", [0, 0, 4, 6]),
+        card("cpu", "cpu", [4, 0, 4, 6]),
+        card("memory", "memory", [0, 6, 3, 6]),
+      ],
+    },
+  ],
+  { pinned: [{ id: "pin", widget: "sidegrid/uptime", at: [9, 0, 3, 3] }] },
+);
+
+/** One that is too small for what is on it. A screen of its own: it is really changed. */
+const tiny = screen("Hall", [
+  {
+    ...main,
+    cards: [
+      card("clock", "clock", [0, 0, 4, 6]),
+      card("tiny", "history", [6, 2, 1, 1]),
+      card("other", "history", [9, 2, 1, 2]),
+    ],
+  },
+]);
+
 /** The page is there with its values: the clock goes. */
 const drawn = (p) => p.getByText(/^\d\d:\d\d:\d\d$/);
 const choose = (name) => (p) => p.getByRole("button", { name: new RegExp(`^${name}, `) }).click();
+const cardOf = (id) => `button[data-card="${id}"]`;
+/** Lets go of what the window before this one had, without doing anything. */
+async function rest(p) {
+  await p.keyboard.press("Escape");
+  await p.mouse.up();
+}
+const middleOf = async (p, what, [u, v] = [0.5, 0.5]) => {
+  const box = await p.locator(what).first().boundingBox();
+  return [box.x + box.width * u, box.y + box.height * v];
+};
+async function take(p, from, to, at) {
+  // It waits until it stands still, after the window got another size.
+  await p.locator(from).first().hover();
+  await p.mouse.down();
+  await p.mouse.move(...(await middleOf(p, to, at)), { steps: 4 });
+  await p.locator("[data-ghost]").waitFor();
+}
+/** Has something from one place to another, and holds it there. A place is what it is on, and where on that. */
+const drag = (from, to, at) => async (p) => {
+  await rest(p);
+  await take(p, from, to, at);
+};
+/** Pulls an edge of the clock over so much of that card. */
+const pull = (side, to, at) => async (p) => {
+  await rest(p);
+  await p.locator(cardOf("clock")).click();
+  await take(p, `[data-edge="${side}"]`, to, at);
+};
+const openList = async (p) => {
+  await rest(p);
+  // The one of the window before this one closed with that.
+  await button(p, "Add").click();
+  await p.getByLabel("Search widgets").waitFor();
+};
 const none = { widgets: [], themes: [], screens: [], commands: [], units: {}, scripts: false };
 
 export const states = [
@@ -90,6 +153,78 @@ export const states = [
     at: "edit/usual/main",
     until: drawn,
     open: (p) => p.getByRole("button", { name: /^Desk/ }).click(),
+  },
+  {
+    name: "move-free",
+    at: "edit/roomy/main",
+    files: { "screens/roomy": roomy },
+    until: drawn,
+    open: drag(cardOf("memory"), cardOf("cpu"), [0.6, 1.5]),
+  },
+  { name: "move-swap", at: "edit/roomy/main", until: drawn, open: drag(cardOf("clock"), cardOf("cpu")) },
+  { name: "move-share", at: "edit/roomy/main", until: drawn, open: drag(cardOf("memory"), cardOf("cpu"), [0.9, 0.5]) },
+  // On what is pinned.
+  { name: "move-no", at: "edit/roomy/main", until: drawn, open: drag(cardOf("memory"), cardOf("cpu"), [1.6, 0.2]) },
+  { name: "pull", at: "edit/roomy/main", until: drawn, open: pull("right", cardOf("cpu"), [0.25, 0.5]) },
+  { name: "pull-stops", at: "edit/roomy/main", until: drawn, open: pull("right", cardOf("cpu"), [0.9, 0.5]) },
+  {
+    name: "keys",
+    at: "edit/roomy/main",
+    until: drawn,
+    async open(p) {
+      await rest(p);
+      await p.locator(cardOf("clock")).click();
+      await p.keyboard.press("ArrowRight");
+      await p.locator("[data-ghost]").waitFor();
+    },
+  },
+  {
+    name: "too-small",
+    at: "edit/tiny/main",
+    files: { "screens/tiny": tiny },
+    until: drawn,
+    async open(p) {
+      await rest(p);
+      await p.locator(cardOf("tiny")).click();
+      await p.keyboard.press("Shift+ArrowDown");
+      await p.getByText(/is too small like this/).waitFor();
+    },
+  },
+  { name: "add", at: "edit/roomy/main", until: drawn, open: openList },
+  {
+    name: "add-nothing",
+    at: "edit/roomy/main",
+    until: drawn,
+    async open(p) {
+      await openList(p);
+      await p.getByLabel("Search widgets").fill("a widget that nobody made");
+    },
+  },
+  {
+    name: "add-no-room",
+    at: "edit/usual/main",
+    until: drawn,
+    async open(p) {
+      await openList(p);
+      await p.getByLabel("Search widgets").fill("weather");
+      await p.keyboard.press("Enter");
+      await text("Put it on a new page")(p).waitFor();
+    },
+  },
+  {
+    name: "add-replace",
+    at: "edit/roomy/main",
+    until: drawn,
+    async open(p) {
+      await openList(p);
+      await p.getByLabel("Search widgets").fill("weather");
+      // The list lies over what is under it, and goes when something leaves it.
+      const [x, y] = await middleOf(p, cardOf("cpu"));
+      await p.locator("[popover] li > button").first().hover();
+      await p.mouse.down();
+      await p.mouse.move(x, y, { steps: 4 });
+      await p.locator("[data-ghost]").waitFor();
+    },
   },
   { name: "none", answers: { "/api/parts": none }, until: text("You have no screen yet") },
 ];
