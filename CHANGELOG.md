@@ -18,3 +18,5 @@ Sidegrid is written anew. What is there so far:
 - A page, a screen or a theme goes into one file, and such files are opened.
 - Settings has a window of its own, with a search over all of it.
 - The server goes to another port while it runs, and the displays that are on go along.
+- Backups are made, put back, kept elsewhere and brought from another PC in Settings, which says first what is replaced.
+- Troubleshoot makes a report for whoever helps you, without names, addresses or keys, and shows all of it before it is saved.

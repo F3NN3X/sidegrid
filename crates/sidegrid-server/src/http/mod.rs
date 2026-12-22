@@ -32,6 +32,7 @@ mod patient;
 mod places;
 mod plugin_picture;
 mod programs;
+mod report;
 mod rounds;
 mod rules;
 mod sensors;

@@ -50,7 +50,7 @@ export interface State<T> {
    * wasn't undone or put back, because somebody else changed it. `dropped`: a change is gone, with the place it was for.
    */
   said?: { about: "changed" | "left" | "dropped" | "old" | "copy"; text: string };
-  /** There is unsaved work of a closed window, or of a deleted file with this name, and it can't be told whether it is still wanted: `takeOld` or `dropOld`. */
+  /** There is unsaved work of a closed window, of a deleted file with this name, or from before a backup was put back, and it can't be told whether it is still wanted: `takeOld` or `dropOld`. */
   hasOld: boolean;
   canUndo: boolean;
   canRedo: boolean;
@@ -80,6 +80,8 @@ interface Step {
 interface Answer {
   status: number;
   version?: string;
+  /** Which backup was put back last. Null: none ever was. */
+  restored?: string | null;
   body?: unknown;
 }
 
@@ -89,6 +91,8 @@ interface File<T> {
   version?: string;
 }
 
+/** With it the server says which backup was put back last, and refuses what was made before that (http/files.rs). */
+const RESTORED = "sidegrid-restored";
 const STEPS = 100;
 const TYPING = 300;
 /** After this long without another one, the next is a step of its own. */
@@ -140,7 +144,11 @@ export class Doc<T extends object> {
   #sent: { doc: T; count: number; isLost: boolean; isAnswered?: boolean } | undefined;
   /** The file has to be read before anything is saved. */
   #isOld = false;
+  /** The last save was refused as made from another file, and nothing new was read since. */
+  #isStale = false;
   #told: { version?: string } | undefined;
+  /** The backup that was put back last, as far as this one knows. */
+  #restored = "";
   /** It was deleted, also when there is a new one by now. */
   #isDeleted = false;
   /** When it is saved at the earliest. */
@@ -464,7 +472,8 @@ export class Doc<T extends object> {
       const answer = await this.#server.ask(`/api/files/${this.#path}`, how);
       const text = await answer.text();
       const version = answer.headers.get("etag")?.replaceAll('"', "");
-      return { status: answer.status, version, body: text ? JSON.parse(text) : undefined };
+      const restored = answer.headers.get(RESTORED);
+      return { status: answer.status, version, restored, body: text ? JSON.parse(text) : undefined };
     } catch {
       return undefined;
     } finally {
@@ -486,18 +495,26 @@ export class Doc<T extends object> {
     const answer = await this.#ask("GET");
     if (this.#isAway(answer)) return false;
     const isThere = answer?.status === 200;
+    const restored = answer?.restored;
+    // A file that can't be read isn't what was put back: that is told apart when it can be.
+    const isRead = isThere || answer?.status === 404;
+    const isRestored = isRead && typeof restored === "string" && restored !== this.#restored;
+    if (isRestored) this.#restored = restored;
     if (!isThere && !(answer?.status === 404 && this.#without)) {
       const isMissing = answer?.status === 404;
       if (isMissing) {
+        // What the backup doesn't have can come back with another one.
+        this.#clear(isRestored);
         this.#unsaved?.clear(this.#path);
-        this.#clear();
       }
       this.#away = { is: isMissing ? "missing" : "broken", why: answer && whyOf(answer) };
       this.#isOld = true;
       return false;
     }
     const found = { doc: (isThere ? answer?.body : this.#without) as T, version: answer?.version };
+    if (isRestored || found.version !== this.#saved?.version) this.#isStale = false;
     if (!this.#saved) await this.#start(found);
+    else if (isRestored) this.#replace(found);
     else if (found.version !== this.#saved.version) this.#renew(found, this.#saved);
     else if (this.#sent?.isAnswered) this.#sent = undefined;
     this.#keep();
@@ -505,10 +522,10 @@ export class Doc<T extends object> {
   }
 
   /** The file was deleted. A new one with its name gets nothing of it by itself: what wasn't saved is offered. */
-  #clear() {
+  #clear(isRestored = false) {
     const copy = this.#copy();
     this.#old = this.#old.filter(({ isThere }) => isThere());
-    if (copy) this.#old.push({ ...copy, isThere: () => true, forget: () => {} });
+    if (copy) this.#offer(copy, isRestored);
     this.#saved = this.#now = this.#sent = this.#refused = this.#late = undefined;
     [this.#pending, this.#done, this.#undone] = [[], [], []];
     this.#find();
@@ -518,12 +535,35 @@ export class Doc<T extends object> {
     this.#keep();
   }
 
+  /** With `isKept` it is there too when the page is loaded again. */
+  #offer(copy: Copy, isKept: boolean) {
+    const kept = isKept ? this.#unsaved?.offer(this.#path, copy) : undefined;
+    this.#old.push(kept ?? { ...copy, isThere: () => true, forget: () => {} });
+  }
+
+  /** A backup was put back. What wasn't saved was made for what was there before, so it is offered and not put on it. */
+  #replace(found: File<T>) {
+    const before = this.#now;
+    const copy = this.#copy();
+    // Of what the browser may not keep nothing is offered later either.
+    if (copy && this.#unsaved && !holds(found.doc, copy.parts)) {
+      this.#offer(copy, true);
+      this.#say("old");
+    } else if (!same(before, found.doc)) this.#say("changed");
+    [this.#pending, this.#done, this.#undone] = [[], [], []];
+    this.#sent = this.#refused = this.#late = undefined;
+    this.#saved = found;
+    this.#now = found.doc;
+    this.#find();
+  }
+
   /** Read for the first time: with what a window that was closed didn't get saved, where that is surely still wanted. */
   async #start(found: File<T>) {
     const left = (await this.#unsaved?.left(this.#path)) ?? [];
     this.#saved = found;
     this.#now = found.doc;
     for (const copy of left) {
+      if (this.#old.some(({ place }) => place === copy.place)) continue;
       const isIn = holds(found.doc, copy.parts);
       if (!isIn && (copy.isSent || copy.from !== found.version)) {
         this.#old.push(copy);
@@ -582,7 +622,8 @@ export class Doc<T extends object> {
     const { doc, count, isLost } = this.#sent;
     this.#keep();
     const from: HeadersInit = version === undefined ? { "If-None-Match": "*" } : { "If-Match": `"${version}"` };
-    const answer = await this.#ask("PUT", doc, { "content-type": "application/json", ...from });
+    const headers = { "content-type": "application/json", [RESTORED]: this.#restored, ...from };
+    const answer = await this.#ask("PUT", doc, headers);
     const { error } = (answer?.body ?? {}) as Partial<WireError>;
     const isLate = error?.code === "late";
     const isAway = !isLate && this.#isAway(answer);
@@ -591,6 +632,14 @@ export class Doc<T extends object> {
     // These say nothing about one that was sent before and is lost. The file does, once it is another one.
     const isOpen = !answer || (isLost && (isAway || isStale));
     this.#sent = isOpen ? { doc, count, isLost: true, isAnswered: answer !== undefined } : undefined;
+    if (isStale && this.#isStale) {
+      // Refused again, and there was nothing new to read in between: it would go on like that without a pause.
+      this.#away = { is: "waiting", why: error?.say };
+      this.#later(AGAIN);
+      this.#keep();
+      return false;
+    }
+    this.#isStale = isStale;
     if (!isAway && !isStale) {
       this.#away = undefined;
       if (error && !isLate) this.#refuse(error, doc, count);

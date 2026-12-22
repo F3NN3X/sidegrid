@@ -39,7 +39,7 @@ fn broken(rule: &str) -> &'static str {
 }
 
 /// Some editors put a mark in front of a file, which is not part of it.
-fn without_mark(json: &[u8]) -> &[u8] {
+pub(super) fn without_mark(json: &[u8]) -> &[u8] {
     json.strip_prefix(b"\xef\xbb\xbf").unwrap_or(json)
 }
 

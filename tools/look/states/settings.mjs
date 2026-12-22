@@ -31,6 +31,72 @@ const lines = [
   "2026-12-22 18:00:03 weather: the forecast can't be read: the connection was closed before the answer was whole",
   ...Array.from({ length: 40 }, (_, i) => `2026-12-22 18:01:${String(i + 10)} GET /api/files/{kind}/{id} 200 1 ms`),
 ];
+const counts = (screens, more = {}) => ({
+  screens,
+  widgets: 2,
+  themes: 1,
+  files: 14,
+  displays: 2,
+  connections: 3,
+  changes: 1,
+  alerts: 6,
+  settings: true,
+  ...more,
+});
+const backup = (name, made, why, more = {}) => ({
+  name,
+  bytes: 4_400_000,
+  made,
+  why,
+  program: "2.0.0",
+  inside: counts(4),
+  packages: [{ id: "acme.lamps", title: "Lamps", here: true }],
+  left: [],
+  ...more,
+});
+const none = {
+  screens: 0,
+  widgets: 0,
+  themes: 0,
+  files: 0,
+  displays: 0,
+  connections: 0,
+  changes: 0,
+  alerts: 0,
+  settings: false,
+};
+const backups = {
+  "/api/backups": {
+    now: counts(5, { files: 16 }),
+    backups: [
+      backup("000006-20261222-180001-you", "2026-12-22T18:00:01Z", "you"),
+      backup("000005-20261220-091500-restore", "2026-12-20T09:15:00Z", "restore", { inside: { ...none, screens: 1 } }),
+      backup("000004-20261219-200000-file", "2025-03-01T07:30:00Z", "file", {
+        bytes: 1_310_000_000,
+        program: "2.0.0-beta.3",
+        inside: counts(23, { files: 418, displays: 11 }),
+        packages: [
+          { id: "acme.lamps", title: "Lamps", here: false },
+          { id: "acme.long", title: LONG, here: false },
+        ],
+        left: [`mine/${LONG}/notes.txt`, "mine/screens/desk/Thumbs.db"],
+        more: 7,
+      }),
+      backup("000003-20261212-114200-update", "2026-12-12T11:42:00Z", "update", {
+        inside: undefined,
+        program: undefined,
+        packages: [],
+        problem: "This file is damaged or no backup, so it can't be put back.",
+      }),
+      backup("000002-20261201-114200", "2026-12-01T11:42:00Z", "unknown", { inside: none }),
+    ],
+  },
+};
+const putBack = (at) => (p) =>
+  p
+    .getByRole("button", { name: /^Put back the backup/ })
+    .nth(at)
+    .click();
 const status = (own) => ({ ...own, data: { ...own.data, folder: "C:\\Users\\you\\AppData\\Local\\Sidegrid" } });
 const typed = (words) => (p) => p.getByRole("searchbox").fill(words);
 
@@ -73,7 +139,80 @@ export const states = [
   group("safety", "Safety", { answers }),
   group("trouble", "Troubleshoot", {
     answers: { ...answers, "/api/logs/server": { lines }, "/api/status": status },
-    act: (p) => has("System: ")(p).waitFor(),
+  }),
+  group("trouble", "Troubleshoot", {
+    name: "report",
+    answers,
+    act: async (p) => {
+      await button(p, "Make the report").click();
+      await has("System: ")(p).waitFor();
+      await button(p, "Make it again").scrollIntoViewIfNeeded();
+    },
+  }),
+  group("trouble", "Troubleshoot", {
+    name: "report-gone",
+    answers: { ...answers, "/api/report": "gone" },
+    act: async (p) => {
+      await button(p, "Make the report").click();
+      await has("nothing more is known")(p).waitFor();
+      await button(p, "Make it again").scrollIntoViewIfNeeded();
+    },
+  }),
+  group("backups", "Backups", { answers: { ...answers, ...backups }, act: (p) => has("You made it")(p).waitFor() }),
+  group("backups", "Backups", {
+    name: "backups-none",
+    answers: { ...answers, "/api/backups": { backups: [], now: counts(1) } },
+    act: (p) => has("There is none yet.")(p).waitFor(),
+  }),
+  group("backups", "Backups", {
+    name: "backups-gone",
+    answers: { ...answers, "/api/backups": "gone" },
+    act: async (p) => {
+      await button(p, "Make one now").click();
+      await p.getByRole("alert").nth(1).waitFor();
+    },
+  }),
+  group("backups", "Backups", {
+    name: "backups-end",
+    answers: { ...answers, ...backups },
+    act: async (p) => {
+      await p.route("**/api/backup-file", (route) =>
+        route.fulfill({ status: 422, json: { error: { code: "unusable", say: "This is not a backup of Sidegrid." } } }),
+      );
+      await p
+        .getByLabel("The file of a backup")
+        .setInputFiles({ name: "a.zip", mimeType: "", buffer: Buffer.from("a") });
+      await p.getByRole("alert").scrollIntoViewIfNeeded();
+    },
+  }),
+  group("backups", "Backups", {
+    name: "backups-delete",
+    answers: { ...answers, ...backups },
+    act: (p) => button(p, "Delete").first().click(),
+  }),
+  group("backups", "Backups", {
+    name: "backups-put-back",
+    answers: { ...answers, ...backups },
+    act: putBack(0),
+  }),
+  group("backups", "Backups", {
+    name: "backups-other-pc",
+    answers: { ...answers, ...backups },
+    act: async (p) => {
+      await putBack(2)(p);
+      await has("and 7 more")(p).scrollIntoViewIfNeeded();
+    },
+  }),
+  group("backups", "Backups", {
+    name: "backups-stuck",
+    answers: { ...answers, ...backups },
+    act: async (p) => {
+      const say = "Another program holds the file, or it cannot be written to. Try again in a moment.";
+      await p.route("**/restore", (route) => route.fulfill({ status: 503, json: { error: { code: "busy", say } } }));
+      await putBack(0)(p);
+      await button(p, "Put it back").click();
+      await p.getByRole("dialog").getByRole("alert").waitFor();
+    },
   }),
   group("about", "About", { answers }),
   group("about", "About", {

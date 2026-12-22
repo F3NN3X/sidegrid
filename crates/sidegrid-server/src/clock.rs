@@ -56,6 +56,33 @@ pub fn iso(seconds: u64) -> String {
     format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}Z")
 }
 
+/// Whether it is written so.
+pub fn is_iso(text: &str) -> bool {
+    let shape = b"0000-00-00T00:00:00Z";
+    let fits = |(c, s): (u8, &u8)| {
+        if *s == b'0' {
+            c.is_ascii_digit()
+        } else {
+            c == *s
+        }
+    };
+    text.len() == shape.len() && text.bytes().zip(shape).all(fits)
+}
+
+/// The same for a [`stamp`], with or without a number after it.
+pub fn iso_of(stamp: &str) -> String {
+    let part = |from: usize, to: usize| stamp.get(from..to).unwrap_or_default();
+    format!(
+        "{}-{}-{}T{}:{}:{}Z",
+        part(0, 4),
+        part(4, 6),
+        part(6, 8),
+        part(9, 11),
+        part(11, 13),
+        part(13, 15)
+    )
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -64,5 +91,6 @@ mod tests {
         assert_eq!(super::iso(1_709_164_800), "2024-02-29T00:00:00Z");
         assert_eq!(super::stamp(1_709_251_199), "20240229-235959");
         assert_eq!(super::stamp(1_709_251_200), "20240301-000000");
+        assert_eq!(super::iso_of("20240229-235959"), "2024-02-29T23:59:59Z");
     }
 }

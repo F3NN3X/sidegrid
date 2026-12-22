@@ -88,6 +88,8 @@ pub struct Watch {
     /// Held for a look: one at a time. When the files beside the documents were last looked at.
     looks: Mutex<Option<Instant>>,
     turns: watch::Sender<u64>,
+    /// Goes up with every backup that is put back.
+    restores: watch::Sender<u64>,
 }
 
 impl Default for Watch {
@@ -96,6 +98,7 @@ impl Default for Watch {
             files: Mutex::default(),
             looks: Mutex::default(),
             turns: watch::Sender::new(0),
+            restores: watch::Sender::new(0),
         }
     }
 }
@@ -104,6 +107,7 @@ impl Default for Watch {
 pub struct Hears {
     watch: Arc<Watch>,
     turns: watch::Receiver<u64>,
+    restores: watch::Receiver<u64>,
     told: u64,
     pub has_news: bool,
 }
@@ -115,6 +119,13 @@ impl Hears {
             std::future::pending::<()>().await;
         }
         self.has_news = true;
+    }
+
+    /// Whether a backup was put back since this was last asked.
+    pub fn was_restored(&mut self) -> bool {
+        let is_new = self.restores.has_changed().unwrap_or(false);
+        self.restores.mark_unchanged();
+        is_new
     }
 
     /// What is another one since this was last asked, each once and as it is now. Without a version it is gone.
@@ -140,6 +151,12 @@ impl Watch {
                 self.turns.send_replace(files.turn);
             }
         }
+    }
+
+    pub fn restored(&self) {
+        self.restores.send_modify(|count| *count += 1);
+        // Whoever listens is told now, and of the files once somebody looked.
+        self.turns.send_modify(|_| {});
     }
 
     pub fn saved_one(&self, doc: &Doc, version: &str) {
@@ -172,6 +189,7 @@ impl Store {
     /// Tells of every change from now on. It takes a look at the folder when nobody was listening.
     pub fn hear(&self) -> Hears {
         let turns = self.watch.turns.subscribe();
+        let restores = self.watch.restores.subscribe();
         let mut looked = lock(&self.watch.looks);
         if !lock(&self.watch.files).is_on {
             *looked = Some(Instant::now());
@@ -181,6 +199,7 @@ impl Store {
         Hears {
             watch: Arc::clone(&self.watch),
             turns,
+            restores,
             told,
             has_news: false,
         }

@@ -3,7 +3,8 @@ use super::answer::Wrong;
 use super::{
     Shared, agents, alerts, backups, connections, control, copies, copy, decks, display, drafts,
     export, files, history, library, live, logs, monitors, network, outside_picture, own, packages,
-    pages, pair, parts, plugin_picture, programs, rules, sensors, status, ticket, uses, values,
+    pages, pair, parts, plugin_picture, programs, report, rules, sensors, status, ticket, uses,
+    values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -42,6 +43,8 @@ pub enum Who {
 const MOST: usize = 2 * 1024 * 1024;
 const MOST_PICTURE: usize = 20 * 1024 * 1024;
 const MOST_PACKAGE: usize = sidegrid_formats::LARGEST_FILE as usize;
+/// The body is too large for the memory: the handler reads it bit by bit, and holds it to a limit of its own.
+const READS_ITSELF: usize = usize::MAX;
 /// What a display or a remote says is short, but for the names of the values it asks for.
 const MOST_SAID: usize = 16 * 1024;
 const MOST_NAMES: usize = 512 * 1024;
@@ -95,7 +98,9 @@ const NETWORK: &str = "/api/network";
 const LOG: &str = "/api/logs/{program}";
 const DRAFT: &str = "/api/drafts/{kind}/{id}";
 const BACKUPS: &str = "/api/backups";
+const BACKUP: &str = "/api/backups/{name}";
 const RESTORE: &str = "/api/backups/{name}/restore";
+const BACKUP_FILE: &str = "/api/backup-file";
 pub const LIVE: &str = "/api/live";
 const NAMES: &str = "/api/live/{connection}/names";
 const HISTORY: &str = "/api/history";
@@ -167,7 +172,11 @@ pub fn table() -> Vec<Route> {
         route(Method::POST, "/api/copies/seen", ThisPc, copies::seen),
         route(Method::GET, BACKUPS, ThisPc, backups::all),
         route(Method::POST, BACKUPS, ThisPc, backups::make),
+        route(Method::GET, BACKUP, ThisPc, backups::one),
+        route(Method::DELETE, BACKUP, ThisPc, backups::delete),
         route(Method::POST, RESTORE, ThisPc, backups::restore),
+        route(Method::POST, BACKUP_FILE, ThisPc, backups::take_in).most(READS_ITSELF),
+        route(Method::GET, "/api/report", ThisPc, report::read),
         route(Method::POST, "/api/pair", Anyone, pair::ask),
         route(Method::GET, "/api/pair", Anyone, pair::fetch),
         route(Method::GET, "/api/displays", ThisPc, control::displays),
@@ -391,6 +400,9 @@ fn hook(shared: &Shared, from: IpAddr, request: &Request) -> Option<agents::Hook
 }
 
 async fn handed(shared: &Shared, request: Request, most: usize, next: Next) -> Response {
+    if most == READS_ITSELF {
+        return next.run(request).await;
+    }
     // Read here, and only from who may: a handler gets all of it or is not called.
     let (head, body) = request.into_parts();
     match shared.bodies.read(body, most).await {

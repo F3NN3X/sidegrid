@@ -1,9 +1,9 @@
 //! Putting a backup back. What is in it is unpacked beside what is there, and then they change places, one after the other. That can't
 //! be done in one step, so a mark says that it has begun: a start that finds it goes on until it is done, and one that doesn't find
 //! it has everything as it was. What was replaced goes to `state/set-aside/`.
-use super::backup::{self, ABOUT, FORMAT, LIMITS, STATE, TOP};
-use super::{Refused, aside, disk};
-use crate::log;
+use super::backup::{self, ABOUT, LIMITS, STATE, TOP};
+use super::{Refused, aside, disk, inside};
+use crate::{clock, log};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::fs;
@@ -15,6 +15,8 @@ const FOLDER: &str = "restore";
 /// Beside what is unpacked, so nothing in a zip can be taken for it.
 const MARK: &str = "restore/begun";
 const UNPACKED: &str = "restore/new";
+/// Another word for each backup that was put back. A window can hear of it after the next start too.
+const LAST: &str = "state/restored";
 const AGAIN: Duration = Duration::from_millis(100);
 
 /// What the mark says: where everything goes that is replaced, and which places the backup has something for.
@@ -47,8 +49,11 @@ pub fn unpack(root: &Path, file: &Path) -> Result<About, Refused> {
     let into = root.join(UNPACKED);
     let done = make(root, &into).and_then(|()| {
         sidegrid_formats::unpack(file, &into, &LIMITS).map_err(|why| {
-            let why = backup::told(why);
-            Refused::Unusable(format!("This backup can't be used: {why}."))
+            log::say(&format!(
+                "a backup can't be unpacked: {}",
+                backup::told(why)
+            ));
+            Refused::Unusable(backup::DAMAGED.into())
         })
     });
     done.and_then(|top| {
@@ -74,22 +79,10 @@ pub fn has_begun(root: &Path) -> bool {
 
 /// What a backup says of itself, when it is one that this version can read.
 fn known(top: &Path) -> Result<About, Refused> {
-    let about = fs::read(top.join(ABOUT)).ok();
-    let about: Option<Value> = about.and_then(|b| serde_json::from_slice(&b).ok());
-    let about = about.unwrap_or_default();
-    match about.get("format").and_then(Value::as_u64) {
-        Some(FORMAT) => {}
-        Some(_) => {
-            return Err(Refused::Unusable(
-                "This backup is from a newer Sidegrid.".into(),
-            ));
-        }
-        None => {
-            return Err(Refused::Unusable(
-                "This is not a backup of Sidegrid.".into(),
-            ));
-        }
-    }
+    let file = top.join(ABOUT);
+    let is_small = fs::metadata(&file).is_ok_and(|m| m.len() <= inside::LARGEST_DOCUMENT);
+    let about = is_small.then(|| fs::read(&file).ok()).flatten();
+    let about = inside::about(about).map_err(Refused::Unusable)?;
     let left = about.get("left").and_then(Value::as_array);
     let left = left.into_iter().flatten().filter_map(Value::as_str);
     let packages = about.get("packages").and_then(Value::as_array);
@@ -179,9 +172,24 @@ fn forward(root: &Path, begun: &Begun) -> io::Result<()> {
             disk::take(root, &new, &now)?;
         }
     }
+    // Before it counts as done, so no start finds the one without the other.
+    disk::write(
+        root,
+        &root.join(LAST),
+        clock::millis().to_string().as_bytes(),
+    )?;
     disk::remove(root, &root.join(MARK))?;
     forget(root);
     Ok(())
+}
+
+/// The word for the backup that was put back last.
+pub fn last(root: &Path) -> Option<String> {
+    let word = disk::read(root, &root.join(LAST)).ok().flatten()?;
+    let word = String::from_utf8(word).ok()?;
+    // It goes into the head of an answer.
+    let is_ours = !word.is_empty() && word.bytes().all(|b| b.is_ascii_digit());
+    is_ours.then_some(word)
 }
 
 /// Everything in its place as it was.
@@ -282,7 +290,8 @@ mod tests {
         put(&root, FILES[0], "first");
         put(&root, FILES[1], r#"{ "format": 1 }"#);
         put(&root, FILES[3], "one");
-        let made = backup::make(&root, None, &|doc| read(&root, doc), || {}).expect("a backup");
+        let made = backup::make(&root, backup::Why::You, &|doc| read(&root, doc), || {})
+            .expect("a backup");
         assert_eq!(made.left, ["state/secrets.json"]);
         put(&root, FILES[0], "second");
         put(&root, FILES[1], r#"{ "format": 1, "debug": true }"#);
@@ -320,8 +329,12 @@ mod tests {
                     disk::take(&root, from, to).expect("a move");
                 }
             }
-            Store::open(&root, "1");
+            let store = Store::open(&root, "1");
             let now = all(&root);
+            // A window that is still open hears that it was put back.
+            let settings = Doc::new(super::super::Kind::Settings, None).expect("one");
+            let knows = store.read(&settings).expect("there").restored;
+            assert_eq!(knows.is_some(), stop > 0);
             if stop == 0 {
                 assert_eq!(now, old);
             } else {

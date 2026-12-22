@@ -10,6 +10,7 @@ import { ask, send } from "../../server.ts";
 import { say } from "../messages.tsx";
 import { type Said, whyNot } from "../open/offer.ts";
 import { Why } from "../open/why.tsx";
+import { inWords, saveAs } from "../save-as.ts";
 import styles from "./export.module.css";
 
 export type What = Pick<WireMakeExport, "kind" | "name" | "page">;
@@ -18,19 +19,6 @@ export type What = Pick<WireMakeExport, "kind" | "name" | "page">;
 const LONGEST = 60;
 const GONE = "The server doesn't answer. Try again.";
 const UNSAVED = "Your last changes aren't saved yet, so they wouldn't be in it. See what the top line says of them.";
-
-/** What the browser saves is a file of the user's from then on. */
-function saveAs(name: string, bytes: Blob) {
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(bytes);
-  link.download = name;
-  link.click();
-  // It has read it by then.
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-}
-
-const inWords = (bytes: number) =>
-  bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
 /** What it says of itself, but for what it is called: the user has just written that. */
 const saysOf = ({ title, inside, left }: WireExport) =>

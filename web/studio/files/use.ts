@@ -13,6 +13,7 @@ export const files = new Files(server, unsaved);
 theLive().on("files", ({ files: changed }) => {
   for (const { kind, id, file, version } of changed) if (file === undefined) files.told(kind, id, version);
 });
+theLive().on("restored", () => files.restored());
 onAgain(() => files.again());
 
 beforeMoving({ save: () => files.flush(), isOwn: unsaved.isOwn });

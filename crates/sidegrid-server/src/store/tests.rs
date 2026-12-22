@@ -721,7 +721,7 @@ fn a_save_goes_on_while_a_backup_is_made() {
     let desk = screen("desk");
     let write = |title: &str, from: &MadeFrom| store.write(&desk, &a_screen(title), from);
     let first = write("Before", &MadeFrom::Nothing).expect("written");
-    let made = store.make_backup(None, || {
+    let made = store.make_backup(Why::You, None, || {
         write("After", &MadeFrom::Version(first.version.clone())).expect("it doesn't wait");
     });
     let made = made.expect("a backup");
@@ -742,21 +742,240 @@ fn what_is_aside_is_listed_with_or_without_a_reason() {
     assert_eq!(aside[1].now, "state/set-aside/20200101-000000/state");
 }
 
+/// The names of the backups there are, the newest first.
+fn names(store: &Store) -> Vec<String> {
+    let (all, _) = store.backups().expect("listed");
+    all.into_iter().map(|backup| backup.name).collect()
+}
+
 #[test]
-fn a_backup_is_ordered_by_when_it_was_made_and_never_the_one_that_goes() {
+fn only_backups_that_nobody_asked_for_go_and_never_the_one_that_is_kept() {
     let scratch = Scratch::new("order");
     let store = scratch.open();
+    let put = |name: &str| scratch.put(&format!("backups/{name}.zip"), "a zip");
     // Made while the clock was years ahead.
-    for number in 1..=10 {
-        scratch.put(&format!("backups/{number:06}-20990101-000000.zip"), "a zip");
-    }
+    let automatic = |number: u32| format!("{number:06}-20990101-000000-update");
+    let theirs = [
+        "000001-20990101-000000-you",
+        "000002-20990101-000000-file",
+        "000003-20990101-000000",
+    ];
+    theirs.iter().for_each(|name| put(name));
+    (4..=14).for_each(|number| put(&automatic(number)));
     scratch.put("backups/notes.zip", "not ours");
-    let made = store.back_up().expect("a backup").name;
-    assert!(made.starts_with("000011-"), "{made}");
-    let all = store.backups().expect("listed");
-    assert_eq!((all.len(), &all[0].0), (10, &made));
-    assert!(!all.iter().any(|(name, _)| name.starts_with("000001-")));
+    let oldest = automatic(4);
+    let made = store.make_backup(Why::Restore, Some(&oldest), || {});
+    let made = made.expect("a backup").name;
+    assert!(made.starts_with("000015-") && made.ends_with("-restore"));
+    let all = names(&store);
+    assert_eq!(all[0], made);
+    assert!(all.contains(&oldest) && !all.contains(&automatic(5)));
+    assert_eq!(all.len(), 3 + 1 + 9 + 1);
+    let yours = store.back_up().expect("a backup").name;
+    assert_eq!(names(&store).len(), all.len() + 1);
+    assert!(theirs.iter().all(|name| all.iter().any(|one| one == name)));
     assert_eq!(scratch.text("backups/notes.zip"), "not ours");
+    // One that can't be read says so, and can be deleted like the others.
+    let (listed, now) = store.backups().expect("listed");
+    assert!(now.is_some() && listed[0].inside.is_ok() && listed[2].inside.is_err());
+    for name in [&yours, &oldest] {
+        store.delete_backup(name).expect("deleted");
+    }
+    let gone = store.delete_backup("../../state/settings");
+    assert!(matches!(gone, Err(Refused::Missing)));
+    assert_eq!(names(&store).len(), all.len() - 1);
+}
+
+/// A zip with these files, as somebody else could make it.
+fn a_zip(files: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    let options = zip::write::SimpleFileOptions::default();
+    for (name, bytes) in files {
+        zip.start_file(*name, options).expect("begun");
+        std::io::Write::write_all(&mut zip, bytes).expect("written");
+    }
+    zip.finish().expect("done").into_inner()
+}
+
+const ABOUT: &[u8] = br#"{ "format": 1, "program": "2.0.0", "left": [], "packages": [] }"#;
+
+#[test]
+fn a_file_that_is_no_backup_leaves_nothing_here() {
+    let scratch = Scratch::new("hostile");
+    let store = scratch.open();
+    let about = ("sidegrid-backup/backup.json", ABOUT);
+    let large = vec![b' '; 17 * 1024 * 1024];
+    let mut damaged = a_zip(&[about, ("sidegrid-backup/mine/files/a.txt", b"some text")]);
+    let at = damaged.windows(9).position(|part| part == b"some text");
+    // In the data of the file, or in its packed form.
+    let at = at.unwrap_or_else(|| {
+        let name = b"mine/files/a.txt";
+        let found = damaged.windows(name.len()).position(|part| part == name);
+        found.expect("its name") + name.len() + 1
+    });
+    damaged[at] ^= 0xff;
+    let mut cut = a_zip(&[about]);
+    cut.truncate(cut.len() - 5);
+    let files = [
+        a_zip(&[about, ("sidegrid-backup/../../out.txt", b"out")]),
+        a_zip(&[
+            about,
+            ("sidegrid-backup/mine/files/../../../out.txt", b"out"),
+        ]),
+        a_zip(&[about, ("C:/out.txt", b"out")]),
+        a_zip(&[about, ("sidegrid-backup/state/secrets.json", b"{}")]),
+        a_zip(&[about, ("sidegrid-backup/state/remotes.json", b"{}")]),
+        a_zip(&[about, ("sidegrid-backup/state/displays.json", &large)]),
+        a_zip(&[("sidegrid-backup/backup.json", br#"{ "format": 2 }"#)]),
+        a_zip(&[("sidegrid-backup/mine/files/a.txt", b"no word of itself")]),
+        a_zip(&[("begun", b"")]),
+        damaged,
+        cut,
+        b"not a zip".to_vec(),
+        Vec::new(),
+    ];
+    for (number, file) in files.iter().enumerate() {
+        let taken = store.take_in_backup(&file[..]);
+        assert!(matches!(taken, Err(Refused::Unusable(_))), "{number}");
+        let left = fs::read_dir(scratch.0.join("backups")).expect("the folder");
+        assert_eq!(left.count(), 0, "{number}");
+    }
+    let above = scratch.0.parent().expect("a folder");
+    assert!(!above.join("out.txt").exists() && !scratch.0.join("out.txt").exists());
+}
+
+#[test]
+fn a_backup_from_a_file_allows_nothing_and_has_no_key() {
+    let scratch = Scratch::new("brought");
+    // With the mark that some editors put in front.
+    let safe = "\u{feff}{ \"format\": 1, \"safety\": { \"scripts\": false }, \"network\": { \"port\": 4001 } }";
+    scratch.put("state/settings.json", safe);
+    let decks = |gone: &str, sum: char| {
+        let nas = json!({
+            "id": "home", "title": "Home", "for": "home-assistant", "address": "https://home.example",
+            "certificate": format!("sha256:{}", sum.to_string().repeat(64)),
+        });
+        let deck = json!({ "id": "deck", "title": "Deck", "for": "deck", "fields": { "gone": [{ "name": gone, "at": 5 }] } });
+        json!({ "format": 1, "connections": [nas, deck] })
+    };
+    scratch.put("state/connections.json", &decks("Mine", 'a').to_string());
+    let here = r#"{ "format": 1, "displays": [{ "id": "desk", "title": "Desk", "kind": "page", "answer": true }] }"#;
+    scratch.put("state/displays.json", here);
+    let store = scratch.open();
+    let settings = br#"{ "format": 1, "units": { "wind": "kn" }, "safety": { "agents": true, "stream": true },
+        "network": { "others": true, "port": 4002, "pages": ["http://192.168.1.20"] }, "notices": { "apps": ["Mail"] }, "start": { "login": true }, "updates": { "packages": true } }"#;
+    let theirs = |id: &str| json!({ "id": id, "title": id, "kind": "page", "press": true, "answer": true, "key": format!("sha256:{}", "0".repeat(64)) });
+    let displays = json!({ "format": 1, "displays": [theirs("desk"), theirs("wall")] }).to_string();
+    let mut connections = decks("Theirs", 'b');
+    let secret: Value = serde_json::from_str(WITH_SECRETS).expect("JSON");
+    let secret = secret["connections"].as_array().expect("a list").clone();
+    connections["connections"]
+        .as_array_mut()
+        .expect("a list")
+        .extend(secret);
+    let top = "sidegrid-backup/state";
+    let file = a_zip(&[
+        ("sidegrid-backup/backup.json", ABOUT),
+        (&format!("{top}/settings.json"), settings),
+        (
+            &format!("{top}/connections.json"),
+            connections.to_string().as_bytes(),
+        ),
+        (&format!("{top}/displays.json"), displays.as_bytes()),
+    ]);
+    let name = store.take_in_backup(&file[..]).expect("taken in");
+    assert!(name.ends_with("-file"));
+    assert_eq!(scratch.text("state/settings.json"), safe, "only listed");
+    store.restore(&name, true).expect("restored");
+    let read = |file: &str| -> Value { serde_json::from_str(&scratch.text(file)).expect("JSON") };
+    let now = read("state/settings.json");
+    assert_eq!(now["units"]["wind"], "kn");
+    assert_eq!(now["safety"], json!({ "scripts": false }));
+    assert_eq!(now["network"], json!({ "port": 4001 }));
+    assert!(
+        ["notices", "start", "updates"]
+            .iter()
+            .all(|name| now.get(name).is_none())
+    );
+    assert!(!scratch.text("state/connections.json").contains("hunter"));
+    let now = read("state/connections.json");
+    // The Stream Deck's app deletes what is said to be gone: only what was said here.
+    let gone = &now["connections"][1]["fields"]["gone"];
+    assert_eq!(gone, &json!([{ "name": "Mine", "at": 5 }]));
+    // Accepted here, and not there.
+    let accepted = now["connections"][0]["certificate"].as_str();
+    assert_eq!(
+        accepted,
+        Some(format!("sha256:{}", "a".repeat(64)).as_str())
+    );
+    let own = json!([
+        { "id": "desk", "title": "desk", "kind": "page", "answer": true },
+        { "id": "wall", "title": "wall", "kind": "page" },
+    ]);
+    assert_eq!(read("state/displays.json")["displays"], own);
+}
+
+#[test]
+fn a_backup_is_put_back_whole_or_not_at_all() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let scratch = Scratch::new("whole");
+    let store = scratch.open();
+    let write = |title: &str, from: &MadeFrom| {
+        let saved = store.write(&screen("desk"), &a_screen(title), from);
+        MadeFrom::Version(saved.expect("written").version)
+    };
+    let first = write("Before", &MadeFrom::Nothing);
+    scratch.put("state/alerts.json", r#"{ "format": 1, "alerts": [] }"#);
+    let made = store.back_up().expect("a backup").name;
+    let second = write("After", &first);
+    let after = r#"{ "format": 1, "alerts": [], "off": true }"#;
+    scratch.put("state/alerts.json", after);
+    let title = |store: &Store| {
+        let read = store.read(&screen("desk")).expect("there");
+        let read: Value = serde_json::from_slice(&read.json).expect("JSON");
+        read["title"].as_str().expect("a title").to_string()
+    };
+    // It can be read, and neither written nor moved: the last of the places, when the others have changed already.
+    let held = fs::File::options()
+        .read(true)
+        .share_mode(1)
+        .open(scratch.0.join("state/alerts.json"))
+        .expect("held");
+    assert!(store.restore(&made, false).is_err());
+    assert_eq!(
+        (title(&store), scratch.text("state/alerts.json")),
+        ("After".into(), after.into())
+    );
+    assert!(!scratch.0.join("restore").exists());
+    assert!(
+        store
+            .read(&screen("desk"))
+            .expect("there")
+            .restored
+            .is_none()
+    );
+    drop(held);
+    store.restore(&made, false).expect("restored");
+    assert_eq!(title(&store), "Before");
+    assert!(!scratch.text("state/alerts.json").contains("off"));
+    // A window that didn't hear of it can't write over it, whatever it goes by.
+    for from in [&first, &second] {
+        let late = store.write_knowing(&screen("desk"), &a_screen("Late"), from, Some(""));
+        assert!(matches!(late, Err(Refused::Stale(_))));
+    }
+    // Nor after the server has started again.
+    drop(store);
+    let store = scratch.open();
+    let late = store.write_knowing(&screen("desk"), &a_screen("Late"), &first, Some(""));
+    assert!(matches!(late, Err(Refused::Stale(_))));
+    let knows = store.read(&screen("desk")).expect("there").restored;
+    let saved = store.write_knowing(&screen("desk"), &a_screen("New"), &first, knows.as_deref());
+    assert!(saved.is_ok());
+    // What was there is in a backup of its own.
+    let before = names(&store).remove(0);
+    assert!(before.ends_with("-restore"));
+    store.restore(&before, false).expect("restored");
+    assert_eq!(title(&store), "After");
 }
 
 #[test]
@@ -815,17 +1034,14 @@ fn a_restore_brings_back_what_was_and_another_version_makes_a_backup() {
     assert!(matches!(store.read(&desk), Err(Refused::Missing)));
     store.restore(&made.name, false).expect("restored");
     assert_eq!(store.read(&desk).expect("back").version, Some(version));
-    assert_eq!(store.backups().expect("listed").len(), 2);
+    assert_eq!(names(&store).len(), 2);
     drop(store);
 
     let store = Store::open(&scratch.0, "2");
-    assert_eq!(store.backups().expect("listed").len(), 2);
+    assert_eq!(names(&store).len(), 2);
     store.settle(|| {});
-    assert_eq!(store.backups().expect("listed").len(), 3);
-    for _ in 0..9 {
-        store.back_up().expect("a backup");
-    }
-    assert_eq!(store.backups().expect("listed").len(), 10);
+    let all = names(&store);
+    assert!(all.len() == 3 && all[0].ends_with("-update"));
 }
 
 /// Writes a screen by hand, as an editor does, past the store.
