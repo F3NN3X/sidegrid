@@ -3,6 +3,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod browser;
+mod closing;
 mod login;
 mod one;
 mod places;
@@ -12,6 +13,7 @@ mod server;
 mod tray;
 mod windows;
 
+use closing::Closing;
 use places::Places;
 use server::Keeper;
 use sidegrid_server::pc::session;
@@ -52,9 +54,11 @@ fn main() -> ExitCode {
     let app = tauri::Builder::default()
         .manage(keeper)
         .manage(places)
+        .manage(Closing::default())
         .invoke_handler(tauri::generate_handler![
             windows::open_settings,
-            windows::open_help
+            windows::open_help,
+            closing::closing
         ])
         .setup(move |app| {
             tray::create(app.handle())?;
@@ -62,7 +66,7 @@ fn main() -> ExitCode {
             let quits = handle.clone();
             only.when_asked(
                 move || windows::open_studio(&handle, None),
-                move || quits.exit(0),
+                move || closing::quit(&quits),
             );
             let handle = app.handle().clone();
             std::thread::spawn(move || handle.state::<Keeper>().keep(&handle));
@@ -135,6 +139,7 @@ fn a_page_only_calls_what_its_window_may() {
     let opens = ["open_settings", "open_help"];
     for window in ["studio", "settings", "help"] {
         assert!(buttons.iter().all(|cmd| may(window, PAGE, cmd)), "{window}");
+        assert!(may(window, PAGE, "closing"), "{window}");
         for cmd in opens {
             assert_eq!(may(window, PAGE, cmd), window == "studio", "{window} {cmd}");
         }
@@ -146,7 +151,13 @@ fn a_page_only_calls_what_its_window_may() {
             assert!(!may(window, PAGE, cmd), "{window} {cmd}");
         }
     }
-    let all = || buttons.iter().map(String::as_str).chain(opens);
+    let all = || {
+        buttons
+            .iter()
+            .map(String::as_str)
+            .chain(opens)
+            .chain(["closing"])
+    };
     // A display's page has the server's own address, and anything else is a stranger's.
     for page in [
         "http://127.0.0.1:3932/",

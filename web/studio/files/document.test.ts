@@ -522,3 +522,17 @@ it("keeps nothing in the browser of what has keys in it", async () => {
   await soon(() => expect(doc.state().is).toBe("gone"));
   expect(Object.keys(storage)).toEqual([]);
 });
+
+it("tries to save the displays as long as the window waits, since the browser keeps nothing of them", async () => {
+  const files = new Files(server, new Unsaved(storage, undefined));
+  const doc = files.open("displays") as unknown as Doc<Screen>;
+  await stands(doc, "saved");
+  server.isGone = true;
+  doc.change(named("one", "Late"));
+  await stands(doc, "gone");
+  const saving = files.lastSave();
+  server.back();
+  await saving;
+  expect(titles(server.doc)).toEqual(["Late", "Second"]);
+  expect(Object.keys(storage)).toEqual([]);
+});

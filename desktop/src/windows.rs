@@ -1,6 +1,7 @@
 //! The app's windows: the studio, and Settings and Help beside it. Their pages come from the server, and are given the token here each
 //! time they are loaded: no route gives it out, and a page keeps it nowhere. What a page may ask of the app is in `capabilities/`.
 use crate::browser;
+use crate::closing::{self, Closing};
 use crate::places::{self, Places};
 use crate::server::Keeper;
 use sidegrid_server::log;
@@ -96,6 +97,8 @@ fn open_beside(app: &AppHandle, kind: &Kind) {
 
 fn show(app: &AppHandle, kind: &Kind, section: Option<&str>, run: &Run) {
     if let Some(window) = app.get_webview_window(kind.label) {
+        // One that was about to close is wanted again.
+        app.state::<Closing>().forget(&window);
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
@@ -153,7 +156,11 @@ fn create(
     let of = window.clone();
     window.on_window_event(move |event| match event {
         WindowEvent::Moved(_) | WindowEvent::Resized(_) => of.state::<Places>().remember(&of),
-        WindowEvent::CloseRequested { .. } => of.state::<Places>().write(),
+        WindowEvent::CloseRequested { api, .. } => {
+            of.state::<Places>().write();
+            closing::pressed(&of, api);
+        }
+        WindowEvent::Destroyed => of.state::<Closing>().forget(&of),
         _ => {}
     });
     Ok(())

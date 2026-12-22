@@ -2,3 +2,8 @@
 identifier = "open-windows"
 description = "Opens the windows for Settings and Help."
 commands.allow = ["open_settings", "open_help"]
+
+[[permission]]
+identifier = "closing"
+description = "Says how far a page is with saving, when its own window is to close."
+commands.allow = ["closing"]

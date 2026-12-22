@@ -1,5 +1,5 @@
 //! The icon by the clock: the app is here also when no window is open.
-use crate::windows;
+use crate::{closing, windows};
 use tauri::AppHandle;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -26,7 +26,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => away_from_the_menu(app, None),
             "displays" => away_from_the_menu(app, Some("screens")),
-            "quit" => app.exit(0),
+            "quit" => closing::quit(app),
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
