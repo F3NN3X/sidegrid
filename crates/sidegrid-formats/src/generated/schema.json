@@ -5647,7 +5647,7 @@
     },
     "PartState": {
       "title": "PartState",
-      "description": "When a style counts. pressed is a finger on it right now.",
+      "description": "When a style counts. up and down are values that went up or down. pressed is a finger on it right now.",
       "type": "string",
       "enum": [
         "normal",
@@ -5655,6 +5655,8 @@
         "dial",
         "icon",
         "ok",
+        "up",
+        "down",
         "info",
         "warning",
         "danger",
@@ -8326,7 +8328,7 @@
     },
     "StateWord": {
       "title": "StateWord",
-      "description": "What a state means. current is the one that's chosen, or going on now. The theme decides how it looks.",
+      "description": "What a state means. current is the one that's chosen, or going on now. up and down only say which way something went: they have the colours of ok and danger, and are never an alarm. The theme decides how it looks.",
       "type": "string",
       "enum": [
         "ok",
@@ -8335,7 +8337,9 @@
         "danger",
         "on",
         "off",
-        "current"
+        "current",
+        "up",
+        "down"
       ]
     },
     "Style": {
@@ -10263,7 +10267,7 @@
           "items": {
             "$ref": "#/$defs/SeriesRole"
           },
-          "description": "The colour of each line, in the same order.",
+          "description": "The colour of each line, in order; state is ignored.",
           "maxItems": 6
         },
         "scale": {

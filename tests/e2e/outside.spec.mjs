@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { madeUpDisplay } from "./made-up-display.mjs";
-import { ownServer } from "./server.mjs";
+import { listen, ownServer } from "./server.mjs";
 
 /** Tries all that it may not, and tells its own server what came of it: the only one it can tell. */
 const STRANGER = `<!doctype html><title>Stranger</title><body><p>Hello from outside</p><script>
@@ -44,7 +44,7 @@ async function stranger() {
     answer.writeHead(200, { "content-type": "text/html", "set-cookie": "seen=before; path=/" });
     return answer.end(pathname === "/page" ? STRANGER : "ok");
   });
-  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  await listen(server);
   const of = (path) => asked.filter(({ url }) => url.startsWith(path));
   return {
     origin: `http://127.0.0.1:${server.address().port}`,

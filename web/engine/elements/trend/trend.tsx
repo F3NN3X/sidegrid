@@ -7,7 +7,7 @@ import type { Point } from "../../values/past";
 import type { Look } from "../../values/readers";
 import { about, type Scale } from "../../values/reading";
 import { mark, say } from "../../write";
-import { common } from "../common";
+import { common, givenRole } from "../common";
 import { Line } from "../text/text";
 
 /** What the lines are drawn in. The browser stretches it to the size the graph has, so another size draws nothing again. */
@@ -20,6 +20,8 @@ interface Drawn {
   points: Point[];
   from: number;
   to: number;
+  /** The points are one value that is a list of readings, and not what was kept of a value. */
+  isList?: boolean;
 }
 
 /** The ends of the scale: what the value says, or round numbers about what was read and the level lines `at`. */
@@ -52,20 +54,25 @@ export function placing({ from, to }: Drawn, { low, high }: Scale, isLog: boolea
 }
 type Placing = ReturnType<typeof placing>;
 
-/** The columns of a graph that is made of those, each as high as the middle of its readings. */
-function columns({ points, from, to }: Drawn, { y }: Placing): string {
-  const all = Array.from({ length: COLUMNS }, () => ({ sum: 0, count: 0 }));
+/**
+ * The columns of a graph that is made of those, each as high as the middle of its readings. A list with more readings than columns has the
+ * highest of them, so that a short peak is still there.
+ */
+export function columns({ points, from, to, isList }: Drawn, { y }: Placing): string {
+  const all = Array.from({ length: COLUMNS }, () => ({ sum: 0, count: 0, most: Number.NEGATIVE_INFINITY }));
+  const isPeak = isList && points.length > COLUMNS;
   for (const [at, value] of points) {
     const column = all[Math.min(Math.max(Math.floor(((at - from) / (to - from)) * COLUMNS), 0), COLUMNS - 1)];
     if (value === null) continue;
     column.sum += value;
     column.count++;
+    column.most = Math.max(column.most, value);
   }
   // Between two readings that are further apart than a column is wide, the one before holds.
   let last: string | undefined;
   return all
-    .map(({ sum, count }, i) => {
-      if (count > 0) last = y(sum / count);
+    .map(({ sum, count, most }, i) => {
+      if (count > 0) last = y(isPeak ? most : sum / count);
       return last === undefined ? "" : `M${(((i + 0.5) / COLUMNS) * WIDTH).toFixed(1)} ${HEIGHT}V${last}`;
     })
     .join("");
@@ -133,12 +140,13 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
     const span = typeof minutes === "number" ? undefined : scope.value(minutes);
     const minutesOf = (look: Look) => (span ? Number(span(look).value) || 5 : Number(minutes));
     const reads = names.map((name, i) => scope.past(name, spec, minutesOf, `${key} ${i}`));
+    const readState = scope.states(spec.state);
     const drawings = [...node.querySelectorAll(".lines")];
     const levels = [...node.querySelectorAll(".at")];
     const ats = (spec.lines ?? []).map(({ at }) => (typeof at === "string" ? scope.raw(at) : () => ({ value: at })));
     const places = [...node.querySelectorAll(".axis > span")];
     return (look: Look) => {
-      const all = reads.map((read) => read(look));
+      const [all, given] = [reads.map((read) => read(look)), readState(look)];
       const { style = "area", lead = "none" } = scope.worn(look)?.whole.elements.trend ?? {};
       const first = all[0].now;
       const levelsNow = ats.map((read) => Number(read(look).value ?? Number.NaN) * first.how.times);
@@ -151,14 +159,15 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
         mark(above, "d", style === "hand" ? byHand(one, at) : line);
         mark(below, "d", area);
         mark(end, "d", lead === "none" || isColumned ? undefined : leadOf(one, at));
-        if (i === 0 && !spec.roles) mark(drawings[i], "data-role", one.now.role);
+        if (i === 0 && !spec.roles) mark(drawings[i], "data-role", givenRole(given) ?? one.now.role);
       });
       const { y } = placing(all[0], scale, spec.scale === "log");
       levelsNow.forEach((at, i) => {
         mark(levels[i], "d", at >= scale.low && at <= scale.high ? `M0 ${y(at)}H${WIDTH}` : undefined);
       });
       mark(node, "data-old", first.isOld ? "" : undefined);
-      scope.means(node, first.state);
+      // With roles those decide the colours: an alarm that nothing on the graph shows would not be one.
+      scope.means(node, first.state, ...(spec.roles ? [] : given));
       axis(places, scale, first, scope);
     };
   };

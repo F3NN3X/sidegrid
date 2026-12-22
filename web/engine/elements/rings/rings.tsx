@@ -5,7 +5,7 @@ import { useRead } from "../../read";
 import type { Scope } from "../../scope";
 import type { Look } from "../../values/readers";
 import { mark } from "../../write";
-import { common, isLoud } from "../common";
+import { common, givenRole, isLoud } from "../common";
 
 const MOST = 4;
 
@@ -54,7 +54,7 @@ export function RingsElement({ spec, scope }: { spec: Rings; scope: Scope }) {
         // Without a top nothing says how full it is.
         const share = now.state === "missing" || now.ends.high === undefined ? 0 : now.share;
         const own = kept[i].role ?? (kept[i].i > 0 ? `series-${kept[i].i + 1}` : now.role);
-        mark(rings[i], "data-role", given.find(isLoud) ?? (isLoud(now.role) ? now.role : own));
+        mark(rings[i], "data-role", givenRole(given) ?? (isLoud(now.role) ? now.role : own));
         mark(rings[i], "data-old", now.isOld ? "" : undefined);
         mark(filled, "data-empty", share === 0 ? "" : undefined);
         filled.style.setProperty("stroke-dashoffset", (100 - share * 100).toFixed(2));

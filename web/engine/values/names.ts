@@ -489,5 +489,15 @@ const AGO: Found = { info: { unit: "s" } };
 const SEVERAL = "connections";
 const LISTED: Info = { type: "list", key: "id", fields: FIELDS as Info["fields"] };
 
-const WORDS: ReadonlySet<unknown> = new Set<StateWord>(["ok", "info", "warning", "danger", "on", "off", "current"]);
+const WORDS: ReadonlySet<unknown> = new Set<StateWord>([
+  "ok",
+  "info",
+  "warning",
+  "danger",
+  "on",
+  "off",
+  "current",
+  "up",
+  "down",
+]);
 export const isState = (value: unknown): value is StateWord => WORDS.has(value);

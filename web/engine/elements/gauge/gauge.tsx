@@ -6,7 +6,7 @@ import type { Drawing, Slot } from "../../theme/drawing";
 import type { Outfit } from "../../theme/wardrobe";
 import type { Look } from "../../values/readers";
 import { mark } from "../../write";
-import { common, isLoud } from "../common";
+import { common, givenRole, isLoud } from "../common";
 import { Drawn } from "../drawn";
 import { Figure, figure } from "../number/number";
 import { Line } from "../text/text";
@@ -65,7 +65,7 @@ export function GaugeElement({ spec, scope }: { spec: Gauge; scope: Scope }) {
       else scope.means(node, now.state, ...given);
       // The longer the number, the smaller it is written, so it stays inside the ring.
       middle?.style.setProperty("--length", middle.getAttribute("data-length"));
-      mark(node, "data-role", given.find(isLoud) ?? now.role);
+      mark(node, "data-role", givenRole(given) ?? now.role);
       mark(ring.parentElement as Element, "data-old", now.isOld ? "" : undefined);
       mark(ring, "data-empty", now.share === 0 ? "" : undefined);
       ring.style.setProperty("stroke-dashoffset", (100 - now.share * 100).toFixed(2));

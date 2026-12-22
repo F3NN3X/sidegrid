@@ -1,6 +1,6 @@
 # Making a widget
 
-A widget says which values to show and how they belong together. The theme decides how it looks and the app fits it to the card, so a widget has no colours, no fonts and no sizes in pixels.
+A widget says which values to show and how they belong together. The theme decides how it looks and the app fits it to the card, so a widget has no colours, no fonts and no sizes in pixels: use `size`, `grow` and `style`.
 
 ## How to work
 
@@ -71,8 +71,8 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 ## What makes a good widget
 
 - One thing in front, the rest quieter. Give the number that matters most `XL` or `XXL` and `grow`; if everything is large, nothing is. A `text` with `"style": "label"` is quiet.
-- A name and its value stay together. Say a state in words as well, never by colour alone.
-- Mark everything the widget can do without with `drop`. The highest number goes first, only what makes room goes, and a part is shown whole or not at all. Try this first: most widgets need no second layout.
+- A name and its value stay together. Say a state in words as well, never by colour alone. What only went up or down is `up` or `down`: `danger` alarms the whole card.
+- Mark everything the widget can do without with `drop`. The highest number goes first, only what makes room goes, and a part is shown whole or not at all. Without it parts shrink until they can't be read. Most widgets need no second layout.
 - When `drop` is not enough, `pick` chooses another arrangement from `layouts`, for cards below a `width` or `height`. Let it follow settings only, never a value that changes: the layout would jump.
 - Lists: `limit` them and say what happens to the rest with `overflow`; give a list or a graph `grow`.
 - Say what is missing: `needs`, `idle` and `hint`.
@@ -172,11 +172,8 @@ export const draw = {
 ## Common mistakes
 
 - A misspelled value name. `check` suggests the right one.
-- Colours, pixels or fonts in a widget. Use `size`, `grow` and `style`; the theme does the rest.
 - A `gauge` or `bar` on a value without a top (`max`) has nothing to show against.
 - Using `item.` outside `repeat`, `table`, `timeline` and the `details` of a list.
 - Using `set.` for a setting the widget does not declare under `settings`.
 - A `needs` without an `idle` text: there is then nothing to show while it does not hold.
 - Two elements with the same `id` in one arrangement.
-- Making everything `XL`, or marking nothing with `drop`: at a small size parts shrink until they can't be read.
-- Putting a number and its unit in a text, so it no longer follows the value's unit.

@@ -441,7 +441,7 @@ export class Scope {
     key: string,
     /** What is no number as one, for its place in the past. On and off are kept as 1 and 0. */
     numbered = ({ value }: Shown): number | null => (typeof value === "boolean" ? Number(value) : null),
-  ): Read<{ now: Shown; points: Point[]; from: number; to: number }> {
+  ): Read<{ now: Shown; points: Point[]; from: number; to: number; isList?: boolean }> {
     const read = this.value(raw, differs);
     const readings = new Readings(
       this.#history,
@@ -462,7 +462,7 @@ export class Scope {
             typeof one === "number" && Number.isFinite(one) ? one * now.how.times : null,
           ],
         );
-        return { now, points, from, to };
+        return { now, points, from, to, isList: true };
       }
       const isUnsaid = has === undefined && !this.names.isSaid(now.name, look);
       const value = isUnsaid ? undefined : typeof now.value === "number" ? now.value : numbered(now);

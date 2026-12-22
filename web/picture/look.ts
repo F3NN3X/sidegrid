@@ -28,6 +28,8 @@ export interface Problem {
     | "not drawn"
     | "effect"
     | "slow"
+    // A picture or a drawing that never came.
+    | "not there"
     // Nothing wrong: which layout of its widget a card has.
     | "layout";
   /** Of what was dropped: which element it is, and its number. */
@@ -36,7 +38,7 @@ export interface Problem {
   seen?: number;
 }
 
-const isSeen = (node: Element) => node.checkVisibility({ visibilityProperty: true });
+export const isSeen = (node: Element) => node.checkVisibility({ visibilityProperty: true });
 
 /** The texts there are to see, each with the place its letters have. */
 function textsIn(card: Element): { node: HTMLElement; text: string; box: DOMRect }[] {
@@ -138,9 +140,8 @@ function contrast(node: Element): number {
 /** How far in from its right edge a text ends in dots: a chip has some room beside its letters. */
 const inside = (line: Element) => Number.parseFloat(getComputedStyle(line).paddingRight) || 0;
 
-function lookAtText({ node, text, box }: ReturnType<typeof textsIn>[number], card: Element): Problem[] {
-  const said: Problem[] = [];
-  const style = getComputedStyle(node);
+/** Whether all of a text can be seen. */
+function lookForAll({ node, text, box }: ReturnType<typeof textsIn>[number], card: Element): Problem[] {
   const line = node.closest(".text");
   const room = line?.getBoundingClientRect();
   const isLines = line?.matches("[data-lines]");
@@ -156,8 +157,13 @@ function lookAtText({ node, text, box }: ReturnType<typeof textsIn>[number], car
         : (room.right - inside(line) - box.left) / box.width;
   // A block of a timeline has the room its time gives it, so the name beside its time ends where the block does.
   const isName = line?.matches(".timeline .span .row > .text + .text");
-  if (seen < 0.998 && !isName) said.push({ what: "cut", of: text, seen });
-  else if (seen >= 0.998 && clips(box, node, card)) said.push({ what: "clipped", of: text });
+  if (seen < 0.998) return isName ? [] : [{ what: "cut", of: text, seen }];
+  return clips(box, node, card) ? [{ what: "clipped", of: text }] : [];
+}
+
+function lookAtText({ node, text }: ReturnType<typeof textsIn>[number]): Problem[] {
+  const said: Problem[] = [];
+  const style = getComputedStyle(node);
   if (Number.parseFloat(style.fontSize) < TEXT) said.push({ what: "hard to read", of: `${text}: ${style.fontSize}` });
   const has = contrast(node);
   const least = node.closest('[data-state="off"], [data-state="missing"], [data-role="dim"]') ? QUIET : CONTRAST;
@@ -199,11 +205,22 @@ function goneFrom(card: Element): Problem[] {
   return [...new Set(said)].map((of) => ({ what: "dropped", of }));
 }
 
+/** Whether it only says that it has no room; of a card whose details are in its place, whether those do. */
+export const isTooSmall = (card: Element) =>
+  (card.querySelector(".details") ?? card).querySelector("[data-too-small]") !== null;
+
 /** Everything that is wrong with a card, and what it left out. */
 export function look(card: Element): Problem[] {
   const own = card.getBoundingClientRect();
-  if (card.querySelector("[data-too-small]")) return [{ what: "too small", of: `${own.width} x ${own.height}` }];
-  const said = [...goneFrom(card), ...lookAtDrawings(card)];
+  if (isTooSmall(card)) return [{ what: "too small", of: `${own.width} x ${own.height}` }];
+  const texts = textsIn(card);
+  return [...goneFrom(card), ...lookAtDrawings(card), ...placed(card, texts), ...texts.flatMap(lookAtText)];
+}
+
+/** What of a card has no room where it is. */
+export function placed(card: Element, texts = textsIn(card)): Problem[] {
+  const own = card.getBoundingClientRect();
+  const said: Problem[] = [];
   for (const node of card.querySelectorAll(".body *")) {
     if (!isSeen(node) || node.closest("svg, [data-part=bar], .heat") !== null) continue;
     const { left, right, top, bottom, width } = node.getBoundingClientRect();
@@ -211,8 +228,7 @@ export function look(card: Element): Problem[] {
       if (!clips(new DOMRect(left, top, right - left, bottom - top), node, card))
         said.push({ what: "sticks out", of: `${node.className} ${node.textContent?.slice(0, 30)}` });
   }
-  const texts = textsIn(card);
-  for (const text of texts) said.push(...lookAtText(text, card));
+  for (const text of texts) said.push(...lookForAll(text, card));
   const parts = texts.map((text) => ({ text: text.text, box: seenOf(text, card) }));
   parts.forEach((a, i) => {
     for (const b of parts.slice(i + 1)) {

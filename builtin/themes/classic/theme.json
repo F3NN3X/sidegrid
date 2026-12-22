@@ -68,6 +68,16 @@
         "fill": "label"
       }
     },
+    "label:up": {
+      "text": {
+        "fill": "ok"
+      }
+    },
+    "label:down": {
+      "text": {
+        "fill": "danger"
+      }
+    },
     "text": {
       "text": {
         "fill": "text"
@@ -92,6 +102,18 @@
     "number:danger": {
       "text": {
         "fill": "danger"
+      }
+    },
+    "number:up": {
+      "text": {
+        "fill": "ok",
+        "glow": null
+      }
+    },
+    "number:down": {
+      "text": {
+        "fill": "danger",
+        "glow": null
       }
     },
     "number:missing": {
@@ -174,6 +196,16 @@
       },
       "text": {
         "fill": "ink"
+      }
+    },
+    "chip:up": {
+      "text": {
+        "fill": "ok"
+      }
+    },
+    "chip:down": {
+      "text": {
+        "fill": "danger"
       }
     },
     "button": {
@@ -265,6 +297,18 @@
         "fill": "danger"
       }
     },
+    "digit:up": {
+      "text": {
+        "fill": "ok",
+        "glow": null
+      }
+    },
+    "digit:down": {
+      "text": {
+        "fill": "danger",
+        "glow": null
+      }
+    },
     "digit:missing": {
       "text": {
         "fill": "dim"
@@ -316,6 +360,16 @@
       }
     },
     "lamp:danger": {
+      "box": {
+        "fill": "danger"
+      }
+    },
+    "lamp:up": {
+      "box": {
+        "fill": "ok"
+      }
+    },
+    "lamp:down": {
       "box": {
         "fill": "danger"
       }
@@ -397,6 +451,16 @@
         "fill": "danger"
       }
     },
+    "text:up": {
+      "text": {
+        "fill": "ok"
+      }
+    },
+    "text:down": {
+      "text": {
+        "fill": "danger"
+      }
+    },
     "text:off": {
       "text": {
         "fill": "dim"
@@ -408,6 +472,16 @@
       }
     },
     "title:danger": {
+      "text": {
+        "fill": "danger"
+      }
+    },
+    "title:up": {
+      "text": {
+        "fill": "ok"
+      }
+    },
+    "title:down": {
       "text": {
         "fill": "danger"
       }

@@ -16,7 +16,7 @@ import type { Drawn, Source } from "../engine/source";
 import { Stage } from "../engine/stage";
 import type { Outfit } from "../engine/theme/wardrobe";
 import { Known } from "../engine/values/known";
-import { Names } from "../engine/values/names";
+import { Names, within } from "../engine/values/names";
 import type { Screen, Source as SourceFile, ThemeChoice, Widget, WireOwnScreen } from "../formats/types";
 import { boardOf, boardWidgets } from "./board";
 import { at, type Frame, fileOf, given, heard, tell } from "./given";
@@ -24,6 +24,7 @@ import { look, type Problem } from "./look";
 import "./picture.css";
 import { CHOSEN, historyOf, knownOf, NOW, nowOf, pictureOf, playedOf, SAMPLES, type Sample, valuesOf } from "./samples";
 import { slowIn } from "./slow";
+import { sweep } from "./sweep";
 import { themeFile, themeOf, themes } from "./themes";
 
 type Files<T> = Record<string, T>;
@@ -63,9 +64,11 @@ const sources = [
   ...Object.values(
     files<SourceFile>(import.meta.glob("../../builtin/sources/*/source.json", { eager: true, import: "default" })),
   ),
+  ...(given?.own ?? []).map((text): SourceFile => JSON.parse(text)),
   ...(given?.sources ?? []),
 ];
-const known = knownOf(sources);
+/** What the command read just now goes before what was there when this page was built. */
+const known = [...new Map(knownOf(sources).map((value) => [value.id, value])).values()];
 
 /** The values the query gives. */
 const own = Object.entries<unknown>(JSON.parse(new URLSearchParams(location.search).get("values") ?? "{}"));
@@ -82,6 +85,8 @@ interface Picture {
   page?: string;
   title?: string;
   effects?: boolean;
+  /** With the details of the first item of its list open. */
+  open?: boolean;
 }
 export interface Said extends Problem {
   name: string;
@@ -99,8 +104,18 @@ declare global {
   }
 }
 
-function sourceOf(sample: Sample, needs: string[]): Source {
-  const values = new Map([...valuesOf(sources, sample, needs), ...own]);
+/** Those without which a widget only says that there is nothing to show. */
+const needs = Object.values(widgets).flatMap(({ needs }) => (needs === undefined ? [] : namesIn(needs)));
+const valued = new Map<Sample, Map<string, unknown>>();
+/** The values of a kind: the same ones for all pictures. */
+function valuesFor(sample: Sample) {
+  const values = valued.get(sample) ?? new Map([...valuesOf(sources, sample, needs), ...own]);
+  valued.set(sample, values);
+  return values;
+}
+
+function sourceOf(sample: Sample): Source {
+  const values = valuesFor(sample);
   return {
     values: { listen: () => () => {}, get: (name) => values.get(name), age: () => 0 },
     clock: { now: () => NOW, every: () => () => {} },
@@ -130,13 +145,41 @@ function lacking({ theme, pages }: Screen): Pick<WireOwnScreen, "gone" | "lacks"
   return { gone, lacks: Object.fromEntries(gone.map((name) => [name.split("/")[0], "missing"])) };
 }
 
-function drawnOf({ screen, effects }: Picture): Drawn {
+const infos = new Known(
+  new Map(known.map((value) => [value.id, value])),
+  known.map(({ id }) => id),
+);
+const namesOf = (widget: Widget, card: Screen["pages"][number]["cards"][number]) =>
+  Names.of(card, widget, infos, new Map(Object.entries(widget.my ?? {})));
+const lookAt = (values: Map<string, unknown>) => ({
+  live: (name: string) => values.get(name),
+  own: () => {},
+  isOld: () => false,
+  now: () => NOW,
+  state: () => undefined,
+});
+
+/** The widget with the first item of its list open. As it is when there is none. */
+function opened({ name, screen, sample }: Picture): Record<string, Widget> {
+  const [widget, card] = [widgets[name], screen.pages[0].cards[0]];
+  if (!widget?.details) return widgets;
+  const { open, from } = widget.details;
+  const names = namesOf(widget, card);
+  const look = lookAt(valuesFor(sample));
+  const list = names.get(names.whole(from)(look), look);
+  const key = Array.isArray(list) ? within(list[0], [names.info(from).key ?? "id"], "id") : undefined;
+  if (typeof key !== "string" && typeof key !== "number") return widgets;
+  return { ...widgets, [name]: { ...widget, my: { ...widget.my, [open.replace(/^my\./, "")]: key } } };
+}
+
+function drawnOf(picture: Picture): Drawn {
+  const { screen, effects, open } = picture;
   const own: WireOwnScreen = {
     version: "1",
     // A picture stands still, unless it is one of the effects.
     display: { effects: effects ? "full" : "none" },
     screen,
-    widgets,
+    widgets: open ? opened(picture) : widgets,
     scripts,
     themes: Object.fromEntries(themes.map((name) => [name, "1"])),
     changes: {},
@@ -236,30 +279,36 @@ function pictures(query: URLSearchParams): Picture[][] {
 }
 
 /** One that the command asks for. */
-function pictureFrom({ title, width, height, sample, effects, theme = "sidegrid/classic", ...of }: Frame): Picture {
+function pictureFrom({
+  title,
+  width,
+  height,
+  sample,
+  effects,
+  open,
+  theme = "sidegrid/classic",
+  ...of
+}: Frame): Picture {
   const size = { width, height };
   const own = of.widget
     ? alone(of.widget, size, theme, sample, of.settings ?? {})
     : (of.screen ?? boardOf(size, theme));
-  return { name: of.widget ?? title, title, size, sample, effects, screen: own, page: of.page };
+  return { name: of.widget ?? title, title, size, sample, effects, open, screen: own, page: of.page };
 }
 
-const sizeOf = ({ size }: Picture) => `${size.width}x${size.height}`;
-/** What each picture wears now. */
-const outfits: (Outfit | undefined)[] = [];
-function wornBy() {
-  const at = outfits.push(undefined) - 1;
-  return (outfit: Outfit) => {
-    outfits[at] = outfit;
+const sizeOf = ({ size }: Pick<Picture, "size">) => `${size.width}x${size.height}`;
+/** A picture with all it takes to draw it, and what it wears now. */
+function madeOf(picture: Picture) {
+  const now: { outfit?: Outfit } = {};
+  const worn = (outfit: Outfit) => {
+    now.outfit = outfit;
   };
+  return { ...picture, source: sourceOf(picture.sample), drawn: drawnOf(picture), worn, now };
 }
+export type Made = ReturnType<typeof madeOf>;
 const asked = given?.rows.map((row) => row.map(pictureFrom)) ?? pictures(new URLSearchParams(location.search));
-const made = asked.map((row) =>
-  row.map((picture) => {
-    const needs = Object.values(widgets).flatMap(({ needs }) => (needs === undefined ? [] : namesIn(needs)));
-    return { ...picture, source: sourceOf(picture.sample, needs), drawn: drawnOf(picture), worn: wornBy() };
-  }),
-);
+const made = asked.map((row) => row.map(madeOf));
+const outfitsNow = () => made.flat().map(({ now }) => now.outfit);
 
 /** What of the theme isn't as it says: in words, and as the parts that are drawn in a plain way until they have their own. */
 const ofTheme = ({ said, whole }: Outfit): Pick<Problem, "what" | "of">[] => [
@@ -278,79 +327,99 @@ function laterIn({ screen }: Picture): Pick<Problem, "what" | "of">[] {
 }
 
 /** Which layout its widget has on a picture with nothing else on it. */
-function layoutOf({ name, size, screen, source }: (typeof made)[number][number]): string | undefined {
+function layoutOf({ name, size, screen, sample }: Picture): string | undefined {
   const [widget, card] = [widgets[name], screen.pages[0]?.cards[0]];
   if (!widget || !card) return undefined;
-  const infos = new Known(
-    new Map(known.map((value) => [value.id, value])),
-    known.map(({ id }) => id),
-  );
-  const names = Names.of(card, widget, infos, new Map(Object.entries(widget.my ?? {})));
-  const look = { live: source.values.get, own: () => {}, isOld: () => false, now: () => NOW, state: () => undefined };
-  return arrange(widget, card, size, names, look)?.name;
+  return arrange(widget, card, size, namesOf(widget, card), lookAt(valuesFor(sample)))?.name;
 }
 const layouts = made.flat().map(layoutOf);
 window.layouts = [...new Set(layouts.filter((one) => one !== undefined))];
 
+const Picture = ({ one: { title, name, size, sample, source, drawn, page, worn } }: { one: Made }) => (
+  <figure>
+    <figcaption>{title ?? `${name} ${sizeOf({ size })} ${sample}`}</figcaption>
+    <div className="picture" style={size}>
+      <Stage source={source} drawn={drawn} page={page} worn={worn} />
+    </div>
+  </figure>
+);
 const whole = made.map((row, i) => (
   // biome-ignore lint/suspicious/noArrayIndexKey: they never change.
   <section key={i}>
     {row.map((one, at) => (
       // biome-ignore lint/suspicious/noArrayIndexKey: they never change.
-      <figure key={at}>
-        <figcaption>{one.title ?? `${one.name} ${sizeOf(one)} ${one.sample}`}</figcaption>
-        <div className="picture" style={one.size}>
-          <Stage source={one.source} drawn={one.drawn} page={one.page} worn={one.worn} />
-        </div>
-      </figure>
+      <Picture key={at} one={one} />
     ))}
   </section>
 ));
 const show = () => createRoot(document.getElementById("app") as HTMLElement).render(whole);
 
 const frame = () => new Promise((done) => requestAnimationFrame(done));
-const cardsIn = (host: Element) => [...(host.shadowRoot?.querySelectorAll(".card") ?? [])];
+/** The cards, and what a card opened over the page. */
+const cardsIn = (host: Element) => [...(host.shadowRoot?.querySelectorAll(".card, .panels > .panel") ?? [])];
 
-const WAITING =
-  ".body .picture:not([data-there]), .backdrop[data-wanted]:not([data-there]), .video[data-wanted]:not([data-there])";
+/** One that has no name isn't waited for: a row without a cover has its letters. */
+const WAITING = ":is(.body .picture, .backdrop, .video)[data-wanted]:not([data-there])";
 /** A script's drawing comes once its box has a size. One that has no room, or whose script is wrong, never does. */
 const isDrawing = (card: Element) =>
   !card.querySelector(".trouble") &&
   [...card.querySelectorAll(".draw:not([data-there])")].some((node) => node.clientWidth > 0 && node.clientHeight > 0);
 const hostOf = (card: Element) => (card.getRootNode() as ShadowRoot).host;
 
-/** When every card has its size, and what was asked for has come. */
-async function ready(): Promise<Element[]> {
-  const all = made.flat().length;
+/** Whether it has its size, and what it opened too. */
+const isDone = (card: Element) =>
+  card.querySelector(".body[data-fitted], .trouble") !== null &&
+  [...card.querySelectorAll(".details > .body")].every((body) => body.matches("[data-fitted]"));
+
+/** Milliseconds a picture or a drawing is waited for once all else is there. One that comes at all is there much sooner. */
+const COMES = 5000;
+/** What of a card never came. */
+type Late = Map<Element, Pick<Problem, "what" | "of">[]>;
+
+function lateOn(card: Element): Pick<Problem, "what" | "of">[] {
+  const names = new Set([...card.querySelectorAll(WAITING)].map((node) => node.getAttribute("data-wanted") ?? ""));
+  return [...names, ...(isDrawing(card) ? ["the drawing of its script"] : [])].map((of) => ({ what: "not there", of }));
+}
+
+/** When every card has its size, and what was asked for has come or never will; and what didn't. */
+export async function ready(all: Made[]): Promise<[hosts: Element[], late: Late]> {
+  let since: number | undefined;
+  let waiting: Element[] = [];
+  const hosts = () => [...document.querySelectorAll(".host")];
+  const madeFor = (card: Element) => all[hosts().indexOf(hostOf(card))];
+  // A picture has a size of its own, so it is there first. Nobody knows one where values are missing.
+  const isWaiting = (card: Element) =>
+    (madeFor(card)?.sample !== "missing" && card.querySelector(WAITING) !== null) || isDrawing(card);
   for (;;) {
     await frame();
-    const hosts = [...document.querySelectorAll(".host")];
-    const cards = hosts.flatMap(cardsIn);
-    const isDone = (card: Element) => card.querySelector(".body[data-fitted], .trouble") !== null;
     // With a font that comes late, everything gets another size.
-    if (!outfits.every((outfit) => outfit?.isWhole)) continue;
-    // A picture has a size of its own, so it is there first. Nobody knows one where values are missing.
-    if (
-      cards.some(
-        (card) => made.flat()[hosts.indexOf(hostOf(card))]?.sample !== "missing" && card.querySelector(WAITING),
-      )
-    )
-      continue;
-    if (
-      hosts.length === all &&
-      hosts.every((host) => cardsIn(host).length > 0) &&
-      cards.every(isDone) &&
-      !cards.some(isDrawing)
-    )
-      break;
+    if (!all.every(({ now }) => now.outfit?.isWhole)) continue;
+    const now = hosts();
+    const cards = now.flatMap(cardsIn);
+    if (now.length !== all.length || !now.every((host) => cardsIn(host).length > 0) || !cards.every(isDone)) continue;
+    waiting = cards.filter(isWaiting);
+    if (waiting.length === 0) break;
+    since ??= performance.now();
+    if (performance.now() - since > COMES) break;
   }
-  // What fades in, such as why a card shows nothing yet, is there on the picture. Loops go on.
-  for (const host of document.querySelectorAll(".host"))
-    for (const one of host.shadowRoot?.getAnimations() ?? [])
-      if (Number.isFinite(one.effect?.getComputedTiming().endTime)) one.finish();
-  await frame();
-  await frame();
-  return [...document.querySelectorAll(".host")];
+  await still();
+  return [hosts(), new Map(waiting.map((card) => [card, lateOn(card)]))];
+}
+
+/** Frames without anything that moves, after which nothing will. */
+const QUIET = 2;
+/** Has all that fades in there at once, such as why a card shows nothing yet, until nothing more begins. Loops go on. */
+async function still() {
+  for (let quiet = 0; quiet < QUIET; ) {
+    const moving = [...document.querySelectorAll(".host")].flatMap((host) =>
+      (host.shadowRoot?.getAnimations() ?? []).filter(
+        (one) => one.playState !== "finished" && Number.isFinite(one.effect?.getComputedTiming().endTime),
+      ),
+    );
+    for (const one of moving) one.finish();
+    quiet = moving.length > 0 ? 0 : quiet + 1;
+    await frame();
+  }
 }
 
 /** What the engine says on a card itself. */
@@ -359,13 +428,13 @@ function emptyIn(card: Element): Pick<Problem, "what" | "of">[] {
   return [...new Set(trouble)].map((of) => ({ what: "not drawn", of }));
 }
 
-function saidOf(hosts: Element[]): Said[] {
+function saidOf(hosts: Element[], late: Late): Said[] {
   return hosts.flatMap((host, i) => {
     const { name, sample, ...one } = made.flat()[i];
     return cardsIn(host).flatMap((card) => {
       const where = given && { picture: i, card: card.getAttribute("data-card") ?? undefined };
-      const found = [...look(card), ...(given ? emptyIn(card) : [])];
-      return found.map((said) => ({ name, size: sizeOf({ name, sample, ...one }), sample, ...where, ...said }));
+      const found = [...look(card), ...(late.get(card) ?? []), ...(given ? emptyIn(card) : [])];
+      return found.map((said) => ({ name, size: sizeOf(one), sample, ...where, ...said }));
     });
   });
 }
@@ -377,14 +446,16 @@ const inAll = (all: Pick<Problem, "what" | "of">[], name: string): Said[] =>
 /** For the tests: this is one theme, and one widget or one screen. */
 async function drawAsked(): Promise<Said[]> {
   show();
-  const hosts = await ready();
+  const [hosts, late] = await ready(made.flat());
   return [
     ...inAll(
-      outfits.slice(-1).flatMap((outfit) => (outfit ? ofTheme(outfit) : [])),
+      outfitsNow()
+        .slice(-1)
+        .flatMap((outfit) => (outfit ? ofTheme(outfit) : [])),
       "theme",
     ),
     ...inAll(laterIn(first), first.name),
-    ...saidOf(hosts),
+    ...saidOf(hosts, late),
   ];
 }
 
@@ -393,8 +464,8 @@ async function drawGiven(about: string | undefined): Promise<Said[]> {
   const slow = about ? await slowIn(await themeOf({ use: about })) : [];
   at("the picture");
   show();
-  const hosts = await ready();
-  const said = saidOf(hosts).filter(({ what }) => !(about && what === "not drawn"));
+  const [hosts, late] = await ready(made.flat());
+  const said = saidOf(hosts, late).filter(({ what }) => !(about && what === "not drawn"));
   if (made.flat().some(({ effects }) => effects)) {
     at("the effects");
     await watched(hosts);
@@ -405,7 +476,7 @@ async function drawGiven(about: string | undefined): Promise<Said[]> {
   });
   // Its effects are drawn, though the engine counts them among what isn't yet.
   // A widget is drawn in themes that were looked at by themselves. A screen can name one that isn't here.
-  const worn = about || first.page ? outfits.slice(0, 1) : [];
+  const worn = about || first.page ? outfitsNow().slice(0, 1) : [];
   const themed = worn.flatMap((one) => (one ? ofTheme(one) : [])).filter(({ of }) => !of.startsWith("effects "));
   const drawnIn = window.layouts.map((of) => ({ what: "layout" as const, of }));
   return [
@@ -423,7 +494,7 @@ const PATIENCE = 12_000;
 /** Lets the effects run. When one is stopped for being silent the others begin again, on other canvases. */
 async function watched(hosts: Element[]) {
   const canvases = () => hosts.flatMap((host) => [...(host.shadowRoot?.querySelectorAll("canvas[data-layer]") ?? [])]);
-  const isOff = () => outfits.every((outfit) => (outfit?.whole.effects?.made.own ?? []).length === 0);
+  const isOff = () => outfitsNow().every((outfit) => (outfit?.whole.effects?.made.own ?? []).length === 0);
   let [known, since]: [Element[], number] = [[], performance.now()];
   for (;;) {
     await frame();
@@ -434,5 +505,19 @@ async function watched(hosts: Element[]) {
   }
 }
 
-window.pictures = given ? drawGiven(given.about) : drawAsked();
-if (given) tell(window.pictures);
+/** One widget, for a sweep. */
+const sized = (widget: string, size: Picture["size"], theme: ThemeChoice, settings: Record<string, unknown>) => {
+  const picture: Picture = {
+    name: widget,
+    size,
+    sample: "usual",
+    screen: alone(widget, size, theme, "usual", settings),
+  };
+  return { ...madeOf(picture), layout: layoutOf(picture) };
+};
+
+if (given?.sweep) tell(sweep(given.sweep, sized, ready));
+else {
+  window.pictures = given ? drawGiven(given.about) : drawAsked();
+  if (given) tell(window.pictures);
+}

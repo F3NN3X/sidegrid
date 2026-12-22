@@ -1,6 +1,7 @@
 import { createReadStream, existsSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join } from "node:path";
+import { listen } from "./server.mjs";
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
 const UNITS = { temperature: "C", wind: "m/s", clock: "24", seconds: true, date: "en-GB" };
@@ -95,7 +96,7 @@ export async function madeUpDisplay({
     answer.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
     return createReadStream(file).pipe(answer);
   });
-  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  await listen(server);
   return {
     address: `http://127.0.0.1:${server.address().port}/#key`,
     /** What the page asked for, without the values that come by themselves. */

@@ -102,6 +102,9 @@ export function endsOf(how: Manner, get: (name: string) => unknown): Partial<Sca
   return { low: how.card.min ?? low, high: how.card.max ?? high };
 }
 
+/** The role of a colour for each word of a state: which way something went has no colour of its own. */
+export const roleOf = (word: StateWord) => (word === "up" ? "ok" : word === "down" ? "danger" : word);
+
 function ofWord(value: unknown, info: Info): Reading {
   const word = String(value);
   const state = own(info.states, word);
@@ -112,7 +115,7 @@ function ofWord(value: unknown, info: Info): Reading {
     unit: "",
     share: value === true ? 1 : 0,
     state: state ?? "normal",
-    role: state && state !== "current" ? state : "lit",
+    role: state && state !== "current" ? roleOf(state) : "lit",
   };
 }
 

@@ -53,6 +53,7 @@ const there = {
   ...widget,
   view: {
     col: [
+      { text: "Down", state: "down" },
       { stat: "now", zone: ZONE },
       { text: "{now:weekday}", zone: ZONE },
     ],
@@ -181,5 +182,10 @@ test("a display draws a page with live values, and builds nothing again for them
     await expect(far.locator('.stat [data-part="number"]')).toHaveText(time, { timeout: 500 });
     await expect(far.locator(".text").last()).toHaveText(inZone({ weekday: "long" }), { timeout: 500 });
   }).toPass({ timeout: 10_000 });
+  // Which way something went has a colour, and the card stays as calm as it was.
+  const down = far.locator('.text[data-state="down"]');
+  await expect(down).toHaveText("Down");
+  expect(await down.evaluate((node) => getComputedStyle(node).color)).toBe("rgb(255, 107, 94)");
+  await expect(far).not.toHaveAttribute("data-state");
   expect(said.filter((text) => /Content Security Policy|Refused/.test(text))).toEqual([]);
 });

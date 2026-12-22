@@ -15,7 +15,7 @@ const READ: [&str; 11] = [
     "text", "title", "label", "lit", "accent", "ok", "warning", "danger", "info", "dim", "ink",
 ];
 /// Text that has to be read on a card.
-const TEXTS: [&str; 5] = ["text", "label", "title", "warning", "danger"];
+const TEXTS: [&str; 6] = ["text", "label", "title", "ok", "warning", "danger"];
 /// The six lines of a graph, and how far each turns the accent's hue.
 const SERIES: [f64; 6] = [0.0, 45.0, -45.0, 110.0, 180.0, -100.0];
 /// How far apart, as a distance between two colours, those that mean something must be.
@@ -536,7 +536,7 @@ pub fn check(doc: &Value, sink: &mut Sink) {
         let mut parts = key.split(':');
         let part = parts.next().unwrap_or_default();
         if part != "alert"
-            && !parts.any(|s| s == "warning" || s == "danger")
+            && !parts.any(|s| matches!(s, "warning" | "danger" | "down"))
             && uses_alarm(style, false)
         {
             sink.warning(

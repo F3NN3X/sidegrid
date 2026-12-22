@@ -25,7 +25,9 @@ export const PARTS = new Set(
   row-head time cell bar bar-fill button toggle fader tab divider cover art tile heat trend alert island`.split(/\s+/),
 );
 /** In this order one wins over those before it. */
-export const STATES = "normal big dial icon odd ok info off on current missing warning danger pressed".split(" ");
+export const STATES = "normal big dial icon odd up down ok info off on current missing warning danger pressed".split(
+  " ",
+);
 /** States that say where something stands, or that nothing is the matter: what a theme says of the part itself holds in them too. */
 export const QUIET = new Set(["normal", "big", "dial", "icon", "odd"]);
 

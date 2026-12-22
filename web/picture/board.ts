@@ -1,7 +1,7 @@
 // A page with every element on it and every state, to see a theme on. Its widgets are only for this.
 import type { Element, Screen, StateWord, ThemeChoice, Widget } from "../formats/types";
 
-const STATES: StateWord[] = ["ok", "info", "warning", "danger", "on", "off", "current"];
+const STATES: StateWord[] = ["ok", "info", "warning", "danger", "on", "off", "current", "up", "down"];
 
 type Several = [Element, ...Element[]];
 type At = [column: number, row: number, wide: number, high: number];
@@ -26,11 +26,12 @@ const VIEWS: Record<string, [At, Element]> = {
           gap: 6,
           grow: 1,
         },
-        {
-          row: STATES.map((state) => ({ text: state, style: "chip", state })) as unknown as Several,
+        // In three rows: all of them beside each other have no room.
+        ...[STATES.slice(0, 3), STATES.slice(3, 6), STATES.slice(6)].map((some) => ({
+          row: some.map((state) => ({ text: state, style: "chip", state })) as unknown as Several,
           gap: 6,
           justify: "between",
-        },
+        })),
       ],
       gap: 6,
     } as Element,

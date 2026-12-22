@@ -11,12 +11,13 @@ use std::sync::mpsc::{RecvTimeoutError, channel};
 use std::time::{Duration, Instant};
 use std::{env, fs, io, thread};
 
-/// A picture that isn't there after so long never comes. Most take one to four seconds.
+/// A picture that isn't there after so long never comes. Most take one to four seconds. What is only measured takes as long as it says
+/// something in that time.
 const LONGEST: Duration = Duration::from_secs(25);
 /// How often it is looked whether somebody pressed Ctrl+C.
 const LOOK: Duration = Duration::from_millis(100);
 
-const FLAGS: [&str; 16] = [
+const FLAGS: [&str; 15] = [
     "--headless=new",
     "--no-first-run",
     "--no-default-browser-check",
@@ -30,7 +31,6 @@ const FLAGS: [&str; 16] = [
     "--hide-scrollbars",
     "--force-device-scale-factor=1",
     "--force-color-profile=srgb",
-    "--force-prefers-no-reduced-motion",
     // The page's own rules let it ask nobody. This is for Edge itself.
     "--host-resolver-rules=MAP * ~NOTFOUND",
     "--enable-logging=stderr",
@@ -113,22 +113,38 @@ fn address(file: &Path) -> String {
     format!("file:///{clean}")
 }
 
-/// Draws this page, and writes its picture to `to`.
-pub fn draw(edge: &Path, page: &str, (width, height): (u32, u32), to: &Path) -> Drawn {
-    match try_draw(edge, page, (width, height), to) {
+/// What Edge is to draw.
+pub struct Page<'a> {
+    pub text: &'a str,
+    pub size: (u32, u32),
+    /// It has effects, which are to be seen. On any other nothing moves, so that it is the same picture each time.
+    pub moves: bool,
+    /// Where its picture goes. None: only what it says is wanted.
+    pub to: Option<&'a Path>,
+}
+
+/// Draws this page, and writes its picture.
+pub fn draw(edge: &Path, page: &Page) -> Drawn {
+    match try_draw(edge, page) {
         Ok(drawn) => drawn,
         Err(why) => Drawn::Failed(why.to_string()),
     }
 }
 
-fn try_draw(edge: &Path, page: &str, (width, height): (u32, u32), to: &Path) -> io::Result<Drawn> {
+fn try_draw(edge: &Path, page: &Page) -> io::Result<Drawn> {
+    let (width, height) = page.size;
     let scratch = Scratch::new()?;
     let (file, picture) = (scratch.0.join("page.html"), scratch.0.join("picture.png"));
-    fs::write(&file, page)?;
+    fs::write(&file, page.text)?;
     let running = Running(Together::new()?);
     let mut command = Command::new(edge);
     command
         .args(FLAGS)
+        .arg(if page.moves {
+            "--force-prefers-no-reduced-motion"
+        } else {
+            "--force-prefers-reduced-motion"
+        })
         .arg(format!(
             "--user-data-dir={}",
             scratch.0.join("profile").display()
@@ -159,13 +175,18 @@ fn try_draw(edge: &Path, page: &str, (width, height): (u32, u32), to: &Path) -> 
         }
         Some(())
     });
-    let since = Instant::now();
+    let mut since = Instant::now();
     let (mut now, mut told) = (START.to_string(), None::<Value>);
     let mut has_ended = false;
     loop {
         match lines.recv_timeout(LOOK) {
             Ok((true, what)) => told = serde_json::from_str(&what).ok(),
-            Ok((false, what)) => now = what,
+            Ok((false, what)) => {
+                now = what;
+                if page.to.is_none() {
+                    since = Instant::now();
+                }
+            }
             // Nobody holds the other end any more: all of it is read.
             Err(RecvTimeoutError::Disconnected) => break,
             Err(RecvTimeoutError::Timeout) if has_ended => break,
@@ -191,6 +212,9 @@ fn try_draw(edge: &Path, page: &str, (width, height): (u32, u32), to: &Path) -> 
     if let Some(why) = told["failed"].as_str() {
         return Ok(Drawn::Failed(why.to_string()));
     }
+    let Some(to) = page.to else {
+        return Ok(Drawn::Done(told));
+    };
     if !picture.is_file() {
         return Ok(Drawn::Failed("Edge took no picture".to_string()));
     }

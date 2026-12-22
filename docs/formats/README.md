@@ -88,9 +88,9 @@ Something in a package: sidegrid/cpu for what comes with Sidegrid, f3nn3x.proxmo
 
 ### PartState
 
-When a style counts. pressed is a finger on it right now.
+When a style counts. up and down are values that went up or down. pressed is a finger on it right now.
 
-The words: `normal`, `big`, `dial`, `icon`, `ok`, `info`, `warning`, `danger`, `missing`, `on`, `off`, `current`, `odd`, `pressed`.
+The words: `normal`, `big`, `dial`, `icon`, `ok`, `up`, `down`, `info`, `warning`, `danger`, `missing`, `on`, `off`, `current`, `odd`, `pressed`.
 
 ### Picture
 
@@ -104,9 +104,9 @@ The words: `lit`, `series-1`, `series-2`, `series-3`, `series-4`, `series-5`, `s
 
 ### StateWord
 
-What a state means. current is the one that's chosen, or going on now. The theme decides how it looks.
+What a state means. current is the one that's chosen, or going on now. up and down only say which way something went: they have the colours of ok and danger, and are never an alarm. The theme decides how it looks.
 
-The words: `ok`, `info`, `warning`, `danger`, `on`, `off`, `current`.
+The words: `ok`, `info`, `warning`, `danger`, `on`, `off`, `current`, `up`, `down`.
 
 ### SwitchOrName
 

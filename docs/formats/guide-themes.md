@@ -57,7 +57,7 @@ Only `format`, `title` and four colours are needed: `screen` (behind the cards),
 - A colour is `#rrggbb`, the name of another colour, or a mix: `{ "from": "accent", "toward": "#ffffff", "by": 30 }`.
 - A palette changes only what differs. Give each palette an `id` and a `title`, and name the standard one with `palette`.
 - `accent` is the colour people change first. Point at it (`accent/30`, or a mix from it) instead of writing it again, so the whole theme follows.
-- Keep colours for states for their states: `ok`, `warning` and `danger` should look different from each other and from `accent`.
+- Keep colours for states for their states: `ok`, `warning` and `danger` should look different from each other and from `accent`. `up` and `down` have the colours of `ok` and `danger` and are no alarm: keep a style for them quiet.
 
 ## Styles
 

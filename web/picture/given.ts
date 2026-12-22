@@ -20,6 +20,19 @@ export interface Frame {
   settings?: Record<string, unknown>;
   screen?: Screen;
   page?: string;
+  /** The details of the widget are open. */
+  open?: boolean;
+}
+
+/** One widget at many sizes, once for each of its presets. Nothing of it is a picture. */
+export interface Sweep {
+  widget: string;
+  theme: ThemeChoice;
+  presets: { title: string; set: Record<string, unknown> }[];
+  widths: number[];
+  heights: number[];
+  /** The size the widget usually has. */
+  usual: [width: number, height: number];
 }
 
 export interface Given {
@@ -28,6 +41,8 @@ export interface Given {
   /** The view.js of those that have one. */
   scripts: Record<string, string>;
   sources: SourceFile[];
+  /** Those that come with Sidegrid, each file as it is written, when that is what is drawn. */
+  own: string[];
   /** By name, each by its palettes. */
   themes: Record<string, Record<string, WireTheme>>;
   /** Those with options, as a screen asks for them. */
@@ -36,6 +51,7 @@ export interface Given {
   files: Record<string, string>;
   /** The theme that this is about. */
   about?: string;
+  sweep?: Sweep;
 }
 
 const node = document.getElementById("given");

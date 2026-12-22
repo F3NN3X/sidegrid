@@ -15,13 +15,17 @@ const HELP: &str = "sidegrid: checks, packs and starts packages for Sidegrid.
       Says what is wrong with a package folder, or a packed file, or the state/ of a data folder.
       Exits 0 when there are no errors (with --strict: no warnings either), 1 when there are, 2 when it could not look.
       --with gives other packages a screen may name parts of.
-  sidegrid picture <folder> [--in <theme folder>]... [--only <name>] [--out <folder>]
+  sidegrid picture <folder> [--in <theme folder>]... [--only <name>] [--out <folder>] [--sweep]
       Draws every theme, every widget and every page of a screen with made-up values, one picture each, and lists what is wrong
       on them: no room, hard to read, not drawn, slow, stopped. It checks the folder first, and uses the Edge of this PC.
       The pictures go into a folder called pictures where you are, or dev/pictures when that is the package.
+      While another command draws into that folder they go into one beside it, such as pictures-2.
       --only draws one theme, widget or screen.
       --in is a report on the widgets alone: each in Classic and in this theme, as often as you give one, with every preset, and
       one list of what is wrong, also as list.txt. It exits 0 when it could look, whatever it finds.
+      --sweep takes no pictures: it measures every widget and preset, in Classic and each theme of --in, at a hundred sizes from
+      its least to 1920 x 1080, and lists where a card has no room though a smaller one has, where something is cut, and where a
+      larger card shows less. It exits 0 when it could look.
       Exits as check does: 0, 1 when something is wrong, 2 when it could not look.
   sidegrid pack <folder> [--out <file or folder>]
       Writes <id>-<version>.sidegrid. It refuses a package that has errors in it.
@@ -30,7 +34,7 @@ const HELP: &str = "sidegrid: checks, packs and starts packages for Sidegrid.
       Makes a folder for a package that already passes the check, with a README and a guide for whoever writes it.
   sidegrid --help, sidegrid --version";
 
-const USAGE: &str = "usage: sidegrid check <folder|file.sidegrid> [--with <folder>...] [--json] [--strict]\n       sidegrid picture <folder> [--in <theme folder>]... [--only <name>] [--out <folder>]\n       sidegrid pack <folder> [--out <file>]\n       sidegrid new <plugin|widget|theme|screen> <publisher.name>\n       sidegrid --help";
+const USAGE: &str = "usage: sidegrid check <folder|file.sidegrid> [--with <folder>...] [--json] [--strict]\n       sidegrid picture <folder> [--in <theme folder>]... [--only <name>] [--out <folder>] [--sweep]\n       sidegrid pack <folder> [--out <file>]\n       sidegrid new <plugin|widget|theme|screen> <publisher.name>\n       sidegrid --help";
 
 /// What the command is started with when it is the helper that runs a plugin's script. Nobody types it.
 const SCRIPT_HELPER: &str = "--script-helper";
@@ -161,9 +165,14 @@ fn show(report: &Report, json: bool, strict: bool) -> ExitCode {
 fn picture_command(args: &[String]) -> ExitCode {
     let (mut target, mut only, mut out) = (None, None, None);
     let mut themes = Vec::new();
+    let mut is_sweep = false;
     let mut rest = args.iter();
     while let Some(arg) = rest.next() {
         let into = match arg.as_str() {
+            "--sweep" => {
+                is_sweep = true;
+                continue;
+            }
             "--only" => &mut only,
             "--out" => &mut out,
             "--in" => {
@@ -187,6 +196,11 @@ fn picture_command(args: &[String]) -> ExitCode {
     let Some(target) = target else {
         return cannot(USAGE);
     };
+    if is_sweep && out.is_some() {
+        return cannot(&format!(
+            "--sweep keeps no pictures and only prints its list: leave --out away\n{USAGE}"
+        ));
+    }
     let path = Path::new(target);
     if !path.is_dir() {
         return cannot(&format!("{target} is not a folder"));
@@ -217,9 +231,18 @@ fn picture_command(args: &[String]) -> ExitCode {
     let out = PathBuf::from(out.map_or(usual, String::as_str));
     let only = only.map(String::as_str);
     let themes: Vec<&Path> = themes.into_iter().flatten().map(Path::new).collect();
+    if is_sweep {
+        return match picture::sweep(path, &checked.package, only, &themes) {
+            Ok(list) => {
+                print!("{list}");
+                ExitCode::SUCCESS
+            }
+            Err(why) => cannot(&why),
+        };
+    }
     if !themes.is_empty() {
         return match picture::report(path, &checked.package, only, &themes, &out) {
-            Ok(list) => {
+            Ok((list, out)) => {
                 print!("{list}");
                 let folder = std::path::absolute(&out).unwrap_or(out);
                 println!("The pictures and this list are in {}", folder.display());
@@ -229,7 +252,7 @@ fn picture_command(args: &[String]) -> ExitCode {
         };
     }
     match picture::picture(path, &checked.package, only, &out) {
-        Ok((report, files)) => {
+        Ok((report, files, out)) => {
             let code = show(&report, false, false);
             let folder = std::path::absolute(&out).unwrap_or(out);
             println!("Pictures in {}:", folder.display());

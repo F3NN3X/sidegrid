@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "StateWord",
-  "description": "What a state means. current is the one that's chosen, or going on now. The theme decides how it looks.",
+  "description": "What a state means. current is the one that's chosen, or going on now. up and down only say which way something went: they have the colours of ok and danger, and are never an alarm. The theme decides how it looks.",
   "type": "string",
   "enum": [
     "ok",
@@ -10,6 +10,8 @@
     "danger",
     "on",
     "off",
-    "current"
+    "current",
+    "up",
+    "down"
   ]
 }
