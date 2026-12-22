@@ -1,0 +1,1862 @@
+{
+  "format": 1,
+  "title": "One sound",
+  "about": "One output, microphone, app, Wave Link channel or mix: a large fader, a key that mutes it or leaves only it on, or keys for the output to use.",
+  "icon": "volume",
+  "size": { "min": { "width": 170, "height": 120 }, "usual": { "width": 180, "height": 260 } },
+  "needs": {
+    "any": [
+      { "all": [{ "value": "set.of", "is": ["output", "pc"] }, "audio.channels"] },
+      { "all": [{ "value": "set.of", "is": ["channels", "mixes"] }, "wavelink.connected"] }
+    ]
+  },
+  "idle": "Nothing to turn up or down",
+  "hint": "For a channel of Wave Link, start Wave Link on this PC",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "fader",
+      "options": [
+        { "value": "fader", "title": "Fader" },
+        { "value": "key", "title": "Key" },
+        { "value": "both", "title": "Fader and mute key" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "of",
+      "title": "Sound of",
+      "default": "output",
+      "options": [
+        { "value": "output", "title": "The output in use" },
+        { "value": "pc", "title": "A channel of this PC" },
+        { "value": "channels", "title": "A Wave Link channel" },
+        { "value": "mixes", "title": "A Wave Link mix" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "does",
+      "title": "The key",
+      "hint": "Leaves only this one on: a second touch gives the others back.",
+      "if": {
+        "all": [{ "value": "set.of", "is": ["output", "pc"] }, { "value": "set.view", "is": "key" }]
+      },
+      "default": "mute",
+      "options": [
+        { "value": "mute", "title": "Mutes it" },
+        { "value": "solo", "title": "Leaves only this one on" },
+        { "value": "use", "title": "Chooses the output" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "pc",
+      "title": "Channel",
+      "if": {
+        "all": [
+          { "value": "set.of", "is": "pc" },
+          { "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "not": "use" }] }
+        ]
+      },
+      "from": "audio.channels",
+      "default": ""
+    },
+    {
+      "type": "choice",
+      "id": "channels",
+      "title": "Wave Link channel",
+      "if": { "value": "set.of", "is": "channels" },
+      "from": "wavelink.channels",
+      "default": ""
+    },
+    {
+      "type": "choice",
+      "id": "mixes",
+      "title": "Wave Link mix",
+      "if": { "value": "set.of", "is": "mixes" },
+      "from": "wavelink.mixes",
+      "default": ""
+    },
+    {
+      "type": "choice",
+      "id": "outputs",
+      "title": "Outputs",
+      "hint": "A key for each. None chosen shows all of them, or the first four on a low card.",
+      "if": {
+        "all": [
+          { "value": "set.of", "is": ["output", "pc"] },
+          { "value": "set.view", "is": "key" },
+          { "value": "set.does", "is": "use" }
+        ]
+      },
+      "many": true,
+      "from": "audio.outputs",
+      "default": []
+    },
+    {
+      "type": "text",
+      "id": "name",
+      "title": "Name",
+      "hint": "Empty: its own.",
+      "if": {
+        "any": [
+          { "value": "set.of", "is": ["channels", "mixes"] },
+          { "value": "set.view", "not": "key" },
+          { "value": "set.does", "not": "use" }
+        ]
+      },
+      "default": "",
+      "max": 40
+    },
+    {
+      "type": "icon",
+      "id": "icon",
+      "title": "Icon",
+      "if": { "value": "set.view", "is": "key" },
+      "default": ""
+    },
+    {
+      "type": "switch",
+      "id": "value",
+      "title": "Volume in percent",
+      "if": { "value": "set.view", "not": "key" },
+      "default": true
+    }
+  ],
+  "presets": [
+    { "id": "both", "title": "Fader and mute key", "set": { "view": "both" } },
+    { "id": "mute", "title": "Mute key", "set": { "view": "key" } },
+    { "id": "solo", "title": "Only this one", "set": { "view": "key", "does": "solo" } },
+    { "id": "outputs", "title": "Choose the output", "set": { "view": "key", "does": "use" } }
+  ],
+  "pick": [
+    {
+      "below": { "height": 190 },
+      "if": {
+        "all": [
+          { "value": "set.view", "is": "key" },
+          { "value": "set.does", "is": "use" },
+          { "value": "set.of", "is": ["output", "pc"] }
+        ]
+      },
+      "use": "names"
+    },
+    { "if": { "value": "set.view", "is": "key" }, "use": "key" },
+    { "below": { "height": 190 }, "use": "view" },
+    { "below": { "width": 260 }, "use": "upright" }
+  ],
+  "view": {
+    "col": [
+      {
+        "text": "No output",
+        "style": "label",
+        "align": "center",
+        "lines": 3,
+        "if": {
+          "all": [
+            { "value": "set.of", "is": "output" },
+            "!audio.channels.{audio.id}.id",
+            {
+              "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "not": "use" }]
+            }
+          ]
+        }
+      },
+      {
+        "text": "Choose a channel in the settings",
+        "style": "label",
+        "align": "center",
+        "lines": 3,
+        "if": {
+          "all": [
+            { "value": "set.of", "is": "pc" },
+            "!set.pc",
+            {
+              "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "not": "use" }]
+            }
+          ]
+        }
+      },
+      {
+        "text": "That channel isn't there now",
+        "style": "label",
+        "align": "center",
+        "lines": 3,
+        "if": {
+          "all": [
+            { "value": "set.of", "is": "pc" },
+            "set.pc",
+            "!audio.channels.{set.pc}.id",
+            {
+              "any": [{ "value": "set.view", "not": "key" }, { "value": "set.does", "not": "use" }]
+            }
+          ]
+        }
+      },
+      {
+        "text": "Choose a channel in the settings",
+        "style": "label",
+        "align": "center",
+        "lines": 3,
+        "if": { "all": [{ "value": "set.of", "is": "channels" }, "!set.channels"] }
+      },
+      {
+        "text": "That channel isn't there now",
+        "style": "label",
+        "align": "center",
+        "lines": 3,
+        "if": {
+          "all": [
+            { "value": "set.of", "is": "channels" },
+            "set.channels",
+            "!wavelink.channels.{set.channels}.id"
+          ]
+        }
+      },
+      {
+        "text": "Choose a mix in the settings",
+        "style": "label",
+        "align": "center",
+        "lines": 3,
+        "if": { "all": [{ "value": "set.of", "is": "mixes" }, "!set.mixes"] }
+      },
+      {
+        "text": "That mix isn't there now",
+        "style": "label",
+        "align": "center",
+        "lines": 3,
+        "if": {
+          "all": [
+            { "value": "set.of", "is": "mixes" },
+            "set.mixes",
+            "!wavelink.mixes.{set.mixes}.id"
+          ]
+        }
+      },
+      {
+        "row": [
+          {
+            "col": [
+              { "text": "{set.name}", "if": "set.name" },
+              {
+                "text": "{audio.channels.{audio.id}.name}",
+                "if": {
+                  "all": [
+                    { "value": "set.of", "is": "output" },
+                    "!set.name",
+                    "audio.channels.{audio.id}.id"
+                  ]
+                }
+              },
+              {
+                "text": "{audio.channels.{set.pc}.name}",
+                "if": {
+                  "all": [
+                    { "value": "set.of", "is": "pc" },
+                    "!set.name",
+                    "audio.channels.{set.pc}.id"
+                  ]
+                }
+              },
+              {
+                "text": "{wavelink.channels.{set.channels}.name}",
+                "if": {
+                  "all": [
+                    { "value": "set.of", "is": "channels" },
+                    "!set.name",
+                    "wavelink.channels.{set.channels}.id"
+                  ]
+                }
+              },
+              {
+                "text": "{wavelink.mixes.{set.mixes}.name}",
+                "if": {
+                  "all": [
+                    { "value": "set.of", "is": "mixes" },
+                    "!set.name",
+                    "wavelink.mixes.{set.mixes}.id"
+                  ]
+                }
+              }
+            ],
+            "grow": 1
+          },
+          {
+            "number": "audio.channels.{audio.id}.level",
+            "align": "end",
+            "if": {
+              "all": [
+                { "value": "set.of", "is": "output" },
+                "set.value",
+                "audio.channels.{audio.id}.id"
+              ]
+            }
+          },
+          {
+            "number": "audio.channels.{set.pc}.level",
+            "align": "end",
+            "if": {
+              "all": [{ "value": "set.of", "is": "pc" }, "set.value", "audio.channels.{set.pc}.id"]
+            }
+          },
+          {
+            "number": "wavelink.channels.{set.channels}.level",
+            "align": "end",
+            "if": {
+              "all": [
+                { "value": "set.of", "is": "channels" },
+                "set.value",
+                "wavelink.channels.{set.channels}.id"
+              ]
+            }
+          },
+          {
+            "number": "wavelink.mixes.{set.mixes}.level",
+            "align": "end",
+            "if": {
+              "all": [
+                { "value": "set.of", "is": "mixes" },
+                "set.value",
+                "wavelink.mixes.{set.mixes}.id"
+              ]
+            }
+          }
+        ],
+        "gap": 8,
+        "align": "center",
+        "if": {
+          "any": [
+            { "all": [{ "value": "set.of", "is": "output" }, "audio.channels.{audio.id}.id"] },
+            { "all": [{ "value": "set.of", "is": "pc" }, "audio.channels.{set.pc}.id"] },
+            {
+              "all": [
+                { "value": "set.of", "is": "channels" },
+                "wavelink.channels.{set.channels}.id"
+              ]
+            },
+            { "all": [{ "value": "set.of", "is": "mixes" }, "wavelink.mixes.{set.mixes}.id"] }
+          ]
+        }
+      },
+      {
+        "row": [
+          {
+            "button": "",
+            "icon": "mute",
+            "state": "danger",
+            "tap": { "do": "audio.mute", "with": { "channel": "{audio.id}" } },
+            "if": {
+              "all": [
+                { "value": "set.view", "is": "both" },
+                { "value": "set.of", "is": "output" },
+                "audio.channels.{audio.id}.muted"
+              ]
+            }
+          },
+          {
+            "button": "",
+            "icon": "volume",
+            "tap": { "do": "audio.mute", "with": { "channel": "{audio.id}" } },
+            "if": {
+              "all": [
+                { "value": "set.view", "is": "both" },
+                { "value": "set.of", "is": "output" },
+                "!audio.channels.{audio.id}.muted",
+                "audio.channels.{audio.id}.id"
+              ]
+            }
+          },
+          {
+            "button": "",
+            "icon": "mute",
+            "state": "danger",
+            "tap": { "do": "audio.mute", "with": { "channel": "{set.pc}" } },
+            "if": {
+              "all": [
+                { "value": "set.view", "is": "both" },
+                { "value": "set.of", "is": "pc" },
+                "audio.channels.{set.pc}.muted"
+              ]
+            }
+          },
+          {
+            "button": "",
+            "icon": "volume",
+            "tap": { "do": "audio.mute", "with": { "channel": "{set.pc}" } },
+            "if": {
+              "all": [
+                { "value": "set.view", "is": "both" },
+                { "value": "set.of", "is": "pc" },
+                "!audio.channels.{set.pc}.muted",
+                "audio.channels.{set.pc}.id"
+              ]
+            }
+          },
+          {
+            "button": "",
+            "icon": "mute",
+            "state": "danger",
+            "tap": { "do": "wavelink.mute", "with": { "channel": "{set.channels}" } },
+            "if": {
+              "all": [
+                { "value": "set.view", "is": "both" },
+                { "value": "set.of", "is": "channels" },
+                "wavelink.channels.{set.channels}.muted"
+              ]
+            }
+          },
+          {
+            "button": "",
+            "icon": "volume",
+            "tap": { "do": "wavelink.mute", "with": { "channel": "{set.channels}" } },
+            "if": {
+              "all": [
+                { "value": "set.view", "is": "both" },
+                { "value": "set.of", "is": "channels" },
+                "!wavelink.channels.{set.channels}.muted",
+                "wavelink.channels.{set.channels}.id"
+              ]
+            }
+          },
+          {
+            "button": "",
+            "icon": "mute",
+            "state": "danger",
+            "tap": { "do": "wavelink.mute", "with": { "channel": "{set.mixes}" } },
+            "if": {
+              "all": [
+                { "value": "set.view", "is": "both" },
+                { "value": "set.of", "is": "mixes" },
+                "wavelink.mixes.{set.mixes}.muted"
+              ]
+            }
+          },
+          {
+            "button": "",
+            "icon": "volume",
+            "tap": { "do": "wavelink.mute", "with": { "channel": "{set.mixes}" } },
+            "if": {
+              "all": [
+                { "value": "set.view", "is": "both" },
+                { "value": "set.of", "is": "mixes" },
+                "!wavelink.mixes.{set.mixes}.muted",
+                "wavelink.mixes.{set.mixes}.id"
+              ]
+            }
+          },
+          {
+            "bar": "audio.channels.{audio.id}.level",
+            "size": "XL",
+            "grow": 1,
+            "do": "audio.level",
+            "with": { "channel": "{audio.id}" },
+            "state": { "off": "audio.channels.{audio.id}.muted" },
+            "if": { "all": [{ "value": "set.of", "is": "output" }, "audio.channels.{audio.id}.id"] }
+          },
+          {
+            "bar": "audio.channels.{set.pc}.level",
+            "size": "XL",
+            "grow": 1,
+            "do": "audio.level",
+            "with": { "channel": "{set.pc}" },
+            "state": { "off": "audio.channels.{set.pc}.muted" },
+            "if": { "all": [{ "value": "set.of", "is": "pc" }, "audio.channels.{set.pc}.id"] }
+          },
+          {
+            "bar": "wavelink.channels.{set.channels}.level",
+            "size": "XL",
+            "grow": 1,
+            "do": "wavelink.level",
+            "with": { "channel": "{set.channels}" },
+            "state": { "off": "wavelink.channels.{set.channels}.muted" },
+            "if": {
+              "all": [
+                { "value": "set.of", "is": "channels" },
+                "wavelink.channels.{set.channels}.id"
+              ]
+            }
+          },
+          {
+            "bar": "wavelink.mixes.{set.mixes}.level",
+            "size": "XL",
+            "grow": 1,
+            "do": "wavelink.level",
+            "with": { "channel": "{set.mixes}" },
+            "state": { "off": "wavelink.mixes.{set.mixes}.muted" },
+            "if": { "all": [{ "value": "set.of", "is": "mixes" }, "wavelink.mixes.{set.mixes}.id"] }
+          }
+        ],
+        "gap": 12,
+        "align": "center",
+        "if": {
+          "any": [
+            { "all": [{ "value": "set.of", "is": "output" }, "audio.channels.{audio.id}.id"] },
+            { "all": [{ "value": "set.of", "is": "pc" }, "audio.channels.{set.pc}.id"] },
+            {
+              "all": [
+                { "value": "set.of", "is": "channels" },
+                "wavelink.channels.{set.channels}.id"
+              ]
+            },
+            { "all": [{ "value": "set.of", "is": "mixes" }, "wavelink.mixes.{set.mixes}.id"] }
+          ]
+        }
+      }
+    ],
+    "gap": 8,
+    "justify": "center"
+  },
+  "layouts": {
+    "upright": {
+      "col": [
+        {
+          "text": "No output",
+          "style": "label",
+          "align": "center",
+          "lines": 3,
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "output" },
+              "!audio.channels.{audio.id}.id",
+              {
+                "any": [
+                  { "value": "set.view", "not": "key" },
+                  { "value": "set.does", "not": "use" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "text": "Choose a channel in the settings",
+          "style": "label",
+          "align": "center",
+          "lines": 3,
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "pc" },
+              "!set.pc",
+              {
+                "any": [
+                  { "value": "set.view", "not": "key" },
+                  { "value": "set.does", "not": "use" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "text": "That channel isn't there now",
+          "style": "label",
+          "align": "center",
+          "lines": 3,
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "pc" },
+              "set.pc",
+              "!audio.channels.{set.pc}.id",
+              {
+                "any": [
+                  { "value": "set.view", "not": "key" },
+                  { "value": "set.does", "not": "use" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "text": "Choose a channel in the settings",
+          "style": "label",
+          "align": "center",
+          "lines": 3,
+          "if": { "all": [{ "value": "set.of", "is": "channels" }, "!set.channels"] }
+        },
+        {
+          "text": "That channel isn't there now",
+          "style": "label",
+          "align": "center",
+          "lines": 3,
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "channels" },
+              "set.channels",
+              "!wavelink.channels.{set.channels}.id"
+            ]
+          }
+        },
+        {
+          "text": "Choose a mix in the settings",
+          "style": "label",
+          "align": "center",
+          "lines": 3,
+          "if": { "all": [{ "value": "set.of", "is": "mixes" }, "!set.mixes"] }
+        },
+        {
+          "text": "That mix isn't there now",
+          "style": "label",
+          "align": "center",
+          "lines": 3,
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "mixes" },
+              "set.mixes",
+              "!wavelink.mixes.{set.mixes}.id"
+            ]
+          }
+        },
+        {
+          "number": "audio.channels.{audio.id}.level",
+          "size": "L",
+          "align": "center",
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "output" },
+              "set.value",
+              "audio.channels.{audio.id}.id"
+            ]
+          }
+        },
+        {
+          "number": "audio.channels.{set.pc}.level",
+          "size": "L",
+          "align": "center",
+          "if": {
+            "all": [{ "value": "set.of", "is": "pc" }, "set.value", "audio.channels.{set.pc}.id"]
+          }
+        },
+        {
+          "number": "wavelink.channels.{set.channels}.level",
+          "size": "L",
+          "align": "center",
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "channels" },
+              "set.value",
+              "wavelink.channels.{set.channels}.id"
+            ]
+          }
+        },
+        {
+          "number": "wavelink.mixes.{set.mixes}.level",
+          "size": "L",
+          "align": "center",
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "mixes" },
+              "set.value",
+              "wavelink.mixes.{set.mixes}.id"
+            ]
+          }
+        },
+        {
+          "fader": "audio.channels.{audio.id}.level",
+          "do": "audio.level",
+          "with": { "channel": "{audio.id}" },
+          "state": { "off": "audio.channels.{audio.id}.muted" },
+          "grow": 1,
+          "if": { "all": [{ "value": "set.of", "is": "output" }, "audio.channels.{audio.id}.id"] }
+        },
+        {
+          "fader": "audio.channels.{set.pc}.level",
+          "do": "audio.level",
+          "with": { "channel": "{set.pc}" },
+          "state": { "off": "audio.channels.{set.pc}.muted" },
+          "grow": 1,
+          "if": { "all": [{ "value": "set.of", "is": "pc" }, "audio.channels.{set.pc}.id"] }
+        },
+        {
+          "fader": "wavelink.channels.{set.channels}.level",
+          "do": "wavelink.level",
+          "with": { "channel": "{set.channels}" },
+          "state": { "off": "wavelink.channels.{set.channels}.muted" },
+          "grow": 1,
+          "if": {
+            "all": [{ "value": "set.of", "is": "channels" }, "wavelink.channels.{set.channels}.id"]
+          }
+        },
+        {
+          "fader": "wavelink.mixes.{set.mixes}.level",
+          "do": "wavelink.level",
+          "with": { "channel": "{set.mixes}" },
+          "state": { "off": "wavelink.mixes.{set.mixes}.muted" },
+          "grow": 1,
+          "if": { "all": [{ "value": "set.of", "is": "mixes" }, "wavelink.mixes.{set.mixes}.id"] }
+        },
+        { "text": "{set.name}", "align": "center", "lines": 2, "if": "set.name" },
+        {
+          "text": "{audio.channels.{audio.id}.name}",
+          "align": "center",
+          "lines": 2,
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "output" },
+              "!set.name",
+              "audio.channels.{audio.id}.id"
+            ]
+          }
+        },
+        {
+          "text": "{audio.channels.{set.pc}.name}",
+          "align": "center",
+          "lines": 2,
+          "if": {
+            "all": [{ "value": "set.of", "is": "pc" }, "!set.name", "audio.channels.{set.pc}.id"]
+          }
+        },
+        {
+          "text": "{wavelink.channels.{set.channels}.name}",
+          "align": "center",
+          "lines": 2,
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "channels" },
+              "!set.name",
+              "wavelink.channels.{set.channels}.id"
+            ]
+          }
+        },
+        {
+          "text": "{wavelink.mixes.{set.mixes}.name}",
+          "align": "center",
+          "lines": 2,
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "mixes" },
+              "!set.name",
+              "wavelink.mixes.{set.mixes}.id"
+            ]
+          }
+        },
+        {
+          "row": [
+            {
+              "button": "",
+              "icon": "mute",
+              "state": "danger",
+              "tap": { "do": "audio.mute", "with": { "channel": "{audio.id}" } },
+              "if": {
+                "all": [{ "value": "set.of", "is": "output" }, "audio.channels.{audio.id}.muted"]
+              }
+            },
+            {
+              "button": "",
+              "icon": "volume",
+              "tap": { "do": "audio.mute", "with": { "channel": "{audio.id}" } },
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "output" },
+                  "!audio.channels.{audio.id}.muted",
+                  "audio.channels.{audio.id}.id"
+                ]
+              }
+            },
+            {
+              "button": "",
+              "icon": "mute",
+              "state": "danger",
+              "tap": { "do": "audio.mute", "with": { "channel": "{set.pc}" } },
+              "if": { "all": [{ "value": "set.of", "is": "pc" }, "audio.channels.{set.pc}.muted"] }
+            },
+            {
+              "button": "",
+              "icon": "volume",
+              "tap": { "do": "audio.mute", "with": { "channel": "{set.pc}" } },
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "pc" },
+                  "!audio.channels.{set.pc}.muted",
+                  "audio.channels.{set.pc}.id"
+                ]
+              }
+            },
+            {
+              "button": "",
+              "icon": "mute",
+              "state": "danger",
+              "tap": { "do": "wavelink.mute", "with": { "channel": "{set.channels}" } },
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "channels" },
+                  "wavelink.channels.{set.channels}.muted"
+                ]
+              }
+            },
+            {
+              "button": "",
+              "icon": "volume",
+              "tap": { "do": "wavelink.mute", "with": { "channel": "{set.channels}" } },
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "channels" },
+                  "!wavelink.channels.{set.channels}.muted",
+                  "wavelink.channels.{set.channels}.id"
+                ]
+              }
+            },
+            {
+              "button": "",
+              "icon": "mute",
+              "state": "danger",
+              "tap": { "do": "wavelink.mute", "with": { "channel": "{set.mixes}" } },
+              "if": {
+                "all": [{ "value": "set.of", "is": "mixes" }, "wavelink.mixes.{set.mixes}.muted"]
+              }
+            },
+            {
+              "button": "",
+              "icon": "volume",
+              "tap": { "do": "wavelink.mute", "with": { "channel": "{set.mixes}" } },
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "mixes" },
+                  "!wavelink.mixes.{set.mixes}.muted",
+                  "wavelink.mixes.{set.mixes}.id"
+                ]
+              }
+            }
+          ],
+          "justify": "center",
+          "if": {
+            "all": [
+              { "value": "set.view", "is": "both" },
+              {
+                "any": [
+                  {
+                    "all": [{ "value": "set.of", "is": "output" }, "audio.channels.{audio.id}.id"]
+                  },
+                  { "all": [{ "value": "set.of", "is": "pc" }, "audio.channels.{set.pc}.id"] },
+                  {
+                    "all": [
+                      { "value": "set.of", "is": "channels" },
+                      "wavelink.channels.{set.channels}.id"
+                    ]
+                  },
+                  { "all": [{ "value": "set.of", "is": "mixes" }, "wavelink.mixes.{set.mixes}.id"] }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "justify": "center",
+      "gap": 8
+    },
+    "key": {
+      "justify": "center",
+      "col": [
+        {
+          "text": "No output",
+          "style": "label",
+          "align": "center",
+          "lines": 3,
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "output" },
+              "!audio.channels.{audio.id}.id",
+              {
+                "any": [
+                  { "value": "set.view", "not": "key" },
+                  { "value": "set.does", "not": "use" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "text": "Choose a channel in the settings",
+          "style": "label",
+          "align": "center",
+          "lines": 3,
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "pc" },
+              "!set.pc",
+              {
+                "any": [
+                  { "value": "set.view", "not": "key" },
+                  { "value": "set.does", "not": "use" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "text": "That channel isn't there now",
+          "style": "label",
+          "align": "center",
+          "lines": 3,
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "pc" },
+              "set.pc",
+              "!audio.channels.{set.pc}.id",
+              {
+                "any": [
+                  { "value": "set.view", "not": "key" },
+                  { "value": "set.does", "not": "use" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "text": "Choose a channel in the settings",
+          "style": "label",
+          "align": "center",
+          "lines": 3,
+          "if": { "all": [{ "value": "set.of", "is": "channels" }, "!set.channels"] }
+        },
+        {
+          "text": "That channel isn't there now",
+          "style": "label",
+          "align": "center",
+          "lines": 3,
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "channels" },
+              "set.channels",
+              "!wavelink.channels.{set.channels}.id"
+            ]
+          }
+        },
+        {
+          "text": "Choose a mix in the settings",
+          "style": "label",
+          "align": "center",
+          "lines": 3,
+          "if": { "all": [{ "value": "set.of", "is": "mixes" }, "!set.mixes"] }
+        },
+        {
+          "text": "That mix isn't there now",
+          "style": "label",
+          "align": "center",
+          "lines": 3,
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "mixes" },
+              "set.mixes",
+              "!wavelink.mixes.{set.mixes}.id"
+            ]
+          }
+        },
+        {
+          "col": [
+            { "symbol": "mute", "size": "L", "if": "audio.channels.{audio.id}.muted", "drop": 1 },
+            {
+              "symbol": "{set.icon}",
+              "size": "L",
+              "if": { "all": ["set.icon", "!audio.channels.{audio.id}.muted"] },
+              "drop": 1
+            },
+            {
+              "symbol": "volume",
+              "size": "L",
+              "if": { "all": ["!set.icon", "!audio.channels.{audio.id}.muted"] },
+              "drop": 1
+            },
+            { "text": "{set.name}", "align": "center", "lines": 2, "if": "set.name" },
+            {
+              "text": "{audio.channels.{audio.id}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "output" },
+                  "!set.name",
+                  "audio.channels.{audio.id}.id"
+                ]
+              }
+            },
+            {
+              "text": "{audio.channels.{set.pc}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "pc" },
+                  "!set.name",
+                  "audio.channels.{set.pc}.id"
+                ]
+              }
+            },
+            {
+              "text": "{wavelink.channels.{set.channels}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "channels" },
+                  "!set.name",
+                  "wavelink.channels.{set.channels}.id"
+                ]
+              }
+            },
+            {
+              "text": "{wavelink.mixes.{set.mixes}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "mixes" },
+                  "!set.name",
+                  "wavelink.mixes.{set.mixes}.id"
+                ]
+              }
+            },
+            {
+              "text": "Muted",
+              "style": "label",
+              "align": "center",
+              "if": "audio.channels.{audio.id}.muted",
+              "drop": 2
+            },
+            {
+              "text": "On",
+              "style": "label",
+              "align": "center",
+              "if": { "value": "audio.channels.{audio.id}.muted", "is": false },
+              "drop": 2
+            }
+          ],
+          "box": "tile",
+          "grow": 1,
+          "justify": "center",
+          "gap": 6,
+          "state": { "danger": "audio.channels.{audio.id}.muted" },
+          "tap": { "do": "audio.mute", "with": { "channel": "{audio.id}" } },
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "output" },
+              {
+                "any": [
+                  { "value": "set.of", "is": ["channels", "mixes"] },
+                  { "value": "set.does", "is": "mute" }
+                ]
+              },
+              "audio.channels.{audio.id}.id"
+            ]
+          }
+        },
+        {
+          "col": [
+            { "symbol": "mute", "size": "L", "if": "audio.channels.{set.pc}.muted", "drop": 1 },
+            {
+              "symbol": "{set.icon}",
+              "size": "L",
+              "if": { "all": ["set.icon", "!audio.channels.{set.pc}.muted"] },
+              "drop": 1
+            },
+            {
+              "symbol": "volume",
+              "size": "L",
+              "if": { "all": ["!set.icon", "!audio.channels.{set.pc}.muted"] },
+              "drop": 1
+            },
+            { "text": "{set.name}", "align": "center", "lines": 2, "if": "set.name" },
+            {
+              "text": "{audio.channels.{audio.id}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "output" },
+                  "!set.name",
+                  "audio.channels.{audio.id}.id"
+                ]
+              }
+            },
+            {
+              "text": "{audio.channels.{set.pc}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "pc" },
+                  "!set.name",
+                  "audio.channels.{set.pc}.id"
+                ]
+              }
+            },
+            {
+              "text": "{wavelink.channels.{set.channels}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "channels" },
+                  "!set.name",
+                  "wavelink.channels.{set.channels}.id"
+                ]
+              }
+            },
+            {
+              "text": "{wavelink.mixes.{set.mixes}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "mixes" },
+                  "!set.name",
+                  "wavelink.mixes.{set.mixes}.id"
+                ]
+              }
+            },
+            {
+              "text": "Muted",
+              "style": "label",
+              "align": "center",
+              "if": "audio.channels.{set.pc}.muted",
+              "drop": 2
+            },
+            {
+              "text": "On",
+              "style": "label",
+              "align": "center",
+              "if": { "value": "audio.channels.{set.pc}.muted", "is": false },
+              "drop": 2
+            }
+          ],
+          "box": "tile",
+          "grow": 1,
+          "justify": "center",
+          "gap": 6,
+          "state": { "danger": "audio.channels.{set.pc}.muted" },
+          "tap": { "do": "audio.mute", "with": { "channel": "{set.pc}" } },
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "pc" },
+              {
+                "any": [
+                  { "value": "set.of", "is": ["channels", "mixes"] },
+                  { "value": "set.does", "is": "mute" }
+                ]
+              },
+              "audio.channels.{set.pc}.id"
+            ]
+          }
+        },
+        {
+          "col": [
+            {
+              "symbol": "mute",
+              "size": "L",
+              "if": "wavelink.channels.{set.channels}.muted",
+              "drop": 1
+            },
+            {
+              "symbol": "{set.icon}",
+              "size": "L",
+              "if": { "all": ["set.icon", "!wavelink.channels.{set.channels}.muted"] },
+              "drop": 1
+            },
+            {
+              "symbol": "volume",
+              "size": "L",
+              "if": { "all": ["!set.icon", "!wavelink.channels.{set.channels}.muted"] },
+              "drop": 1
+            },
+            { "text": "{set.name}", "align": "center", "lines": 2, "if": "set.name" },
+            {
+              "text": "{audio.channels.{audio.id}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "output" },
+                  "!set.name",
+                  "audio.channels.{audio.id}.id"
+                ]
+              }
+            },
+            {
+              "text": "{audio.channels.{set.pc}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "pc" },
+                  "!set.name",
+                  "audio.channels.{set.pc}.id"
+                ]
+              }
+            },
+            {
+              "text": "{wavelink.channels.{set.channels}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "channels" },
+                  "!set.name",
+                  "wavelink.channels.{set.channels}.id"
+                ]
+              }
+            },
+            {
+              "text": "{wavelink.mixes.{set.mixes}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "mixes" },
+                  "!set.name",
+                  "wavelink.mixes.{set.mixes}.id"
+                ]
+              }
+            },
+            {
+              "text": "Muted",
+              "style": "label",
+              "align": "center",
+              "if": "wavelink.channels.{set.channels}.muted",
+              "drop": 2
+            },
+            {
+              "text": "On",
+              "style": "label",
+              "align": "center",
+              "if": { "value": "wavelink.channels.{set.channels}.muted", "is": false },
+              "drop": 2
+            }
+          ],
+          "box": "tile",
+          "grow": 1,
+          "justify": "center",
+          "gap": 6,
+          "state": { "danger": "wavelink.channels.{set.channels}.muted" },
+          "tap": { "do": "wavelink.mute", "with": { "channel": "{set.channels}" } },
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "channels" },
+              {
+                "any": [
+                  { "value": "set.of", "is": ["channels", "mixes"] },
+                  { "value": "set.does", "is": "mute" }
+                ]
+              },
+              "wavelink.channels.{set.channels}.id"
+            ]
+          }
+        },
+        {
+          "col": [
+            { "symbol": "mute", "size": "L", "if": "wavelink.mixes.{set.mixes}.muted", "drop": 1 },
+            {
+              "symbol": "{set.icon}",
+              "size": "L",
+              "if": { "all": ["set.icon", "!wavelink.mixes.{set.mixes}.muted"] },
+              "drop": 1
+            },
+            {
+              "symbol": "volume",
+              "size": "L",
+              "if": { "all": ["!set.icon", "!wavelink.mixes.{set.mixes}.muted"] },
+              "drop": 1
+            },
+            { "text": "{set.name}", "align": "center", "lines": 2, "if": "set.name" },
+            {
+              "text": "{audio.channels.{audio.id}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "output" },
+                  "!set.name",
+                  "audio.channels.{audio.id}.id"
+                ]
+              }
+            },
+            {
+              "text": "{audio.channels.{set.pc}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "pc" },
+                  "!set.name",
+                  "audio.channels.{set.pc}.id"
+                ]
+              }
+            },
+            {
+              "text": "{wavelink.channels.{set.channels}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "channels" },
+                  "!set.name",
+                  "wavelink.channels.{set.channels}.id"
+                ]
+              }
+            },
+            {
+              "text": "{wavelink.mixes.{set.mixes}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "mixes" },
+                  "!set.name",
+                  "wavelink.mixes.{set.mixes}.id"
+                ]
+              }
+            },
+            {
+              "text": "Muted",
+              "style": "label",
+              "align": "center",
+              "if": "wavelink.mixes.{set.mixes}.muted",
+              "drop": 2
+            },
+            {
+              "text": "On",
+              "style": "label",
+              "align": "center",
+              "if": { "value": "wavelink.mixes.{set.mixes}.muted", "is": false },
+              "drop": 2
+            }
+          ],
+          "box": "tile",
+          "grow": 1,
+          "justify": "center",
+          "gap": 6,
+          "state": { "danger": "wavelink.mixes.{set.mixes}.muted" },
+          "tap": { "do": "wavelink.mute", "with": { "channel": "{set.mixes}" } },
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "mixes" },
+              {
+                "any": [
+                  { "value": "set.of", "is": ["channels", "mixes"] },
+                  { "value": "set.does", "is": "mute" }
+                ]
+              },
+              "wavelink.mixes.{set.mixes}.id"
+            ]
+          }
+        },
+        {
+          "col": [
+            { "symbol": "{set.icon}", "size": "L", "if": "set.icon", "drop": 1 },
+            { "symbol": "headphones", "size": "L", "if": "!set.icon", "drop": 1 },
+            { "text": "{set.name}", "align": "center", "lines": 2, "if": "set.name" },
+            {
+              "text": "{audio.channels.{audio.id}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "output" },
+                  "!set.name",
+                  "audio.channels.{audio.id}.id"
+                ]
+              }
+            },
+            {
+              "text": "{audio.channels.{set.pc}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "pc" },
+                  "!set.name",
+                  "audio.channels.{set.pc}.id"
+                ]
+              }
+            },
+            {
+              "text": "{wavelink.channels.{set.channels}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "channels" },
+                  "!set.name",
+                  "wavelink.channels.{set.channels}.id"
+                ]
+              }
+            },
+            {
+              "text": "{wavelink.mixes.{set.mixes}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "mixes" },
+                  "!set.name",
+                  "wavelink.mixes.{set.mixes}.id"
+                ]
+              }
+            },
+            { "text": "Muted", "style": "label", "align": "center" }
+          ],
+          "box": "tile",
+          "grow": 1,
+          "justify": "center",
+          "gap": 6,
+          "tap": { "do": "audio.solo", "with": { "channel": "{audio.id}" } },
+          "state": "danger",
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "output" },
+              { "value": "set.does", "is": "solo" },
+              "audio.channels.{audio.id}.id",
+              "audio.channels.{audio.id}.muted"
+            ]
+          }
+        },
+        {
+          "repeat": "audio.channels",
+          "where": {
+            "all": [
+              {
+                "any": [
+                  {
+                    "all": [
+                      { "value": "item.kind", "is": "output" },
+                      { "value": "audio.channels.{audio.id}.kind", "is": "output" }
+                    ]
+                  },
+                  {
+                    "all": [
+                      { "value": "item.kind", "is": "input" },
+                      { "value": "audio.channels.{audio.id}.kind", "is": "input" }
+                    ]
+                  },
+                  {
+                    "all": [
+                      { "value": "item.kind", "is": "app" },
+                      { "value": "audio.channels.{audio.id}.kind", "is": "app" }
+                    ]
+                  }
+                ]
+              },
+              "!item.muted"
+            ]
+          },
+          "sort": "item.id",
+          "limit": 1,
+          "overflow": "cut",
+          "fill": true,
+          "grow": 1,
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "output" },
+              { "value": "set.does", "is": "solo" },
+              "audio.channels.{audio.id}.id",
+              "!audio.channels.{audio.id}.muted"
+            ]
+          },
+          "as": {
+            "repeat": "audio.channels",
+            "where": {
+              "all": [
+                {
+                  "any": [
+                    {
+                      "all": [
+                        { "value": "item.kind", "is": "output" },
+                        { "value": "audio.channels.{audio.id}.kind", "is": "output" }
+                      ]
+                    },
+                    {
+                      "all": [
+                        { "value": "item.kind", "is": "input" },
+                        { "value": "audio.channels.{audio.id}.kind", "is": "input" }
+                      ]
+                    },
+                    {
+                      "all": [
+                        { "value": "item.kind", "is": "app" },
+                        { "value": "audio.channels.{audio.id}.kind", "is": "app" }
+                      ]
+                    }
+                  ]
+                },
+                "!item.muted"
+              ]
+            },
+            "sort": "-item.id",
+            "limit": 1,
+            "overflow": "cut",
+            "fill": true,
+            "grow": 1,
+            "as": {
+              "col": [
+                { "symbol": "{set.icon}", "size": "L", "if": "set.icon", "drop": 1 },
+                { "symbol": "headphones", "size": "L", "if": "!set.icon", "drop": 1 },
+                { "text": "{set.name}", "align": "center", "lines": 2, "if": "set.name" },
+                {
+                  "text": "{audio.channels.{audio.id}.name}",
+                  "align": "center",
+                  "lines": 2,
+                  "if": {
+                    "all": [
+                      { "value": "set.of", "is": "output" },
+                      "!set.name",
+                      "audio.channels.{audio.id}.id"
+                    ]
+                  }
+                },
+                {
+                  "text": "{audio.channels.{set.pc}.name}",
+                  "align": "center",
+                  "lines": 2,
+                  "if": {
+                    "all": [
+                      { "value": "set.of", "is": "pc" },
+                      "!set.name",
+                      "audio.channels.{set.pc}.id"
+                    ]
+                  }
+                },
+                {
+                  "text": "{wavelink.channels.{set.channels}.name}",
+                  "align": "center",
+                  "lines": 2,
+                  "if": {
+                    "all": [
+                      { "value": "set.of", "is": "channels" },
+                      "!set.name",
+                      "wavelink.channels.{set.channels}.id"
+                    ]
+                  }
+                },
+                {
+                  "text": "{wavelink.mixes.{set.mixes}.name}",
+                  "align": "center",
+                  "lines": 2,
+                  "if": {
+                    "all": [
+                      { "value": "set.of", "is": "mixes" },
+                      "!set.name",
+                      "wavelink.mixes.{set.mixes}.id"
+                    ]
+                  }
+                },
+                {
+                  "text": "Only this is on",
+                  "style": "label",
+                  "align": "center",
+                  "if": { "value": "item.id", "is": "{up.id}" }
+                },
+                {
+                  "text": "Leave only this on",
+                  "style": "label",
+                  "align": "center",
+                  "if": { "value": "item.id", "not": "{up.id}" },
+                  "drop": 2
+                }
+              ],
+              "box": "tile",
+              "grow": 1,
+              "justify": "center",
+              "gap": 6,
+              "tap": { "do": "audio.solo", "with": { "channel": "{audio.id}" } },
+              "state": {
+                "on": {
+                  "all": [
+                    { "value": "item.id", "is": "{up.id}" },
+                    { "value": "item.muted", "is": false }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "col": [
+            { "symbol": "{set.icon}", "size": "L", "if": "set.icon", "drop": 1 },
+            { "symbol": "headphones", "size": "L", "if": "!set.icon", "drop": 1 },
+            { "text": "{set.name}", "align": "center", "lines": 2, "if": "set.name" },
+            {
+              "text": "{audio.channels.{audio.id}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "output" },
+                  "!set.name",
+                  "audio.channels.{audio.id}.id"
+                ]
+              }
+            },
+            {
+              "text": "{audio.channels.{set.pc}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "pc" },
+                  "!set.name",
+                  "audio.channels.{set.pc}.id"
+                ]
+              }
+            },
+            {
+              "text": "{wavelink.channels.{set.channels}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "channels" },
+                  "!set.name",
+                  "wavelink.channels.{set.channels}.id"
+                ]
+              }
+            },
+            {
+              "text": "{wavelink.mixes.{set.mixes}.name}",
+              "align": "center",
+              "lines": 2,
+              "if": {
+                "all": [
+                  { "value": "set.of", "is": "mixes" },
+                  "!set.name",
+                  "wavelink.mixes.{set.mixes}.id"
+                ]
+              }
+            },
+            { "text": "Muted", "style": "label", "align": "center" }
+          ],
+          "box": "tile",
+          "grow": 1,
+          "justify": "center",
+          "gap": 6,
+          "tap": { "do": "audio.solo", "with": { "channel": "{set.pc}" } },
+          "state": "danger",
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "pc" },
+              { "value": "set.does", "is": "solo" },
+              "audio.channels.{set.pc}.id",
+              "audio.channels.{set.pc}.muted"
+            ]
+          }
+        },
+        {
+          "repeat": "audio.channels",
+          "where": {
+            "all": [
+              {
+                "any": [
+                  {
+                    "all": [
+                      { "value": "item.kind", "is": "output" },
+                      { "value": "audio.channels.{set.pc}.kind", "is": "output" }
+                    ]
+                  },
+                  {
+                    "all": [
+                      { "value": "item.kind", "is": "input" },
+                      { "value": "audio.channels.{set.pc}.kind", "is": "input" }
+                    ]
+                  },
+                  {
+                    "all": [
+                      { "value": "item.kind", "is": "app" },
+                      { "value": "audio.channels.{set.pc}.kind", "is": "app" }
+                    ]
+                  }
+                ]
+              },
+              "!item.muted"
+            ]
+          },
+          "sort": "item.id",
+          "limit": 1,
+          "overflow": "cut",
+          "fill": true,
+          "grow": 1,
+          "if": {
+            "all": [
+              { "value": "set.of", "is": "pc" },
+              { "value": "set.does", "is": "solo" },
+              "audio.channels.{set.pc}.id",
+              "!audio.channels.{set.pc}.muted"
+            ]
+          },
+          "as": {
+            "repeat": "audio.channels",
+            "where": {
+              "all": [
+                {
+                  "any": [
+                    {
+                      "all": [
+                        { "value": "item.kind", "is": "output" },
+                        { "value": "audio.channels.{set.pc}.kind", "is": "output" }
+                      ]
+                    },
+                    {
+                      "all": [
+                        { "value": "item.kind", "is": "input" },
+                        { "value": "audio.channels.{set.pc}.kind", "is": "input" }
+                      ]
+                    },
+                    {
+                      "all": [
+                        { "value": "item.kind", "is": "app" },
+                        { "value": "audio.channels.{set.pc}.kind", "is": "app" }
+                      ]
+                    }
+                  ]
+                },
+                "!item.muted"
+              ]
+            },
+            "sort": "-item.id",
+            "limit": 1,
+            "overflow": "cut",
+            "fill": true,
+            "grow": 1,
+            "as": {
+              "col": [
+                { "symbol": "{set.icon}", "size": "L", "if": "set.icon", "drop": 1 },
+                { "symbol": "headphones", "size": "L", "if": "!set.icon", "drop": 1 },
+                { "text": "{set.name}", "align": "center", "lines": 2, "if": "set.name" },
+                {
+                  "text": "{audio.channels.{audio.id}.name}",
+                  "align": "center",
+                  "lines": 2,
+                  "if": {
+                    "all": [
+                      { "value": "set.of", "is": "output" },
+                      "!set.name",
+                      "audio.channels.{audio.id}.id"
+                    ]
+                  }
+                },
+                {
+                  "text": "{audio.channels.{set.pc}.name}",
+                  "align": "center",
+                  "lines": 2,
+                  "if": {
+                    "all": [
+                      { "value": "set.of", "is": "pc" },
+                      "!set.name",
+                      "audio.channels.{set.pc}.id"
+                    ]
+                  }
+                },
+                {
+                  "text": "{wavelink.channels.{set.channels}.name}",
+                  "align": "center",
+                  "lines": 2,
+                  "if": {
+                    "all": [
+                      { "value": "set.of", "is": "channels" },
+                      "!set.name",
+                      "wavelink.channels.{set.channels}.id"
+                    ]
+                  }
+                },
+                {
+                  "text": "{wavelink.mixes.{set.mixes}.name}",
+                  "align": "center",
+                  "lines": 2,
+                  "if": {
+                    "all": [
+                      { "value": "set.of", "is": "mixes" },
+                      "!set.name",
+                      "wavelink.mixes.{set.mixes}.id"
+                    ]
+                  }
+                },
+                {
+                  "text": "Only this is on",
+                  "style": "label",
+                  "align": "center",
+                  "if": { "value": "item.id", "is": "{up.id}" }
+                },
+                {
+                  "text": "Leave only this on",
+                  "style": "label",
+                  "align": "center",
+                  "if": { "value": "item.id", "not": "{up.id}" },
+                  "drop": 2
+                }
+              ],
+              "box": "tile",
+              "grow": 1,
+              "justify": "center",
+              "gap": 6,
+              "tap": { "do": "audio.solo", "with": { "channel": "{set.pc}" } },
+              "state": {
+                "on": {
+                  "all": [
+                    { "value": "item.id", "is": "{up.id}" },
+                    { "value": "item.muted", "is": false }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "repeat": "audio.outputs",
+          "where": { "any": ["!set.outputs", { "value": "item.id", "is": "{set.outputs}" }] },
+          "across": "auto",
+          "wide": 110,
+          "fill": true,
+          "grow": 1,
+          "empty": "That output isn't there now",
+          "if": {
+            "all": [
+              { "value": "set.of", "is": ["output", "pc"] },
+              { "value": "set.does", "is": "use" }
+            ]
+          },
+          "as": {
+            "col": [
+              { "symbol": "{set.icon}", "if": "set.icon", "drop": 1 },
+              { "symbol": "speaker", "if": "!set.icon", "drop": 1 },
+              { "text": "{item.name}", "align": "center", "lines": 2 },
+              {
+                "text": "In use",
+                "style": "label",
+                "align": "center",
+                "if": { "value": "item.id", "is": "{audio.id}" },
+                "drop": 2
+              }
+            ],
+            "box": "tile",
+            "align": "center",
+            "justify": "center",
+            "gap": 4,
+            "state": { "on": { "value": "item.id", "is": "{audio.id}" } },
+            "tap": { "do": "audio.use", "with": { "channel": "{item.id}" } }
+          }
+        }
+      ]
+    },
+    "names": {
+      "col": [
+        {
+          "repeat": "audio.outputs",
+          "where": { "any": ["!set.outputs", { "value": "item.id", "is": "{set.outputs}" }] },
+          "across": "auto",
+          "wide": 60,
+          "fill": true,
+          "grow": 1,
+          "empty": "That output isn't there now",
+          "gap": 6,
+          "limit": 4,
+          "as": {
+            "col": [{ "text": "{item.name}", "align": "center", "lines": 2 }],
+            "box": "tile",
+            "align": "center",
+            "justify": "center",
+            "gap": 0,
+            "state": { "on": { "value": "item.id", "is": "{audio.id}" } },
+            "tap": { "do": "audio.use", "with": { "channel": "{item.id}" } }
+          }
+        }
+      ]
+    }
+  }
+}

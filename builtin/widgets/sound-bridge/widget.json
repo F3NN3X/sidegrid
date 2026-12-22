@@ -1,0 +1,352 @@
+{
+  "format": 1,
+  "title": "Meter bridge",
+  "about": "How loud each output and microphone of this PC is, live: several beside or below each other, or one of them large.",
+  "icon": "volume",
+  "size": { "min": { "width": 200, "height": 120 }, "usual": { "width": 460, "height": 260 } },
+  "needs": "audio.devices",
+  "idle": "No sound devices",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "upright",
+      "options": [
+        { "value": "upright", "title": "Beside each other" },
+        { "value": "rows", "title": "Below each other" },
+        { "value": "one", "title": "One device" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "device",
+      "title": "Device",
+      "hint": "Auto is the output in use.",
+      "if": { "value": "set.view", "is": "one" },
+      "auto": "audio.id",
+      "from": "audio.devices",
+      "default": "auto"
+    },
+    {
+      "type": "choice",
+      "id": "flow",
+      "title": "Show",
+      "if": { "value": "set.view", "not": "one" },
+      "default": "all",
+      "options": [
+        { "value": "all", "title": "Outputs and microphones" },
+        { "value": "output", "title": "Outputs" },
+        { "value": "input", "title": "Microphones" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "devices",
+      "title": "Devices",
+      "hint": "None chosen shows all of them.",
+      "if": { "value": "set.view", "not": "one" },
+      "many": true,
+      "from": "audio.devices",
+      "default": []
+    },
+    {
+      "type": "switch",
+      "id": "current",
+      "title": "Always the output in use too",
+      "if": { "all": [{ "value": "set.view", "not": "one" }, "set.devices"] },
+      "default": false
+    },
+    { "type": "switch", "id": "name", "title": "Name", "default": true },
+    { "type": "switch", "id": "scale", "title": "Numbers of the scale", "default": true },
+    { "type": "switch", "id": "details", "title": "Loudest and average in dB", "default": true },
+    { "type": "switch", "id": "volume", "title": "Volume", "default": true },
+    { "type": "switch", "id": "mute", "title": "Say when it is muted", "default": true },
+    {
+      "type": "number",
+      "id": "floor",
+      "title": "Meter from",
+      "unit": "dB",
+      "min": -60,
+      "max": -12,
+      "default": -60
+    },
+    {
+      "type": "choice",
+      "id": "response",
+      "title": "Meter follows",
+      "default": "quick",
+      "options": [
+        { "value": "quick", "title": "Quick, as on a mixer" },
+        { "value": "smooth", "title": "Slow, as a needle" },
+        { "value": "instant", "title": "At once" }
+      ]
+    },
+    {
+      "type": "number",
+      "id": "hold",
+      "title": "Loudest stays",
+      "hint": "A line where it was loudest. 0: no line.",
+      "step": 0.1,
+      "unit": "s",
+      "min": 0,
+      "max": 10,
+      "default": 1.2
+    }
+  ],
+  "presets": [
+    { "id": "rows", "title": "Below each other", "set": { "view": "rows" } },
+    { "id": "one", "title": "One device", "set": { "view": "one" } }
+  ],
+  "pick": [
+    { "if": { "value": "set.view", "is": "one" }, "use": "one" },
+    { "if": { "value": "set.view", "is": "rows" }, "use": "rows" },
+    { "below": { "height": 170 }, "use": "rows" }
+  ],
+  "view": {
+    "col": [
+      {
+        "heading": "Sound levels",
+        "icon": "volume",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 6
+      },
+      {
+        "repeat": "audio.devices",
+        "where": {
+          "all": [
+            {
+              "any": [
+                { "value": "set.flow", "is": "all" },
+                { "value": "item.kind", "is": "{set.flow}" }
+              ]
+            },
+            {
+              "any": [
+                "!set.devices",
+                { "value": "item.id", "is": "{set.devices}" },
+                { "all": ["set.current", { "value": "item.id", "is": "{audio.id}" }] }
+              ]
+            }
+          ]
+        },
+        "grow": 1,
+        "empty": "None of these is there now",
+        "across": "all",
+        "wide": 72,
+        "gap": 12,
+        "as": {
+          "col": [
+            { "text": "{item.name}", "align": "center", "if": "set.name" },
+            {
+              "meter": "item.meter",
+              "upright": true,
+              "grow": 1,
+              "min": "set.floor",
+              "levels": { "warning": -20, "danger": -9 },
+              "response": "set.response",
+              "hold": "set.hold",
+              "scale": "set.scale"
+            },
+            {
+              "number": "item.peak",
+              "size": "S",
+              "align": "center",
+              "if": { "all": ["set.details", "item.peak"] },
+              "drop": 2
+            },
+            {
+              "text": "Average {item.rms}",
+              "style": "label",
+              "size": "XS",
+              "align": "center",
+              "if": { "all": ["set.details", "item.rms"] },
+              "drop": 5
+            },
+            {
+              "text": "Volume {item.level}",
+              "style": "label",
+              "size": "XS",
+              "align": "center",
+              "if": {
+                "all": [
+                  "set.volume",
+                  { "value": "item.level", "above": -1 },
+                  { "any": ["!set.mute", "!audio.channels.{item.id}.muted"] }
+                ]
+              },
+              "drop": 4
+            },
+            {
+              "text": "Muted",
+              "size": "XS",
+              "align": "center",
+              "if": { "all": ["set.mute", "audio.channels.{item.id}.muted"] },
+              "drop": 4
+            }
+          ],
+          "gap": 4
+        }
+      }
+    ],
+    "gap": 8
+  },
+  "layouts": {
+    "rows": {
+      "col": [
+        {
+          "heading": "Sound levels",
+          "icon": "volume",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 6
+        },
+        {
+          "repeat": "audio.devices",
+          "where": {
+            "all": [
+              {
+                "any": [
+                  { "value": "set.flow", "is": "all" },
+                  { "value": "item.kind", "is": "{set.flow}" }
+                ]
+              },
+              {
+                "any": [
+                  "!set.devices",
+                  { "value": "item.id", "is": "{set.devices}" },
+                  { "all": ["set.current", { "value": "item.id", "is": "{audio.id}" }] }
+                ]
+              }
+            ]
+          },
+          "grow": 1,
+          "empty": "None of these is there now",
+          "gap": 10,
+          "as": {
+            "col": [
+              {
+                "row": [
+                  { "text": "{item.name}", "grow": 1, "if": "set.name" },
+                  {
+                    "text": "Muted",
+                    "style": "chip",
+                    "size": "XS",
+                    "state": "off",
+                    "drop": 3,
+                    "if": { "all": ["set.mute", "audio.channels.{item.id}.muted"] }
+                  },
+                  {
+                    "stat": "item.level",
+                    "label": "Volume",
+                    "size": "XS",
+                    "if": { "all": ["set.volume", { "value": "item.level", "above": -1 }] },
+                    "drop": 5
+                  },
+                  {
+                    "stat": "item.rms",
+                    "label": "Average",
+                    "size": "XS",
+                    "if": { "all": ["set.details", "item.rms"] },
+                    "drop": 4
+                  },
+                  {
+                    "number": "item.peak",
+                    "size": "S",
+                    "align": "end",
+                    "if": { "all": ["set.details", "item.peak"] },
+                    "drop": 2
+                  }
+                ],
+                "gap": 12,
+                "align": "center",
+                "justify": "between"
+              },
+              {
+                "meter": "item.meter",
+                "min": "set.floor",
+                "levels": { "warning": -20, "danger": -9 },
+                "response": "set.response",
+                "hold": "set.hold",
+                "scale": "set.scale"
+              }
+            ],
+            "gap": 4
+          }
+        }
+      ],
+      "gap": 8
+    },
+    "one": {
+      "col": [
+        {
+          "row": [
+            {
+              "text": "{audio.devices.{set.device}.name}",
+              "style": "title",
+              "size": "M",
+              "grow": 1,
+              "if": { "all": ["set.name", "audio.devices.{set.device}.id"] }
+            },
+            {
+              "text": "No output is in use",
+              "style": "label",
+              "grow": 1,
+              "if": "!audio.devices.{set.device}.id"
+            },
+            {
+              "text": "Muted",
+              "style": "chip",
+              "size": "XS",
+              "state": "off",
+              "if": { "all": ["set.mute", "audio.channels.{set.device}.muted"] }
+            }
+          ],
+          "gap": 10,
+          "align": "center",
+          "justify": "end"
+        },
+        {
+          "number": "audio.devices.{set.device}.peak",
+          "size": "XXL",
+          "grow": 1,
+          "if": { "all": ["set.details", "audio.devices.{set.device}.peak"] },
+          "drop": 3
+        },
+        {
+          "meter": "audio.devices.{set.device}.meter",
+          "grow": 1,
+          "min": "set.floor",
+          "levels": { "warning": -20, "danger": -9 },
+          "response": "set.response",
+          "hold": "set.hold",
+          "scale": "set.scale"
+        },
+        {
+          "row": [
+            {
+              "stat": "audio.devices.{set.device}.rms",
+              "label": "Average",
+              "grow": 1,
+              "if": { "all": ["set.details", "audio.devices.{set.device}.rms"] }
+            },
+            {
+              "stat": "audio.devices.{set.device}.level",
+              "label": "Volume",
+              "grow": 1,
+              "if": {
+                "all": ["set.volume", { "value": "audio.devices.{set.device}.level", "above": -1 }]
+              }
+            }
+          ],
+          "gap": 20,
+          "if": { "any": ["set.details", "set.volume"] },
+          "drop": 2
+        }
+      ],
+      "gap": 8,
+      "justify": "center"
+    }
+  }
+}

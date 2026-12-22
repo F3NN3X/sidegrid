@@ -1,59 +1,2670 @@
 {
   "format": 1,
   "title": "Wave Link mixer",
-  "about": "A fader and a level meter for each Wave Link channel.",
+  "about": "The channels and mixes of Elgato Wave Link, each with a fader, a mute key and its sound level. In rows or as upright faders.",
   "icon": "sliders",
-  "size": { "usual": { "width": 640, "height": 300 } },
+  "size": { "min": { "width": 240, "height": 180 }, "usual": { "width": 640, "height": 300 } },
   "needs": "wavelink.connected",
   "idle": "Wave Link isn't running",
+  "hint": "Start Wave Link on this PC. Its channels then come by themselves.",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "rows",
+      "options": [
+        { "value": "rows", "title": "Rows" },
+        { "value": "strips", "title": "Upright faders" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "show",
+      "title": "Show",
+      "hint": "Both need a large card: a low one shows the channels only.",
+      "default": "channels",
+      "options": [
+        { "value": "channels", "title": "Channels" },
+        { "value": "mixes", "title": "Mixes" },
+        { "value": "both", "title": "Channels and mixes" }
+      ]
+    },
+    {
+      "type": "list",
+      "id": "channels",
+      "title": "Your channels",
+      "hint": "Your own names and icons, and the order when only these are shown.",
+      "if": { "value": "set.show", "is": ["both", "channels"] },
+      "key": "channel",
+      "max": 24,
+      "fields": [
+        {
+          "type": "choice",
+          "id": "channel",
+          "title": "Channel",
+          "from": "wavelink.channels",
+          "default": ""
+        },
+        { "type": "text", "id": "name", "title": "Name", "default": "", "max": 40 },
+        { "type": "icon", "id": "icon", "title": "Icon", "default": "" },
+        { "type": "text", "id": "note", "title": "Line under the name", "default": "", "max": 60 }
+      ],
+      "default": []
+    },
+    {
+      "type": "list",
+      "id": "mixes",
+      "title": "Your mixes",
+      "hint": "Your own names and icons, and the order when only these are shown.",
+      "if": { "value": "set.show", "is": ["both", "mixes"] },
+      "key": "channel",
+      "max": 24,
+      "fields": [
+        {
+          "type": "choice",
+          "id": "channel",
+          "title": "Mix",
+          "from": "wavelink.mixes",
+          "default": ""
+        },
+        { "type": "text", "id": "name", "title": "Name", "default": "", "max": 40 },
+        { "type": "icon", "id": "icon", "title": "Icon", "default": "" },
+        { "type": "text", "id": "note", "title": "Line under the name", "default": "", "max": 60 }
+      ],
+      "default": []
+    },
+    {
+      "type": "switch",
+      "id": "others",
+      "title": "Also those that aren't in your lists",
+      "hint": "Off: only yours, in your order. On: all of them, as they come.",
+      "if": { "any": ["set.channels", "set.mixes"] },
+      "default": true
+    },
+    {
+      "type": "choice",
+      "id": "value",
+      "title": "Volume in",
+      "default": "db",
+      "options": [
+        { "value": "db", "title": "dB" },
+        { "value": "percent", "title": "Percent" },
+        { "value": "off", "title": "No number" }
+      ]
+    },
+    { "type": "switch", "id": "names", "title": "Names", "default": true },
+    { "type": "switch", "id": "sub", "title": "Line under the name", "default": true },
+    {
+      "type": "switch",
+      "id": "icons",
+      "title": "Icons",
+      "default": true,
+      "hint": "Off, with Mute with a touch on: every key has the same speaker on it."
+    },
+    {
+      "type": "switch",
+      "id": "mute",
+      "title": "Mute with a touch",
+      "hint": "The icon is the key.",
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "badge",
+      "title": "Say whether it is live or muted",
+      "default": false
+    },
+    {
+      "type": "choice",
+      "id": "meter",
+      "title": "Sound level",
+      "default": "beside",
+      "options": [
+        { "value": "beside", "title": "Beside the fader" },
+        { "value": "under", "title": "Under the fader" },
+        { "value": "off", "title": "Off" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "response",
+      "title": "Meter follows",
+      "if": { "value": "set.meter", "not": "off" },
+      "default": "quick",
+      "options": [
+        { "value": "quick", "title": "Quick, as on a mixer" },
+        { "value": "smooth", "title": "Slow, as a needle" },
+        { "value": "instant", "title": "At once" }
+      ]
+    },
+    {
+      "type": "number",
+      "id": "hold",
+      "title": "Loudest stays",
+      "hint": "A line where it was loudest. 0: no line.",
+      "if": { "value": "set.meter", "not": "off" },
+      "step": 0.1,
+      "unit": "s",
+      "min": 0,
+      "max": 10,
+      "default": 1.2
+    },
+    {
+      "type": "number",
+      "id": "floor",
+      "title": "Meter from",
+      "if": { "value": "set.meter", "not": "off" },
+      "unit": "dB",
+      "min": -60,
+      "max": -12,
+      "default": -60
+    },
+    {
+      "type": "number",
+      "id": "top",
+      "title": "Meter up to",
+      "if": { "value": "set.meter", "not": "off" },
+      "unit": "dB",
+      "min": -6,
+      "max": 6,
+      "default": 0
+    },
+    {
+      "type": "number",
+      "id": "amber",
+      "title": "Amber from",
+      "if": { "value": "set.meter", "not": "off" },
+      "unit": "dB",
+      "min": -60,
+      "max": 0,
+      "default": -20
+    },
+    {
+      "type": "number",
+      "id": "red",
+      "title": "Red from",
+      "if": { "value": "set.meter", "not": "off" },
+      "unit": "dB",
+      "min": -60,
+      "max": 0,
+      "default": -9
+    },
+    {
+      "type": "choice",
+      "id": "curve",
+      "title": "Meter scale",
+      "if": { "value": "set.meter", "not": "off" },
+      "default": "even",
+      "options": [
+        { "value": "even", "title": "Even" },
+        { "value": "console", "title": "More room for loud sound" }
+      ]
+    },
+    {
+      "type": "switch",
+      "id": "scale",
+      "title": "Numbers on the meters",
+      "if": {
+        "all": [{ "value": "set.view", "is": "rows" }, { "value": "set.meter", "not": "off" }]
+      },
+      "default": false
+    }
+  ],
+  "presets": [
+    { "id": "strips", "title": "Upright faders", "set": { "view": "strips" } },
+    { "id": "mixes", "title": "Mixes", "set": { "show": "mixes" } },
+    { "id": "both", "title": "Channels and mixes", "set": { "show": "both" } }
+  ],
+  "pick": [
+    { "below": { "height": 280 }, "if": { "value": "set.show", "is": "both" }, "use": "channels" },
+    { "below": { "width": 560 }, "if": { "value": "set.show", "is": "both" }, "use": "rows" },
+    { "below": { "height": 210 }, "if": { "value": "set.show", "is": "mixes" }, "use": "mixes" },
+    { "below": { "height": 210 }, "use": "rows" },
+    {
+      "if": {
+        "all": [{ "value": "set.view", "is": "rows" }, { "value": "set.show", "is": "mixes" }]
+      },
+      "use": "mixes"
+    },
+    { "if": { "value": "set.view", "is": "rows" }, "use": "rows" }
+  ],
   "view": {
     "col": [
       {
         "heading": "Wave Link",
-        "icon": "sliders"
+        "icon": "sliders",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 8
       },
       {
-        "repeat": "wavelink.channels",
-        "grow": 1,
-        "gap": 10,
-        "as": {
-          "col": [
-            {
-              "text": "{item.name}",
-              "align": "center"
+        "row": [
+          {
+            "repeat": "set.channels",
+            "across": "all",
+            "wide": 58,
+            "gap": 10,
+            "grow": 2,
+            "where": "wavelink.channels.{item.channel}.id",
+            "empty": "None of those you listed is there",
+            "if": {
+              "all": [
+                { "value": "set.show", "is": ["both", "channels"] },
+                "set.channels",
+                "!set.others"
+              ]
             },
-            {
-              "row": [
+            "as": {
+              "col": [
                 {
-                  "fader": "item.level",
-                  "do": "wavelink.level",
-                  "with": {
-                    "channel": "{item.id}"
+                  "row": [
+                    {
+                      "symbol": "mute",
+                      "size": "XS",
+                      "state": "off",
+                      "if": {
+                        "all": ["!set.mute", "!set.icons", "wavelink.channels.{item.channel}.muted"]
+                      }
+                    },
+                    {
+                      "text": "{item.name}",
+                      "align": "center",
+                      "if": { "all": ["set.names", "item.name"] }
+                    },
+                    {
+                      "text": "{wavelink.channels.{item.channel}.name}",
+                      "align": "center",
+                      "if": { "all": ["set.names", "!item.name"] }
+                    }
+                  ],
+                  "gap": 4,
+                  "align": "center",
+                  "justify": "center"
+                },
+                {
+                  "text": "{item.note}",
+                  "style": "label",
+                  "align": "center",
+                  "if": { "all": ["set.sub", "item.note"] },
+                  "drop": 4
+                },
+                {
+                  "text": "{wavelink.channels.{item.channel}.apps}",
+                  "style": "label",
+                  "align": "center",
+                  "if": {
+                    "all": ["set.sub", "!item.note", "wavelink.channels.{item.channel}.apps"]
                   },
-                  "state": {
-                    "off": "item.muted"
-                  },
-                  "grow": 2
+                  "drop": 4
+                },
+                {
+                  "row": [
+                    {
+                      "text": "Muted",
+                      "style": "chip",
+                      "size": "XS",
+                      "state": "off",
+                      "if": { "all": ["set.badge", "wavelink.channels.{item.channel}.muted"] },
+                      "drop": 5
+                    },
+                    {
+                      "text": "Live",
+                      "style": "chip",
+                      "size": "XS",
+                      "state": "ok",
+                      "if": {
+                        "all": [
+                          "set.badge",
+                          { "value": "wavelink.channels.{item.channel}.muted", "is": false }
+                        ]
+                      },
+                      "drop": 5
+                    }
+                  ],
+                  "justify": "center",
+                  "if": "set.badge",
+                  "drop": 5
+                },
+                {
+                  "row": [
+                    {
+                      "fader": "wavelink.channels.{item.channel}.level",
+                      "do": "wavelink.level",
+                      "with": { "channel": "{item.channel}" },
+                      "state": { "off": "wavelink.channels.{item.channel}.muted" },
+                      "grow": 2
+                    },
+                    {
+                      "meter": "wavelink.channels.{item.channel}.meter",
+                      "upright": true,
+                      "grow": 1,
+                      "min": "set.floor",
+                      "max": "set.top",
+                      "levels": { "warning": "set.amber", "danger": "set.red" },
+                      "curve": "set.curve",
+                      "response": "set.response",
+                      "hold": "set.hold",
+                      "if": { "value": "set.meter", "is": "beside" },
+                      "drop": 6
+                    }
+                  ],
+                  "grow": 1,
+                  "gap": 4,
+                  "justify": "center"
+                },
+                {
+                  "meter": "wavelink.channels.{item.channel}.meter",
+                  "min": "set.floor",
+                  "max": "set.top",
+                  "levels": { "warning": "set.amber", "danger": "set.red" },
+                  "curve": "set.curve",
+                  "response": "set.response",
+                  "hold": "set.hold",
+                  "if": { "value": "set.meter", "is": "under" },
+                  "drop": 6
+                },
+                {
+                  "number": "wavelink.channels.{item.channel}.db",
+                  "size": "XS",
+                  "align": "center",
+                  "if": { "value": "set.value", "is": "db" }
+                },
+                {
+                  "number": "wavelink.channels.{item.channel}.level",
+                  "size": "XS",
+                  "align": "center",
+                  "if": { "value": "set.value", "is": "percent" }
+                },
+                {
+                  "row": [
+                    {
+                      "symbol": "mute",
+                      "state": "off",
+                      "if": {
+                        "all": ["!set.mute", "set.icons", "wavelink.channels.{item.channel}.muted"]
+                      }
+                    },
+                    {
+                      "symbol": "{item.icon}",
+                      "if": {
+                        "all": [
+                          "!set.mute",
+                          "!wavelink.channels.{item.channel}.muted",
+                          "set.icons",
+                          "item.icon"
+                        ]
+                      }
+                    },
+                    {
+                      "symbol": "volume",
+                      "if": {
+                        "all": [
+                          "!set.mute",
+                          "!wavelink.channels.{item.channel}.muted",
+                          "set.icons",
+                          "!item.icon"
+                        ]
+                      }
+                    }
+                  ],
+                  "justify": "center",
+                  "if": "!set.mute",
+                  "drop": 3
+                },
+                {
+                  "row": [
+                    {
+                      "button": "",
+                      "icon": "mute",
+                      "state": "off",
+                      "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                      "if": { "all": ["set.mute", "wavelink.channels.{item.channel}.muted"] }
+                    },
+                    {
+                      "button": "",
+                      "icon": "{item.icon}",
+                      "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                      "if": {
+                        "all": [
+                          "set.mute",
+                          "!wavelink.channels.{item.channel}.muted",
+                          "set.icons",
+                          "item.icon"
+                        ]
+                      }
+                    },
+                    {
+                      "button": "",
+                      "icon": "volume",
+                      "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                      "if": {
+                        "all": [
+                          "set.mute",
+                          "!wavelink.channels.{item.channel}.muted",
+                          "set.icons",
+                          "!item.icon"
+                        ]
+                      }
+                    },
+                    {
+                      "button": "",
+                      "icon": "volume",
+                      "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                      "if": {
+                        "all": ["set.mute", "!wavelink.channels.{item.channel}.muted", "!set.icons"]
+                      }
+                    }
+                  ],
+                  "justify": "center",
+                  "if": "set.mute",
+                  "drop": 3
+                }
+              ],
+              "gap": 4
+            }
+          },
+          {
+            "repeat": "wavelink.channels",
+            "across": "all",
+            "wide": 58,
+            "gap": 10,
+            "grow": 2,
+            "empty": "No channels in Wave Link",
+            "if": {
+              "all": [
+                { "value": "set.show", "is": ["both", "channels"] },
+                { "any": ["!set.channels", "set.others"] }
+              ]
+            },
+            "as": {
+              "col": [
+                {
+                  "row": [
+                    {
+                      "symbol": "mute",
+                      "size": "XS",
+                      "state": "off",
+                      "if": { "all": ["!set.mute", "!set.icons", "item.muted"] }
+                    },
+                    {
+                      "text": "{set.channels.{item.id}.name}",
+                      "align": "center",
+                      "if": { "all": ["set.names", "set.channels.{item.id}.name"] }
+                    },
+                    {
+                      "text": "{item.name}",
+                      "align": "center",
+                      "if": { "all": ["set.names", "!set.channels.{item.id}.name"] }
+                    }
+                  ],
+                  "gap": 4,
+                  "align": "center",
+                  "justify": "center"
+                },
+                {
+                  "text": "{set.channels.{item.id}.note}",
+                  "style": "label",
+                  "align": "center",
+                  "if": { "all": ["set.sub", "set.channels.{item.id}.note"] },
+                  "drop": 4
+                },
+                {
+                  "text": "{item.apps}",
+                  "style": "label",
+                  "align": "center",
+                  "if": { "all": ["set.sub", "!set.channels.{item.id}.note", "item.apps"] },
+                  "drop": 4
+                },
+                {
+                  "row": [
+                    {
+                      "text": "Muted",
+                      "style": "chip",
+                      "size": "XS",
+                      "state": "off",
+                      "if": { "all": ["set.badge", "item.muted"] },
+                      "drop": 5
+                    },
+                    {
+                      "text": "Live",
+                      "style": "chip",
+                      "size": "XS",
+                      "state": "ok",
+                      "if": { "all": ["set.badge", { "value": "item.muted", "is": false }] },
+                      "drop": 5
+                    }
+                  ],
+                  "justify": "center",
+                  "if": "set.badge",
+                  "drop": 5
+                },
+                {
+                  "row": [
+                    {
+                      "fader": "item.level",
+                      "do": "wavelink.level",
+                      "with": { "channel": "{item.id}" },
+                      "state": { "off": "item.muted" },
+                      "grow": 2
+                    },
+                    {
+                      "meter": "item.meter",
+                      "upright": true,
+                      "grow": 1,
+                      "min": "set.floor",
+                      "max": "set.top",
+                      "levels": { "warning": "set.amber", "danger": "set.red" },
+                      "curve": "set.curve",
+                      "response": "set.response",
+                      "hold": "set.hold",
+                      "if": { "value": "set.meter", "is": "beside" },
+                      "drop": 6
+                    }
+                  ],
+                  "grow": 1,
+                  "gap": 4,
+                  "justify": "center"
                 },
                 {
                   "meter": "item.meter",
-                  "upright": true,
-                  "grow": 1
+                  "min": "set.floor",
+                  "max": "set.top",
+                  "levels": { "warning": "set.amber", "danger": "set.red" },
+                  "curve": "set.curve",
+                  "response": "set.response",
+                  "hold": "set.hold",
+                  "if": { "value": "set.meter", "is": "under" },
+                  "drop": 6
+                },
+                {
+                  "number": "item.db",
+                  "size": "XS",
+                  "align": "center",
+                  "if": { "value": "set.value", "is": "db" }
+                },
+                {
+                  "number": "item.level",
+                  "size": "XS",
+                  "align": "center",
+                  "if": { "value": "set.value", "is": "percent" }
+                },
+                {
+                  "row": [
+                    {
+                      "symbol": "mute",
+                      "state": "off",
+                      "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
+                    },
+                    {
+                      "symbol": "{set.channels.{item.id}.icon}",
+                      "if": {
+                        "all": [
+                          "!set.mute",
+                          "!item.muted",
+                          "set.icons",
+                          "set.channels.{item.id}.icon"
+                        ]
+                      }
+                    },
+                    {
+                      "symbol": "volume",
+                      "if": {
+                        "all": [
+                          "!set.mute",
+                          "!item.muted",
+                          "set.icons",
+                          "!set.channels.{item.id}.icon"
+                        ]
+                      }
+                    }
+                  ],
+                  "justify": "center",
+                  "if": "!set.mute",
+                  "drop": 3
+                },
+                {
+                  "row": [
+                    {
+                      "button": "",
+                      "icon": "mute",
+                      "state": "off",
+                      "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                      "if": { "all": ["set.mute", "item.muted"] }
+                    },
+                    {
+                      "button": "",
+                      "icon": "{set.channels.{item.id}.icon}",
+                      "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                      "if": {
+                        "all": [
+                          "set.mute",
+                          "!item.muted",
+                          "set.icons",
+                          "set.channels.{item.id}.icon"
+                        ]
+                      }
+                    },
+                    {
+                      "button": "",
+                      "icon": "volume",
+                      "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                      "if": {
+                        "all": [
+                          "set.mute",
+                          "!item.muted",
+                          "set.icons",
+                          "!set.channels.{item.id}.icon"
+                        ]
+                      }
+                    },
+                    {
+                      "button": "",
+                      "icon": "volume",
+                      "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                      "if": { "all": ["set.mute", "!item.muted", "!set.icons"] }
+                    }
+                  ],
+                  "justify": "center",
+                  "if": "set.mute",
+                  "drop": 3
                 }
               ],
-              "grow": 1,
               "gap": 4
-            },
-            {
-              "text": "{item.db}",
-              "style": "label",
-              "align": "center"
             }
-          ],
-          "gap": 4
-        },
-        "across": "all"
+          },
+          { "divider": true, "if": { "value": "set.show", "is": "both" } },
+          {
+            "repeat": "set.mixes",
+            "across": "all",
+            "wide": 58,
+            "gap": 10,
+            "grow": 1,
+            "where": "wavelink.mixes.{item.channel}.id",
+            "empty": "None of those you listed is there",
+            "if": {
+              "all": [{ "value": "set.show", "is": ["both", "mixes"] }, "set.mixes", "!set.others"]
+            },
+            "as": {
+              "col": [
+                {
+                  "row": [
+                    {
+                      "symbol": "mute",
+                      "size": "XS",
+                      "state": "off",
+                      "if": {
+                        "all": ["!set.mute", "!set.icons", "wavelink.mixes.{item.channel}.muted"]
+                      }
+                    },
+                    {
+                      "text": "{item.name}",
+                      "align": "center",
+                      "if": { "all": ["set.names", "item.name"] }
+                    },
+                    {
+                      "text": "{wavelink.mixes.{item.channel}.name}",
+                      "align": "center",
+                      "if": { "all": ["set.names", "!item.name"] }
+                    }
+                  ],
+                  "gap": 4,
+                  "align": "center",
+                  "justify": "center"
+                },
+                {
+                  "text": "{item.note}",
+                  "style": "label",
+                  "align": "center",
+                  "if": { "all": ["set.sub", "item.note"] },
+                  "drop": 4
+                },
+                {
+                  "text": "{wavelink.mixes.{item.channel}.apps}",
+                  "style": "label",
+                  "align": "center",
+                  "if": { "all": ["set.sub", "!item.note", "wavelink.mixes.{item.channel}.apps"] },
+                  "drop": 4
+                },
+                {
+                  "row": [
+                    {
+                      "text": "Muted",
+                      "style": "chip",
+                      "size": "XS",
+                      "state": "off",
+                      "if": { "all": ["set.badge", "wavelink.mixes.{item.channel}.muted"] },
+                      "drop": 5
+                    },
+                    {
+                      "text": "Live",
+                      "style": "chip",
+                      "size": "XS",
+                      "state": "ok",
+                      "if": {
+                        "all": [
+                          "set.badge",
+                          { "value": "wavelink.mixes.{item.channel}.muted", "is": false }
+                        ]
+                      },
+                      "drop": 5
+                    }
+                  ],
+                  "justify": "center",
+                  "if": "set.badge",
+                  "drop": 5
+                },
+                {
+                  "row": [
+                    {
+                      "fader": "wavelink.mixes.{item.channel}.level",
+                      "do": "wavelink.level",
+                      "with": { "channel": "{item.channel}" },
+                      "state": { "off": "wavelink.mixes.{item.channel}.muted" },
+                      "grow": 2
+                    },
+                    {
+                      "meter": "wavelink.mixes.{item.channel}.meter",
+                      "upright": true,
+                      "grow": 1,
+                      "min": "set.floor",
+                      "max": "set.top",
+                      "levels": { "warning": "set.amber", "danger": "set.red" },
+                      "curve": "set.curve",
+                      "response": "set.response",
+                      "hold": "set.hold",
+                      "if": { "value": "set.meter", "is": "beside" },
+                      "drop": 6
+                    }
+                  ],
+                  "grow": 1,
+                  "gap": 4,
+                  "justify": "center"
+                },
+                {
+                  "meter": "wavelink.mixes.{item.channel}.meter",
+                  "min": "set.floor",
+                  "max": "set.top",
+                  "levels": { "warning": "set.amber", "danger": "set.red" },
+                  "curve": "set.curve",
+                  "response": "set.response",
+                  "hold": "set.hold",
+                  "if": { "value": "set.meter", "is": "under" },
+                  "drop": 6
+                },
+                {
+                  "number": "wavelink.mixes.{item.channel}.db",
+                  "size": "XS",
+                  "align": "center",
+                  "if": { "value": "set.value", "is": "db" }
+                },
+                {
+                  "number": "wavelink.mixes.{item.channel}.level",
+                  "size": "XS",
+                  "align": "center",
+                  "if": { "value": "set.value", "is": "percent" }
+                },
+                {
+                  "row": [
+                    {
+                      "symbol": "mute",
+                      "state": "off",
+                      "if": {
+                        "all": ["!set.mute", "set.icons", "wavelink.mixes.{item.channel}.muted"]
+                      }
+                    },
+                    {
+                      "symbol": "{item.icon}",
+                      "if": {
+                        "all": [
+                          "!set.mute",
+                          "!wavelink.mixes.{item.channel}.muted",
+                          "set.icons",
+                          "item.icon"
+                        ]
+                      }
+                    },
+                    {
+                      "symbol": "headphones",
+                      "if": {
+                        "all": [
+                          "!set.mute",
+                          "!wavelink.mixes.{item.channel}.muted",
+                          "set.icons",
+                          "!item.icon"
+                        ]
+                      }
+                    }
+                  ],
+                  "justify": "center",
+                  "if": "!set.mute",
+                  "drop": 3
+                },
+                {
+                  "row": [
+                    {
+                      "button": "",
+                      "icon": "mute",
+                      "state": "off",
+                      "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                      "if": { "all": ["set.mute", "wavelink.mixes.{item.channel}.muted"] }
+                    },
+                    {
+                      "button": "",
+                      "icon": "{item.icon}",
+                      "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                      "if": {
+                        "all": [
+                          "set.mute",
+                          "!wavelink.mixes.{item.channel}.muted",
+                          "set.icons",
+                          "item.icon"
+                        ]
+                      }
+                    },
+                    {
+                      "button": "",
+                      "icon": "headphones",
+                      "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                      "if": {
+                        "all": [
+                          "set.mute",
+                          "!wavelink.mixes.{item.channel}.muted",
+                          "set.icons",
+                          "!item.icon"
+                        ]
+                      }
+                    },
+                    {
+                      "button": "",
+                      "icon": "volume",
+                      "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                      "if": {
+                        "all": ["set.mute", "!wavelink.mixes.{item.channel}.muted", "!set.icons"]
+                      }
+                    }
+                  ],
+                  "justify": "center",
+                  "if": "set.mute",
+                  "drop": 3
+                }
+              ],
+              "gap": 4
+            }
+          },
+          {
+            "repeat": "wavelink.mixes",
+            "across": "all",
+            "wide": 58,
+            "gap": 10,
+            "grow": 1,
+            "empty": "No mixes in Wave Link",
+            "if": {
+              "all": [
+                { "value": "set.show", "is": ["both", "mixes"] },
+                { "any": ["!set.mixes", "set.others"] }
+              ]
+            },
+            "as": {
+              "col": [
+                {
+                  "row": [
+                    {
+                      "symbol": "mute",
+                      "size": "XS",
+                      "state": "off",
+                      "if": { "all": ["!set.mute", "!set.icons", "item.muted"] }
+                    },
+                    {
+                      "text": "{set.mixes.{item.id}.name}",
+                      "align": "center",
+                      "if": { "all": ["set.names", "set.mixes.{item.id}.name"] }
+                    },
+                    {
+                      "text": "{item.name}",
+                      "align": "center",
+                      "if": { "all": ["set.names", "!set.mixes.{item.id}.name"] }
+                    }
+                  ],
+                  "gap": 4,
+                  "align": "center",
+                  "justify": "center"
+                },
+                {
+                  "text": "{set.mixes.{item.id}.note}",
+                  "style": "label",
+                  "align": "center",
+                  "if": { "all": ["set.sub", "set.mixes.{item.id}.note"] },
+                  "drop": 4
+                },
+                {
+                  "text": "{item.apps}",
+                  "style": "label",
+                  "align": "center",
+                  "if": { "all": ["set.sub", "!set.mixes.{item.id}.note", "item.apps"] },
+                  "drop": 4
+                },
+                {
+                  "row": [
+                    {
+                      "text": "Muted",
+                      "style": "chip",
+                      "size": "XS",
+                      "state": "off",
+                      "if": { "all": ["set.badge", "item.muted"] },
+                      "drop": 5
+                    },
+                    {
+                      "text": "Live",
+                      "style": "chip",
+                      "size": "XS",
+                      "state": "ok",
+                      "if": { "all": ["set.badge", { "value": "item.muted", "is": false }] },
+                      "drop": 5
+                    }
+                  ],
+                  "justify": "center",
+                  "if": "set.badge",
+                  "drop": 5
+                },
+                {
+                  "row": [
+                    {
+                      "fader": "item.level",
+                      "do": "wavelink.level",
+                      "with": { "channel": "{item.id}" },
+                      "state": { "off": "item.muted" },
+                      "grow": 2
+                    },
+                    {
+                      "meter": "item.meter",
+                      "upright": true,
+                      "grow": 1,
+                      "min": "set.floor",
+                      "max": "set.top",
+                      "levels": { "warning": "set.amber", "danger": "set.red" },
+                      "curve": "set.curve",
+                      "response": "set.response",
+                      "hold": "set.hold",
+                      "if": { "value": "set.meter", "is": "beside" },
+                      "drop": 6
+                    }
+                  ],
+                  "grow": 1,
+                  "gap": 4,
+                  "justify": "center"
+                },
+                {
+                  "meter": "item.meter",
+                  "min": "set.floor",
+                  "max": "set.top",
+                  "levels": { "warning": "set.amber", "danger": "set.red" },
+                  "curve": "set.curve",
+                  "response": "set.response",
+                  "hold": "set.hold",
+                  "if": { "value": "set.meter", "is": "under" },
+                  "drop": 6
+                },
+                {
+                  "number": "item.db",
+                  "size": "XS",
+                  "align": "center",
+                  "if": { "value": "set.value", "is": "db" }
+                },
+                {
+                  "number": "item.level",
+                  "size": "XS",
+                  "align": "center",
+                  "if": { "value": "set.value", "is": "percent" }
+                },
+                {
+                  "row": [
+                    {
+                      "symbol": "mute",
+                      "state": "off",
+                      "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
+                    },
+                    {
+                      "symbol": "{set.mixes.{item.id}.icon}",
+                      "if": {
+                        "all": ["!set.mute", "!item.muted", "set.icons", "set.mixes.{item.id}.icon"]
+                      }
+                    },
+                    {
+                      "symbol": "headphones",
+                      "if": {
+                        "all": [
+                          "!set.mute",
+                          "!item.muted",
+                          "set.icons",
+                          "!set.mixes.{item.id}.icon"
+                        ]
+                      }
+                    }
+                  ],
+                  "justify": "center",
+                  "if": "!set.mute",
+                  "drop": 3
+                },
+                {
+                  "row": [
+                    {
+                      "button": "",
+                      "icon": "mute",
+                      "state": "off",
+                      "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                      "if": { "all": ["set.mute", "item.muted"] }
+                    },
+                    {
+                      "button": "",
+                      "icon": "{set.mixes.{item.id}.icon}",
+                      "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                      "if": {
+                        "all": ["set.mute", "!item.muted", "set.icons", "set.mixes.{item.id}.icon"]
+                      }
+                    },
+                    {
+                      "button": "",
+                      "icon": "headphones",
+                      "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                      "if": {
+                        "all": ["set.mute", "!item.muted", "set.icons", "!set.mixes.{item.id}.icon"]
+                      }
+                    },
+                    {
+                      "button": "",
+                      "icon": "volume",
+                      "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                      "if": { "all": ["set.mute", "!item.muted", "!set.icons"] }
+                    }
+                  ],
+                  "justify": "center",
+                  "if": "set.mute",
+                  "drop": 3
+                }
+              ],
+              "gap": 4
+            }
+          }
+        ],
+        "gap": 14,
+        "grow": 1
       }
-    ]
+    ],
+    "gap": 8
+  },
+  "layouts": {
+    "rows": {
+      "col": [
+        {
+          "heading": "Wave Link",
+          "icon": "sliders",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 8
+        },
+        {
+          "repeat": "set.channels",
+          "across": "auto",
+          "wide": 285,
+          "gap": 10,
+          "where": "wavelink.channels.{item.channel}.id",
+          "empty": "None of those you listed is there",
+          "if": {
+            "all": [
+              { "value": "set.show", "is": ["both", "channels"] },
+              "set.channels",
+              "!set.others"
+            ]
+          },
+          "as": {
+            "row": [
+              {
+                "button": "",
+                "icon": "mute",
+                "state": "off",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                "if": { "all": ["set.mute", "wavelink.channels.{item.channel}.muted"] }
+              },
+              {
+                "button": "",
+                "icon": "{item.icon}",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                "if": {
+                  "all": [
+                    "set.mute",
+                    "!wavelink.channels.{item.channel}.muted",
+                    "set.icons",
+                    "item.icon"
+                  ]
+                }
+              },
+              {
+                "button": "",
+                "icon": "volume",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                "if": {
+                  "all": [
+                    "set.mute",
+                    "!wavelink.channels.{item.channel}.muted",
+                    "set.icons",
+                    "!item.icon"
+                  ]
+                }
+              },
+              {
+                "button": "",
+                "icon": "volume",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                "if": {
+                  "all": ["set.mute", "!wavelink.channels.{item.channel}.muted", "!set.icons"]
+                }
+              },
+              {
+                "symbol": "mute",
+                "state": "off",
+                "if": {
+                  "all": ["!set.mute", "set.icons", "wavelink.channels.{item.channel}.muted"]
+                }
+              },
+              {
+                "symbol": "{item.icon}",
+                "if": {
+                  "all": [
+                    "!set.mute",
+                    "!wavelink.channels.{item.channel}.muted",
+                    "set.icons",
+                    "item.icon"
+                  ]
+                }
+              },
+              {
+                "symbol": "volume",
+                "if": {
+                  "all": [
+                    "!set.mute",
+                    "!wavelink.channels.{item.channel}.muted",
+                    "set.icons",
+                    "!item.icon"
+                  ]
+                }
+              },
+              {
+                "col": [
+                  {
+                    "row": [
+                      {
+                        "symbol": "mute",
+                        "size": "XS",
+                        "state": "off",
+                        "if": {
+                          "all": [
+                            "!set.mute",
+                            "!set.icons",
+                            "wavelink.channels.{item.channel}.muted"
+                          ]
+                        }
+                      },
+                      { "text": "{item.name}", "if": { "all": ["set.names", "item.name"] } },
+                      {
+                        "text": "{wavelink.channels.{item.channel}.name}",
+                        "if": { "all": ["set.names", "!item.name"] }
+                      },
+                      {
+                        "text": "{item.note}",
+                        "style": "label",
+                        "grow": 1,
+                        "align": "end",
+                        "if": { "all": ["set.sub", "item.note"] },
+                        "drop": 4
+                      },
+                      {
+                        "text": "{wavelink.channels.{item.channel}.apps}",
+                        "style": "label",
+                        "grow": 1,
+                        "align": "end",
+                        "if": {
+                          "all": ["set.sub", "!item.note", "wavelink.channels.{item.channel}.apps"]
+                        },
+                        "drop": 4
+                      },
+                      {
+                        "text": "Muted",
+                        "style": "chip",
+                        "size": "XS",
+                        "state": "off",
+                        "if": { "all": ["set.badge", "wavelink.channels.{item.channel}.muted"] },
+                        "drop": 5
+                      },
+                      {
+                        "text": "Live",
+                        "style": "chip",
+                        "size": "XS",
+                        "state": "ok",
+                        "if": {
+                          "all": [
+                            "set.badge",
+                            { "value": "wavelink.channels.{item.channel}.muted", "is": false }
+                          ]
+                        },
+                        "drop": 5
+                      },
+                      {
+                        "number": "wavelink.channels.{item.channel}.db",
+                        "size": "S",
+                        "align": "end",
+                        "if": { "value": "set.value", "is": "db" }
+                      },
+                      {
+                        "number": "wavelink.channels.{item.channel}.level",
+                        "size": "S",
+                        "align": "end",
+                        "if": { "value": "set.value", "is": "percent" }
+                      }
+                    ],
+                    "gap": 8,
+                    "align": "center",
+                    "justify": "between"
+                  },
+                  {
+                    "row": [
+                      {
+                        "bar": "wavelink.channels.{item.channel}.level",
+                        "size": "M",
+                        "grow": 3,
+                        "do": "wavelink.level",
+                        "with": { "channel": "{item.channel}" },
+                        "state": { "off": "wavelink.channels.{item.channel}.muted" }
+                      },
+                      {
+                        "meter": "wavelink.channels.{item.channel}.meter",
+                        "grow": 2,
+                        "min": "set.floor",
+                        "max": "set.top",
+                        "levels": { "warning": "set.amber", "danger": "set.red" },
+                        "curve": "set.curve",
+                        "response": "set.response",
+                        "hold": "set.hold",
+                        "scale": "set.scale",
+                        "if": { "value": "set.meter", "is": "beside" },
+                        "drop": 6
+                      }
+                    ],
+                    "gap": 10,
+                    "align": "center"
+                  },
+                  {
+                    "meter": "wavelink.channels.{item.channel}.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "hold": "set.hold",
+                    "scale": "set.scale",
+                    "if": { "value": "set.meter", "is": "under" },
+                    "drop": 6
+                  }
+                ],
+                "grow": 1,
+                "gap": 4,
+                "justify": "center"
+              }
+            ],
+            "gap": 10,
+            "align": "center"
+          }
+        },
+        {
+          "repeat": "wavelink.channels",
+          "across": "auto",
+          "wide": 285,
+          "gap": 10,
+          "empty": "No channels in Wave Link",
+          "if": {
+            "all": [
+              { "value": "set.show", "is": ["both", "channels"] },
+              { "any": ["!set.channels", "set.others"] }
+            ]
+          },
+          "as": {
+            "row": [
+              {
+                "button": "",
+                "icon": "mute",
+                "state": "off",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                "if": { "all": ["set.mute", "item.muted"] }
+              },
+              {
+                "button": "",
+                "icon": "{set.channels.{item.id}.icon}",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                "if": {
+                  "all": ["set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"]
+                }
+              },
+              {
+                "button": "",
+                "icon": "volume",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                "if": {
+                  "all": ["set.mute", "!item.muted", "set.icons", "!set.channels.{item.id}.icon"]
+                }
+              },
+              {
+                "button": "",
+                "icon": "volume",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                "if": { "all": ["set.mute", "!item.muted", "!set.icons"] }
+              },
+              {
+                "symbol": "mute",
+                "state": "off",
+                "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
+              },
+              {
+                "symbol": "{set.channels.{item.id}.icon}",
+                "if": {
+                  "all": ["!set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"]
+                }
+              },
+              {
+                "symbol": "volume",
+                "if": {
+                  "all": ["!set.mute", "!item.muted", "set.icons", "!set.channels.{item.id}.icon"]
+                }
+              },
+              {
+                "col": [
+                  {
+                    "row": [
+                      {
+                        "symbol": "mute",
+                        "size": "XS",
+                        "state": "off",
+                        "if": { "all": ["!set.mute", "!set.icons", "item.muted"] }
+                      },
+                      {
+                        "text": "{set.channels.{item.id}.name}",
+                        "if": { "all": ["set.names", "set.channels.{item.id}.name"] }
+                      },
+                      {
+                        "text": "{item.name}",
+                        "if": { "all": ["set.names", "!set.channels.{item.id}.name"] }
+                      },
+                      {
+                        "text": "{set.channels.{item.id}.note}",
+                        "style": "label",
+                        "grow": 1,
+                        "align": "end",
+                        "if": { "all": ["set.sub", "set.channels.{item.id}.note"] },
+                        "drop": 4
+                      },
+                      {
+                        "text": "{item.apps}",
+                        "style": "label",
+                        "grow": 1,
+                        "align": "end",
+                        "if": { "all": ["set.sub", "!set.channels.{item.id}.note", "item.apps"] },
+                        "drop": 4
+                      },
+                      {
+                        "text": "Muted",
+                        "style": "chip",
+                        "size": "XS",
+                        "state": "off",
+                        "if": { "all": ["set.badge", "item.muted"] },
+                        "drop": 5
+                      },
+                      {
+                        "text": "Live",
+                        "style": "chip",
+                        "size": "XS",
+                        "state": "ok",
+                        "if": { "all": ["set.badge", { "value": "item.muted", "is": false }] },
+                        "drop": 5
+                      },
+                      {
+                        "number": "item.db",
+                        "size": "S",
+                        "align": "end",
+                        "if": { "value": "set.value", "is": "db" }
+                      },
+                      {
+                        "number": "item.level",
+                        "size": "S",
+                        "align": "end",
+                        "if": { "value": "set.value", "is": "percent" }
+                      }
+                    ],
+                    "gap": 8,
+                    "align": "center",
+                    "justify": "between"
+                  },
+                  {
+                    "row": [
+                      {
+                        "bar": "item.level",
+                        "size": "M",
+                        "grow": 3,
+                        "do": "wavelink.level",
+                        "with": { "channel": "{item.id}" },
+                        "state": { "off": "item.muted" }
+                      },
+                      {
+                        "meter": "item.meter",
+                        "grow": 2,
+                        "min": "set.floor",
+                        "max": "set.top",
+                        "levels": { "warning": "set.amber", "danger": "set.red" },
+                        "curve": "set.curve",
+                        "response": "set.response",
+                        "hold": "set.hold",
+                        "scale": "set.scale",
+                        "if": { "value": "set.meter", "is": "beside" },
+                        "drop": 6
+                      }
+                    ],
+                    "gap": 10,
+                    "align": "center"
+                  },
+                  {
+                    "meter": "item.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "hold": "set.hold",
+                    "scale": "set.scale",
+                    "if": { "value": "set.meter", "is": "under" },
+                    "drop": 6
+                  }
+                ],
+                "grow": 1,
+                "gap": 4,
+                "justify": "center"
+              }
+            ],
+            "gap": 10,
+            "align": "center"
+          }
+        },
+        { "divider": true, "if": { "value": "set.show", "is": "both" } },
+        {
+          "repeat": "set.mixes",
+          "across": "auto",
+          "wide": 285,
+          "gap": 10,
+          "where": "wavelink.mixes.{item.channel}.id",
+          "empty": "None of those you listed is there",
+          "if": {
+            "all": [{ "value": "set.show", "is": ["both", "mixes"] }, "set.mixes", "!set.others"]
+          },
+          "as": {
+            "row": [
+              {
+                "button": "",
+                "icon": "mute",
+                "state": "off",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                "if": { "all": ["set.mute", "wavelink.mixes.{item.channel}.muted"] }
+              },
+              {
+                "button": "",
+                "icon": "{item.icon}",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                "if": {
+                  "all": [
+                    "set.mute",
+                    "!wavelink.mixes.{item.channel}.muted",
+                    "set.icons",
+                    "item.icon"
+                  ]
+                }
+              },
+              {
+                "button": "",
+                "icon": "headphones",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                "if": {
+                  "all": [
+                    "set.mute",
+                    "!wavelink.mixes.{item.channel}.muted",
+                    "set.icons",
+                    "!item.icon"
+                  ]
+                }
+              },
+              {
+                "button": "",
+                "icon": "volume",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                "if": { "all": ["set.mute", "!wavelink.mixes.{item.channel}.muted", "!set.icons"] }
+              },
+              {
+                "symbol": "mute",
+                "state": "off",
+                "if": { "all": ["!set.mute", "set.icons", "wavelink.mixes.{item.channel}.muted"] }
+              },
+              {
+                "symbol": "{item.icon}",
+                "if": {
+                  "all": [
+                    "!set.mute",
+                    "!wavelink.mixes.{item.channel}.muted",
+                    "set.icons",
+                    "item.icon"
+                  ]
+                }
+              },
+              {
+                "symbol": "headphones",
+                "if": {
+                  "all": [
+                    "!set.mute",
+                    "!wavelink.mixes.{item.channel}.muted",
+                    "set.icons",
+                    "!item.icon"
+                  ]
+                }
+              },
+              {
+                "col": [
+                  {
+                    "row": [
+                      {
+                        "symbol": "mute",
+                        "size": "XS",
+                        "state": "off",
+                        "if": {
+                          "all": ["!set.mute", "!set.icons", "wavelink.mixes.{item.channel}.muted"]
+                        }
+                      },
+                      { "text": "{item.name}", "if": { "all": ["set.names", "item.name"] } },
+                      {
+                        "text": "{wavelink.mixes.{item.channel}.name}",
+                        "if": { "all": ["set.names", "!item.name"] }
+                      },
+                      {
+                        "text": "{item.note}",
+                        "style": "label",
+                        "grow": 1,
+                        "align": "end",
+                        "if": { "all": ["set.sub", "item.note"] },
+                        "drop": 4
+                      },
+                      {
+                        "text": "{wavelink.mixes.{item.channel}.apps}",
+                        "style": "label",
+                        "grow": 1,
+                        "align": "end",
+                        "if": {
+                          "all": ["set.sub", "!item.note", "wavelink.mixes.{item.channel}.apps"]
+                        },
+                        "drop": 4
+                      },
+                      {
+                        "text": "Muted",
+                        "style": "chip",
+                        "size": "XS",
+                        "state": "off",
+                        "if": { "all": ["set.badge", "wavelink.mixes.{item.channel}.muted"] },
+                        "drop": 5
+                      },
+                      {
+                        "text": "Live",
+                        "style": "chip",
+                        "size": "XS",
+                        "state": "ok",
+                        "if": {
+                          "all": [
+                            "set.badge",
+                            { "value": "wavelink.mixes.{item.channel}.muted", "is": false }
+                          ]
+                        },
+                        "drop": 5
+                      },
+                      {
+                        "number": "wavelink.mixes.{item.channel}.db",
+                        "size": "S",
+                        "align": "end",
+                        "if": { "value": "set.value", "is": "db" }
+                      },
+                      {
+                        "number": "wavelink.mixes.{item.channel}.level",
+                        "size": "S",
+                        "align": "end",
+                        "if": { "value": "set.value", "is": "percent" }
+                      }
+                    ],
+                    "gap": 8,
+                    "align": "center",
+                    "justify": "between"
+                  },
+                  {
+                    "row": [
+                      {
+                        "bar": "wavelink.mixes.{item.channel}.level",
+                        "size": "M",
+                        "grow": 3,
+                        "do": "wavelink.level",
+                        "with": { "channel": "{item.channel}" },
+                        "state": { "off": "wavelink.mixes.{item.channel}.muted" }
+                      },
+                      {
+                        "meter": "wavelink.mixes.{item.channel}.meter",
+                        "grow": 2,
+                        "min": "set.floor",
+                        "max": "set.top",
+                        "levels": { "warning": "set.amber", "danger": "set.red" },
+                        "curve": "set.curve",
+                        "response": "set.response",
+                        "hold": "set.hold",
+                        "scale": "set.scale",
+                        "if": { "value": "set.meter", "is": "beside" },
+                        "drop": 6
+                      }
+                    ],
+                    "gap": 10,
+                    "align": "center"
+                  },
+                  {
+                    "meter": "wavelink.mixes.{item.channel}.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "hold": "set.hold",
+                    "scale": "set.scale",
+                    "if": { "value": "set.meter", "is": "under" },
+                    "drop": 6
+                  }
+                ],
+                "grow": 1,
+                "gap": 4,
+                "justify": "center"
+              }
+            ],
+            "gap": 10,
+            "align": "center"
+          }
+        },
+        {
+          "repeat": "wavelink.mixes",
+          "across": "auto",
+          "wide": 285,
+          "gap": 10,
+          "empty": "No mixes in Wave Link",
+          "if": {
+            "all": [
+              { "value": "set.show", "is": ["both", "mixes"] },
+              { "any": ["!set.mixes", "set.others"] }
+            ]
+          },
+          "as": {
+            "row": [
+              {
+                "button": "",
+                "icon": "mute",
+                "state": "off",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                "if": { "all": ["set.mute", "item.muted"] }
+              },
+              {
+                "button": "",
+                "icon": "{set.mixes.{item.id}.icon}",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                "if": {
+                  "all": ["set.mute", "!item.muted", "set.icons", "set.mixes.{item.id}.icon"]
+                }
+              },
+              {
+                "button": "",
+                "icon": "headphones",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                "if": {
+                  "all": ["set.mute", "!item.muted", "set.icons", "!set.mixes.{item.id}.icon"]
+                }
+              },
+              {
+                "button": "",
+                "icon": "volume",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                "if": { "all": ["set.mute", "!item.muted", "!set.icons"] }
+              },
+              {
+                "symbol": "mute",
+                "state": "off",
+                "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
+              },
+              {
+                "symbol": "{set.mixes.{item.id}.icon}",
+                "if": {
+                  "all": ["!set.mute", "!item.muted", "set.icons", "set.mixes.{item.id}.icon"]
+                }
+              },
+              {
+                "symbol": "headphones",
+                "if": {
+                  "all": ["!set.mute", "!item.muted", "set.icons", "!set.mixes.{item.id}.icon"]
+                }
+              },
+              {
+                "col": [
+                  {
+                    "row": [
+                      {
+                        "symbol": "mute",
+                        "size": "XS",
+                        "state": "off",
+                        "if": { "all": ["!set.mute", "!set.icons", "item.muted"] }
+                      },
+                      {
+                        "text": "{set.mixes.{item.id}.name}",
+                        "if": { "all": ["set.names", "set.mixes.{item.id}.name"] }
+                      },
+                      {
+                        "text": "{item.name}",
+                        "if": { "all": ["set.names", "!set.mixes.{item.id}.name"] }
+                      },
+                      {
+                        "text": "{set.mixes.{item.id}.note}",
+                        "style": "label",
+                        "grow": 1,
+                        "align": "end",
+                        "if": { "all": ["set.sub", "set.mixes.{item.id}.note"] },
+                        "drop": 4
+                      },
+                      {
+                        "text": "{item.apps}",
+                        "style": "label",
+                        "grow": 1,
+                        "align": "end",
+                        "if": { "all": ["set.sub", "!set.mixes.{item.id}.note", "item.apps"] },
+                        "drop": 4
+                      },
+                      {
+                        "text": "Muted",
+                        "style": "chip",
+                        "size": "XS",
+                        "state": "off",
+                        "if": { "all": ["set.badge", "item.muted"] },
+                        "drop": 5
+                      },
+                      {
+                        "text": "Live",
+                        "style": "chip",
+                        "size": "XS",
+                        "state": "ok",
+                        "if": { "all": ["set.badge", { "value": "item.muted", "is": false }] },
+                        "drop": 5
+                      },
+                      {
+                        "number": "item.db",
+                        "size": "S",
+                        "align": "end",
+                        "if": { "value": "set.value", "is": "db" }
+                      },
+                      {
+                        "number": "item.level",
+                        "size": "S",
+                        "align": "end",
+                        "if": { "value": "set.value", "is": "percent" }
+                      }
+                    ],
+                    "gap": 8,
+                    "align": "center",
+                    "justify": "between"
+                  },
+                  {
+                    "row": [
+                      {
+                        "bar": "item.level",
+                        "size": "M",
+                        "grow": 3,
+                        "do": "wavelink.level",
+                        "with": { "channel": "{item.id}" },
+                        "state": { "off": "item.muted" }
+                      },
+                      {
+                        "meter": "item.meter",
+                        "grow": 2,
+                        "min": "set.floor",
+                        "max": "set.top",
+                        "levels": { "warning": "set.amber", "danger": "set.red" },
+                        "curve": "set.curve",
+                        "response": "set.response",
+                        "hold": "set.hold",
+                        "scale": "set.scale",
+                        "if": { "value": "set.meter", "is": "beside" },
+                        "drop": 6
+                      }
+                    ],
+                    "gap": 10,
+                    "align": "center"
+                  },
+                  {
+                    "meter": "item.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "hold": "set.hold",
+                    "scale": "set.scale",
+                    "if": { "value": "set.meter", "is": "under" },
+                    "drop": 6
+                  }
+                ],
+                "grow": 1,
+                "gap": 4,
+                "justify": "center"
+              }
+            ],
+            "gap": 10,
+            "align": "center"
+          }
+        }
+      ],
+      "gap": 10
+    },
+    "channels": {
+      "col": [
+        {
+          "heading": "Wave Link",
+          "icon": "sliders",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 8
+        },
+        {
+          "repeat": "set.channels",
+          "across": "auto",
+          "wide": 285,
+          "gap": 10,
+          "where": "wavelink.channels.{item.channel}.id",
+          "empty": "None of those you listed is there",
+          "if": {
+            "all": [
+              { "value": "set.show", "is": ["both", "channels"] },
+              "set.channels",
+              "!set.others"
+            ]
+          },
+          "as": {
+            "row": [
+              {
+                "button": "",
+                "icon": "mute",
+                "state": "off",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                "if": { "all": ["set.mute", "wavelink.channels.{item.channel}.muted"] }
+              },
+              {
+                "button": "",
+                "icon": "{item.icon}",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                "if": {
+                  "all": [
+                    "set.mute",
+                    "!wavelink.channels.{item.channel}.muted",
+                    "set.icons",
+                    "item.icon"
+                  ]
+                }
+              },
+              {
+                "button": "",
+                "icon": "volume",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                "if": {
+                  "all": [
+                    "set.mute",
+                    "!wavelink.channels.{item.channel}.muted",
+                    "set.icons",
+                    "!item.icon"
+                  ]
+                }
+              },
+              {
+                "button": "",
+                "icon": "volume",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                "if": {
+                  "all": ["set.mute", "!wavelink.channels.{item.channel}.muted", "!set.icons"]
+                }
+              },
+              {
+                "symbol": "mute",
+                "state": "off",
+                "if": {
+                  "all": ["!set.mute", "set.icons", "wavelink.channels.{item.channel}.muted"]
+                }
+              },
+              {
+                "symbol": "{item.icon}",
+                "if": {
+                  "all": [
+                    "!set.mute",
+                    "!wavelink.channels.{item.channel}.muted",
+                    "set.icons",
+                    "item.icon"
+                  ]
+                }
+              },
+              {
+                "symbol": "volume",
+                "if": {
+                  "all": [
+                    "!set.mute",
+                    "!wavelink.channels.{item.channel}.muted",
+                    "set.icons",
+                    "!item.icon"
+                  ]
+                }
+              },
+              {
+                "col": [
+                  {
+                    "row": [
+                      {
+                        "symbol": "mute",
+                        "size": "XS",
+                        "state": "off",
+                        "if": {
+                          "all": [
+                            "!set.mute",
+                            "!set.icons",
+                            "wavelink.channels.{item.channel}.muted"
+                          ]
+                        }
+                      },
+                      { "text": "{item.name}", "if": { "all": ["set.names", "item.name"] } },
+                      {
+                        "text": "{wavelink.channels.{item.channel}.name}",
+                        "if": { "all": ["set.names", "!item.name"] }
+                      },
+                      {
+                        "text": "{item.note}",
+                        "style": "label",
+                        "grow": 1,
+                        "align": "end",
+                        "if": { "all": ["set.sub", "item.note"] },
+                        "drop": 4
+                      },
+                      {
+                        "text": "{wavelink.channels.{item.channel}.apps}",
+                        "style": "label",
+                        "grow": 1,
+                        "align": "end",
+                        "if": {
+                          "all": ["set.sub", "!item.note", "wavelink.channels.{item.channel}.apps"]
+                        },
+                        "drop": 4
+                      },
+                      {
+                        "text": "Muted",
+                        "style": "chip",
+                        "size": "XS",
+                        "state": "off",
+                        "if": { "all": ["set.badge", "wavelink.channels.{item.channel}.muted"] },
+                        "drop": 5
+                      },
+                      {
+                        "text": "Live",
+                        "style": "chip",
+                        "size": "XS",
+                        "state": "ok",
+                        "if": {
+                          "all": [
+                            "set.badge",
+                            { "value": "wavelink.channels.{item.channel}.muted", "is": false }
+                          ]
+                        },
+                        "drop": 5
+                      },
+                      {
+                        "number": "wavelink.channels.{item.channel}.db",
+                        "size": "S",
+                        "align": "end",
+                        "if": { "value": "set.value", "is": "db" }
+                      },
+                      {
+                        "number": "wavelink.channels.{item.channel}.level",
+                        "size": "S",
+                        "align": "end",
+                        "if": { "value": "set.value", "is": "percent" }
+                      }
+                    ],
+                    "gap": 8,
+                    "align": "center",
+                    "justify": "between"
+                  },
+                  {
+                    "row": [
+                      {
+                        "bar": "wavelink.channels.{item.channel}.level",
+                        "size": "M",
+                        "grow": 3,
+                        "do": "wavelink.level",
+                        "with": { "channel": "{item.channel}" },
+                        "state": { "off": "wavelink.channels.{item.channel}.muted" }
+                      },
+                      {
+                        "meter": "wavelink.channels.{item.channel}.meter",
+                        "grow": 2,
+                        "min": "set.floor",
+                        "max": "set.top",
+                        "levels": { "warning": "set.amber", "danger": "set.red" },
+                        "curve": "set.curve",
+                        "response": "set.response",
+                        "hold": "set.hold",
+                        "scale": "set.scale",
+                        "if": { "value": "set.meter", "is": "beside" },
+                        "drop": 6
+                      }
+                    ],
+                    "gap": 10,
+                    "align": "center"
+                  },
+                  {
+                    "meter": "wavelink.channels.{item.channel}.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "hold": "set.hold",
+                    "scale": "set.scale",
+                    "if": { "value": "set.meter", "is": "under" },
+                    "drop": 6
+                  }
+                ],
+                "grow": 1,
+                "gap": 4,
+                "justify": "center"
+              }
+            ],
+            "gap": 10,
+            "align": "center"
+          }
+        },
+        {
+          "repeat": "wavelink.channels",
+          "across": "auto",
+          "wide": 285,
+          "gap": 10,
+          "empty": "No channels in Wave Link",
+          "if": {
+            "all": [
+              { "value": "set.show", "is": ["both", "channels"] },
+              { "any": ["!set.channels", "set.others"] }
+            ]
+          },
+          "as": {
+            "row": [
+              {
+                "button": "",
+                "icon": "mute",
+                "state": "off",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                "if": { "all": ["set.mute", "item.muted"] }
+              },
+              {
+                "button": "",
+                "icon": "{set.channels.{item.id}.icon}",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                "if": {
+                  "all": ["set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"]
+                }
+              },
+              {
+                "button": "",
+                "icon": "volume",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                "if": {
+                  "all": ["set.mute", "!item.muted", "set.icons", "!set.channels.{item.id}.icon"]
+                }
+              },
+              {
+                "button": "",
+                "icon": "volume",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                "if": { "all": ["set.mute", "!item.muted", "!set.icons"] }
+              },
+              {
+                "symbol": "mute",
+                "state": "off",
+                "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
+              },
+              {
+                "symbol": "{set.channels.{item.id}.icon}",
+                "if": {
+                  "all": ["!set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"]
+                }
+              },
+              {
+                "symbol": "volume",
+                "if": {
+                  "all": ["!set.mute", "!item.muted", "set.icons", "!set.channels.{item.id}.icon"]
+                }
+              },
+              {
+                "col": [
+                  {
+                    "row": [
+                      {
+                        "symbol": "mute",
+                        "size": "XS",
+                        "state": "off",
+                        "if": { "all": ["!set.mute", "!set.icons", "item.muted"] }
+                      },
+                      {
+                        "text": "{set.channels.{item.id}.name}",
+                        "if": { "all": ["set.names", "set.channels.{item.id}.name"] }
+                      },
+                      {
+                        "text": "{item.name}",
+                        "if": { "all": ["set.names", "!set.channels.{item.id}.name"] }
+                      },
+                      {
+                        "text": "{set.channels.{item.id}.note}",
+                        "style": "label",
+                        "grow": 1,
+                        "align": "end",
+                        "if": { "all": ["set.sub", "set.channels.{item.id}.note"] },
+                        "drop": 4
+                      },
+                      {
+                        "text": "{item.apps}",
+                        "style": "label",
+                        "grow": 1,
+                        "align": "end",
+                        "if": { "all": ["set.sub", "!set.channels.{item.id}.note", "item.apps"] },
+                        "drop": 4
+                      },
+                      {
+                        "text": "Muted",
+                        "style": "chip",
+                        "size": "XS",
+                        "state": "off",
+                        "if": { "all": ["set.badge", "item.muted"] },
+                        "drop": 5
+                      },
+                      {
+                        "text": "Live",
+                        "style": "chip",
+                        "size": "XS",
+                        "state": "ok",
+                        "if": { "all": ["set.badge", { "value": "item.muted", "is": false }] },
+                        "drop": 5
+                      },
+                      {
+                        "number": "item.db",
+                        "size": "S",
+                        "align": "end",
+                        "if": { "value": "set.value", "is": "db" }
+                      },
+                      {
+                        "number": "item.level",
+                        "size": "S",
+                        "align": "end",
+                        "if": { "value": "set.value", "is": "percent" }
+                      }
+                    ],
+                    "gap": 8,
+                    "align": "center",
+                    "justify": "between"
+                  },
+                  {
+                    "row": [
+                      {
+                        "bar": "item.level",
+                        "size": "M",
+                        "grow": 3,
+                        "do": "wavelink.level",
+                        "with": { "channel": "{item.id}" },
+                        "state": { "off": "item.muted" }
+                      },
+                      {
+                        "meter": "item.meter",
+                        "grow": 2,
+                        "min": "set.floor",
+                        "max": "set.top",
+                        "levels": { "warning": "set.amber", "danger": "set.red" },
+                        "curve": "set.curve",
+                        "response": "set.response",
+                        "hold": "set.hold",
+                        "scale": "set.scale",
+                        "if": { "value": "set.meter", "is": "beside" },
+                        "drop": 6
+                      }
+                    ],
+                    "gap": 10,
+                    "align": "center"
+                  },
+                  {
+                    "meter": "item.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "hold": "set.hold",
+                    "scale": "set.scale",
+                    "if": { "value": "set.meter", "is": "under" },
+                    "drop": 6
+                  }
+                ],
+                "grow": 1,
+                "gap": 4,
+                "justify": "center"
+              }
+            ],
+            "gap": 10,
+            "align": "center"
+          }
+        }
+      ],
+      "gap": 10
+    },
+    "mixes": {
+      "col": [
+        {
+          "heading": "Wave Link",
+          "icon": "sliders",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 8
+        },
+        {
+          "repeat": "set.mixes",
+          "gap": 10,
+          "where": "wavelink.mixes.{item.channel}.id",
+          "empty": "None of those you listed is there",
+          "if": {
+            "all": [{ "value": "set.show", "is": ["both", "mixes"] }, "set.mixes", "!set.others"]
+          },
+          "as": {
+            "row": [
+              {
+                "button": "",
+                "icon": "mute",
+                "state": "off",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                "if": { "all": ["set.mute", "wavelink.mixes.{item.channel}.muted"] }
+              },
+              {
+                "button": "",
+                "icon": "{item.icon}",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                "if": {
+                  "all": [
+                    "set.mute",
+                    "!wavelink.mixes.{item.channel}.muted",
+                    "set.icons",
+                    "item.icon"
+                  ]
+                }
+              },
+              {
+                "button": "",
+                "icon": "headphones",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                "if": {
+                  "all": [
+                    "set.mute",
+                    "!wavelink.mixes.{item.channel}.muted",
+                    "set.icons",
+                    "!item.icon"
+                  ]
+                }
+              },
+              {
+                "button": "",
+                "icon": "volume",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.channel}" } },
+                "if": { "all": ["set.mute", "!wavelink.mixes.{item.channel}.muted", "!set.icons"] }
+              },
+              {
+                "symbol": "mute",
+                "state": "off",
+                "if": { "all": ["!set.mute", "set.icons", "wavelink.mixes.{item.channel}.muted"] }
+              },
+              {
+                "symbol": "{item.icon}",
+                "if": {
+                  "all": [
+                    "!set.mute",
+                    "!wavelink.mixes.{item.channel}.muted",
+                    "set.icons",
+                    "item.icon"
+                  ]
+                }
+              },
+              {
+                "symbol": "headphones",
+                "if": {
+                  "all": [
+                    "!set.mute",
+                    "!wavelink.mixes.{item.channel}.muted",
+                    "set.icons",
+                    "!item.icon"
+                  ]
+                }
+              },
+              {
+                "col": [
+                  {
+                    "row": [
+                      {
+                        "symbol": "mute",
+                        "size": "XS",
+                        "state": "off",
+                        "if": {
+                          "all": ["!set.mute", "!set.icons", "wavelink.mixes.{item.channel}.muted"]
+                        }
+                      },
+                      {
+                        "text": "{item.name}",
+                        "if": { "all": ["set.names", "item.name"] },
+                        "size": "M"
+                      },
+                      {
+                        "text": "{wavelink.mixes.{item.channel}.name}",
+                        "if": { "all": ["set.names", "!item.name"] },
+                        "size": "M"
+                      },
+                      {
+                        "text": "{item.note}",
+                        "style": "label",
+                        "grow": 1,
+                        "align": "end",
+                        "if": { "all": ["set.sub", "item.note"] },
+                        "drop": 4
+                      },
+                      {
+                        "text": "{wavelink.mixes.{item.channel}.apps}",
+                        "style": "label",
+                        "grow": 1,
+                        "align": "end",
+                        "if": {
+                          "all": ["set.sub", "!item.note", "wavelink.mixes.{item.channel}.apps"]
+                        },
+                        "drop": 4
+                      },
+                      {
+                        "text": "Muted",
+                        "style": "chip",
+                        "size": "XS",
+                        "state": "off",
+                        "if": { "all": ["set.badge", "wavelink.mixes.{item.channel}.muted"] },
+                        "drop": 5
+                      },
+                      {
+                        "text": "Live",
+                        "style": "chip",
+                        "size": "XS",
+                        "state": "ok",
+                        "if": {
+                          "all": [
+                            "set.badge",
+                            { "value": "wavelink.mixes.{item.channel}.muted", "is": false }
+                          ]
+                        },
+                        "drop": 5
+                      },
+                      {
+                        "number": "wavelink.mixes.{item.channel}.db",
+                        "size": "M",
+                        "align": "end",
+                        "if": { "value": "set.value", "is": "db" }
+                      },
+                      {
+                        "number": "wavelink.mixes.{item.channel}.level",
+                        "size": "M",
+                        "align": "end",
+                        "if": { "value": "set.value", "is": "percent" }
+                      }
+                    ],
+                    "gap": 8,
+                    "align": "center",
+                    "justify": "between"
+                  },
+                  {
+                    "row": [
+                      {
+                        "bar": "wavelink.mixes.{item.channel}.level",
+                        "size": "L",
+                        "grow": 3,
+                        "do": "wavelink.level",
+                        "with": { "channel": "{item.channel}" },
+                        "state": { "off": "wavelink.mixes.{item.channel}.muted" }
+                      },
+                      {
+                        "meter": "wavelink.mixes.{item.channel}.meter",
+                        "grow": 2,
+                        "min": "set.floor",
+                        "max": "set.top",
+                        "levels": { "warning": "set.amber", "danger": "set.red" },
+                        "curve": "set.curve",
+                        "response": "set.response",
+                        "hold": "set.hold",
+                        "scale": "set.scale",
+                        "if": { "value": "set.meter", "is": "beside" },
+                        "drop": 6
+                      }
+                    ],
+                    "gap": 10,
+                    "align": "center"
+                  },
+                  {
+                    "meter": "wavelink.mixes.{item.channel}.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "hold": "set.hold",
+                    "scale": "set.scale",
+                    "if": { "value": "set.meter", "is": "under" },
+                    "drop": 6
+                  }
+                ],
+                "grow": 1,
+                "gap": 4,
+                "justify": "center"
+              }
+            ],
+            "gap": 10,
+            "align": "center"
+          },
+          "fill": true,
+          "grow": 1
+        },
+        {
+          "repeat": "wavelink.mixes",
+          "gap": 10,
+          "empty": "No mixes in Wave Link",
+          "if": {
+            "all": [
+              { "value": "set.show", "is": ["both", "mixes"] },
+              { "any": ["!set.mixes", "set.others"] }
+            ]
+          },
+          "as": {
+            "row": [
+              {
+                "button": "",
+                "icon": "mute",
+                "state": "off",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                "if": { "all": ["set.mute", "item.muted"] }
+              },
+              {
+                "button": "",
+                "icon": "{set.mixes.{item.id}.icon}",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                "if": {
+                  "all": ["set.mute", "!item.muted", "set.icons", "set.mixes.{item.id}.icon"]
+                }
+              },
+              {
+                "button": "",
+                "icon": "headphones",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                "if": {
+                  "all": ["set.mute", "!item.muted", "set.icons", "!set.mixes.{item.id}.icon"]
+                }
+              },
+              {
+                "button": "",
+                "icon": "volume",
+                "tap": { "do": "wavelink.mute", "with": { "channel": "{item.id}" } },
+                "if": { "all": ["set.mute", "!item.muted", "!set.icons"] }
+              },
+              {
+                "symbol": "mute",
+                "state": "off",
+                "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
+              },
+              {
+                "symbol": "{set.mixes.{item.id}.icon}",
+                "if": {
+                  "all": ["!set.mute", "!item.muted", "set.icons", "set.mixes.{item.id}.icon"]
+                }
+              },
+              {
+                "symbol": "headphones",
+                "if": {
+                  "all": ["!set.mute", "!item.muted", "set.icons", "!set.mixes.{item.id}.icon"]
+                }
+              },
+              {
+                "col": [
+                  {
+                    "row": [
+                      {
+                        "symbol": "mute",
+                        "size": "XS",
+                        "state": "off",
+                        "if": { "all": ["!set.mute", "!set.icons", "item.muted"] }
+                      },
+                      {
+                        "text": "{set.mixes.{item.id}.name}",
+                        "if": { "all": ["set.names", "set.mixes.{item.id}.name"] },
+                        "size": "M"
+                      },
+                      {
+                        "text": "{item.name}",
+                        "if": { "all": ["set.names", "!set.mixes.{item.id}.name"] },
+                        "size": "M"
+                      },
+                      {
+                        "text": "{set.mixes.{item.id}.note}",
+                        "style": "label",
+                        "grow": 1,
+                        "align": "end",
+                        "if": { "all": ["set.sub", "set.mixes.{item.id}.note"] },
+                        "drop": 4
+                      },
+                      {
+                        "text": "{item.apps}",
+                        "style": "label",
+                        "grow": 1,
+                        "align": "end",
+                        "if": { "all": ["set.sub", "!set.mixes.{item.id}.note", "item.apps"] },
+                        "drop": 4
+                      },
+                      {
+                        "text": "Muted",
+                        "style": "chip",
+                        "size": "XS",
+                        "state": "off",
+                        "if": { "all": ["set.badge", "item.muted"] },
+                        "drop": 5
+                      },
+                      {
+                        "text": "Live",
+                        "style": "chip",
+                        "size": "XS",
+                        "state": "ok",
+                        "if": { "all": ["set.badge", { "value": "item.muted", "is": false }] },
+                        "drop": 5
+                      },
+                      {
+                        "number": "item.db",
+                        "size": "M",
+                        "align": "end",
+                        "if": { "value": "set.value", "is": "db" }
+                      },
+                      {
+                        "number": "item.level",
+                        "size": "M",
+                        "align": "end",
+                        "if": { "value": "set.value", "is": "percent" }
+                      }
+                    ],
+                    "gap": 8,
+                    "align": "center",
+                    "justify": "between"
+                  },
+                  {
+                    "row": [
+                      {
+                        "bar": "item.level",
+                        "size": "L",
+                        "grow": 3,
+                        "do": "wavelink.level",
+                        "with": { "channel": "{item.id}" },
+                        "state": { "off": "item.muted" }
+                      },
+                      {
+                        "meter": "item.meter",
+                        "grow": 2,
+                        "min": "set.floor",
+                        "max": "set.top",
+                        "levels": { "warning": "set.amber", "danger": "set.red" },
+                        "curve": "set.curve",
+                        "response": "set.response",
+                        "hold": "set.hold",
+                        "scale": "set.scale",
+                        "if": { "value": "set.meter", "is": "beside" },
+                        "drop": 6
+                      }
+                    ],
+                    "gap": 10,
+                    "align": "center"
+                  },
+                  {
+                    "meter": "item.meter",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "hold": "set.hold",
+                    "scale": "set.scale",
+                    "if": { "value": "set.meter", "is": "under" },
+                    "drop": 6
+                  }
+                ],
+                "grow": 1,
+                "gap": 4,
+                "justify": "center"
+              }
+            ],
+            "gap": 10,
+            "align": "center"
+          },
+          "fill": true,
+          "grow": 1
+        }
+      ],
+      "gap": 10
+    }
   }
 }

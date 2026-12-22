@@ -520,6 +520,14 @@ impl Check<'_> {
         for name in &mut names {
             name.push_str(&raw[at_end..]);
         }
+        // A choice of whole names is taken as it is written, and one of them can stand for no value.
+        if parts.as_slice() == [(0, raw.len())]
+            && let Some(options) = raw[1..raw.len() - 1]
+                .strip_prefix("set.")
+                .and_then(|id| self.choices.get(id))
+        {
+            names = options.iter().filter(|o| *o != "none").cloned().collect();
+        }
         if !self.summary_word(summary, at) {
             return None;
         }
