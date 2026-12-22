@@ -12,12 +12,19 @@ import { CardList } from "../list/list.tsx";
 import { useGroundMenu } from "../several/ground-menu.tsx";
 import { useMarquee } from "../several/marquee.tsx";
 import { placeOf, RIGHT } from "../several/menu.tsx";
+import { TooSmallThere } from "../shapes/too-small.tsx";
+import { linesOf, TryButtons, TryLines, useMenus } from "../try/bar.tsx";
+import type { Looked } from "../try/looked.ts";
+import { useSource } from "../try/trying.ts";
 import styles from "./desk.module.css";
 import { Over, useDeskApi } from "./over.tsx";
 import { useView } from "./view.ts";
 
 /** So much one turn of the wheel zooms at most. */
 const TURN = 60;
+/** How high each line over the bar at the bottom is. */
+const LINE = 44;
+const NONE: ReadonlySet<string> = new Set();
 /** What the picker leaves free beside it. */
 const RIM = 12;
 /** The list of what is on the page. */
@@ -48,11 +55,15 @@ function useSpace(isOn: (down: boolean) => void) {
 }
 
 /** The canvas: the screen as large as its display and drawn smaller, with what can be chosen lying over it. */
-export function Desk({ edit }: { edit: Editing }) {
+export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
   const { id, screen, page, drawn } = edit;
-  const { width, height } = screen.size;
+  const { trying, shape, isPreview } = looked;
+  const { width, height } = shape ?? screen.size;
+  const source = useSource(`mine/${id}`, trying, edit.around.known);
+  const [small, setSmall] = useState(NONE);
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
+  const menus = useMenus();
   const picker = usePicker(edit.around);
   const listSide = useSide(LIST);
   const [isListed, setListed] = useState(() => kept(LIST.name) === "open");
@@ -62,10 +73,17 @@ export function Desk({ edit }: { edit: Editing }) {
     if (isOpen && picker.isOpen) picker.close();
   };
   // The picker has its place while it is open.
-  const hasList = isListed && !picker.isOpen;
-  const own = hasList ? listSide : picker.isOpen && picker.isPinned ? picker.side : undefined;
+  const hasList = isListed && !picker.isOpen && !shape;
+  const own = hasList ? listSide : picker.isOpen && picker.isPinned && !shape ? picker.side : undefined;
   const wide = own ? own.width + RIM : 0;
-  const { view, labels, beside, isFitted, zoom, step, move, fit } = useView(box, screen.size, wide);
+  const { view, labels, beside, isFitted, zoom, step, move, fit } = useView(
+    box,
+    { width, height },
+    wide,
+    linesOf(looked) * LINE,
+  );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another size begins as large as there is room for.
+  useLayoutEffect(fit, [width, height]);
   useLayoutEffect(() => {
     // What floats in the middle of the canvas goes to the middle of what is left of it.
     document.documentElement.style.setProperty("--beside", `${beside}px`);
@@ -87,10 +105,14 @@ export function Desk({ edit }: { edit: Editing }) {
   const ground = useGroundMenu(edit, { add, list: () => list(true) });
   const marquee = useMarquee(edit, desk);
   const openGround = useRef(ground.open);
+  const isElsewhere = useRef(false);
+  isElsewhere.current = shape !== undefined || isPreview;
   openGround.current = ground.open;
   useEffect(() => {
     // The menu key while nothing on the canvas has the focus. With the pointer the canvas hears of it itself.
     const asked = (event: globalThis.MouseEvent) => {
+      // In another shape nothing of the page can be changed, and in Preview nothing at all.
+      if (isElsewhere.current) return event.preventDefault();
       const isNowhere = document.activeElement?.matches("body, main") !== false;
       if (event.defaultPrevented || event.button === RIGHT || !isNowhere || !box.current) return;
       event.preventDefault();
@@ -103,7 +125,7 @@ export function Desk({ edit }: { edit: Editing }) {
   }, []);
   useKeys((event) => {
     if (document.querySelector("[data-all-pages]")) return;
-    const done = { "/": add, "0": event.ctrlKey && fit, "+": () => step(1), "-": () => step(-1) }[event.key];
+    const done = { "/": !shape && add, "0": event.ctrlKey && fit, "+": () => step(1), "-": () => step(-1) }[event.key];
     if (!done || event.altKey) return;
     event.preventDefault();
     done();
@@ -134,7 +156,7 @@ export function Desk({ edit }: { edit: Editing }) {
   const pressed = (event: PointerEvent<HTMLDivElement>) => {
     const moves = event.button === 1 || (event.button === 0 && (isHand || isSpace));
     if (!moves) {
-      if (event.button === 0 && isFree(event.target))
+      if (event.button === 0 && !shape && isFree(event.target))
         marquee.begin(event, tool === "several" || event.ctrlKey || event.shiftKey);
       return;
     }
@@ -169,7 +191,7 @@ export function Desk({ edit }: { edit: Editing }) {
         onContextMenu={(event) => {
           if (event.defaultPrevented) return;
           event.preventDefault();
-          if (isFree(event.target)) ground.open(placeOf(event));
+          if (!shape && isFree(event.target)) ground.open(placeOf(event));
         }}
       >
         {at && (
@@ -178,15 +200,21 @@ export function Desk({ edit }: { edit: Editing }) {
               <span>{page.title}</span>
               <span>{`${width} × ${height}`}</span>
             </p>
-            <Drawing name={`mine/${id}`} drawn={drawn} page={page.id} />
+            {!isPreview && <Drawing name={`mine/${id}`} drawn={drawn} page={page.id} size={shape} source={source} />}
             <div data-over className={styles.over}>
-              <Over edit={edit} desk={desk} adds={tool === "several"} framed={marquee.framed} />
-              {marquee.frame}
+              {shape ? (
+                <TooSmallThere key={`${width} ${height}`} edit={edit} size={shape} frame={frame} told={setSmall} />
+              ) : (
+                <>
+                  <Over edit={edit} desk={desk} adds={tool === "several"} framed={marquee.framed} />
+                  {marquee.frame}
+                </>
+              )}
             </div>
           </div>
         )}
       </div>
-      <div className={`${styles.bar} ${styles.tools}`}>
+      <div className={`${styles.bar} ${styles.tools}`} hidden={shape !== undefined}>
         <AddButton picker={picker} />
         <Button
           kind="bare"
@@ -198,7 +226,7 @@ export function Desk({ edit }: { edit: Editing }) {
       </div>
       {hasList && <CardList edit={edit} side={listSide} onClose={() => list(false)} />}
       {ground.menu}
-      {picker.isOpen && <PickerPanel {...{ edit, desk, picker }} isBeside={beside > 0} />}
+      {picker.isOpen && !shape && <PickerPanel {...{ edit, desk, picker }} isBeside={beside > 0} />}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: a press on the bar leaves the focus where it was, so the keys go on with that. */}
       <div className={`${styles.bar} ${styles.view}`} onMouseDown={(event) => event.preventDefault()}>
         <Button kind="bare" icon="pointer" tip="Choose" aria-pressed={tool === "one"} onClick={() => setTool("one")} />
@@ -228,7 +256,10 @@ export function Desk({ edit }: { edit: Editing }) {
           {`${Math.round((view?.k ?? 1) * 100)} %`}
         </Button>
         <Button kind="bare" icon="plus" tip="Zoom in (+)" onClick={() => step(1)} />
+        <i />
+        <TryButtons edit={edit} looked={looked} menus={menus} />
       </div>
+      <TryLines edit={edit} looked={looked} small={small} menus={menus} />
     </>
   );
 }

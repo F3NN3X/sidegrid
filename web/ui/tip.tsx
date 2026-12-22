@@ -34,6 +34,8 @@ export function Tips() {
       // Shown again, it is over a dialog that was opened since.
       tip.hidePopover();
       if (!by?.dataset.tip) return;
+      // Its menu is open, and the tip would be over that.
+      if (by.ariaHasPopup && by.ariaExpanded === "true") return;
       tip.textContent = by.dataset.tip;
       tip.showPopover();
       put(tip, by);

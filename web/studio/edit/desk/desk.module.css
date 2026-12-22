@@ -75,7 +75,8 @@
   white-space: nowrap;
 }
 
-.bar:empty {
+.bar:empty,
+.bar[hidden] {
   display: none;
 }
 
@@ -83,8 +84,9 @@
   left: calc(var(--rim) * 2 + var(--dock));
 }
 
+/* In the middle of the canvas, and in a small window beside the tools: they are 122 px wide, and half of this is 172. */
 .view {
-  left: calc(50% + (var(--dock) + var(--rim) + var(--beside, 0px)) / 2);
+  left: max(50% + (var(--dock) + var(--rim) + var(--beside, 0px)) / 2, var(--dock) + var(--rim) * 3 + 122px + 172px);
   translate: -50% 0;
 }
 

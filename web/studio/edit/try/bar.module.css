@@ -1,0 +1,62 @@
+.buttons {
+  display: flex;
+  gap: 2px;
+}
+
+.buttons > button {
+  width: 34px;
+  min-height: 30px;
+}
+
+.buttons > button[aria-pressed="true"] {
+  background: var(--on);
+  color: var(--text);
+}
+
+/* Over the bar with the view, in the middle of what is left of the canvas. */
+.lines {
+  position: absolute;
+  z-index: 3;
+  bottom: 68px;
+  left: calc(50% + (var(--dock) + var(--rim) + var(--beside, 0px)) / 2);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100% - var(--dock) - var(--rim) * 3 - var(--beside, 0px));
+  translate: -50% 0;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 38px;
+  padding: 3px 5px 3px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--pop);
+  box-shadow: var(--lift);
+}
+
+.line > * {
+  flex: none;
+}
+
+.line > svg {
+  color: var(--warn);
+}
+
+.line > span {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line > button {
+  min-height: 28px;
+}

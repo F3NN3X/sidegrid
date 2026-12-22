@@ -39,9 +39,15 @@ export function Pop({ by, side = "below", onClose, className, children, ...rest 
     if (!own) return;
     own.showPopover();
     put(own, by, side);
+    // What is in it can come later, and take more room.
+    const observer = new ResizeObserver(() => put(own, by, side));
+    observer.observe(own);
     const hide = () => own.hidePopover();
     window.addEventListener("resize", hide);
-    return () => window.removeEventListener("resize", hide);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", hide);
+    };
   }, [by, side]);
   return (
     <div

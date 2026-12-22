@@ -1,0 +1,77 @@
+.preview {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--desk);
+  color: var(--text);
+}
+
+.preview[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.line {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.line > * {
+  flex: none;
+}
+
+.line > .about {
+  flex: 1 1 0;
+  overflow: hidden;
+  color: var(--dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line > .values {
+  width: 210px;
+}
+
+/* In its middle, and from its corner on when it is larger than the window. */
+.box {
+  display: grid;
+  place-content: safe center;
+  overflow: auto;
+}
+
+/* A finger on it is for the page, and never for the window. */
+.screen {
+  position: relative;
+  overflow: hidden;
+  background: #000000;
+  box-shadow: 0 0 0 1px var(--line);
+  touch-action: none;
+  user-select: none;
+}
+
+.said {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  max-width: calc(100% - 32px);
+  padding: 9px 18px;
+  translate: -50% 0;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--pop);
+  box-shadow: var(--lift);
+  font-weight: 500;
+  pointer-events: none;
+}
+
+/* It stays there without words, so a screen reader hears the next ones. */
+.said:empty {
+  opacity: 0;
+}
