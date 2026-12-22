@@ -1,10 +1,10 @@
-// Pictures of the studio, to be looked at: node tools/look.mjs [section [state…]]
+// Pictures of the studio, to be looked at: node tools/look.mjs [section, or section-state, or several of them]
 // Every section in its states, in dark and light, in a small, a usual and a large window, and one at 150 %. They go to target/look/. Lists
 // what is cut off, what sticks out and text that is hard to read. It fails nothing: whether it is good is for who looks at it.
 // The server is one of its own, on a folder of its own, and every name and value is made up.
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
 import { build } from "vite";
@@ -27,7 +27,7 @@ const AT_ONCE = 4;
  *   name      what the picture is called
  *   at        where it is, when that is not just the section
  *   files     what the user has made, by its name in the server's files. Those of all states are there for each of them
- *   folder    what lies in the server's folder, by its path there, as bytes. Those of all states are there too
+ *   before    what else lies in the server's folder, put there by a function that is given it
  *   answers   what the server is made to say, by its path. "gone": it doesn't answer. `{ events }`: a stream. A function: what it says
  *             itself, changed. Left out, it says it itself
  *   until     what is there when it can be looked at
@@ -40,12 +40,16 @@ for (const file of readdirSync(STATES)) {
   const own = await import(pathToFileURL(resolve(STATES, file)));
   states.push(...own.states.map((state) => ({ section: file.replace(".mjs", ""), ...state })));
 }
-const [only, ...named] = process.argv.slice(2);
+const only = process.argv.slice(2);
 const jobs = states.filter(
-  ({ section, name }) => (!only || section === only) && (named.length === 0 || named.includes(name)),
+  ({ section, name }) => only.length === 0 || only.includes(section) || only.includes(`${section}-${name}`),
 );
+/** What one state of a section has made is there for the others of it. */
+const all = states.filter(({ section }) => jobs.some((job) => job.section === section));
 if (jobs.length === 0) {
-  console.error(`There is no section ${only}. There are: ${[...new Set(states.map((s) => s.section))].join(", ")}.`);
+  console.error(
+    `There is no ${only.join(" or ")}. There are: ${[...new Set(states.map((s) => s.section))].join(", ")}.`,
+  );
   process.exit(1);
 }
 
@@ -71,6 +75,7 @@ const more = { SIDEGRID_HOME: home, SIDEGRID_HOOK_PROGRAM: join(home, "sidegrid-
 const server = ownServer("clock,sensor-api,agents", more);
 const network = { data: { address: `http://127.0.0.1:${api.address().port}` } };
 writeFileSync(join(server.folder, "state/settings.json"), JSON.stringify({ format: 1, network }));
+for (const { before } of all) before?.(server.folder);
 const browser = await chromium.launch();
 let pictures = 0;
 
@@ -159,11 +164,7 @@ async function put([name, file]) {
 let token;
 try {
   token = await server.start();
-  await Promise.all(jobs.flatMap((state) => Object.entries(state.files ?? {})).map(put));
-  for (const [path, bytes] of jobs.flatMap((state) => Object.entries(state.folder ?? {}))) {
-    mkdirSync(dirname(join(server.folder, path)), { recursive: true });
-    writeFileSync(join(server.folder, path), bytes);
-  }
+  await Promise.all(all.flatMap((state) => Object.entries(state.files ?? {})).map(put));
   const waiting = [...jobs];
   const one = async () => {
     for (let state = waiting.shift(); state; state = waiting.shift()) await look(state);

@@ -1,0 +1,58 @@
+.palettes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 10px;
+}
+
+.palettes > button {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  cursor: default;
+}
+
+.palettes > button > span {
+  display: flex;
+  height: 30px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.palettes > button i {
+  flex: 1;
+}
+
+.palettes > button > b {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palettes > button:hover > span {
+  border-color: var(--line-up);
+}
+
+.palettes > button[aria-checked="true"] {
+  color: var(--text);
+}
+
+.palettes > button[aria-checked="true"] > span {
+  border-color: var(--pick);
+  box-shadow: 0 0 0 1px var(--pick);
+}
+
+.palettes > button:focus-visible {
+  outline: none;
+}
+
+.palettes > button:focus-visible > span {
+  outline: 2px solid var(--pick);
+  outline-offset: 2px;
+}

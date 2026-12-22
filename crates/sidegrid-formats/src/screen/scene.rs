@@ -31,6 +31,16 @@ impl Around<'_> {
     pub fn closed(&self) -> bool {
         self.in_package || self.own == "sidegrid"
     }
+
+    /// How bad it is that a theme isn't there, or hasn't what was chosen of it. It can go or change after the user chose it: their
+    /// screens can still be saved, and are drawn with what there is.
+    pub fn without_theme(&self) -> Level {
+        if self.closed() {
+            Level::Error
+        } else {
+            Level::Warning
+        }
+    }
 }
 
 impl<'a> Scene<'a> {

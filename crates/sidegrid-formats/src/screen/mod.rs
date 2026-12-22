@@ -10,7 +10,7 @@ pub use uses::{Shown, Uses, package_of, part_folder, screen, shown};
 
 use crate::contrast;
 use crate::explain::{join, suggest};
-use crate::finding::{Rule, Sink};
+use crate::finding::{Level, Rule, Sink};
 use crate::known::Known;
 use crate::names::Scope;
 use crate::outside;
@@ -204,7 +204,8 @@ impl<'r> Run<'r> {
         let Some(name) = name.filter(|_| !crate::limit::is_over()) else {
             return;
         };
-        if let Some(found) = self.part(name, &join(at, "widget"), "widget", |k| &k.widgets) {
+        let here = join(at, "widget");
+        if let Some(found) = self.part(name, &here, "widget", Level::Error, |k| &k.widgets) {
             let pictures = widget::card(
                 found, card, self.scope, self.scene, at, self.used, self.sink,
             );
@@ -237,12 +238,14 @@ impl<'r> Run<'r> {
         }
     }
 
-    /// A part of a package, by its name: gives it when its package is known and has it, and says so when it hasn't.
+    /// A part of a package, by its name: gives it when its package is known and has it, and says so when it hasn't. `level` is how bad
+    /// that is.
     fn part(
         &mut self,
         name: &str,
         at: &str,
         noun: &str,
+        level: Level,
         of: fn(&Known) -> &BTreeMap<String, Value>,
     ) -> Option<&'r Value> {
         let (package, id) = name.split_once('/')?;
@@ -250,7 +253,8 @@ impl<'r> Run<'r> {
         let found = parts.get(id);
         if found.is_none() {
             let all: Vec<&str> = parts.keys().map(String::as_str).collect();
-            self.sink.error(
+            self.sink.add(
+                level,
                 Rule::Names,
                 at,
                 format!("{package} has no {noun} called \"{id}\""),
@@ -266,7 +270,8 @@ impl<'r> Run<'r> {
             Value::String(name) => (name.as_str(), None),
             other => (text(other, "use"), Some(other)),
         };
-        let Some(theme) = self.part(name, at, "theme", |k| &k.themes) else {
+        let level = self.scene.around.without_theme();
+        let Some(theme) = self.part(name, at, "theme", level, |k| &k.themes) else {
             return;
         };
         let Some(chosen) = chosen else { return };
@@ -276,7 +281,8 @@ impl<'r> Run<'r> {
                 .map(|p| text(p, "id"))
                 .collect();
             if !all.contains(&palette) {
-                self.sink.error(
+                self.sink.add(
+                    level,
                     Rule::Names,
                     &join(at, "palette"),
                     format!("{name} has no palette called \"{palette}\""),
@@ -298,7 +304,8 @@ impl<'r> Run<'r> {
             let options = items(theme.get("options"));
             let Some(option) = options.iter().find(|o| text(o, "id") == id) else {
                 let all: Vec<&str> = options.iter().map(|o| text(o, "id")).collect();
-                self.sink.error(
+                self.sink.add(
+                    level,
                     Rule::Names,
                     &here,
                     format!("{name} has no option called \"{id}\""),
@@ -316,7 +323,8 @@ impl<'r> Run<'r> {
                     .map(|c| c.as_str().map_or_else(|| c.to_string(), str::to_string))
                     .collect();
                 let wanted: Vec<&str> = words.iter().map(String::as_str).collect();
-                self.sink.error(
+                self.sink.add(
+                    level,
                     Rule::Meaning,
                     &here,
                     format!("{value} is not one of the choices of \"{id}\""),
@@ -446,7 +454,7 @@ impl<'r> Run<'r> {
                 );
             } else if !around.packages.iter().any(|k| k.id == id) {
                 self.sink.add(
-                    crate::finding::Level::Note,
+                    Level::Note,
                     Rule::Names,
                     "",
                     format!("{id} is not checked: it was not given"),

@@ -2007,6 +2007,49 @@ fn a_package_opens_no_screen_that_it_does_not_have() {
     assert_eq!(found.map(|f| f.level), Some(Level::Error));
 }
 
+/// A theme can go, or lose a palette or an option, after the user chose it: that may not keep their screen from being saved. Nobody
+/// takes one out of a package after it was checked, so there it is a mistake.
+#[test]
+fn a_theme_that_is_gone_stops_no_screen_of_the_user_and_every_one_of_a_package() {
+    let choices = [
+        (json!("sidegrid/gone"), "pages[0].theme"),
+        (
+            json!({ "use": "sidegrid/classic", "palette": "gone" }),
+            "pages[0].theme.palette",
+        ),
+        (
+            json!({ "use": "sidegrid/classic", "options": { "gone": 1 } }),
+            "pages[0].theme.options.gone",
+        ),
+    ];
+    let root = std::env::temp_dir().join(format!("sidegrid-no-theme-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let dir = root.join("f3nn3x.everything");
+    copy_all(&everything(), &dir);
+    let path = dir.join("screens/all/screen.json");
+    let of_package = read(&path);
+    let own = read(&builtin().join("screens/starter/screen.json"));
+    let level = |findings: &[sidegrid_formats::Finding], at: &str| {
+        let found = findings.iter().find(|f| f.at == at);
+        found.map(|f| f.level)
+    };
+    for (choice, at) in choices {
+        let with = |doc: &Value| {
+            let mut doc = doc.clone();
+            doc["pages"][0]["theme"] = choice.clone();
+            doc
+        };
+        let found = check_document(&root, Place::Screen("desk"), &with(&own));
+        assert_eq!(level(&found, at), Some(Level::Warning), "{found:?}");
+        assert!(found.iter().all(|f| f.level != Level::Error), "{found:?}");
+        fs::write(&path, with(&of_package).to_string()).expect("changed");
+        let report = check_package_with(&dir, &lab(), &setup());
+        let text = report.to_text();
+        assert_eq!(level(&report.findings, at), Some(Level::Error), "{text}");
+    }
+    let _ = fs::remove_dir_all(&root);
+}
+
 /// Outside pictures of a screen are in the access list, and the built-in files have no use of the user's own.
 #[test]
 fn a_screen_picture_from_outside_is_listed_and_builtin_cannot_name_mine() {
@@ -2561,6 +2604,7 @@ fn changes_that_no_longer_fit_wait_instead_of_failing() {
             "colors": { "": { "my-brass": "#ccaa44", "my-gone": "#ffffff" }, "midnight": { "accent": "#00aa88" } },
             "boxes": { "paper": { "corners": 4 }, "vanished": { "corners": 2 } },
             "hide": ["card/corner", "card/gone"],
+            "effects": { "off": ["Rain", "scanlines", "Gone rain"] },
         }),
     );
     write(
@@ -2576,11 +2620,15 @@ fn changes_that_no_longer_fit_wait_instead_of_failing() {
         "no palette called \"midnight\"",
         "no box called \"vanished\"",
         "no ornament called \"card/gone\"",
+        "no effect called \"Gone rain\"",
     ] {
         assert!(text.contains(waits), "{waits}:\n{text}");
     }
     assert!(
-        !text.contains("\"my-brass\"") && !text.contains("card/corner"),
+        !text.contains("\"my-brass\"")
+            && !text.contains("card/corner")
+            && !text.contains("\"Rain\"")
+            && !text.contains("\"scanlines\""),
         "{text}"
     );
     assert_eq!(report.errors(), 1, "{text}");

@@ -52,6 +52,20 @@ pub fn create(kind: Kind, id: &str, parent: &Path) -> Result<PathBuf, String> {
     Ok(folder)
 }
 
+/// What lies beside one of the user's own themes for whoever writes it with an agent. `id` is its folder's name.
+pub fn guide_for_own_theme(id: &str) -> String {
+    let guide = templates::guide(Kind::Theme);
+    format!(
+        "# This folder is one theme\n\n\
+         Sidegrid wrote this file, and writes it again whenever the user asks for it. Notes of your own belong elsewhere.\n\n\
+         - The theme is `theme.json` here. `fonts/`, `images/`, `icons/`, `drawings/` and `effects/` lie beside it. Change nothing outside this folder.\n\
+         - It is one of the user's own, and not a package: there is nothing to make with `sidegrid new`, and where the guide says `themes/<name>/`, it is this folder.\n\
+         - Sidegrid shows it under Theme, Yours, and draws it again each time a file is saved. Save only files that are whole.\n\
+         - If the command `sidegrid` is there, run it in this folder: `sidegrid check ../..` and `sidegrid picture ../.. --only {id} --out <a folder outside of here>`.\n\n\
+         {guide}"
+    )
+}
+
 fn write(folder: &Path, path: &str, text: &str) -> Result<(), String> {
     let target = folder.join(path);
     let wrong = |e: std::io::Error| format!("cannot write {}: {e}", target.display());

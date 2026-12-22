@@ -12197,6 +12197,25 @@
       ],
       "additionalProperties": false
     },
+    "WireGuide": {
+      "title": "WireGuide",
+      "description": "The answer to POST /api/files/themes/{id}/guide: the folder of the theme, with a guide for an agent in it.",
+      "type": "object",
+      "properties": {
+        "folder": {
+          "type": "string",
+          "description": "Its whole path."
+        },
+        "aside": {
+          "type": "string",
+          "description": "There was an AGENTS.md that Sidegrid didn't write: the whole path of where it is now. Left out when there was none."
+        }
+      },
+      "required": [
+        "folder"
+      ],
+      "additionalProperties": false
+    },
     "WireHistory": {
       "title": "WireHistory",
       "description": "What GET /api/history?name=cpu.load&span=60 answers: the readings of one value over the last so many minutes. On is 1 and off is 0.",

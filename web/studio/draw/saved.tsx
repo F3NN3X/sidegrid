@@ -1,9 +1,9 @@
 import { useState } from "react";
-import type { Screen, WireFinding } from "../../../formats/types.ts";
-import { type State as Color, Dot } from "../../../ui/dot.tsx";
-import { Pop } from "../../../ui/pop.tsx";
-import type { State } from "../../files/document.ts";
-import { useDisplays } from "../../frame/displays.ts";
+import type { Screen, WireFinding } from "../../formats/types.ts";
+import { type State as Color, Dot } from "../../ui/dot.tsx";
+import { Pop } from "../../ui/pop.tsx";
+import type { State } from "../files/document.ts";
+import { useDisplays } from "../frame/displays.ts";
 import styles from "./saved.module.css";
 
 interface Now {
@@ -15,8 +15,11 @@ interface Now {
   isWrong?: boolean;
 }
 
+/** How a document stands: the screen, or the changes to a theme. */
+type Stands = Pick<State<object>, "is" | "why" | "findings">;
+
 /** Whether it is saved and where it is shown, in words. */
-function nowOf({ is, why }: State<Screen>, name: string, displays: ReturnType<typeof useDisplays>): Now {
+function nowOf({ is, why }: Stands, name: string, displays: ReturnType<typeof useDisplays>): Now {
   if (is === "gone" || displays === "gone") {
     const about = "You can go on. What you change is kept on this PC, and is saved when the server is back.";
     return { color: "warn", words: "The server is gone", about, isWrong: true };
@@ -34,19 +37,19 @@ function nowOf({ is, why }: State<Screen>, name: string, displays: ReturnType<ty
 }
 
 /** Where in the screen something was found, as people call it. */
-function placeOf(at: string, { pages }: Screen): { page?: string; card?: string; words: string } {
+export function placeOf(at: string, { pages }: Screen): { page?: string; card?: string; words: string } {
   const [, on, card] = /^pages\[(\d+)\](?:\.cards\[(\d+)\])?/.exec(at) ?? [];
   const page = on === undefined ? undefined : pages[Number(on)];
   return { page: page?.id, card: card && page?.cards[Number(card)]?.id, words: page?.title ?? "The screen" };
 }
 
 interface Props {
-  state: State<Screen>;
-  /** As the checker saw it. */
-  screen: Screen;
+  state: Stands;
+  /** As the checker saw it. Left out when it is something else that was changed: a place in that leads nowhere. */
+  screen?: Screen;
   /** Such as `mine/desk`. */
   name: string;
-  onGo: (page: string, card?: string) => void;
+  onGo?: (page: string, card?: string) => void;
 }
 
 /** Whether it is saved and live. When it isn't, a press says why, and leads to where it is. */
@@ -88,11 +91,11 @@ export function Saved({ state, screen, name, onGo }: Props) {
   );
 }
 
-const sentence = (words: string) => `${words.charAt(0).toUpperCase()}${words.slice(1)}.`;
+export const sentence = (words: string) => `${words.charAt(0).toUpperCase()}${words.slice(1)}.`;
 
 function Finding({ finding, screen, onGo }: { finding: WireFinding } & Pick<Props, "screen" | "onGo">) {
   const { at, problem, fix } = finding;
-  const { page, card, words } = placeOf(at, screen);
+  const { page, card, words } = screen ? placeOf(at, screen) : { words: "The theme" };
   const text = (
     <>
       <b>{words}</b>
@@ -100,7 +103,7 @@ function Finding({ finding, screen, onGo }: { finding: WireFinding } & Pick<Prop
       {fix && <span>{sentence(fix)}</span>}
     </>
   );
-  if (!page) return <p className={styles.finding}>{text}</p>;
+  if (!page || !onGo) return <p className={styles.finding}>{text}</p>;
   return (
     <button
       type="button"

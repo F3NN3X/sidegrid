@@ -1,28 +1,13 @@
 // The looks of a card as screens made up for them, each with only that card: what it would be with a preset, or in another arrangement.
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { place } from "../../../engine/grid/place.ts";
 import type { Card, Screen, Widget } from "../../../formats/types.ts";
-import { same } from "../../files/parts.ts";
+import { useRested } from "../../draw/rested.ts";
 import type { Drawn } from "../../form/pictures.tsx";
 import { type Chosen, wear, wornOf } from "../../form/settings.ts";
 import { inWords } from "../../form/words.ts";
 import type { Editing } from "../editing.ts";
 import { put } from "./changes.ts";
-
-/** What is typed or pulled is drawn in them once it has rested so long. */
-const REST = 500;
-
-/** As it was until it hasn't changed for a while. The same object as long as it says the same. */
-function useRested<T>(now: T): T {
-  const [rested, setRested] = useState(now);
-  const isSame = same(now, rested);
-  useEffect(() => {
-    if (isSame) return;
-    const timer = setTimeout(() => setRested(now), REST);
-    return () => clearTimeout(timer);
-  }, [now, isSame]);
-  return rested;
-}
 
 /** Only this card, in the px it has on its page. */
 function alone({ screen, page, drawn }: Editing, card: Card): Screen {

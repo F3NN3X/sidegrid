@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
 import { button, LONG, range, text } from "../made-up.mjs";
 
@@ -111,7 +112,14 @@ const drawn = (p) =>
     }),
   );
 const until = (p) => p.locator("li[data-name]");
-const usually = { folder, answers: usual, until, open: drawn };
+/** Puts files into the server's folder before it starts. */
+const lay = (what) => (folder) => {
+  for (const [path, bytes] of Object.entries(what)) {
+    mkdirSync(dirname(join(folder, path)), { recursive: true });
+    writeFileSync(join(folder, path), bytes);
+  }
+};
+const usually = { before: lay(folder), answers: usual, until, open: drawn };
 const choose =
   (...names) =>
   async (p) => {
@@ -150,7 +158,7 @@ export const states = [
     until,
     open: undefined,
   },
-  { name: "much", folder: manyFiles, answers: answers(many), until, open: drawn },
+  { name: "much", before: lay(manyFiles), answers: answers(many), until, open: drawn },
   {
     name: "delete",
     ...usually,

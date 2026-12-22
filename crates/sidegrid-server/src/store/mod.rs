@@ -41,7 +41,9 @@ use health::Health;
 use restore::About;
 use serde_json::Value;
 use sidegrid_formats::types::WireDataState;
-use sidegrid_formats::{Finding, Level, Rule, check_document, hide_secrets, keep_secrets};
+use sidegrid_formats::{
+    Finding, Level, Rule, check_document, guide_for_own_theme, hide_secrets, keep_secrets,
+};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -755,6 +757,33 @@ impl Store {
         Ok(name)
     }
 
+    /// Puts beside one of the user's own themes what an agent has to know that writes it. Gives its folder, and where what somebody else
+    /// wrote in its place is now.
+    pub fn guide(&self, theme: &Doc) -> Result<(PathBuf, Option<PathBuf>), Refused> {
+        let _inside = self.enter_to_change()?;
+        let own = self.own(theme);
+        let _own = lock(&own);
+        if theme.kind != Kind::Themes {
+            return Err(Refused::Missing);
+        }
+        self.bytes(theme)?.ok_or(Refused::Missing)?;
+        let folder = theme.whole(&self.root);
+        let file = folder.join("AGENTS.md");
+        let guide = signed(&guide_for_own_theme(theme.id()));
+        let aside = self.change(|| {
+            let put = || {
+                let is_other = disk::read(&self.root, &file)?.is_some_and(|old| !is_signed(&old));
+                let why = "It was where the guide for an agent goes.";
+                let aside = is_other.then(|| aside::put(&self.root, &file, &file, why));
+                let aside = aside.transpose()?;
+                disk::write(&self.root, &file, guide.as_bytes())?;
+                Ok(aside)
+            };
+            put().map_err(|e| disk::refused(&e))
+        })?;
+        Ok((folder, aside))
+    }
+
     pub fn draft(&self, doc: &Doc) -> Result<Vec<u8>, Refused> {
         let _inside = self.enter();
         drafts::read(&self.root, doc)
@@ -813,6 +842,20 @@ impl Store {
             packages,
         })
     }
+}
+
+/// Before the version of what is over it, in the last line of a guide: so it is known again, also an older one, unless somebody wrote in it.
+const SIGNED: &str = "\n<!-- Written by Sidegrid: ";
+
+fn signed(guide: &str) -> String {
+    let version = disk::version(guide.as_bytes());
+    format!("{guide}{SIGNED}{version} -->\n")
+}
+
+fn is_signed(file: &[u8]) -> bool {
+    let text = std::str::from_utf8(file).unwrap_or_default();
+    text.rsplit_once(SIGNED)
+        .is_some_and(|(guide, _)| signed(guide) == text)
 }
 
 /// A place in a document without the numbers in its lists.

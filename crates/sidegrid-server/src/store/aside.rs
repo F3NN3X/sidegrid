@@ -27,8 +27,9 @@ pub fn within(root: &Path, path: &Path) -> String {
 }
 
 /// Moves a file or folder of the data folder there. It keeps its path below the time, so it can be put back by hand. `file` is where
-/// it belongs, when it isn't there any more. What was wrong is said without what is in it: it can be a password.
-pub fn put(root: &Path, path: &Path, file: &Path, why: &str) -> io::Result<()> {
+/// it belongs, when it isn't there any more. What was wrong is said without what is in it: it can be a password. Gives
+/// where it is now.
+pub fn put(root: &Path, path: &Path, file: &Path, why: &str) -> io::Result<PathBuf> {
     let top = root.join(FOLDER);
     let folder = disk::new_folder(root, &top, &clock::stamp(clock::now()), "")?;
     let to = folder.join(within(root, file));
@@ -49,7 +50,7 @@ pub fn put(root: &Path, path: &Path, file: &Path, why: &str) -> io::Result<()> {
         return Err(e);
     }
     log::say(&format!("{} was put aside: {why}", aside.file));
-    Ok(())
+    Ok(to)
 }
 
 /// What is there, the newest first.

@@ -31,7 +31,8 @@ export function planOf(outfit: Outfit, wanted: Wanted): Plan | undefined {
   const { effects, files } = outfit.whole;
   if (!effects || wanted === "none" || effects.off === "all") return undefined;
   const off = new Set<string>([...(effects.off ?? []), ...knownOf(outfit).stopped.keys()]);
-  const { own = [], ...ready } = effects.made;
+  const { own = [], ...all } = effects.made;
+  const ready = Object.fromEntries(Object.entries(all).filter(([name]) => !off.has(name))) as typeof all;
   const scripts = (own as OwnEffect[]).flatMap(({ name, file, layer, calm }): Script[] => {
     const source = Object.hasOwn(files.effects, file) ? files.effects[file] : undefined;
     const isLeft = source === undefined || off.has(name) || (wanted === "calm" && calm === false);

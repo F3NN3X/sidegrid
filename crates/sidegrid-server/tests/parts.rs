@@ -433,6 +433,38 @@ fn everything_there_is_can_be_copied_and_still_names_the_same() {
 }
 
 #[test]
+fn a_theme_gets_what_an_agent_needs_and_stays_the_theme_it_was() {
+    let server = Server::start("guide");
+    let copied = json!({ "from": "sidegrid/classic", "title": "Dusk" });
+    copy(&server, "themes", "dusk", &copied);
+    let before = named(&parts(&server), "themes", "mine/dusk").clone();
+    let (status, said) = post(&server, "/api/files/themes/dusk/guide", &Value::Null);
+    assert_eq!(status, 200, "{said}");
+    let folder = Path::new(said["folder"].as_str().expect("a folder"));
+    let guide = fs::read_to_string(folder.join("AGENTS.md")).expect("the guide");
+    assert!(guide.contains("theme.json"), "{guide}");
+    // Its own is written again, and what somebody else wrote there is kept.
+    let again = || post(&server, "/api/files/themes/dusk/guide", &Value::Null).1;
+    assert_eq!(again().get("aside"), None);
+    for text in ["My own rules.".to_string(), guide.replace("theme", "look")] {
+        fs::write(folder.join("AGENTS.md"), &text).expect("written");
+        let said = again();
+        let aside = said["aside"].as_str().expect("where it is");
+        assert_eq!(fs::read_to_string(aside).expect("kept"), text);
+        let now = fs::read_to_string(folder.join("AGENTS.md")).expect("the guide");
+        assert_eq!(now, guide);
+    }
+    assert_eq!(named(&parts(&server), "themes", "mine/dusk"), &before);
+    // The next backup has it, and says nothing about it.
+    let made = told(&server.as_app("POST", "/api/backups", &[], b""));
+    assert_eq!(made["left"], json!([]), "{made}");
+    for other in ["themes/none", "screens/dusk"] {
+        let path = format!("/api/files/{other}/guide");
+        assert_eq!(post(&server, &path, &Value::Null).0, 404, "{other}");
+    }
+}
+
+#[test]
 fn a_copy_is_whole_or_not_there_and_no_name_leaves_its_folder() {
     let server = Server::start("copies");
     let desk = screen(&json!([])).to_string();

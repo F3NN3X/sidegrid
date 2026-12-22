@@ -1,0 +1,26 @@
+.about {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.wrong,
+.files {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.wrong {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.files {
+  font:
+    12px / 1.5 "Geist Mono",
+    Consolas,
+    monospace;
+}

@@ -2,13 +2,14 @@ import { useRef, useState } from "react";
 import type { Screen } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Icon } from "../../../ui/icon.tsx";
-import { Menu, type MenuItem } from "../../../ui/menu.tsx";
+import type { MenuItem } from "../../../ui/menu.tsx";
+import styles from "../../draw/line.module.css";
+import { Saved } from "../../draw/saved.tsx";
+import { At, Old } from "../../draw/where.tsx";
 import type { Change, Doc, State } from "../../files/document.ts";
 import { go } from "../../frame/address.ts";
 import { InTop } from "../../frame/top.tsx";
 import { Rename } from "../rename.tsx";
-import styles from "./line.module.css";
-import { Saved } from "./saved.tsx";
 
 /** As long as the name of a screen can be. */
 const LONGEST = 60;
@@ -33,10 +34,7 @@ interface Props {
 /** Where the user is, and a way to another screen or page. */
 function Where({ id, file, screen, page, screens }: Omit<Props, "state" | "onGo" | "onTurn">) {
   const { title, size, grid, pages } = screen;
-  const [by, setBy] = useState<Element>();
   const [isNamed, setNamed] = useState(false);
-  /** Whether it was open when it was pressed: the press has closed it by then. */
-  const was = useRef(false);
   const isRenamed = useRef(false);
   const items: MenuItem[] = [
     ...screens.map((one) => ({
@@ -69,31 +67,13 @@ function Where({ id, file, screen, page, screens }: Omit<Props, "state" | "onGo"
     );
   return (
     <>
-      <h1 className={styles.title}>
-        <button
-          ref={(button) => {
-            if (button && isRenamed.current) button.focus();
-            isRenamed.current = false;
-          }}
-          type="button"
-          className={styles.where}
-          aria-haspopup="menu"
-          aria-expanded={by !== undefined}
-          data-tip="Another screen or page"
-          onPointerDown={() => {
-            was.current = by !== undefined;
-          }}
-          onClick={(event) => {
-            if (!was.current) setBy(event.currentTarget);
-            was.current = false;
-          }}
-        >
-          <b>{title}</b>
-          <small>{`${size.width} × ${size.height} · ${grid.columns} × ${grid.rows} cells`}</small>
-        </button>
-      </h1>
+      <At
+        title={title}
+        about={`${size.width} × ${size.height} · ${grid.columns} × ${grid.rows} cells`}
+        items={items}
+        takesFocus={isRenamed}
+      />
       <Button kind="bare" icon="edit" tip="Rename the screen" onClick={() => setNamed(true)} />
-      {by && <Menu label="Screens and pages" by={by} items={items} onClose={() => setBy(undefined)} />}
     </>
   );
 }
@@ -111,20 +91,7 @@ export function Line({ state, onGo, onTurn, ...where }: Props) {
       </span>
       <Where {...where} />
       <span className={styles.space} />
-      {state.hasOld && (
-        <div className={styles.old} role="alert">
-          <span>Unsaved work from before</span>
-          <Button
-            tip="It is put on this screen as it is now, where nobody changed it since. Ctrl+Z takes it back"
-            onClick={() => file.takeOld()}
-          >
-            Put it back
-          </Button>
-          <Button kind="bare" onClick={() => file.dropOld()}>
-            Drop it
-          </Button>
-        </div>
-      )}
+      {state.hasOld && <Old onTake={() => file.takeOld()} onDrop={() => file.dropOld()} what="screen" />}
       <Saved state={state} screen={state.checked ?? screen} name={`mine/${id}`} onGo={onGo} />
       <Button kind="bare" icon="undo" tip="Undo (Ctrl+Z)" disabled={!state.canUndo} onClick={() => onTurn("undo")} />
       <Button kind="bare" icon="redo" tip="Redo (Ctrl+Y)" disabled={!state.canRedo} onClick={() => onTurn("redo")} />

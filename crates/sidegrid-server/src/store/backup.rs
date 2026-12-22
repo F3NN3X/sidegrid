@@ -119,6 +119,8 @@ fn is_known(name: &str) -> bool {
     let parts: Vec<&str> = name.split('/').collect();
     match parts.as_slice() {
         ["mine", "files", inside @ ..] => !inside.iter().any(|p| p.starts_with('.')),
+        // What lies beside a theme that is made with an agent.
+        ["mine", "themes", _, "agents.md"] => true,
         ["mine", "screens" | "widgets" | "themes", ..] => belongs(&parts[1..]),
         ["mine", "changes", ..] | ["state", ..] => Doc::at(name).is_some(),
         _ => false,

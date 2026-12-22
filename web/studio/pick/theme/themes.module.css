@@ -1,0 +1,16 @@
+.themes {
+  display: grid;
+  gap: 10px;
+  padding: 4px 4px 14px;
+}
+
+.themes > h2 {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.themes > p {
+  color: var(--dim);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
