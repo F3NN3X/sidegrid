@@ -6,6 +6,7 @@
   "size": { "min": { "width": 150, "height": 130 }, "usual": { "width": 300, "height": 220 } },
   "needs": "batteries",
   "idle": "No device with a battery",
+  "hint": "Batteries need Rust Panel's Battery plugin",
   "view": {
     "col": [
       {

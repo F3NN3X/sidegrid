@@ -683,19 +683,18 @@ fn trimmed(name: &str, tails: &[&str]) -> Option<String> {
 }
 
 /// Names that are the same get a number, so a list can keep its rows apart.
-fn unique(names: impl Iterator<Item = String>) -> Vec<String> {
-    let mut seen: HashMap<String, usize> = HashMap::new();
-    names
-        .map(|name| {
-            let n = seen.entry(name.clone()).or_insert(0);
-            *n += 1;
-            if *n == 1 {
-                name
-            } else {
-                format!("{name} ({n})")
-            }
-        })
-        .collect()
+pub fn unique(names: impl Iterator<Item = String>) -> Vec<String> {
+    let mut all = Vec::<String>::new();
+    for name in names {
+        let mut own = name.clone();
+        let mut n = 1;
+        while all.contains(&own) {
+            n += 1;
+            own = format!("{name} ({n})");
+        }
+        all.push(own);
+    }
+    all
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Batteries",
-  "about": "The batteries of mice, keyboards, headsets and other devices.",
+  "about": "The batteries of mice, keyboards, headsets and other devices, from Rust Panel's Battery plugin.",
   "values": {
     "batteries": {
       "label": "Batteries",
