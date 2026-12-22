@@ -1,6 +1,7 @@
 import type { Number as NumberSpec } from "../../../formats/types";
 import type { Scope, Shown } from "../../scope";
 import type { Look } from "../../values/readers";
+import { zoneOf } from "../../values/zone";
 import { mark, say, states } from "../../write";
 import { common } from "../common";
 
@@ -68,10 +69,11 @@ export function figure(node: Element, scope: Scope, isBare = false): (now: Shown
   };
 }
 
-export function NumberElement({ spec, scope }: { spec: NumberSpec; scope: Scope }) {
+/** `zone` is where a time is told, for an element that has one. */
+export function NumberElement({ spec, zone, scope }: { spec: NumberSpec; zone?: string; scope: Scope }) {
   const start = (node: HTMLDivElement) => {
     const [read, readState, update] = [
-      scope.value(spec.number, spec),
+      scope.value(spec.number, spec, undefined, zone === undefined ? undefined : zoneOf(zone, scope)),
       scope.states(spec.state),
       figure(node, scope, spec.bare),
     ];

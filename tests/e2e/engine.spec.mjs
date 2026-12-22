@@ -40,12 +40,24 @@ const screen = {
       cards: [
         card("broken", "mine/broken", [0, 0, 4, 6]),
         card("missing", "nobody.gauges/dial", [4, 0, 4, 6]),
-        card("whole", "sidegrid/value", [8, 0, 4, 6]),
+        card("whole", "sidegrid/value", [8, 0, 4, 3]),
+        card("there", "mine/there", [8, 3, 4, 3]),
       ],
     },
   ],
 };
 const widget = { format: 1, title: "Mine", icon: "cpu", view: { text: "Whole" } };
+/** The time and the day at a place that is far from every PC that runs this. */
+const ZONE = "Pacific/Kiritimati";
+const there = {
+  ...widget,
+  view: {
+    col: [
+      { stat: "now", zone: ZONE },
+      { text: "{now:weekday}", zone: ZONE },
+    ],
+  },
+};
 const named = { ...widget, view: { text: "{cpu.name}", size: "L" } };
 
 /** Everything in a card, each with a mark; and how many of them there still are. */
@@ -67,7 +79,7 @@ test("a display draws a page with live values, and builds nothing again for them
   page.on("console", (message) => message.type() === "error" && said.push(message.text()));
   await page.setViewportSize({ width: 1280, height: 480 });
   await pc.start();
-  for (const [name, one] of Object.entries({ broken: widget, named })) {
+  for (const [name, one] of Object.entries({ broken: widget, named, there })) {
     const folder = join(pc.server.folder, "mine/widgets", name);
     mkdirSync(folder, { recursive: true });
     writeFileSync(join(folder, "widget.json"), JSON.stringify(one));
@@ -162,5 +174,12 @@ test("a display draws a page with live values, and builds nothing again for them
   await put({ ...screen, title: "Desk 2" });
   await expect(page.locator('[data-card="missing"]')).toContainText("isn't used with the version");
   await expect(page.locator('[data-card="whole"]')).toContainText("12");
+  const inZone = (options) => new Intl.DateTimeFormat("en-GB", { ...options, timeZone: ZONE }).format(Date.now());
+  const far = page.locator('[data-card="there"]');
+  await expect(async () => {
+    const time = inZone({ hour: "2-digit", minute: "2-digit" });
+    await expect(far.locator('.stat [data-part="number"]')).toHaveText(time, { timeout: 500 });
+    await expect(far.locator(".text").last()).toHaveText(inZone({ weekday: "long" }), { timeout: 500 });
+  }).toPass({ timeout: 10_000 });
   expect(said.filter((text) => /Content Security Policy|Refused/.test(text))).toEqual([]);
 });

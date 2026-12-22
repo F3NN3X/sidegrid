@@ -205,6 +205,7 @@ It starts with the word `stat`.
 | `stat` | [ValueName](README.md#valuename) | A value with its name on the same line. | yes |
 | `label` | [Template](README.md#template) | Left out, the value's own name. | no |
 | `icon` | [IconName](README.md#iconname) or text | An icon's name, or "{item.kind}" for one that follows a value. | no |
+| `zone` | [Template](README.md#template) | A time in it is that of another time zone, such as Europe/Oslo. Empty: this PC's. | no |
 | `over` | `true` or `false` | The name above the value. | no |
 
 It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).

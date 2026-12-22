@@ -8298,6 +8298,10 @@
         "icon": {
           "$ref": "#/$defs/Icon"
         },
+        "zone": {
+          "$ref": "#/$defs/Template",
+          "description": "A time in it is that of another time zone, such as Europe/Oslo. Empty: this PC's."
+        },
         "over": {
           "type": "boolean",
           "description": "The name above the value."

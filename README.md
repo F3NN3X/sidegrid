@@ -27,4 +27,6 @@ The coding agents of the PC are left alone then too. To try them, set `SIDEGRID_
 
 The preview installs beside Sidegrid 1.x, with its own name and data folder.
 
+The weather is from [MET Norway](https://api.met.no) and [Open-Meteo](https://open-meteo.com), both under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 The code is public to read, all rights reserved. See [LICENSE](LICENSE).

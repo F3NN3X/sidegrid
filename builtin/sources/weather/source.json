@@ -2,7 +2,7 @@
   "format": 1,
   "keep": 10800,
   "title": "Weather",
-  "about": "The weather where you are: now, the next hours and the next days.",
+  "about": "The weather where you are: now, the next hours and the next days. Weather data by MET Norway (https://api.met.no) and Open-Meteo.com (https://open-meteo.com), both under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
   "places": {
     "title": "Place",
     "fields": [
@@ -26,7 +26,8 @@
             "value": "open-meteo",
             "title": "Open-Meteo"
           }
-        ]
+        ],
+        "hint": "Weather data by MET Norway (api.met.no) and Open-Meteo.com (open-meteo.com), both under CC BY 4.0. The UV index of both is the one without clouds."
       }
     ]
   },
@@ -97,6 +98,47 @@
       "label": "Highest temperature in the coming days",
       "unit": "°C"
     },
+    "weather.uv": {
+      "label": "UV index without clouds",
+      "format": "int",
+      "levels": {
+        "lit": 3,
+        "warning": 6,
+        "danger": 8
+      }
+    },
+    "weather.uv-high": {
+      "label": "Highest UV index today, without clouds",
+      "format": "int",
+      "levels": {
+        "lit": 3,
+        "warning": 6,
+        "danger": 8
+      }
+    },
+    "weather.sun": {
+      "label": "Whether the sun rises and sets today",
+      "type": "word",
+      "map": {
+        "usual": "The sun rises and sets",
+        "up": "The sun doesn't set",
+        "down": "The sun doesn't rise"
+      }
+    },
+    "weather.sunrise": {
+      "label": "Sunrise",
+      "type": "time",
+      "format": "clock"
+    },
+    "weather.sunset": {
+      "label": "Sunset",
+      "type": "time",
+      "format": "clock"
+    },
+    "weather.zone": {
+      "label": "Time zone of the place",
+      "type": "text"
+    },
     "weather.temps": {
       "label": "Temperature, next 24 hours",
       "type": "series",
@@ -137,6 +179,30 @@
         "rain": {
           "unit": "mm",
           "format": "1"
+        },
+        "uv": {
+          "format": "int",
+          "levels": {
+            "lit": 3,
+            "warning": 6,
+            "danger": 8
+          }
+        },
+        "sun": {
+          "type": "word",
+          "map": {
+            "usual": "The sun rises and sets",
+            "up": "The sun doesn't set",
+            "down": "The sun doesn't rise"
+          }
+        },
+        "sunrise": {
+          "type": "time",
+          "format": "clock"
+        },
+        "sunset": {
+          "type": "time",
+          "format": "clock"
         }
       }
     },
@@ -173,6 +239,14 @@
           "unit": "%",
           "min": 0,
           "max": 100
+        },
+        "uv": {
+          "format": "int",
+          "levels": {
+            "lit": 3,
+            "warning": 6,
+            "danger": 8
+          }
         }
       }
     }
