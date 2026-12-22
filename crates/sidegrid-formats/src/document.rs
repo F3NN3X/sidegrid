@@ -59,6 +59,14 @@ pub fn check_document(root: &Path, place: Place<'_>, doc: &Value) -> Vec<Finding
     findings
 }
 
+/// A key that this text has twice in one place: a document that was read has only one of them left.
+pub fn written_twice(text: &str) -> Option<Finding> {
+    let (place, problem, fix) = crate::dups::said(text)?;
+    let mut sink = Sink::new(String::new());
+    sink.error(Rule::Format, &place, problem, fix);
+    sink.findings.pop()
+}
+
 /// What a rule asks, for where what breaks it is not shown.
 fn broken(rule: Rule) -> &'static str {
     match rule {

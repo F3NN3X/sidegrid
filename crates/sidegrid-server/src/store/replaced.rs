@@ -294,6 +294,20 @@ fn clear(root: &Path, folder: &Path) {
     }
 }
 
+/// Keeps the script of a widget as it was before it is written over, with the last ones before it.
+pub fn keep_script(root: &Path, widget: &Doc, script: &[u8]) -> std::io::Result<()> {
+    let folder = folder(root, widget).join("script");
+    let names = disk::names(root, &folder)?;
+    let number = |name: &String| name.split_once('-')?.0.parse::<u64>().ok();
+    let next = names.iter().filter_map(number).max().unwrap_or(0) + 1;
+    let name = format!("{next:06}-{}.js", clock::stamp(clock::now()));
+    disk::write(root, &folder.join(name), script)?;
+    for old in names.iter().take((names.len() + 1).saturating_sub(KEPT)) {
+        let _ = disk::remove(root, &folder.join(old));
+    }
+    Ok(())
+}
+
 /// The documents that have a mark.
 pub fn marked(root: &Path) -> Vec<Doc> {
     let names = disk::names(root, &root.join(MARKS)).unwrap_or_default();

@@ -18,6 +18,19 @@ pub(crate) fn first(text: &str) -> Option<(String, String)> {
     found.into_inner()
 }
 
+/// The same as the checker says it: where, what is wrong and what to do.
+pub(crate) fn said(text: &str) -> Option<(String, String, &'static str)> {
+    let (place, key) = first(text)?;
+    let within = match place.as_str() {
+        "" => "the file's first level",
+        place => place,
+    };
+    let problem = format!(
+        "the key \"{key}\" is written twice in {within}: a reader may take the first and another the last"
+    );
+    Some((place, problem, "keep one of them"))
+}
+
 struct Walk<'a> {
     path: &'a RefCell<Vec<String>>,
     found: &'a RefCell<Option<(String, String)>>,

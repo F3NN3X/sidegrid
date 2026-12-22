@@ -32,6 +32,7 @@ function places(): Thing[] {
 function things(shortcuts: () => void): Thing[] {
   return [
     action("New screen", () => go("screens", "new")),
+    action("New widget", () => go("builder", "new")),
     action("Open a file…", chooseFile),
     ...offersNow().map(({ title, run }) => action(title, run)),
     action("Keyboard shortcuts", shortcuts),

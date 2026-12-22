@@ -15,7 +15,15 @@ export type ToWorker =
   | { is: "effects"; of: number; say: ToEffects }
   | { is: "widget"; of: number; say: ToWidget }
   /** It is over, and nothing of it stays. */
-  | { is: "end"; of: number };
+  | { is: "end"; of: number }
+  /** Whether this text is a script at all. Nothing of it runs. */
+  | { is: "look"; source: string };
+
+/** The first thing in a script that can't be read, and where. */
+export interface Mistake {
+  line: number;
+  why: string;
+}
 
 /** A script is over, by its place among those it was started with, and why. `rests`: it does no harm, and is only too much for this PC now. */
 export type Over = { is: "stopped"; script: number; why: string } | { is: "rests"; script: number; why: string };
@@ -30,6 +38,8 @@ export type FromWorker =
   /** From now on it is busy with this script, or with none of them. Said only when it is watched. */
   | { is: "turn"; of?: number; script?: number }
   | { is: "said"; of: number; say: OfEffects | OfWidget }
+  /** `isBroken`: it can't look at another one. */
+  | { is: "looked"; mistake?: Mistake; isBroken?: boolean }
   /** One of them broke it. It was stopped, and the others need another worker. */
   | { is: "broken" }
   /** Nothing can run here. */

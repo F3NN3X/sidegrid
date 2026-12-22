@@ -243,11 +243,13 @@ export class Names {
   /** What each setting is, by its id. */
   settings = (): Record<string, unknown> => Object.fromEntries(this.#all.set);
 
-  /** What people read for the option of a setting that is chosen. Undefined: it is no setting with options written out. */
-  option(raw: string, chosen: unknown): string | undefined {
-    const options = raw.startsWith("set.") ? this.#all.options.get(raw.slice(4)) : undefined;
-    return options?.find(({ value }) => value === chosen)?.title;
-  }
+  /** What a setting can be, with what people read for each. Undefined: it is no setting with options written out. */
+  options = (raw: string): readonly SettingOption[] | undefined =>
+    raw.startsWith("set.") ? this.#all.options.get(raw.slice(4)) : undefined;
+
+  /** What people read for the option that is chosen. */
+  option = (raw: string, chosen: unknown): string | undefined =>
+    this.options(raw)?.find(({ value }) => value === chosen)?.title;
 
   /** The key a reader of `my` waits for. */
   mine = (id: string) => `my ${this.#all.card} ${id}`;

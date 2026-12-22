@@ -160,7 +160,11 @@ function All({ around, asked: address, brought }: AllProps) {
   );
   return (
     <>
-      <Top title="Widgets" about={`${widgets.length} widgets`} />
+      <Top title="Widgets" about={`${widgets.length} widgets`}>
+        <Button kind="main" icon="plus" onClick={() => go("builder", "new")}>
+          New widget
+        </Button>
+      </Top>
       <Layout
         list={
           <>

@@ -59,6 +59,7 @@ export const SHORTCUTS = {
   zoomOut: { keys: ["-", "Ctrl+-"], does: "Zoom out", in: ["edit"], as: "-" },
 
   save: { keys: ["Ctrl+S"], does: "Save as yours", in: ["builder"] },
+  file: { keys: ["Ctrl+E"], does: "Its file as text, or its parts again", in: ["builder"] },
   findValue: { keys: ["/"], does: "Find a value", in: ["builder"] },
   addPart: { keys: ["Insert"], does: "Add a part", in: ["builder"] },
   copyPart: { keys: ["Ctrl+D"], does: "A copy of the part beside it", in: ["builder"] },

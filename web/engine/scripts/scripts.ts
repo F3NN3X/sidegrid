@@ -174,7 +174,7 @@ export class Scripts {
     } else if (message.is === "asleep") this.#sleeps(message.heard);
     else if (message.is === "broken") this.#begin();
     else if (message.is === "said") this.#owners.get(message.of)?.hear(message.say);
-    else this.#fails(message.why);
+    else if (message.is === "failed") this.#fails(message.why);
   }
 
   /** It has nothing to do, unless something is on its way to it. */

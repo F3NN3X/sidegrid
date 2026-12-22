@@ -26,6 +26,8 @@ interface Props {
 }
 
 const SAMPLE = "mine/part";
+/** A picture that comes from a value can be missing now, and shows nothing then. These stand for it. */
+const STANDS: Readonly<Record<string, IconName>> = { image: "picture", art: "cloud" };
 const [WIDE, HIGH] = [220, 124];
 
 /** Where a new part can go. The first is the one that is meant most often. */
@@ -54,7 +56,8 @@ export function AddDialog({ widget, around, worn, on, chosen, root, onAdd, onClo
     () =>
       Object.entries(ABOUT).map(([kind, about]) => {
         // What says something of one in a list has nothing to say in a picture.
-        const view = fresh(kind, { known, can, icon, fields: {} });
+        const made = fresh(kind, { known, can, icon, fields: {} });
+        const view = made && STANDS[kind] ? { symbol: STANDS[kind], size: "XXL", grow: 1 } : made;
         const sample = { format: 1, title: "Part", icon, view: view as Element } as Widget;
         const screen = oneCard(worn, { id: "one", widget: SAMPLE, at: [0, 0, 1, 1] }, WIDE, HIGH);
         return { kind, about, title: KINDS[kind] ?? kind, sample: view && { screen, widgets: { [SAMPLE]: sample } } };

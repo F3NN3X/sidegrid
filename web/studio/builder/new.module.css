@@ -1,0 +1,70 @@
+.new {
+  display: grid;
+  gap: 18px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.name {
+  max-width: 360px;
+}
+
+.starts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.starts > legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--dim);
+}
+
+.start {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bar);
+}
+
+.start:hover {
+  border-color: var(--line-up);
+}
+
+/* It lies over the whole tile, and says by its edge whether it is chosen. */
+.start > input {
+  position: absolute;
+  z-index: 1;
+  inset: -1px;
+  margin: 0;
+  border-radius: 10px;
+  appearance: none;
+}
+
+.start > input:checked {
+  box-shadow: inset 0 0 0 2px var(--pick);
+}
+
+.start > div {
+  margin-bottom: 6px;
+  border-radius: 6px;
+}
+
+.start b {
+  font-weight: 500;
+}
+
+.start small,
+.others {
+  color: var(--dim);
+}

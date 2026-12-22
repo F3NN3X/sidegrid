@@ -151,6 +151,23 @@ function Against(props: {
   const { map = {}, states = {} } = names.info(of);
   const isKept = useKept(value);
   if (isKept) return <span>{tell.word(of, value)}</span>;
+  const options = names.options(of);
+  if (options) {
+    const at = options.findIndex((one) => one.value === value);
+    // One that isn't among them stays until another is chosen.
+    const odd = at < 0 ? [{ value: "-1", title: value === "" ? "Choose one" : tell.word(of, value) }] : [];
+    return (
+      <Choice
+        aria-label="Word"
+        options={[...odd, ...options.map(({ title }, i) => ({ value: String(i), title }))]}
+        value={String(at)}
+        onChange={({ target }) => {
+          const next = options[Number(target.value)];
+          if (next) onValue(next.value);
+        }}
+      />
+    );
+  }
   if (typeof value === "number")
     return (
       <span className={styles.number}>
@@ -240,7 +257,17 @@ function Words(props: {
   const isList = Array.isArray(value);
   const all: readonly ConditionScalar[] = isList ? value : [value as ConditionScalar];
   const last = all[all.length - 1];
-  const start = typeof last === "number" ? 0 : sort === "number" ? 0 : typeof last === "boolean" ? !last : "";
+  const { names } = useFormAround();
+  const others = names.options(of)?.filter((one) => !all.includes(one.value));
+  const start = others?.[0]
+    ? others[0].value
+    : typeof last === "number"
+      ? 0
+      : sort === "number"
+        ? 0
+        : typeof last === "boolean"
+          ? !last
+          : "";
   const { keys } = useKeys(all, IN_PLACE);
   const away = useRef<(HTMLButtonElement | null)[]>([]);
   const more = useRef<HTMLButtonElement>(null);
@@ -293,6 +320,7 @@ interface PartProps {
 function Sentence({ condition, tell, isMoment, onChange }: PartProps) {
   const { value, ask: own } = asked(condition) as { value: string; ask: Ask };
   const sort = useSortOf(value);
+  const { names } = useFormAround();
   const { is, not, above, below, has } = (isItem(condition) ? condition : {}) as Partial<Comparison>;
   /** Only in a sentence that still asks this: it can be gone by then, or ask something else. */
   const put = (field: keyof Comparison) => (next: unknown, how?: How) =>
@@ -332,12 +360,16 @@ function Sentence({ condition, tell, isMoment, onChange }: PartProps) {
       {not !== undefined && <Words {...{ of: value, sort, tell }} value={not} isNot onValue={put("not")} />}
       {has !== undefined && (
         <span className={styles.text}>
-          <Template
-            aria-label="Word"
-            value={String(has)}
-            maxLength={LONGEST}
-            onValue={(next) => put("has")(next, TYPED)}
-          />
+          {names.options(value) ? (
+            <Against of={value} value={has} tell={tell} onValue={put("has")} />
+          ) : (
+            <Template
+              aria-label="Word"
+              value={String(has)}
+              maxLength={LONGEST}
+              onValue={(next) => put("has")(next, TYPED)}
+            />
+          )}
         </span>
       )}
       <GoneValue name={value} />

@@ -19,6 +19,7 @@ mod library;
 pub mod picture;
 mod replaced;
 mod restore;
+mod script;
 mod secrets;
 mod settings;
 #[cfg(test)]
@@ -47,6 +48,7 @@ use serde_json::Value;
 use sidegrid_formats::types::WireDataState;
 use sidegrid_formats::{
     Finding, Level, Rule, check_document, guide_for_own_theme, hide_secrets, keep_secrets,
+    written_twice,
 };
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
@@ -646,14 +648,16 @@ impl Store {
         knows: Option<&str>,
     ) -> Result<Saved, Refused> {
         let _inside = self.enter_to_change()?;
-        let restored = self.restored();
-        if let (Some(knows), Some(restored)) = (knows, restored)
-            && knows != restored
-        {
+        if self.is_before(knows) {
             let now = self.bytes(doc)?;
             return Err(Refused::Stale(now.as_deref().map(disk::version)));
         }
         self.change(|| self.save(doc, json, from, None))
+    }
+
+    /// Whether whoever knows this one last doesn't know the one that was put back since.
+    fn is_before(&self, knows: Option<&str>) -> bool {
+        knows.is_some_and(|knows| self.restored().is_some_and(|restored| restored != knows))
     }
 
     /// Changes a document as it is now. What was wrong with it before is no reason to leave it as it is: a display can be sent away
@@ -802,7 +806,11 @@ impl Store {
     /// What the checker says about a document, were it saved now.
     pub fn look(&self, doc: &Doc, json: &[u8]) -> Result<Vec<Finding>, Refused> {
         let _inside = self.enter();
-        Ok(check_document(&self.root, doc.place(), &parsed(json)?))
+        let new = parsed(json)?;
+        let twice = std::str::from_utf8(json).ok().and_then(written_twice);
+        let mut findings = check_document(&self.root, doc.place(), &new);
+        findings.extend(twice);
+        Ok(findings)
     }
 
     /// Throws a screen, a widget or a theme away, or what the user changed about a theme. It can be taken back out of `state/trash/` for 30 days.
