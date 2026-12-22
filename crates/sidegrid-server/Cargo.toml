@@ -11,6 +11,10 @@ name = "sidegrid_server"
 name = "sidegrid-server"
 path = "src/main.rs"
 
+[features]
+# Only for trying an update: what is installed then has a folder and names of its own. Never in what is shipped.
+trial = ["sidegrid-scripts/trial"]
+
 [dependencies]
 # Fonts are packed with it (WOFF2). It is in the app already, below Tauri (BSD-3-Clause AND MIT).
 brotli = "9"

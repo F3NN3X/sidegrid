@@ -21,6 +21,7 @@ import { Finder } from "./search/finder.tsx";
 import { SECTIONS, type Section, type SectionProps } from "./sections.ts";
 import { Top, TopLine, TopPlace } from "./top.tsx";
 import { LeaveQuestion } from "./unsaved.tsx";
+import { UpdateCard } from "./update/card.tsx";
 
 /** A section whose page is here, or why it isn't. */
 interface Opened {
@@ -126,6 +127,7 @@ export function Frame() {
           </div>
           <Files />
           <Finder section={here.id} />
+          <UpdateCard />
           <Messages />
           <LeaveQuestion />
           <Tips />

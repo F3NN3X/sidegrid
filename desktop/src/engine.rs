@@ -51,6 +51,11 @@ impl Engine {
         self.now().at.get(label).cloned()
     }
 
+    /// Before the window is there: it opens where it was.
+    pub fn was_at(&self, label: &str, at: String) {
+        self.now().at.insert(label.to_owned(), at);
+    }
+
     /// A window is about to come back, so the last one didn't just close.
     pub fn is_coming(&self) -> bool {
         !self.now().coming.is_empty()

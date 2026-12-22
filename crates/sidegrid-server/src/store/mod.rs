@@ -941,6 +941,16 @@ impl Store {
         self.change(|| self.make_backup(Why::You, None, || {}))
     }
 
+    /// The one without which no other version is put in the place of this one. That version makes another when it starts, with what was
+    /// saved until then, and takes this one away.
+    pub fn back_up_before_update(&self) -> Result<Made, Refused> {
+        let _one = lock(&self.making);
+        self.can_change()?;
+        let made = self.change(|| self.make_backup(Why::Update, None, || {}))?;
+        versions::is_leaving(&self.root, &self.program, &made.name);
+        Ok(made)
+    }
+
     /// Puts a backup in the place of everything the user has, after making a backup of that. When the backup doesn't have all there
     /// was, it only goes on with `accept`. The keys are in no backup and stay as they are, so they alone are nothing to ask about. What
     /// is allowed on this PC stays too, and who gets in when the backup came from a file.

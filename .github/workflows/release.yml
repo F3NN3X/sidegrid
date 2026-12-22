@@ -1,0 +1,124 @@
+name: Release
+# A tag app-2.x.x or app-2.x.x-beta.n on main publishes that version of 2.0: `npm run release` makes it. 1.x has tags of its own, v1.x.x, and
+# this file isn't in the commits those are on, as 1.x's isn't in these. What a release may be called and touch is in tools/release/names.mjs.
+on:
+  push:
+    tags: ["app-2.*"]
+
+permissions: {}
+
+concurrency:
+  # One after the other, so that two never write the lists at once.
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # Whether this commit may be released: the version everywhere, the changelog, and main's own check.
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: node tools/release/gate.mjs "$GITHUB_REF_NAME" "$GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # Builds it, and knows no secret: everything that is in the repository and in its packages runs here.
+  build:
+    needs: gate
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      # From nothing: what a cache has in it could come from another run.
+      - run: npm ci
+      - run: npm run app:build
+      - run: node tools/release/built.mjs
+      - name: Give the installer a name without spaces
+        shell: bash
+        run: |
+          mkdir release
+          version="${GITHUB_REF_NAME#app-}"
+          cp "target/release/bundle/nsis/Sidegrid Preview_${version}_x64-setup.exe" "release/Sidegrid-Preview_${version}_x64-setup.exe"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer
+          path: release
+          if-no-files-found: error
+          retention-days: 1
+
+  # Signs it. Only Tauri's own command line runs here, as the lock file has it, and no script of any package.
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installer
+          path: release
+      # The only step that has the key.
+      - name: Sign the installer
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          version="${GITHUB_REF_NAME#app-}"
+          node_modules/.bin/tauri signer sign --app-version "$version" "release/Sidegrid-Preview_${version}_x64-setup.exe"
+      - name: Look at the signature as the app will
+        run: |
+          version="${GITHUB_REF_NAME#app-}"
+          node tools/release/key.mjs "release/Sidegrid-Preview_${version}_x64-setup.exe" "$version"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed
+          path: release
+          if-no-files-found: error
+          retention-days: 1
+
+  # The release, and last the lists that the app reads.
+  publish:
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed
+          path: release
+      - run: node tools/release/publish.mjs "$GITHUB_REF_NAME" release
+        env:
+          GH_TOKEN: ${{ github.token }}

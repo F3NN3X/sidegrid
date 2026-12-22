@@ -10,6 +10,8 @@ use std::time::Duration;
 
 pub const PROGRAM: &str = "sidegrid-server.exe";
 const ANSWER: Duration = Duration::from_secs(5);
+/// A library can be large.
+const BACKUP: Duration = Duration::from_secs(20 * 60);
 /// How long the server gets to stop by itself. It can wait 10 s for a new token of a sign-in, which would be lost.
 pub const STOP: Duration = Duration::from_secs(15);
 /// An answer that didn't come this often in a row won't come.
@@ -58,6 +60,21 @@ fn ask(run: &Run, path: &str, body: &[u8]) -> io::Result<u16> {
     let token = format!("Bearer {}", run.token);
     let headers = [("Authorization", token.as_str())];
     client::ask(run.port, "POST", path, &headers, body, ANSWER).map(|reply| reply.status)
+}
+
+/// Has the server make the backup before an update. When it can't, it says why.
+pub fn back_up(run: &Run) -> Result<(), String> {
+    let token = format!("Bearer {}", run.token);
+    let headers = [("Authorization", token.as_str())];
+    let (path, body) = ("/api/backups", br#"{"update":true}"#);
+    let reply = client::ask(run.port, "POST", path, &headers, body, BACKUP);
+    let reply = reply.map_err(|e| format!("the server doesn't answer: {e}."))?;
+    if reply.status == 201 {
+        return Ok(());
+    }
+    let said: Option<serde_json::Value> = serde_json::from_slice(&reply.body).ok();
+    let say = said.as_ref().and_then(|said| said["error"]["say"].as_str());
+    Err(say.unwrap_or("the server doesn't say why.").to_string())
 }
 
 /// Asks the server to stop, and ends it when it doesn't.

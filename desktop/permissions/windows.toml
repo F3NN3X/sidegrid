@@ -29,6 +29,16 @@ description = "Has the app do what the settings say now, starts the server again
 commands.allow = ["settings_changed", "open_first_start", "open_tools", "restart_server", "open_folder"]
 
 [[permission]]
+identifier = "terminal"
+description = "Whether the sidegrid command is in the terminal, and puts it there or takes it away."
+commands.allow = ["terminal", "set_terminal"]
+
+[[permission]]
+identifier = "updates"
+description = "Says whether there is another version, looks for one, fetches it, and installs it when the user said so."
+commands.allow = ["update_state", "update_look", "update_later", "update_seen", "update_install"]
+
+[[permission]]
 identifier = "settings-changed"
 description = "Has the app do what the settings say now, such as start with Windows."
 commands.allow = ["settings_changed"]

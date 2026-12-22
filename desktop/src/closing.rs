@@ -23,6 +23,8 @@ struct Clock {
 struct Now {
     last: u64,
     clocks: HashMap<String, Clock>,
+    /// The windows that said whether something in them isn't saved.
+    unsaved: HashMap<String, bool>,
 }
 
 /// The windows that are about to close, by name. One that asks the user isn't: it stays until the answer.
@@ -88,8 +90,66 @@ pub fn closing(window: WebviewWindow, how: &str) {
         "done" if window.state::<Closing>().is_on(&window) => {
             close_after(&window, Duration::ZERO, true);
         }
+        "unsaved" | "saved" => {
+            let closing = window.state::<Closing>();
+            let mut now = closing.now();
+            now.unsaved
+                .insert(window.label().to_owned(), how == "unsaved");
+        }
         _ => {}
     }
+}
+
+/// Asks every window whether what was typed in it would be lost. When there is one, it comes to the front, and the error says so. `by` is
+/// the window where the user is.
+pub fn all_saved(app: &AppHandle, by: &str) -> Result<(), String> {
+    let closing = app.state::<Closing>();
+    closing.now().unsaved.clear();
+    let mut asked: Vec<WebviewWindow> = app.webview_windows().into_values().collect();
+    // One that shows a page of the engine's own, because nobody answered, has nothing in it.
+    asked.retain(|window| {
+        let is_ours = |url: tauri::Url| url.path().starts_with("/studio/");
+        window.label() != rescue::LABEL && window.url().is_ok_and(is_ours)
+    });
+    for window in &asked {
+        let _ = window.eval("dispatchEvent(new CustomEvent('sidegrid-unsaved'));");
+    }
+    let until = Instant::now() + SIGN;
+    let of = |window: &WebviewWindow| closing.now().unsaved.get(window.label()).copied();
+    while asked.iter().any(|window| of(window).is_none()) && Instant::now() < until {
+        std::thread::sleep(LOOK);
+    }
+    // One that was closed meanwhile says nothing more.
+    asked.retain(|window| app.get_webview_window(window.label()).is_some());
+    let unsaved = asked.iter().find(|window| of(window) == Some(true));
+    let silent = asked.iter().find(|window| of(window).is_none());
+    let Some(window) = unsaved.or(silent) else {
+        return Ok(());
+    };
+    let is_here = window.label() == by;
+    if !is_here {
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+    let name = match window.label() {
+        _ if is_here => "this window",
+        "studio" => "the studio",
+        "settings" => "Settings",
+        _ => "Help",
+    };
+    if unsaved.is_none() {
+        return Err(format!(
+            "Nobody can say whether everything in {name} is saved, as it doesn't answer. Close it, and try it again."
+        ));
+    }
+    if is_here {
+        return Err("Something in this window isn't saved. Choose Later, save it or take it back, and install it after that.".to_string());
+    }
+    let _ = window
+        .eval("dispatchEvent(new CustomEvent('sidegrid-unsaved', { detail: { leads: true } }));");
+    Err(format!(
+        "Something in {name} isn't saved. Save it there or take it back, and try it again."
+    ))
 }
 
 /// Always from a thread of its own: a window can't go while its page's call is being handled.

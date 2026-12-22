@@ -33,6 +33,8 @@ use windows_sys::Win32::System::Threading::{CreateMutexW, ReleaseMutex, WaitForS
 /// app's alone.
 const PREFIX: &str = if cfg!(feature = "probe") {
     "sidegrid.scripts.test."
+} else if cfg!(feature = "trial") {
+    "sidegrid.scripts.trial."
 } else {
     "sidegrid.scripts."
 };

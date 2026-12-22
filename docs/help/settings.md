@@ -12,6 +12,7 @@ A setting is saved and used at once, and `Ctrl+Z` takes it back. Two wait for a 
 - **Open the studio when Sidegrid starts.** Off: only the tray. Start Sidegrid once more, or use the tray, to open the studio.
 - **Stay in the tray when the last window closes.** Your displays go on. Off: Sidegrid ends then, and your displays with it.
 - **Remember where windows were.** Each window opens at the size and place it had.
+- **The sidegrid command in the terminal.** For whoever makes widgets and themes: it checks, draws and packs them. A folder of its own is added to your PATH for it, and goes from there with Sidegrid.
 - **The first start.** Your values, a display and a screen, step by step. What you have stays as it is.
 
 ## Look
@@ -37,6 +38,13 @@ A setting is saved and used at once, and `Ctrl+Z` takes it back. Two wait for a 
 - **Other names of this PC.** Sidegrid answers only to names it knows. Add one that your router or your own name server gives this PC.
 - **Pages in your own network.** Where the Web page widget may show pages from, beside the internet. A display knows a new one once its page is loaded again.
 - **Address of the sensor program.** Rust Panel or InfoPanel. Left empty, Sidegrid finds it on this PC by itself. Data sources shows how it is doing.
+
+## Updates
+
+- **This version.**
+- **Which versions.** A beta comes sooner and can have faults. With betas you get the finished versions too.
+- **Look for updates.** When Sidegrid starts, and once a day. Nothing is installed before you say so.
+- **Fetch them in the background.** Then an update is here already when you want it. Off: it is fetched when you install it.
 
 ## Backups
 

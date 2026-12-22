@@ -6,12 +6,18 @@
   "identifier": "dev.themely.sidegrid.preview",
   "build": {
     "beforeDevCommand": "cargo build -p sidegrid-server -p sidegrid-scripts -p sidegrid-agent && npm run build:rescue && npm run dev",
-    "beforeBuildCommand": "npm run build && cargo build --release -p sidegrid-server -p sidegrid-scripts -p sidegrid-agent",
+    "beforeBuildCommand": "npm run build && cargo build --release -p sidegrid-server -p sidegrid-scripts -p sidegrid-agent -p sidegrid-cli",
     "devUrl": "http://127.0.0.1:3933"
   },
   "app": {
     "windows": [],
     "security": { "csp": "default-src 'none'" }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDEwNjRFQUEzMUU3NTgwMzcKUldRM2dIVWVvK3BrRUlJT0JsaUJzM2FBTHVNK3E4elpISGJDb3lzTzlxUVJwL1lDbGY1elMyUE0K",
+      "requireSignedVersion": true
+    }
   },
   "bundle": {
     "active": true,

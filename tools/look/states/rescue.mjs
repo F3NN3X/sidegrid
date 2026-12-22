@@ -54,6 +54,19 @@ export const states = [
       await p.getByText("is as it was").waitFor();
     },
   }),
+  page("ends-newer", ends, {
+    says: {
+      update_state: {
+        installed: true,
+        version: "2.0.0-beta.1",
+        beta: true,
+        doing: "nothing",
+        channel: "beta",
+        wanted: false,
+        found: { version: "2.0.0-beta.2", news: "- The server starts again.", ready: false, later: false },
+      },
+    },
+  }),
   page("missing", { kind: "missing", say: "the file sidegrid-server.exe is missing." }),
   page("folder", {
     kind: "folder",

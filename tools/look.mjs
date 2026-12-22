@@ -36,6 +36,7 @@ const AT_ONCE = 4;
  *   window    which of the app's other windows it is, such as "settings"
  *   isInApp   whether it is looked at as in the app, for what a browser doesn't show
  *   app       for the page that is in the app itself: what the app says to it, by its command. `{ no }`: it isn't done, and why
+ *   says      what the app says to a page of the studio, by its command
  *   files     what the user has made, by its name in the server's files. Those of all states are there for each of them
  *   before    what else lies in the server's folder, put there by a function that is given it
  *   answers   what the server is made to say, by its path. "gone": it doesn't answer. `{ events }`: a stream. `{ refuses }`: no, and why. A function: what it says
@@ -127,7 +128,9 @@ async function open(state, options) {
     await page.goto("http://rescue.localhost/");
   } else if (state.window || state.isInApp)
     // As in the app, which the windows beside the studio are always in.
-    await page.addInitScript("window.__TAURI_INTERNALS__ = { invoke: async () => {} }");
+    await page.addInitScript((says) => {
+      window.__TAURI_INTERNALS__ = { invoke: async (command) => says[command] };
+    }, state.says ?? {});
   if (state.window && !state.app) {
     await page.goto(server.studio(state.at).replace("/studio/", `/studio/?window=${state.window}`));
   } else if (!state.app) await page.goto(server.studio(state.at ?? state.section));

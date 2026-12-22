@@ -27,6 +27,7 @@ export const OF_SETTINGS: Readonly<Record<string, string>> = {
   look: "settings/look",
   units: "settings/units-and-time",
   network: "settings/network",
+  updates: "settings/updates",
   backups: "files-and-backups/make-a-backup",
   safety: "settings/safety",
   trouble: "troubleshooting/the-log-and-the-report",

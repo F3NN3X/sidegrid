@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 
 const FILE = "web/studio/settings/licences.txt";
 /** What is installed. The others of ours are only used while it is built. */
-const PROGRAMS = ["sidegrid-desktop", "sidegrid-server", "sidegrid-scripts", "sidegrid-agent"];
+const PROGRAMS = ["sidegrid-desktop", "sidegrid-server", "sidegrid-scripts", "sidegrid-agent", "sidegrid-cli"];
 const NAMES = /^(licen[sc]e|copying|copyright|notice|unlicense)(?!.*\.(ya?ml|json|rs|[ch]|[cm]?[jt]s)$)/i;
 /**
  * Those that truly have no text in them, each with a package that has the same one: another of the same people, or, where the licence names
