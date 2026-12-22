@@ -3733,6 +3733,7 @@ name = "sidegrid-server"
 version = "2.0.0-alpha.0"
 dependencies = [
  "axum",
+ "brotli",
  "futures-util",
  "getrandom 0.4.4",
  "hyper",

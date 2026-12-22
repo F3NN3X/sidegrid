@@ -3,19 +3,21 @@
 // that is nothing, and comes when it is there.
 import classic from "../../../builtin/themes/classic/theme.json";
 import type { Theme, ThemeChanges, WireTheme } from "../../formats/types";
-import type { Source, ThemeAsked } from "../source";
+import type { FontFile, Source, ThemeAsked } from "../source";
 import { asPicture } from "./drawing";
 import { type Face, wear } from "./fonts";
 import { Kit } from "./kit";
 import { type Pictures, within } from "./paint";
 import { asUrl, type Held, held, keyOf as keyOfPicture, namedIn } from "./pictures";
 import { themeSheet } from "./sheet";
-import type { Families } from "./text";
+import { type Families, MONO, OF_LIBRARY } from "./text";
 import { type Given, type Whole, wholeOf } from "./whole";
 
 const CLASSIC = "sidegrid/classic";
 /** Milliseconds a page waits for a theme, and until one that couldn't be asked for is asked for again. */
 const [PATIENCE, AGAIN] = [1000, 5000];
+/** Milliseconds until the user's library is asked again for a font: it can be deleted there, and put back. */
+const LOOK = 60_000;
 
 /** The most pictures a theme has, each strength of one counted, and how many px all of them have together. */
 const [MOST_PICTURES, MOST_PIXELS] = [32, 40_000_000];
@@ -23,7 +25,7 @@ const [MOST_PICTURES, MOST_PIXELS] = [32, 40_000_000];
 /** What a page wants to wear. */
 export interface Wanted extends ThemeAsked {
   changes?: ThemeChanges;
-  /** A font of the user's library for all text. */
+  /** A font of the user's library for all text, before the one in `changes`. */
   font?: string;
 }
 
@@ -47,6 +49,34 @@ export interface Outfit {
   /** What isn't as somebody wanted it, in a sentence each. */
   said: string[];
 }
+
+/** The fonts of the user's library that parts were given, by their names there. */
+const ownFonts = ({ changes }: Wanted): string[] => {
+  const all = Object.values(changes?.styles ?? {}).map((style) => style?.text?.font);
+  return [...new Set(all.flatMap((font) => (font?.startsWith(OF_LIBRARY) ? [font.slice(OF_LIBRARY.length)] : [])))];
+};
+
+/** Those that all text was given. The first one that is there is taken. */
+const fontsOfAll = ({ font, changes }: Wanted): string[] => [font, changes?.font].filter((one) => one !== undefined);
+const libraryFonts = (wanted: Wanted) => [...new Set([...fontsOfAll(wanted), ...ownFonts(wanted)])];
+
+/** A file of a font, by the name it has in the theme. */
+interface Named {
+  name: string;
+  file: string;
+  face: Face;
+}
+
+/** Waits for all of them, and says whether any was right. It fails when one did. */
+async function anyOf(all: Promise<boolean>[]): Promise<boolean> {
+  const done = await Promise.allSettled(all);
+  const failed = done.find((one) => one.status === "rejected");
+  if (failed) throw failed.reason;
+  return done.some((one) => one.status === "fulfilled" && one.value);
+}
+
+/** As engine.css has it. */
+const USUAL = '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif';
 
 let last = 0;
 
@@ -83,6 +113,8 @@ class Entry {
   #families = new Map<string, string>();
   /** The faces that came: a font can have several, one for each weight. */
   #faces = new Set<string>();
+  /** The fonts of the user's library that aren't there. */
+  #gone = new Set<string>();
   #pictures = new Map<string, Held>();
   #said: string[] = [];
   #leave: (() => void)[] = [];
@@ -95,7 +127,7 @@ class Entry {
     [this.#key, this.#wanted, this.#source, this.#changed] = [key, wanted, source, changed];
     // Classic comes with the page, so a display always has something to draw with.
     this.#isKnown = wanted.use === CLASSIC;
-    this.#hasFonts = this.#isKnown && wanted.font === undefined;
+    this.#hasFonts = this.#isKnown && libraryFonts(wanted).length === 0;
   }
 
   /** The page is waiting for it. */
@@ -128,10 +160,15 @@ class Entry {
   outfit(worn?: Outfit): Outfit | undefined {
     if (!this.#isDone && !this.#isLate) return undefined;
     if (!this.#isKnown && worn) return worn;
-    const of = `${this.#isKnown} ${this.#hasFonts} ${this.#loaded} ${this.#pictures.size}`;
+    const of = this.#there;
     if (this.#made?.of === of) return this.#made.outfit;
     this.#made = { of, outfit: this.#make() };
     return this.#made.outfit;
+  }
+
+  /** Another one when more of it is there, or less. */
+  get #there() {
+    return `${this.#isKnown} ${this.#hasFonts} ${this.#loaded} ${this.#pictures.size}`;
   }
 
   /** The same for the same faces, whichever came first. */
@@ -165,6 +202,7 @@ class Entry {
   }
 
   async #run() {
+    const before = this.#there;
     try {
       if (!this.#isKnown) {
         const theme = await this.#source.theme(askedOf(this.#wanted));
@@ -179,12 +217,14 @@ class Entry {
     } catch {
       // Nobody could say now. What came already is kept, and worn when the page waits no longer.
       if (this.#isOver) return;
-      this.#later(AGAIN, () => void this.#run());
+      this.#later(this.#hasFonts ? LOOK : AGAIN, () => void this.#run());
       if (this.#isLate) this.#changed();
       return;
     }
     if (this.#isOver) return;
     this.#hasFonts = true;
+    if (libraryFonts(this.#wanted).length > 0) this.#later(LOOK, () => void this.#run());
+    if (this.#there === before) return;
     // Before the page comes to it, if there is time.
     if (this.#isUrgent) this.#changed();
     else {
@@ -202,7 +242,7 @@ class Entry {
   }
 
   /** The fonts it names, as far as the server has them: nothing else is ever asked for by what a theme says. */
-  #fonts(): { name: string; file: string; face: Face }[] {
+  #fonts(): Named[] {
     const { use, version } = this.#wanted;
     const { theme, fonts: files = [] } = this.#theme ?? {};
     const all = Array.isArray(theme?.fonts) ? theme.fonts : [];
@@ -218,33 +258,60 @@ class Entry {
     });
   }
 
-  /** Loads the fonts it names, all at once. */
+  /** Loads the fonts it names, all at once. A font of the user's library takes the place of the theme's only when it is there. */
   async #dress() {
-    const { font } = this.#wanted;
-    const faces = this.#fonts();
-    if (font !== undefined) {
-      const file = `mine/${font}.woff2`;
-      const read = () => this.#source.file(file);
-      // All text is in it, whatever the theme has for some.
-      const names = new Set(["body", "mono", ...faces.map(({ name }) => name)]);
-      faces.splice(0, faces.length);
-      for (const name of names)
-        faces.push({ name, file: font, face: { key: file, font: file, weight: undefined, slant: false, read } });
-    }
-    const left = this.#leave;
+    const own = new Map<string, FontFile[]>();
+    const ask = async (font: string) => own.set(font, await this.#source.font(font));
+    await Promise.all(libraryFonts(this.#wanted).map(ask));
+    if (this.#isOver) return;
+    const [families, faces] = [new Map<string, string>(), new Set<string>()];
+    const before = this.#leave;
     this.#leave = [];
-    const all = faces.map(async ({ name, file, face }) => {
-      if (this.#isOver) return;
-      const { family, isThere, leave } = wear(face);
-      this.#leave.push(leave);
-      if (await isThere) {
-        this.#families.set(name, family);
-        this.#faces.add(`${name} ${file} ${face.weight} ${face.slant}`);
-      } else this.#isNoFont(file);
-    });
-    for (const leave of left) leave();
-    const failed = (await Promise.allSettled(all)).find((one) => one.status === "rejected");
-    if (failed) throw failed.reason;
+    /** Whether any of these is there. */
+    const load = (fonts: Named[], isNone = (_file: string) => {}) => {
+      const all = fonts.map(async ({ name, file, face }) => {
+        if (this.#isOver) return false;
+        const { family, isThere, leave } = wear(face);
+        this.#leave.push(leave);
+        if (!(await isThere)) {
+          isNone(file);
+          return false;
+        }
+        // Letters that it doesn't have are as they are without it.
+        const whole = `${family}, ${name === "mono" ? MONO : USUAL}`;
+        const own = `${name} ${file} ${face.weight} ${face.slant}`;
+        // Each is worn as it comes, when the page waits no longer. What isn't there any more goes at the end.
+        for (const all of [families, this.#families]) all.set(name, whole);
+        for (const all of [faces, this.#faces]) all.add(own);
+        return true;
+      });
+      return anyOf(all);
+    };
+    const gone = new Set<string>();
+    const mine = async (font: string, names: string[]) => {
+      const files = own.get(font) ?? [];
+      const isThere = await load(
+        files.flatMap(({ file, weight, slant, read }) => {
+          const face = { key: `mine/${font} ${file} ${weight} ${slant}`, font: `mine/${font}`, weight, slant, read };
+          return names.map((name) => ({ name, file, face }));
+        }),
+      );
+      if (!isThere) gone.add(font);
+      return isThere;
+    };
+    const ofAll = async () => {
+      // All text is in it, whatever the theme has for some. What the user gave a part of its own keeps that.
+      const fonts = this.#fonts();
+      const names = [...new Set(["body", "mono", ...fonts.map(({ name }) => name)])];
+      for (const font of fontsOfAll(this.#wanted)) if (await mine(font, names)) return true;
+      return load(fonts, (file) => this.#isNoFont(file));
+    };
+    try {
+      await anyOf([ofAll(), ...ownFonts(this.#wanted).map((font) => mine(font, [`${OF_LIBRARY}${font}`]))]);
+      [this.#families, this.#faces, this.#gone] = [families, faces, gone];
+    } finally {
+      for (const leave of before) leave();
+    }
   }
 
   /** Loads the pictures it names, as far as the server has them. One after the other: each takes much room while it is made. */
@@ -288,9 +355,23 @@ class Entry {
     };
   }
 
+  /** What the user changed. A part whose font isn't there has the one the theme has for it. */
+  #changes(): ThemeChanges | undefined {
+    const { changes } = this.#wanted;
+    if (!changes?.styles) return changes;
+    const styles = Object.entries(changes.styles).map(([part, style]) => {
+      const { font, ...text } = style?.text ?? {};
+      const isThere = !font?.startsWith(OF_LIBRARY) || this.#families.has(font);
+      return [part, isThere ? style : { ...style, text }];
+    });
+    return { ...changes, styles: Object.fromEntries(styles) };
+  }
+
   #make(): Outfit {
-    const { use, palette, changes } = this.#wanted;
+    const { use, palette } = this.#wanted;
+    const changes = this.#changes();
     const isOwn = this.#theme !== undefined || use === CLASSIC;
+    const gone = [...this.#gone].map((font) => `The font ${font} isn't in the library, so it is as without it.`);
     const made = (given: Omit<Given, "classic">, families: Families, said: string[]): Outfit => {
       const whole = wholeOf({ classic: classic as unknown as Theme, ...given });
       const kit = new Kit(whole);
@@ -307,7 +388,7 @@ class Entry {
         sheet,
         shape: `${shape} ${gaugesOf(whole, kit)}`,
         isWhole: this.#isDone,
-        said: [...said, ...whole.said, ...kit.said],
+        said: [...said, ...gone, ...whole.said, ...kit.said],
       };
     };
     try {

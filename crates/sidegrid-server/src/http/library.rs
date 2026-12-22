@@ -2,7 +2,7 @@
 //! and is told of no other.
 use super::answer::{Answer, Wrong, json};
 use super::live::not_on_it;
-use super::{Shared, asked, pages};
+use super::{Shared, asked, fonts, pages};
 use crate::clock;
 use crate::displays::Caller;
 use crate::store::{InLibrary, LARGEST_SIDE, Use, disk};
@@ -52,6 +52,19 @@ fn file(own: InLibrary) -> Value {
         ("problem", own.problem),
         ("told", own.told),
     ];
+    if let Some(first) = own.faces.first() {
+        let about = &first.about;
+        let faces: Vec<_> = own.faces.iter().map(fonts::told).collect();
+        let is_free = own.faces.iter().all(|face| face.about.is_free);
+        told["font"] = value!({
+            "family": about.family, "google": about.is_google, "faces": faces, "free": is_free, "lacks": about.lacks,
+        });
+        for (key, text) in [("licence", &about.licence), ("by", &about.by)] {
+            if let Some(text) = text {
+                told["font"][key] = text.as_str().into();
+            }
+        }
+    }
     for (key, text) in texts {
         if let Some(text) = text {
             told[key] = text.into();

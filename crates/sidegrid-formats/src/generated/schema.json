@@ -9062,8 +9062,8 @@
       "properties": {
         "font": {
           "type": "string",
-          "description": "A name from fonts, or mono.",
-          "pattern": "^[A-Za-z0-9_{}-]{1,48}$"
+          "description": "A name from fonts, or mono. What you change in a theme can also name a font of your library, as mine/ and its name there.",
+          "pattern": "^([A-Za-z0-9_{}-]{1,48}|mine/[A-Za-z0-9._-]{1,80})$"
         },
         "weight": {
           "anyOf": [
@@ -12448,6 +12448,66 @@
       ],
       "additionalProperties": false
     },
+    "WireFont": {
+      "title": "WireFont",
+      "description": "GET /api/fonts/<name>: the files of a font in the library, for whoever draws with it. Each is at /api/fonts/<name>/<file>.",
+      "type": "object",
+      "properties": {
+        "faces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireFontFace"
+          },
+          "description": "The one that was named first."
+        }
+      },
+      "required": [
+        "faces"
+      ],
+      "additionalProperties": false
+    },
+    "WireFontFace": {
+      "title": "WireFontFace",
+      "description": "One file of a font.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Its name in the library."
+        },
+        "weight": {
+          "type": "string",
+          "description": "400, or 100 900 for one with every weight."
+        },
+        "slant": {
+          "type": "boolean",
+          "description": "Its letters lean."
+        }
+      },
+      "required": [
+        "file",
+        "weight",
+        "slant"
+      ],
+      "additionalProperties": false
+    },
+    "WireGetFont": {
+      "title": "WireGetFont",
+      "description": "POST /api/fonts: has a font from Google fetched into the library. The answer is WireAddedFile, with the name of its first file.",
+      "type": "object",
+      "properties": {
+        "google": {
+          "type": "string",
+          "description": "Its name there, as the list has it that comes with the app.",
+          "minLength": 1,
+          "maxLength": 80
+        }
+      },
+      "required": [
+        "google"
+      ],
+      "additionalProperties": false
+    },
     "WireGuide": {
       "title": "WireGuide",
       "description": "The answer to POST /api/files/themes/{id}/guide: the folder of the theme, with a guide for an agent in it.",
@@ -12675,6 +12735,51 @@
               "same": {
                 "type": "string",
                 "description": "Every file with this word here has the same bytes. Left out: there is no other one like it."
+              },
+              "font": {
+                "type": "object",
+                "title": "WireLibraryFont",
+                "description": "What a font says of itself. Of a font with several files only the first is in the list, for all of them.",
+                "properties": {
+                  "family": {
+                    "type": "string",
+                    "description": "What it is called with all its weights. Empty: it does not say."
+                  },
+                  "google": {
+                    "type": "boolean",
+                    "description": "It was fetched from Google."
+                  },
+                  "faces": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/WireFontFace"
+                    }
+                  },
+                  "licence": {
+                    "type": "string",
+                    "description": "Its licence by its name, or what it says itself. Left out: it says nothing."
+                  },
+                  "by": {
+                    "type": "string",
+                    "description": "Whose it is, as it says itself."
+                  },
+                  "free": {
+                    "type": "boolean",
+                    "description": "Its licence lets it be given to others, so it goes along in a file."
+                  },
+                  "lacks": {
+                    "type": "string",
+                    "description": "The letters it does not have, of those that are needed."
+                  }
+                },
+                "required": [
+                  "family",
+                  "google",
+                  "faces",
+                  "free",
+                  "lacks"
+                ],
+                "additionalProperties": false
               },
               "problem": {
                 "type": "string",

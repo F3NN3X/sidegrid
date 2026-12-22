@@ -45,11 +45,9 @@ fn photo() -> Vec<u8> {
     [&bytes[..2], &[0xff, 0xe1], &size, wrote, &bytes[2..]].concat()
 }
 
+/// One whose licence lets others have it.
 pub fn font() -> Vec<u8> {
-    let mut bytes = [b"wOF2".as_slice(), &[0, 1, 0, 0], &[0; 56]].concat();
-    let length = (bytes.len() as u32).to_be_bytes();
-    bytes[8..12].copy_from_slice(&length);
-    bytes
+    include_bytes!("../../../../../web/ui/fonts/geist.woff2").to_vec()
 }
 
 /// Every file of a package, unpacked.
@@ -297,6 +295,7 @@ fn nothing_private_leaves_and_somebody_else_can_use_it() {
         "themes/theme-1/theme.json",
         "themes/theme-2/",
         "fonts/own-font.woff2",
+        "fonts/own-font.txt",
         "files/picture-2.jpg",
     ] {
         assert!(has(part), "{part} of {:?} {told}", files.keys());
@@ -461,4 +460,54 @@ fn a_file_by_itself_is_looked_at_like_a_package() {
         refused(archive.finish().expect("an archive").get_ref(), "1.x");
     }
     refused(b"PK\x03\x04 and no archive", "");
+}
+
+#[test]
+fn each_file_of_a_font_goes_only_when_its_own_licence_lets_it() {
+    const USUAL: &[u8] = include_bytes!("../../../../../tests/fixtures/fonts/rajdhani-400.ttf");
+    const BOLD: &[u8] = include_bytes!("../../../../../tests/fixtures/fonts/rajdhani-700.ttf");
+    // The same font, but it says nothing of a licence that is known.
+    let sold = |font: &[u8]| {
+        let wide = |text: &str| -> Vec<u8> { text.bytes().flat_map(|b| [0, b]).collect() };
+        let (free, sold) = (wide("scripts.sil.org/OFL"), wide("example.com/sold-by"));
+        let at = font.windows(free.len()).position(|own| own == free);
+        let at = at.expect("its licence");
+        [&font[..at], &sold, &font[at + free.len()..]].concat()
+    };
+    let packed = |font: &[u8]| crate::store::pack(font, None).expect("a font");
+    for (name, usual, bold, goes, stays) in [
+        (
+            "sold-bold",
+            packed(USUAL),
+            packed(&sold(BOLD)),
+            "400",
+            "weight 700",
+        ),
+        (
+            "sold-usual",
+            packed(&sold(USUAL)),
+            packed(BOLD),
+            "700",
+            "weight 400",
+        ),
+    ] {
+        let scratch = Scratch::new(name);
+        let packages = scratch.open();
+        scratch.somebody();
+        scratch.has("mine/files/serif.woff2", &usual);
+        scratch.has("mine/files/serif-bold.woff2", &bold);
+        let (told, bytes) = give(&packages, &screen(None));
+        let files = unpacked(&bytes);
+        let theme = files
+            .iter()
+            .find(|(name, _)| name.ends_with("themes/theme-1/theme.json"));
+        let theme: Value = serde_json::from_slice(theme.expect("the theme").1).expect("JSON");
+        let fonts = theme["fonts"].as_array().expect("fonts");
+        assert!(fonts.iter().all(|own| own["weight"] == goes), "{fonts:?}");
+        let has = |own: &Vec<u8>| files.values().any(|bytes| bytes == own);
+        let is_usual = goes == "400";
+        assert_eq!((has(&usual), has(&bold)), (is_usual, !is_usual), "{told}");
+        let left = told["left"].to_string();
+        assert!(left.contains(&format!("“Rajdhani”, {stays}")), "{left}");
+    }
 }

@@ -6,8 +6,8 @@
   "properties": {
     "font": {
       "type": "string",
-      "description": "A name from fonts, or mono.",
-      "pattern": "^[A-Za-z0-9_{}-]{1,48}$"
+      "description": "A name from fonts, or mono. What you change in a theme can also name a font of your library, as mine/ and its name there.",
+      "pattern": "^([A-Za-z0-9_{}-]{1,48}|mine/[A-Za-z0-9._-]{1,80})$"
     },
     "weight": {
       "anyOf": [

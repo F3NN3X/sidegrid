@@ -6,6 +6,9 @@ use serde_json::{Map, Value, json};
 /// States that say nothing is the matter: what is said of a part holds in them too.
 const QUIET: [&str; 5] = ["normal", "big", "dial", "icon", "odd"];
 
+/// So many files of fonts a theme can list (theme.schema.json).
+pub const MOST_FONTS: usize = 12;
+
 fn object<'a>(value: &'a Value, key: &str) -> Option<&'a Map<String, Value>> {
     value.get(key).and_then(Value::as_object)
 }
@@ -16,8 +19,9 @@ fn within<'a>(value: &'a mut Value, key: &str) -> Option<&'a mut Map<String, Val
     own.entry(key).or_insert_with(|| json!({})).as_object_mut()
 }
 
-/// `font`: the file of the font that all text has, which lies in the theme's `fonts/`.
-pub fn baked(theme: &Value, changes: &Value, font: Option<&str>) -> Value {
+/// `all`: the files of the font that all text has, as a theme lists them but without a name. `parts`: those of the fonts that only some
+/// parts have, by the names they have in `changes`. All of them lie in the theme's `fonts/`.
+pub fn baked(theme: &Value, changes: &Value, all: &[Value], parts: &[Value]) -> Value {
     let mut made = theme.clone();
     colors(&mut made, theme, changes);
     styles(&mut made, theme, changes);
@@ -29,20 +33,31 @@ pub fn baked(theme: &Value, changes: &Value, font: Option<&str>) -> Value {
     }
     hide(&mut made, changes);
     effects(&mut made, changes);
-    if let Some(font) = font {
+    let mut fonts = parts.to_vec();
+    let own = theme.get("fonts").and_then(Value::as_array);
+    let own = || own.into_iter().flatten();
+    if all.is_empty() {
+        fonts.splice(0..0, own().cloned());
+    } else {
         // For what a theme calls them. Where it says nothing, a text has the one that is called body.
         let mut names: Vec<String> = vec!["body".into(), "mono".into()];
-        let own = theme.get("fonts").and_then(Value::as_array);
-        for one in own.into_iter().flatten() {
+        for one in own() {
             let name = one["name"].as_str().unwrap_or_default().to_string();
             if !names.contains(&name) {
                 names.push(name);
             }
         }
-        let all = names
-            .iter()
-            .map(|name| json!({ "name": name, "file": font }));
-        made["fonts"] = all.collect();
+        for name in &names {
+            fonts.extend(all.iter().map(|one| {
+                let mut one = one.clone();
+                one["name"] = name.as_str().into();
+                one
+            }));
+        }
+        fonts.truncate(MOST_FONTS);
+    }
+    if !fonts.is_empty() {
+        made["fonts"] = fonts.into();
     }
     made
 }
@@ -242,7 +257,7 @@ fn the_changes_are_in_the_theme() {
         "colors": { "": { "accent": "#00aa00" } }, "styles": { "card": { "box": { "corner": 20 } } },
         "hide": ["card/bolt"], "effects": { "off": ["Rain"] }
     });
-    let made = baked(&theme, &changes, Some("own.woff2"));
+    let made = baked(&theme, &changes, &[json!({ "file": "own.woff2" })], &[]);
     assert_eq!(made["colors"]["accent"], "#00aa00");
     assert_eq!(made["colors"]["lit"], "#00aa00", "it goes along");
     // The other palette is as it was.

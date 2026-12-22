@@ -129,6 +129,8 @@ function sourceOf(sample: Sample): Source {
     frame: () => undefined,
     theme: themeOf,
     themeFile,
+    // One of the user's own isn't in a picture that is made for others.
+    font: async () => [],
     run: async () => ({ isDone: false }),
     touch: async () => ({ isDone: false }),
     answer: async () => ({ isDone: false }),

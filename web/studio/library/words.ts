@@ -17,6 +17,7 @@ export const KINDS: Record<File["kind"], string> = {
 };
 
 /** Such as "Picture, 1920 × 1080". */
-export function kindOf({ kind, width, height }: File): string {
+export function kindOf({ kind, width, height, font }: File): string {
+  if (font && font.faces.length > 1) return `Font, ${font.faces.length} weights`;
   return width && height ? `${KINDS[kind]}, ${width} × ${height}` : KINDS[kind];
 }

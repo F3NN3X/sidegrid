@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireGetFont",
+  "description": "POST /api/fonts: has a font from Google fetched into the library. The answer is WireAddedFile, with the name of its first file.",
+  "type": "object",
+  "properties": {
+    "google": {
+      "type": "string",
+      "description": "Its name there, as the list has it that comes with the app.",
+      "minLength": 1,
+      "maxLength": 80
+    }
+  },
+  "required": ["google"],
+  "additionalProperties": false
+}

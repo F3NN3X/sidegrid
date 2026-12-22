@@ -12,6 +12,8 @@ const CASES = { upper: "uppercase", lower: "lowercase", normal: "none" };
 const LINES = ["solid", "double", "wavy", "dotted"];
 export const MONO = 'ui-monospace, "Cascadia Mono", Consolas, monospace';
 
+/** What is in front of the name of a font of the user's library, where a part was given one. */
+export const OF_LIBRARY = "mine/";
 /** The font by a theme's name for it. One that didn't come is the usual one. */
 export const familyOf = (name: string, families: Families) =>
   families.get(name) ?? (name === "mono" ? MONO : families.get("body"));

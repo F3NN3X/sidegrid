@@ -51,6 +51,17 @@ export interface ThemeAsked {
   options?: Record<string, string | number>;
 }
 
+/** One file of a font: those of a font have a weight each, or several. */
+export interface FontFile {
+  /** Another one for each file. */
+  file: string;
+  /** Such as `400`, or `100 900`. */
+  weight: string;
+  slant: boolean;
+  /** Undefined when it isn't there. It fails when it can be tried again. */
+  read(): Promise<Blob | undefined>;
+}
+
 export interface Playable {
   address: string;
   /** Left out: that shows when it comes. */
@@ -80,6 +91,8 @@ export interface Source {
   theme(asked: ThemeAsked): Promise<WireTheme | { why: string } | undefined>;
   /** A file of a theme by its name in the theme's folder. Undefined when it isn't there. It fails when it can be tried again. */
   themeFile(asked: Pick<ThemeAsked, "use" | "version">, file: string): Promise<Blob | undefined>;
+  /** The files of a font of the user's library, by its name there. None: it isn't there. It fails when it can be tried again. */
+  font(name: string): Promise<FontFile[]>;
   /** Sends a command, now or never: one that can't go out at once isn't kept. `last`: the page may be closing. */
   run(command: WireDo, last?: boolean): Promise<Went>;
   /** Says what a finger chose, such as a page. Who decides says when that is shown. */

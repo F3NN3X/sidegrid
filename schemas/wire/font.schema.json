@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireFont",
+  "description": "GET /api/fonts/<name>: the files of a font in the library, for whoever draws with it. Each is at /api/fonts/<name>/<file>.",
+  "type": "object",
+  "properties": {
+    "faces": {
+      "type": "array",
+      "items": { "$ref": "font-face.schema.json" },
+      "description": "The one that was named first."
+    }
+  },
+  "required": ["faces"],
+  "additionalProperties": false
+}

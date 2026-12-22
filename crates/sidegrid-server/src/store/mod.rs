@@ -38,7 +38,7 @@ pub use beside::{Beside, all as beside};
 pub use copy::built_in_files;
 pub use inside::{Backup, Counts, Inside as InBackup, Package};
 pub use kind::{Doc, Kind};
-pub use library::{LARGEST_SIDE, Listed as InLibrary, Use, bare};
+pub use library::{Face, LARGEST_FONT, LARGEST_SIDE, Listed as InLibrary, Use, bare, pack};
 pub use replaced::Copy;
 pub use rescue::{Before, Lost, lost_settings};
 pub use settings::{settings, written};

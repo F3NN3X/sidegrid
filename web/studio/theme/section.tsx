@@ -245,6 +245,10 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
       steps.change(changes.file, to, how);
       redraw();
     },
+    setScreen: (to, how) => {
+      steps.change(file, to, how);
+      redraw();
+    },
     setChoice: (to, how) => {
       if (tried) return setTried(to(tried));
       steps.change(file, change(where, page.id, to), how);

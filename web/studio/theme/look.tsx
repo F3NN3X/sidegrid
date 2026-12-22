@@ -13,6 +13,7 @@ import { Line } from "../form/line.tsx";
 import { inWords } from "../form/words.ts";
 import { type Fields, setStyle } from "./changes.ts";
 import type { Theming } from "./editing.ts";
+import { PartFont } from "./font.tsx";
 import styles from "./panel.module.css";
 import { PARTS, type PartName } from "./parts.ts";
 
@@ -151,7 +152,6 @@ export function Look({ theming, part, onClose }: Props) {
     set("box", "corners", kind === "square" ? "square" : `${kind} ${size}`);
   const text: TextStyle = now.text ?? {};
   const moved = mine.text?.fill === undefined ? undefined : movedOn(whole, part);
-  const fonts = [...new Set(["body", ...(theme.fonts ?? []).map(({ name }) => name), "mono"])];
   const pad = number(now.box?.pad, 12);
   return (
     <Details title={kind.title} about={`Everywhere in ${title}`} onClose={onClose}>
@@ -167,16 +167,7 @@ export function Look({ theming, part, onClose }: Props) {
           </Line>
           {part !== "icon" && (
             <>
-              <Line isWide label="Font" onReset={back("text", "font")}>
-                <Choice
-                  value={mine.text?.font ?? AS_IS}
-                  options={[
-                    { value: AS_IS, title: "As the theme" },
-                    ...fonts.map((name) => ({ value: name, title: name === "body" ? "The usual one" : inWords(name) })),
-                  ]}
-                  onChange={({ target }) => set("text", "font", target.value === AS_IS ? undefined : target.value)}
-                />
-              </Line>
+              <PartFont theming={theming} part={part} title={kind.title} />
               <Line isWide label="Weight" onReset={back("text", "weight")}>
                 <Choice
                   value={String(mine.text?.weight ?? AS_IS)}

@@ -36,7 +36,7 @@ mod widget;
 pub mod worn;
 
 pub use access::{Access, asks_again};
-pub use baked::baked;
+pub use baked::{MOST_FONTS, baked};
 pub use copied::copied;
 pub use document::{Place, check_document, written_twice};
 pub use finding::{Finding, Level, Report, Rule, Sink};

@@ -27,7 +27,7 @@ import { OWN, OwnDetails, OwnThings, useOwn } from "./things.tsx";
 import { Tiles } from "./tiles.tsx";
 import { count, sizeOf } from "./words.ts";
 
-const ENDINGS = ".png,.jpg,.jpeg,.webp,.svg,.mp4,.webm,.woff2";
+const ENDINGS = ".png,.jpg,.jpeg,.webp,.svg,.mp4,.webm,.woff2,.ttf,.otf";
 
 /** Says what came in once all of it is there, and chooses it. */
 function useAdded(onAdded: (names: string[]) => void) {

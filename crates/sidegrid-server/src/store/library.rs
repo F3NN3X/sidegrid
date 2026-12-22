@@ -1,12 +1,16 @@
 //! The library: the pictures, videos and fonts of the user's own, in `mine/files/`. They are named by the server, known by their bytes,
 //! and thrown away only when what uses them was told. What lies there by hand is listed too.
 mod bare;
+mod faces;
+mod font;
 mod made;
 mod parts;
 mod sort;
 pub(super) mod uses;
 
 pub use bare::bare;
+pub use faces::Face;
+pub use font::{LARGEST as LARGEST_FONT, pack};
 pub use made::LARGEST_SIDE;
 pub use uses::Use;
 
@@ -22,6 +26,7 @@ use std::fs::{File, Metadata};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::UNIX_EPOCH;
 use uses::Uses;
 
@@ -42,6 +47,7 @@ const LONGEST: usize = 40;
 struct Known {
     kind: WireLibraryFileKind,
     size: Option<(u32, u32)>,
+    font: Option<Arc<font::About>>,
     problem: Option<String>,
 }
 
@@ -56,6 +62,10 @@ pub struct Listed {
     pub version: Option<String>,
     /// The same word for files with the same bytes.
     pub same: Option<String>,
+    /// What it says of itself, when it is a font.
+    font: Option<Arc<font::About>>,
+    /// The files of a font, itself the first. Of all else there are none.
+    pub faces: Vec<Face>,
     pub problem: Option<String>,
     pub uses: Vec<Use>,
     pub told: Option<String>,
@@ -133,11 +143,17 @@ fn known(path: &Path, bytes: u64) -> std::io::Result<Known> {
         return Ok(Known {
             kind: WireLibraryFileKind::Other,
             size: None,
+            font: None,
             problem: Some(sort::why_not(&head)),
         });
     };
     let size = match sort {
         Sort::Picture(ending) => pixels(&head, ending),
+        _ => None,
+    };
+    let font = match sort {
+        // What is asked for is anywhere in it.
+        Sort::Font if bytes <= LARGEST => Some(font::about(&disk::retry(|| std::fs::read(path))?)),
         _ => None,
     };
     let problem = match sort {
@@ -152,11 +168,13 @@ fn known(path: &Path, bytes: u64) -> std::io::Result<Known> {
             Some(_) => None,
         },
         Sort::Icon => sort::clean(&head).err(),
-        Sort::Font | Sort::Video(_) => None,
+        Sort::Font => font.as_ref().and_then(|own| own.clone().err()),
+        Sort::Video(_) => None,
     };
     Ok(Known {
         kind: sort.kind(),
         size,
+        font: font.and_then(Result::ok).map(Arc::new),
         problem,
     })
 }
@@ -265,6 +283,8 @@ impl Store {
             .content
             .retain(|version, _| versions.contains(version));
         alike(&mut library, root, &folder, &mut all);
+        let fonts = faces::all(&mut library, root)?;
+        faces::together(&mut all, &fonts, &uses);
         // What was made for one that isn't there any more is of no use.
         let made = root.join(SMALL);
         for name in disk::names(root, &made).unwrap_or_default() {
@@ -287,14 +307,24 @@ impl Store {
     }
 
     /// Adds a file: what it is called from now on, and whether the very same was there already. A picture is made only as large as it has to
-    /// be to fill this width and height. Videos and fonts stay as they are.
+    /// be to fill this width and height. Videos stay as they are, and so do fonts but for how they are packed.
     pub fn add_to_library(
         &self,
         name: &str,
         bytes: &[u8],
         (width, height): (u32, u32),
     ) -> Result<(String, bool), Refused> {
+        let packed;
+        let bytes = if font::is_open(bytes) {
+            packed = font::pack(bytes, None).map_err(Refused::Unusable)?;
+            &packed
+        } else {
+            bytes
+        };
         let sort = Sort::of(bytes).ok_or_else(|| Refused::Unusable(sort::why_not(bytes)))?;
+        if sort == Sort::Font {
+            font::about(bytes).map_err(Refused::Unusable)?;
+        }
         let (ending, made) = match sort {
             Sort::Picture(ending) => made(bytes, ending, Size::Fills(width, height))?,
             Sort::Icon => (
@@ -352,14 +382,36 @@ impl Store {
         Ok((name, false))
     }
 
-    /// Throws a file away. `knows` is what the user was told of what uses it: when that is another by now, it stays.
+    /// Adds the files of one font, or none of them. What the first is called from now on.
+    pub fn add_font(&self, files: &[(String, Vec<u8>)]) -> Result<String, Refused> {
+        let (mut first, mut new) = (None, Vec::new());
+        for (name, bytes) in files {
+            match self.add_to_library(name, bytes, (1, 1)) {
+                Ok((name, had)) => {
+                    new.extend((!had).then(|| name.clone()));
+                    first.get_or_insert(name);
+                }
+                Err(why) => {
+                    let _one = lock(&self.library);
+                    let _inside = self.enter();
+                    for name in new {
+                        let _ = disk::remove(&self.root, &folder(&self.root).join(name));
+                    }
+                    return Err(why);
+                }
+            }
+        }
+        first.ok_or(Refused::Missing)
+    }
+
+    /// Throws a file away, and a font with all its files. `knows` is what the user was told of what uses it: when that is another by now, it stays.
     pub fn delete_from_library(
         &self,
         name: &str,
         from: &str,
         knows: Option<&str>,
     ) -> Result<(), Refused> {
-        let _one = lock(&self.library);
+        let mut library = lock(&self.library);
         // Nothing is saved between the look and the end of it.
         let _alone = self.change_alone()?;
         let _inside = self.enter();
@@ -369,9 +421,19 @@ impl Store {
             return Err(Refused::Stale(Some(version)));
         }
         let uses = self.uses()?;
-        if told(uses.of(name), &uses.unsure).as_deref() != knows {
-            return Err(Refused::Used(say(uses.of(name))));
+        let all = faces::all(&mut library, root)?;
+        let fonts = faces::fonts(&all);
+        let font = fonts
+            .iter()
+            .find(|font| folder(root).join(&font[0].name) == path);
+        let used = font.map_or_else(
+            || uses.of(name).to_vec(),
+            |font| faces::uses_of(font, &all, &uses),
+        );
+        if told(&used, &uses.unsure).as_deref() != knows {
+            return Err(Refused::Used(say(&used)));
         }
+        let more = font.map_or(&[][..], |font| &font[1..]);
         self.change(|| {
             let top = root.join(trash::FOLDER);
             let stamp = clock::stamp(clock::now());
@@ -381,7 +443,11 @@ impl Store {
             disk::take(root, &path, &to.join(own)).map_err(|e| {
                 disk::remove_empty(&top, &to);
                 refused(e)
-            })
+            })?;
+            for Face { name, .. } in more {
+                disk::take(root, &folder(root).join(name), &to.join(name)).map_err(refused)?;
+            }
+            Ok(())
         })
     }
 
@@ -433,7 +499,7 @@ impl Store {
         Ok(())
     }
 
-    /// The file that was thrown away with this name and in this version is there again.
+    /// The file that was thrown away with this name and in this version is there again, and so are those that went with it.
     pub fn put_back_in_library(&self, name: &str, from: &str) -> Result<(), Refused> {
         let _one = lock(&self.library);
         let _inside = self.enter_to_change()?;
@@ -453,7 +519,15 @@ impl Store {
                 let say = "There is another file with this name by now.";
                 return Err(Refused::Unusable(say.into()));
             }
-            return self.back(&path, &to);
+            self.back(&path, &to)?;
+            // What went in one go with a font are its other files.
+            for name in disk::names(root, &folder).unwrap_or_default() {
+                let to = self::folder(root).join(&name);
+                if disk::is_missing(&to) {
+                    self.back(&folder.join(&name), &to)?;
+                }
+            }
+            return Ok(());
         }
         Err(Refused::Missing)
     }
@@ -500,6 +574,7 @@ fn one(library: &mut Library, name: &str, path: &Path, about: &Metadata) -> List
     let other = |problem: &str| Known {
         kind: WireLibraryFileKind::Other,
         size: None,
+        font: None,
         problem: Some(problem.into()),
     };
     let mut version = version(path).filter(|_| about.is_file());
@@ -536,6 +611,8 @@ fn one(library: &mut Library, name: &str, path: &Path, about: &Metadata) -> List
         size: found.size,
         version,
         same: None,
+        font: found.font,
+        faces: Vec::new(),
         problem: found.problem.or_else(unnamed),
         uses: Vec::new(),
         told: None,

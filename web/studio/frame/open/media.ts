@@ -12,7 +12,7 @@ export async function kindOf(file: Blob): Promise<{ is: "package" | "media"; wor
   const media = (word: string) => ({ is: "media" as const, word });
   if (head.startsWith("\u0089PNG") || head.startsWith("\u00ff\u00d8\u00ff")) return media("a picture");
   if (head.startsWith("RIFF") && head.slice(8, 12) === "WEBP") return media("a picture");
-  if (head.startsWith("wOF2")) return media("a font");
+  if (["wOF2", "OTTO", "\0\u0001\0\0"].some((start) => head.startsWith(start))) return media("a font");
   if (head.slice(4, 8) === "ftyp" || head.startsWith("\u001aE\u00df\u00a3")) return media("a video");
   if (plain.startsWith("<")) return media("an SVG picture");
   return media("");

@@ -140,6 +140,7 @@ fn gather(value: &Value, has_fonts: bool, found: &mut BTreeSet<String>) {
         Value::Object(map) => {
             for (key, item) in map {
                 if let Some(font) = item.as_str().filter(|_| has_fonts && key == "font") {
+                    let font = font.strip_prefix("mine/").unwrap_or(font);
                     found.insert(format!("{}.woff2", font.to_lowercase()));
                 }
                 gather(item, has_fonts, found);

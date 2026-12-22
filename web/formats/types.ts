@@ -6651,7 +6651,7 @@ export interface Style {
  */
 export interface TextStyle {
   /**
-   * A name from fonts, or mono.
+   * A name from fonts, or mono. What you change in a theme can also name a font of your library, as mine/ and its name there.
    */
   font?: string;
   /**
@@ -8113,6 +8113,50 @@ export interface WireFile {
   busy?: boolean;
 }
 /**
+ * GET /api/fonts/<name>: the files of a font in the library, for whoever draws with it. Each is at /api/fonts/<name>/<file>.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireFont".
+ */
+export interface WireFont {
+  /**
+   * The one that was named first.
+   */
+  faces: WireFontFace[];
+}
+/**
+ * One file of a font.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireFontFace".
+ */
+export interface WireFontFace {
+  /**
+   * Its name in the library.
+   */
+  file: string;
+  /**
+   * 400, or 100 900 for one with every weight.
+   */
+  weight: string;
+  /**
+   * Its letters lean.
+   */
+  slant: boolean;
+}
+/**
+ * POST /api/fonts: has a font from Google fetched into the library. The answer is WireAddedFile, with the name of its first file.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireGetFont".
+ */
+export interface WireGetFont {
+  /**
+   * Its name there, as the list has it that comes with the app.
+   */
+  google: string;
+}
+/**
  * The answer to POST /api/files/themes/{id}/guide: the folder of the theme, with a guide for an agent in it.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -8260,6 +8304,7 @@ export interface WireLibraryFile {
    * Every file with this word here has the same bytes. Left out: there is no other one like it.
    */
   same?: string;
+  font?: WireLibraryFont;
   /**
    * Why it can't be used, in a sentence.
    */
@@ -8269,6 +8314,36 @@ export interface WireLibraryFile {
    * Stands for all that a delete has to tell of first, and is given back with it: ?told=. Left out: nothing uses it.
    */
   told?: string;
+}
+/**
+ * What a font says of itself. Of a font with several files only the first is in the list, for all of them.
+ */
+export interface WireLibraryFont {
+  /**
+   * What it is called with all its weights. Empty: it does not say.
+   */
+  family: string;
+  /**
+   * It was fetched from Google.
+   */
+  google: boolean;
+  faces: WireFontFace[];
+  /**
+   * Its licence by its name, or what it says itself. Left out: it says nothing.
+   */
+  licence?: string;
+  /**
+   * Whose it is, as it says itself.
+   */
+  by?: string;
+  /**
+   * Its licence lets it be given to others, so it goes along in a file.
+   */
+  free: boolean;
+  /**
+   * The letters it does not have, of those that are needed.
+   */
+  lacks: string;
 }
 /**
  * Something of the user's own that uses a file, a value or a connection.
