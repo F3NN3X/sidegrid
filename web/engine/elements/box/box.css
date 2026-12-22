@@ -39,10 +39,10 @@
   justify-content: flex-start;
 }
 :is(.row, .col)[data-justify="center"] {
-  justify-content: center;
+  /* What has no room sticks out at the end, where fit can see it. */
+  justify-content: safe center;
 }
 :is(.row, .col)[data-justify="end"] {
-  /* What has no room sticks out at the end, where fit can see it. */
   justify-content: safe flex-end;
 }
 :is(.row, .col)[data-justify="between"] {

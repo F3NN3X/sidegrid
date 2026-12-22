@@ -34,12 +34,9 @@
     }
   ],
   "pick": [
-    {
-      "below": {
-        "height": 100
-      },
-      "use": "low"
-    }
+    { "below": { "height": 70 }, "use": "low" },
+    { "below": { "width": 150 }, "use": "narrow" },
+    { "below": { "height": 100 }, "use": "low" }
   ],
   "view": {
     "col": [
@@ -119,6 +116,29 @@
     "state": "obs.state"
   },
   "layouts": {
+    "narrow": {
+      "col": [
+        { "text": "{obs.state}", "style": "title", "size": "L", "align": "center" },
+        {
+          "text": "{obs.since:h}:{obs.since:m}",
+          "align": "center",
+          "if": { "all": ["set.elapsed", "set.seconds", "obs.since"] },
+          "drop": 1
+        },
+        {
+          "text": "{obs.since:ago}",
+          "align": "center",
+          "if": { "all": ["set.elapsed", "!set.seconds", "obs.since"] },
+          "drop": 1
+        }
+      ],
+      "box": "tile",
+      "grow": 1,
+      "justify": "center",
+      "align": "center",
+      "gap": 0,
+      "state": "obs.state"
+    },
     "low": {
       "row": [
         {

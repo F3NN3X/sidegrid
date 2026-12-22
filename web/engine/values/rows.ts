@@ -74,8 +74,8 @@ export class Rows {
   #items = new Map<string, Item>();
   #scopes = new Map<string, Scope>();
   #frame: Frame = {};
-  /** Whether there was a row before. */
-  #hasBegun = false;
+  /** The rows that made the list longer when they came. One that only takes the place of another isn't one. */
+  #more = new Set<string>();
 
   /** `id` is another one for each list there is. */
   constructor(name: string, spec: ElementList, scope: Scope, id: string) {
@@ -94,13 +94,14 @@ export class Rows {
     this.#scope.wonder(name, list);
     const all = Array.isArray(list) ? this.#choose(named(list, names.keyOf(name)), look) : [];
     const before = this.#items;
-    this.#hasBegun ||= before.size > 0;
     this.#items = new Map(all.slice(0, MOST).map((one) => [one.key, one]));
     const others = [...this.#items.values()].filter(({ key, item, n }) => {
       const had = before.get(key);
       return had && (had.n !== n || !isSame(had.item, item));
     });
     this.#scope.changed(others.map(({ key }) => this.#own(key)));
+    if (this.#items.size > before.size) for (const key of this.#items.keys()) if (!before.has(key)) this.#more.add(key);
+    for (const key of this.#more) if (!this.#items.has(key)) this.#more.delete(key);
     for (const key of this.#scopes.keys()) if (!this.#items.has(key)) this.#scopes.delete(key);
     return { keys: [...this.#items.keys()], all: all.length, isKnown: Array.isArray(list) };
   };
@@ -149,7 +150,7 @@ export class Rows {
       key,
       now,
     };
-    const made = this.#scope.in(row, !this.#hasBegun);
+    const made = this.#scope.in(row, this.#more.has(key));
     this.#scopes.set(key, made);
     return made;
   }

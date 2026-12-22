@@ -116,7 +116,7 @@
           "repeat": "fans",
           "limit": 4,
           "across": "auto",
-          "wide": 130,
+          "wide": 165,
           "gap": 6,
           "if": { "all": ["set.fans", "fans"] },
           "drop": 1,

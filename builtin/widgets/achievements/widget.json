@@ -102,7 +102,7 @@
             {
               "row": [
                 { "number": "steam.achievements", "size": "XL" },
-                { "text": "{steam.unlocked} of {steam.all}", "style": "label", "size": "M" }
+                { "text": "{steam.unlocked} of {steam.all}", "style": "label", "size": "M", "drop": 7 }
               ],
               "gap": 12,
               "justify": "between",

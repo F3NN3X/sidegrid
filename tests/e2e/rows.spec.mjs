@@ -29,6 +29,11 @@ const widgets = {
     grow: 1,
     as: { col: [{ row: line }, { text: "It is hot now", if: { value: "item.temp", above: 50 } }] },
   }),
+  "mine/late": mine({
+    repeat: "made.rows",
+    grow: 1,
+    as: { col: [{ row: line }, { row: [{ text: "Late", grow: 1 }, { number: "made.late" }], if: "made.late" }] },
+  }),
   "mine/chat": mine({ repeat: "made.chat", grow: 1, as: { text: "{item.text}", lines: 6 } }),
   "mine/feed": JSON.parse(readFileSync("builtin/widgets/chat-feed/widget.json", "utf8")),
   "mine/turns": mine({
@@ -50,6 +55,7 @@ const pages = [
   { id: "one", title: "One", cards: [card("table", "table", [0, 0, 1, 1]), card("list", "list", [1, 0, 1, 1])] },
   { id: "two", title: "Two", cards: [card("value", "value", [0, 0, 1, 1])] },
   { id: "rows", title: "Rows", cards: [card("hot", "hot", [0, 0, 1, 1]), card("chat", "chat", [1, 0, 1, 1])] },
+  { id: "late", title: "Late", cards: [card("late", "late", [0, 0, 1, 1])] },
   { id: "tiles", title: "Tiles", cards: [card("a", "one", [0, 0, 1, 1]), card("b", "four", [1, 0, 1, 1])] },
 ];
 const screen = {
@@ -72,6 +78,7 @@ const known = {
   "chat.channel": { type: "text" },
   "made.on": { type: "bool" },
   "made.v": { unit: "%", max: 100 },
+  "made.late": { unit: "%", max: 100 },
 };
 const rows = (...temps) => temps.map((temp, i) => ({ id: `r${i}`, name: `Example ${i}`, temp }));
 const chat = (...long) =>
@@ -154,6 +161,25 @@ test("a value in a row finds no size again, and a list shows as many rows as the
   pc.set({ "made.chat": chat() });
   await expect.poll(() => seen(page, "chat")).toEqual(whole(shown, 30));
   expect([await fits(page), await sizeOf(page, "hot"), await sizeOf(page, "chat")]).toEqual(before);
+});
+
+test("a value that comes after its row has room, once", async ({ page }) => {
+  pc.show("late");
+  await expect(page.locator('[data-card="late"] .item')).toHaveCount(4);
+  const before = await sizeOf(page, "late");
+  pc.set({ "made.late": 5 });
+  await expect.poll(() => sizeOf(page, "late")).not.toBe(before);
+  const { shown, whole } = await seen(page, "late");
+  expect(whole).toBe(shown);
+  const [now, ran] = [await sizeOf(page, "late"), await fits(page)];
+  pc.set({ "made.late": 100 });
+  const late = page.locator('[data-card="late"]');
+  await expect(late).toContainText("100");
+  for (const value of [null, 30, null, 40]) {
+    pc.set({ "made.late": value });
+    await expect(late.getByText("Late").first()).toBeVisible({ visible: value !== null });
+  }
+  expect([await sizeOf(page, "late"), await fits(page)]).toEqual([now, ran]);
 });
 
 test("tiles in another number of columns have a size of their own", async ({ page }) => {

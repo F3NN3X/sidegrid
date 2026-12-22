@@ -1,5 +1,5 @@
 // One element of a widget: which one it is, and whether it is there now.
-import { type ComponentType, memo, type ReactNode, useLayoutEffect, useMemo } from "react";
+import { type ComponentType, memo, type ReactNode, useLayoutEffect, useMemo, useRef } from "react";
 import type { Condition, Element as Spec } from "../formats/types";
 import { ArtElement } from "./elements/art/art";
 import { BarElement } from "./elements/bar/bar";
@@ -81,8 +81,23 @@ const KINDS: Record<string, Kind> = {
 export function While({ when, scope, instead = null, children }: Conditional) {
   const read = useMemo(() => scope.condition(when), [scope, when]);
   const holds = useRead(scope, read);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the card has other parts each time it turns.
-  useLayoutEffect(scope.reshaped, [holds, scope]);
+  const lacks = useRead(
+    scope,
+    useMemo(() => scope.lacks(when), [scope, when]),
+  );
+  const lacked = useRef(false);
+  const hasRoom = useRef(false);
+  useLayoutEffect(() => {
+    // The card has other parts each time it turns.
+    scope.reshaped();
+    if (!holds) return;
+    // The first time, now that its value came and not because that changed. One that goes and comes back has its room.
+    if (lacked.current && !hasRoom.current) scope.learnt();
+    hasRoom.current = true;
+  }, [holds, scope]);
+  useLayoutEffect(() => {
+    lacked.current = lacks;
+  });
   return holds ? children : instead;
 }
 interface Conditional {

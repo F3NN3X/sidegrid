@@ -44,6 +44,15 @@
     display: none;
   }
 }
+/* A narrow one still has room for the whole time. */
+@container (max-width: 64px) {
+  .timeline .span > div {
+    padding-inline: 3px;
+  }
+  .timeline .span .text {
+    font-size: 11px;
+  }
+}
 @container (max-height: 42px) {
   .timeline .span .col > :not(:first-child) {
     display: none;

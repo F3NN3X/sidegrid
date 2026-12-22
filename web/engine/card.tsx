@@ -20,6 +20,7 @@ import { CardError, Element, While } from "./element";
 import { BackdropLayer } from "./elements/backdrop/backdrop";
 import { Line } from "./elements/text/text";
 import type { Box } from "./grid/place";
+import { hiding } from "./hidden";
 import { Details } from "./over/details";
 import { AskOnCard } from "./over/panels";
 import { Scope, type Shared, type Told } from "./scope";
@@ -173,9 +174,10 @@ function useArranged(whole: Named, told: Told): { scope: Scope; view: Spec; name
   if (!found) throw new CardError("This widget has nothing to show.");
   const { spec, name } = found;
   const view = useMemo(() => titled(spec, card), [spec, card]);
+  const shown = useMemo(() => hiding(widget, card), [widget, card]);
   const scope = useMemo(
-    () => new Scope({ card, names, my, units, heading: headingOf(view), script, slots }, shared, told),
-    [card, names, my, units, view, script, slots, shared, told],
+    () => new Scope({ card: shown, names, my, units, heading: headingOf(view), script, slots }, shared, told),
+    [shown, names, my, units, view, script, slots, shared, told],
   );
   return { scope, view, name };
 }

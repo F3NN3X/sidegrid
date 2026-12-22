@@ -2,8 +2,10 @@
 import { BESIDE, type Drop, type Lack } from "./room";
 import { heightOfMore, isAcross, itemsOf, partsOf } from "./rows";
 
-/** What a drawing and a graph keep of the size they have beside text of the normal size. */
-const [DRAWING, GRAPH] = [0.85, 0.7];
+/** What a drawing, a graph and a bar beside a text keep of the size they have beside text of the normal size. */
+const [DRAWING, GRAPH, BAR] = [0.85, 0.7, 0.5];
+/** Bars that get the width a text leaves them. */
+const BESIDE_TEXT = ":is(.row, .cell) > :is(.bar:not([data-upright]), .range)";
 /** A list with less to see than this has no room. */
 const LEAST_ROWS = 2;
 export const HEADING = "heading";
@@ -20,6 +22,8 @@ export interface Parts {
   under: [over: string, below: string][];
   headings: HTMLElement[];
   drops: Drop[];
+  /** What stands round those that may go, the innermost first. With nothing left in it, it takes no room either. */
+  holders: HTMLElement[];
   drawings: HTMLElement[];
   lists: HTMLElement[];
   /** How many rows a list has to have room for to be worth it. */
@@ -33,6 +37,9 @@ export interface Parts {
  * drawn at the size of its list, and ends where it has no more lines. In a field that is to be full it is a name like any other.
  */
 const MESSAGE = ".rows:not([data-fill]) > .item .text[data-live][data-lines]";
+
+/** What a note at the top says from a value. It has a room of its own, so what it says decides no size either: see heading.tsx. */
+const NOTE = ".heading > [data-part=note][data-live]";
 
 const groupOf = (text: Element, lists: Element[]) => {
   const list = text.closest(".list");
@@ -60,7 +67,7 @@ export function partsIn(body: HTMLElement): Parts {
   const lists = all(".list");
   const texts = new Map<string, HTMLElement[]>();
   // What stands in a block of a timeline has the room its time gives it, and in a place of a drawing what that gives: they decide no size.
-  for (const text of all(`.text:not(.more, ${GIVEN} .text, ${MESSAGE})`)) {
+  for (const text of all(`.text:not(.more, ${GIVEN} .text, ${MESSAGE}, ${NOTE})`)) {
     const group = groupOf(text, lists);
     texts.set(group, [...(texts.get(group) ?? []), text]);
   }
@@ -76,8 +83,11 @@ export function partsIn(body: HTMLElement): Parts {
     under: underIn(all(".col"), lists),
     headings: all(".heading"),
     drops: all("[data-drop]").map((node) => [Number(node.getAttribute("data-drop")), node]),
+    holders: all(":is(.row, .col):not([data-part])")
+      .filter((box) => box.matches("[data-bare]") || box.querySelector("[data-drop]"))
+      .reverse(),
     drawings: all(
-      ".gauge, .rings, .clock, .timeline, .trend, .heat, .meter, .spectrum, .fader, .draw, .web, .video, .bar[data-upright]",
+      `.gauge, .rings, .clock, .timeline, .trend, .heat, .meter, .spectrum, .fader, .draw, .web, .video, .bar[data-upright], ${BESIDE_TEXT}`,
     ),
     lists,
     // What stands side by side and shares the height is a drawing each: one that can be seen says more than two that can't.
@@ -124,6 +134,10 @@ const LEAST_TEXT = 11;
 /** Whether some of these can be written smaller. */
 export const canShrink = ({ texts }: Parts, group: string) =>
   (texts.get(group) ?? []).some((text) => Number.parseFloat(getComputedStyle(text).fontSize) > LEAST_TEXT);
+
+/** How much of the text of these that is cut the most can be seen: that much smaller it is whole, or nearly. */
+export const shareSeen = ({ texts }: Parts, group: string) =>
+  Math.min(1, ...(texts.get(group) ?? []).map((text) => text.clientWidth / (text.clientWidth + cutOff(text) + 1) || 1));
 
 /** What says what a number is. Without it the number is of nothing, so it is the last that is cut. */
 export const isLabel = (group: string) => /^(label|title) /.test(group);
@@ -275,9 +289,14 @@ export const isUseless = ({ texts }: Parts) =>
 /** The least each drawing keeps of its size, however large the text beside it can become. */
 export const leastOf = ({ drawings }: Parts) =>
   drawings.map((node): [width: number, height: number] => {
-    const least = node.matches(".trend, .heat, .timeline, .draw, .web, .video") ? GRAPH : DRAWING;
+    const isGraph = node.matches(".trend, .heat, .timeline, .draw, .web, .video");
+    const least = isGraph ? GRAPH : node.matches(BESIDE_TEXT) ? BAR : DRAWING;
     return [node.offsetWidth * least, node.offsetHeight * least];
   });
 
 export const holdsSize = ({ drawings }: Parts, least: [number, number][]) =>
-  drawings.every((node, i) => node.offsetWidth >= least[i][0] && node.offsetHeight >= least[i][1]);
+  drawings.every((node, i) => {
+    // Those in rows that aren't shown at this size have none.
+    if (node.getClientRects().length === 0) return true;
+    return node.offsetWidth >= least[i][0] && node.offsetHeight >= least[i][1];
+  });

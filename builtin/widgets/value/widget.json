@@ -67,6 +67,7 @@
   "pick": [
     { "below": { "width": 180, "height": 130 }, "use": "small" },
     { "below": { "height": 130 }, "if": { "value": "set.style", "is": "gauge" }, "use": "small" },
+    { "below": { "height": 120 }, "if": { "value": "set.style", "is": "number" }, "use": "small" },
     { "below": { "width": 200 }, "if": { "value": "set.style", "is": "line" }, "use": "small" },
     { "if": { "value": "set.style", "is": "gauge" }, "use": "gauge" },
     { "below": { "height": 90 }, "if": { "value": "set.style", "is": "line" }, "use": "line" },
@@ -79,8 +80,8 @@
   ],
   "view": {
     "col": [
-      { "text": "{set.value:label}", "style": "label", "if": "!set.name" },
-      { "text": "{set.name}", "style": "label", "if": "set.name" },
+      { "text": "{set.value:label}", "style": "label", "lines": 2, "if": "!set.name" },
+      { "text": "{set.name}", "style": "label", "lines": 2, "if": "set.name" },
       {
         "number": "{set.value}",
         "size": "XXL",
@@ -146,7 +147,10 @@
         "if": {
           "all": [
             { "value": "set.style", "is": "bar" },
-            { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
+            {
+              "value": "set.value",
+              "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"]
+            },
             {
               "any": [
                 { "value": "{set.value}", "above": -1000000000000000 },
@@ -164,7 +168,10 @@
         "if": {
           "all": [
             { "value": "set.style", "is": "graph" },
-            { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
+            {
+              "value": "set.value",
+              "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"]
+            },
             {
               "any": [
                 { "value": "{set.value}", "above": -1000000000000000 },
@@ -184,6 +191,7 @@
           "style": "label",
           "align": "center",
           "size": "XS",
+          "lines": 2,
           "if": { "all": ["!set.name", "!set.inside"] }
         },
         {
@@ -191,6 +199,7 @@
           "style": "label",
           "align": "center",
           "size": "XS",
+          "lines": 2,
           "if": { "all": ["set.name", "!set.inside"] }
         },
         {
@@ -200,7 +209,10 @@
           "if": {
             "all": [
               "!set.inside",
-              { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
+              {
+                "value": "set.value",
+                "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"]
+              },
               {
                 "any": [
                   { "value": "{set.value}", "above": -1000000000000000 },
@@ -218,7 +230,10 @@
             "all": [
               "set.inside",
               "!set.name",
-              { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
+              {
+                "value": "set.value",
+                "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"]
+              },
               {
                 "any": [
                   { "value": "{set.value}", "above": -1000000000000000 },
@@ -236,7 +251,10 @@
             "all": [
               "set.inside",
               "set.name",
-              { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
+              {
+                "value": "set.value",
+                "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"]
+              },
               {
                 "any": [
                   { "value": "{set.value}", "above": -1000000000000000 },
@@ -272,8 +290,8 @@
     },
     "small": {
       "col": [
-        { "text": "{set.value:label}", "style": "label", "if": "!set.name" },
-        { "text": "{set.name}", "style": "label", "if": "set.name" },
+        { "text": "{set.value:label}", "style": "label", "lines": 2, "if": "!set.name" },
+        { "text": "{set.name}", "style": "label", "lines": 2, "if": "set.name" },
         {
           "number": "{set.value}",
           "size": "L",
@@ -365,7 +383,10 @@
           "if": {
             "all": [
               { "value": "set.place", "is": "over" },
-              { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
+              {
+                "value": "set.value",
+                "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"]
+              },
               {
                 "any": [
                   { "value": "{set.value}", "above": -1000000000000000 },

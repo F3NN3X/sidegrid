@@ -20,10 +20,13 @@
       ]
     }
   ],
-  "pick": [{ "below": { "width": 300, "height": 150 }, "use": "small" }],
+  "pick": [
+    { "below": { "width": 300, "height": 150 }, "use": "small" },
+    { "below": { "height": 120 }, "use": "small" }
+  ],
   "view": {
     "col": [
-      { "heading": "Frame times", "icon": "chart", "id": "heading", "optional": "Heading" },
+      { "heading": "Frame times", "icon": "chart", "id": "heading", "optional": "Heading", "drop": 10 },
       { "text": "{game.name}", "style": "label", "if": "game.name", "id": "name", "optional": "Game", "drop": 6 },
       {
         "col": [

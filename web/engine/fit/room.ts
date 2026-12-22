@@ -58,24 +58,41 @@ function leastOfOne(node: HTMLElement, side: Side): number {
   if (isText || node.matches("[data-part=icon], .symbol")) return isText && side === "Width" ? 0 : sizeOf(node, side);
   const { flexGrow, minWidth, minHeight } = getComputedStyle(node);
   if (side === "Width") return Number.parseFloat(minWidth) || 0;
-  // What grows into the room there is needs no more than its sheet gives it.
-  return Number(flexGrow) > 0 ? Number.parseFloat(minHeight) || 0 : sizeOf(node, side);
+  // What grows into the room there is needs no more than its sheet gives it, and neither does a picture as high as what is beside it.
+  return Number(flexGrow) > 0 || node.matches(".row > .picture:not([data-size])")
+    ? Number.parseFloat(minHeight) || 0
+    : sizeOf(node, side);
 }
 
 /** A list of which as many stand side by side as there is room for, and share the height. */
 export const BESIDE = ".rows[data-fill][data-across=auto]";
-/** How much lower a line of such a list would be without these: as much as each on it. */
-function freedIn(list: Element, gone: Element[]): number {
-  const items = [...list.querySelectorAll(`:scope > ${BESIDE} > .item`)];
-  return items.length > 0 ? Math.min(...items.map((item) => freed(item, "Height", gone))) : 0;
+/**
+ * How much lower a list would be without these. Of one whose lines share the height, as much as each on a line. Of another, what they take
+ * in the rows it has to show, and of those on one line the least.
+ */
+function freedIn(node: Element, gone: Element[], list: Least): number {
+  const items = [...node.querySelectorAll<HTMLElement>(":scope > .rows > .item")];
+  const least = (some: HTMLElement[]) =>
+    Math.min(...some.map((item) => leastSize(item, "Height", [], list) - leastSize(item, "Height", gone, list)));
+  if (items.length === 0) return 0;
+  if (node.querySelector(`:scope > ${BESIDE}`)) return least(items);
+  const shown = items.slice(0, list.rows);
+  const lines = new Set(shown.map((item) => item.offsetTop));
+  return [...lines].reduce((sum, top) => sum + least(shown.filter((item) => item.offsetTop === top)), 0);
+}
+
+/** The least height of a list, and how many rows that is. */
+interface Least {
+  rows: number;
+  of: (list: HTMLElement) => number;
 }
 
 /** How large it has to be at least without these. */
-function leastSize(node: HTMLElement, side: Side, gone: Element[], leastOfList: (list: HTMLElement) => number): number {
+function leastSize(node: HTMLElement, side: Side, gone: Element[], list: Least): number {
   if (gone.includes(node) || node.getClientRects().length === 0) return 0;
-  if (node.matches(".list")) return side === "Height" ? leastOfList(node) - freedIn(node, gone) : 0;
-  if (!node.matches(".body, .row, .col, .stat")) return leastOfOne(node, side);
-  const parts = ([...node.children] as HTMLElement[]).map((part) => leastSize(part, side, gone, leastOfList));
+  if (node.matches(".list")) return side === "Height" ? list.of(node) - freedIn(node, gone, list) : 0;
+  if (!node.matches(".body, .row, .col, .stat, .item, .cell")) return leastOfOne(node, side);
+  const parts = ([...node.children] as HTMLElement[]).map((part) => leastSize(part, side, gone, list));
   const style = getComputedStyle(node);
   const [start, end] =
     side === "Width" ? [style.paddingLeft, style.paddingRight] : [style.paddingTop, style.paddingBottom];
@@ -89,10 +106,10 @@ function leastSize(node: HTMLElement, side: Side, gone: Element[], leastOfList: 
  * The same, but what sticks out on a side told once, for all of the card: a box that has no room is often pressed by the others, and what
  * they would give it they may need themselves. When there would be room for each, it stays as it is seen.
  */
-export function inAll(lacks: Lack[], body: HTMLElement, leastOfList: (list: HTMLElement) => number): Lack[] {
+export function inAll(lacks: Lack[], body: HTMLElement, list: Least): Lack[] {
   return (["Width", "Height"] as const).flatMap((side) => {
     const seen = lacks.filter((lack) => lack.side === side);
-    const without = (gone: Element[]) => leastSize(body, side, gone, leastOfList) - body[`client${side}`];
+    const without = (gone: Element[]) => leastSize(body, side, gone, list) - body[`client${side}`];
     const by = seen.length > 0 ? without([]) : 0;
     return by > 1 ? [{ node: body, side, by, without }] : seen;
   });

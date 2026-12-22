@@ -26,7 +26,10 @@
     }
   ],
   "presets": [{ "id": "one", "title": "One drive", "set": { "view": "one" } }],
-  "pick": [{ "if": { "value": "set.view", "is": "one" }, "use": "one" }],
+  "pick": [
+    { "below": { "width": 400 }, "if": { "value": "set.view", "is": "one" }, "use": "one-narrow" },
+    { "if": { "value": "set.view", "is": "one" }, "use": "one" }
+  ],
   "view": {
     "col": [
       { "heading": "Drive health", "icon": "heart", "id": "heading", "optional": "Heading", "drop": 6 },
@@ -143,6 +146,85 @@
                   }
                 ],
                 "grow": 1,
+                "justify": "center",
+                "gap": 6
+              }
+            ],
+            "gap": 16
+          },
+          "if": { "any": [{ "value": "set.drive", "is": "auto" }, "drives.{set.drive}.name"] }
+        },
+        {
+          "col": [{ "text": "This drive is not there now", "align": "center", "lines": 3, "style": "label" }],
+          "justify": "center",
+          "grow": 1,
+          "if": {
+            "all": [{ "value": "set.drive", "not": "auto" }, { "value": "drives.{set.drive}.name", "missing": true }]
+          }
+        }
+      ]
+    },
+    "one-narrow": {
+      "col": [
+        {
+          "repeat": "drives",
+          "where": {
+            "all": [
+              { "any": [{ "value": "set.drive", "is": "auto" }, { "value": "item.key", "is": "{set.drive}" }] },
+              {
+                "any": [
+                  { "value": "item.life", "above": -1 },
+                  { "value": "item.temp", "above": -1 },
+                  { "value": "item.hours", "above": -1 },
+                  { "value": "item.written", "above": -1 }
+                ]
+              }
+            ]
+          },
+          "sort": "item.life",
+          "limit": 1,
+          "overflow": "cut",
+          "fill": true,
+          "grow": 1,
+          "empty": "No readings",
+          "as": {
+            "row": [
+              { "gauge": "item.life", "label": "Left", "grow": 2, "if": { "value": "item.life", "above": -1 } },
+              {
+                "col": [
+                  { "text": "{item.name}", "style": "title", "id": "name", "optional": "Name", "drop": 4 },
+                  {
+                    "stat": "item.temp",
+                    "label": "Temp",
+                    "state": { "danger": { "value": "item.temp", "above": "item.limit" } },
+                    "if": { "value": "item.temp", "above": -1 }
+                  },
+                  {
+                    "stat": "item.spare",
+                    "label": "Spare",
+                    "if": { "value": "item.spare", "above": -1 },
+                    "id": "spare",
+                    "optional": "Spare",
+                    "drop": 3
+                  },
+                  {
+                    "stat": "item.written",
+                    "label": "Written",
+                    "if": { "value": "item.written", "above": -1 },
+                    "id": "written",
+                    "optional": "Written",
+                    "drop": 2
+                  },
+                  {
+                    "stat": "item.hours",
+                    "label": "On for",
+                    "if": { "value": "item.hours", "above": -1 },
+                    "id": "hours",
+                    "optional": "On for",
+                    "drop": 1
+                  }
+                ],
+                "grow": 3,
                 "justify": "center",
                 "gap": 6
               }

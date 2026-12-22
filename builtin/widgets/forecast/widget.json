@@ -64,11 +64,7 @@
       "default": 5,
       "if": {
         "value": "set.view",
-        "is": [
-          "full",
-          "forecast",
-          "week"
-        ]
+        "is": ["full", "forecast", "week"]
       }
     },
     {
@@ -328,10 +324,7 @@
             "lines": 2,
             "if": {
               "value": "this.sun",
-              "is": [
-                "up",
-                "down"
-              ]
+              "is": ["up", "down"]
             },
             "id": "sun",
             "optional": "No sunrise or sunset",
@@ -481,14 +474,8 @@
               },
               {
                 "cell": {
-                  "range": [
-                    "item.low",
-                    "item.high"
-                  ],
-                  "within": [
-                    "this.low",
-                    "this.high"
-                  ]
+                  "range": ["item.low", "item.high"],
+                  "within": ["this.low", "this.high"]
                 },
                 "grow": 1,
                 "drop": 2
@@ -636,10 +623,7 @@
                   "style": "label",
                   "if": {
                     "value": "this.sun",
-                    "is": [
-                      "up",
-                      "down"
-                    ]
+                    "is": ["up", "down"]
                   },
                   "id": "sun",
                   "optional": "No sunrise or sunset",
@@ -771,16 +755,8 @@
               "col": [
                 {
                   "row": [
-                    {
-                      "art": "this.kind",
-                      "size": "XL"
-                    },
-                    {
-                      "number": "this.temp",
-                      "size": "XXL",
-                      "align": "start",
-                      "grow": 1
-                    }
+                    { "art": "this.kind", "size": "XL" },
+                    { "number": "this.temp", "size": "XXL", "align": "start", "grow": 1 }
                   ],
                   "gap": 14,
                   "align": "center"
@@ -788,10 +764,7 @@
                 {
                   "stat": "this.feels",
                   "label": "Feels like",
-                  "if": {
-                    "value": "this.feels",
-                    "above": -300
-                  },
+                  "if": { "value": "this.feels", "above": -300 },
                   "id": "feels",
                   "optional": "Feels like",
                   "drop": 6
@@ -870,10 +843,7 @@
                   "lines": 2,
                   "if": {
                     "value": "this.sun",
-                    "is": [
-                      "up",
-                      "down"
-                    ]
+                    "is": ["up", "down"]
                   },
                   "id": "sun",
                   "optional": "No sunrise or sunset",
@@ -1024,10 +994,7 @@
           "lines": 2,
           "if": {
             "value": "this.sun",
-            "is": [
-              "up",
-              "down"
-            ]
+            "is": ["up", "down"]
           },
           "id": "sun",
           "optional": "No sunrise or sunset",
@@ -1248,14 +1215,8 @@
             },
             {
               "cell": {
-                "range": [
-                  "item.low",
-                  "item.high"
-                ],
-                "within": [
-                  "this.low",
-                  "this.high"
-                ]
+                "range": ["item.low", "item.high"],
+                "within": ["this.low", "this.high"]
               },
               "grow": 1,
               "drop": 2
@@ -1330,20 +1291,10 @@
     },
     "minimal": {
       "row": [
-        {
-          "art": "this.kind",
-          "size": "L",
-          "id": "picture",
-          "optional": "Picture",
-          "drop": 2
-        },
+        { "art": "this.kind", "size": "L", "id": "picture", "optional": "Picture", "drop": 2 },
         {
           "col": [
-            {
-              "number": "this.temp",
-              "size": "XXL",
-              "align": "center"
-            },
+            { "number": "this.temp", "size": "XXL", "align": "center" },
             {
               "text": "{this.text}",
               "if": "this.text",

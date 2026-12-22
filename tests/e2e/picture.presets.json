@@ -3,7 +3,11 @@
   "layouts": [
     "batteries: narrow is not drawn",
     "batteries: narrow-single is not drawn",
+    "fps: low is not drawn",
+    "memory: narrow is not drawn",
     "now-playing: low is not drawn",
-    "now-playing: low-record is not drawn"
+    "now-playing: low-record is not drawn",
+    "on-air: narrow is not drawn",
+    "playing: narrow is not drawn"
   ]
 }

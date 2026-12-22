@@ -18,7 +18,7 @@ interface Line {
   /** Hidden as long as none of its values is known. */
   isExtra?: boolean;
   scope: Scope;
-  rest?: ReturnType<typeof common>;
+  rest?: { "data-drop"?: number; style?: CSSProperties };
 }
 
 /** A text with its values in it, as every element writes one. */

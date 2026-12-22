@@ -3667,6 +3667,7 @@
               {
                 "text": "{item.name}",
                 "style": "label",
+                "lines": 2,
                 "size": "XS",
                 "if": {
                   "all": [
@@ -3802,6 +3803,7 @@
                       {
                         "text": "{item.name}",
                         "style": "label",
+                        "lines": 2,
                         "size": "S",
                         "if": {
                           "all": [
@@ -3818,6 +3820,7 @@
                           {
                             "text": "{item.name}",
                             "style": "label",
+                            "lines": 2,
                             "size": "S",
                             "if": {
                               "all": [
@@ -3992,6 +3995,7 @@
               {
                 "text": "{item.name}",
                 "style": "label",
+                "lines": 2,
                 "size": "XS",
                 "if": {
                   "all": [
@@ -4127,6 +4131,7 @@
                       {
                         "text": "{item.name}",
                         "style": "label",
+                        "lines": 2,
                         "size": "S",
                         "if": {
                           "all": [
@@ -4143,6 +4148,7 @@
                           {
                             "text": "{item.name}",
                             "style": "label",
+                            "lines": 2,
                             "size": "S",
                             "if": {
                               "all": [
@@ -4317,6 +4323,7 @@
               {
                 "text": "{item.name}",
                 "style": "label",
+                "lines": 2,
                 "size": "XS",
                 "if": {
                   "all": [
@@ -4452,6 +4459,7 @@
                       {
                         "text": "{item.name}",
                         "style": "label",
+                        "lines": 2,
                         "size": "S",
                         "if": {
                           "all": [
@@ -4468,6 +4476,7 @@
                           {
                             "text": "{item.name}",
                             "style": "label",
+                            "lines": 2,
                             "size": "S",
                             "if": {
                               "all": [
