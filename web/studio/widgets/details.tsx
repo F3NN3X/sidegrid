@@ -151,7 +151,7 @@ export function WidgetDetails({ widget, doc, around, worn, name, onPut, onCopy, 
   const wrong = useWrong(own, doc);
   if (!now) return null;
   return (
-    <Details title={title} about={madeBy(own, around)} onClose={onClose}>
+    <Details title={title} help={`widget:${own}`} about={madeBy(own, around)} onClose={onClose}>
       <Group>
         {wrong && <Note kind="alert">Its file has a mistake: {wrong}</Note>}
         <Closely widget={doc} card={now.card} worn={worn} name={name} />

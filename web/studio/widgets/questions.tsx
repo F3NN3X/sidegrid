@@ -8,6 +8,7 @@ import { asUse, placesOfWidget, unsureOf } from "../draw/used.ts";
 import { Uses } from "../draw/uses.tsx";
 import { makeOwn } from "../files/own.ts";
 import { LONGEST } from "../files/whole.ts";
+import { useUnsaved } from "../frame/unsaved.tsx";
 import { originOf } from "../pick/widget/kinds.ts";
 import { sourceOf } from "../pick/widget/thing.ts";
 
@@ -22,9 +23,9 @@ interface CopyProps {
 /** Makes one of the user's own from another. */
 export function CopyQuestion({ name: from, title: was, around, onMade, onClose }: CopyProps) {
   const isMine = originOf(from) === "mine";
-  const [title, setTitle] = useState(() =>
-    isMine ? `${was.slice(0, LONGEST - 5)} copy` : `My ${was}`.slice(0, LONGEST),
-  );
+  const [first] = useState(() => (isMine ? `${was.slice(0, LONGEST - 5)} copy` : `My ${was}`.slice(0, LONGEST)));
+  const [title, setTitle] = useState(first);
+  const isMade = useUnsaved("copy", () => title !== first);
   const [isBusy, setBusy] = useState(false);
   const [why, setWhy] = useState<string>();
   const name = title.trim();
@@ -34,6 +35,7 @@ export function CopyQuestion({ name: from, title: was, around, onMade, onClose }
     const made = await makeOwn(from, name, around);
     setBusy(false);
     if ("why" in made) return setWhy(made.why);
+    isMade();
     onMade(made.name, name);
   };
   const source = sourceOf(around, from);

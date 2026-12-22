@@ -4,7 +4,7 @@ import type { IconName } from "../../ui/icon.tsx";
 import { Entry } from "../../ui/list.tsx";
 import { go, replace } from "../frame/address.ts";
 import { Layout } from "../frame/layout.tsx";
-import type { SectionProps } from "../frame/sections.ts";
+import { SECTIONS, type SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { leave } from "../frame/unsaved.tsx";
 import { Waiting } from "../frame/waiting.tsx";
@@ -20,7 +20,7 @@ import styles from "./section.module.css";
 import { ValueDetails } from "./value-details.tsx";
 import { Values } from "./values.tsx";
 
-const PARTS = ["overview", "connections", "decks", "agents", "values"];
+const PARTS = ["overview", ...(SECTIONS.find(({ id }) => id === "sources")?.parts ?? [])];
 /** Where what is connected can be changed. */
 const CONNECTED = ["connections", "decks"];
 

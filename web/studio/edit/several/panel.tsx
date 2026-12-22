@@ -46,7 +46,12 @@ export function SeveralPanel({ edit }: { edit: Editing }) {
   const [locked, off] = [picked.filter((card) => card.locked).length, picked.filter((card) => card.off).length];
   const about = [locked > 0 && `${locked} locked`, off > 0 && `${off} hidden`].filter(Boolean).join(", ");
   return (
-    <Details title={nameOfAll(picked, edit)} about={about || "Chosen together"} onClose={() => choose(undefined)}>
+    <Details
+      help="edit/several-at-once"
+      title={nameOfAll(picked, edit)}
+      about={about || "Chosen together"}
+      onClose={() => choose(undefined)}
+    >
       <Group>
         <div className={styles.ways}>
           <Button icon="copy" tip={keysOf("duplicate")} onClick={() => duplicate(edit, picked)}>

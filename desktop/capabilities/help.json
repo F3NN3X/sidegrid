@@ -1,0 +1,7 @@
+{
+  "identifier": "help",
+  "description": "What only the window for Help does: it leads to a place in the studio or in Settings.",
+  "windows": ["help"],
+  "remote": { "urls": ["http://studio.localhost:*"] },
+  "permissions": ["open-settings", "open-place"]
+}

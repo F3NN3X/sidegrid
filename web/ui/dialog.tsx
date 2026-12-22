@@ -6,6 +6,8 @@ interface Props {
   title: string;
   /** Something is beside what is chosen, such as a picture of it. */
   isWide?: boolean;
+  /** What F1 opens while it is open: an article of Help. */
+  help?: string;
   /** The buttons at its end, the main one last. */
   foot?: ReactNode;
   /** Escape or the cross was pressed. It goes when its owner takes it away, and not before. */
@@ -14,7 +16,7 @@ interface Props {
 }
 
 /** Something to decide or to fill in before anything else. It is open as long as it is there. A press beside it does nothing. */
-export function Dialog({ title, isWide, foot, onClose, children }: Props) {
+export function Dialog({ title, isWide, help, foot, onClose, children }: Props) {
   const own = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = own.current;
@@ -32,6 +34,7 @@ export function Dialog({ title, isWide, foot, onClose, children }: Props) {
     <dialog
       ref={own}
       aria-label={title}
+      data-help={help}
       className={isWide ? `${styles.dialog} ${styles.wide}` : styles.dialog}
       closedby="closerequest"
       onCancel={(event) => {

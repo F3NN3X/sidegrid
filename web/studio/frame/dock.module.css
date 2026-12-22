@@ -54,7 +54,16 @@
   color: var(--on-solid);
 }
 
-/* Settings opens a window: it is no section. */
-.dock > button:last-child {
-  margin-top: auto;
+/* Help and Settings are no sections. */
+.dock > hr {
+  flex: none;
+  width: 24px;
+  margin: auto 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.dock > button[aria-expanded="true"] {
+  background: var(--on);
+  color: var(--text);
 }

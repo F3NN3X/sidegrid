@@ -83,6 +83,7 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
     <FormProvider card={card} widget={widget} drawn={drawn} pages={screen.pages}>
       <Details
         title={titleOf(card, edit)}
+        help={`widget:${card.widget}`}
         about={widget && card.title ? `${widget.title}, ${cells}` : cells}
         onClose={() => {
           // The panel goes, and the keys go on at the card.

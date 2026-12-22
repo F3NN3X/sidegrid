@@ -3,6 +3,8 @@ import { Button } from "../../ui/button.tsx";
 import { Empty } from "../../ui/note.tsx";
 import { Tips } from "../../ui/tip.tsx";
 import { files } from "../files/use.ts";
+import { useHelpKeys } from "../help/open.ts";
+import { HelpPanel } from "../help/panel.tsx";
 import { begin, useAddress } from "./address.ts";
 import { openSettings } from "./app.ts";
 import { useClosing } from "./closing.ts";
@@ -88,6 +90,7 @@ export function Frame() {
   useFocusKept();
   useClosing(save);
   useSettingsKey();
+  useHelpKeys();
   useFirstStart(SECTIONS[0].id);
   const { section: name, rest } = useAddress();
   const here = SECTIONS.find((section) => section.id === name) ?? SECTIONS[0];
@@ -107,16 +110,19 @@ export function Frame() {
         <div className={styles.frame}>
           <TopLine place={setPlace} />
           <div className={styles.desk}>
-            {!(opened?.section ?? here).isAlone && <Dock here={here.id} joined={listed} />}
-            {opened && (
-              <Kept key={opened.section.id} instead={(retry) => <Broken section={opened.section} again={retry} />}>
-                {Page ? (
-                  <Page rest={opened.section === here ? rest : stays} />
-                ) : (
-                  <Broken section={opened.section} again={again} />
-                )}
-              </Kept>
-            )}
+            <div className={styles.work}>
+              {!(opened?.section ?? here).isAlone && <Dock here={here.id} joined={listed} />}
+              {opened && (
+                <Kept key={opened.section.id} instead={(retry) => <Broken section={opened.section} again={retry} />}>
+                  {Page ? (
+                    <Page rest={opened.section === here ? rest : stays} />
+                  ) : (
+                    <Broken section={opened.section} again={again} />
+                  )}
+                </Kept>
+              )}
+            </div>
+            <HelpPanel />
           </div>
           <Files />
           <Finder section={here.id} />

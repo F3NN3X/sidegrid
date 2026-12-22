@@ -10,8 +10,16 @@
 
 .desk {
   position: relative;
+  display: flex;
   min-width: 0;
   min-height: 0;
+}
+
+/* The dock and the section. Help is beside them. */
+.work {
+  position: relative;
+  flex: 1;
+  min-width: 0;
 }
 
 .beside {

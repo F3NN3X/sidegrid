@@ -1,7 +1,17 @@
 [[permission]]
-identifier = "open-windows"
-description = "Opens the windows for Settings and Help."
-commands.allow = ["open_settings", "open_help"]
+identifier = "open-settings"
+description = "Opens the window for Settings, at one of its groups."
+commands.allow = ["open_settings"]
+
+[[permission]]
+identifier = "open-help"
+description = "Opens the window for Help, at an article."
+commands.allow = ["open_help"]
+
+[[permission]]
+identifier = "open-place"
+description = "Shows the studio, at one of its places."
+commands.allow = ["open_place"]
 
 [[permission]]
 identifier = "open-widget"

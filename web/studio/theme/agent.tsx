@@ -5,6 +5,7 @@ import { Dialog } from "../../ui/dialog.tsx";
 import { Field, Text, useField } from "../../ui/field.tsx";
 import { Note } from "../../ui/note.tsx";
 import type { Around } from "../draw/around.ts";
+import { useUnsaved } from "../frame/unsaved.tsx";
 import { LONGEST } from "./copy.tsx";
 import styles from "./dialogs.module.css";
 import { readyFor, startNew, textFor } from "./make.ts";
@@ -24,7 +25,8 @@ interface Props {
 
 /** Makes a folder with what an agent has to know, and a text to give it. Nothing is started: which agent it is is for the user to say. */
 export function Agent({ own, around, onMade, onClose }: Props) {
-  const [title, setTitle] = useState(own?.title ?? "My theme");
+  const [first] = useState(own?.title ?? "My theme");
+  const [title, setTitle] = useState(first);
   const [isBusy, setBusy] = useState(false);
   const [why, setWhy] = useState<string>();
   const [{ folder, aside }, setReady] = useState<Partial<WireGuide>>({});
@@ -32,6 +34,7 @@ export function Agent({ own, around, onMade, onClose }: Props) {
   /** A second try goes on with the theme the first one made. */
   const made = useRef(own?.name);
   const text = useRef<HTMLTextAreaElement>(null);
+  const isMade = useUnsaved("agent", () => title !== first);
   const name = title.trim();
   const make = async () => {
     if (!name || isBusy) return;
@@ -44,6 +47,7 @@ export function Agent({ own, around, onMade, onClose }: Props) {
         return setWhy(is.why);
       }
       made.current = is.name;
+      isMade();
       onMade(is.name);
     }
     const ready = await readyFor(made.current);

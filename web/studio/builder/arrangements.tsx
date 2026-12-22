@@ -12,6 +12,7 @@ import { useFormAround } from "../form/around.tsx";
 import { Line } from "../form/line.tsx";
 import { Ordered } from "../form/ordered.tsx";
 import { changeItem, GONE, type ListChange } from "../form/settings.ts";
+import { useUnsaved } from "../frame/unsaved.tsx";
 import { ConditionChooser, useTell } from "../pick/condition/condition.tsx";
 import { inWords } from "../pick/condition/sentence.ts";
 import { Offered } from "../pick/value/now.ts";
@@ -197,6 +198,7 @@ function NewArrangement(props: { work: Work; from: string; onMade: (id: string) 
   const { usual, min } = work.widget.size ?? {};
   const half = Math.round(((min?.width ?? 160) + (usual?.width ?? 320)) / 2);
   const [title, setTitle] = useState("Small");
+  const isMade = useUnsaved("arrangement", () => title !== "Small");
   const [when, setWhen] = useState<Omit<Pick, "use">>({ below: { width: half } });
   const isSaid = when.below !== undefined || when.if !== undefined;
   const make = () => {
@@ -210,7 +212,9 @@ function NewArrangement(props: { work: Work; from: string; onMade: (id: string) 
       },
       { isWhole: true },
     );
-    if (id) onMade(id);
+    if (!id) return;
+    isMade();
+    onMade(id);
   };
   return (
     <Dialog

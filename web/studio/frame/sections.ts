@@ -13,6 +13,8 @@ export interface Section {
   icon: IconName;
   /** It opens from this section, and has no place of its own in the dock. */
   of?: string;
+  /** What its address can have after its name, wherever the user is: what Help leads to. */
+  parts?: readonly string[];
   /** It has the window for itself: the dock would lead away from it. */
   isAlone?: boolean;
   /** Its page, which is fetched when it is opened for the first time. */
@@ -21,7 +23,13 @@ export interface Section {
 
 /** The sections, as the dock has them from the top. Only what does something is here. The first one is open at the start. */
 export const SECTIONS: readonly [Section, ...Section[]] = [
-  { id: "screens", title: "Screens", icon: "screens", load: () => import("../screens/section.tsx") },
+  {
+    id: "screens",
+    title: "Screens",
+    icon: "screens",
+    parts: ["new"],
+    load: () => import("../screens/section.tsx"),
+  },
   {
     id: "first-run",
     title: "First start",
@@ -38,10 +46,17 @@ export const SECTIONS: readonly [Section, ...Section[]] = [
     title: "Change a widget",
     icon: "widgets",
     of: "widgets",
+    parts: ["new"],
     load: () => import("../builder/section.tsx"),
   },
   { id: "library", title: "Library", icon: "library", load: () => import("../library/section.tsx") },
   { id: "marketplace", title: "Marketplace", icon: "marketplace", load: () => import("../marketplace/section.tsx") },
   { id: "rules", title: "Rules", icon: "rules", load: () => import("../rules/section.tsx") },
-  { id: "sources", title: "Data sources", icon: "sources", load: () => import("../sources/section.tsx") },
+  {
+    id: "sources",
+    title: "Data sources",
+    icon: "sources",
+    parts: ["connections", "decks", "agents", "values"],
+    load: () => import("../sources/section.tsx"),
+  },
 ];

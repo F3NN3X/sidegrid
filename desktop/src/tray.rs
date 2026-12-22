@@ -29,7 +29,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             "displays" => away_from_the_menu(app, Some("screens")),
             "settings" => {
                 let app = app.clone();
-                std::thread::spawn(move || windows::open_settings(app));
+                std::thread::spawn(move || windows::open_settings(app, None));
             }
             "quit" => closing::quit(app),
             _ => {}

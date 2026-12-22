@@ -11,6 +11,7 @@ import { say } from "../messages.tsx";
 import { type Said, whyNot } from "../open/offer.ts";
 import { Why } from "../open/why.tsx";
 import { inWords, saveAs } from "../save-as.ts";
+import { useUnsaved } from "../unsaved.tsx";
 import styles from "./export.module.css";
 
 export type What = Pick<WireMakeExport, "kind" | "name" | "page">;
@@ -51,6 +52,9 @@ export default function Export({ what, onClose }: { what: What; onClose: () => v
   /** What the one that is made was called, and by whom. */
   const as = useRef("");
   const form = useId();
+  /** What it is called where it comes from. */
+  const first = useRef<string>(undefined);
+  const isSaved = useUnsaved("export", () => author !== "" || title !== first.current);
   const asked = JSON.stringify([title?.trim(), author.trim()]);
 
   /** Has the server make it. Undefined: it didn't, and that is said. */
@@ -61,6 +65,7 @@ export default function Export({ what, onClose }: { what: What; onClose: () => v
     if (!answer.ok) return void setWhy(await whyNot(answer));
     const now = (await answer.json()) as WireExport;
     as.current = JSON.stringify([title?.trim() ?? now.title, author.trim()]);
+    first.current ??= now.title;
     setTitle((typed) => typed ?? now.title);
     setMade(now);
     return now;
@@ -87,6 +92,7 @@ export default function Export({ what, onClose }: { what: What; onClose: () => v
     }
     saveAs(now.file, await answer.blob());
     say(`${now.file} is saved, with your downloads.`);
+    isSaved();
     onClose();
   };
   const word = what.kind === "theme" ? "theme" : what.page ? "page" : "screen";

@@ -1,10 +1,11 @@
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useId, useRef, useState } from "react";
 import type { WireDisplays, WireLetIn } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Choice } from "../../../ui/choice.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Field, Text } from "../../../ui/field.tsx";
 import { Note } from "../../../ui/note.tsx";
+import { isTyped, useUnsaved } from "../../frame/unsaved.tsx";
 import { send, whyNot } from "../../server.ts";
 import styles from "./let-in.module.css";
 
@@ -30,6 +31,8 @@ export function LetIn({ displays, which, others, onClose, onDone }: Props) {
   const [said, setSaid] = useState("");
   const [busy, setBusy] = useState(false);
   const form = useId();
+  const fields = useRef<HTMLFormElement>(null);
+  const isIn = useUnsaved("let in", () => isTyped(fields.current));
   const isNew = kind === NEW || kind === REMOTE;
 
   const letIn = async (event: FormEvent<HTMLFormElement>) => {
@@ -42,6 +45,7 @@ export function LetIn({ displays, which, others, onClose, onDone }: Props) {
       const answer = await send("POST", kind === REMOTE ? "/api/remotes/pair" : "/api/displays/pair", body);
       if (answer.ok) {
         const { id } = (await answer.json()) as WireLetIn;
+        isIn();
         return onDone(`${title || (kind === REMOTE ? "The remote" : "The display")} is let in.`, id);
       }
       setSaid(await whyNot(answer));
@@ -54,6 +58,7 @@ export function LetIn({ displays, which, others, onClose, onDone }: Props) {
   return (
     <Dialog
       title="Add a display"
+      help="displays/let-a-display-in"
       onClose={onClose}
       foot={
         <>
@@ -74,7 +79,7 @@ export function LetIn({ displays, which, others, onClose, onDone }: Props) {
           : "Only this PC can open the page of a display."}{" "}
         Its address then has its key: whoever has the address has the key.
       </small>
-      <form id={form} className={styles.form} onSubmit={letIn}>
+      <form ref={fields} id={form} className={styles.form} onSubmit={letIn}>
         <Field label="Code">
           <Text name="code" className={styles.code} maxLength={20} required />
         </Field>

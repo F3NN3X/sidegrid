@@ -70,6 +70,7 @@ fn main() -> ExitCode {
         .invoke_handler(tauri::generate_handler![
             windows::open_settings,
             windows::open_help,
+            windows::open_place,
             windows::open_first_start,
             windows::settings_changed,
             windows::open_tools,
@@ -162,7 +163,13 @@ fn a_page_only_calls_what_its_window_may() {
     const PAGE: &str = "http://studio.localhost:3932/studio/";
     const BUTTONS: [&str; 4] = ["minimize", "toggle_maximize", "is_maximized", "close"];
     let buttons = BUTTONS.map(|button| format!("plugin:window|{button}"));
-    let opens = ["open_settings", "open_help", "open_widget"];
+    // Settings has a window of its own already, and Help leads into the studio.
+    let opens: [(&str, &[&str]); 4] = [
+        ("open_settings", &["studio", "help"]),
+        ("open_help", &["studio", "settings"]),
+        ("open_widget", &["studio"]),
+        ("open_place", &["help"]),
+    ];
     let own = [
         "open_first_start",
         "open_tools",
@@ -177,8 +184,12 @@ fn a_page_only_calls_what_its_window_may() {
             window != "help",
             "{window}"
         );
-        for cmd in opens {
-            assert_eq!(may(window, PAGE, cmd), window == "studio", "{window} {cmd}");
+        for (cmd, windows) in opens {
+            assert_eq!(
+                may(window, PAGE, cmd),
+                windows.contains(&window),
+                "{window} {cmd}"
+            );
         }
         for cmd in own {
             assert_eq!(
@@ -199,7 +210,7 @@ fn a_page_only_calls_what_its_window_may() {
         buttons
             .iter()
             .map(String::as_str)
-            .chain(opens)
+            .chain(opens.map(|(cmd, _)| cmd))
             .chain(own)
             .chain(["closing", "settings_changed"])
     };
@@ -211,7 +222,7 @@ fn a_page_only_calls_what_its_window_may() {
         "https://studio.localhost.example.com/studio/",
         "https://example.com/",
     ] {
-        for window in ["studio", "settings"] {
+        for window in ["studio", "settings", "help"] {
             assert!(all().all(|cmd| !may(window, page, cmd)), "{page}");
         }
     }

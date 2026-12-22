@@ -150,7 +150,7 @@ function List({ id: of, file, screen, is, only }: Props) {
     setNew(false);
   };
   return (
-    <div className={styles.all}>
+    <div className={styles.all} data-help="sidegrid/rules">
       <div className={styles.notes}>
         {failed && <Note kind="alert">{failed}</Note>}
         <TriedNotes stands={stands} screen={screen} onEnd={goBack} />

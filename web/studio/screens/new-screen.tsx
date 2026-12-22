@@ -1,4 +1,4 @@
-import { type FormEvent, useDeferredValue, useId, useMemo, useState } from "react";
+import { type FormEvent, useDeferredValue, useId, useMemo, useRef, useState } from "react";
 import type { WireDisplay, WireValue } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
 import { Choice } from "../../ui/choice.tsx";
@@ -11,6 +11,7 @@ import { ArrangeNotes } from "../draw/arrange/notes.tsx";
 import { awayWith, useOnItsWay } from "../files/on-its-way.ts";
 import { go } from "../frame/address.ts";
 import { say } from "../frame/messages.tsx";
+import { useUnsaved } from "../frame/unsaved.tsx";
 import { monitorsOf, Sizes, useMonitors, usualOf } from "../pick/screen/sizes.tsx";
 import { Starts } from "../pick/screen/starts.tsx";
 import styles from "./new-screen.module.css";
@@ -41,6 +42,11 @@ export function NewScreen({ starts, widgets, known, displays, taken, onClose, on
   const [said, setSaid] = useState("");
   const { isBusy, isAway, isHeld, isOpen, begin, onAway, end } = useOnItsWay();
   const form = useId();
+  const name = useRef<HTMLInputElement>(null);
+  const isMade = useUnsaved(
+    "new screen",
+    () => name.current?.value !== "" || chosen !== undefined || from !== "" || display !== "",
+  );
   const on = chosen ?? sizes[0]?.id;
   const { width, height } = sizes.find(({ id }) => id === on) ?? own;
 
@@ -70,6 +76,7 @@ export function NewScreen({ starts, widgets, known, displays, taken, onClose, on
     // One that went meanwhile isn't in the list any more, which says "No display yet" then.
     const isWell = await onDone(made.id, title, displays.find((one) => one.id === display)?.id);
     if (!isOpen.current) return;
+    isMade();
     onClose();
     if (isWell) go("edit", made.id);
   };
@@ -78,6 +85,7 @@ export function NewScreen({ starts, widgets, known, displays, taken, onClose, on
     <Dialog
       isWide
       title="New screen"
+      help="first-screen"
       onClose={close}
       foot={
         <>
@@ -92,7 +100,7 @@ export function NewScreen({ starts, widgets, known, displays, taken, onClose, on
     >
       <form id={form} className={styles.form} onSubmit={submit}>
         <Field label="Name">
-          <Text name="title" maxLength={LONGEST} placeholder="New screen" />
+          <Text ref={name} name="title" maxLength={LONGEST} placeholder="New screen" />
         </Field>
         <Sizes legend="What it is for" sizes={sizes} value={on} onValue={setChosen} own={own} onOwn={setOwn} />
         <Starts {...{ starts, widgets, known }} width={wide} height={high} value={from} onValue={setFrom} />

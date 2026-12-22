@@ -127,7 +127,7 @@ export function Display({ chosen, put, monitors, displays, display, isOurs, othe
             Only this PC can open a display's page now. To use a tablet or a phone, turn on “Let other devices connect”
             in Settings, under Network, and come back: what you chose here stays.
           </p>
-          <Button onClick={openSettings}>Open Settings</Button>
+          <Button onClick={() => openSettings()}>Open Settings</Button>
         </Note>
       )}
       {where !== "later" && displays.length > 0 && (

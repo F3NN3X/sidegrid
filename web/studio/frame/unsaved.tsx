@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "../../ui/button.tsx";
 import { Dialog } from "../../ui/dialog.tsx";
@@ -38,15 +38,21 @@ const listen = (call: () => void) => {
 
 /**
  * Says that this part of a section has something to save. `is` tells whether anything is typed now, and is asked only when the user is
- * about to leave.
+ * about to leave. Gives what takes it back: it is saved, and what comes after that asks nothing.
  */
-export function useUnsaved(whose: string, is: () => boolean) {
+export function useUnsaved(whose: string, is: () => boolean): () => void {
+  const isOver = useRef(false);
   useEffect(() => {
+    if (isOver.current) return;
     unsaved.set(whose, is);
     return () => {
       unsaved.delete(whose);
     };
   });
+  return useCallback(() => {
+    isOver.current = true;
+    unsaved.delete(whose);
+  }, [whose]);
 }
 
 /** Whether a form has something else in it than what it was opened with. Fields without a name aren't part of what is saved. */

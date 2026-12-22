@@ -7,6 +7,7 @@ import type { Around } from "../draw/around.ts";
 import { IS_AWAY, useOnItsWay } from "../files/on-its-way.ts";
 import { LONGEST, MINE } from "../files/whole.ts";
 import { say } from "../frame/messages.tsx";
+import { useUnsaved } from "../frame/unsaved.tsx";
 import type { Draft } from "./draft.ts";
 import { fitted } from "./lost.ts";
 import { type From, make } from "./make.ts";
@@ -29,7 +30,9 @@ export function SaveQuestion({ work, draft, around, card, onMade, onClose }: Pro
   const { name: from, widget } = work;
   const was = around.widgets.get(from)?.doc?.title ?? widget.title;
   // A name that was given here already is the one.
-  const [title, setTitle] = useState(() => (widget.title === was ? `My ${was}`.slice(0, LONGEST) : widget.title));
+  const [first] = useState(() => (widget.title === was ? `My ${was}`.slice(0, LONGEST) : widget.title));
+  const [title, setTitle] = useState(first);
+  const isMade = useUnsaved("name", () => title !== first);
   const { isBusy, isAway, isHeld, isOpen, begin, onAway, end } = useOnItsWay();
   const [why, setWhy] = useState<string>();
   const name = title.trim();
@@ -48,7 +51,9 @@ export function SaveQuestion({ work, draft, around, card, onMade, onClose }: Pro
       ? ["saved", "From now on every change is saved at once."]
       : ["made", "You find it in Widgets."];
     say(made.trouble ? `${name} is made, and is yours. ${made.trouble}` : `${name} is ${is}, and is yours. ${then}`);
-    if (isOpen.current) onMade(made.name);
+    if (!isOpen.current) return;
+    isMade();
+    onMade(made.name);
   };
   const close = () => isHeld || onClose();
   const own = card && around.screens.get(MINE + card.screen)?.doc?.pages.flatMap(({ cards }) => cards);

@@ -20,7 +20,7 @@ export default function Shortcuts({ section, onClose }: { section: string; onClo
   const places = [...new Set(ALL.flatMap((one) => one.in))];
   const here = places.filter((place) => place === section);
   return (
-    <Dialog title="Shortcuts" isWide onClose={onClose}>
+    <Dialog title="Shortcuts" isWide help="shortcuts" onClose={onClose}>
       {/* Where the browser begins: at the cross, its tip would lie over a line. React sets no attribute for it. */}
       <div className={styles.all} tabIndex={-1} ref={(node) => node?.setAttribute("autofocus", "")}>
         {[...here, ...places.filter((place) => place !== section)].map((place) => (
