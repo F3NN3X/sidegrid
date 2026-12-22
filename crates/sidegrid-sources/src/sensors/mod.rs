@@ -1,6 +1,7 @@
 //! The sensor API of Rust Panel and InfoPanel 2: one list of every reading of this PC, asked for once a second.
 //!
-//! It fills `pc` and `game`, and every reading, by the source and name it has there, as `sensors.<source>.<id>`.
+//! It fills `pc`, `game` and `batteries`, and every reading, by the source and name it has there, as `sensors.<source>.<id>`.
+mod batteries;
 mod game;
 mod generic;
 mod pc;
@@ -54,7 +55,7 @@ impl Source for SensorApi {
     }
 
     fn declares(&self) -> &'static [&'static str] {
-        &["pc", "game", "sensors"]
+        &["pc", "game", "batteries", "sensors"]
     }
 
     fn run<'a>(&'a self, context: &'a Context) -> Run<'a> {
@@ -118,6 +119,7 @@ impl SensorApi {
                             &unfit,
                         ));
                         readings.extend(game::readings(&answer.sensors, &unfit));
+                        readings.push(batteries::readings(&answer.sensors, &unfit));
                         context.publish(readings);
                         let now = note(&every.unknown, &unfit, &answer);
                         if std::mem::take(&mut waiting) || said.as_ref() != Some(&now) {

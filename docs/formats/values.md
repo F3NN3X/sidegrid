@@ -217,7 +217,7 @@ Sound outputs, microphones and apps with a volume, and how loud it is.
 
 ### Batteries
 
-The batteries of mice, keyboards, headsets and other devices.
+The batteries of mice, keyboards, headsets and other devices, from Rust Panel's Battery plugin.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
