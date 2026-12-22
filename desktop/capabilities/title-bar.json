@@ -1,12 +1,13 @@
 {
   "identifier": "title-bar",
-  "description": "What the buttons in the top line do, in each window of ours. Only for the studio's own name on the server: a display's page has another one. While the pages come from vite, that is the app's own address.",
+  "description": "What the buttons in the top line do, and what a page says when its window is to close, in each window of ours. Only for the studio's own name on the server: a display's page has another one. While the pages come from vite, that is the app's own address.",
   "windows": ["studio", "settings", "help"],
   "remote": { "urls": ["http://studio.localhost:*"] },
   "permissions": [
     "core:window:allow-minimize",
     "core:window:allow-toggle-maximize",
     "core:window:allow-is-maximized",
-    "core:window:allow-close"
+    "core:window:allow-close",
+    "closing"
   ]
 }

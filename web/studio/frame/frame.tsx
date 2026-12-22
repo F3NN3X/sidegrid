@@ -2,7 +2,9 @@ import { Component, type ComponentType, type ReactNode, useEffect, useState } fr
 import { Button } from "../../ui/button.tsx";
 import { Empty } from "../../ui/note.tsx";
 import { Tips } from "../../ui/tip.tsx";
+import { files } from "../files/use.ts";
 import { replace, useAddress } from "./address.ts";
+import { useClosing } from "./closing.ts";
 import { Dock } from "./dock.tsx";
 import { useFocusKept } from "./focus.ts";
 import styles from "./frame.module.css";
@@ -60,10 +62,13 @@ function Broken({ section, again }: { section: Section; again: () => void }) {
   );
 }
 
+const save = () => files.lastSave();
+
 /** The studio's window: the dock and the top line, and the section that the address names. */
 export function Frame() {
   useLook();
   useFocusKept();
+  useClosing(save);
   const { section: name, rest } = useAddress();
   const here = SECTIONS.find((section) => section.id === name) ?? SECTIONS[0];
   useEffect(() => {

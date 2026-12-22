@@ -17,6 +17,9 @@ export interface Kinds {
 /** Never kept in the browser: the displays have their keys' hashes, and the settings the programs that may be started, and how. */
 const PRIVATE: (keyof Kinds)[] = ["displays", "settings"];
 
+/** How long after a try the next one is when the window is about to close, in ms. */
+const SOON = 200;
+
 /** Every document that is open in this window, each once. One stays as long as somebody shows it, or it has something to save or undo. */
 export class Files {
   readonly #open = new Map<string, Doc<never>>();
@@ -72,6 +75,19 @@ export class Files {
   async flush(): Promise<boolean> {
     const all = await Promise.all([...this.#open.values()].map((document) => document.flush()));
     return all.every((isSaved) => isSaved);
+  }
+
+  /**
+   * The same, and while the server is away, as when it starts again, what the browser may not keep is tried until it is there. Whoever
+   * closes the window says how long that can take.
+   */
+  async lastSave(): Promise<void> {
+    await this.flush();
+    const isLeft = async (kind: keyof Kinds) => {
+      const document = this.#open.get(kind);
+      return document && !(await document.flush()) && ["gone", "waiting"].includes(document.state().is);
+    };
+    while ((await Promise.all(PRIVATE.map(isLeft))).some(Boolean)) await new Promise((done) => setTimeout(done, SOON));
   }
 }
 
