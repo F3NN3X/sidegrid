@@ -5,8 +5,8 @@ import { Button } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { say } from "../../frame/messages.tsx";
-import styles from "./backups.module.css";
 import { restore, useBackups } from "./list.ts";
+import styles from "./put-back.module.css";
 import { madeAt, PARTS, WHY } from "./words.ts";
 
 interface Props {

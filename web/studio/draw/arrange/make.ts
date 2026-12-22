@@ -1,12 +1,14 @@
-// Makes the copy for another size: the server copies the screen with its files, and what lies elsewhere in it is saved over that.
+// Makes a new screen, empty or as a copy for another size: the server copies the screen with its files, and what lies elsewhere in it is saved over that.
 
 import type { Size } from "../../../engine/grid/place.ts";
 import type { Card, Displays, Page, Pinned, Screen } from "../../../formats/types.ts";
 import type { Change } from "../../files/document.ts";
+import { onTheirWay } from "../../files/on-its-way.ts";
 import { files } from "../../files/use.ts";
 import {
   copy,
   GONE,
+  idFor,
   MINE,
   NOT_THERE,
   type Not,
@@ -31,6 +33,8 @@ interface Asked {
   /** What was found for it, and for which screen. */
   screen: Screen;
   found: Arranged;
+  /** The theme it wears. Left out: that of the one it is made from. */
+  theme?: string;
   /** The server went away while it was copying. The answer comes when it is back. */
   onAway: () => void;
 }
@@ -90,7 +94,7 @@ function lying(copy: Screen, { size, grid, pinned, pages }: Screen): Screen {
 
 async function arranged(
   id: string,
-  { size, widgets, screen, found: before }: Omit<Asked, "from" | "to" | "title" | "onAway">,
+  { size, widgets, screen, found: before, theme }: Omit<Asked, "from" | "to" | "title" | "onAway">,
 ): Promise<Not | undefined> {
   const path = pathOf("screens", id);
   const answer = await ask(path).catch(() => undefined);
@@ -98,13 +102,77 @@ async function arranged(
   if (!answer.ok) return { code: "refused", say: "It can't be read." };
   const copied = (await answer.json()) as Screen;
   // It was saved, and only the answer was lost.
-  if (lies(copied) === lies(before.screen)) return undefined;
+  const isWorn = theme === undefined || copied.theme === theme;
+  if (isWorn && lies(copied) === lies(before.screen)) return undefined;
   // It can have been changed elsewhere a moment ago.
   const found =
     lies(copied) === lies(screen) ? { screen: lying(copied, before.screen) } : arrange(copied, size, widgets);
   if ("why" in found) return { code: "refused", say: found.why };
   const headers = { "content-type": "application/json", "If-Match": answer.headers.get("etag") ?? "" };
-  return whyNot(ask(path, { method: "PUT", headers, body: JSON.stringify(found.screen) }));
+  return whyNot(
+    ask(path, { method: "PUT", headers, body: JSON.stringify(theme ? { ...found.screen, theme } : found.screen) }),
+  );
+}
+
+/** Cells about as wide as a display is: 12 side by side, and 6 on one that stands. */
+function gridFor({ width, height }: Size): Screen["grid"] {
+  const columns = width > height ? 12 : 6;
+  const rows = 2 * Math.round((columns * height * 16) / (width * 9 * 2));
+  return { columns, rows: Math.min(96, Math.max(2, rows)), gap: 8, pad: 8 };
+}
+
+const empty = (title: string, size: Size, theme = "sidegrid/classic"): Screen => ({
+  format: 1,
+  title,
+  size,
+  grid: gridFor(size),
+  theme,
+  pages: [{ id: "main", title: "Main", icon: "home", cards: [] }],
+});
+
+/** An empty one of this size. Why there is none, or undefined: it is there. */
+async function makeEmpty({
+  to,
+  title,
+  size,
+  theme,
+  onAway,
+}: Pick<Asked, "to" | "title" | "size" | "theme" | "onAway">) {
+  const headers = { "content-type": "application/json", "If-None-Match": "*" };
+  const not = await whyNot(
+    ask(pathOf("screens", to), { method: "PUT", headers, body: JSON.stringify(empty(title, size, theme)) }),
+  );
+  if (not?.code !== GONE) return not?.say;
+  onAway();
+  // It can be there although no answer came. Then it is done, and a second one would be too many.
+  return (await versionWhenBack("screens", to)) === undefined ? "The server didn't get it. Try again." : undefined;
+}
+
+/** One to start with, by its name. */
+export interface Start {
+  name: string;
+  doc: Screen;
+}
+
+interface New extends Pick<Asked, "title" | "size" | "widgets" | "theme" | "onAway"> {
+  /** Left out: an empty one. */
+  start?: Start;
+  /** The ids there are. */
+  taken: Iterable<string>;
+}
+
+/** Makes a new one of this size, under a name of its own. Its id, or why there is none. */
+export async function makeNew({ start, taken, ...asked }: New): Promise<{ id: string } | { why: string }> {
+  const { title, size, widgets } = asked;
+  const found = start && arrange(start.doc, size, widgets);
+  if (found && "why" in found) return found;
+  const id = idFor(title, new Set([...taken, ...onTheirWay]), "screen");
+  onTheirWay.add(id);
+  const not = await (start && found
+    ? make({ ...asked, from: start.name, to: id, screen: start.doc, found })
+    : makeEmpty({ ...asked, to: id })
+  ).finally(() => onTheirWay.delete(id));
+  return not ? { why: not } : { id };
 }
 
 /** Has a display show it from now on. The page it was held to is one of the screen before. */

@@ -5,11 +5,12 @@ import { Note } from "../../ui/note.tsx";
 import { Parts } from "../../ui/parts.tsx";
 import { Row, Rows } from "../../ui/rows.tsx";
 import { go } from "../frame/address.ts";
+import { Sensors } from "../pick/sensors/sensors.tsx";
+import { SENSORS, useStates } from "../pick/sensors/states.ts";
 import { ask } from "../server.ts";
-import { type Known, SENSORS, useStates } from "./known.ts";
+import type { Known } from "./known.ts";
 import { overviewOf } from "./needs.ts";
 import part from "./part.module.css";
-import { Sensors } from "./sensors.tsx";
 
 /** Whether the coding agents are switched on. Nothing of theirs is read for it. */
 function useAgentsOn(): boolean | undefined {

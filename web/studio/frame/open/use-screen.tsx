@@ -102,7 +102,7 @@ export function UseScreen({ name, isNext, onDone }: Props) {
     const not = await copy("screens", id, { from: name, connections });
     setBusy(false);
     if (not) return setWhy(not.say);
-    say(`${screen.title} is one of your screens now.`);
+    say(`“${screen.title}” is one of your screens now.`);
     onDone();
     go("edit", id);
   };

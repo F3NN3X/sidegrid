@@ -1,7 +1,7 @@
 import type { WireDisplay } from "../../formats/types.ts";
 import { Note } from "../../ui/note.tsx";
+import { PAGE } from "../pick/display/let-in.tsx";
 import styles from "./cards.module.css";
-import { PAGE } from "./let-in.tsx";
 
 /** Why displays have to be let in again though nobody sent them away, and how. */
 export function LeftNote({ displays, others }: { displays: readonly WireDisplay[]; others: boolean }) {

@@ -49,16 +49,20 @@ export function ArrangeQuestion({ edit, size, onClose }: { edit: Editing; size: 
     const asked = { from: MINE + id, to, title, size, widgets, screen, found, onAway };
     const why = await make(asked).finally(() => onTheirWay.delete(to));
     if (why) {
-      if (!isOpen.current) return say(`${title} isn't made: ${why}`);
+      if (!isOpen.current) return say(`“${title}” isn't made: ${why}`);
       end();
       return setSaid(`It isn't made: ${why}`);
     }
     const its = doc?.displays.find((one) => one.id === display);
     if (its) displays.change(showOn(its.id, to));
     const isShown = its !== undefined && (await displays.flush());
-    if (its && !isShown) say(`${title} is made. ${its.title} can't show it now: choose it under Screens.`);
+    if (its && !isShown) say(`“${title}” is made. ${its.title} can't show it now: choose it under Screens.`);
     else
-      say(isShown ? `${title} is made, and ${its.title} shows it.` : `${title} is made. ${screen.title} is as it was.`);
+      say(
+        isShown
+          ? `“${title}” is made, and ${its.title} shows it.`
+          : `“${title}” is made. “${screen.title}” is as it was.`,
+      );
     if (!isOpen.current) return;
     onClose();
     go("edit", to);
@@ -81,7 +85,7 @@ export function ArrangeQuestion({ edit, size, onClose }: { edit: Editing; size: 
         </>
       }
     >
-      <p>{`This makes a copy with every widget on it. ${screen.title} stays as it is, and what you change in one isn't changed in the other.`}</p>
+      <p>{`This makes a copy with every widget on it. “${screen.title}” stays as it is, and what you change in one isn't changed in the other.`}</p>
       {isAway && <Note kind="alert">{IS_AWAY}</Note>}
       {said && <Note kind="alert">{said}</Note>}
       {"why" in found ? (

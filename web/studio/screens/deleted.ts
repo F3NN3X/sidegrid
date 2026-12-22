@@ -79,7 +79,7 @@ export async function deleteScreen(
   const { displays, settings } = naming;
   const name = `${MINE}${id}`;
   const { version, why } = await versionOf(id);
-  if (why) return `${title} isn't deleted. ${why}`;
+  if (why) return `“${title}” isn't deleted. ${why}`;
   const doc = displays.state().doc;
   const one: Deleted = {
     id,
@@ -94,7 +94,7 @@ export async function deleteScreen(
   const isFree = (await Promise.all([displays.flush(), settings.flush()])).every(Boolean);
   if (!isFree) {
     giveBack(one, id, naming);
-    return `${title} isn't deleted: what the displays show can't be saved now.`;
+    return `“${title}” isn't deleted: what the displays show can't be saved now.`;
   }
   // Another window was first, and has it to take back.
   if (version === undefined) return undefined;
@@ -104,7 +104,7 @@ export async function deleteScreen(
     // A display that is given one that is gone can't be changed any more, so this has to be known.
     if ((await versionWhenBack(id)) !== undefined) {
       giveBack(one, id, naming);
-      return `${title} isn't deleted. ${not.say}`;
+      return `“${title}” isn't deleted. ${not.say}`;
     }
   }
   put([one, ...all]);
@@ -117,9 +117,9 @@ export async function takeBack(one: Deleted, naming: Naming): Promise<string | u
   forget(one);
   const back = await putBack("screens", one.id, one.version);
   if ("why" in back) {
-    if (back.isGone) return `${one.title} can't be taken back any more.`;
+    if (back.isGone) return `“${one.title}” can't be taken back any more.`;
     put([one, ...all]);
-    return `${one.title} isn't back. ${back.why}`;
+    return `“${one.title}” isn't back. ${back.why}`;
   }
   giveBack(one, back.id, naming);
   return undefined;

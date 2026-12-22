@@ -95,6 +95,12 @@ pub fn open_help(app: AppHandle) {
     }
 }
 
+/// Shows the studio at its first start, for Settings.
+#[tauri::command(async)]
+pub fn open_first_start(app: AppHandle) {
+    open_studio(&app, Some("first-run"));
+}
+
 /// The settings are others now, and saved: what the app itself does with them counts at once. The server can listen anew, with a new token.
 #[tauri::command(async)]
 pub fn settings_changed(app: AppHandle) {

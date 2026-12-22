@@ -12,6 +12,7 @@ mod display;
 mod drafts;
 mod export;
 mod files;
+mod first_start;
 mod frames;
 pub mod guard;
 mod headers;

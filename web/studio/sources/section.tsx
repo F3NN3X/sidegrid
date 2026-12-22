@@ -8,6 +8,7 @@ import type { SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { leave } from "../frame/unsaved.tsx";
 import { Waiting } from "../frame/waiting.tsx";
+import { SensorForm } from "../pick/sensors/sensors.tsx";
 import { Agents } from "./agents.tsx";
 import { ClearAll } from "./clear.tsx";
 import { ConnectionForm, FORM } from "./connection-form.tsx";
@@ -16,7 +17,6 @@ import { Decks } from "./decks.tsx";
 import { useConnected, useList } from "./known.ts";
 import { Overview } from "./overview.tsx";
 import styles from "./section.module.css";
-import { SensorForm } from "./sensors.tsx";
 import { ValueDetails } from "./value-details.tsx";
 import { Values } from "./values.tsx";
 

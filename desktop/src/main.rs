@@ -61,6 +61,7 @@ fn main() -> ExitCode {
         .invoke_handler(tauri::generate_handler![
             windows::open_settings,
             windows::open_help,
+            windows::open_first_start,
             windows::settings_changed,
             windows::open_tools,
             windows::restart_server,
@@ -146,7 +147,7 @@ fn a_page_only_calls_what_its_window_may() {
     let buttons = BUTTONS.map(|button| format!("plugin:window|{button}"));
     let opens = ["open_settings", "open_help", "open_widget"];
     let own = [
-        "settings_changed",
+        "open_first_start",
         "open_tools",
         "restart_server",
         "open_folder",
@@ -154,6 +155,11 @@ fn a_page_only_calls_what_its_window_may() {
     for window in ["studio", "settings", "help"] {
         assert!(buttons.iter().all(|cmd| may(window, PAGE, cmd)), "{window}");
         assert!(may(window, PAGE, "closing"), "{window}");
+        assert_eq!(
+            may(window, PAGE, "settings_changed"),
+            window != "help",
+            "{window}"
+        );
         for cmd in opens {
             assert_eq!(may(window, PAGE, cmd), window == "studio", "{window} {cmd}");
         }
@@ -178,7 +184,7 @@ fn a_page_only_calls_what_its_window_may() {
             .map(String::as_str)
             .chain(opens)
             .chain(own)
-            .chain(["closing"])
+            .chain(["closing", "settings_changed"])
     };
     // A display's page has the server's own address, and anything else is a stranger's.
     for page in [

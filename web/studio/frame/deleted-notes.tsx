@@ -20,7 +20,7 @@ export function DeletedNotes<T extends { id: string; title: string; version: str
       <ul className={styles.all}>
         {all.map((one) => (
           <li key={`${one.id} ${one.version}`}>
-            <span>{one.title} is deleted.</span>
+            <span>“{one.title}” is deleted.</span>
             <Buttons>
               <Button icon="undo" aria-label={`Take it back: ${one.title}`} onClick={() => onBack(one)}>
                 Take it back

@@ -2,9 +2,9 @@
 use super::answer::Wrong;
 use super::{
     Shared, agents, alerts, backups, connections, control, copies, copy, decks, display, drafts,
-    export, files, history, library, live, logs, monitors, network, outside_picture, own, packages,
-    pages, pair, parts, plugin_picture, programs, report, rules, sensors, status, ticket, uses,
-    values,
+    export, files, first_start, history, library, live, logs, monitors, network, outside_picture,
+    own, packages, pages, pair, parts, plugin_picture, programs, report, rules, sensors, status,
+    ticket, uses, values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -95,6 +95,7 @@ const SCRIPT: &str = "/api/files/{kind}/{id}/script";
 const GUIDE: &str = "/api/files/{kind}/{id}/guide";
 const CHECK: &str = "/api/check/{kind}/{id}";
 const SETTINGS_BACK: &str = "/api/settings/back";
+const FIRST_START: &str = "/api/first-start";
 const NETWORK: &str = "/api/network";
 const LOG: &str = "/api/logs/{program}";
 const DRAFT: &str = "/api/drafts/{kind}/{id}";
@@ -184,6 +185,8 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, "/api/pair", Anyone, pair::fetch),
         route(Method::GET, "/api/displays", ThisPc, control::displays),
         route(Method::GET, "/api/monitors", ThisPc, monitors::all),
+        route(Method::GET, FIRST_START, ThisPc, first_start::read),
+        route(Method::DELETE, FIRST_START, ThisPc, first_start::over),
         route(Method::GET, "/api/rules", ThisPc, rules::all),
         route(Method::POST, "/api/rules/try", ThisPc, rules::try_out),
         route(Method::POST, "/api/displays/pair", ThisPc, pair::display),
