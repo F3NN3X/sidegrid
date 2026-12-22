@@ -4691,6 +4691,54 @@
         }
       ]
     },
+    "Library": {
+      "title": "Library",
+      "description": "state/library.json: the tags of the pictures, videos and fonts in the library. The files themselves are in mine/files/.",
+      "type": "object",
+      "properties": {
+        "format": {
+          "const": 1,
+          "description": "The version of the format."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "LibraryFile",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Its name in the library, such as desk.webp. One that isn't there any more can come back.",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40,
+                  "pattern": "\\S"
+                },
+                "uniqueItems": true,
+                "maxItems": 30
+              }
+            },
+            "required": [
+              "id",
+              "tags"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20000
+        }
+      },
+      "required": [
+        "format",
+        "files"
+      ],
+      "additionalProperties": false
+    },
     "Line": {
       "title": "Line",
       "description": "The edge of a box. null takes it away.",
@@ -11200,6 +11248,26 @@
       ],
       "additionalProperties": false
     },
+    "WireAddedFile": {
+      "title": "WireAddedFile",
+      "description": "The answer to a file that was added to the library.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "What it is called there. The server makes the name."
+        },
+        "had": {
+          "type": "boolean",
+          "description": "The very same was there already, under this name."
+        }
+      },
+      "required": [
+        "name",
+        "had"
+      ],
+      "additionalProperties": false
+    },
     "WireAgents": {
       "title": "WireAgents",
       "description": "The answer to GET and PUT /api/agents: the coding agents on this PC, and what Sidegrid writes in their settings. While it is off their settings are only read, and seen and files are only there, for GET /api/agents?lines=1 and right after it was switched off.",
@@ -12241,6 +12309,140 @@
       ],
       "additionalProperties": false
     },
+    "WireLibrary": {
+      "title": "WireLibrary",
+      "description": "GET /api/library: every file of the user's own, with what uses it.",
+      "type": "object",
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireLibraryFile",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Its name in the folder. A screen names it with mine/ in front, and a font without its ending."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "picture",
+                  "icon",
+                  "video",
+                  "font",
+                  "other"
+                ],
+                "description": "What it is by its bytes, whatever it is called. other: nothing that can be shown."
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "changed": {
+                "type": "string",
+                "description": "When it was written, such as 2026-01-31T18:30:00Z."
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "version": {
+                "type": "string",
+                "description": "Another one when the file is. Left out: it isn't the library's to delete."
+              },
+              "same": {
+                "type": "string",
+                "description": "Every file with this word here has the same bytes. Left out: there is no other one like it."
+              },
+              "problem": {
+                "type": "string",
+                "description": "Why it can't be used, in a sentence."
+              },
+              "uses": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/WireLibraryUse"
+                }
+              },
+              "told": {
+                "type": "string",
+                "description": "Stands for all that a delete has to tell of first, and is given back with it: ?told=. Left out: nothing uses it."
+              }
+            },
+            "required": [
+              "name",
+              "kind",
+              "bytes",
+              "uses"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "unsure": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireLibraryUse"
+          },
+          "description": "What can't be read now, so nobody knows which files it uses."
+        }
+      },
+      "required": [
+        "files",
+        "unsure"
+      ],
+      "additionalProperties": false
+    },
+    "WireLibraryUse": {
+      "type": "object",
+      "description": "Something of the user's own that uses a file.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "settings",
+            "displays",
+            "connections",
+            "alerts",
+            "screens",
+            "widgets",
+            "themes",
+            "changes"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "description": "Of the screen, the widget or the theme, or of the one alert."
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see."
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Of a screen: the names of the pages that use it. Empty when it is only used on all of them."
+        },
+        "everywhere": {
+          "type": "boolean",
+          "description": "Of a screen: it is used on all pages, as its background or what is pinned."
+        },
+        "template": {
+          "type": "boolean",
+          "description": "The screen is a template."
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
     "WireLive": {
       "title": "WireLive",
       "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, asks, pair) come at once, and all of them when it connects. The files event is for the app and the studio alone.",
@@ -12489,6 +12691,7 @@
                   "displays",
                   "connections",
                   "alerts",
+                  "library",
                   "screens",
                   "widgets",
                   "themes",

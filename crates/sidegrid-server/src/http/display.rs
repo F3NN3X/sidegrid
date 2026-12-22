@@ -97,19 +97,6 @@ pub async fn file(
     data_file(&shared, folder, name).await
 }
 
-/// A picture or a font of the user's library that the screen names.
-pub async fn library(
-    State(shared): App,
-    Extension(caller): Who,
-    Path(name): Path<String>,
-) -> Answer {
-    if shared.may(&caller).is_some_and(|may| !may.library(&name)) {
-        return Err(not_on_it());
-    }
-    let folder = shared.store.root().join("mine/files");
-    data_file(&shared, folder, name).await
-}
-
 /// A theme that the screen wears, whole.
 pub async fn theme(
     State(shared): App,

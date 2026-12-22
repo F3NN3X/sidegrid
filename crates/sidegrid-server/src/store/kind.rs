@@ -11,6 +11,8 @@ pub enum Kind {
     Displays,
     Connections,
     Alerts,
+    /// The tags of the files in the library.
+    Library,
     Screens,
     Widgets,
     Themes,
@@ -19,11 +21,12 @@ pub enum Kind {
 }
 
 impl Kind {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Settings,
         Self::Displays,
         Self::Connections,
         Self::Alerts,
+        Self::Library,
         Self::Screens,
         Self::Widgets,
         Self::Themes,
@@ -37,6 +40,7 @@ impl Kind {
             Self::Displays => "displays",
             Self::Connections => "connections",
             Self::Alerts => "alerts",
+            Self::Library => "library",
             Self::Screens => "screens",
             Self::Widgets => "widgets",
             Self::Themes => "themes",
@@ -193,6 +197,7 @@ impl Doc {
             Kind::Displays => Some(json!({ "format": 1, "displays": [] })),
             Kind::Connections => Some(json!({ "format": 1, "connections": [] })),
             Kind::Alerts => Some(json!({ "format": 1, "alerts": [] })),
+            Kind::Library => Some(json!({ "format": 1, "files": [] })),
             _ => None,
         }
     }

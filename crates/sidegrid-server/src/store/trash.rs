@@ -4,7 +4,7 @@ use crate::clock;
 use std::io;
 use std::path::{Path, PathBuf};
 
-const FOLDER: &str = "state/trash";
+pub const FOLDER: &str = "state/trash";
 
 /// Moves it there, with everything in its folder.
 pub fn put(root: &Path, doc: &Doc) -> io::Result<()> {

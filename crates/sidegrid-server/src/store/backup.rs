@@ -21,11 +21,12 @@ const KEPT: usize = 10;
 pub const TOLD: usize = 20;
 
 /// The files of `state/` that are in a backup. The rest there is this PC's own, and a restore leaves it as it is.
-pub const STATE: [&str; 4] = [
+pub const STATE: [&str; 5] = [
     "state/settings.json",
     "state/displays.json",
     "state/connections.json",
     "state/alerts.json",
+    "state/library.json",
 ];
 const CONNECTIONS: &str = STATE[2];
 /// What the app writes in `state/` for itself: nobody misses it in a backup. So is what a source keeps, which goes with its connection.

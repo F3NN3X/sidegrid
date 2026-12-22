@@ -1,0 +1,30 @@
+.uses {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.uses > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.uses > li > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.uses b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.uses small {
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}

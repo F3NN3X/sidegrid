@@ -11,7 +11,7 @@ use std::path::Path;
 /// Which file of a data folder a document is meant to be. The user's own things are named by their id.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Place<'a> {
-    /// `state/<name>.json`: alerts, displays, connections or settings.
+    /// `state/<name>.json`: alerts, displays, connections, settings or library.
     State(&'a str),
     Screen(&'a str),
     Widget(&'a str),

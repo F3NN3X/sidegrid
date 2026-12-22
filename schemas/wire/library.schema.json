@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireLibrary",
+  "description": "GET /api/library: every file of the user's own, with what uses it.",
+  "type": "object",
+  "properties": {
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireLibraryFile",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Its name in the folder. A screen names it with mine/ in front, and a font without its ending."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "picture",
+              "icon",
+              "video",
+              "font",
+              "other"
+            ],
+            "description": "What it is by its bytes, whatever it is called. other: nothing that can be shown."
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "changed": {
+            "type": "string",
+            "description": "When it was written, such as 2026-01-31T18:30:00Z."
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version": {
+            "type": "string",
+            "description": "Another one when the file is. Left out: it isn't the library's to delete."
+          },
+          "same": {
+            "type": "string",
+            "description": "Every file with this word here has the same bytes. Left out: there is no other one like it."
+          },
+          "problem": {
+            "type": "string",
+            "description": "Why it can't be used, in a sentence."
+          },
+          "uses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/use"
+            }
+          },
+          "told": {
+            "type": "string",
+            "description": "Stands for all that a delete has to tell of first, and is given back with it: ?told=. Left out: nothing uses it."
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "bytes",
+          "uses"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "unsure": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/use"
+      },
+      "description": "What can't be read now, so nobody knows which files it uses."
+    }
+  },
+  "required": [
+    "files",
+    "unsure"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "use": {
+      "type": "object",
+      "description": "Something of the user's own that uses a file.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "settings",
+            "displays",
+            "connections",
+            "alerts",
+            "screens",
+            "widgets",
+            "themes",
+            "changes"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "description": "Of the screen, the widget or the theme, or of the one alert."
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see."
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Of a screen: the names of the pages that use it. Empty when it is only used on all of them."
+        },
+        "everywhere": {
+          "type": "boolean",
+          "description": "Of a screen: it is used on all pages, as its background or what is pinned."
+        },
+        "template": {
+          "type": "boolean",
+          "description": "The screen is a template."
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

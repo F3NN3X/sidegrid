@@ -19,6 +19,7 @@ export interface Section {
 export const SECTIONS: readonly [Section, ...Section[]] = [
   { id: "screens", title: "Screens", icon: "screens", load: () => import("../screens/section.tsx") },
   { id: "edit", title: "Edit", icon: "edit", load: () => import("../edit/section.tsx") },
+  { id: "library", title: "Library", icon: "library", load: () => import("../library/section.tsx") },
   { id: "marketplace", title: "Marketplace", icon: "marketplace", load: () => import("../marketplace/section.tsx") },
   { id: "sources", title: "Data sources", icon: "sources", load: () => import("../sources/section.tsx") },
 ];

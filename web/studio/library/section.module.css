@@ -1,0 +1,47 @@
+.middle {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+/* What is said where nothing is has the middle of it. */
+.middle > :last-child {
+  flex-grow: 1;
+  align-content: start;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+}
+
+.search {
+  position: relative;
+  flex: 0 1 300px;
+  min-width: 160px;
+}
+
+.search > svg {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  color: var(--dim);
+  pointer-events: none;
+}
+
+.search > input {
+  padding-left: 34px;
+}
+
+.count {
+  color: var(--dim);
+}
+
+.head {
+  padding: 14px 8px 4px;
+  color: var(--dim);
+  font-size: 12px;
+}
