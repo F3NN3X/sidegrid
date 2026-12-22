@@ -9,10 +9,10 @@ import { FormProvider } from "../../form/around.tsx";
 import { Draft } from "../../form/draft.tsx";
 import { Fold } from "../../form/fold.tsx";
 import { Form } from "../../form/form.tsx";
-import { IconChoice } from "../../form/icon.tsx";
 import { Line } from "../../form/line.tsx";
 import { Pictures } from "../../form/pictures.tsx";
 import { type Chosen, GONE, isDrawn, unknownIn, wear } from "../../form/settings.ts";
+import { IconChoice } from "../../pick/icon/icon.tsx";
 import { type Editing, titleOf } from "../editing.ts";
 import { onCard, orNone, put } from "./changes.ts";
 import { Connection, connectionsFor } from "./connection.tsx";
@@ -20,6 +20,7 @@ import { Dress } from "./dress.tsx";
 import { useLooks } from "./looks.ts";
 import styles from "./panel.module.css";
 import { Parts, Values } from "./shown.tsx";
+import { Touch } from "./touch.tsx";
 
 /** Changes the card, wherever it is by then. Undefined: there is nothing left to change. `how.as` is what of it is typed or dragged. */
 export type SetCard = (change: (card: Card) => Card | undefined, how?: How) => void;
@@ -130,6 +131,7 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
         <Group>
           <Heading {...common} />
         </Group>
+        <Touch {...common} />
         <Dress {...common} />
         <Parts {...common} />
         <Values {...common} box={box} />

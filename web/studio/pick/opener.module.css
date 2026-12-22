@@ -1,0 +1,32 @@
+.opener {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 9px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  cursor: default;
+  text-align: left;
+  transition: border-color 0.12s;
+}
+
+.opener:hover {
+  border-color: var(--line-up);
+}
+
+.opener > span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.opener > svg:last-child {
+  color: var(--dim);
+  --icon: 14px;
+}

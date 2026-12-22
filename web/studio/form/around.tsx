@@ -6,8 +6,9 @@ import { Names, type Placed } from "../../engine/values/names.ts";
 import { type Look, Readers } from "../../engine/values/readers.ts";
 import type { Info } from "../../engine/values/reading.ts";
 import { shownOn } from "../../engine/values/several.ts";
-import type { Page, Widget, WireCommand, WireValue } from "../../formats/types.ts";
+import type { Page, Widget, WirePartCommand, WireValue } from "../../formats/types.ts";
 import { clock } from "../../screen/source.ts";
+import { type Around, useAround } from "../draw/around.ts";
 import { same } from "../files/parts.ts";
 import { theLive } from "../live.ts";
 
@@ -17,7 +18,12 @@ export interface FormAround {
   known: readonly WireValue[];
   /** Those that a key can open. */
   pages: readonly Pick<Page, "id" | "title">[];
-  commands: Readonly<Record<string, WireCommand>>;
+  /** All that can be shown instead of this screen, by its name. */
+  screens: Around["screens"];
+  /** What can be done. */
+  can: readonly WirePartCommand[];
+  /** What the widget remembers, as it starts out. */
+  memory: NonNullable<Widget["my"]>;
 }
 
 const Shared = createContext<(FormAround & { readers: Readers }) | undefined>(undefined);
@@ -40,10 +46,13 @@ interface Props {
 
 const NO_PAGES: FormAround["pages"] = [];
 const NO_WIDGET = {} as Widget;
+const NOTHING: Pick<FormAround, "screens" | "can" | "memory"> = { screens: new Map(), can: [], memory: {} };
 
 export function FormProvider({ card, widget = NO_WIDGET, drawn, pages = NO_PAGES, children }: Props) {
   const { known, own } = drawn;
-  const { values, connections = [], commands = {} } = own;
+  const { values, connections = [] } = own;
+  const { screens, can } = useAround() ?? NOTHING;
+  const { my: memory = NOTHING.memory } = widget;
   const readers = useMemo(() => new Readers(theLive(), clock), []);
   useEffect(() => () => readers.close(), [readers]);
   const infos = useMemo(() => new Known(new Map(known.map((one) => [one.id, one as Info])), values), [known, values]);
@@ -51,7 +60,10 @@ export function FormProvider({ card, widget = NO_WIDGET, drawn, pages = NO_PAGES
     const several = shownOn(card, connections, widget.source);
     return Names.of(card, widget, infos, new Map(Object.entries(widget.my ?? {})), { several });
   }, [card, widget, infos, connections]);
-  const around = useMemo(() => ({ names, known, pages, commands, readers }), [names, known, pages, commands, readers]);
+  const around = useMemo(
+    () => ({ names, known, pages, screens, can, memory, readers }),
+    [names, known, pages, screens, can, memory, readers],
+  );
   return <Shared value={around}>{children}</Shared>;
 }
 

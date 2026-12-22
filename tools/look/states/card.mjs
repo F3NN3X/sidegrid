@@ -1,5 +1,7 @@
 // The panel on the right in Edit: the settings of a card, or of the page.
+import { readFileSync } from "node:fs";
 import { button, LONG, text } from "../made-up.mjs";
+import { hills, lay } from "./library.mjs";
 
 const card = (id, at, more) => ({ id, widget: `sidegrid/${id}`, at, ...more });
 const page = (id, cards) => ({ id, title: id.charAt(0).toUpperCase() + id.slice(1), icon: "home", cards });
@@ -38,8 +40,30 @@ const screen = {
       card("clock", [4, 0, 3, 4]),
     ]),
     page("empty", []),
+    page("touch", [
+      card("clock", [0, 0, 3, 4], {
+        id: "touch",
+        tap: [{ page: "mix" }, { do: "obs.stream" }],
+        hold: {
+          keys: [
+            { title: "Louder", icon: "volume", tap: { do: "audio.level", with: { channel: "main", value: 80 } } },
+            { title: LONG, tap: [{ screen: "mine/cards" }, { do: "media.play" }] },
+            { icon: "home", tap: { keys: [{ tap: { page: "mix" } }] } },
+          ],
+        },
+      }),
+    ]),
   ],
 };
+
+/** What the user has in the library: icons, and pictures that can be one. */
+const library = Object.fromEntries([
+  ...["home", "music", "game"].map((name) => [
+    `mine/files/my-${name}.svg`,
+    readFileSync(new URL(`../../../builtin/icons/${name}.svg`, import.meta.url)),
+  ]),
+  ...["evening", "mountains", "logo"].map((name, n) => [`mine/files/${name}.png`, hills(200, 150, n)]),
+]);
 
 const label = (p) => p.getByRole("complementary", { name: "Details" });
 /** The looks are drawn one after the other, and get their first values after that. */
@@ -54,6 +78,8 @@ const choose = async (p) => {
   await label(p).getByText("Title", { exact: true }).first().waitFor();
   await drawn(p);
 };
+const steps = (p, name) => p.getByRole("list", { name });
+const iconOf = (p) => label(p).locator('[aria-haspopup="listbox"][aria-labelledby]').first();
 /** Opens these groups, each once. */
 const unfold =
   (...titles) =>
@@ -76,7 +102,7 @@ const at = (of, more) => ({
 
 export const states = [
   // The first has the screen that all of them are looked at in.
-  at("strip", { files: { "screens/cards": screen } }),
+  at("strip", { files: { "screens/cards": screen }, before: lay(library) }),
   ...["value", "values", "mix", "forecast", "glance", "system", "buttons", "gone"].map((of) => at(of)),
   at("mix", { name: "more", act: unfold("More settings"), open: down }),
   at("forecast", { name: "arrangement", act: unfold("What is on it", "Arrangement"), open: down }),
@@ -109,6 +135,96 @@ export const states = [
     },
   }),
   at("value", { name: "list", open: (p) => label(p).locator('[aria-haspopup="listbox"]').first().click() }),
+  at("touch", { act: unfold("Tap and hold") }),
+  at("touch", {
+    name: "touch-page",
+    async act(p) {
+      await unfold("Tap and hold")(p);
+      await steps(p, "When tapped")
+        .getByRole("button", { name: /Opens Mix/ })
+        .first()
+        .click();
+    },
+  }),
+  at("touch", {
+    name: "touch-command",
+    async act(p) {
+      await unfold("Tap and hold")(p);
+      await steps(p, "When tapped")
+        .getByRole("button", { name: /Start or stop/ })
+        .first()
+        .click();
+    },
+    open: down,
+  }),
+  at("touch", {
+    name: "touch-commands",
+    async act(p) {
+      await unfold("Tap and hold")(p);
+      await steps(p, "When tapped")
+        .getByRole("button", { name: /Start or stop/ })
+        .first()
+        .click();
+    },
+    open: (p) => label(p).getByLabel("What", { exact: false }).first().click(),
+  }),
+  at("touch", {
+    name: "touch-kinds",
+    act: unfold("Tap and hold"),
+    open: (p) => button(label(p), "And then").first().click(),
+  }),
+  at("touch", {
+    name: "touch-keys",
+    async act(p) {
+      await unfold("Tap and hold")(p);
+      await steps(p, "When held")
+        .getByRole("button", { name: /Opens 3 more/ })
+        .first()
+        .click();
+      await steps(p, "Keys")
+        .getByRole("button", { name: /^Louder/ })
+        .first()
+        .click();
+      await steps(p, "When touched").getByRole("button").first().click();
+    },
+    open: down,
+  }),
+  at("touch", {
+    name: "touch-deep",
+    async act(p) {
+      await unfold("Tap and hold")(p);
+      await steps(p, "When held")
+        .getByRole("button", { name: /Opens 3 more/ })
+        .first()
+        .click();
+      await steps(p, "Keys")
+        .getByRole("button", { name: /^Opens 1 more key/ })
+        .first()
+        .click();
+      await steps(p, "When touched")
+        .getByRole("button", { name: /^Opens 1 more key/ })
+        .first()
+        .click();
+    },
+    open: down,
+  }),
+  at("clock", { name: "touch-none", at: "edit/cards/system", act: unfold("Tap and hold") }),
+  at("touch", { name: "icons", open: (p) => iconOf(p).click() }),
+  at("touch", {
+    name: "icons-search",
+    async open(p) {
+      await iconOf(p).click();
+      await p.getByLabel("Search the icons").fill("sound");
+    },
+  }),
+  at("touch", {
+    name: "icons-own",
+    async open(p) {
+      await iconOf(p).click();
+      await p.getByRole("radio", { name: "Yours" }).click();
+      await p.waitForFunction(() => document.querySelectorAll("[role=option] img").length > 5);
+    },
+  }),
   at("empty", { until: text("Nothing is on this page yet."), act: undefined }),
   at("clock", {
     at: "edit/cards/gone",

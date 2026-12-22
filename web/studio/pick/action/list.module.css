@@ -1,0 +1,49 @@
+.pop {
+  width: 340px;
+  padding: 10px;
+}
+
+.list {
+  max-height: min(380px, 50vh);
+  margin-top: 6px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.of {
+  padding: 10px 8px 4px;
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.list > div {
+  display: grid;
+  padding: 7px 8px;
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+
+.list > div[data-at] {
+  background: var(--key-up);
+}
+
+.list > div[aria-selected="true"] > span {
+  font-weight: 600;
+}
+
+.list > div[aria-disabled] > span {
+  color: var(--dim);
+}
+
+.list small {
+  color: var(--dim);
+}
+
+.list small:empty {
+  display: none;
+}
+
+.none {
+  padding: 8px 8px 2px;
+  color: var(--dim);
+}

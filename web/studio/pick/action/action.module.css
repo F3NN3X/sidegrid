@@ -1,0 +1,17 @@
+.action {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.action > small,
+.other > small {
+  color: var(--dim);
+}
+
+.other {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}

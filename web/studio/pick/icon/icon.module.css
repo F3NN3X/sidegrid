@@ -1,0 +1,104 @@
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.letters {
+  flex: 0 0 52px;
+}
+
+.icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--text);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.own {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.pop {
+  width: 364px;
+  padding: 10px;
+}
+
+.box {
+  display: grid;
+  gap: 8px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.grid {
+  height: min(294px, 45vh);
+  overflow: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.grid > div {
+  position: relative;
+}
+
+.grid > div > div {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: calc(100% / 8);
+  height: 42px;
+  border-radius: 8px;
+}
+
+.grid > div > div[data-at] {
+  background: var(--key-up);
+}
+
+.grid > div > div[aria-selected="true"] {
+  background: var(--on);
+  outline: 1px solid var(--edge);
+  outline-offset: -1px;
+}
+
+.grid svg,
+.grid img {
+  width: 22px;
+  height: 22px;
+}
+
+/* Lines can be black or white, and are seen on this. */
+.grid img {
+  box-sizing: content-box;
+  padding: 3px;
+  border-radius: 5px;
+  background: var(--line-up);
+}
+
+.none {
+  padding: 12px 4px;
+  color: var(--dim);
+}
+
+.name {
+  overflow: hidden;
+  color: var(--dim);
+  font-size: 12px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

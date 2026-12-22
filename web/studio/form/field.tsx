@@ -4,12 +4,13 @@ import { Button } from "../../ui/button.tsx";
 import { Text } from "../../ui/field.tsx";
 import { Switch } from "../../ui/switch.tsx";
 import type { How } from "../files/document.ts";
+import { ActionChooser } from "../pick/action/action.tsx";
+import { IconChoice } from "../pick/icon/icon.tsx";
 import { ValueButton } from "../pick/value/button.tsx";
 import { OneOf, SomeOf } from "./choice.tsx";
-import { ActionControl, NumberControl, PictureControl, TYPED, ValuesControl } from "./controls.tsx";
+import { NumberControl, PictureControl, TYPED, ValuesControl } from "./controls.tsx";
 import { Moment } from "./draft.tsx";
 import styles from "./field.module.css";
-import { IconChoice } from "./icon.tsx";
 import { Line } from "./line.tsx";
 import { ListControl } from "./list.tsx";
 import { defaultOf, fits, GONE, type Item, isDefault, type ListChange } from "./settings.ts";
@@ -27,7 +28,7 @@ interface Props {
 /** A text can't be longer than this, when nobody says how long. */
 const LONGEST = 2000;
 /** These have the whole width. */
-const TALL: readonly Setting["type"][] = ["list", "values", "picture"];
+const TALL: readonly Setting["type"][] = ["list", "values", "picture", "action"];
 const isTall = ({ type, ...rest }: Setting) => TALL.includes(type) || ("many" in rest && rest.many === true);
 /** These are as wide as each other. */
 const isWide = (setting: Setting) => !isTall(setting) && setting.type !== "switch" && setting.type !== "number";
@@ -101,7 +102,17 @@ function Control({ setting, value, onValue, onList, isInList = false }: ControlP
     case "picture":
       return <PictureControl setting={setting} value={value as string | undefined} onValue={onValue} />;
     case "action":
-      return <ActionControl setting={setting} value={value as Actions | undefined} {...{ onValue, isInList }} />;
+      return (
+        <ActionChooser
+          label={setting.title}
+          value={value as Actions | undefined}
+          none="Nothing"
+          onChange={(change, how) => {
+            const next = change(value as Actions | undefined);
+            if (next !== GONE) onValue(next, how);
+          }}
+        />
+      );
     case "value": {
       const none = setting.default === "" ? "None" : undefined;
       return (

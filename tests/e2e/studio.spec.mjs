@@ -225,3 +225,64 @@ test("a new screen from a size is on a display, and one that is deleted comes ba
   await expect(studio.getByRole("article", { name: "Kitchen", exact: true })).toBeVisible();
   await shows("mine/kitchen");
 });
+
+test("what a tap on a card does is chosen, and only a display does it", async ({ page: studio, context }) => {
+  await server.kill();
+  const token = await server.start();
+  const api = (method, path, more = {}) =>
+    context.request.fetch(new URL(path, server.display()).href, {
+      ...more,
+      method,
+      headers: { Authorization: `Bearer ${token}`, ...more.headers },
+    });
+  const made = await api("PUT", "/api/files/screens/touch", {
+    data: { ...screen, title: "Touch", pinned: [] },
+    headers: { "If-None-Match": "*" },
+  });
+  expect(made.status(), await made.text()).toBe(201);
+  const display = await context.newPage();
+  await display.goto(server.display());
+  const code = await display.getByRole("heading", { name: /^[A-Z]{6}$/ }).textContent();
+  const letIn = await api("POST", "/api/displays/pair", { data: { code, title: "Touch", screen: "mine/touch" } });
+  expect(letIn.ok(), await letIn.text()).toBe(true);
+  const onPage = (id) => display.locator(`.stage[data-page="${id}"]`);
+  await expect(onPage("one")).toBeVisible();
+
+  const sent = [];
+  studio.on("request", (request) => request.method() !== "GET" && sent.push(new URL(request.url()).pathname));
+  await studio.goto(server.studio("edit/touch/one"));
+  await giveToken(studio, token);
+  await studio.getByRole("button", { name: /1 by 1 cells$/ }).click();
+  const details = studio.getByRole("complementary", { name: "Details" });
+  await details.locator("summary", { hasText: "Tap and hold" }).click();
+  const add = details.getByRole("button", { name: "Choose what it does" });
+  await add.first().focus();
+  await studio.keyboard.press("Enter");
+  await studio.getByRole("menuitem", { name: "Go to a page" }).focus();
+  await studio.keyboard.press("Enter");
+  await details.getByRole("combobox", { name: "Page", exact: true }).selectOption({ label: "Second" });
+  const cardNow = async () => (await (await api("GET", "/api/files/screens/touch")).json()).pages[0].cards[0];
+  await expect.poll(cardNow).toEqual({ ...card, tap: { page: "two" } });
+
+  // Escape closes the list and nothing else, and the keys are where they were.
+  await add.click();
+  await studio.getByRole("menuitem", { name: "Do something" }).click();
+  const search = studio.getByRole("combobox", { name: "Search what can be done" });
+  await expect(search).toBeFocused();
+  await studio.keyboard.press("Escape");
+  await expect(search).toBeHidden();
+  await expect(add).toBeFocused();
+  await add.click();
+  await studio.getByRole("menuitem", { name: "Do something" }).click();
+  await search.fill("start a timer");
+  await studio.keyboard.press("Enter");
+  await details.getByRole("textbox", { name: "Minutes" }).fill("5");
+  await studio.keyboard.press("Enter");
+  const hold = { do: "timer.start", with: { minutes: 5 } };
+  await expect.poll(cardNow).toEqual({ ...card, tap: { page: "two" }, hold });
+  expect(sent.filter((path) => !/^\/api\/(files|live)\//.test(path))).toEqual([]);
+
+  await expect(onPage("one")).toBeVisible();
+  await display.locator(".card").first().click();
+  await expect(onPage("two")).toBeVisible();
+});

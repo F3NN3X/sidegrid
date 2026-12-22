@@ -10,6 +10,9 @@ interface Ids {
 
 const InField = createContext<Ids | undefined>(undefined);
 
+/** What is in it belongs to no field: of several controls none can have the name of all of them. */
+export const NoField = ({ children }: { children: ReactNode }) => <InField value={undefined}>{children}</InField>;
+
 /** What a control inside a field is given, so the field's label is its name. */
 export function useField() {
   const field = useContext(InField);

@@ -11,6 +11,10 @@ interface Props {
   say: (item: unknown, at: number) => { title: string; about?: string };
   /** What each is known by. Left out: they have no name, and are followed by what is in them. */
   nameOf?: (item: unknown) => string;
+  /** Whether one can have become the other by a change to it. Left out: when only one field of it is another. */
+  isChanged?: (before: unknown, now: unknown) => boolean;
+  /** So many of them have to stay. */
+  least?: number;
   /** What a press on one opens under it, one at a time. */
   inside?: (item: unknown, at: number) => ReactNode;
   /** Left out: their order isn't the user's, and none can be taken away. */
@@ -20,20 +24,20 @@ interface Props {
 }
 
 /** What each row is known by as long as it is there, wherever it is by then: so what is open or typed in stays with its item. */
-function useKeys(items: readonly unknown[], nameOf: Props["nameOf"]) {
+export function useKeys(items: readonly unknown[], { nameOf, isChanged }: Pick<Props, "nameOf" | "isChanged">) {
   const held = useRef<{ items: readonly unknown[]; keys: number[]; next: number }>({ items: [], keys: [], next: 0 });
   if (held.current.items !== items) {
     const { items: before, keys: had } = held.current;
     let { next } = held.current;
-    const keys = follow(before, items).map((was) => (was === undefined ? next++ : had[was]));
+    const keys = follow(before, items, isChanged).map((was) => (was === undefined ? next++ : had[was]));
     held.current = { items, keys, next };
   }
   return { keys: nameOf ? items.map(nameOf) : held.current.keys, held };
 }
 
 /** Things under each other. Each can be opened to change it, and when the order is the user's, moved and taken away. */
-export function Ordered({ label, items, nameOf, say, inside, onChange, children }: Props) {
-  const { keys, held } = useKeys(items, nameOf);
+export function Ordered({ label, items, say, least = 0, inside, onChange, children, ...known }: Props) {
+  const { keys, held } = useKeys(items, known);
   const [open, setOpen] = useState<number | string>();
   const list = useRef<HTMLUListElement>(null);
   /** What has the focus after the next drawing: the keys go along with what they move. */
@@ -101,7 +105,7 @@ export function Ordered({ label, items, nameOf, say, inside, onChange, children 
                   <>
                     {button(-1, `${title} up`, "Up", at === 0, () => move(item, at, -1))}
                     {button(1, `${title} down`, "Down", at === items.length - 1, () => move(item, at, 1))}
-                    {button(0, `Remove ${title}`, "Remove", false, () => remove(item, at))}
+                    {button(0, `Remove ${title}`, "Remove", items.length <= least, () => remove(item, at))}
                   </>
                 )}
               </div>
