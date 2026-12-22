@@ -62,6 +62,8 @@ interface Step {
   parts: Part[];
   /** Steps with the same number are undone together. */
   group: number;
+  /** What clashed before it: that can come back with it. */
+  had: string[];
 }
 
 interface Answer {
@@ -96,6 +98,11 @@ export class Doc<T extends object> {
   readonly #unsaved: Unsaved | undefined;
   readonly #path: string;
   readonly #without: T | undefined;
+  /**
+   * What can't be together in it, a name for each: set by who opens it. Undone or put back is only what makes no new one, as somebody else
+   * can have put something there meanwhile. With `among` only between what is in that one too: what was deleted has to come back, wherever.
+   */
+  clashesOf: (doc: T, among?: T) => string[] = () => [];
   readonly #listeners = new Set<() => void>();
   readonly #uses: (isUsed: boolean) => void;
   /** Stops hearing of the server. Undefined once it is let go. */
@@ -248,11 +255,12 @@ export class Doc<T extends object> {
 
   /** Whether it changed anything. */
   #do(change: Change<T>, steps: Step[]): boolean {
-    const next = this.#now && change(this.#now);
-    const parts = next ? diff(this.#now, next) : [];
-    if (parts.length === 0) return false;
+    const before = this.#now;
+    const next = before && change(before);
+    const parts = next ? diff(before, next) : [];
+    if (!before || parts.length === 0) return false;
     this.#now = next;
-    const step = { parts, group: this.#group };
+    const step = { parts, group: this.#group, had: this.clashesOf(before) };
     this.#pending.push({ change, step });
     steps.push(step);
     const [oldest] = steps;
@@ -271,7 +279,10 @@ export class Doc<T extends object> {
     this.#do((doc) => {
       let now = doc;
       for (const { parts } of steps) now = this.#put(back(parts), now, true);
-      return now;
+      const known = [...this.clashesOf(doc), ...steps.flatMap(({ had }) => had)];
+      if (this.clashesOf(now, doc).every((one) => known.includes(one))) return now;
+      this.#say("left");
+      return doc;
     }, to);
     this.#due = 0;
     this.#go();
@@ -494,6 +505,7 @@ export class Doc<T extends object> {
       const next = this.#again(change);
       if (!next) this.#say("dropped");
       step.parts = next ? diff(this.#now, next) : [];
+      step.had = this.clashesOf(this.#now as T);
       this.#now = next ?? this.#now;
       return step.parts.length > 0;
     });

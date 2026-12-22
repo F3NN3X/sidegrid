@@ -12,6 +12,7 @@ import type { SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
 import { detailsOf } from "./card/card.tsx";
+import { overlapsOf } from "./desk/cards.ts";
 import { Desk } from "./desk/desk.tsx";
 import { TEXTS, useKeys } from "./desk/keys.ts";
 import type { Editing } from "./editing.ts";
@@ -68,7 +69,7 @@ interface Props {
 }
 
 function Opened({ id, page: asked, around, screens }: Props) {
-  const { file, ...state } = useFile("screens", id);
+  const { file, ...state } = useFile("screens", id, undefined, overlapsOf);
   const { doc: screen, is, why, said, findings, checked } = state;
   const drawn = useDrawn(screen, USUAL);
   const [card, choose] = useState<string>();

@@ -1,0 +1,139 @@
+/* The page under these has colours of its own, so each line has a dark one beside it. */
+.ghost,
+.other,
+.small {
+  position: absolute;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.ghost {
+  border: 2px solid var(--pick);
+  background: color-mix(in srgb, var(--pick) 24%, transparent);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55);
+}
+
+.ghost.stopped {
+  border-style: dashed;
+}
+
+.ghost.refused {
+  border: 2px dashed #ffffff;
+  background: rgb(0 0 0 / 0.55);
+}
+
+.other {
+  border: 2px dashed #ffffff;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.6),
+    inset 0 0 0 1px rgb(0 0 0 / 0.6);
+}
+
+/* As a warning is in the dark: the page is mostly dark, also when the studio is light. */
+.small {
+  border: 2px dashed #f2b23a;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55);
+}
+
+.words {
+  position: absolute;
+  z-index: 2;
+  width: max-content;
+  max-width: min(320px, var(--to) - var(--from));
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: var(--pick);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+  color: var(--on-pick);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
+
+.words.stopped,
+.words.refused {
+  background: var(--pop);
+  color: var(--text);
+}
+
+.edges {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Half of it lies on the card, and half beside it. */
+.edge {
+  --thick: 16px;
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.edge::after {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border: 1px solid rgb(0 0 0 / 0.6);
+  border-radius: 4px;
+  background: var(--pick);
+  content: "";
+}
+
+.left,
+.right {
+  top: 0;
+  bottom: 0;
+  width: var(--thick);
+}
+
+.above,
+.below {
+  right: 0;
+  left: 0;
+  height: var(--thick);
+}
+
+:where(.left, .right) {
+  cursor: ew-resize;
+}
+
+:where(.above, .below) {
+  cursor: ns-resize;
+}
+
+.left {
+  left: calc(var(--thick) / -2);
+}
+
+.right {
+  right: calc(var(--thick) / -2);
+}
+
+.above {
+  top: calc(var(--thick) / -2);
+}
+
+.below {
+  bottom: calc(var(--thick) / -2);
+}
+
+.left::after,
+.right::after {
+  width: 7px;
+  height: min(34px, 40%);
+}
+
+.above::after,
+.below::after {
+  width: min(34px, 40%);
+  height: 7px;
+}
+
+/* A finger is wider than a pointer. */
+@media (any-pointer: coarse) {
+  .edge {
+    --thick: 26px;
+  }
+}

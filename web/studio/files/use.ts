@@ -20,7 +20,8 @@ export function useFile<K extends keyof Kinds>(
   kind: K,
   id?: string,
   without?: Kinds[K],
+  clashesOf?: (doc: Kinds[K], among?: Kinds[K]) => string[],
 ): State<Kinds[K]> & { file: Doc<Kinds[K]> } {
-  const file = files.open(kind, id, without);
+  const file = files.open(kind, id, without, clashesOf);
   return { ...useSyncExternalStore(file.listen, file.state), file };
 }
