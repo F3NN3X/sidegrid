@@ -1,6 +1,6 @@
 //! The server, seen from the app: it is started, watched, and started again when it is gone.
 use crate::running::{self, MISSES};
-use crate::{studio, tray};
+use crate::{login, tray, windows};
 use sidegrid_server::pc::{process::Process, session};
 use sidegrid_server::run_file::{self, Run};
 use sidegrid_server::{log, store};
@@ -39,8 +39,8 @@ struct Now {
     /// Set as soon as there is a process, also when it isn't listening yet.
     process: Option<Arc<Process>>,
     run: Option<Run>,
-    /// The studio opens when the server is there.
-    wanted: bool,
+    /// The studio opens when the server is there, at this section when there is one.
+    wanted: Option<Option<&'static str>>,
 }
 
 pub struct Keeper {
@@ -60,7 +60,7 @@ impl Keeper {
             root,
             dev,
             now: Mutex::new(Now {
-                wanted,
+                wanted: wanted.then_some(None),
                 ..Now::default()
             }),
             stopping: AtomicBool::new(false),
@@ -79,10 +79,10 @@ impl Keeper {
     }
 
     /// The same, and without it the studio opens as soon as it is there.
-    pub fn run_or_want(&self) -> Option<Run> {
+    pub fn run_or_want(&self, section: Option<&'static str>) -> Option<Run> {
         let mut now = lock(&self.now);
         if now.run.is_none() {
-            now.wanted = true;
+            now.wanted = Some(section);
             let _ = self.hurry.send(());
         }
         now.run.clone()
@@ -101,7 +101,7 @@ impl Keeper {
             let wrong = match there {
                 Ok((process, run)) => {
                     self.is_there(app, run.clone());
-                    self.watch(&process, &run);
+                    self.watch(app, &process, &run);
                     let mut now = lock(&self.now);
                     (now.run, now.process) = (None, None);
                     if began.elapsed() > WITHIN {
@@ -142,9 +142,9 @@ impl Keeper {
             std::mem::take(&mut now.wanted)
         };
         tray::say(app, None);
-        studio::server_is_there(app, &run);
-        if wanted {
-            studio::open(app);
+        windows::server_is_there(app, &run);
+        if let Some(section) = wanted {
+            windows::open_studio(app, section);
         }
     }
 
@@ -166,9 +166,13 @@ impl Keeper {
     }
 
     /// Comes back when the server is gone, by itself or because it no longer answered.
-    fn watch(&self, process: &Process, run: &Run) {
+    fn watch(&self, app: &AppHandle, process: &Process, run: &Run) {
         let (mut misses, mut asked) = (0, Instant::now());
+        let name = &app.package_info().name;
+        login::follow(&self.root, name);
         while !process.ended_within(BEAT) {
+            // The settings can be changed at any time, by the studio, a backup or by hand.
+            login::follow(&self.root, name);
             // The PC slept in between, and everything is slow for a moment.
             let slept = asked.elapsed() > BEAT * 2;
             if running::answers(run) || slept || self.over() {

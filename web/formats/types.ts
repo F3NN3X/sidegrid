@@ -5657,7 +5657,7 @@ export interface Settings {
 }
 export interface StartSettings {
   /**
-   * Starts with Windows, in the tray. Left out: true.
+   * Starts with Windows, in the tray. Left out: false.
    */
   login?: boolean;
   /**

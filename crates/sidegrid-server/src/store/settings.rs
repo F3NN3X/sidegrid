@@ -5,22 +5,40 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 const SETTINGS: &str = "state/settings.json";
+const USUAL: &[u8] = br#"{ "format": 1 }"#;
 
 /// The settings as the server and the app start with them, and whether another program holds their file. That is waited for, up to
 /// `patience`; then, as when the file can't be used, it is the last good ones. The app asks this without a store.
 pub fn settings(root: &Path, patience: Duration) -> (Settings, bool) {
-    let read = || disk::read(root, &root.join(SETTINGS)).map_err(|e| disk::refused(&e));
+    settings_by(root, patience, reads(root))
+}
+
+/// What the file says now. None while it is held or can't be used, for who would rather change nothing then.
+pub fn written(root: &Path) -> Option<Settings> {
+    match reads(root)() {
+        Ok(Some(json)) => usable(&json),
+        Ok(None) => usable(USUAL),
+        Err(_) => None,
+    }
+}
+
+fn reads(root: &Path) -> impl Fn() -> Result<Option<Vec<u8>>, Refused> {
+    let read = move || disk::read(root, &root.join(SETTINGS)).map_err(|e| disk::refused(&e));
     // Without its file, but with a mark of a write or a restore, it is held too.
-    let marked = || {
+    let marked = move || {
         replaced::marked(root)
             .iter()
             .any(|d| d.kind == Kind::Settings)
     };
-    let read = || match read()? {
+    move || match read()? {
         None if marked() || restore::has_begun(root) => Err(Refused::Busy),
         found => Ok(found),
-    };
-    settings_by(root, patience, read)
+    }
+}
+
+fn usable(json: &[u8]) -> Option<Settings> {
+    let doc = text::usable(json, "Settings").ok()?;
+    serde_json::from_value::<Settings>(doc).ok()
 }
 
 impl Store {
@@ -42,10 +60,6 @@ fn settings_by(
     read: impl Fn() -> Result<Option<Vec<u8>>, Refused>,
 ) -> (Settings, bool) {
     let began = Instant::now();
-    let usable = |json: &[u8]| {
-        let doc = text::usable(json, "Settings").ok()?;
-        serde_json::from_value::<Settings>(doc).ok()
-    };
     let last_good = || {
         let json = disk::read(root, &root.join(LAST_GOOD)).ok().flatten();
         json.and_then(|json| usable(&json))
@@ -58,7 +72,6 @@ fn settings_by(
             Err(_) => break (last_good(), true),
         }
     };
-    let usual = || usable(br#"{ "format": 1 }"#);
-    let settings = found.or_else(usual);
+    let settings = found.or_else(|| usable(USUAL));
     (settings.expect("the usual settings have their shape"), held)
 }

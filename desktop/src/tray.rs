@@ -1,5 +1,5 @@
 //! The icon by the clock: the app is here also when no window is open.
-use crate::studio;
+use crate::windows;
 use tauri::AppHandle;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -14,7 +14,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         app,
         &[
             &item("open", "Open", true)?,
-            &item("displays", "Displays", false)?,
+            &item("displays", "Displays", true)?,
             &PredefinedMenuItem::separator(app)?,
             &item("quit", "Quit", true)?,
         ],
@@ -24,7 +24,8 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
-            "open" => away_from_the_menu(app, studio::open),
+            "open" => away_from_the_menu(app, None),
+            "displays" => away_from_the_menu(app, Some("screens")),
             "quit" => app.exit(0),
             _ => {}
         })
@@ -35,7 +36,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
                 ..
             } = event
             {
-                away_from_the_menu(tray.app_handle(), studio::open);
+                away_from_the_menu(tray.app_handle(), None);
             }
         });
     if let Some(icon) = app.default_window_icon() {
@@ -45,10 +46,10 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// A window cannot be made while the menu's own event is being handled.
-fn away_from_the_menu(app: &AppHandle, work: fn(&AppHandle)) {
+/// Opens the studio, at a section. A window cannot be made while the menu's own event is being handled.
+fn away_from_the_menu(app: &AppHandle, section: Option<&'static str>) {
     let app = app.clone();
-    std::thread::spawn(move || work(&app));
+    std::thread::spawn(move || windows::open_studio(&app, section));
 }
 
 /// What it says when the mouse is on it: the name, and what is wrong when something is.

@@ -3,12 +3,13 @@ import { createPortal } from "react-dom";
 import { version } from "../../../package.json";
 import { Status } from "./status.tsx";
 import styles from "./top.module.css";
+import { WindowButtons } from "./window-buttons.tsx";
 
 /** Where the section that is open puts its own part of the top line. */
 export const TopPlace = createContext<HTMLElement | null>(null);
 
-/** The mark, what the section puts there, and how it is. */
-export function TopLine({ place }: { place: (element: HTMLElement | null) => void }) {
+/** The top line of any window: the mark, what is in it, and the window's buttons. In the app it is the title bar. */
+export function Line({ children }: { children: ReactNode }) {
   return (
     <header className={styles.top}>
       <svg className={styles.mark} viewBox="0 0 40 40" role="img" data-tip={`Sidegrid ${version}`}>
@@ -27,9 +28,19 @@ export function TopLine({ place }: { place: (element: HTMLElement | null) => voi
           <rect x="21" y="21" width="7" height="6" rx="1.6" />
         </g>
       </svg>
+      {children}
+      <WindowButtons />
+    </header>
+  );
+}
+
+/** The studio's: what the section puts there, and how it is. */
+export function TopLine({ place }: { place: (element: HTMLElement | null) => void }) {
+  return (
+    <Line>
       <div className={styles.own} ref={place} />
       <Status />
-    </header>
+    </Line>
   );
 }
 

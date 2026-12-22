@@ -31,7 +31,7 @@ pub use beside::all as beside;
 pub use copy::built_in_files;
 pub use kind::{Doc, Kind};
 pub use replaced::Copy;
-pub use settings::settings;
+pub use settings::{settings, written};
 pub use watch::{EVERY as LOOKS_EVERY, Hears, Name};
 
 use crate::log;

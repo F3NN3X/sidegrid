@@ -1,0 +1,38 @@
+.buttons {
+  display: flex;
+  flex: none;
+  align-self: stretch;
+  margin: 0 -14px 0 6px;
+}
+
+.buttons > button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  cursor: default;
+}
+
+.buttons > button:hover {
+  background: var(--key-up);
+  color: var(--text);
+}
+
+.buttons > button:active {
+  background: var(--on);
+}
+
+.buttons > .close:is(:hover, :active) {
+  background: var(--shut);
+  color: var(--on-shut);
+}
+
+.buttons svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+}

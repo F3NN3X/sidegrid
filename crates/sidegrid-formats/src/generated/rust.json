@@ -7303,7 +7303,7 @@
           "properties": {
             "login": {
               "type": "boolean",
-              "description": "Starts with Windows, in the tray. Left out: true."
+              "description": "Starts with Windows, in the tray. Left out: false."
             },
             "open": {
               "type": "boolean",

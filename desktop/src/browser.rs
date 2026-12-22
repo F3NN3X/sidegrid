@@ -1,31 +1,19 @@
-//! Opens a service's own sign-in page in the user's browser: there they see whose page it is, and are often signed in already. Nothing
-//! else is opened, whatever the studio asks for.
+//! Opens a link of the studio in the user's browser: there they see whose page it is, and are often signed in already.
 #![allow(unsafe_code)]
 use tauri::Url;
 use windows_sys::Win32::UI::Shell::ShellExecuteW;
 use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
-/// Where one signs in to Google, Steam and Twitch: the host and the page. Another page there could do something else.
-const PAGES: [(&str, &str); 4] = [
-    ("accounts.google.com", "/o/oauth2/v2/auth"),
-    ("steamcommunity.com", "/openid/login"),
-    ("twitch.tv", "/activate"),
-    ("www.twitch.tv", "/activate"),
-];
-
-fn is_sign_in(url: &Url) -> bool {
-    url.scheme() == "https"
-        && url
-            .host_str()
-            .is_some_and(|host| PAGES.contains(&(host, url.path())))
-        && url.port().is_none()
+/// Only a page of the web. Windows opens anything else it is given too, a program as well.
+fn is_web(url: &Url) -> bool {
+    matches!(url.scheme(), "http" | "https")
         && url.username().is_empty()
         && url.password().is_none()
 }
 
-/// Opens it when it is one of those pages. It doesn't wait for the browser.
+/// Opens it when it is a page. It doesn't wait for the browser.
 pub fn open(url: &Url) {
-    if !is_sign_in(url) {
+    if !is_web(url) {
         return;
     }
     let wide = |text: &str| -> Vec<u16> { text.encode_utf16().chain([0]).collect() };
@@ -51,23 +39,17 @@ pub fn open(url: &Url) {
 }
 
 #[test]
-fn only_a_sign_in_page_is_opened() {
-    let is = |url: &str| is_sign_in(&Url::parse(url).expect("an address"));
-    assert!(is("https://accounts.google.com/o/oauth2/v2/auth?state=a"));
+fn only_a_page_of_the_web_is_opened() {
+    let is = |url: &str| is_web(&Url::parse(url).expect("an address"));
     assert!(is(
         "https://www.twitch.tv/activate?device-code=A&public=true"
     ));
-    assert!(is("https://steamcommunity.com/openid/login?openid.mode=a"));
+    assert!(is("http://192.168.1.20:8123/"));
     for other in [
-        "https://accounts.google.com/Logout",
-        "https://www.twitch.tv/activate/../logout",
-        "https://steamcommunity.com/openid/login/x",
-        "https://twitch.tv:8443/activate",
-        "http://www.twitch.tv/activate",
-        "https://www.twitch.tv.evil.example/activate",
         "https://www.twitch.tv@evil.example/activate",
-        "https://me@www.twitch.tv/activate",
         "file:///C:/Windows/System32/calc.exe",
+        "ms-settings:startupapps",
+        "javascript:alert(1)",
     ] {
         assert!(!is(other), "{other}");
     }
