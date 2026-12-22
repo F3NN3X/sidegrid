@@ -9,6 +9,8 @@ import { At, Old } from "../draw/where.tsx";
 import type { Doc, State } from "../files/document.ts";
 import { go } from "../frame/address.ts";
 import { FileMenu } from "../frame/export/file-menu.tsx";
+import { keysOf } from "../frame/keys/list.ts";
+import { useOffers } from "../frame/search/offers.ts";
 import { InTop } from "../frame/top.tsx";
 
 type Opened<T extends object> = State<T> & { file: Doc<T> };
@@ -50,6 +52,10 @@ export function Line({ id, screen, page, screens, own, changes, theme, can, onTu
     { file: own, what: "screen" },
     { file: changes, what: "theme" },
   ].filter(({ file }) => file.hasOld);
+  useOffers([
+    ...(can.undo ? [{ title: "Undo", run: () => onTurn("undo") }] : []),
+    ...(can.redo ? [{ title: "Redo", run: () => onTurn("redo") }] : []),
+  ]);
   return (
     <InTop>
       <Button kind="bare" className={styles.screens} onClick={() => go("edit", id, page)}>
@@ -70,8 +76,20 @@ export function Line({ id, screen, page, screens, own, changes, theme, can, onTu
         name={`mine/${id}`}
         onGo={(to) => go("theme", id, to)}
       />
-      <Button kind="bare" icon="undo" tip="Undo (Ctrl+Z)" disabled={!can.undo} onClick={() => onTurn("undo")} />
-      <Button kind="bare" icon="redo" tip="Redo (Ctrl+Y)" disabled={!can.redo} onClick={() => onTurn("redo")} />
+      <Button
+        kind="bare"
+        icon="undo"
+        tip={`Undo (${keysOf("undo")})`}
+        disabled={!can.undo}
+        onClick={() => onTurn("undo")}
+      />
+      <Button
+        kind="bare"
+        icon="redo"
+        tip={`Redo (${keysOf("redo")})`}
+        disabled={!can.redo}
+        onClick={() => onTurn("redo")}
+      />
     </InTop>
   );
 }

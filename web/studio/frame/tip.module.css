@@ -1,0 +1,12 @@
+.tip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.tip > span {
+  flex: 1;
+}

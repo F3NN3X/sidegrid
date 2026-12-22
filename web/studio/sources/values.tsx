@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { WireValueList } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
 import { Empty } from "../../ui/note.tsx";
@@ -67,6 +67,15 @@ export function Values({ list, source, chosen, onChoose }: Props) {
   useFollowed(inView.map(({ id }) => id));
   useTick();
   const written = useWritten();
+  // One that was chosen from somewhere else can be far down.
+  const at = shown.findIndex(({ id }) => id === chosen);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only another choice moves what is seen.
+  useEffect(() => {
+    if (at < 0) return;
+    const row = rows.current?.querySelector("[aria-current]");
+    if (row) row.scrollIntoView({ block: "nearest" });
+    else rows.current?.closest("main")?.scrollTo(0, at * HEIGHT);
+  }, [chosen, at < 0]);
 
   if (all.length === 0)
     return (

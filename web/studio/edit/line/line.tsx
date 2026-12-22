@@ -9,7 +9,9 @@ import { At, Old } from "../../draw/where.tsx";
 import type { Change, Doc, State } from "../../files/document.ts";
 import { go } from "../../frame/address.ts";
 import { FileMenu } from "../../frame/export/file-menu.tsx";
+import { keysOf } from "../../frame/keys/list.ts";
 import { say } from "../../frame/messages.tsx";
+import { useOffers } from "../../frame/search/offers.ts";
 import { InTop } from "../../frame/top.tsx";
 import { Rename } from "../rename.tsx";
 
@@ -96,6 +98,11 @@ export function Line({ state, onGo, onTurn, onPreview, ...where }: Props) {
     file.change(asTemplate(!isTemplate));
     say(isTemplate ? `${screen.title} is no template any more.` : `New screens can start from ${screen.title} now.`);
   };
+  useOffers([
+    ...(state.canUndo ? [{ title: "Undo", run: () => onTurn("undo") }] : []),
+    ...(state.canRedo ? [{ title: "Redo", run: () => onTurn("redo") }] : []),
+    { title: "Preview", run: onPreview },
+  ]);
   return (
     <InTop>
       <Button kind="bare" className={styles.screens} onClick={() => go("screens")}>
@@ -123,8 +130,20 @@ export function Line({ state, onGo, onTurn, onPreview, ...where }: Props) {
       <span className={styles.space} />
       {state.hasOld && <Old onTake={() => file.takeOld()} onDrop={() => file.dropOld()} what="screen" />}
       <Saved state={state} screen={state.checked ?? screen} name={name} onGo={onGo} />
-      <Button kind="bare" icon="undo" tip="Undo (Ctrl+Z)" disabled={!state.canUndo} onClick={() => onTurn("undo")} />
-      <Button kind="bare" icon="redo" tip="Redo (Ctrl+Y)" disabled={!state.canRedo} onClick={() => onTurn("redo")} />
+      <Button
+        kind="bare"
+        icon="undo"
+        tip={`Undo (${keysOf("undo")})`}
+        disabled={!state.canUndo}
+        onClick={() => onTurn("undo")}
+      />
+      <Button
+        kind="bare"
+        icon="redo"
+        tip={`Redo (${keysOf("redo")})`}
+        disabled={!state.canRedo}
+        onClick={() => onTurn("redo")}
+      />
       <Button icon="eye" onClick={onPreview}>
         Preview
       </Button>

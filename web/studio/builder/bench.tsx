@@ -16,8 +16,10 @@ import { MINE } from "../files/whole.ts";
 import { FormProvider } from "../form/around.tsx";
 import type { Chosen } from "../form/settings.ts";
 import { go } from "../frame/address.ts";
+import { isKey, keysOf } from "../frame/keys/list.ts";
 import { TEXTS, useKeys } from "../frame/keys.ts";
 import { Layout } from "../frame/layout.tsx";
+import { useOffers } from "../frame/search/offers.ts";
 import { InTop } from "../frame/top.tsx";
 import { CalledHere } from "../pick/value/now.ts";
 import { originOf } from "../pick/widget/kinds.ts";
@@ -142,25 +144,25 @@ export function Bench({ work, around, from, saved, trouble, tools, onSave }: Ben
   const leave = () => (from.screen ? go("edit", from.screen) : go("widgets"));
   const save = () => (isMine ? undefined : onSave());
 
+  useOffers([
+    ...(work.canUndo ? [{ title: "Undo", run: work.undo }] : []),
+    ...(work.canRedo ? [{ title: "Redo", run: work.redo }] : []),
+  ]);
   // Also while something is typed.
   useKeys((event) => {
-    if (event.key.toLowerCase() !== "s" || !event.ctrlKey || event.altKey || event.shiftKey) return;
+    if (!isKey(event, "save")) return;
     event.preventDefault();
     save();
   }, "dialog");
   useKeys((event) => {
-    const key = event.key.toLowerCase();
-    if (event.ctrlKey && !event.altKey) {
-      const does = key === "y" || (key === "z" && event.shiftKey) ? work.redo : key === "z" ? work.undo : undefined;
-      if (does) does();
-      else return;
-      return event.preventDefault();
-    }
-    if (event.altKey) return;
-    if (key === "escape") {
+    const does = isKey(event, "redo") ? work.redo : isKey(event, "undo") ? work.undo : undefined;
+    if (does) {
+      does();
+      event.preventDefault();
+    } else if (isKey(event, "back")) {
       if (tab === "values") toParts();
       else if (part) setChoice(undefined);
-    } else if (key === "/" && !widget.script) {
+    } else if (isKey(event, "findValue") && !widget.script) {
       event.preventDefault();
       toValues();
     }
@@ -204,14 +206,14 @@ export function Bench({ work, around, from, saved, trouble, tools, onSave }: Ben
         <Button
           kind="main"
           disabled={!work.canUndo}
-          tip="A widget of your own with what you changed (Ctrl+S)"
+          tip={`A widget of your own with what you changed (${keysOf("save")})`}
           onClick={save}
         >
           Save as your own
         </Button>
       )}
-      <Button kind="bare" icon="undo" tip="Undo (Ctrl+Z)" disabled={!work.canUndo} onClick={work.undo} />
-      <Button kind="bare" icon="redo" tip="Redo (Ctrl+Y)" disabled={!work.canRedo} onClick={work.redo} />
+      <Button kind="bare" icon="undo" tip={`Undo (${keysOf("undo")})`} disabled={!work.canUndo} onClick={work.undo} />
+      <Button kind="bare" icon="redo" tip={`Redo (${keysOf("redo")})`} disabled={!work.canRedo} onClick={work.redo} />
     </InTop>
   );
   if (!drawn) return inTop;

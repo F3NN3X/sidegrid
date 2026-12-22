@@ -2,7 +2,9 @@ import { type ComponentProps, type PointerEvent, type ReactNode, useEffect, useR
 import type { Box } from "../../../engine/grid/place.ts";
 import type { Card } from "../../../formats/types.ts";
 import { giveUp } from "../../frame/follow.ts";
+import { isKey } from "../../frame/keys/list.ts";
 import { say } from "../../frame/messages.tsx";
+import { learned } from "../../frame/tip.tsx";
 import type { DeskApi } from "../desk/api.ts";
 import { type Editing, nameOfAll, titleOf } from "../editing.ts";
 import { placeCards } from "./changes.ts";
@@ -61,6 +63,7 @@ export function usePlacing(edit: Editing, desk: DeskApi): Placing {
       if (was?.[2] !== one.at[2] || was[3] !== one.at[3]) sized.current.add(one.id);
     }
     file.change(placeCards(page.id, to), how);
+    learned("place");
     return true;
   };
 
@@ -97,7 +100,7 @@ export function usePlacing(edit: Editing, desk: DeskApi): Placing {
       },
       onKeyDown: (event) => {
         const cards = picked.filter(({ off }) => !off);
-        const why = /^Arrow/.test(event.key) && !event.ctrlKey && !event.altKey ? whyLocked(cards) : undefined;
+        const why = isKey(event, "move") || isKey(event, "resize") ? whyLocked(cards) : undefined;
         if (why) {
           event.preventDefault();
           say(why);

@@ -7,10 +7,12 @@ import { type AsDisplay, useDrawn } from "../draw/drawn.ts";
 import { keepOpen, lastOpen, type OwnScreen, ownOf } from "../draw/own.ts";
 import { useFile } from "../files/use.ts";
 import { go, replace } from "../frame/address.ts";
+import { isKey } from "../frame/keys/list.ts";
 import { TEXTS, useKeys } from "../frame/keys.ts";
 import { Layout } from "../frame/layout.tsx";
 import { say } from "../frame/messages.tsx";
 import type { SectionProps } from "../frame/sections.ts";
+import { learned } from "../frame/tip.tsx";
 import { Top } from "../frame/top.tsx";
 import { leave } from "../frame/unsaved.tsx";
 import { Waiting } from "../frame/waiting.tsx";
@@ -82,6 +84,9 @@ function Opened({ id, page: asked, around, screens }: Props) {
     },
     [file],
   );
+  useEffect(() => {
+    if (cards.length > 0) learned("choose");
+  }, [cards]);
   const choose = useCallback((card: string | undefined) => pick(card === undefined ? [] : [card]), [pick]);
   const byId = (page?: string) => screen?.pages.find((one) => one.id === page);
   const page = byId(asked) ?? byId(last.current) ?? screen?.pages[0];
@@ -107,9 +112,7 @@ function Opened({ id, page: asked, around, screens }: Props) {
     if (on) show(on);
   };
   useKeys((event) => {
-    if (!event.ctrlKey || event.altKey) return;
-    const key = event.key.toLowerCase();
-    const done = key === "y" || (key === "z" && event.shiftKey) ? "redo" : key === "z" ? "undo" : undefined;
+    const done = isKey(event, "redo") ? "redo" : isKey(event, "undo") ? "undo" : undefined;
     if (!done) return;
     event.preventDefault();
     turn(done);

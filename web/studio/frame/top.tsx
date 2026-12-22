@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useContext } from "react";
 import { createPortal } from "react-dom";
 import { version } from "../../../package.json";
+import { SearchButton } from "./search/finder.tsx";
 import { Status } from "./status.tsx";
 import styles from "./top.module.css";
 import { WindowButtons } from "./window-buttons.tsx";
@@ -39,6 +40,7 @@ export function TopLine({ place }: { place: (element: HTMLElement | null) => voi
   return (
     <Line>
       <div className={styles.own} ref={place} />
+      <SearchButton />
       <Status />
     </Line>
   );

@@ -115,3 +115,18 @@
   margin: 0 4px;
   background: var(--line);
 }
+
+/* Over the middle of the bars. */
+.learn {
+  position: absolute;
+  z-index: 2;
+  bottom: 70px;
+  left: max(50% + (var(--dock) + var(--rim) + var(--beside, 0px)) / 2, var(--dock) + var(--rim) * 3 + 122px + 172px);
+  width: max-content;
+  max-width: 340px;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--pop);
+  translate: -50% 0;
+}

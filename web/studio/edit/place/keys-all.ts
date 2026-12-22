@@ -4,6 +4,7 @@ import { type KeyboardEvent, useRef } from "react";
 import { flushSync } from "react-dom";
 import type { Card } from "../../../formats/types.ts";
 import { same } from "../../files/parts.ts";
+import { isKey } from "../../frame/keys/list.ts";
 import { say } from "../../frame/messages.tsx";
 import type { Placer } from "./drag.ts";
 import { groundOf } from "./ground.ts";
@@ -35,14 +36,13 @@ export function useHeldAll({ now, putAll, hide }: Placer) {
 
   const typed = (cards: readonly Card[], event: KeyboardEvent) => {
     const { edit, desk } = now();
-    const { key, shiftKey, ctrlKey, altKey, metaKey } = event;
     const ids = cards.map(({ id }) => id);
-    const to = ctrlKey || altKey || metaKey ? undefined : KEYS[key];
+    const to = isKey(event, "move") || isKey(event, "resize") ? KEYS[event.key] : undefined;
     const own = held.current;
     const ground = groundOf(edit, desk);
-    if (own && (key === "Enter" || key === "Escape")) {
+    if (own && (isKey(event, "drop") || isKey(event, "keep"))) {
       event.preventDefault();
-      if (key === "Escape") return flushSync(letGo);
+      if (isKey(event, "keep")) return flushSync(letGo);
       // Somebody else can have changed the page since it was said what this does: then that is said first.
       const lands = dropAll(ground, ids, own.by);
       if (lands.kind !== "no" && !same(lands, own.lands)) return hold(ids, { ...own, lands }, event.currentTarget);
@@ -52,11 +52,11 @@ export function useHeldAll({ now, putAll, hide }: Placer) {
       return;
     }
     if (!to) {
-      if (key !== "Shift") letGo();
+      if (event.key !== "Shift") letGo();
       return;
     }
     event.preventDefault();
-    if (shiftKey) return say("Choose one widget to make it larger or smaller.");
+    if (isKey(event, "resize")) return say("Choose one widget to make it larger or smaller.");
     const found = seekAll(ground, ids, to, own?.by);
     if (typeof found === "string") return say(`${found}.`);
     const isNext = Math.abs(found.by.x) + Math.abs(found.by.y) === 1;

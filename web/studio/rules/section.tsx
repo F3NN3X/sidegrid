@@ -13,9 +13,11 @@ import type { Doc, State } from "../files/document.ts";
 import { troubleOf } from "../files/trouble.ts";
 import { useFile } from "../files/use.ts";
 import { go, replace } from "../frame/address.ts";
+import { isKey, keysOf } from "../frame/keys/list.ts";
 import { TEXTS, useKeys } from "../frame/keys.ts";
 import { Layout } from "../frame/layout.tsx";
 import { say } from "../frame/messages.tsx";
+import { useOffers } from "../frame/search/offers.ts";
 import type { SectionProps } from "../frame/sections.ts";
 import { InTop, Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
@@ -74,9 +76,7 @@ function Opened({ id, asked, screens }: { id: string; asked: string | undefined;
     if (said && said.about !== "old") say(said.text);
   }, [said]);
   useKeys((event) => {
-    if (!event.ctrlKey || event.altKey) return;
-    const key = event.key.toLowerCase();
-    const done = key === "y" || (key === "z" && event.shiftKey) ? "redo" : key === "z" ? "undo" : undefined;
+    const done = isKey(event, "redo") ? "redo" : isKey(event, "undo") ? "undo" : undefined;
     if (!done) return;
     event.preventDefault();
     file[done]();
@@ -162,6 +162,10 @@ function Line({ id, state, file, screen, page, screens }: LineProps) {
       onChoose: () => go("rules", id, one.id),
     })),
   ];
+  useOffers([
+    ...(state.canUndo ? [{ title: "Undo", run: () => file.undo() }] : []),
+    ...(state.canRedo ? [{ title: "Redo", run: () => file.redo() }] : []),
+  ]);
   return (
     <InTop>
       <At title={screen.title} about="Rules of this screen" items={items} />
@@ -173,8 +177,20 @@ function Line({ id, state, file, screen, page, screens }: LineProps) {
         name={`mine/${id}`}
         onGo={(to, card) => go("edit", id, to, ...(card ? [card] : []))}
       />
-      <Button kind="bare" icon="undo" tip="Undo (Ctrl+Z)" disabled={!state.canUndo} onClick={() => file.undo()} />
-      <Button kind="bare" icon="redo" tip="Redo (Ctrl+Y)" disabled={!state.canRedo} onClick={() => file.redo()} />
+      <Button
+        kind="bare"
+        icon="undo"
+        tip={`Undo (${keysOf("undo")})`}
+        disabled={!state.canUndo}
+        onClick={() => file.undo()}
+      />
+      <Button
+        kind="bare"
+        icon="redo"
+        tip={`Redo (${keysOf("redo")})`}
+        disabled={!state.canRedo}
+        onClick={() => file.redo()}
+      />
     </InTop>
   );
 }

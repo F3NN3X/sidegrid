@@ -5,6 +5,7 @@ import { Choice } from "../../../ui/choice.tsx";
 import { Segments } from "../../../ui/segments.tsx";
 import { Drawing } from "../../draw/drawing.tsx";
 import { type AsDisplay, useDrawn } from "../../draw/drawn.ts";
+import { keysOf } from "../../frame/keys/list.ts";
 import { Line } from "../../frame/top.tsx";
 import type { Editing } from "../editing.ts";
 import { onlySays } from "./only-says.ts";
@@ -119,7 +120,7 @@ export function Preview({ edit, size: other, trying, onTrying, onClose }: Props)
             value={isWhole ? "whole" : "own"}
             onValue={(value) => setWhole(value === "whole")}
           />
-          <Button ref={back} icon="close" tip="Back to Edit (Esc)" onClick={onClose}>
+          <Button ref={back} icon="close" tip={`Back to Edit (${keysOf("close")})`} onClick={onClose}>
             Back to Edit
           </Button>
         </div>

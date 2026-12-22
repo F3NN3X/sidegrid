@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useEffect, useMemo, useRef } from "react";
 import type { Widget } from "../../formats/types.ts";
+import { isPlain } from "../frame/keys/list.ts";
 import type { Seen } from "./canvas.tsx";
 import styles from "./list.module.css";
 import { FROM_SCRIPT, KINDS, nameOf, partsOf } from "./parts.ts";
@@ -32,7 +33,7 @@ export function Tree({ widget, chosen, seen, onChoose, onEnter }: Props) {
   }, [chosen]);
   const first = lines.some(({ at }) => at === chosen) ? chosen : lines[0]?.at;
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.ctrlKey || event.altKey) return;
+    if (!isPlain(event)) return;
     const now = lines.findIndex(({ at }) => at === (event.target as HTMLElement).dataset.line);
     const depth = lines[now]?.depth ?? 0;
     const up = lines.slice(0, Math.max(now, 0)).findLast((line) => line.depth < depth)?.at;

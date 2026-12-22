@@ -12,6 +12,7 @@ import { Layout, TellListed } from "./layout.tsx";
 import { useLook } from "./look.ts";
 import { Messages } from "./messages.tsx";
 import { Files } from "./open/files.tsx";
+import { Finder } from "./search/finder.tsx";
 import { SECTIONS, type Section, type SectionProps } from "./sections.ts";
 import { Top, TopLine, TopPlace } from "./top.tsx";
 import { LeaveQuestion } from "./unsaved.tsx";
@@ -100,6 +101,7 @@ export function Frame() {
             )}
           </div>
           <Files />
+          <Finder section={here.id} />
           <Messages />
           <LeaveQuestion />
           <Tips />

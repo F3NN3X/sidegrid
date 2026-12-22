@@ -3,6 +3,7 @@ import type { Card } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Icon } from "../../../ui/icon.tsx";
 import { Edge, type Side } from "../../frame/edge.tsx";
+import { isCtrl, type isMore, isPlain } from "../../frame/keys/list.ts";
 import { type Editing, titleOf } from "../editing.ts";
 import { hide, lock } from "../several/commands.ts";
 import { packageOf } from "../several/gone.tsx";
@@ -29,20 +30,20 @@ export function CardList({ edit, side, onClose }: { edit: Editing; side: Side; o
   const cards = inOrder(page.cards);
   const first = cards.find(({ id }) => id === at) ?? cards.find((card) => picked.includes(card)) ?? cards[0];
 
-  const press = (card: Card, event: { ctrlKey: boolean; shiftKey: boolean }) => {
+  const press = (card: Card, event: Parameters<typeof isMore>[0]) => {
     const ids = picked.map(({ id }) => id);
     if (event.shiftKey && first) {
       const [from, to] = [cards.indexOf(first), cards.indexOf(card)].sort((a, b) => a - b);
       return pick(cards.slice(from, (to ?? 0) + 1).map(({ id }) => id));
     }
     setAt(card.id);
-    if (!event.ctrlKey) return choose(card.id);
+    if (!isCtrl(event)) return choose(card.id);
     pick(ids.includes(card.id) ? ids.filter((id) => id !== card.id) : [...ids, card.id]);
   };
   const onKeyDown = (event: KeyboardEvent) => {
     const now = cards.findIndex(({ id }) => id === first?.id);
     const to = { ArrowDown: now + 1, ArrowUp: now - 1, Home: 0, End: cards.length - 1 }[event.key];
-    const next = to === undefined || event.ctrlKey || event.altKey ? undefined : cards[to];
+    const next = to === undefined || !isPlain(event) ? undefined : cards[to];
     if (!next) return;
     event.preventDefault();
     setAt(next.id);

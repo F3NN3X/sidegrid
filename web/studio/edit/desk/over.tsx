@@ -1,6 +1,7 @@
 import { Fragment, memo, type RefObject, useCallback, useMemo } from "react";
 import type { Card } from "../../../formats/types.ts";
 import { boxesOn } from "../../draw/boxes.ts";
+import { isKey, isMore } from "../../frame/keys/list.ts";
 import { useKeys } from "../../frame/keys.ts";
 import { type Editing, nameOfAll, titleOf } from "../editing.ts";
 import { roundOf, styleOf } from "../place/ghost.tsx";
@@ -73,8 +74,6 @@ function aboutKeys({ picked, page }: Editing, target: HTMLElement): readonly Car
   return own.some((card) => picked.includes(card)) ? (listed ? picked : shown) : own;
 }
 
-const isAdding = (event: { ctrlKey: boolean; shiftKey: boolean }) => event.ctrlKey || event.shiftKey;
-
 interface Props {
   edit: Editing;
   desk: DeskApi;
@@ -97,31 +96,33 @@ export const Over = memo(function Over({ edit, desk, adds, framed }: Props) {
   useKeys((event) => {
     const target = event.target as HTMLElement;
     if (document.querySelector("[data-all-pages]")) return;
-    if (event.key === "Tab" && tabbed(target, event.shiftKey)) event.preventDefault();
-    if (event.key === "Escape") {
+    if (isKey(event, "round") && tabbed(target, event.shiftKey)) event.preventDefault();
+    if (isKey(event, "unchoose")) {
       if (picked[0] && target.closest(LABEL)) frameOf(picked[0].id)?.focus();
       choose(undefined);
     }
     // Something goes only when it is surely meant: with the focus in the panel or on another button nothing does.
     const about = aboutKeys(edit, target);
-    if ((event.key === "Delete" || event.key === "Backspace") && about.length > 0) {
+    if (isKey(event, "remove") && about.length > 0) {
       event.preventDefault();
       return remove(edit, about);
     }
-    if (!event.ctrlKey || event.altKey || event.shiftKey) return;
     const cards = about.length > 0 ? about : picked;
-    const done = {
-      a: () => {
-        const [first] = chooseAll(edit);
-        if (first && !target.matches("[data-card]")) frameOf(first)?.focus();
-      },
-      // Text that is marked is copied as anywhere.
-      c: document.getSelection()?.isCollapsed === false ? undefined : () => copy(edit, cards),
-      d: () => duplicate(edit, cards),
-      h: () => hide(edit, target.matches("body, main") ? picked : cards),
-      l: () => lock(edit, cards),
-      v: () => paste(edit),
-    }[event.key.toLowerCase()];
+    const all = () => {
+      const [first] = chooseAll(edit);
+      if (first && !target.matches("[data-card]")) frameOf(first)?.focus();
+    };
+    // Text that is marked is copied as anywhere.
+    const copies = document.getSelection()?.isCollapsed === false ? undefined : () => copy(edit, cards);
+    const does = [
+      ["selectAll", all],
+      ["copy", copies],
+      ["duplicate", () => duplicate(edit, cards)],
+      ["hide", () => hide(edit, target.matches("body, main") ? picked : cards)],
+      ["lock", () => lock(edit, cards)],
+      ["paste", () => paste(edit)],
+    ] as const;
+    const done = does.find(([id]) => isKey(event, id))?.[1];
     if (!done) return;
     event.preventDefault();
     done();
@@ -153,19 +154,19 @@ export const Over = memo(function Over({ edit, desk, adds, framed }: Props) {
               data-tip={problem}
               onPointerDown={(event) => {
                 if (event.button !== 0) return;
-                const isMore = adds || isAdding(event);
-                if (!isChosen) pick(isMore ? [...without, card.id] : [card.id]);
-                const cards = isChosen || isMore ? [...others.filter(({ off }) => !off), card] : [card];
+                const isAdded = adds || isMore(event);
+                if (!isChosen) pick(isAdded ? [...without, card.id] : [card.id]);
+                const cards = isChosen || isAdded ? [...others.filter(({ off }) => !off), card] : [card];
                 onPointerDown?.(event, cards, () => {
                   // One of several can be what all of them are moved by, so it is known only now what was meant.
-                  if (isChosen && isMore) pick(without);
+                  if (isChosen && isAdded) pick(without);
                   else if (isChosen && others.length > 0) choose(card.id);
                 });
               }}
               // Enter or Space. The pointer has chosen it when it came down.
               onClick={(event) => event.detail === 0 && choose(card.id)}
               onKeyDown={(event) => {
-                if ((event.key === "Enter" || event.key === " ") && isAdding(event)) {
+                if (isKey(event, "more")) {
                   event.preventDefault();
                   pick(isChosen ? without : [...without, card.id]);
                 } else if (isChosen) onKeyDown?.(event);

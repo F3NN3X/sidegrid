@@ -3,6 +3,7 @@ import type { Card } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Details, Group } from "../../../ui/details.tsx";
 import { same } from "../../files/parts.ts";
+import { keysOf } from "../../frame/keys/list.ts";
 import { Dress } from "../card/dress.tsx";
 import type { SetCard } from "../card/panel.tsx";
 import { type Editing, nameOfAll } from "../editing.ts";
@@ -48,18 +49,18 @@ export function SeveralPanel({ edit }: { edit: Editing }) {
     <Details title={nameOfAll(picked, edit)} about={about || "Chosen together"} onClose={() => choose(undefined)}>
       <Group>
         <div className={styles.ways}>
-          <Button icon="copy" tip="Ctrl+D" onClick={() => duplicate(edit, picked)}>
+          <Button icon="copy" tip={keysOf("duplicate")} onClick={() => duplicate(edit, picked)}>
             Duplicate
           </Button>
-          <Button icon={isLocked ? "unlock" : "lock"} tip="Ctrl+L" onClick={() => lock(edit, picked)}>
+          <Button icon={isLocked ? "unlock" : "lock"} tip={keysOf("lock")} onClick={() => lock(edit, picked)}>
             {isLocked ? "Unlock" : "Lock"}
           </Button>
           <Button onClick={(event) => open(event.currentTarget, "move")}>Move to page…</Button>
-          <Button icon={isOff ? "eye" : "eye-off"} tip="Ctrl+H" onClick={() => hide(edit, picked)}>
+          <Button icon={isOff ? "eye" : "eye-off"} tip={keysOf("hide")} onClick={() => hide(edit, picked)}>
             {isOff ? "Show" : "Hide"}
           </Button>
           <Button onClick={(event) => open(event.currentTarget, "copy")}>Copy to page…</Button>
-          <Button kind="bad" icon="trash" tip="Del" onClick={() => remove(edit, picked)}>
+          <Button kind="bad" icon="trash" tip={keysOf("remove")} onClick={() => remove(edit, picked)}>
             Remove
           </Button>
         </div>

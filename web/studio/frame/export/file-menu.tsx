@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import { MenuButton, type MenuItem } from "../../../ui/menu.tsx";
 import { chooseFile } from "../open/files.tsx";
+import { useOffers } from "../search/offers.ts";
 import type { What } from "./export.tsx";
 
 const Export = lazy(() => import("./export.tsx"));
@@ -15,6 +16,7 @@ interface Props {
 /** What is done with a whole file: giving it away, and opening one. */
 export function FileMenu({ exports, items = [] }: Props) {
   const [what, setWhat] = useState<What>();
+  useOffers(exports.map(({ title, what }) => ({ title, run: () => setWhat(what) })));
   return (
     <>
       <MenuButton

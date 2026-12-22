@@ -2,6 +2,7 @@ import { type MouseEvent, type ReactNode, useState } from "react";
 import type { Card } from "../../../formats/types.ts";
 import { Menu, type MenuItem } from "../../../ui/menu.tsx";
 import type { Place } from "../../../ui/pop.tsx";
+import { keysOf } from "../../frame/keys/list.ts";
 import { type Editing, nameOfAll } from "../editing.ts";
 import { areAll, canMove, copy, duplicate, hide, isHeld, lock, pagesFor, paste, remove, type Way } from "./commands.ts";
 import { LikeQuestion, othersLike } from "./like-question.tsx";
@@ -62,9 +63,15 @@ function itemsFor(edit: Editing, cards: readonly Card[], open: (step: Step) => v
     onChoose: () => open("like"),
   };
   return [
-    { id: "duplicate", title: "Duplicate", icon: "copy", keys: "Ctrl+D", onChoose: () => duplicate(edit, cards) },
-    { id: "copy", title: "Copy", keys: "Ctrl+C", onChoose: () => copy(edit, cards) },
-    { id: "paste", title: "Paste", keys: "Ctrl+V", off: !isHeld(), onChoose: () => paste(edit) },
+    {
+      id: "duplicate",
+      title: "Duplicate",
+      icon: "copy",
+      keys: keysOf("duplicate"),
+      onChoose: () => duplicate(edit, cards),
+    },
+    { id: "copy", title: "Copy", keys: keysOf("copy"), onChoose: () => copy(edit, cards) },
+    { id: "paste", title: "Paste", keys: keysOf("paste"), off: !isHeld(), onChoose: () => paste(edit) },
     ...(cards.length === 1 ? [like] : []),
     "line",
     { id: "move", title: "Move to page…", onChoose: () => open("move") },
@@ -74,17 +81,24 @@ function itemsFor(edit: Editing, cards: readonly Card[], open: (step: Step) => v
       id: "lock",
       title: isLocked ? "Unlock" : "Lock",
       icon: isLocked ? "unlock" : "lock",
-      keys: "Ctrl+L",
+      keys: keysOf("lock"),
       onChoose: () => lock(edit, cards),
     },
     {
       id: "hide",
       title: isOff ? "Show" : "Hide",
       icon: isOff ? "eye" : "eye-off",
-      keys: "Ctrl+H",
+      keys: keysOf("hide"),
       onChoose: () => hide(edit, cards),
     },
     "line",
-    { id: "remove", title: "Remove", icon: "trash", keys: "Del", bad: true, onChoose: () => remove(edit, cards) },
+    {
+      id: "remove",
+      title: "Remove",
+      icon: "trash",
+      keys: keysOf("remove"),
+      bad: true,
+      onChoose: () => remove(edit, cards),
+    },
   ];
 }

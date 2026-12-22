@@ -9,6 +9,7 @@ import { roomOn, usualSize } from "../../draw/room.ts";
 import type { Change } from "../../files/document.ts";
 import { Edge } from "../../frame/edge.tsx";
 import { follow } from "../../frame/follow.ts";
+import { keysOf } from "../../frame/keys/list.ts";
 import { say } from "../../frame/messages.tsx";
 import { type Found, find } from "../../pick/value/found.ts";
 import { ValueList } from "../../pick/value/list.tsx";
@@ -217,7 +218,7 @@ export function PickerPanel({ edit, desk, picker, isBeside }: Props) {
               aria-pressed={isPinned}
               onClick={() => pin(!isPinned)}
             />
-            <Button kind="bare" icon="close" tip="Close (Esc)" onClick={close} />
+            <Button kind="bare" icon="close" tip={`Close (${keysOf("close")})`} onClick={close} />
           </header>
           <Segments
             label="What to add"
@@ -294,7 +295,7 @@ export function AddButton({ picker: { isOpen, open, close } }: { picker: Picker 
       data-adds
       kind="bare"
       icon="plus"
-      tip="Add widgets and values (/)"
+      tip={`Add widgets and values (${keysOf("add")})`}
       aria-expanded={isOpen}
       onClick={() => {
         if (isOpen) return close();

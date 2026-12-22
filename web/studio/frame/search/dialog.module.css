@@ -1,0 +1,45 @@
+.found {
+  margin-top: 8px;
+}
+
+.found > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.found > [aria-selected="true"] {
+  background: var(--on);
+}
+
+.found span,
+.found small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.found small {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--dim);
+}
+
+.found em {
+  flex: none;
+  margin-left: auto;
+  color: var(--dim);
+  font-size: 12px;
+  font-style: normal;
+}
+
+.more {
+  min-height: 1.4em;
+  margin-top: 6px;
+  color: var(--dim);
+  font-size: 12px;
+}
