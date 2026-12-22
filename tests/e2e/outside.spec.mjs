@@ -153,35 +153,51 @@ test("a page in a frame can't reach the page around it, open a window or move it
 const CLIP = "a".repeat(32);
 const CAMERA = "b".repeat(32);
 
-/** A clip of a second and a picture, made by the browser: there is none in the repository. */
-const made = (page) =>
-  page.evaluate(async () => {
-    const canvas = Object.assign(document.createElement("canvas"), { width: 64, height: 48 });
-    const context = canvas.getContext("2d");
-    const text = async (blob) => btoa(String.fromCharCode(...new Uint8Array(await blob.arrayBuffer())));
-    const recorder = new MediaRecorder(canvas.captureStream(20), { mimeType: "video/webm" });
-    const parts = [];
-    recorder.ondataavailable = ({ data }) => parts.push(data);
-    const ended = new Promise((done) => {
-      recorder.onstop = done;
+/** A clip of a second, 16 by 16 px, WebM with VP8. Made by a browser once: one that is made in the test is empty on a slow machine. */
+const SECOND = Buffer.from(
+  [
+    "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQRChYECGFOAZwEAAAAAAAPqEU2bdLlNu4tTq4QVSalmU6yBbk27i1OrhBZUrmtTrIGTTbuLU6uEH0O2",
+    "dVOsgdRNu4xTq4QcU7trU6yCA9jsrgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmoCrXsYMPQkBEiYREdgZmTYCG",
+    "Q2hyb21lV0GGQ2hyb21lFlSua7yuuteBAXPFh1stTT5KDX6DgQFV7oEBhoVWX1ZQOOCdsIEQuoEQU8CBAVWwkFWxgQFVuYECVbqBDVW7gQEfQ7Z1AQAAAAAA",
+    "AvjngQCg4KG1gQAAALACAJ0BKhAAEAAABwiFhYiZhIgBJBATrVAfwBBn7iD+7a/f/kFywuuRr/xu3GG+9AB1oaampO6BAaWfEAIAnQEqEAAQAAGHCIWFiJmE",
+    "iAgCAAwNYAD+/k3gAKDHoaeBAHIA8QEAABAUABgHT/gz//MNAAAA/v42Jf1dqHRpBP8W4dwAngB1oZimlu6BAaWRsQEABhBcABgAGFgv9AAIAAD7gQCgyKGo",
+    "gQDeAPEBAAAQCSAAwDpAQZ//mGgGsP7tr9/+QXLC65Gv/G7cYb70AHWhmKaW7oEBpZGxAQAGEFQAGAAYWC/0AAgAAPuBcqDGoaaBAUsAsQEAABAJIADAAYH/",
+    "oGAAAP7+lIB/43bjDfgu/8guWF1xGHWhmKaW7oEBpZGxAQAGEEwAGAAYWC/0AAgAAPuB3qDHoaaBAbcAsQEAABAJIADAAYH/oGAGEP7tr9/+QXLC65Gv/G7c",
+    "Yb70AHWhmKaW7oEBpZGxAQAGEDQAGAAYWC/0AAgAAPuCAUugx6GmgQIlALEBAAAQCSAAwAGB/6BgAAD+/pSAf+N24w34Lv/ILlhdcRh1oZimlu6BAaWRsQEA",
+    "BhAsABgAGFgv9AAIAAD7ggG3oMehpoECkgCxAQAAEAkgAMABgf+gYAYQ/u2v3/5BcsLrka/8btxhvvQAdaGYppbugQGlkbEBAAYQJAAYABhYL/QACAAA+4IC",
+    "JaDHoaaBAv8A0QEAABAQFGAdP+DP/8w0AAD+/pSAf3ByTpeOH/cfAeqvEHWhmKaW7oEBpZGxAQAGECwUYABhYL/QACAAAPuCApKgyaGogQNrAPEBAAAQCSAA",
+    "wDpAQZ//mGgGsP7tr9/+QXLC65Gv/G7cYb70AHWhmKaW7oEBpZGxAQAGECAAGAAYWC/0AAgAAPuCAv+gx6GmgQPYALEBAAAQCSAAwAGB/6BgAAD+/pSAf+N2",
+    "4w34Lv/ILlhdcRh1oZimlu6BAaWRsQEABhAYABgAGFgv9AAIAAD7ggNrHFO7a427i7OBALeG94EB8YHU",
+  ].join(""),
+  "base64",
+);
+
+/** A picture, made by the browser. */
+const made = async (page) =>
+  Buffer.from(
+    await page.evaluate(() => {
+      const canvas = Object.assign(document.createElement("canvas"), { width: 64, height: 48 });
+      canvas.getContext("2d").fillRect(0, 0, 64, 48);
+      return canvas.toDataURL("image/jpeg").split(",")[1];
+    }),
+    "base64",
+  );
+
+/** Whether this browser plays the clip at all, or what it says. */
+const plays = (page) =>
+  page.evaluate(async (clip) => {
+    const video = Object.assign(document.createElement("video"), {
+      muted: true,
+      src: `data:video/webm;base64,${clip}`,
     });
-    recorder.start();
-    for (let i = 0; i < 20; i++) {
-      context.fillStyle = `hsl(${i * 18} 80% 50%)`;
-      context.fillRect(0, 0, 64, 48);
-      await new Promise((done) => requestAnimationFrame(done));
-    }
-    recorder.stop();
-    await ended;
-    const picture = await new Promise((done) => canvas.toBlob(done, "image/jpeg"));
-    return { clip: await text(new Blob(parts)), picture: await text(picture) };
-  });
+    return video.play().then(() => "plays", String);
+  }, SECOND.toString("base64"));
 
 test("a clip and a camera play with a ticket while they are seen, and one that isn't there says so", async ({
   page,
 }) => {
-  const { clip, picture } = await made(page);
-  const [bytes, jpeg] = [clip, picture].map((one) => Buffer.from(one, "base64"));
+  expect(await plays(page)).toBe("plays");
+  const jpeg = await made(page);
   const open = new Set();
   const asked = [];
   let last = 0;
@@ -206,7 +222,7 @@ test("a clip and a camera play with a ticket while they are seen, and one that i
     asked.push([what, request.headers.authorization]);
     if (what === CLIP) {
       answer.writeHead(200, { "content-type": "video/webm" });
-      answer.end(bytes);
+      answer.end(SECOND);
       return true;
     }
     answer.writeHead(200, { "content-type": "multipart/x-mixed-replace; boundary=b" });
@@ -277,7 +293,7 @@ test("a clip and a camera play with a ticket while they are seen, and one that i
 
 test("a picture that wasn't there comes by itself, and stays when its server is gone", async ({ page }) => {
   await page.clock.install();
-  const jpeg = Buffer.from((await made(page)).picture, "base64");
+  const jpeg = await made(page);
   let [isThere, asked] = [false, 0];
   const serves = (request, answer) => {
     if (!request.url.startsWith("/api/outside-picture?")) return false;
