@@ -239,6 +239,7 @@ A widget on a page: where it lies, and what was chosen for it.
 - `opens` (object of `true` or `false`, by name): The widget's own rules, by id: false switches one off.
 - `tap` (Actions): What a touch does, instead of what the widget says.
 - `hold` (Actions): What holding a finger on it does.
+- `swipe` (Swipe): What a swipe across it does, instead of turning the display's page.
 - `effects` (`true` or `false`): false: no effects on this card.
 - `off` (`true` or `false`): Not shown, but kept.
 - `locked` (`true` or `false`): Can't be moved in the studio by accident.
@@ -333,6 +334,14 @@ Shows more keys to choose from.
 - `title` (Template): The text on the key.
 - `icon` (IconName or text): An icon's name, or "{item.kind}" for one that follows a value.
 - `tap` (Actions, needed): One action, several that follow each other, or the name of a setting or field that holds them.
+
+## Swipe
+
+What a finger does that swipes across. One that begins here never turns the display's page, also when nothing is said for its way. A tap on a key in it is still a tap.
+
+- `left` (Actions): What a swipe to the left does, as on to the next page.
+- `right` (Actions): What a swipe to the right does, as back to the page before.
+- `if` (Condition): Only while this holds. Otherwise the swipe is the display's.
 
 ## Rule
 

@@ -116,6 +116,7 @@ impl Check<'_> {
                 }
             }
         }
+        self.swipe(element, at);
         self.box_things(kind, object, at);
         self.of_kind(
             object,

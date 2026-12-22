@@ -1347,6 +1347,10 @@
           "$ref": "#/$defs/Actions",
           "description": "What holding a finger on it does."
         },
+        "swipe": {
+          "$ref": "#/$defs/Swipe",
+          "description": "What a swipe across it does, instead of turning the display's page."
+        },
         "effects": {
           "type": "boolean",
           "description": "false: no effects on this card."
@@ -1874,6 +1878,10 @@
           },
           "description": "The elements, from the top.",
           "minItems": 1
+        },
+        "swipe": {
+          "$ref": "#/$defs/Swipe",
+          "description": "What a swipe across it does, instead of turning the display's page."
         }
       },
       "required": [
@@ -6839,6 +6847,10 @@
           },
           "description": "The elements, from the left.",
           "minItems": 1
+        },
+        "swipe": {
+          "$ref": "#/$defs/Swipe",
+          "description": "What a swipe across it does, instead of turning the display's page."
         }
       },
       "required": [
@@ -8427,6 +8439,27 @@
       "required": [
         "swatch"
       ],
+      "additionalProperties": false
+    },
+    "Swipe": {
+      "title": "Swipe",
+      "description": "What a finger does that swipes across. One that begins here never turns the display's page, also when nothing is said for its way. A tap on a key in it is still a tap.",
+      "type": "object",
+      "properties": {
+        "left": {
+          "$ref": "#/$defs/Actions",
+          "description": "What a swipe to the left does, as on to the next page."
+        },
+        "right": {
+          "$ref": "#/$defs/Actions",
+          "description": "What a swipe to the right does, as back to the page before."
+        },
+        "if": {
+          "$ref": "#/$defs/Condition",
+          "description": "Only while this holds. Otherwise the swipe is the display's."
+        }
+      },
+      "minProperties": 1,
       "additionalProperties": false
     },
     "SwitchField": {

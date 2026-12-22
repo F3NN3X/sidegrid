@@ -28,7 +28,10 @@
     },
     "twitch.viewers": {
       "label": "Twitch viewers",
-      "format": "int"
+      "min": 0,
+      "max": "auto",
+      "format": "int",
+      "history": true
     }
   }
 }

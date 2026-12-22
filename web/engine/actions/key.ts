@@ -14,6 +14,8 @@ const AGAIN = 4000;
 const SOON = 200;
 /** A key of a deck goes down this much after the finger: one that swipes has moved by then. */
 const RESTS = 80;
+/** The same where a swipe does something of its own, as over a whole deck: there more fingers are about to. */
+const RESTS_IN_SWIPE = 120;
 /** How long a word stays that only says how. */
 const HINT = 2500;
 
@@ -46,6 +48,7 @@ const HOW = { hold: "Hold to do this", twice: "Touch again to do this" };
 export class Key implements Touched {
   does: Does = {};
   readonly #node: Element;
+  readonly #fingers: Fingers;
   readonly #marks: Marks;
   #isRunning = false;
   /** What waits for the second touch, or for a hold. */
@@ -58,6 +61,7 @@ export class Key implements Touched {
 
   constructor(node: Element, fingers: Fingers) {
     this.#node = node;
+    this.#fingers = fingers;
     this.#marks = new Marks(node, fingers);
   }
 
@@ -175,7 +179,7 @@ export class Key implements Touched {
     const down = () => {
       up ??= pressKey(said, connection, deck, key);
     };
-    const timer = setTimeout(down, RESTS);
+    const timer = setTimeout(down, this.#fingers.swiped(this.#node) ? RESTS_IN_SWIPE : RESTS);
     return {
       isUsed: () => up !== undefined,
       end: (how, say) => {

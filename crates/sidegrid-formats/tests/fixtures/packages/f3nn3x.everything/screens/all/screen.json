@@ -114,6 +114,7 @@
           "opens": { "hot": false },
           "tap": { "page": "extra" },
           "hold": [{ "screen": "f3nn3x.everything/all" }, { "page": "main" }],
+          "swipe": { "left": { "page": "extra" }, "right": { "page": "main" } },
           "effects": false,
           "locked": true
         },

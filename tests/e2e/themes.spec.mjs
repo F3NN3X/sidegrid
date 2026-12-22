@@ -104,6 +104,11 @@ const looks = (page, id = "cpu") =>
     return `${getComputedStyle(title).fontFamily} ${getComputedStyle(node).backgroundImage}`;
   });
 const fits = async (page) => Number(await page.locator(".host").getAttribute("data-fits"));
+/** Every card of the page has its sizes, so only what happens next is counted. */
+async function settled(page) {
+  for (const { id } of cards) await expect(page.locator(`[data-card="${id}"] .body[data-fitted]`)).not.toHaveCount(0);
+  await expect(page.locator("[data-card] .body:not([data-fitted])")).toHaveCount(0);
+}
 /** Everything in a card, each with a mark; and how many of them there still are. */
 const mark = (node) => {
   const all = [...node.querySelectorAll("*")];
@@ -145,8 +150,7 @@ test("a display wears its pages' themes, changes them without building a card ag
   // The other page's theme was made ready while nothing else happened.
   await expect.poll(() => asked.some((url) => url.includes("/api/themes/mine/anime?"))).toBe(true);
 
-  // Every card has its sizes before they are counted.
-  await expect(page.locator("[data-card] .body:not([data-fitted])")).toHaveCount(0);
+  await settled(page);
   // Another theme, while the values go on: the same nodes, and one search for sizes.
   const [all, ran] = [await cpu.evaluate(mark), await fits(page)];
   pc.now.load = 61;
@@ -241,7 +245,8 @@ test("a bold font that comes late has all sizes found again", async ({ page }) =
   });
   await displayOf(page, "mine/anime");
   // The page doesn't wait for it: the text is in the other face of the same font.
-  await expect(page.locator('[data-card="cpu"] .body[data-fitted]')).toHaveCount(1);
+  await expect.poll(() => looks(page)).toContain("sidegrid-");
+  await settled(page);
   const ran = await fits(page);
   come();
   await expect.poll(() => fits(page)).toBe(ran + 1);

@@ -146,7 +146,7 @@
         "if": {
           "all": [
             { "value": "set.style", "is": "bar" },
-            { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+            { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
             {
               "any": [
                 { "value": "{set.value}", "above": -1000000000000000 },
@@ -164,7 +164,7 @@
         "if": {
           "all": [
             { "value": "set.style", "is": "graph" },
-            { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+            { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
             {
               "any": [
                 { "value": "{set.value}", "above": -1000000000000000 },
@@ -200,7 +200,7 @@
           "if": {
             "all": [
               "!set.inside",
-              { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+              { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
               {
                 "any": [
                   { "value": "{set.value}", "above": -1000000000000000 },
@@ -218,7 +218,7 @@
             "all": [
               "set.inside",
               "!set.name",
-              { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+              { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
               {
                 "any": [
                   { "value": "{set.value}", "above": -1000000000000000 },
@@ -236,7 +236,7 @@
             "all": [
               "set.inside",
               "set.name",
-              { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+              { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
               {
                 "any": [
                   { "value": "{set.value}", "above": -1000000000000000 },
@@ -255,7 +255,7 @@
               { "value": "{set.value}", "is": [true, false] },
               {
                 "value": "set.value",
-                "is": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"]
+                "is": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"]
               }
             ]
           }
@@ -325,7 +325,7 @@
                   { "value": "set.place", "is": "bar" },
                   {
                     "value": "set.value",
-                    "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"]
+                    "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"]
                   },
                   {
                     "any": [
@@ -365,7 +365,7 @@
           "if": {
             "all": [
               { "value": "set.place", "is": "over" },
-              { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+              { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
               {
                 "any": [
                   { "value": "{set.value}", "above": -1000000000000000 },
@@ -393,7 +393,7 @@
                 "all": [
                   {
                     "value": "set.value",
-                    "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"]
+                    "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"]
                   },
                   {
                     "any": [

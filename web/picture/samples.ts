@@ -42,8 +42,10 @@ const OWN: Record<string, [usual: number, largest: number]> = {
   "ping.lost": [1.2, 100],
   "drives.total": [1e12, 9.9e14],
   "drives.hours": [3.1e7, 3.5e8],
-  "deck.sidegrid-1.columns": [3, 8],
+  "deck.sidegrid-1.columns": [3.75, 8],
   "deck.sidegrid-1.rows": [2, 4],
+  "deck.sidegrid-1.page": [1, 10],
+  "deck.sidegrid-1.pages": [3, 10],
   "temps.limit": [95, 105],
   "power.parts.limit": [360, 1500],
   // As many as the percent beside them says.
@@ -63,6 +65,16 @@ const OWN: Record<string, [usual: number, largest: number]> = {
   "steam.recent.all": [4.1e5, 3.6e7],
   "timer.length": [1500, 360_000],
   "timer.round": [2, 12],
+  "agents.waiting": [1, 12],
+  "agents.claude.today": [3.4e6, 9.9e8],
+  "agents.claude.week": [2.1e7, 9.9e9],
+  "agents.claude.days.tokens": [4.2e6, 9.9e8],
+  "agents.codex.today": [8.6e5, 9.9e8],
+  "agents.codex.week": [6.2e6, 9.9e9],
+  "agents.codex.days.tokens": [1.1e6, 9.9e8],
+  "agents.sessions.cost": [1.84, 999],
+  "twitch.viewers": [128, 99_999],
+  "youtube.viewers": [46, 99_999],
   // A mild day, and the coldest there is.
   "weather.temp": [14, -38],
   "weather.feels": [12, -52],
@@ -106,6 +118,12 @@ const MANY: Record<string, [number, number]> = {
   "audio.outputs": [3, 6],
   "audio.devices": [4, 10],
   "agents.claude.days": [35, 35],
+  "agents.codex.limits": [2, 3],
+  "agents.codex.days": [35, 35],
+  "agents.limits": [4, 6],
+  "agents.sessions": [4, 12],
+  "agents.claude.models": [3, 8],
+  "agents.codex.models": [2, 8],
   "deck.sidegrid-1.keys": [6, 32],
 };
 /** What some fields of a list hold. */
@@ -161,6 +179,14 @@ const LONGEST: Record<string, string[]> = {
   ],
   "steam.friends.game": ["Harbour Lights: The Lantern Keeper's Tale - Definitive Edition"],
   "steam.friends.seen": ["11 months ago"],
+  "agents.sessions.agent": ["Claude Code", "Codex"],
+  "agents.sessions.name": ["harbour-lights-of-the-north", "the-long-winter-website", "lantern", "paper-moon-two"],
+  "agents.sessions.model": ["large, with a long memory"],
+  "agents.sessions.tool": ["NotebookEdit"],
+  "agents.limits.agent": ["Claude Code", "Claude Code", "Codex", "Codex"],
+  "agents.limits.name": ["5 hours", "Week, all models", "5 hours", "Week"],
+  "alerts.name": ["The Lantern Keeper's Messages", "Drive D is almost full", "Harbour Mail"],
+  "alerts.history.name": ["The Lantern Keeper's Messages", "Drive D is almost full", "Harbour Mail"],
   "steam.news.game": ["Harbour Lights: The Lantern Keeper's Tale - Definitive Edition"],
   "steam.news.date": ["Nov 30"],
 };
@@ -189,6 +215,30 @@ const TEXTS: Record<string, string[]> = {
   ],
   "steam.news.game": ["Tin Rockets", "Harbour Lights", "Low Orbit"],
   "steam.news.date": ["Dec 18", "Dec 12", "Nov 30"],
+  "agents.sessions.agent": ["Claude Code", "Codex"],
+  "agents.sessions.name": ["harbour", "lantern", "tin-rockets", "meadow"],
+  "agents.sessions.model": ["large", "small"],
+  "agents.sessions.tool": ["Edit", "Bash", "Read"],
+  "agents.limits.agent": ["Claude Code", "Claude Code", "Codex", "Codex", "Codex", "Codex"],
+  "agents.limits.name": ["5 hours", "Week", "5 hours", "Week", "Month", "Year"],
+  "agents.claude.models.name": ["large", "medium", "small"],
+  "agents.codex.models.name": ["large", "small"],
+  "agents.claude.projects.name": ["harbour", "lantern", "meadow"],
+  "agents.codex.projects.name": ["tin-rockets", "harbour"],
+  "alerts.name": ["Lantern Mail", "Drive D is almost full", "Harbour Chat", "Graphics card is hot"],
+  "alerts.text": [
+    "Your order is on its way",
+    "18 GB of 2 TB is free",
+    "Marlow: are you coming tonight?",
+    "84 °C for five minutes",
+  ],
+  "alerts.history.name": ["Lantern Mail", "Drive D is almost full", "Harbour Chat", "Graphics card is hot"],
+  "alerts.history.text": [
+    "Your order is on its way",
+    "18 GB of 2 TB is free",
+    "Marlow: are you coming tonight?",
+    "84 °C for five minutes",
+  ],
 };
 /** Who is in a game, who is there and who was there, as a list of friends has them. */
 const FRIENDS = ["In game", "Online", "Away", "Offline", "Busy"];
@@ -321,6 +371,9 @@ function rowsOf(name: string, value: Value, sample: Sample, known: Known): unkno
       ];
     });
     const row = Object.fromEntries(fields);
+    if ("left" in row && typeof row.used === "number") row.left = Math.max(100 - row.used, 0);
+    // The first two are still there.
+    if (name === "alerts.history" && i < 2) row.ended = null;
     // Only who plays has a game, and only of who is gone it is known since when.
     if (name === "steam.friends") {
       if (row.state !== "In game") row.game = null;
@@ -337,7 +390,11 @@ function sampled(name: string, value: Value, sample: Sample, known: Known, i = 0
       return name === "n" ? i + 1 : numberOf(name, value, sample, known, i);
     case "time":
       if (name === "calendar.next.at") return NOW + 72 * MINUTE;
-      return name === "now" ? NOW : (TIMES[name]?.(i) ?? NOW - (i + 1) * 47 * MINUTE);
+      if (name === "now") return NOW;
+      if (TIMES[name]) return TIMES[name](i);
+      // One day after the other, and a limit begins again later than now.
+      if (name === "day") return NOW - (34 - i) * 24 * 60 * MINUTE;
+      return name === "resets" ? NOW + (i + 1) * 97 * MINUTE : NOW - (i + 1) * 47 * MINUTE;
     case "bool":
       return true;
     case "word":

@@ -461,6 +461,7 @@ impl Machine {
             started: clock.now,
             test,
         };
+        let kept = !quiet || level;
         self.history.insert(
             0,
             Row {
@@ -470,15 +471,15 @@ impl Machine {
                 severity: shown.severity,
                 text,
                 started: clock.now,
-                ended: None,
+                // One that isn't kept is over as soon as it is written down.
+                ended: (!kept).then_some(clock.now),
                 seen: None,
-                why: None,
+                why: (!kept).then_some(End::Quiet),
                 quiet,
                 test,
             },
         );
         self.history.truncate(HISTORY);
-        let kept = !quiet || level;
         if kept && let Some(notice) = notice {
             self.notices.insert(id.clone(), notice.clone());
         }

@@ -18,7 +18,7 @@ use crate::screen::Scene;
 use crate::used::Used;
 pub(crate) use card::{
     action, alert_condition, alert_template, card, condition, element, moment_condition,
-    rule_condition, template, value_name,
+    rule_condition, swipe, template, value_name,
 };
 use info::Info;
 use resolve::Frame;

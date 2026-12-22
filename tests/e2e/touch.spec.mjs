@@ -240,6 +240,55 @@ test("a key is down at once, does what its command asks for, and says how it wen
   }
 });
 
+test("a swipe that begins on what has its own turns no page and presses nothing", async ({ page }) => {
+  const press = (id) => key(id, { do: "deck.press", with: { deck: "sidegrid-1", key: id } }, { grow: 1 });
+  const go = (how) => ({ do: "made.good", with: { how } });
+  const swiped = widget(
+    { row: [press("1"), press("2")], swipe: { left: go("on"), right: go("back"), if: "set.swipe" } },
+    { settings: [{ type: "switch", id: "swipe", title: "Swipe", default: true }] },
+  );
+  const cards = [
+    card("own", "swiped", [0, 0, 1, 1]),
+    card("off", "swiped", [1, 0, 1, 1], { settings: { swipe: false } }),
+    card("whole", "many", [0, 1, 1, 1], { swipe: { left: go("card") } }),
+  ];
+  const { display, touch, at, button, done, down, turned } = await opened(page, {
+    screen: { ...screen, pages: [{ id: "one", title: "One", cards }, screen.pages[1]] },
+    widgets: { "mine/swiped": swiped, "mine/many": many },
+  });
+  try {
+    const swipe = async (locator, by) => {
+      const from = await at(locator);
+      await touch("touchStart", from);
+      for (const share of [0.3, 0.7, 1]) await touch("touchMove", { ...from, x: from.x + by * share });
+      await touch("touchEnd");
+    };
+    const [own, off] = [button("2").first(), button("1").last()];
+    await swipe(own, -150);
+    await expect.poll(done).toEqual([go("on")]);
+    await swipe(own, 150);
+    await expect.poll(done).toEqual([go("on"), go("back")]);
+    const plain = page.locator('[data-card="whole"]').getByText("Plain");
+    await swipe(plain, -150);
+    await expect.poll(() => done().slice(2)).toEqual([go("card")]);
+    // It says nothing for this way, and it is still not the display's.
+    await swipe(plain, 150);
+    await expect(down).toHaveCount(0);
+    expect(turned()).toEqual([]);
+
+    // A tap on a key in it is a tap.
+    await touch("touchStart", await at(own));
+    await touch("touchEnd");
+    await expect.poll(() => done().slice(3)).toMatchObject([{ do: "deck.press", finger: "down" }, { finger: "up" }]);
+
+    await swipe(off, -150);
+    await expect.poll(turned).toEqual(["two"]);
+    expect(done()).toHaveLength(5);
+  } finally {
+    await display.remove();
+  }
+});
+
 test("nothing stays down without a link, and what was pressed then never happens later", async ({ page }) => {
   const { display, touch, at, tap, button, done, down, words } = await opened(page);
   try {

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Swipe",
+  "description": "What a finger does that swipes across. One that begins here never turns the display's page, also when nothing is said for its way. A tap on a key in it is still a tap.",
+  "type": "object",
+  "properties": {
+    "left": {
+      "$ref": "actions.schema.json",
+      "description": "What a swipe to the left does, as on to the next page."
+    },
+    "right": {
+      "$ref": "actions.schema.json",
+      "description": "What a swipe to the right does, as back to the page before."
+    },
+    "if": {
+      "$ref": "condition.schema.json",
+      "description": "Only while this holds. Otherwise the swipe is the display's."
+    }
+  },
+  "minProperties": 1,
+  "additionalProperties": false
+}

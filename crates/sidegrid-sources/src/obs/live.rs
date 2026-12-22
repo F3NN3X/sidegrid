@@ -122,6 +122,7 @@ impl Live {
             Reading::new("obs.recording", self.recording),
             Reading::new("obs.state", state),
             Reading::new("obs.since", since),
+            Reading::new("obs.recording-since", self.record_start),
             Reading::new("obs.scenes", self.scenes.clone()),
             Reading::new("obs.muted", self.muted.clone()),
             Reading::new("obs.fps", self.fps.clone()),

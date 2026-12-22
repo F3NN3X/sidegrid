@@ -58,8 +58,9 @@ impl Limits {
         let row = |limit: &Limit| {
             let is_over = limit.resets.is_some_and(|at| at <= now);
             let used = (!is_over).then(|| finite(limit.used.min(100.0)));
+            let left = (!is_over).then(|| finite((100.0 - limit.used).clamp(0.0, 100.0)));
             let resets = limit.resets.filter(|_| !is_over);
-            json!({ "name": limit.name, "used": used, "resets": resets })
+            json!({ "name": limit.name, "used": used, "left": left, "resets": resets })
         };
         Some(limits.into_iter().map(row).collect())
     }
@@ -98,11 +99,11 @@ fn a_limit_whose_time_is_over_is_not_known() {
     let of = |now| limits.of(Agent::Claude, now)[0].clone();
     assert_eq!(
         of(99),
-        json!({ "name": "5 hours", "used": 80, "resets": 100 })
+        json!({ "name": "5 hours", "used": 80, "left": 20, "resets": 100 })
     );
     assert_eq!(
         of(100),
-        json!({ "name": "5 hours", "used": null, "resets": null })
+        json!({ "name": "5 hours", "used": null, "left": null, "resets": null })
     );
 }
 
@@ -126,6 +127,9 @@ fn of_what_two_say_the_newest_counts() {
     assert_eq!(used(&limits), [10, 20]);
     limits.set(Agent::Claude, By::Agent, 60, vec![limit("5 hours", 15.0)]);
     assert_eq!(used(&limits), [15, 20]);
+    limits.set(Agent::Claude, By::Agent, 70, vec![limit("5 hours", 104.0)]);
+    assert_eq!(limits.of(Agent::Claude, 0)[0]["left"], 0);
+    limits.set(Agent::Claude, By::Agent, 80, vec![limit("5 hours", 15.0)]);
     assert!(limits.forget(Agent::Claude, By::Service));
     assert_eq!(used(&limits), [15]);
 }

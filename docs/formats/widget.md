@@ -332,6 +332,16 @@ A name for a set of settings.
 | `title` | text | The name people see. | yes |
 | `set` | object | Settings and their values. | yes |
 
+## Swipe
+
+What a finger does that swipes across. One that begins here never turns the display's page, also when nothing is said for its way. A tap on a key in it is still a tap.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `left` | [Actions](conditions-and-actions.md#actions) | What a swipe to the left does, as on to the next page. | no |
+| `right` | [Actions](conditions-and-actions.md#actions) | What a swipe to the right does, as back to the page before. | no |
+| `if` | [Condition](conditions-and-actions.md#condition) | Only while this holds. Otherwise the swipe is the display's. | no |
+
 ## SoundLevels
 
 From how many dB on it is amber, and red.

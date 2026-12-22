@@ -165,6 +165,10 @@
       "$ref": "actions.schema.json",
       "description": "What holding a finger on it does."
     },
+    "swipe": {
+      "$ref": "swipe.schema.json",
+      "description": "What a swipe across it does, instead of turning the display's page."
+    },
     "effects": {
       "type": "boolean",
       "description": "false: no effects on this card."

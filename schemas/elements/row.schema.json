@@ -22,6 +22,10 @@
       },
       "description": "The elements, from the left.",
       "minItems": 1
+    },
+    "swipe": {
+      "$ref": "../swipe.schema.json",
+      "description": "What a swipe across it does, instead of turning the display's page."
     }
   },
   "required": [

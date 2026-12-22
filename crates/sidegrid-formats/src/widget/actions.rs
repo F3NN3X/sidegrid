@@ -39,6 +39,22 @@ impl Check<'_> {
         }
     }
 
+    /// What a swipe does. Of a pinned widget the word says that it is swiped in, which is no action.
+    pub(super) fn swipe(&mut self, item: &Value, at: &str) {
+        let Some(swipe) = item.get("swipe").filter(|swipe| swipe.is_object()) else {
+            return;
+        };
+        let at = join(at, "swipe");
+        for key in ["left", "right"] {
+            if let Some(action) = swipe.get(key) {
+                self.action(action, &join(&at, key));
+            }
+        }
+        if let Some(condition) = swipe.get("if") {
+            self.condition(condition, &join(&at, "if"));
+        }
+    }
+
     fn step(&mut self, parts: &Map<String, Value>, at: &str) {
         // In a widget a target without braces is not checked: it is a page or a screen of the user's.
         for key in ["page", "screen"] {

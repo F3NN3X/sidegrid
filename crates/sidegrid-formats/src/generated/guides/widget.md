@@ -472,6 +472,7 @@ Elements below each other.
 It starts with the word `col`.
 
 - `col` (list of Element, needed): The elements, from the top.
+- `swipe` (Swipe): What a swipe across it does, instead of turning the display's page.
 
 It also takes everything in ElementCommon, ElementBox and ElementTouch.
 
@@ -562,6 +563,14 @@ Shows more keys to choose from.
 - `icon` (IconName or text): An icon's name, or "{item.kind}" for one that follows a value.
 - `tap` (Actions, needed): One action, several that follow each other, or the name of a setting or field that holds them.
 
+## Swipe
+
+What a finger does that swipes across. One that begins here never turns the display's page, also when nothing is said for its way. A tap on a key in it is still a tap.
+
+- `left` (Actions): What a swipe to the left does, as on to the next page.
+- `right` (Actions): What a swipe to the right does, as back to the page before.
+- `if` (Condition): Only while this holds. Otherwise the swipe is the display's.
+
 ## Row
 
 Elements side by side.
@@ -569,6 +578,7 @@ Elements side by side.
 It starts with the word `row`.
 
 - `row` (list of Element, needed): The elements, from the left.
+- `swipe` (Swipe): What a swipe across it does, instead of turning the display's page.
 
 It also takes everything in ElementCommon, ElementBox and ElementTouch.
 
@@ -1132,7 +1142,7 @@ The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open. A part can
 A widget reads these by name.
 
 - **Coding agents**: `agents.sessions`, `agents.limits`, `agents.claude.limits`, `agents.claude.today`, `agents.claude.week`, `agents.claude.days`, `agents.claude.models`, `agents.claude.projects`, `agents.codex.limits`, `agents.codex.today`, `agents.codex.week`, `agents.codex.days`, `agents.codex.models`, `agents.codex.projects`, `agents.waiting`.
-- **Alerts**: `alerts`.
+- **Alerts**: `alerts`, `alerts.history`.
 - **This display**: `screen.page`, `screen.locked`, `screen.paused`, `screen.saved`, `source.back`, `source.returns`, `screen.brightness`. Commands: `screen.lock`, `screen.next`, `screen.back`, `screen.dim`, `screen.island`, `screen.mute`.
 - **Sound**: `audio.spectrum`, `audio.pitch.*`, `audio.id`, `audio.device`, `audio.outputs`, `audio.inputs`, `audio.apps`, `audio.channels`, `audio.devices`. Commands: `audio.level`, `audio.mute`, `audio.solo`, `audio.use`.
 - **Batteries**: `batteries`.
@@ -1142,7 +1152,7 @@ A widget reads these by name.
 - **Stream Deck**: `deck.connected`, `deck.decks`, `deck.*.name`, `deck.*.columns`, `deck.*.page`, `deck.*.pages`, `deck.*.keys`. Commands: `deck.press`, `deck.page`.
 - **Game**: `game.running`, `game.name`, `game.since`, `game.fps`, `game.low`, `game.worst`, `game.frametime`, `game.limit`, `game.why`, `game.spread`, `game.spread.10s`, `game.spread.1m`, `game.spread.5m`.
 - **Music**: `media.title`, `media.artist`, `media.album`, `media.app`, `media.cover`, `media.tint`, `media.playing`, `media.length`, `media.position`. Commands: `media.play`, `media.next`, `media.back`, `media.seek`.
-- **OBS**: `obs.connected`, `obs.streaming`, `obs.recording`, `obs.state`, `obs.since`, `obs.bitrate`, `obs.fps`, `obs.dropped`, `obs.muted`, `obs.scenes`. Commands: `obs.scene`, `obs.mic`, `obs.replay`, `obs.stream`.
+- **OBS**: `obs.connected`, `obs.streaming`, `obs.recording`, `obs.state`, `obs.since`, `obs.recording-since`, `obs.bitrate`, `obs.fps`, `obs.dropped`, `obs.muted`, `obs.scenes`. Commands: `obs.scene`, `obs.mic`, `obs.replay`, `obs.stream`.
 - **This PC**: `pc.name`, `pc.uptime`, `cpu.id`, `cpu.name`, `cpu.load`, `cpu.temp`, `cpu.power`, `cpu.clock`, `cpu.peak`, `cpu.cores`, `cpu.*.cores`, `cpus`, `gpu.id`, `gpu.name`, `gpu.load`, `gpu.temp`, `gpu.hotspot`, `gpu.memtemp`, `gpu.power`, `gpu.power.limit`, `gpu.power.share`, `gpu.clock`, `gpu.memclock`, `gpu.fan`, `gpu.vram`, `gpu.vram.total`, `gpu.vram.load`, `gpu.vram.free`, `gpus`, `mem.load`, `mem.used`, `mem.free`, `mem.total`, `page.load`, `page.used`, `page.total`, `net.id`, `net.name`, `net.down`, `net.up`, `net.down.total`, `net.up.total`, `net.use`, `net.adapters`, `net.cards`, `drives`, `drives.read`, `drives.write`, `drives.hottest`, `temps`, `power.total`, `power.parts`, `fans`, `programs`, `programs.count`, `programs.threads`, `display.hz`, `display.size`.
 - **Ping**: `ping.name`, `ping.ms`, `ping.mean`, `ping.jitter`, `ping.lost`, `ping.state`.
 - **Sensors**: `sensors.*.*`.

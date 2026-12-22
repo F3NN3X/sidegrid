@@ -149,14 +149,14 @@ Claude and Codex: sessions, limits and tokens.
 | Name | What it is | Takes |
 | --- | --- | --- |
 | `agents.sessions` | Coding agents | list of items with id, name, agent, model, state, tool, since, context, cost |
-| `agents.limits` | Agent limits | list of items with id, agent, name, used, resets |
-| `agents.claude.limits` | Claude limits | list of items with name, used, resets |
+| `agents.limits` | Agent limits | list of items with id, agent, name, used, left, resets |
+| `agents.claude.limits` | Claude limits | list of items with name, used, left, resets |
 | `agents.claude.today` | Claude tokens today | number |
 | `agents.claude.week` | Claude tokens this week | number |
 | `agents.claude.days` | Claude tokens by day | list of items with day, tokens |
 | `agents.claude.models` | Claude tokens by model | list of items with name, tokens, share |
 | `agents.claude.projects` | Claude tokens by project | list of items with name, tokens, share |
-| `agents.codex.limits` | Codex limits | list of items with name, used, resets |
+| `agents.codex.limits` | Codex limits | list of items with name, used, left, resets |
 | `agents.codex.today` | Codex tokens today | number |
 | `agents.codex.week` | Codex tokens this week | number |
 | `agents.codex.days` | Codex tokens by day | list of items with day, tokens |
@@ -170,7 +170,8 @@ The notifications and warnings of this PC.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
-| `alerts` | Alerts | list of items with id, name, text, state, from, to, shown |
+| `alerts` | Alerts | list of items with id, name, text, state, since, to, shown |
+| `alerts.history` | Alerts there were | list of items with id, name, text, state, since, ended |
 
 ### This display
 
@@ -335,6 +336,7 @@ OBS Studio: whether you are on air, with the scenes and the speed of the stream.
 | `obs.recording` | Recording | bool |
 | `obs.state` | On air | word: live, recording, off |
 | `obs.since` | On air since | time |
+| `obs.recording-since` | Recording since | time |
 | `obs.bitrate` | Stream speed | number, bit/s |
 | `obs.fps` | Stream frame rate | number, fps |
 | `obs.dropped` | Frames lost | number, % |

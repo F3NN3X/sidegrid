@@ -117,7 +117,7 @@
           "if": {
             "all": [
               "set.bars",
-              { "value": "item", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+              { "value": "item", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
               { "value": "{item}", "above": -1000000000000000 }
             ]
           },
@@ -170,7 +170,7 @@
             "if": {
               "all": [
                 "set.bars",
-                { "value": "item", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+                { "value": "item", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
                 { "value": "{item}", "above": -1000000000000000 }
               ]
             },
@@ -226,7 +226,7 @@
             "drop": 1,
             "if": {
               "all": [
-                { "value": "item", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+                { "value": "item", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
                 { "value": "{item}", "above": -1000000000000000 }
               ]
             }
@@ -282,7 +282,7 @@
             "if": {
               "all": [
                 "set.bars",
-                { "value": "item", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+                { "value": "item", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
                 { "value": "{item}", "above": -1000000000000000 }
               ]
             },
@@ -339,7 +339,7 @@
             "grow": 1,
             "if": {
               "all": [
-                { "value": "item", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+                { "value": "item", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
                 { "value": "{item}", "above": -1000000000000000 }
               ]
             }

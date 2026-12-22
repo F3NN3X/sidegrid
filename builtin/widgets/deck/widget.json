@@ -1,10 +1,21 @@
 {
   "format": 1,
   "title": "Stream Deck",
-  "about": "The keys of your Stream Deck, to press from the screen.",
+  "about": "The keys of your Stream Deck, to press from the screen, page by page.",
   "icon": "scene",
-  "needs": "deck.{set.deck}.keys",
-  "idle": "This deck is not there now",
+  "size": {
+    "min": {
+      "width": 340,
+      "height": 230
+    },
+    "usual": {
+      "width": 480,
+      "height": 300
+    }
+  },
+  "needs": "deck.decks",
+  "idle": "No Stream Deck yet",
+  "hint": "Connect the Stream Deck app under Connections, and add a deck there",
   "settings": [
     {
       "type": "choice",
@@ -12,31 +23,205 @@
       "title": "Deck",
       "from": "deck.decks",
       "default": "sidegrid-1"
+    },
+    {
+      "type": "switch",
+      "id": "titles",
+      "title": "Titles",
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "pages",
+      "title": "Pages",
+      "default": true,
+      "hint": "With keys to the next one. Only shows when the deck has more than one."
+    },
+    {
+      "type": "switch",
+      "id": "swipe",
+      "title": "Swipe to change page",
+      "default": true,
+      "hint": "Off, a swipe over it turns the display's page."
     }
   ],
   "view": {
-    "repeat": "deck.{set.deck}.keys",
-    "fill": true,
-    "gap": 10,
-    "grow": 1,
-    "as": {
-      "col": [
-        {
-          "image": "item.picture",
-          "letters": "{item.title}",
-          "fit": "contain",
-          "grow": 1
+    "col": [
+      {
+        "repeat": "deck.{set.deck}.keys",
+        "fill": true,
+        "gap": 8,
+        "grow": 1,
+        "across": "deck.{set.deck}.columns",
+        "if": "deck.{set.deck}.keys",
+        "as": {
+          "col": [
+            {
+              "image": "item.picture",
+              "fit": "contain",
+              "grow": 1,
+              "if": "item.picture"
+            },
+            {
+              "text": "{item.title}",
+              "lines": 1,
+              "size": "XS",
+              "align": "center",
+              "if": {
+                "all": ["set.titles", "item.title", { "value": "deck.{set.deck}.columns", "below": 6 }]
+              }
+            },
+            {
+              "text": "{item.title}",
+              "lines": 1,
+              "size": "XS",
+              "align": "center",
+              "if": {
+                "all": ["set.titles", "item.title", { "value": "deck.{set.deck}.columns", "above": 5 }]
+              },
+              "drop": 3
+            }
+          ],
+          "box": "tile",
+          "justify": "center",
+          "gap": 2,
+          "tap": {
+            "do": "deck.press",
+            "with": {
+              "deck": "{set.deck}",
+              "key": "{item.id}"
+            }
+          }
         }
-      ],
-      "box": "tile",
-      "tap": {
-        "do": "deck.press",
-        "with": {
-          "deck": "{set.deck}",
-          "key": "{item.id}"
+      },
+      {
+        "row": [
+          {
+            "button": "",
+            "icon": "prev",
+            "tap": {
+              "do": "deck.page",
+              "with": {
+                "deck": "{set.deck}",
+                "to": "previous"
+              }
+            }
+          },
+          {
+            "text": "Page {deck.{set.deck}.page} of {deck.{set.deck}.pages}",
+            "style": "label",
+            "align": "center"
+          },
+          {
+            "button": "",
+            "icon": "next",
+            "tap": {
+              "do": "deck.page",
+              "with": {
+                "deck": "{set.deck}",
+                "to": "next"
+              }
+            }
+          }
+        ],
+        "gap": 12,
+        "justify": "center",
+        "align": "center",
+        "drop": 2,
+        "if": {
+          "all": [
+            "set.pages",
+            "deck.{set.deck}.keys",
+            {
+              "value": "deck.{set.deck}.pages",
+              "above": 1
+            }
+          ]
+        }
+      },
+      {
+        "col": [
+          {
+            "text": "This deck is not there now",
+            "lines": 3,
+            "align": "center"
+          }
+        ],
+        "justify": "center",
+        "grow": 1,
+        "gap": 4,
+        "if": {
+          "value": "deck.decks.{set.deck}.id",
+          "missing": true
+        }
+      },
+      {
+        "col": [
+          {
+            "text": "{deck.decks.{set.deck}.state}",
+            "lines": 3,
+            "align": "center"
+          }
+        ],
+        "justify": "center",
+        "grow": 1,
+        "gap": 4,
+        "if": {
+          "all": [
+            "deck.decks.{set.deck}.state",
+            {
+              "value": "deck.decks.{set.deck}.state",
+              "not": "ready"
+            },
+            "!deck.{set.deck}.keys"
+          ]
+        }
+      },
+      {
+        "col": [
+          {
+            "text": "Waiting for its keys",
+            "lines": 3,
+            "align": "center"
+          }
+        ],
+        "justify": "center",
+        "grow": 1,
+        "gap": 4,
+        "if": {
+          "all": [
+            "deck.decks.{set.deck}.id",
+            {
+              "any": [
+                "!deck.decks.{set.deck}.state",
+                {
+                  "value": "deck.decks.{set.deck}.state",
+                  "is": "ready"
+                }
+              ]
+            },
+            "!deck.{set.deck}.keys"
+          ]
         }
       }
-    },
-    "across": "deck.{set.deck}.columns"
+    ],
+    "gap": 8,
+    "swipe": {
+      "left": {
+        "do": "deck.page",
+        "with": {
+          "deck": "{set.deck}",
+          "to": "next"
+        }
+      },
+      "right": {
+        "do": "deck.page",
+        "with": {
+          "deck": "{set.deck}",
+          "to": "previous"
+        }
+      },
+      "if": "set.swipe"
+    }
   }
 }

@@ -212,6 +212,7 @@ A widget on a page: where it lies, and what was chosen for it.
 | `opens` | object of `true` or `false`, by name | The widget's own rules, by id: false switches one off. | no |
 | `tap` | [Actions](conditions-and-actions.md#actions) | What a touch does, instead of what the widget says. | no |
 | `hold` | [Actions](conditions-and-actions.md#actions) | What holding a finger on it does. | no |
+| `swipe` | [Swipe](widget.md#swipe) | What a swipe across it does, instead of turning the display's page. | no |
 | `effects` | `true` or `false` | false: no effects on this card. | no |
 | `off` | `true` or `false` | Not shown, but kept. | no |
 | `locked` | `true` or `false` | Can't be moved in the studio by accident. | no |

@@ -12,9 +12,9 @@ import type { Info } from "./values/reading";
 /** What a card is made from. Not where it lies, and not its colours: one that is only moved or painted is not built again. */
 const placed = (card: Placed): Placed => {
   const { id, widget, connection, connections, settings, values, hide, layout, title, icon, scale, overflow } = card;
-  const { backdrop, opens, tap, hold } = card;
+  const { backdrop, opens, tap, hold, swipe } = card;
   const own = { id, widget, connection, connections, settings, values, hide, layout, title, icon, scale, overflow };
-  return { ...own, backdrop, opens, tap, hold };
+  return { ...own, backdrop, opens, tap, hold, swipe };
 };
 
 /** What there is to draw, each part of it the same object as before unless it says something else. */

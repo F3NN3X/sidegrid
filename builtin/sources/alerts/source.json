@@ -28,7 +28,7 @@
             "off": "off"
           }
         },
-        "from": {
+        "since": {
           "type": "time",
           "format": "short"
         },
@@ -37,6 +37,39 @@
         },
         "shown": {
           "unit": "s"
+        }
+      },
+      "private": true
+    },
+    "alerts.history": {
+      "label": "Alerts there were",
+      "type": "list",
+      "key": "id",
+      "fields": {
+        "id": {
+          "type": "id"
+        },
+        "name": {
+          "type": "text"
+        },
+        "text": {
+          "type": "text"
+        },
+        "state": {
+          "type": "word",
+          "states": {
+            "info": "info",
+            "warning": "warning",
+            "danger": "danger"
+          }
+        },
+        "since": {
+          "type": "time",
+          "format": "short"
+        },
+        "ended": {
+          "type": "time",
+          "format": "short"
         }
       },
       "private": true

@@ -32,6 +32,14 @@ export interface Touched {
   start(at: Point, isTyped: boolean): Press | undefined;
 }
 
+/** What a finger does that swipes from here. */
+export interface Swiped {
+  /** Not now: then it is for what this is in, or for the display. */
+  isOn(): boolean;
+  /** 1 is on, to the left. */
+  run(by: 1 | -1): void;
+}
+
 interface Down {
   node: Element;
   press: Press;
@@ -68,6 +76,7 @@ export class Fingers {
   readonly #down = new Map<number, Down>();
   /** The fingers that did something, until all have heard that they went: also those whose press is over. */
   readonly #used = new Set<number>();
+  readonly #swiped = new Map<Element, Swiped>();
   readonly #heard = new Set<(path: EventTarget[]) => void>();
   /** Where what a key has to say is written: over everything on the page. */
   layer: HTMLElement | null = null;
@@ -84,6 +93,23 @@ export class Fingers {
       this.#all.delete(node);
       for (const [id, one] of [...this.#down]) if (one.node === node) this.#end(id, "lost");
     };
+  }
+
+  /** From here on a swipe that begins on this is its own. Returns how to let it go. */
+  swipes(node: Element, swiped: Swiped): () => void {
+    this.#swiped.set(node, swiped);
+    return () => {
+      if (this.#swiped.get(node) === swiped) this.#swiped.delete(node);
+    };
+  }
+
+  /** Whose a swipe is that begins there: the innermost there is. Undefined: the display's. */
+  swiped(on: Element | undefined): Swiped | undefined {
+    for (let node: Element | null | undefined = on; node; node = node.parentElement) {
+      const swiped = this.#swiped.get(node);
+      if (swiped?.isOn()) return swiped;
+    }
+    return undefined;
   }
 
   /** Calls it with where, for each touch. */

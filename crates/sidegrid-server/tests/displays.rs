@@ -147,7 +147,14 @@ fn a_display_is_given_only_what_its_screen_names() {
         "/api/live?names=",
         "/api/live?display=secret&names=",
     ] {
-        for name in ["calendar.next", "*", "clock.*", "alerts", "clock.week"] {
+        for name in [
+            "calendar.next",
+            "*",
+            "clock.*",
+            "alerts",
+            "alerts.history",
+            "clock.week",
+        ] {
             assert_eq!(get(&open, &format!("{path}{name}")), no, "{path}{name}");
         }
     }
@@ -353,6 +360,12 @@ fn a_restart_keeps_the_displays_and_what_the_alerts_said() {
         serde_json::from_value(now.clone()).expect("as the schema has it");
     assert_eq!(now["open"], json!([]));
     assert!(now["history"][0]["seen"].is_number());
+    // A card has of it what it shows, and no more.
+    let shown = server.as_app("GET", "/api/values/now?names=alerts.history", &[], b"");
+    let shown = &told(&shown)["set"]["alerts.history"][0];
+    let fields: Vec<_> = shown.as_object().expect("a row").keys().collect();
+    assert_eq!(fields, ["ended", "id", "name", "since", "state"]);
+    assert_eq!(shown["name"], "It is a secret");
 
     let backup = server.as_app("POST", "/api/backups", &[], b"");
     assert_eq!(told(&backup)["left"], json!([]));

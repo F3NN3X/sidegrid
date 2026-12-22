@@ -236,7 +236,7 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
     const to = next(pages, shown?.id, by);
     if (to) void source.touch({ page: to.id });
   };
-  const open = useSwipe(root?.host ?? null, edges, display.dots === true ? turn : undefined, fingers.isUsed);
+  const open = useSwipe(root?.host ?? null, edges, display.dots === true ? turn : undefined, fingers);
 
   const items = useMemo(
     () => (screen && shown && size ? place(screen, shown, size, { display, widgets: own.widgets, open }) : NOTHING),

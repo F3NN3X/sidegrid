@@ -1,0 +1,156 @@
+{
+  "format": 1,
+  "title": "On air",
+  "about": "Whether OBS is live, recording or neither, large enough for the whole room, and for how long.",
+  "icon": "record",
+  "size": {
+    "min": {
+      "width": 120,
+      "height": 56
+    },
+    "usual": {
+      "width": 360,
+      "height": 210
+    }
+  },
+  "needs": {
+    "all": ["obs.connected", "obs.state"]
+  },
+  "idle": "OBS isn't running",
+  "hint": "Start it, or connect it under Connections",
+  "settings": [
+    {
+      "type": "switch",
+      "id": "elapsed",
+      "title": "Time so far",
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "seconds",
+      "title": "With seconds",
+      "default": false,
+      "if": "set.elapsed"
+    }
+  ],
+  "pick": [
+    {
+      "below": {
+        "height": 100
+      },
+      "use": "low"
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "text": "{obs.state}",
+        "style": "title",
+        "size": "XXL",
+        "align": "center"
+      },
+      {
+        "text": "{obs.since:h}:{obs.since:m}:{obs.since:s}",
+        "size": "L",
+        "align": "center",
+        "if": {
+          "all": ["set.elapsed", "set.seconds", "obs.since"]
+        },
+        "drop": 2
+      },
+      {
+        "text": "{obs.since:ago}",
+        "size": "L",
+        "align": "center",
+        "if": {
+          "all": ["set.elapsed", "!set.seconds", "obs.since"]
+        },
+        "drop": 2
+      },
+      {
+        "text": "Recording too, {obs.recording-since:h}:{obs.recording-since:m}:{obs.recording-since:s}",
+        "style": "label",
+        "align": "center",
+        "if": {
+          "all": [
+            { "value": "obs.state", "is": "live" },
+            "obs.recording",
+            "set.elapsed",
+            "set.seconds",
+            "obs.recording-since"
+          ]
+        },
+        "drop": 1
+      },
+      {
+        "text": "Recording too, {obs.recording-since:ago}",
+        "style": "label",
+        "align": "center",
+        "if": {
+          "all": [
+            { "value": "obs.state", "is": "live" },
+            "obs.recording",
+            "set.elapsed",
+            "!set.seconds",
+            "obs.recording-since"
+          ]
+        },
+        "drop": 1
+      },
+      {
+        "text": "Recording too",
+        "style": "label",
+        "align": "center",
+        "if": {
+          "all": [
+            { "value": "obs.state", "is": "live" },
+            "obs.recording",
+            { "any": ["!set.elapsed", "!obs.recording-since"] }
+          ]
+        },
+        "drop": 1
+      }
+    ],
+    "box": "tile",
+    "grow": 1,
+    "justify": "center",
+    "align": "center",
+    "gap": 0,
+    "state": "obs.state"
+  },
+  "layouts": {
+    "low": {
+      "row": [
+        {
+          "text": "{obs.state}",
+          "style": "title",
+          "size": "XXL"
+        },
+        {
+          "text": "{obs.since:h}:{obs.since:m}:{obs.since:s}",
+          "size": "L",
+          "align": "center",
+          "if": {
+            "all": ["set.elapsed", "set.seconds", "obs.since"]
+          },
+          "drop": 2
+        },
+        {
+          "text": "{obs.since:ago}",
+          "size": "L",
+          "align": "center",
+          "if": {
+            "all": ["set.elapsed", "!set.seconds", "obs.since"]
+          },
+          "drop": 2
+        }
+      ],
+      "box": "tile",
+      "grow": 1,
+      "justify": "center",
+      "align": "center",
+      "gap": 14,
+      "state": "obs.state"
+    }
+  }
+}

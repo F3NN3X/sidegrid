@@ -87,6 +87,7 @@ It starts with the word `col`.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `col` | list of [Element](#element) | The elements, from the top. | yes |
+| `swipe` | [Swipe](widget.md#swipe) | What a swipe across it does, instead of turning the display's page. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementBox](#elementbox) and [ElementTouch](#elementtouch).
 
@@ -135,6 +136,7 @@ It starts with the word `row`.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `row` | list of [Element](#element) | The elements, from the left. | yes |
+| `swipe` | [Swipe](widget.md#swipe) | What a swipe across it does, instead of turning the display's page. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementBox](#elementbox) and [ElementTouch](#elementtouch).
 

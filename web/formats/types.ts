@@ -1601,6 +1601,7 @@ export interface Card {
   };
   tap?: Actions;
   hold?: Actions;
+  swipe?: Swipe;
   /**
    * false: no effects on this card.
    */
@@ -1651,6 +1652,17 @@ export interface ValueChange {
   min?: number;
   max?: number;
   levels?: Levels;
+}
+/**
+ * What a finger does that swipes across. One that begins here never turns the display's page, also when nothing is said for its way. A tap on a key in it is still a tap.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Swipe".
+ */
+export interface Swipe {
+  left?: Actions;
+  right?: Actions;
+  if?: Condition;
 }
 /**
  * A graph of a list with times, such as a forecast or a price.
@@ -1907,6 +1919,7 @@ export interface Col {
    * @minItems 1
    */
   col: [Element, ...Element[]];
+  swipe?: Swipe;
 }
 /**
  * Elements side by side.
@@ -1968,6 +1981,7 @@ export interface Row {
    * @minItems 1
    */
   row: [Element, ...Element[]];
+  swipe?: Swipe;
 }
 /**
  * The title line of a widget.
