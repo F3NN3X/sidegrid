@@ -842,6 +842,34 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
             "view",
             "needs \"box\": \"tile\"",
         ),
+        // Time zones: written out, by an option, and by its default
+        mistake(
+            Everything,
+            vec![(
+                "/view/col/0",
+                Some(json!({ "text": "{lab.now}", "zone": "Oslo" })),
+            )],
+            "view.col[0].zone",
+            "did you mean \"Europe/Oslo\"",
+        ),
+        mistake(
+            Everything,
+            vec![
+                (
+                    "/view/col/0",
+                    Some(json!({ "text": "{lab.now}", "zone": "{set.where}" })),
+                ),
+                (
+                    "/settings/0",
+                    Some(
+                        json!({ "type": "choice", "id": "where", "title": "Where", "default": "",
+                        "options": [{ "value": "", "title": "Here" }, { "value": "Mars/Base", "title": "Mars" }] }),
+                    ),
+                ),
+            ],
+            "view.col[0].zone",
+            "no time zone called \"Mars/Base\"",
+        ),
         // Commands
         mistake(
             Everything,

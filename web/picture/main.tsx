@@ -22,7 +22,7 @@ import { boardOf, boardWidgets } from "./board";
 import { at, type Frame, fileOf, given, heard, tell } from "./given";
 import { look, type Problem } from "./look";
 import "./picture.css";
-import { historyOf, knownOf, NOW, nowOf, pictureOf, playedOf, SAMPLES, type Sample, valuesOf } from "./samples";
+import { CHOSEN, historyOf, knownOf, NOW, nowOf, pictureOf, playedOf, SAMPLES, type Sample, valuesOf } from "./samples";
 import { slowIn } from "./slow";
 import { themeFile, themeOf, themes } from "./themes";
 
@@ -179,10 +179,11 @@ const DESK = {
   ],
 } as unknown as Screen;
 
-/** What a widget shows only once its user has typed something: a picture and a web page, neither of which anybody fetches here. */
+/** What a widget shows only once its user has given something: a date, or a picture and a web page, neither of which anybody fetches here. */
 function examplesOf(widget: Widget | undefined): Record<string, string> {
   const pages = [...JSON.stringify(widget ?? {}).matchAll(/"web":"\{set\.([\w-]+)\}"/g)].map(([, id]) => id);
   const typed = (widget?.settings ?? []).flatMap((one) => {
+    if (one.type === "time" && one.default === "") return [[one.id, CHOSEN]];
     if (one.type === "picture") return [[one.id, "https://example.com/picture.jpg"]];
     return one.type === "text" && !one.default && pages.includes(one.id) ? [[one.id, "https://example.com/"]] : [];
   });

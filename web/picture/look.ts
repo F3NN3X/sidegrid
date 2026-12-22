@@ -154,8 +154,10 @@ function lookAtText({ node, text, box }: ReturnType<typeof textsIn>[number], car
           ? line.clientHeight / line.scrollHeight
           : 1
         : (room.right - inside(line) - box.left) / box.width;
-  if (seen < 0.998) said.push({ what: "cut", of: text, seen });
-  else if (clips(box, node, card)) said.push({ what: "clipped", of: text });
+  // A block of a timeline has the room its time gives it, so the name beside its time ends where the block does.
+  const isName = line?.matches(".timeline .span .row > .text + .text");
+  if (seen < 0.998 && !isName) said.push({ what: "cut", of: text, seen });
+  else if (seen >= 0.998 && clips(box, node, card)) said.push({ what: "clipped", of: text });
   if (Number.parseFloat(style.fontSize) < TEXT) said.push({ what: "hard to read", of: `${text}: ${style.fontSize}` });
   const has = contrast(node);
   const least = node.closest('[data-state="off"], [data-state="missing"], [data-role="dim"]') ? QUIET : CONTRAST;

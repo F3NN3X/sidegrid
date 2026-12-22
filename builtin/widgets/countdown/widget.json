@@ -1,0 +1,931 @@
+{
+  "format": 1,
+  "title": "Countdown",
+  "about": "How long until a day you choose, or how long it has been since.",
+  "icon": "calendar",
+  "size": {
+    "min": {
+      "width": 220,
+      "height": 120
+    },
+    "usual": {
+      "width": 340,
+      "height": 200
+    }
+  },
+  "needs": "set.at",
+  "idle": "No date yet",
+  "hint": "Choose one in this widget's settings",
+  "settings": [
+    {
+      "type": "text",
+      "id": "name",
+      "title": "What",
+      "default": "",
+      "max": 60
+    },
+    {
+      "type": "time",
+      "id": "at",
+      "title": "When",
+      "default": ""
+    },
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "numbers",
+      "options": [
+        {
+          "value": "numbers",
+          "title": "Numbers"
+        },
+        {
+          "value": "tiles",
+          "title": "Tiles"
+        },
+        {
+          "value": "big",
+          "title": "One large number"
+        },
+        {
+          "value": "line",
+          "title": "One line"
+        }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "after",
+      "title": "When it's over",
+      "default": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "title": "Auto"
+        },
+        {
+          "value": "count",
+          "title": "Count how long ago"
+        },
+        {
+          "value": "stop",
+          "title": "Say that it's here"
+        }
+      ],
+      "hint": "Auto says that it's here for an hour, and then counts how long ago."
+    },
+    {
+      "type": "switch",
+      "id": "seconds",
+      "title": "Seconds",
+      "default": false,
+      "if": {
+        "value": "set.view",
+        "not": "big"
+      }
+    }
+  ],
+  "presets": [
+    {
+      "id": "tiles",
+      "title": "Tiles",
+      "set": {
+        "view": "tiles"
+      }
+    },
+    {
+      "id": "big",
+      "title": "One large number",
+      "set": {
+        "view": "big"
+      }
+    },
+    {
+      "id": "line",
+      "title": "One line",
+      "set": {
+        "view": "line"
+      }
+    }
+  ],
+  "pick": [
+    {
+      "if": {
+        "value": "set.view",
+        "is": "big"
+      },
+      "use": "big"
+    },
+    {
+      "if": {
+        "value": "set.view",
+        "is": "line"
+      },
+      "use": "line"
+    },
+    {
+      "if": {
+        "value": "set.view",
+        "is": "tiles"
+      },
+      "use": "tiles"
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "text": "{set.name}",
+        "style": "title",
+        "size": "M",
+        "align": "center",
+        "if": "set.name"
+      },
+      {
+        "row": [
+          {
+            "col": [
+              {
+                "text": "{set.at:d}",
+                "style": "title",
+                "size": "XL",
+                "align": "center"
+              },
+              {
+                "text": "Days",
+                "style": "label",
+                "align": "center"
+              }
+            ],
+            "grow": 1,
+            "justify": "center",
+            "gap": 2
+          },
+          {
+            "col": [
+              {
+                "text": "{set.at:h}",
+                "style": "title",
+                "size": "XL",
+                "align": "center"
+              },
+              {
+                "text": "Hours",
+                "style": "label",
+                "align": "center"
+              }
+            ],
+            "grow": 1,
+            "justify": "center",
+            "gap": 2
+          },
+          {
+            "col": [
+              {
+                "text": "{set.at:m}",
+                "style": "title",
+                "size": "XL",
+                "align": "center"
+              },
+              {
+                "text": "Minutes",
+                "style": "label",
+                "align": "center"
+              }
+            ],
+            "grow": 1,
+            "justify": "center",
+            "gap": 2,
+            "drop": 2
+          },
+          {
+            "col": [
+              {
+                "text": "{set.at:s}",
+                "style": "title",
+                "size": "XL",
+                "align": "center"
+              },
+              {
+                "text": "Seconds",
+                "style": "label",
+                "align": "center"
+              }
+            ],
+            "grow": 1,
+            "justify": "center",
+            "gap": 2,
+            "drop": 3,
+            "if": "set.seconds"
+          }
+        ],
+        "gap": 8,
+        "grow": 1,
+        "if": {
+          "any": [
+            {
+              "value": "set.at.ago",
+              "below": 0
+            },
+            {
+              "value": "set.after",
+              "is": "count"
+            },
+            {
+              "all": [
+                {
+                  "value": "set.after",
+                  "is": "auto"
+                },
+                {
+                  "value": "set.at.ago",
+                  "above": 3599
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "col": [
+          {
+            "text": "It's here",
+            "style": "title",
+            "size": "XL",
+            "align": "center",
+            "state": "on",
+            "if": {
+              "all": [
+                {
+                  "value": "set.at.ago",
+                  "above": -1
+                },
+                {
+                  "any": [
+                    {
+                      "value": "set.after",
+                      "is": "stop"
+                    },
+                    {
+                      "all": [
+                        {
+                          "value": "set.after",
+                          "is": "auto"
+                        },
+                        {
+                          "value": "set.at.ago",
+                          "below": 3600
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "grow": 1,
+        "justify": "center",
+        "if": {
+          "all": [
+            {
+              "value": "set.at.ago",
+              "above": -1
+            },
+            {
+              "any": [
+                {
+                  "value": "set.after",
+                  "is": "stop"
+                },
+                {
+                  "all": [
+                    {
+                      "value": "set.after",
+                      "is": "auto"
+                    },
+                    {
+                      "value": "set.at.ago",
+                      "below": 3600
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "row": [
+          {
+            "text": "until",
+            "style": "label",
+            "if": {
+              "value": "set.at.ago",
+              "below": 0
+            }
+          },
+          {
+            "text": "since",
+            "style": "label",
+            "if": {
+              "all": [
+                {
+                  "value": "set.at.ago",
+                  "above": -1
+                },
+                {
+                  "any": [
+                    {
+                      "value": "set.after",
+                      "is": "count"
+                    },
+                    {
+                      "all": [
+                        {
+                          "value": "set.after",
+                          "is": "auto"
+                        },
+                        {
+                          "value": "set.at.ago",
+                          "above": 3599
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "text": "{set.at:day} {set.at:date}",
+            "style": "label"
+          },
+          {
+            "text": "{set.at:clock}",
+            "style": "label",
+            "id": "time",
+            "optional": "Time of day",
+            "drop": 5
+          }
+        ],
+        "gap": 5,
+        "justify": "center",
+        "id": "date",
+        "optional": "Date",
+        "drop": 4
+      }
+    ],
+    "gap": 6
+  },
+  "layouts": {
+    "tiles": {
+      "col": [
+        {
+          "text": "{set.name}",
+          "style": "title",
+          "size": "M",
+          "align": "center",
+          "if": "set.name"
+        },
+        {
+          "row": [
+            {
+              "col": [
+                {
+                  "text": "{set.at:d}",
+                  "style": "title",
+                  "size": "XL",
+                  "align": "center"
+                },
+                {
+                  "text": "Days",
+                  "style": "label",
+                  "align": "center"
+                }
+              ],
+              "grow": 1,
+              "justify": "center",
+              "gap": 2,
+              "box": "tile"
+            },
+            {
+              "col": [
+                {
+                  "text": "{set.at:h}",
+                  "style": "title",
+                  "size": "XL",
+                  "align": "center"
+                },
+                {
+                  "text": "Hours",
+                  "style": "label",
+                  "align": "center"
+                }
+              ],
+              "grow": 1,
+              "justify": "center",
+              "gap": 2,
+              "box": "tile"
+            },
+            {
+              "col": [
+                {
+                  "text": "{set.at:m}",
+                  "style": "title",
+                  "size": "XL",
+                  "align": "center"
+                },
+                {
+                  "text": "Minutes",
+                  "style": "label",
+                  "align": "center"
+                }
+              ],
+              "grow": 1,
+              "justify": "center",
+              "gap": 2,
+              "box": "tile",
+              "drop": 2
+            },
+            {
+              "col": [
+                {
+                  "text": "{set.at:s}",
+                  "style": "title",
+                  "size": "XL",
+                  "align": "center"
+                },
+                {
+                  "text": "Seconds",
+                  "style": "label",
+                  "align": "center"
+                }
+              ],
+              "grow": 1,
+              "justify": "center",
+              "gap": 2,
+              "box": "tile",
+              "drop": 3,
+              "if": "set.seconds"
+            }
+          ],
+          "gap": 8,
+          "grow": 1,
+          "if": {
+            "any": [
+              {
+                "value": "set.at.ago",
+                "below": 0
+              },
+              {
+                "value": "set.after",
+                "is": "count"
+              },
+              {
+                "all": [
+                  {
+                    "value": "set.after",
+                    "is": "auto"
+                  },
+                  {
+                    "value": "set.at.ago",
+                    "above": 3599
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "col": [
+            {
+              "text": "It's here",
+              "style": "title",
+              "size": "XL",
+              "align": "center",
+              "state": "on",
+              "if": {
+                "all": [
+                  {
+                    "value": "set.at.ago",
+                    "above": -1
+                  },
+                  {
+                    "any": [
+                      {
+                        "value": "set.after",
+                        "is": "stop"
+                      },
+                      {
+                        "all": [
+                          {
+                            "value": "set.after",
+                            "is": "auto"
+                          },
+                          {
+                            "value": "set.at.ago",
+                            "below": 3600
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "grow": 1,
+          "justify": "center",
+          "if": {
+            "all": [
+              {
+                "value": "set.at.ago",
+                "above": -1
+              },
+              {
+                "any": [
+                  {
+                    "value": "set.after",
+                    "is": "stop"
+                  },
+                  {
+                    "all": [
+                      {
+                        "value": "set.after",
+                        "is": "auto"
+                      },
+                      {
+                        "value": "set.at.ago",
+                        "below": 3600
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "row": [
+            {
+              "text": "until",
+              "style": "label",
+              "if": {
+                "value": "set.at.ago",
+                "below": 0
+              }
+            },
+            {
+              "text": "since",
+              "style": "label",
+              "if": {
+                "all": [
+                  {
+                    "value": "set.at.ago",
+                    "above": -1
+                  },
+                  {
+                    "any": [
+                      {
+                        "value": "set.after",
+                        "is": "count"
+                      },
+                      {
+                        "all": [
+                          {
+                            "value": "set.after",
+                            "is": "auto"
+                          },
+                          {
+                            "value": "set.at.ago",
+                            "above": 3599
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "text": "{set.at:day} {set.at:date}",
+              "style": "label"
+            },
+            {
+              "text": "{set.at:clock}",
+              "style": "label",
+              "id": "time",
+              "optional": "Time of day",
+              "drop": 5
+            }
+          ],
+          "gap": 5,
+          "justify": "center",
+          "id": "date",
+          "optional": "Date",
+          "drop": 4
+        }
+      ],
+      "gap": 8
+    },
+    "big": {
+      "col": [
+        {
+          "text": "{set.name}",
+          "style": "title",
+          "size": "M",
+          "align": "center",
+          "if": "set.name"
+        },
+        {
+          "text": "{set.at:until}",
+          "style": "title",
+          "size": "XXL",
+          "align": "center",
+          "if": {
+            "value": "set.at.ago",
+            "below": 0
+          }
+        },
+        {
+          "text": "{set.at:ago}",
+          "style": "title",
+          "size": "XXL",
+          "align": "center",
+          "if": {
+            "all": [
+              {
+                "value": "set.at.ago",
+                "above": -1
+              },
+              {
+                "any": [
+                  {
+                    "value": "set.after",
+                    "is": "count"
+                  },
+                  {
+                    "all": [
+                      {
+                        "value": "set.after",
+                        "is": "auto"
+                      },
+                      {
+                        "value": "set.at.ago",
+                        "above": 3599
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "text": "It's here",
+          "style": "title",
+          "size": "XL",
+          "align": "center",
+          "state": "on",
+          "if": {
+            "all": [
+              {
+                "value": "set.at.ago",
+                "above": -1
+              },
+              {
+                "any": [
+                  {
+                    "value": "set.after",
+                    "is": "stop"
+                  },
+                  {
+                    "all": [
+                      {
+                        "value": "set.after",
+                        "is": "auto"
+                      },
+                      {
+                        "value": "set.at.ago",
+                        "below": 3600
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "row": [
+            {
+              "text": "until",
+              "style": "label",
+              "if": {
+                "value": "set.at.ago",
+                "below": 0
+              }
+            },
+            {
+              "text": "since",
+              "style": "label",
+              "if": {
+                "all": [
+                  {
+                    "value": "set.at.ago",
+                    "above": -1
+                  },
+                  {
+                    "any": [
+                      {
+                        "value": "set.after",
+                        "is": "count"
+                      },
+                      {
+                        "all": [
+                          {
+                            "value": "set.after",
+                            "is": "auto"
+                          },
+                          {
+                            "value": "set.at.ago",
+                            "above": 3599
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "text": "{set.at:day} {set.at:date}",
+              "style": "label"
+            },
+            {
+              "text": "{set.at:clock}",
+              "style": "label",
+              "id": "time",
+              "optional": "Time of day",
+              "drop": 5
+            }
+          ],
+          "gap": 5,
+          "justify": "center",
+          "id": "date",
+          "optional": "Date",
+          "drop": 4
+        }
+      ],
+      "justify": "center",
+      "gap": 4
+    },
+    "line": {
+      "row": [
+        {
+          "text": "{set.name}",
+          "grow": 1,
+          "if": "set.name"
+        },
+        {
+          "text": "{set.at:d}d {set.at:h}:{set.at:m}:{set.at:s}",
+          "style": "title",
+          "size": "M",
+          "if": {
+            "all": [
+              "set.seconds",
+              {
+                "any": [
+                  {
+                    "value": "set.at.ago",
+                    "below": 0
+                  },
+                  {
+                    "value": "set.after",
+                    "is": "count"
+                  },
+                  {
+                    "all": [
+                      {
+                        "value": "set.after",
+                        "is": "auto"
+                      },
+                      {
+                        "value": "set.at.ago",
+                        "above": 3599
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "text": "{set.at:d}d {set.at:h}:{set.at:m}",
+          "style": "title",
+          "size": "M",
+          "if": {
+            "all": [
+              "!set.seconds",
+              {
+                "any": [
+                  {
+                    "value": "set.at.ago",
+                    "below": 0
+                  },
+                  {
+                    "value": "set.after",
+                    "is": "count"
+                  },
+                  {
+                    "all": [
+                      {
+                        "value": "set.after",
+                        "is": "auto"
+                      },
+                      {
+                        "value": "set.at.ago",
+                        "above": 3599
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "text": "ago",
+          "style": "label",
+          "if": {
+            "all": [
+              {
+                "value": "set.at.ago",
+                "above": -1
+              },
+              {
+                "any": [
+                  {
+                    "value": "set.after",
+                    "is": "count"
+                  },
+                  {
+                    "all": [
+                      {
+                        "value": "set.after",
+                        "is": "auto"
+                      },
+                      {
+                        "value": "set.at.ago",
+                        "above": 3599
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "text": "It's here",
+          "style": "title",
+          "size": "M",
+          "state": "on",
+          "if": {
+            "all": [
+              {
+                "value": "set.at.ago",
+                "above": -1
+              },
+              {
+                "any": [
+                  {
+                    "value": "set.after",
+                    "is": "stop"
+                  },
+                  {
+                    "all": [
+                      {
+                        "value": "set.after",
+                        "is": "auto"
+                      },
+                      {
+                        "value": "set.at.ago",
+                        "below": 3600
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "gap": 8,
+      "align": "center",
+      "justify": "center"
+    }
+  }
+}

@@ -1,0 +1,448 @@
+{
+  "format": 1,
+  "title": "Timer",
+  "about": "A timer to start with a touch, and focus rounds with breaks between them.",
+  "icon": "timer",
+  "size": {
+    "min": {
+      "width": 300,
+      "height": 76
+    },
+    "usual": {
+      "width": 320,
+      "height": 240
+    }
+  },
+  "needs": "timer.state",
+  "idle": "No timer",
+  "settings": [
+    {
+      "type": "list",
+      "id": "times",
+      "title": "Keys",
+      "hint": "A key for each time.",
+      "max": 8,
+      "fields": [
+        {
+          "type": "number",
+          "id": "minutes",
+          "title": "Minutes",
+          "min": 1,
+          "max": 1440,
+          "step": 1,
+          "default": 10
+        }
+      ],
+      "default": [
+        {
+          "minutes": 5
+        },
+        {
+          "minutes": 15
+        },
+        {
+          "minutes": 25
+        }
+      ]
+    },
+    {
+      "type": "switch",
+      "id": "focus",
+      "title": "Focus rounds",
+      "hint": "A key that starts focus and break in turn, until you stop it.",
+      "default": false
+    },
+    {
+      "type": "number",
+      "id": "work",
+      "title": "Minutes of focus",
+      "min": 5,
+      "max": 90,
+      "step": 5,
+      "default": 25,
+      "if": "set.focus"
+    },
+    {
+      "type": "number",
+      "id": "rest",
+      "title": "Minutes of break",
+      "min": 1,
+      "max": 30,
+      "step": 1,
+      "default": 5,
+      "if": "set.focus"
+    }
+  ],
+  "presets": [
+    {
+      "id": "focus",
+      "title": "Focus rounds",
+      "set": {
+        "focus": true
+      }
+    }
+  ],
+  "pick": [
+    {
+      "below": {
+        "height": 190
+      },
+      "use": "low"
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "heading": "Timer",
+        "icon": "timer",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 3
+      },
+      {
+        "col": [
+          {
+            "number": "timer.left",
+            "size": "XL",
+            "align": "center"
+          },
+          {
+            "col": [
+              {
+                "text": "{timer.round.kind}, round {timer.round}",
+                "style": "label",
+                "align": "center",
+                "if": {
+                  "all": [
+                    "timer.round",
+                    {
+                      "value": "timer.state",
+                      "is": "running"
+                    }
+                  ]
+                }
+              },
+              {
+                "text": "{timer.round.kind}, round {timer.round}, paused",
+                "style": "label",
+                "align": "center",
+                "if": {
+                  "all": [
+                    "timer.round",
+                    {
+                      "value": "timer.state",
+                      "is": "paused"
+                    }
+                  ]
+                }
+              },
+              {
+                "text": "of {timer.length}",
+                "style": "label",
+                "align": "center",
+                "if": {
+                  "all": [
+                    "!timer.round",
+                    {
+                      "value": "timer.state",
+                      "is": "running"
+                    }
+                  ]
+                }
+              },
+              {
+                "text": "Paused",
+                "style": "label",
+                "align": "center",
+                "if": {
+                  "all": [
+                    "!timer.round",
+                    {
+                      "value": "timer.state",
+                      "is": "paused"
+                    }
+                  ]
+                }
+              }
+            ],
+            "id": "says",
+            "optional": "What it counts",
+            "drop": 2
+          },
+          {
+            "bar": "timer.left",
+            "size": "S",
+            "id": "bar",
+            "optional": "Bar",
+            "drop": 1
+          }
+        ],
+        "if": {
+          "value": "timer.state",
+          "is": [
+            "running",
+            "paused"
+          ]
+        },
+        "grow": 2,
+        "justify": "center",
+        "gap": 6
+      },
+      {
+        "row": [
+          {
+            "button": "",
+            "icon": "pause",
+            "tap": {
+              "do": "timer.pause"
+            },
+            "if": {
+              "value": "timer.state",
+              "is": "running"
+            },
+            "grow": 1
+          },
+          {
+            "button": "",
+            "icon": "play",
+            "tap": {
+              "do": "timer.pause"
+            },
+            "if": {
+              "value": "timer.state",
+              "is": "paused"
+            },
+            "grow": 1
+          },
+          {
+            "button": "",
+            "icon": "close",
+            "tap": {
+              "do": "timer.stop"
+            },
+            "grow": 1
+          }
+        ],
+        "gap": 8,
+        "grow": 1,
+        "if": {
+          "value": "timer.state",
+          "is": [
+            "running",
+            "paused"
+          ]
+        }
+      },
+      {
+        "text": "{timer.state}",
+        "style": "title",
+        "state": "timer.state",
+        "if": {
+          "value": "timer.state",
+          "is": "done"
+        },
+        "size": "XL",
+        "align": "center"
+      },
+      {
+        "repeat": "set.times",
+        "across": "auto",
+        "wide": 72,
+        "fill": true,
+        "overflow": "scroll",
+        "gap": 8,
+        "as": {
+          "button": "{item.minutes} min",
+          "tap": {
+            "do": "timer.start",
+            "with": {
+              "minutes": "{item.minutes}"
+            }
+          }
+        },
+        "grow": 1,
+        "if": {
+          "value": "timer.state",
+          "is": [
+            "off",
+            "done"
+          ]
+        }
+      },
+      {
+        "row": [
+          {
+            "button": "Focus",
+            "icon": "timer",
+            "tap": {
+              "do": "timer.focus",
+              "with": {
+                "focus": "{set.work}",
+                "break": "{set.rest}"
+              }
+            },
+            "if": "set.focus",
+            "grow": 1
+          },
+          {
+            "button": "OK",
+            "tap": {
+              "do": "timer.stop"
+            },
+            "if": {
+              "value": "timer.state",
+              "is": "done"
+            },
+            "grow": 1
+          }
+        ],
+        "gap": 8,
+        "grow": 1,
+        "if": {
+          "any": [
+            {
+              "all": [
+                "set.focus",
+                {
+                  "value": "timer.state",
+                  "is": [
+                    "off",
+                    "done"
+                  ]
+                }
+              ]
+            },
+            {
+              "value": "timer.state",
+              "is": "done"
+            }
+          ]
+        }
+      }
+    ],
+    "gap": 8
+  },
+  "layouts": {
+    "low": {
+      "row": [
+        {
+          "number": "timer.left",
+          "size": "L",
+          "if": {
+            "value": "timer.state",
+            "is": [
+              "running",
+              "paused"
+            ]
+          },
+          "grow": 1
+        },
+        {
+          "row": [
+            {
+              "button": "",
+              "icon": "pause",
+              "tap": {
+                "do": "timer.pause"
+              },
+              "if": {
+                "value": "timer.state",
+                "is": "running"
+              }
+            },
+            {
+              "button": "",
+              "icon": "play",
+              "tap": {
+                "do": "timer.pause"
+              },
+              "if": {
+                "value": "timer.state",
+                "is": "paused"
+              }
+            },
+            {
+              "button": "",
+              "icon": "close",
+              "tap": {
+                "do": "timer.stop"
+              }
+            }
+          ],
+          "gap": 8,
+          "if": {
+            "value": "timer.state",
+            "is": [
+              "running",
+              "paused"
+            ]
+          }
+        },
+        {
+          "text": "{timer.state}",
+          "style": "title",
+          "state": "timer.state",
+          "if": {
+            "value": "timer.state",
+            "is": "done"
+          },
+          "grow": 1
+        },
+        {
+          "button": "OK",
+          "tap": {
+            "do": "timer.stop"
+          },
+          "if": {
+            "value": "timer.state",
+            "is": "done"
+          }
+        },
+        {
+          "repeat": "set.times",
+          "across": "all",
+          "wide": 52,
+          "fill": true,
+          "overflow": "scroll",
+          "gap": 8,
+          "as": {
+            "button": "{item.minutes} min",
+            "tap": {
+              "do": "timer.start",
+              "with": {
+                "minutes": "{item.minutes}"
+              }
+            }
+          },
+          "grow": 1,
+          "if": {
+            "value": "timer.state",
+            "is": "off"
+          }
+        },
+        {
+          "button": "Focus",
+          "icon": "timer",
+          "tap": {
+            "do": "timer.focus",
+            "with": {
+              "focus": "{set.work}",
+              "break": "{set.rest}"
+            }
+          },
+          "if": {
+            "all": [
+              "set.focus",
+              {
+                "value": "timer.state",
+                "is": "off"
+              }
+            ]
+          }
+        }
+      ],
+      "gap": 10,
+      "align": "center"
+    }
+  }
+}

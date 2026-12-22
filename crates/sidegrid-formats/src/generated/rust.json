@@ -1644,7 +1644,7 @@
             "title": "SettingOption"
           },
           "minItems": 2,
-          "maxItems": 40,
+          "maxItems": 100,
           "description": "What there is to choose from."
         },
         "from": {
@@ -1748,7 +1748,7 @@
         },
         "zone": {
           "$ref": "#/$defs/Template",
-          "description": "Another time zone, such as Europe/Oslo."
+          "description": "Another time zone, such as Europe/Oslo. Empty: this PC's."
         }
       },
       "required": [
@@ -6684,7 +6684,7 @@
           "items": {
             "$ref": "#/$defs/ValueName"
           },
-          "description": "The values.",
+          "description": "The values. A setting that is left empty is no ring.",
           "minItems": 1,
           "maxItems": 4
         },
@@ -6699,6 +6699,21 @@
           },
           "description": "The colour of each line, in the same order.",
           "maxItems": 6
+        },
+        "when": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "const": true
+              },
+              {
+                "$ref": "#/$defs/Condition"
+              }
+            ]
+          },
+          "description": "When each ring is there, in the same order: true, or a condition. The others have the room of one that isn't.",
+          "maxItems": 4
         }
       },
       "required": [
@@ -7383,7 +7398,7 @@
             },
             "seconds": {
               "type": "boolean",
-              "description": "Whether a clock shows seconds. Left out: true."
+              "description": "Whether the time on the island shows seconds, where the island doesn't say. A clock on a card has a setting of its own. Left out: true."
             },
             "date": {
               "type": "string",
@@ -8808,6 +8823,10 @@
           "minimum": 1,
           "maximum": 12
         },
+        "zone": {
+          "$ref": "#/$defs/Template",
+          "description": "The times in it are those of another time zone, such as Europe/Oslo. Empty: this PC's."
+        },
         "align": {
           "type": "string",
           "enum": [
@@ -9908,15 +9927,30 @@
             {
               "type": "array",
               "items": {
-                "type": "number",
-                "minimum": -168,
-                "maximum": 168
+                "oneOf": [
+                  {
+                    "type": "number",
+                    "minimum": -168,
+                    "maximum": 168
+                  },
+                  {
+                    "$ref": "#/$defs/ValueName"
+                  }
+                ]
               },
               "minItems": 2,
               "maxItems": 2
             }
           ],
-          "description": "The whole day, or hours before and after now, such as [-1, 8]."
+          "description": "The whole day, or hours before and after now, such as [-1, 8] or [-1, \"set.hours\"]."
+        },
+        "upright": {
+          "type": "boolean",
+          "description": "The time goes down instead of to the right."
+        },
+        "where": {
+          "$ref": "#/$defs/Condition",
+          "description": "Only the items this holds for."
         },
         "as": {
           "$ref": "#/$defs/Element",

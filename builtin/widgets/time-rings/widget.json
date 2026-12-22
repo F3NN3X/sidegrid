@@ -1,0 +1,349 @@
+{
+  "format": 1,
+  "title": "Time rings",
+  "about": "How far the day and the year or the week are, as rings around the time, with your next appointment and a value you choose.",
+  "icon": "clock",
+  "size": {
+    "min": {
+      "width": 160,
+      "height": 160
+    },
+    "usual": {
+      "width": 380,
+      "height": 220
+    }
+  },
+  "settings": [
+    {
+      "type": "choice",
+      "id": "span",
+      "title": "Second ring",
+      "default": "year",
+      "options": [
+        {
+          "value": "year",
+          "title": "The year"
+        },
+        {
+          "value": "week",
+          "title": "The week"
+        }
+      ]
+    },
+    {
+      "type": "value",
+      "id": "third",
+      "title": "Third ring",
+      "hint": "At first it fills as your next appointment comes near. Empty is no ring.",
+      "only": [
+        "number"
+      ],
+      "default": "calendar.next.near"
+    },
+    {
+      "type": "value",
+      "id": "value",
+      "title": "Inner ring",
+      "hint": "Empty is no ring.",
+      "only": [
+        "number"
+      ],
+      "default": ""
+    }
+  ],
+  "my": {
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4
+  },
+  "presets": [
+    {
+      "id": "week",
+      "title": "Week and seconds",
+      "set": {
+        "span": "week",
+        "third": "clock.minute"
+      }
+    }
+  ],
+  "pick": [
+    {
+      "below": {
+        "width": 300
+      },
+      "use": "rings"
+    }
+  ],
+  "view": {
+    "row": [
+      {
+        "rings": [
+          "clock.day",
+          "clock.{set.span}",
+          "{set.third}",
+          "{set.value}"
+        ],
+        "roles": [
+          "series-1",
+          "series-2",
+          "series-3",
+          "series-4"
+        ],
+        "when": [
+          true,
+          true,
+          {
+            "any": [
+              {
+                "value": "set.third",
+                "not": "calendar.next.near"
+              },
+              {
+                "value": "calendar.events",
+                "not": ""
+              }
+            ]
+          },
+          true
+        ],
+        "grow": 1,
+        "middle": {
+          "col": [
+            {
+              "text": "{now:clock}",
+              "style": "title",
+              "size": "L",
+              "align": "center"
+            },
+            {
+              "text": "{now:day} {now:daynumber}",
+              "style": "label",
+              "align": "center",
+              "id": "date",
+              "optional": "Date",
+              "drop": 1
+            }
+          ],
+          "gap": 0,
+          "align": "center"
+        }
+      },
+      {
+        "col": [
+          {
+            "row": [
+              {
+                "swatch": "my.one"
+              },
+              {
+                "stat": "clock.day",
+                "size": "S",
+                "grow": 1,
+                "label": "Day"
+              }
+            ],
+            "gap": 8,
+            "align": "center"
+          },
+          {
+            "row": [
+              {
+                "swatch": "my.two"
+              },
+              {
+                "stat": "clock.year",
+                "size": "S",
+                "grow": 1,
+                "label": "Year"
+              }
+            ],
+            "gap": 8,
+            "align": "center",
+            "if": {
+              "value": "set.span",
+              "is": "year"
+            }
+          },
+          {
+            "row": [
+              {
+                "swatch": "my.two"
+              },
+              {
+                "stat": "clock.week",
+                "size": "S",
+                "grow": 1,
+                "label": "Week"
+              }
+            ],
+            "gap": 8,
+            "align": "center",
+            "if": {
+              "value": "set.span",
+              "is": "week"
+            }
+          },
+          {
+            "row": [
+              {
+                "swatch": "my.three"
+              },
+              {
+                "stat": "{set.third}",
+                "size": "S",
+                "grow": 1
+              }
+            ],
+            "gap": 8,
+            "align": "center",
+            "if": {
+              "all": [
+                "set.third",
+                {
+                  "value": "set.third",
+                  "not": [
+                    "calendar.next.near",
+                    "clock.minute"
+                  ]
+                }
+              ]
+            },
+            "drop": 3
+          },
+          {
+            "row": [
+              {
+                "swatch": "my.three"
+              },
+              {
+                "text": "Seconds",
+                "grow": 1
+              }
+            ],
+            "gap": 8,
+            "align": "center",
+            "if": {
+              "value": "set.third",
+              "is": "clock.minute"
+            },
+            "drop": 3
+          },
+          {
+            "row": [
+              {
+                "swatch": "my.three"
+              },
+              {
+                "text": "{calendar.next}",
+                "grow": 1,
+                "if": "calendar.next"
+              },
+              {
+                "text": "in {calendar.next.at}",
+                "style": "label",
+                "if": "calendar.next"
+              },
+              {
+                "text": "Nothing more coming",
+                "style": "label",
+                "grow": 1,
+                "if": "!calendar.next"
+              }
+            ],
+            "gap": 8,
+            "align": "center",
+            "if": {
+              "all": [
+                {
+                  "value": "set.third",
+                  "is": "calendar.next.near"
+                },
+                {
+                  "value": "calendar.events",
+                  "not": ""
+                }
+              ]
+            }
+          },
+          {
+            "row": [
+              {
+                "swatch": "my.four"
+              },
+              {
+                "stat": "{set.value}",
+                "size": "S",
+                "grow": 1
+              }
+            ],
+            "gap": 8,
+            "align": "center",
+            "if": "set.value",
+            "drop": 4
+          }
+        ],
+        "grow": 1,
+        "justify": "center",
+        "gap": 8,
+        "id": "names",
+        "optional": "What the rings are"
+      }
+    ],
+    "gap": 18
+  },
+  "layouts": {
+    "rings": {
+      "rings": [
+        "clock.day",
+        "clock.{set.span}",
+        "{set.third}",
+        "{set.value}"
+      ],
+      "roles": [
+        "series-1",
+        "series-2",
+        "series-3",
+        "series-4"
+      ],
+      "when": [
+        true,
+        true,
+        {
+          "any": [
+            {
+              "value": "set.third",
+              "not": "calendar.next.near"
+            },
+            {
+              "value": "calendar.events",
+              "not": ""
+            }
+          ]
+        },
+        true
+      ],
+      "grow": 1,
+      "middle": {
+        "col": [
+          {
+            "text": "{now:clock}",
+            "style": "title",
+            "size": "L",
+            "align": "center"
+          },
+          {
+            "text": "{now:day} {now:daynumber}",
+            "style": "label",
+            "align": "center",
+            "id": "date",
+            "optional": "Date",
+            "drop": 1
+          }
+        ],
+        "gap": 0,
+        "align": "center"
+      }
+    }
+  }
+}

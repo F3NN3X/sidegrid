@@ -63,6 +63,9 @@ impl Check<'_> {
             &["note", "label", "icon", "letters", "zone", "well"],
             at,
         );
+        if object.contains_key("zone") {
+            self.zone(object, &join(at, "zone"));
+        }
         for (i, text) in object
             .get("names")
             .and_then(Value::as_array)
@@ -207,6 +210,12 @@ impl Check<'_> {
             "trend" | "blocks" => self.history(kind, object, &here),
             "rings" | "range" => {
                 self.several_numbers(kind, object, at);
+                let when = object.get("when").and_then(Value::as_array);
+                for (i, one) in when.into_iter().flatten().enumerate() {
+                    if !one.is_boolean() {
+                        self.condition(one, &format!("{}[{i}]", join(at, "when")));
+                    }
+                }
                 if let Some(middle) = object.get("middle") {
                     self.element(middle, &join(at, "middle"));
                 }
@@ -467,6 +476,12 @@ impl Check<'_> {
                 field(self, "at", Some(&TIMES));
                 field(self, "to", Some(&TIMES));
                 field(self, "lane", None);
+                let ends = object.get("span").and_then(Value::as_array);
+                for (i, end) in ends.into_iter().flatten().enumerate() {
+                    if let Some(name) = end.as_str() {
+                        self.number_name(name, &format!("{}[{i}]", join(at, "span")));
+                    }
+                }
             }
             _ => {}
         }

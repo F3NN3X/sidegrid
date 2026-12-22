@@ -290,8 +290,11 @@ export class Scope {
       this.source.wonder(name);
   }
 
-  /** A value, ready to draw. `mine` is what a finger set, in its place. */
-  value(raw: string, differs: Differs = {}, mine?: () => unknown): Read<Shown> {
+  /**
+   * A value, ready to draw. `mine` is what a finger set, in its place. `zone` is where a time is told: while nobody knows where that is, no
+   * time is.
+   */
+  value(raw: string, differs: Differs = {}, mine?: () => unknown, zone?: Read<string | undefined>): Read<Shown> {
     const whole = this.names.whole(raw);
     const change = (name: string) => own(this.card.values, raw) ?? own(this.card.values, name);
     const steady = this.#steady<string>();
@@ -314,7 +317,9 @@ export class Scope {
       const ends = endsOf(how, (bound) => this.names.get(this.names.whole(bound)(look), look));
       const fromNow = how.way.type === "time" && FROM_NOW.has(how.way.format ?? "");
       const scale = { ends, around: about(least, most) };
-      const read = reading(value, how, scale, this.units, fromNow ? look.now() : 0);
+      const where = zone && how.way.type === "time" ? zone(look) : "";
+      const units = where ? { ...this.units, zone: where } : this.units;
+      const read = reading(where === undefined ? null : value, how, scale, units, fromNow ? look.now() : 0);
       const [state, role] = steady(`${read.state} ${read.role}`, look).split(" ") as [Reading["state"], string];
       if (typeof value === "number" && ends.high !== undefined) this.#told.loads(name, read.share);
       return {
@@ -325,7 +330,7 @@ export class Scope {
         how,
         ends,
         isOld: read.state !== "missing" && this.names.isOld(name, look),
-        widest: () => widest(read, how, ends.high, this.units),
+        widest: () => widest(read, how, ends.high, units),
       };
     };
   }
@@ -376,10 +381,12 @@ export class Scope {
   }
 
   /** A text with its values in it, and how many of those are there. One without any always is. `isWhole`: none is missing. */
-  text(template: string): Read<{ text: string; known: number; isWhole: boolean }> {
+  text(template: string, zone?: Read<string | undefined>): Read<{ text: string; known: number; isWhole: boolean }> {
     const at = slotted(template);
-    if (at !== undefined) return this.#slotted(at, (text) => this.text(text));
-    const parts = pieces(template).map((piece) => (typeof piece === "string" ? piece : this.#inBraces(piece.name)));
+    if (at !== undefined) return this.#slotted(at, (text) => this.text(text, zone));
+    const parts = pieces(template).map((piece) =>
+      typeof piece === "string" ? piece : this.#inBraces(piece.name, zone),
+    );
     return (look) => {
       let known = parts.every((part) => typeof part === "string") ? 1 : 0;
       let isWhole = true;
@@ -394,7 +401,7 @@ export class Scope {
   }
 
   /** What stands in braces: a name, two with " of " between them, and how it is written after a colon. */
-  #inBraces(inside: string): Read<string | undefined> {
+  #inBraces(inside: string, zone?: Read<string | undefined>): Read<string | undefined> {
     const [, body, way] = /^(.*?)(?::(\w+))?$/.exec(inside) as unknown as [string, string, string | undefined];
     if (way === "count") {
       const whole = this.names.whole(body);
@@ -407,12 +414,16 @@ export class Scope {
       const whole = this.names.whole(body);
       return (look) => {
         const name = this.names.get(whole(look), look);
+        const option = this.names.option(body, name);
+        if (option !== undefined) return option;
         if (typeof name !== "string" || name === "") return undefined;
         const real = this.names.whole(name)(look);
         return own(this.card.values, real)?.label ?? this.names.info(real).label ?? name;
       };
     }
-    const reads = body.split(" of ").map((name) => this.value(name, way ? { format: way as Info["format"] } : {}));
+    const reads = body
+      .split(" of ")
+      .map((name) => this.value(name, way ? { format: way as Info["format"] } : {}, undefined, zone));
     return (look) => {
       const all = reads.map((read) => read(look));
       if (all.some((one) => one.state === "missing")) return undefined;

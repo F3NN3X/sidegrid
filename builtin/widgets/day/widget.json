@@ -1,0 +1,336 @@
+{
+  "format": 1,
+  "title": "Day planner",
+  "about": "Your appointments on a time scale, with a line for now.",
+  "icon": "calendar",
+  "size": {
+    "min": {
+      "width": 240,
+      "height": 200
+    },
+    "usual": {
+      "width": 360,
+      "height": 340
+    }
+  },
+  "settings": [
+    {
+      "type": "choice",
+      "id": "hours",
+      "title": "Look ahead",
+      "default": 12,
+      "options": [
+        {
+          "value": 6,
+          "title": "6 hours"
+        },
+        {
+          "value": 12,
+          "title": "12 hours"
+        },
+        {
+          "value": 24,
+          "title": "24 hours"
+        },
+        {
+          "value": 36,
+          "title": "36 hours"
+        }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "way",
+      "title": "Direction",
+      "default": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "title": "Auto"
+        },
+        {
+          "value": "down",
+          "title": "Down"
+        },
+        {
+          "value": "across",
+          "title": "Across"
+        }
+      ],
+      "hint": "Auto goes down, and across on a wide, low card."
+    }
+  ],
+  "presets": [
+    {
+      "id": "across",
+      "title": "Across, 6 hours",
+      "set": {
+        "way": "across",
+        "hours": 6
+      }
+    }
+  ],
+  "pick": [
+    {
+      "if": {
+        "value": "set.way",
+        "is": "across"
+      },
+      "use": "across"
+    },
+    {
+      "if": {
+        "value": "set.way",
+        "is": "down"
+      },
+      "use": "view"
+    },
+    {
+      "below": {
+        "width": 420
+      },
+      "use": "view"
+    },
+    {
+      "below": {
+        "height": 280
+      },
+      "use": "across"
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "heading": "{now:weekday} {now:date}",
+        "icon": "calendar",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 3
+      },
+      {
+        "col": [
+          {
+            "symbol": "calendar",
+            "size": "L"
+          },
+          {
+            "text": "No calendar to show",
+            "style": "title",
+            "size": "M",
+            "align": "center"
+          },
+          {
+            "text": "Add one under Connections, or see there what is wrong",
+            "style": "label",
+            "align": "center",
+            "lines": 3
+          }
+        ],
+        "grow": 1,
+        "justify": "center",
+        "align": "center",
+        "gap": 4,
+        "if": {
+          "value": "calendar.events",
+          "missing": true
+        }
+      },
+      {
+        "repeat": "calendar.events",
+        "where": {
+          "all": [
+            "item.allday",
+            {
+              "value": "item.state",
+              "is": "on"
+            }
+          ]
+        },
+        "limit": 3,
+        "across": "auto",
+        "wide": 130,
+        "gap": 10,
+        "empty": "",
+        "as": {
+          "text": "{item.title}, all day",
+          "style": "label"
+        },
+        "if": {
+          "value": "calendar.events",
+          "not": ""
+        },
+        "id": "allday",
+        "optional": "All day",
+        "drop": 2
+      },
+      {
+        "timeline": "calendar.events",
+        "at": "start",
+        "to": "end",
+        "where": "!item.allday",
+        "span": [
+          -1,
+          "set.hours"
+        ],
+        "empty": "Nothing in these hours",
+        "grow": 1,
+        "if": {
+          "value": "calendar.events",
+          "not": ""
+        },
+        "upright": true,
+        "as": {
+          "row": [
+            {
+              "text": "{item.start}"
+            },
+            {
+              "text": "{item.title}"
+            }
+          ],
+          "gap": 5
+        }
+      },
+      {
+        "row": [
+          {
+            "text": "{calendar.next}",
+            "grow": 1
+          },
+          {
+            "text": "in {calendar.next.at}",
+            "style": "label"
+          }
+        ],
+        "gap": 10,
+        "if": "calendar.next",
+        "id": "next",
+        "optional": "Next appointment"
+      }
+    ],
+    "gap": 8
+  },
+  "layouts": {
+    "across": {
+      "col": [
+        {
+          "heading": "{now:weekday} {now:date}",
+          "icon": "calendar",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 3
+        },
+        {
+          "col": [
+            {
+              "symbol": "calendar",
+              "size": "L"
+            },
+            {
+              "text": "No calendar to show",
+              "style": "title",
+              "size": "M",
+              "align": "center"
+            },
+            {
+              "text": "Add one under Connections, or see there what is wrong",
+              "style": "label",
+              "align": "center",
+              "lines": 3
+            }
+          ],
+          "grow": 1,
+          "justify": "center",
+          "align": "center",
+          "gap": 4,
+          "if": {
+            "value": "calendar.events",
+            "missing": true
+          }
+        },
+        {
+          "repeat": "calendar.events",
+          "where": {
+            "all": [
+              "item.allday",
+              {
+                "value": "item.state",
+                "is": "on"
+              }
+            ]
+          },
+          "limit": 3,
+          "across": "auto",
+          "wide": 130,
+          "gap": 10,
+          "empty": "",
+          "as": {
+            "text": "{item.title}, all day",
+            "style": "label"
+          },
+          "if": {
+            "value": "calendar.events",
+            "not": ""
+          },
+          "id": "allday",
+          "optional": "All day",
+          "drop": 2
+        },
+        {
+          "timeline": "calendar.events",
+          "at": "start",
+          "to": "end",
+          "where": "!item.allday",
+          "span": [
+            -1,
+            "set.hours"
+          ],
+          "empty": "Nothing in these hours",
+          "grow": 1,
+          "if": {
+            "value": "calendar.events",
+            "not": ""
+          },
+          "as": {
+            "col": [
+              {
+                "row": [
+                  {
+                    "text": "{item.start}"
+                  },
+                  {
+                    "text": "{item.title}"
+                  }
+                ],
+                "gap": 5
+              },
+              {
+                "text": "{item.place}",
+                "size": "XS",
+                "if": "item.place"
+              }
+            ],
+            "gap": 0
+          }
+        },
+        {
+          "row": [
+            {
+              "text": "{calendar.next}",
+              "grow": 1
+            },
+            {
+              "text": "in {calendar.next.at}",
+              "style": "label"
+            }
+          ],
+          "gap": 10,
+          "if": "calendar.next",
+          "id": "next",
+          "optional": "Next appointment"
+        }
+      ],
+      "gap": 8
+    }
+  }
+}

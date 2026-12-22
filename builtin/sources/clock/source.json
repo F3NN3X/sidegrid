@@ -1,11 +1,17 @@
 {
   "format": 1,
   "title": "Clock",
-  "about": "The time, how far the day, week and year are, and the parts of this month.",
+  "about": "The time, how far the minute, day, week and year are, and the parts of this month.",
   "values": {
     "now": {
       "label": "The time",
       "type": "time"
+    },
+    "clock.minute": {
+      "label": "How far the minute is",
+      "unit": "%",
+      "min": 0,
+      "max": 100
     },
     "clock.day": {
       "label": "How far the day is",
@@ -28,8 +34,11 @@
     "calendar.days": {
       "label": "Days of this month",
       "type": "list",
-      "key": "n",
+      "key": "id",
       "fields": {
+        "id": {
+          "type": "id"
+        },
         "n": {
           "format": "int"
         },

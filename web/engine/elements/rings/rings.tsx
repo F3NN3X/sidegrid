@@ -1,12 +1,28 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, useLayoutEffect, useMemo } from "react";
 import type { Rings } from "../../../formats/types";
 import { Element } from "../../element";
+import { useRead } from "../../read";
 import type { Scope } from "../../scope";
 import type { Look } from "../../values/readers";
 import { mark } from "../../write";
 import { common, isLoud } from "../common";
 
 const MOST = 4;
+
+/** Which rings are there now, by their places. */
+function useThere({ rings, when }: Rings, scope: Scope): string {
+  const read = useMemo(() => {
+    const all = rings.map((_, i) => {
+      const one = when?.[i] ?? true;
+      return one === true ? () => true : scope.condition(one);
+    });
+    return (look: Look) => all.flatMap((holds, i) => (holds(look) ? [i] : [])).join();
+  }, [rings, when, scope]);
+  const there = useRead(scope, read);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another number of rings leaves the middle another room.
+  useLayoutEffect(() => when && scope.reshaped(), [there, scope]);
+  return there;
+}
 
 /** Where the rings lie in a square of 100: each a thickness and a gap inside the one before. */
 function placesOf(count: number) {
@@ -17,7 +33,14 @@ function placesOf(count: number) {
 
 /** Up to four values as rings inside each other, the first outermost, with an element in the open space. */
 export function RingsElement({ spec, scope }: { spec: Rings; scope: Scope }) {
-  const names = spec.rings.slice(0, MOST);
+  const there = useThere(spec, scope).split(",");
+  // A setting that is left empty names no value: that is no ring, and the others have its room.
+  const all = spec.rings.map((name, i) => ({ name, role: spec.roles?.[i], i }));
+  const given = all.filter(
+    ({ name, i }) => there.includes(`${i}`) && !(name.startsWith("{") && scope.now(scope.names.whole(name)) === ""),
+  );
+  const kept = given.slice(0, MOST);
+  const names = kept.map(({ name }) => name);
   const { thick, radius, hole } = placesOf(names.length);
   const start = (node: HTMLDivElement) => {
     const reads = names.map((name) => scope.value(name, spec));
@@ -30,7 +53,7 @@ export function RingsElement({ spec, scope }: { spec: Rings; scope: Scope }) {
         const filled = rings[i].lastElementChild as SVGCircleElement;
         // Without a top nothing says how full it is.
         const share = now.state === "missing" || now.ends.high === undefined ? 0 : now.share;
-        const own = spec.roles?.[i] ?? (i > 0 ? `series-${i + 1}` : now.role);
+        const own = kept[i].role ?? (kept[i].i > 0 ? `series-${kept[i].i + 1}` : now.role);
         mark(rings[i], "data-role", given.find(isLoud) ?? (isLoud(now.role) ? now.role : own));
         mark(rings[i], "data-old", now.isOld ? "" : undefined);
         mark(filled, "data-empty", share === 0 ? "" : undefined);

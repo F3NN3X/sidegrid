@@ -122,7 +122,7 @@
         },
         "seconds": {
           "type": "boolean",
-          "description": "Whether a clock shows seconds. Left out: true."
+          "description": "Whether the time on the island shows seconds, where the island doesn't say. A clock on a card has a setting of its own. Left out: true."
         },
         "date": {
           "type": "string",

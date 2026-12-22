@@ -44,6 +44,7 @@ pub(crate) fn card(
             pictured(setting, value, &here, &mut pictures);
         }
     }
+    check.zones_by_card(widget, card, at);
     if scene.around.closed() {
         check.web_by_card(widget, card, at);
     }

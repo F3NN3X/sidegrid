@@ -19,7 +19,7 @@
     },
     "zone": {
       "$ref": "../template.schema.json",
-      "description": "Another time zone, such as Europe/Oslo."
+      "description": "Another time zone, such as Europe/Oslo. Empty: this PC's."
     }
   },
   "required": [

@@ -17,6 +17,12 @@
   min-width: 4px;
   padding: 1px;
   container-type: size;
+  /* The line for now goes behind the names. */
+  z-index: 1;
+}
+/* A block has the room its time gives it, so what stands in it never grows with the card as the rest does. */
+.timeline .span .text {
+  font-size: clamp(11px, calc(12px * var(--text)), 14px);
 }
 .timeline .span > div {
   height: 100%;
@@ -33,8 +39,13 @@
   display: none;
 }
 /* A block too small for what stands in it is only a block. */
-@container (max-width: 40px) or (max-height: 20px) {
+@container (max-width: 48px) or (max-height: 20px) {
   .timeline .span > div > * {
+    display: none;
+  }
+}
+@container (max-height: 42px) {
+  .timeline .span .col > :not(:first-child) {
     display: none;
   }
 }
@@ -54,6 +65,39 @@
 .timeline[data-nothing]:not([data-unknown]) .field > .text,
 .timeline[data-unknown] .unknown {
   display: block;
+}
+/* A time stands whole, and the name beside it has what is left: below it where a block is high enough. */
+.timeline .span .row > .text:first-child {
+  flex: none;
+  max-width: 100%;
+  /* Before AM or PM, where there is room for that below it. */
+  white-space: normal;
+}
+.timeline .span .row > .text + .text {
+  flex: 1 1 4em;
+  min-width: 0;
+}
+@container (min-height: 42px) {
+  .timeline .span .row {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+}
+/* What stands below that row needs the room of a second line itself. */
+@container (max-height: 60px) {
+  .timeline .span .col > .row {
+    flex-wrap: nowrap;
+  }
+}
+@container (max-height: 42px) and (max-width: 90px) {
+  .timeline .span .row > .text + .text {
+    display: none;
+  }
+}
+@container (max-height: 42px) and (max-width: 76px) {
+  .timeline[data-twelve] .span .row {
+    display: none;
+  }
 }
 .timeline .now {
   position: absolute;
@@ -82,4 +126,29 @@
 .timeline .hours > span {
   position: absolute;
   top: 0;
+}
+/* The time goes down, with the hours before it. */
+.timeline[data-upright] {
+  flex-direction: row-reverse;
+  gap: 6px;
+  min-height: 100px;
+}
+.timeline[data-upright] > .hours {
+  width: var(--hours, 3em);
+  height: auto;
+}
+.timeline[data-upright] .now {
+  top: auto;
+  bottom: auto;
+  left: 0;
+  right: 0;
+  width: auto;
+  height: 2px;
+  translate: 0 -50%;
+}
+.timeline[data-upright] .span > div {
+  padding-block: 0;
+}
+.timeline[data-upright] .span > div > * {
+  line-height: 19px;
 }

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { cases, levels, now, scales, units } from "../../../tests/cases/formats.json";
-import type { ValueChange, WireUnits } from "../../formats/types";
-import { format, joined, type Way } from "./format";
+import type { ValueChange, ValueFormat, WireUnits } from "../../formats/types";
+import { format, joined, type Units, type Way } from "./format";
 import { about, endsOf, type Info, manner, reading } from "./reading";
 
 interface Case {
@@ -32,4 +32,18 @@ it.each(levels as { value: unknown; info: Info; card?: ValueChange; is: string }
 
 it.each(scales)("what was read from $least to $most is on a scale of $is", ({ least, most, is }) => {
   expect(Object.values(about(least, most))).toEqual(is);
+});
+
+/** The hour before and after the clock is changed there, whatever the zone of the PC that runs this. */
+it.each([
+  ["Europe/Oslo", "2026-03-29T00:59:09Z", "01:59:09", "Sunday"],
+  ["Europe/Oslo", "2026-03-29T01:00:09Z", "03:00:09", "Sunday"],
+  ["Europe/Oslo", "2026-10-25T00:59:09Z", "02:59:09", "Sunday"],
+  ["Europe/Oslo", "2026-10-25T01:00:09Z", "02:00:09", "Sunday"],
+  ["Pacific/Auckland", "2026-10-24T12:00:09Z", "01:00:09", "Sunday"],
+  ["Nowhere/Land", "2026-10-24T12:00:09Z", "–", "–"],
+])("the time and the day in %s at %s are %s on %s", (zone, at, time, day) => {
+  const there = { ...units, zone } as Units;
+  const said = (way: ValueFormat) => format(moment(at), { type: "time", format: way }, there, moment(now))[0];
+  expect([said("seconds"), said("weekday")]).toEqual([time, day]);
 });

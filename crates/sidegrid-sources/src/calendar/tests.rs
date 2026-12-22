@@ -2,6 +2,7 @@ use super::*;
 use crate::{Recorder, start};
 use ical::LocalZone;
 
+const UTC: LocalZone = LocalZone::Pinned("UTC");
 const ICS: &str = "BEGIN:VCALENDAR
 BEGIN:VEVENT
 UID:one
@@ -45,11 +46,15 @@ fn value<'a>(readings: &'a [Reading], name: &str) -> &'a Value {
 fn an_answer_becomes_the_values_of_the_next_fortnight() {
     let now = at("2026-03-02T08:30:00Z");
     let feeds = [answered("work", ICS, now)];
-    let out = readings(&feeds, 60., now);
+    let out = readings(&feeds, 60., now, UTC);
     let rows = value(&out, "calendar.events").as_array().unwrap();
     assert_eq!(rows.len(), 3);
     assert_eq!(rows[0]["title"], "Holiday");
     assert_eq!(rows[0]["state"], "on");
+    assert_eq!(
+        (&rows[0]["allday"], &rows[1]["allday"]),
+        (&json!(true), &json!(false))
+    );
     assert_eq!(
         rows[1]["id"],
         format!("work:one|{}", at("2026-03-02T09:00:00Z"))
@@ -61,9 +66,40 @@ fn an_answer_becomes_the_values_of_the_next_fortnight() {
     // A minute later is worked out from the same events: what has begun is under way, and what has ended is gone.
     let later = at("2026-03-02T09:31:00Z");
     let feeds = [answered("work", ICS, later)];
-    let out = readings(&feeds, 60., later);
+    let out = readings(&feeds, 60., later, UTC);
     assert_eq!(value(&out, "calendar.next"), "Review");
     assert_eq!(value(&out, "calendar.events").as_array().unwrap().len(), 2);
+}
+
+#[test]
+fn what_began_before_today_stands_under_today_until_its_last_day() {
+    let ics = "BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:trip
+DTSTART;VALUE=DATE:20260301
+DTEND;VALUE=DATE:20260305
+END:VEVENT
+BEGIN:VEVENT
+UID:night
+DTSTART:20260302T220000Z
+DTEND:20260303T010000Z
+END:VEVENT
+END:VCALENDAR";
+    let days = |now: &str| {
+        let now = at(now);
+        let out = readings(&[answered("a", ics, now)], 15., now, UTC);
+        let rows = value(&out, "calendar.events").as_array().unwrap().clone();
+        let days = rows.iter().map(|r| (r["day"].as_i64(), r["last"].as_i64()));
+        days.collect::<Vec<_>>()
+    };
+    let day = |n: u8| Some(at(&format!("2026-03-0{n}T00:00:00Z")));
+    let began = days("2026-03-02T23:00:00Z");
+    assert_eq!(began, [(day(2), day(4)), (day(2), None)]);
+    // After midnight the one over the night still stands under the evening it began.
+    let night = days("2026-03-03T00:30:00Z");
+    assert_eq!(night, [(day(2), None), (day(3), day(4))]);
+    // On the last day there is nothing more to say.
+    assert_eq!(days("2026-03-04T09:00:00Z"), [(day(4), None)]);
 }
 
 #[test]
@@ -75,7 +111,7 @@ fn a_calendar_that_never_answered_is_null_and_not_an_empty_list() {
         due: Some(Instant::now()),
         ..Feed::default()
     };
-    let out = readings(std::slice::from_ref(&silent), 15., now);
+    let out = readings(std::slice::from_ref(&silent), 15., now, UTC);
     assert!(value(&out, "calendar.events").is_null());
     assert!(value(&out, "calendar.next").is_null());
     // With one that has answered, the list is that one's, whatever the other did.
@@ -86,6 +122,7 @@ fn a_calendar_that_never_answered_is_null_and_not_an_empty_list() {
         ],
         15.,
         now,
+        UTC,
     );
     assert_eq!(value(&out, "calendar.events"), &json!([]));
 }
