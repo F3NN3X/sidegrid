@@ -2,7 +2,7 @@ import { type ReactNode, useCallback } from "react";
 import type { Look } from "../../engine/values/readers.ts";
 import type { Actions, ListSetting, Setting } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
-import type { How } from "../files/document.ts";
+import type { How, Made } from "../files/document.ts";
 import { useNameOf } from "../pick/value/now.ts";
 import { useFormAround, useRead } from "./around.tsx";
 import { rowsOf } from "./choice.tsx";
@@ -59,7 +59,7 @@ interface Props {
   value: readonly Item[];
   onChange: Change;
   /** Draws one field of an item. */
-  field: (field: Setting, item: Item, onValue: (value: unknown, how?: How) => void) => ReactNode;
+  field: (field: Setting, item: Item, onValue: (value: unknown, how?: How) => Made | undefined) => ReactNode;
 }
 
 /** A list the user fills in: each item is a line, and a press on it opens its fields. */

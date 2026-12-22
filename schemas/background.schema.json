@@ -33,7 +33,7 @@
     },
     "picture": {
       "$ref": "picture.schema.json",
-      "description": "A picture or a video."
+      "description": "A picture or a video. A video plays over and over, without sound, while somebody can see it."
     },
     "fit": {
       "type": "string",
@@ -43,6 +43,17 @@
       ],
       "description": "cover fills the display, contain shows all of it."
     },
+    "middle": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "The point of the picture that stays in view when it is cut off, in per cent from its left and from its top. [50, 50] when left out."
+    },
     "motion": {
       "type": "string",
       "enum": [
@@ -50,7 +61,7 @@
         "drift",
         "zoom"
       ],
-      "description": "How a picture moves. Stands still when the user wants less movement."
+      "description": "How it moves. Stands still when the user wants less movement."
     },
     "speed": {
       "type": "number",

@@ -376,10 +376,13 @@ fn a_display_gets_only_the_files_its_screen_names() {
     let folder = server.root.join("mine/files");
     fs::create_dir_all(folder.join("more")).expect("made");
     let png = photo(30, 20, ImageFormat::Png);
+    let film = [&b"\x1a\x45\xdf\xa3\x42\x82\x84webm"[..], &[7; 9000]].concat();
     let script = br#"<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>"#;
     for (name, bytes) in [
         ("desk.png", &png[..]),
         ("other.png", &png[..]),
+        ("sea.webm", &film[..]),
+        ("private.webm", &film[..]),
         ("run.svg", &script[..]),
         ("my notes.txt", b"mine"),
     ] {
@@ -400,8 +403,9 @@ fn a_display_gets_only_the_files_its_screen_names() {
         assert!(listed(&server, name)["problem"].is_string(), "{name}");
     }
 
-    let names = json!({ "background": { "picture": "mine/desk.png" } });
-    put(&server, "/api/files/screens/desk", &screen(&names));
+    let mut names = screen(&json!({ "background": { "picture": "mine/desk.png" } }));
+    names["pages"][0]["background"] = json!({ "picture": "mine/sea.webm" });
+    put(&server, "/api/files/screens/desk", &names);
     let (typed, secret) = server.wait();
     let more = json!({ "title": "Desk", "screen": "mine/desk" });
     assert_eq!(server.let_in("displays", &typed, &more).status, 201);
@@ -417,9 +421,33 @@ fn a_display_gets_only_the_files_its_screen_names() {
         (200, Some("image/png"))
     );
     assert_eq!(own.body, png);
+    let sea = ask("GET", "/api/library/sea.webm");
+    assert_eq!(
+        (sea.status, sea.header("content-type")),
+        (200, Some("video/webm"))
+    );
+    assert_eq!(sea.body, film);
+    // Who has it already doesn't get all of it again, as long as it is the same one and the screen names it.
+    let tag = sea.header("etag").expect("a version").to_string();
+    let again = |name: &str| {
+        let headers = [("Authorization", key.as_str()), ("If-None-Match", &tag)];
+        server.ask("GET", &format!("/api/library/{name}"), &headers, b"")
+    };
+    let had = again("sea.webm");
+    assert_eq!((had.status, had.body.len()), (304, 0));
+    // Without these the browser forgets what it has, and gets all of it the next time.
+    let kept = (had.header("etag"), had.header("cache-control"));
+    assert_eq!(kept, (Some(tag.as_str()), Some("no-cache")));
+    assert_eq!(again("private.webm").status, 403);
+    let other = [&film[..], b"more"].concat();
+    fs::write(folder.join("sea.webm"), &other).expect("written");
+    let new = again("sea.webm");
+    assert_eq!((new.status, new.body), (200, other));
     for (method, path) in [
         ("GET", "/api/library/other.png"),
         ("GET", "/api/library/run.svg"),
+        ("GET", "/api/library/private.webm"),
+        ("GET", "/api/programs"),
         ("GET", "/api/library"),
         ("POST", "/api/library?name=a.png"),
         ("DELETE", "/api/library/desk.png"),

@@ -8,12 +8,14 @@ interface Props {
   children: ReactNode;
   /** Stands in front of that. */
   sign?: ReactNode;
+  /** What that is. */
+  popup?: "listbox" | "dialog";
   /** What it opens, beside the button. */
   opens: (by: Element, close: () => void) => ReactNode;
 }
 
 /** A button with what is chosen on it. It opens all that there is to choose from. */
-export function Opener({ children, sign, opens }: Props) {
+export function Opener({ children, sign, popup = "listbox", opens }: Props) {
   const [by, setBy] = useState<Element>();
   const own = useId();
   const field = useField();
@@ -24,7 +26,7 @@ export function Opener({ children, sign, opens }: Props) {
         {...field}
         type="button"
         className={styles.opener}
-        aria-haspopup="listbox"
+        aria-haspopup={popup}
         aria-expanded={by !== undefined}
         aria-labelledby={label && `${label} ${own}`}
         onClick={(event) => setBy(event.currentTarget)}

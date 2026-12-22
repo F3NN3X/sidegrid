@@ -6,7 +6,7 @@ import { Names, type Placed } from "../../engine/values/names.ts";
 import { type Look, Readers } from "../../engine/values/readers.ts";
 import type { Info } from "../../engine/values/reading.ts";
 import { shownOn } from "../../engine/values/several.ts";
-import type { Page, Widget, WirePartCommand, WireValue } from "../../formats/types.ts";
+import type { Page, Screen, Widget, WirePartCommand, WireValue } from "../../formats/types.ts";
 import { clock } from "../../screen/source.ts";
 import { type Around, useAround } from "../draw/around.ts";
 import { same } from "../files/parts.ts";
@@ -22,6 +22,8 @@ export interface FormAround {
   screens: Around["screens"];
   /** What can be done. */
   can: readonly WirePartCommand[];
+  /** How large the display is, in px. */
+  size: Screen["size"];
   /** What the widget remembers, as it starts out. */
   memory: NonNullable<Widget["my"]>;
 }
@@ -46,11 +48,13 @@ interface Props {
 
 const NO_PAGES: FormAround["pages"] = [];
 const NO_WIDGET = {} as Widget;
+const USUAL: Screen["size"] = { width: 1920, height: 1080 };
 const NOTHING: Pick<FormAround, "screens" | "can" | "memory"> = { screens: new Map(), can: [], memory: {} };
 
 export function FormProvider({ card, widget = NO_WIDGET, drawn, pages = NO_PAGES, children }: Props) {
   const { known, own } = drawn;
   const { values, connections = [] } = own;
+  const size = own.screen?.size ?? USUAL;
   const { screens, can } = useAround() ?? NOTHING;
   const { my: memory = NOTHING.memory } = widget;
   const readers = useMemo(() => new Readers(theLive(), clock), []);
@@ -61,8 +65,8 @@ export function FormProvider({ card, widget = NO_WIDGET, drawn, pages = NO_PAGES
     return Names.of(card, widget, infos, new Map(Object.entries(widget.my ?? {})), { several });
   }, [card, widget, infos, connections]);
   const around = useMemo(
-    () => ({ names, known, pages, screens, can, memory, readers }),
-    [names, known, pages, screens, can, memory, readers],
+    () => ({ names, known, pages, screens, can, size, memory, readers }),
+    [names, known, pages, screens, can, size, memory, readers],
   );
   return <Shared value={around}>{children}</Shared>;
 }

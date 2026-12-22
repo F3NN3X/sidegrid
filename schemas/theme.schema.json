@@ -160,6 +160,20 @@
       "additionalProperties": false,
       "title": "IconStyle"
     },
+    "cards": {
+      "type": "object",
+      "properties": {
+        "least": {
+          "type": "number",
+          "description": "How solid a card is at the least, in per cent, however see-through the user wants it. Left out: 0.",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "additionalProperties": false,
+      "title": "ThemeCards",
+      "description": "What the user may choose for the cards."
+    },
     "elements": {
       "$ref": "element-styles.schema.json"
     },

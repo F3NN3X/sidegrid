@@ -56,10 +56,6 @@ export function actionInWords(actions: Actions, around: FormAround): string {
   return sentence(all.join(", then "));
 }
 
-/** What a picture can be, as schemas/picture.schema.json has it. */
-const PICTURE = /^(files\/[^/\\:]+|mine\/[^/\\:]+|https?:\/\/\S+|[^/\\:\s{}]*\{[^{}\s]+\}[^/\\:\s{}]*)$/;
-export const isPicture = (text: string) => PICTURE.test(text);
-
 export function pictureInWords(picture: string, nameOf: (value: string) => string): string {
   const file = picture.slice(picture.indexOf("/") + 1);
   if (picture.startsWith("files/")) return `${file}, beside this screen`;

@@ -4,6 +4,7 @@ import { NumberField } from "../../../ui/number.tsx";
 import { Draft } from "../../form/draft.tsx";
 import { Line } from "../../form/line.tsx";
 import { IconChoice } from "../../pick/icon/icon.tsx";
+import { BackgroundGroup } from "../background/panel.tsx";
 import type { Editing } from "../editing.ts";
 import { LONGEST_TITLE } from "../pages/changes.ts";
 import { RailGroup } from "../pages/rail.tsx";
@@ -15,7 +16,8 @@ const USUAL = 8;
 const MOST = { columns: 96, rows: 96, gap: 60, pad: 200 };
 
 /** With no card chosen it is about the page, and the grid that all pages of the screen have. */
-export function PagePanel({ edit: { file, screen, page } }: { edit: Editing }) {
+export function PagePanel({ edit }: { edit: Editing }) {
+  const { file, screen, page } = edit;
   const { id, title, icon, cards } = page;
   const taken = takenBy(screen);
   const isUsed = taken.columns > 1 || taken.rows > 1;
@@ -65,6 +67,7 @@ export function PagePanel({ edit: { file, screen, page } }: { edit: Editing }) {
         </Line>
         {cards.length > 0 && <small className={styles.none}>Choose a widget on the page to change it.</small>}
       </Group>
+      <BackgroundGroup edit={edit} />
       <RailGroup file={file} screen={screen} />
       <Group title="Grid of the whole screen">
         {grid("columns", "Columns", taken.columns)}

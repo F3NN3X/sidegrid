@@ -1,0 +1,157 @@
+.both {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 780px) {
+  .both {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.from,
+.beside {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+
+.from p {
+  color: var(--dim);
+}
+
+[data-over] > .from {
+  outline: 2px dashed var(--pick);
+  outline-offset: 6px;
+  border-radius: 8px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  grid-auto-rows: max-content;
+  gap: 8px;
+  max-height: min(400px, 48vh);
+  padding: 2px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.tiles > button {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 0 5px;
+  overflow: hidden;
+  border: 1px solid var(--hair);
+  border-radius: 9px;
+  background: var(--tray);
+  cursor: default;
+}
+
+.tiles > button:hover {
+  border-color: var(--line-up);
+}
+
+.tiles > button[aria-checked="true"] {
+  border-color: var(--pick);
+  box-shadow: 0 0 0 1px var(--pick);
+}
+
+.tiles > button > span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--field);
+  color: var(--dim);
+}
+
+/* Lines can be black or white, and are seen on this. */
+.tiles > button > .lines {
+  --fit: contain;
+  --round: 16%;
+  background: var(--line-up);
+}
+
+.tiles img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: var(--round, 0);
+  object-fit: var(--fit, cover);
+}
+
+.tiles small {
+  padding: 0 7px;
+  overflow: hidden;
+  color: var(--dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drop {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 34px 20px;
+  border: 1px dashed var(--line-up);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.lies {
+  display: grid;
+  gap: 6px;
+  justify-self: center;
+  width: 100%;
+}
+
+.lies > div {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.lies > small {
+  color: var(--dim);
+}
+
+.middle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.middle > i {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #000000,
+    inset 0 0 0 1px #000000;
+  pointer-events: none;
+  translate: -50% -50%;
+}
+
+.sign {
+  flex: none;
+  width: 30px;
+  height: 20px;
+  border-radius: 4px;
+  object-fit: cover;
+}

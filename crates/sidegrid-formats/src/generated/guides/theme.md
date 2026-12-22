@@ -105,6 +105,7 @@ theme.json: how everything looks. Only four colours are needed: screen, card, te
 - `styles` (object of Style, by name): By part, or part:state, or part:state:state. A state only says what differs.
 - `background` (Background): —
 - `icons` (IconStyle): —
+- `cards` (ThemeCards): What the user may choose for the cards.
 - `elements` (ElementStyles): Ready-made choices for the elements a theme doesn't draw itself.
 - `layouts` (object of Id, by name): Picks an arrangement a widget offers.
 - `motion` (Motion): —
@@ -342,6 +343,12 @@ It is one of:
 ## IconStyle
 
 - `width` (number (0.5 to 4)): The width of the lines.
+
+## ThemeCards
+
+What the user may choose for the cards.
+
+- `least` (number (0 to 100)): How solid a card is at the least, in per cent, however see-through the user wants it. Left out: 0.
 
 ## ElementStyles
 

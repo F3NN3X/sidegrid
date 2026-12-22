@@ -45,7 +45,7 @@ export function luminance(color: string): number {
 }
 
 /** The contrast between two colours, from 1 to 21. */
-function contrast(a: string, b: string): number {
+export function contrast(a: string, b: string): number {
   const [x, y] = [luminance(a), luminance(b)];
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }

@@ -15,6 +15,7 @@
     "gradient": { "from": "#112233", "to": "card", "angle": 200 },
     "picture": "files/desk.webp",
     "fit": "contain",
+    "middle": [20, 80],
     "motion": "drift",
     "speed": 0.5,
     "dim": 30,
@@ -95,7 +96,7 @@
           "colors": { "accent": "#aabbcc", "card": "screen" },
           "surface": "plain",
           "opacity": 80,
-          "backdrop": { "picture": "files/desk.webp", "dim": 20, "blur": 6 },
+          "backdrop": { "picture": "files/desk.webp", "dim": 20, "blur": 6, "middle": [40, 60] },
           "scale": 1.1,
           "values": {
             "cpu.load": {

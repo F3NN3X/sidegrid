@@ -44,6 +44,8 @@ export interface Whole {
   /** By part, or part:state, with the states in the order of STATES. No box starts from another any more. */
   styles: ReadonlyMap<string, Style>;
   background: { fill: Fill; drawing: string[] };
+  /** How solid a card is at the least, in per cent. */
+  least: number;
   elements: ElementStyles;
   icons: { width: number };
   motion: Motion;
@@ -304,6 +306,7 @@ export function wholeOf(given: Given): Whole {
     colors,
     palette,
     styles,
+    least: theme?.theme.cards?.least ?? 0,
     background: { fill: back ? fill : "screen", drawing: [drawing].flat() },
     elements,
     icons: { width: theme?.theme.icons?.width ?? classic.icons?.width ?? 2 },

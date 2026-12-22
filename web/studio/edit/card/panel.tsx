@@ -4,7 +4,7 @@ import type { Card, Setting, Widget } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Details, Group } from "../../../ui/details.tsx";
 import { Note } from "../../../ui/note.tsx";
-import type { How } from "../../files/document.ts";
+import type { How, Made } from "../../files/document.ts";
 import { FormProvider } from "../../form/around.tsx";
 import { Draft } from "../../form/draft.tsx";
 import { Fold } from "../../form/fold.tsx";
@@ -13,6 +13,7 @@ import { Line } from "../../form/line.tsx";
 import { Pictures } from "../../form/pictures.tsx";
 import { type Chosen, GONE, isDrawn, unknownIn, wear } from "../../form/settings.ts";
 import { IconChoice } from "../../pick/icon/icon.tsx";
+import { BehindCard } from "../background/behind-card.tsx";
 import { type Editing, titleOf } from "../editing.ts";
 import { Gone } from "../several/gone.tsx";
 import { State } from "../several/state.tsx";
@@ -25,7 +26,7 @@ import { Parts, Values } from "./shown.tsx";
 import { Touch } from "./touch.tsx";
 
 /** Changes the card, wherever it is by then. Undefined: there is nothing left to change. `how.as` is what of it is typed or dragged. */
-export type SetCard = (change: (card: Card) => Card | undefined, how?: How) => void;
+export type SetCard = (change: (card: Card) => Card | undefined, how?: How) => Made;
 
 /** As long as a title can be. */
 const LONGEST = 80;
@@ -134,6 +135,7 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
         </Group>
         <Touch {...common} />
         <Dress {...common} />
+        <BehindCard {...common} />
         <Parts {...common} />
         <Values {...common} box={box} />
         {looks.layouts.length > 0 && (

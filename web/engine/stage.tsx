@@ -26,6 +26,7 @@ import { Dark } from "./seen";
 import type { Drawn, Source } from "./source";
 import { Back, backOf } from "./theme/back";
 import { dressablesOf, useDress, useTheme } from "./theme/dress";
+import type { Tones } from "./theme/ground";
 import type { Painter } from "./theme/painter";
 import type { Outfit } from "./theme/wardrobe";
 import { useScene } from "./theme/worn";
@@ -245,7 +246,8 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
   const { cards, boxes, widgets, units, known, sent: now } = useParts(drawn, items);
   // Before any card is drawn with it.
   Object.assign(sent, now);
-  const dress = useDress(items, { screen, shown }, outfit);
+  const [tones, setTones] = useState<Tones>();
+  const dress = useDress(items, { screen, shown, tones }, outfit);
   const places = usePlaces(items);
   const all = useMemo(
     () => dressablesOf(items, own.widgets as Record<string, Widget>, dress, size),
@@ -260,7 +262,8 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
     painter.current?.moved();
     again();
   }, []);
-  const isStill = isDark === true || (display.effects ?? "all") !== "all";
+  const isCalm = (display.effects ?? "all") !== "all";
+  const isStill = isDark === true || isCalm;
   const stage = useComing(shown?.id, pages, outfit, isStill, stands);
   useLayoutEffect(() => lit.show(says.lit ?? NONE), [lit, says.lit]);
   useLayoutEffect(() => opened.put(says.asks ?? NO_ASKS), [opened, says.asks]);
@@ -302,7 +305,9 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
         createPortal(
           <Dark value={isDark === true}>
             <div className="stage" ref={stage} data-page={shown?.id} data-dark={isDark ? "" : undefined}>
-              {readers && <Back source={source} readers={readers} outfit={outfit} back={backOf(screen, shown)} />}
+              {readers && (
+                <Back {...{ source, readers, outfit, isStill: isCalm }} back={backOf(screen, shown)} told={setTones} />
+              )}
               <div className="frame" data-part="screen" />
               <div className="effects" ref={slot} />
               {places.map(({ id, item }) => (

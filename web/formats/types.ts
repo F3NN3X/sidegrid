@@ -1630,6 +1630,13 @@ export interface CardBackdrop {
    * In px.
    */
   blur?: number;
+  /**
+   * The point of the picture that stays in view when it is cut off, in per cent from its left and from its top. [50, 50] when left out.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  middle?: [number, number];
 }
 /**
  * How one value is shown on one card, when it differs from what the value says itself.
@@ -3921,7 +3928,7 @@ export interface Display {
    */
   island?: boolean;
   /**
-   * How much the effects of a theme are drawn. Left out: all.
+   * How much the effects of a theme are drawn. With calm and none the background stands still too. Left out: all.
    */
   effects?: "all" | "calm" | "none";
   /**
@@ -4859,7 +4866,14 @@ export interface ScreenBackground {
    */
   fit?: "cover" | "contain";
   /**
-   * How a picture moves. Stands still when the user wants less movement.
+   * The point of the picture that stays in view when it is cut off, in per cent from its left and from its top. [50, 50] when left out.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  middle?: [number, number];
+  /**
+   * How it moves. Stands still when the user wants less movement.
    */
   motion?: "still" | "drift" | "zoom";
   /**
@@ -5029,6 +5043,13 @@ export interface CardBackdrop1 {
    * In px.
    */
   blur?: number;
+  /**
+   * The point of the picture that stays in view when it is cut off, in per cent from its left and from its top. [50, 50] when left out.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  middle?: [number, number];
 }
 export interface RailPages {
   /**
@@ -6725,6 +6746,7 @@ export interface Theme {
   };
   background?: Background;
   icons?: IconStyle;
+  cards?: ThemeCards;
   elements?: ElementStyles;
   /**
    * Picks an arrangement a widget offers.
@@ -6826,6 +6848,15 @@ export interface IconStyle {
    * The width of the lines.
    */
   width?: number;
+}
+/**
+ * What the user may choose for the cards.
+ */
+export interface ThemeCards {
+  /**
+   * How solid a card is at the least, in per cent, however see-through the user wants it. Left out: 0.
+   */
+  least?: number;
 }
 export interface Motion {
   arrival?: Arrival;
@@ -9006,6 +9037,22 @@ export interface WirePlace {
    * Such as Europe/Oslo.
    */
   timezone?: string;
+}
+/**
+ * GET /api/programs: the programs the server has met since it started, such as those that made a sound. Each has an icon.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WirePrograms".
+ */
+export interface WirePrograms {
+  programs: WireProgram[];
+}
+export interface WireProgram {
+  /**
+   * What its icon is asked for by. It says nothing of where the program is.
+   */
+  id: string;
+  title: string;
 }
 /**
  * GET /api/remotes: what can control the displays with a key of its own.

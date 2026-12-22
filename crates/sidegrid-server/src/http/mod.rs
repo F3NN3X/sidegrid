@@ -28,6 +28,7 @@ mod parts;
 mod patient;
 mod places;
 mod plugin_picture;
+mod programs;
 mod sensors;
 mod status;
 pub mod table;
@@ -189,7 +190,9 @@ async fn gate(State(shared): State<Arc<Shared>>, request: Request, next: Next) -
         found.is_some_and(|v| v.as_bytes().starts_with(kind.as_bytes()))
     };
     let status = answer.status();
-    if pages::is_api(&path) && !status.is_success() && !is(&answer, "application/json") {
+    // "You have it already" is no refusal.
+    let is_fine = status.is_success() || status == StatusCode::NOT_MODIFIED;
+    if pages::is_api(&path) && !is_fine && !is(&answer, "application/json") {
         answer = Wrong::of(status).into_response();
     }
     let kind = if pages::is_worker(&path) {

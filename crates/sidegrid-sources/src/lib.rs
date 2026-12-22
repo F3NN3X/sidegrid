@@ -25,6 +25,7 @@ mod net;
 mod notices;
 mod obs;
 mod ping;
+pub mod programs;
 mod reading;
 mod recorder;
 mod run;

@@ -182,15 +182,16 @@ function Coming({ theming, theme }: { theming: Theming; theme: Theme }) {
         id="theme.options"
         settings={settings}
         chosen={options}
-        onChange={(change, how) =>
+        onChange={(change, how) => {
           setChoice(
             (now) => {
               const next = change(now.options as Chosen | undefined);
               return next === GONE ? now : { ...now, options: next as Chose["options"] };
             },
             { ...how, as: how.as && `option ${how.as}` },
-          )
-        }
+          );
+          return undefined;
+        }}
       />
     </FormProvider>
   );

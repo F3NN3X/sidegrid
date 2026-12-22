@@ -122,9 +122,10 @@ What lies behind the cards, over the theme's own background.
 | --- | --- | --- | --- |
 | `color` | [FreeColor](README.md#freecolor) | One colour. | no |
 | `gradient` | [BackgroundGradient](#backgroundgradient) | — | no |
-| `picture` | [Picture](README.md#picture) | A picture or a video. | no |
+| `picture` | [Picture](README.md#picture) | A picture or a video. A video plays over and over, without sound, while somebody can see it. | no |
 | `fit` | `cover` or `contain` | cover fills the display, contain shows all of it. | no |
-| `motion` | `still`, `drift` or `zoom` | How a picture moves. Stands still when the user wants less movement. | no |
+| `middle` | list of number (0 to 100) | The point of the picture that stays in view when it is cut off, in per cent from its left and from its top. [50, 50] when left out. | no |
+| `motion` | `still`, `drift` or `zoom` | How it moves. Stands still when the user wants less movement. | no |
 | `speed` | number (0.1 to 2) | Of a video. 1 is as it was made. | no |
 | `dim` | number (0 to 100) | How much darker, in per cent. | no |
 | `blur` | number (0 to 60) | In px. | no |
@@ -226,6 +227,7 @@ The picture behind the card. Without picture it is about the widget's own.
 | `picture` | [Picture](README.md#picture) | A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value, with a file's ending after it if you like: {media.cover}.png. | no |
 | `dim` | number (0 to 100) | How much of the picture the card covers, in per cent. 80 when left out. | no |
 | `blur` | number (0 to 60) | In px. | no |
+| `middle` | list of number (0 to 100) | The point of the picture that stays in view when it is cut off, in per cent from its left and from its top. [50, 50] when left out. | no |
 
 ## Rule
 

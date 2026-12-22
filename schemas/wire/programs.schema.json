@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WirePrograms",
+  "description": "GET /api/programs: the programs the server has met since it started, such as those that made a sound. Each has an icon.",
+  "type": "object",
+  "properties": {
+    "programs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireProgram",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "What its icon is asked for by. It says nothing of where the program is."
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "title"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["programs"],
+  "additionalProperties": false
+}
