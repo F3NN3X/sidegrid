@@ -10,10 +10,13 @@ import { createRoot } from "react-dom/client";
 import everything from "../../crates/sidegrid-formats/tests/fixtures/packages/f3nn3x.everything/widgets/all/widget.json";
 import drawn from "../../crates/sidegrid-formats/tests/fixtures/packages/f3nn3x.everything/widgets/drawn/widget.json";
 import map from "../../crates/sidegrid-formats/tests/fixtures/packages/f3nn3x.everything/widgets/memory-map/widget.json";
+import { arrange } from "../engine/arrange";
 import { namesIn } from "../engine/logic/condition";
 import type { Drawn, Source } from "../engine/source";
 import { Stage } from "../engine/stage";
 import type { Outfit } from "../engine/theme/wardrobe";
+import { Known } from "../engine/values/known";
+import { Names } from "../engine/values/names";
 import type { Screen, Source as SourceFile, ThemeChoice, Widget, WireOwnScreen } from "../formats/types";
 import { boardOf, boardWidgets } from "./board";
 import { at, type Frame, fileOf, given, heard, tell } from "./given";
@@ -91,6 +94,8 @@ export interface Said extends Problem {
 declare global {
   interface Window {
     pictures: Promise<Said[]>;
+    /** The layouts that are on them. */
+    layouts: string[];
   }
 }
 
@@ -208,7 +213,7 @@ function pictures(query: URLSearchParams): Picture[][] {
 /** One that the command asks for. */
 function pictureFrom({ title, width, height, sample, effects, theme = "sidegrid/classic", ...of }: Frame): Picture {
   const size = { width, height };
-  const own = of.widget ? alone(of.widget, size, theme, {}) : (of.screen ?? boardOf(size, theme));
+  const own = of.widget ? alone(of.widget, size, theme, of.settings ?? {}) : (of.screen ?? boardOf(size, theme));
   return { name: of.widget ?? title, title, size, sample, effects, screen: own, page: of.page };
 }
 
@@ -246,6 +251,21 @@ function laterIn({ screen }: Picture): Pick<Problem, "what" | "of">[] {
   if (pictures.some((name) => /^https?:/.test(name ?? ""))) found.push("picture from the internet");
   return found.map((of) => ({ what: "later", of }));
 }
+
+/** Which layout its widget has on a picture with nothing else on it. */
+function layoutOf({ name, size, screen, source }: (typeof made)[number][number]): string | undefined {
+  const [widget, card] = [widgets[name], screen.pages[0]?.cards[0]];
+  if (!widget || !card) return undefined;
+  const infos = new Known(
+    new Map(known.map((value) => [value.id, value])),
+    known.map(({ id }) => id),
+  );
+  const names = Names.of(card, widget, infos, new Map(Object.entries(widget.my ?? {})));
+  const look = { live: source.values.get, own: () => {}, isOld: () => false, now: () => NOW };
+  return arrange(widget, card, size, names, look)?.name;
+}
+const layouts = made.flat().map(layoutOf);
+window.layouts = [...new Set(layouts.filter((one) => one !== undefined))];
 
 const whole = made.map((row, i) => (
   // biome-ignore lint/suspicious/noArrayIndexKey: they never change.
@@ -298,6 +318,10 @@ async function ready(): Promise<Element[]> {
     )
       break;
   }
+  // What fades in, such as why a card shows nothing yet, is there on the picture. Loops go on.
+  for (const host of document.querySelectorAll(".host"))
+    for (const one of host.shadowRoot?.getAnimations() ?? [])
+      if (Number.isFinite(one.effect?.getComputedTiming().endTime)) one.finish();
   await frame();
   await frame();
   return [...document.querySelectorAll(".host")];
@@ -367,7 +391,12 @@ async function drawGiven(about: string | undefined): Promise<Said[]> {
   // A widget is drawn in themes that were looked at by themselves. A screen can name one that isn't here.
   const worn = about || first.page ? outfits.slice(0, 1) : [];
   const themed = worn.flatMap((one) => (one ? ofTheme(one) : [])).filter(({ of }) => !of.startsWith("effects "));
-  return [...inAll([...slow, ...effects, ...themed], "theme"), ...inAll(laterIn(first), first.name), ...said];
+  const drawnIn = window.layouts.map((of) => ({ what: "layout" as const, of }));
+  return [
+    ...inAll([...slow, ...effects, ...themed, ...drawnIn], "theme"),
+    ...inAll(laterIn(first), first.name),
+    ...said,
+  ];
 }
 
 /** Milliseconds the effects are looked at, from when they last began. One that hangs is given more and more time, and stopped after 2.6 s. */

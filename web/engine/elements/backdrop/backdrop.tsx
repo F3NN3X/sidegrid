@@ -1,12 +1,19 @@
-import { useMemo } from "react";
-import type { Backdrop } from "../../../formats/types";
+import { type CSSProperties, useMemo } from "react";
+import type { Backdrop, CardBackdrop } from "../../../formats/types";
 import type { Scope } from "../../scope";
 import type { Look } from "../../values/readers";
 import { mark } from "../../write";
 import { shows } from "../image/image";
 
+/** How much of it is seen, and how sharp it is, when the card says so. */
+const looks = ({ dim, blur }: CardBackdrop): CSSProperties => ({
+  ...(dim !== undefined && { opacity: 1 - dim / 100 }),
+  // Its edges, where the blur has nothing to go on, are outside.
+  ...(blur ? { filter: `blur(${blur}px)`, scale: "1.1" } : undefined),
+});
+
 /** A picture from the data behind all of a card or of one element, faint so the text on it can be read. A video comes later. */
-export function BackdropLayer({ spec, scope }: { spec: Backdrop; scope: Scope }) {
+export function BackdropLayer({ spec, own = {}, scope }: { spec: Backdrop; own?: CardBackdrop; scope: Scope }) {
   const ref = useMemo(
     () => (node: HTMLDivElement | null) => {
       if (!node || !spec.image) return undefined;
@@ -30,7 +37,7 @@ export function BackdropLayer({ spec, scope }: { spec: Backdrop; scope: Scope })
   );
   return (
     <div className="backdrop" aria-hidden="true" data-drift={spec.drift ? "" : undefined} ref={ref}>
-      <img alt="" draggable={false} />
+      <img alt="" draggable={false} style={looks(own)} />
     </div>
   );
 }

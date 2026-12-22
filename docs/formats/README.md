@@ -64,7 +64,7 @@ A colour the user picks: a role of the theme, or #rrggbb.
 
 The icons that come with Sidegrid. A theme may redraw any of them.
 
-The words: `alert`, `back`, `battery`, `bell`, `bolt`, `calendar`, `camera`, `chat`, `clear`, `clock`, `close`, `cloud`, `cpu`, `disk`, `down`, `drizzle`, `drop`, `fan`, `file`, `fog`, `game`, `globe`, `gpu`, `headphones`, `headset`, `heat`, `home`, `keyboard`, `light`, `list`, `memory`, `mic`, `moon`, `mouse`, `music`, `mute`, `network`, `news`, `next`, `pause`, `phone`, `picture`, `play`, `prev`, `rain`, `record`, `scene`, `server`, `sliders`, `snow`, `storm`, `sun`, `timer`, `train`, `trophy`, `up`, `volume`, `weather`, `wind`.
+The words: `alert`, `back`, `battery`, `bell`, `bluetooth`, `bolt`, `box`, `calendar`, `camera`, `chart`, `chat`, `check`, `clear`, `clock`, `close`, `cloud`, `coin`, `cpu`, `database`, `disk`, `down`, `download`, `drizzle`, `drop`, `eye`, `fan`, `file`, `fog`, `folder`, `game`, `gear`, `globe`, `gpu`, `headphones`, `headset`, `heart`, `heat`, `home`, `key`, `keyboard`, `laptop`, `light`, `link`, `list`, `lock`, `memory`, `mic`, `monitor`, `moon`, `mouse`, `music`, `mute`, `network`, `news`, `next`, `pause`, `phone`, `picture`, `play`, `plus`, `power`, `prev`, `rain`, `record`, `refresh`, `robot`, `scene`, `search`, `server`, `shield`, `sliders`, `snow`, `speaker`, `star`, `storm`, `sun`, `terminal`, `timer`, `train`, `trophy`, `unlock`, `up`, `upload`, `usb`, `user`, `users`, `video`, `volume`, `weather`, `wifi`, `wind`.
 
 ### Id
 

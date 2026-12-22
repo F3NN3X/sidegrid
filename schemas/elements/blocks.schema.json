@@ -24,6 +24,10 @@
       "description": "How many blocks. 40 when left out.",
       "minimum": 5,
       "maximum": 120
+    },
+    "well": {
+      "$ref": "../template.schema.json",
+      "description": "For a value that is a word or on and off: what it says when all is well. Each block then is ok or danger. Words are only known from when the card is shown."
     }
   },
   "required": [

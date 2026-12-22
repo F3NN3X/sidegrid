@@ -103,6 +103,16 @@ pub(crate) fn card(
             "remove \"overflow\"",
         );
     }
+    let backdrop = card.get("backdrop");
+    if backdrop.is_some_and(|own| own.get("picture").is_none()) && widget.get("backdrop").is_none()
+    {
+        check.sink.warning(
+            Rule::Meaning,
+            &join(at, "backdrop"),
+            "the widget has no picture of its own, so there is nothing to cover",
+            "add \"picture\", or remove \"backdrop\"",
+        );
+    }
     for key in ["tap", "hold"] {
         if let Some(action) = card.get(key) {
             check.action(action, &join(at, key));
@@ -209,6 +219,24 @@ impl Check<'_> {
         for doc in [Some(widget), card.get("settings")].into_iter().flatten() {
             tokens(doc, &mut read);
         }
+        // These name a field of the rows without item. in front.
+        objects(widget, &mut |o| {
+            for (kind, keys) in [
+                ("heat", &["of"][..]),
+                ("share", &["by"]),
+                ("chart", &["of", "bars"]),
+            ] {
+                for named in keys
+                    .iter()
+                    .filter(|_| o.contains_key(kind))
+                    .filter_map(|key| o.get(*key))
+                {
+                    let mut fields = HashSet::new();
+                    tokens(named, &mut fields);
+                    read.extend(fields.iter().map(|field| format!("item.{field}")));
+                }
+            }
+        });
         for (name, change) in card
             .get("values")
             .and_then(Value::as_object)

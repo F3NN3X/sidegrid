@@ -231,7 +231,7 @@ A widget on a page: where it lies, and what was chosen for it.
 - `colors` (object of FreeColor, by name): Colours for this card, by role.
 - `surface` (`theme`, `plain` or `none`): theme as the theme draws it, plain without its lines and ornaments, none without a surface.
 - `opacity` (number (0 to 100)): How solid the card is, in per cent, within what the theme allows.
-- `backdrop` (CardBackdrop): —
+- `backdrop` (CardBackdrop): The picture behind the card. Without picture it is about the widget's own.
 - `scale` (number (0.7 to 1.5)): A little larger or smaller than the app would make it.
 - `values` (object of ValueChange, by name): Changes to single values, by name.
 - `hide` (list of Id): Optional parts that aren't shown, by id.
@@ -245,8 +245,10 @@ A widget on a page: where it lies, and what was chosen for it.
 
 ## CardBackdrop
 
-- `picture` (Picture, needed): A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value, with a file's ending after it if you like: {media.cover}.png.
-- `dim` (number (0 to 100)): How much darker, in per cent.
+The picture behind the card. Without picture it is about the widget's own.
+
+- `picture` (Picture): A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value, with a file's ending after it if you like: {media.cover}.png.
+- `dim` (number (0 to 100)): How much of the picture the card covers, in per cent. 80 when left out.
 - `blur` (number (0 to 60)): In px.
 
 ## ValueChange
@@ -357,7 +359,7 @@ Something that stays while the pages change: on an edge, or in place on the grid
 - `colors` (object of FreeColor, by name): Colours for this card, by role.
 - `surface` (`theme`, `plain` or `none`): theme as the theme draws it, plain without its lines and ornaments, none without a surface.
 - `opacity` (number (0 to 100)): How solid the card is, in per cent, within what the theme allows.
-- `backdrop` (CardBackdrop): —
+- `backdrop` (CardBackdrop): The picture behind the card. Without picture it is about the widget's own.
 - `scale` (number (0.7 to 1.5)): A little larger or smaller than the app would make it.
 - `values` (object of ValueChange, by name): Changes to single values, by name.
 - `hide` (list of Id): Optional parts that aren't shown, by id.
@@ -494,7 +496,7 @@ A colour the user picks: a role of the theme, or #rrggbb.
 
 The icons that come with Sidegrid. A theme may redraw any of them.
 
-The words: `alert`, `back`, `battery`, `bell`, `bolt`, `calendar`, `camera`, `chat`, `clear`, `clock`, `close`, `cloud`, `cpu`, `disk`, `down`, `drizzle`, `drop`, `fan`, `file`, `fog`, `game`, `globe`, `gpu`, `headphones`, `headset`, `heat`, `home`, `keyboard`, `light`, `list`, `memory`, `mic`, `moon`, `mouse`, `music`, `mute`, `network`, `news`, `next`, `pause`, `phone`, `picture`, `play`, `prev`, `rain`, `record`, `scene`, `server`, `sliders`, `snow`, `storm`, `sun`, `timer`, `train`, `trophy`, `up`, `volume`, `weather`, `wind`.
+The words: `alert`, `back`, `battery`, `bell`, `bluetooth`, `bolt`, `box`, `calendar`, `camera`, `chart`, `chat`, `check`, `clear`, `clock`, `close`, `cloud`, `coin`, `cpu`, `database`, `disk`, `down`, `download`, `drizzle`, `drop`, `eye`, `fan`, `file`, `fog`, `folder`, `game`, `gear`, `globe`, `gpu`, `headphones`, `headset`, `heart`, `heat`, `home`, `key`, `keyboard`, `laptop`, `light`, `link`, `list`, `lock`, `memory`, `mic`, `monitor`, `moon`, `mouse`, `music`, `mute`, `network`, `news`, `next`, `pause`, `phone`, `picture`, `play`, `plus`, `power`, `prev`, `rain`, `record`, `refresh`, `robot`, `scene`, `search`, `server`, `shield`, `sliders`, `snow`, `speaker`, `star`, `storm`, `sun`, `terminal`, `timer`, `train`, `trophy`, `unlock`, `up`, `upload`, `usb`, `user`, `users`, `video`, `volume`, `weather`, `wifi`, `wind`.
 
 ### Id
 

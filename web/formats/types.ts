@@ -39,34 +39,50 @@ export type IconName =
   | "back"
   | "battery"
   | "bell"
+  | "bluetooth"
   | "bolt"
+  | "box"
   | "calendar"
   | "camera"
+  | "chart"
   | "chat"
+  | "check"
   | "clear"
   | "clock"
   | "close"
   | "cloud"
+  | "coin"
   | "cpu"
+  | "database"
   | "disk"
   | "down"
+  | "download"
   | "drizzle"
   | "drop"
+  | "eye"
   | "fan"
   | "file"
   | "fog"
+  | "folder"
   | "game"
+  | "gear"
   | "globe"
   | "gpu"
   | "headphones"
   | "headset"
+  | "heart"
   | "heat"
   | "home"
+  | "key"
   | "keyboard"
+  | "laptop"
   | "light"
+  | "link"
   | "list"
+  | "lock"
   | "memory"
   | "mic"
+  | "monitor"
   | "moon"
   | "mouse"
   | "music"
@@ -78,21 +94,37 @@ export type IconName =
   | "phone"
   | "picture"
   | "play"
+  | "plus"
+  | "power"
   | "prev"
   | "rain"
   | "record"
+  | "refresh"
+  | "robot"
   | "scene"
+  | "search"
   | "server"
+  | "shield"
   | "sliders"
   | "snow"
+  | "speaker"
+  | "star"
   | "storm"
   | "sun"
+  | "terminal"
   | "timer"
   | "train"
   | "trophy"
+  | "unlock"
   | "up"
+  | "upload"
+  | "usb"
+  | "user"
+  | "users"
+  | "video"
   | "volume"
   | "weather"
+  | "wifi"
   | "wind";
 /**
  * One action, several that follow each other, or the name of a setting or field that holds them.
@@ -1097,6 +1129,7 @@ export interface Blocks {
    * How many blocks. 40 when left out.
    */
   count?: number;
+  well?: Template;
 }
 /**
  * How a surface looks.
@@ -1581,10 +1614,13 @@ export interface Card {
    */
   locked?: boolean;
 }
+/**
+ * The picture behind the card. Without picture it is about the widget's own.
+ */
 export interface CardBackdrop {
-  picture: Picture;
+  picture?: Picture;
   /**
-   * How much darker, in per cent.
+   * How much of the picture the card covers, in per cent. 80 when left out.
    */
   dim?: number;
   /**
@@ -1761,9 +1797,9 @@ export interface ChoiceSetting {
   options?: [SettingOption, SettingOption, ...SettingOption[]];
   from?: ValueName;
   /**
-   * Adds Auto, which lets Sidegrid choose. Its value is "auto".
+   * Adds Auto, which lets Sidegrid choose. With true its value is "auto". With from it can name a value that holds the key of a row, such as gpu.id: Auto is then that row, and so is a chosen row that is gone. The setting then reads as that row's key, never as "auto".
    */
-  auto?: boolean;
+  auto?: boolean | ValueName;
   /**
    * Several may be chosen.
    */
@@ -2510,6 +2546,30 @@ export interface Trend {
    * log when small and large values have to show together.
    */
   scale?: "even" | "log";
+  /**
+   * Level lines, such as 60 and 144 Hz.
+   *
+   * @minItems 1
+   * @maxItems 4
+   */
+  lines?:
+    | [TrendLine]
+    | [TrendLine, TrendLine]
+    | [TrendLine, TrendLine, TrendLine]
+    | [TrendLine, TrendLine, TrendLine, TrendLine];
+}
+/**
+ * A level line across a graph.
+ */
+export interface TrendLine {
+  /**
+   * Where it lies: a number in the unit of the first value, or a value. One outside the scale isn't drawn.
+   */
+  at: number | ValueName;
+  /**
+   * Its colour. dim when left out.
+   */
+  role?: "dim" | "lit" | "ok" | "info" | "warning" | "danger";
 }
 /**
  * A field of colour, one for each item of a list, such as days or cores.
@@ -4532,6 +4592,7 @@ export interface ListSetting {
    * At most this many.
    */
   max?: number;
+  key?: Id;
   /**
    * @maxItems 100
    */
@@ -4823,10 +4884,13 @@ export interface Pinned {
    */
   pages?: [Id, ...Id[]];
 }
+/**
+ * The picture behind the card. Without picture it is about the widget's own.
+ */
 export interface CardBackdrop1 {
-  picture: Picture;
+  picture?: Picture;
   /**
-   * How much darker, in per cent.
+   * How much of the picture the card covers, in per cent. 80 when left out.
    */
   dim?: number;
   /**

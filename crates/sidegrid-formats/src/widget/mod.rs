@@ -152,6 +152,8 @@ struct Check<'a> {
     draws: Vec<String>,
     /// Settings by id, with the words of a choice written out, made safe to build a name from.
     settings: HashMap<String, (Info, Option<Vec<String>>, String)>,
+    /// The choices whose Auto is the row that a value names: what they come out as is another one when that changes.
+    autos: HashSet<String>,
     my: HashMap<String, Info>,
     /// The lists being walked, the innermost last.
     frames: Vec<Frame>,
@@ -203,6 +205,7 @@ impl<'a> Check<'a> {
             script: doc.get("script").is_some(),
             draws: strings(doc.get("draws")),
             settings: HashMap::new(),
+            autos: HashSet::new(),
             my: HashMap::new(),
             frames: Vec::new(),
             used: HashSet::new(),
@@ -259,6 +262,9 @@ impl Check<'_> {
                 .map(plain)
                 .filter(|t| !t.is_empty())
                 .collect();
+            if setting.get("auto").is_some_and(Value::is_string) {
+                self.autos.insert(id.to_string());
+            }
             if setting.get("from").is_some() {
                 can_be.push(String::new());
             }

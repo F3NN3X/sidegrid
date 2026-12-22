@@ -56,6 +56,33 @@ test("every widget has room for what it shows, from its least size on", async ({
   expect(failed).toEqual([]);
 });
 
+/**
+ * What a preset has no room for, or shows badly, in Classic, and the layouts that are on no picture: both held to exactly these, as NO_ROOM
+ * below.
+ */
+const PRESETS = JSON.parse(readFileSync("tests/e2e/picture.presets.json", "utf8"));
+
+test("every preset of a widget is drawn, and every layout has one", async ({ page }) => {
+  const [failed, found, unseen] = [[], new Set(), []];
+  page.on("pageerror", (error) => failed.push(error.message));
+  page.on("console", (message) => message.type() === "error" && failed.push(message.text()));
+  for (const name of widgets) {
+    const { presets = [], layouts = {} } = JSON.parse(readFileSync(`builtin/widgets/${name}/widget.json`, "utf8"));
+    if (presets.length === 0 && Object.keys(layouts).length === 0) continue;
+    const seen = new Set();
+    for (const { id, set } of [{ id: "", set: {} }, ...presets]) {
+      const settings = encodeURIComponent(JSON.stringify(set));
+      const said = await wrong(page, `${name}-${id || "usual"}`, `widget=sidegrid/${name}&settings=${settings}`);
+      // As it is it was looked at above.
+      if (id) for (const { size, what, sample } of said) found.add(`${name} ${id} ${size} ${what}: ${sample}`);
+      for (const layout of await page.evaluate(() => window.layouts)) seen.add(layout);
+    }
+    for (const layout of Object.keys(layouts)) if (!seen.has(layout)) unseen.push(`${name}: ${layout} is not drawn`);
+  }
+  expect(failed).toEqual([]);
+  expect({ wrong: [...found].sort(), layouts: unseen }).toEqual(PRESETS);
+});
+
 /** The themes the checker is tried on, as their packages have them. */
 const THEMES = ["f3nn3x.cyberspec/cyberspec", "f3nn3x.anime/anime"];
 /**

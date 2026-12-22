@@ -66,6 +66,8 @@ pub struct Info {
     pub top: bool,
     /// The value says how it is joined over several connections.
     pub together: bool,
+    /// For a list setting: one of its rows can be read by its key.
+    pub by_key: bool,
     /// For a list: what each item has. None for a list of picked values or words.
     pub fields: Option<Vec<(String, Info)>>,
 }
@@ -77,6 +79,7 @@ impl Info {
             history: false,
             top: false,
             together: false,
+            by_key: false,
             fields: None,
         }
     }
@@ -99,6 +102,7 @@ impl Info {
             history: def.get("history") == Some(&Value::Bool(true)),
             top: def.get("max").is_some(),
             together: def.get("together").is_some(),
+            by_key: false,
             fields: if kind == Kind::List {
                 fields.or(Some(Vec::new()))
             } else {
@@ -128,6 +132,7 @@ impl Info {
             "picture" => Self::new(Kind::Picture),
             "action" => Self::new(Kind::Action),
             "list" => Self {
+                by_key: setting.get("key").is_some(),
                 fields: Some(
                     setting
                         .get("fields")

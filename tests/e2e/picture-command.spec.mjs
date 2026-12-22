@@ -74,6 +74,14 @@ test("the command draws a package in Edge, and names the mistakes that are seen 
     const all = ["theme-bad.png", "widget-good.png", "widget-web.png", "widget-wide.png", "widget-written.png"];
     expect(readdirSync(pictures).sort()).toEqual(all);
     for (const name of all) expect(readFileSync(join(pictures, name)).subarray(1, 4).toString()).toBe("PNG");
+    // As a report it says the same and fails nothing.
+    const program = join(process.cwd(), "target/debug/sidegrid");
+    const asked = ["picture", folder, "--only", "wide", "--in", join(folder, "themes/bad"), "--out", "report"];
+    const report = spawnSync(program, asked, options);
+    expect([report.stderr, report.status]).toEqual(["", 0]);
+    const made = ["list.txt", "widget-wide.bad.png", "widget-wide.classic.png"];
+    expect(readdirSync(join(scratch, "report")).sort()).toEqual(made);
+    expect(readFileSync(join(scratch, "report/list.txt"), "utf8")).toContain("is cut");
     expect(readdirSync(temp)).toEqual([]);
   } finally {
     rmSync(scratch, { recursive: true, force: true });

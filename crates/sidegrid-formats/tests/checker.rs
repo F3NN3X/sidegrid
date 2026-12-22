@@ -646,6 +646,49 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
             "size.usual.height",
             "is less than the least (130)",
         ),
+        // Rows that a setting finds
+        mistake(
+            Everything,
+            vec![("/settings/4/auto", Some(json!("lab.itme")))],
+            "settings[4].auto",
+            "did you mean \"lab.item\"",
+        ),
+        mistake(
+            Everything,
+            vec![("/settings/4/auto", Some(json!("set.device")))],
+            "settings[4].auto",
+            "is no value of a source",
+        ),
+        mistake(
+            Everything,
+            vec![("/settings/3/auto", Some(json!("lab.item")))],
+            "settings[3].auto",
+            "no choice of one row of a list",
+        ),
+        mistake(
+            Everything,
+            vec![("/settings/13/key", Some(json!("rwo")))],
+            "settings[13].key",
+            "no field called \"rwo\"",
+        ),
+        mistake(
+            Everything,
+            vec![(
+                "/view/col/0/note",
+                Some(json!("{set.keys.{cpu.name}.title}")),
+            )],
+            "view.col[0].note",
+            "a \"key\"",
+        ),
+        mistake(
+            Everything,
+            vec![(
+                "/view/col/0/note",
+                Some(json!("{set.icons.{cpu.name}.nmae}")),
+            )],
+            "view.col[0].note",
+            "nmae",
+        ),
         // Names and what they stand for
         mistake(
             Widget,

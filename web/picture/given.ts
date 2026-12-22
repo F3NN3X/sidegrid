@@ -16,6 +16,8 @@ export interface Frame {
   theme?: ThemeChoice;
   /** The widget that is on it, by name; or a screen with the page of it; or neither: the page with every element. */
   widget?: string;
+  /** Those of the widget, where they aren't its defaults. */
+  settings?: Record<string, unknown>;
   screen?: Screen;
   page?: string;
 }

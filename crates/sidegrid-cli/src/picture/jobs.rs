@@ -67,6 +67,8 @@ pub struct Job {
     /// The picture's file.
     pub file: String,
     pub rows: Vec<Vec<Frame>>,
+    /// The layouts that have to be on one of them.
+    pub layouts: Vec<String>,
     given: Map<String, Value>,
 }
 
@@ -94,6 +96,71 @@ impl Job {
         let given = Value::from(given).to_string().replace('<', "\\u003c");
         page.replacen(">GIVEN<", &format!(">{given}<"), 1)
     }
+}
+
+type Named = Map<String, Value>;
+
+/// A theme from another folder, to see widgets in.
+pub struct Guest {
+    pub name: String,
+    /// With the package it lies in, as a screen names it.
+    whole: String,
+    themes: Named,
+    files: Named,
+}
+
+impl Guest {
+    pub fn read(folder: &Path) -> Result<Self, String> {
+        let real = folder
+            .canonicalize()
+            .map_err(|e| format!("{}: {e}", folder.display()))?;
+        let named = |path: Option<&Path>| {
+            let name = path.and_then(Path::file_name);
+            name.map(|name| name.to_string_lossy().to_string())
+        };
+        let name = named(Some(&real)).unwrap_or_default();
+        let package = named(real.parent().and_then(Path::parent)).unwrap_or_default();
+        if !real.join("theme.json").is_file() {
+            return Err(format!(
+                "{} has no theme.json: give the folder of one theme, such as acme.demo/themes/night",
+                folder.display()
+            ));
+        }
+        let whole = format!("{package}/{name}");
+        let (themes, files) = dressed(&whole, real)?;
+        Ok(Self {
+            name,
+            whole,
+            themes,
+            files,
+        })
+    }
+}
+
+/// A theme as the page is given it, in each of its palettes, and its fonts and pictures.
+fn dressed(whole: &str, folder: PathBuf) -> Result<(Named, Named), String> {
+    let all = palettes(&folder)?;
+    let source = Files::Folder(folder);
+    let first = &all[""];
+    let mut files = Map::new();
+    for inside in ["fonts", "images"] {
+        let names = first[inside].as_array().into_iter().flatten();
+        for name in names.filter_map(Value::as_str) {
+            let file = format!("{inside}/{name}");
+            if let Some(bytes) = source.drawn(&file, &first["theme"]) {
+                files.insert(format!("{whole}/{file}"), data(&file, &bytes).into());
+            }
+        }
+    }
+    Ok((all, files))
+}
+
+/// Puts them into what the page is given.
+fn put_on(job: &mut Job, whole: &str, themes: Named, files: Named) {
+    for (name, file) in files {
+        job.given["files"][name] = file;
+    }
+    job.given["themes"][whole] = themes.into();
 }
 
 /// A package that was checked.
@@ -164,6 +231,7 @@ impl<'a> Package<'a> {
             name: name.to_string(),
             file: format!("{}-{name}.png", kind.word()),
             rows,
+            layouts: Vec::new(),
             given: given.as_object().cloned().unwrap_or_default(),
         }
     }
@@ -201,23 +269,8 @@ impl<'a> Package<'a> {
             format!("{}/{name}", self.id),
             self.folder(Kind::Theme, name),
         );
-        let all = palettes(&folder)?;
-        let files = Files::Folder(folder);
-        let first = &all[""];
-        for (inside, names) in [("fonts", &first["fonts"]), ("images", &first["images"])] {
-            for file in names
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_str)
-            {
-                let file = format!("{inside}/{file}");
-                if let Some(bytes) = files.drawn(&file, &first["theme"]) {
-                    job.given["files"][format!("{whole}/{file}")] = data(&file, &bytes).into();
-                }
-            }
-        }
-        job.given["themes"][whole] = all.into();
+        let (themes, files) = dressed(&whole, folder)?;
+        put_on(job, &whole, themes, files);
         Ok(())
     }
 
@@ -284,8 +337,8 @@ impl<'a> Package<'a> {
         Ok(job)
     }
 
-    /// In its least and its usual size, in Classic and in the package's theme, with each kind of values.
-    fn widget(&self, name: &str, theme: Option<&String>) -> Result<Job, String> {
+    /// Its least and its usual size.
+    fn sizes(&self, name: &str) -> Vec<(u32, u32)> {
         let size = &self.known.widgets[name]["size"];
         let of = |which: &str| {
             let side = |side: &str| Some(size[which][side].as_f64()?.ceil() as u32);
@@ -294,6 +347,55 @@ impl<'a> Package<'a> {
         let mut sizes: Vec<_> = of("min").into_iter().collect();
         sizes.push(of("usual").unwrap_or(USUAL));
         sizes.dedup();
+        sizes
+    }
+
+    /// The same as it is and with each of its presets, in one theme: Classic without one.
+    pub fn presets(&self, name: &str, guest: Option<&Guest>) -> Job {
+        let doc = &self.known.widgets[name];
+        let theme = guest.map_or("sidegrid/classic", |guest| &guest.whole);
+        let called = guest.map_or("classic", |guest| &guest.name);
+        let presets = doc["presets"].as_array().into_iter().flatten();
+        let chosen = presets.map(|one| (format!(", {}", text(one, "title")), one["set"].clone()));
+        let usual = (String::new(), json!({}));
+        let mut rows = Vec::new();
+        for (preset, set) in [usual].into_iter().chain(chosen) {
+            for (width, height) in self.sizes(name) {
+                let row = SAMPLES.map(|sample| Frame {
+                    title: format!("{width}x{height} {sample}, {called}{preset}"),
+                    width,
+                    height,
+                    sample,
+                    effects: false,
+                    theme: json!(theme),
+                    of: Map::from_iter([
+                        ("widget".to_string(), json!(format!("{}/{name}", self.id))),
+                        ("settings".to_string(), set.clone()),
+                    ]),
+                });
+                rows.push(row.into());
+            }
+        }
+        let mut job = self.job(Kind::Widget, name, rows);
+        job.file = format!("widget-{name}.{called}.png");
+        // Once is enough: which layout there is doesn't depend on the theme.
+        let layouts = doc["layouts"].as_object().filter(|_| guest.is_none());
+        job.layouts = layouts.into_iter().flat_map(Map::keys).cloned().collect();
+        if let Some(guest) = guest {
+            put_on(
+                &mut job,
+                &guest.whole,
+                guest.themes.clone(),
+                guest.files.clone(),
+            );
+        }
+        self.files(&mut job, &self.folder(Kind::Widget, name));
+        job
+    }
+
+    /// In its least and its usual size, in Classic and in the package's theme, with each kind of values.
+    fn widget(&self, name: &str, theme: Option<&String>) -> Result<Job, String> {
+        let sizes = self.sizes(name);
         let themes = [None, theme]
             .into_iter()
             .take(1 + usize::from(theme.is_some()));

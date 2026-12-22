@@ -338,6 +338,7 @@ It starts with the word `trend`.
 | `axis` | `true` or `false` | Shows the scale. | no |
 | `roles` | list of [SeriesRole](README.md#seriesrole) | The colour of each line, in the same order. | no |
 | `scale` | `even` or `log` | log when small and large values have to show together. | no |
+| `lines` | list of [TrendLine](widget.md#trendline) | Level lines, such as 60 and 144 Hz. | no |
 
 It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).
 
@@ -388,6 +389,7 @@ It starts with the word `blocks`.
 | `blocks` | [ValueName](README.md#valuename) | A value's past as blocks, each in the colour of its level. | yes |
 | `minutes` | [Minutes](README.md#minutes) | How far back. 30 when left out. | no |
 | `count` | whole number (5 to 120) | How many blocks. 40 when left out. | no |
+| `well` | [Template](README.md#template) | For a value that is a word or on and off: what it says when all is well. Each block then is ok or danger. Words are only known from when the card is shown. | no |
 
 It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).
 

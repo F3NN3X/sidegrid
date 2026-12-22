@@ -1,6 +1,6 @@
 //! Settings and presets: ids that are their own, defaults that fit, and presets that only choose what can be chosen.
 use super::Check;
-use super::info::Kind;
+use super::info::{Info, Kind};
 use crate::explain::join;
 use crate::finding::Rule;
 use serde_json::{Map, Value};
@@ -47,6 +47,9 @@ impl Check<'_> {
                 from,
                 &join(at, "from"),
             );
+        }
+        if let Some(auto) = setting.get("auto").and_then(Value::as_str) {
+            self.auto_row(setting, auto, &join(at, "auto"));
         }
         let kind = setting
             .get("type")
@@ -105,6 +108,51 @@ impl Check<'_> {
         }
     }
 
+    /// Auto as one row of the list: a value holds its key.
+    fn auto_row(&mut self, setting: &Value, auto: &str, at: &str) {
+        if setting.get("from").is_none() || setting.get("many") == Some(&Value::Bool(true)) {
+            self.sink.error(
+                Rule::Meaning,
+                at,
+                format!("\"{auto}\" is to name a row, and this is no choice of one row of a list"),
+                "add \"from\": the list, and leave out \"many\"; or write \"auto\": true",
+            );
+        }
+        // It could come back to the setting itself.
+        if auto.contains('{') || auto.starts_with("set.") || auto.starts_with("my.") {
+            self.sink.error(
+                Rule::Meaning,
+                at,
+                format!("\"{auto}\" is no value of a source, and Auto follows one"),
+                "name a value that holds the key of a row, such as gpu.id",
+            );
+        } else if let Some(info) = self.name(auto, at) {
+            let keys = [Kind::Id, Kind::Text, Kind::Word, Kind::Number];
+            self.require(&info, &keys, "takes a key for Auto", "choice", auto, at);
+        }
+    }
+
+    /// The field that names the rows is one of theirs, and something that can be a name.
+    fn list_key(&mut self, setting: &Value, ids: &[&str], at: &str) {
+        let Some(key) = setting.get("key").and_then(Value::as_str) else {
+            return;
+        };
+        let here = join(at, "key");
+        let info = Info::of_setting(setting);
+        match info.field(key) {
+            None => self.sink.error(
+                Rule::Names,
+                &here,
+                format!("the list has no field called \"{key}\""),
+                Self::fix_for(key, ids),
+            ),
+            Some(field) => {
+                let keys = [Kind::Text, Kind::Number];
+                self.require(field, &keys, "is found by a key", "row", key, &here);
+            }
+        }
+    }
+
     /// The fields of a list setting are settings too, and the default has an item of them per entry.
     fn list_setting(&mut self, setting: &Value, at: &str) {
         let fields: &[Value] = setting
@@ -127,6 +175,7 @@ impl Check<'_> {
             }
             self.setting(field, &here);
         }
+        self.list_key(setting, &ids, at);
         let size = setting
             .get("default")
             .and_then(Value::as_array)

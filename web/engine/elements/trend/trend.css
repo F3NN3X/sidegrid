@@ -40,6 +40,13 @@
   stroke: var(--own-track);
   vector-effect: non-scaling-stroke;
 }
+/* A level the widget names, such as 60 Hz. */
+.trend .at {
+  fill: none;
+  stroke: var(--shape-level);
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+}
 .trend .lead {
   fill: none;
   stroke: var(--shape-level);

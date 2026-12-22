@@ -302,11 +302,13 @@ export class Scope {
     return (look) => {
       const name = whole(look);
       const list = this.names.get(name, look);
-      const how = manner(own(this.names.frame(name).fields, field) ?? {}, differs);
+      const change = own(this.card.values, `item.${field}`);
+      const how = manner(own(this.names.frame(name).fields, field) ?? {}, differs, change);
       const all = Array.isArray(list) ? list.map((item) => within(item, field.split("."), "id")) : [];
       const numbers = all.filter((one): one is number => typeof one === "number").map((one) => one * how.times);
       const known = endsOf(how, (bound) => this.names.get(this.names.whole(bound)(look), look));
-      const ends = how.max === "auto" ? { ...known, high: Math.max(...numbers, 0) || 1 } : known;
+      const isFree = how.max === "auto" && how.card.max === undefined;
+      const ends = isFree ? { ...known, high: Math.max(...numbers, 0) || 1 } : known;
       const scale = { ends, around: about(Math.min(...numbers, 0), Math.max(...numbers, 0)) };
       return { all: all.map((one) => reading(one, how, scale, this.units, 0)), how, ends };
     };
@@ -370,6 +372,8 @@ export class Scope {
     differs: Differs,
     minutes: Read<number>,
     key: string,
+    /** What is no number as one, for its place in the past. On and off are kept as 1 and 0. */
+    numbered = ({ value }: Shown): number | null => (typeof value === "boolean" ? Number(value) : null),
   ): Read<{ now: Shown; points: Point[]; from: number; to: number }> {
     const read = this.value(raw, differs);
     const readings = new Readings(
@@ -393,7 +397,7 @@ export class Scope {
         );
         return { now, points, from, to };
       }
-      const value = has === undefined ? undefined : typeof now.value === "number" ? now.value : null;
+      const value = has === undefined ? undefined : typeof now.value === "number" ? now.value : numbered(now);
       const { isOld, how } = now;
       const points = this.names.isLive(now.name)
         ? readings.read({ name: now.name, value, times: how.times, isOld }, span, to)

@@ -188,6 +188,47 @@
           }
         }
       ]
+    },
+    {
+      "type": "list",
+      "id": "icons",
+      "title": "Your own names and icons",
+      "key": "row",
+      "fields": [
+        {
+          "type": "text",
+          "id": "row",
+          "title": "Item",
+          "default": ""
+        },
+        {
+          "type": "text",
+          "id": "name",
+          "title": "Name",
+          "default": ""
+        },
+        {
+          "type": "icon",
+          "id": "icon",
+          "title": "Icon",
+          "default": ""
+        }
+      ],
+      "default": [
+        {
+          "row": "id-1",
+          "name": "Mine",
+          "icon": "star"
+        }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "row",
+      "title": "One row, or the one in front",
+      "from": "lab.items",
+      "auto": "lab.item",
+      "default": "auto"
     }
   ],
   "presets": [
@@ -383,7 +424,16 @@
         ],
         "scale": "log",
         "id": "graph",
-        "optional": "Graph"
+        "optional": "Graph",
+        "lines": [
+          {
+            "at": 60
+          },
+          {
+            "at": "cpu.temp",
+            "role": "warning"
+          }
+        ]
       },
       {
         "trend": "cpu.load@mean",
@@ -464,6 +514,17 @@
             {
               "stat": "item.temp",
               "state": "item.kind"
+            },
+            {
+              "row": [
+                {
+                  "symbol": "{set.icons.{item.id}.icon}",
+                  "if": "set.icons.{item.id}.icon"
+                },
+                {
+                  "text": "{set.icons.{item.id}.name}"
+                }
+              ]
             }
           ],
           "box": "tile",
@@ -654,6 +715,17 @@
           "icon": "{item.icon}",
           "tap": "item.do"
         }
+      },
+      {
+        "number": "lab.items.{set.row}.temp"
+      },
+      {
+        "blocks": "lab.weather",
+        "well": "{set.label}"
+      },
+      {
+        "blocks": "lab.on",
+        "well": "on"
       }
     ],
     "box": "tile",

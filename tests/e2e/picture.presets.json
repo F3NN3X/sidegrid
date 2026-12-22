@@ -1,0 +1,20 @@
+{
+  "wrong": [
+    "value gauge 120x90 too small: largest",
+    "value gauge 120x90 too small: long",
+    "value gauge 120x90 too small: missing",
+    "value gauge 120x90 too small: trouble",
+    "value gauge 120x90 too small: usual",
+    "value graph 120x90 too small: largest",
+    "value graph 120x90 too small: long",
+    "value graph 120x90 too small: missing",
+    "value graph 120x90 too small: trouble",
+    "value graph 120x90 too small: usual"
+  ],
+  "layouts": [
+    "agents: low is not drawn",
+    "batteries: narrow is not drawn",
+    "batteries: narrow-single is not drawn",
+    "system: low is not drawn"
+  ]
+}

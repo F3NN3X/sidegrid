@@ -125,6 +125,9 @@ impl Check<'_> {
 
     /// What a setting that is filled into a name comes out as, when the card's settings are known.
     fn filled_in(&self, id: &str) -> Option<Vec<String>> {
+        if self.autos.contains(id) {
+            return None;
+        }
         let value = self.chosen.as_ref()?.get(id)?;
         let is_name = self.settings.get(id).is_some_and(|(_, _, k)| k == "value");
         let one = |value: &Value| {
@@ -206,6 +209,14 @@ impl Check<'_> {
                 } else {
                     self.my.keys().map(|k| format!("my.{k}")).collect()
                 };
+                if first == "set"
+                    && let Some((id, row)) = rest.split_once('.')
+                    && let Some((list, _, _)) = self.settings.get(id)
+                {
+                    let found = in_setting(id, list, row)?;
+                    self.used.insert(format!("set.{id}"));
+                    return Ok(found);
+                }
                 let found = if first == "set" {
                     self.settings.get(rest).map(|(i, _, _)| i.clone())
                 } else {
@@ -522,12 +533,23 @@ impl Check<'_> {
                 self.reach.names.extend(self.scope.real_matching(name));
                 (!matching.is_empty()).then(Info::any)
             } else {
-                let found = self.lookup(name).ok();
-                if found.is_some() {
-                    self.record(name);
-                }
-                found
+                None
             };
+            // Also one row of a list, by a key that is only known while it runs.
+            let mut why = None;
+            let found = found.or_else(|| match self.lookup(name) {
+                Ok(found) => {
+                    self.record(name);
+                    Some(found)
+                }
+                Err(miss) => {
+                    why = match miss {
+                        Miss::Say(fix) => Some(fix),
+                        _ => None,
+                    };
+                    None
+                }
+            });
             if let Some(info) = &found {
                 self.summary_history(info, name, summary, at);
             }
@@ -544,6 +566,7 @@ impl Check<'_> {
                     } else {
                         "check the part around the braces"
                     };
+                    let fix = why.unwrap_or_else(|| fix.to_string());
                     self.sink
                         .error(Rule::Names, at, format!("{how} \"{name}\""), fix);
                     return None;
@@ -739,6 +762,25 @@ impl Check<'_> {
             _ => {}
         }
     }
+}
+
+/// A field of one row of a list setting, by the row's key: `icons.main.icon`.
+fn in_setting(id: &str, list: &Info, row: &str) -> Result<Info, Miss> {
+    if !list.by_key {
+        return Err(Miss::Say(match list.kind {
+            Kind::List if list.fields.is_some() => {
+                format!("give the setting \"{id}\" a \"key\": the field that its rows are found by")
+            }
+            _ => format!("\"{id}\" is not a list with fields: use set.{id} alone"),
+        }));
+    }
+    let Some((_, field)) = row.split_once('.') else {
+        return Err(Miss::Say(format!("use set.{id}.<key>.<field>")));
+    };
+    list.field(field).cloned().ok_or_else(|| {
+        let all = list.field_names();
+        Miss::Near(all.map(|f| format!("set.{id}.<key>.{f}")).collect())
+    })
 }
 
 /// What a name stands for in the values of a scope: the value itself, or a field of one item of a list.

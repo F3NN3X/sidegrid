@@ -1,4 +1,6 @@
 import { expect, it } from "vitest";
+import pc from "../../../builtin/sources/pc/source.json";
+import cases from "../../../tests/cases/names.json";
 import type { Widget } from "../../formats/types";
 import { Known } from "./known";
 import { Names } from "./names";
@@ -30,4 +32,22 @@ it("asks the server only for what the screen may have, and never for what is no 
     expect(read(raw), raw).toBeUndefined();
   read("sensors.a.b");
   expect([...asked].sort()).toEqual(["cpu.load", "cpu.name", "drives", "sensors.a.b"]);
+});
+
+it("finds rows by a setting, against the cases both languages share", () => {
+  const { settings, values, cases: all, uses } = cases;
+  const infos = new Map(Object.entries(pc.values as Record<string, Info>));
+  for (const { about, name, chosen, is, uses: more = [] } of all) {
+    // The server gives no more than this.
+    const known = new Known(infos, [...uses, ...more]);
+    const card = { id: "a", widget: "mine/a", settings: chosen };
+    const names = Names.of(card, { settings } as unknown as Widget, known, new Map());
+    const look = {
+      live: (one: string) => (values as Record<string, unknown>)[one],
+      own: () => {},
+      isOld: () => false,
+      now: () => 0,
+    };
+    expect(names.get(names.whole(name)(look), look), about).toEqual(is);
+  }
 });

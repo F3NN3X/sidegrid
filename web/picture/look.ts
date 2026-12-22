@@ -27,7 +27,9 @@ export interface Problem {
     // drawing that takes long.
     | "not drawn"
     | "effect"
-    | "slow";
+    | "slow"
+    // Nothing wrong: which layout of its widget a card has.
+    | "layout";
   /** Of what was dropped: which element it is, and its number. */
   of: string;
   /** Of a text that was cut: how much of it can be seen, from 0 to 1. */
