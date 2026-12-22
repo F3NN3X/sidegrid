@@ -13,6 +13,7 @@ use crate::explain::{join, suggest};
 use crate::finding::{Rule, Sink};
 use crate::known::Known;
 use crate::names::Scope;
+use crate::outside;
 use crate::used::Used;
 use crate::widget;
 use grid::{crossing, inside, place};
@@ -399,30 +400,19 @@ impl<'r> Run<'r> {
                 "a package cannot use the user's own pictures",
                 "use a file of the screen's own, in files/",
             );
-        } else if name.starts_with("http://") && self.scene.around.closed() {
-            self.sink.error(
-                Rule::Meaning,
-                at,
-                "a package's pictures from outside have to come over https",
-                "write it as https://…, or put the picture in files/",
-            );
-        } else if name.starts_with("https://") {
-            if let Some(host) = url::Url::parse(name)
-                .ok()
-                .and_then(|u| u.host_str().map(str::to_string))
-            {
-                self.used.web(
-                    format!("pictures:{host}"),
-                    host.clone(),
-                    format!("Shows pictures from {host}."),
-                );
-            } else {
-                self.sink.error(
-                    Rule::Format,
+        } else if name.contains("://") {
+            match outside::picture(name) {
+                Ok(url) => {
+                    let host = url.host_str().unwrap_or_default().to_string();
+                    let detail = format!("Shows pictures from {host}.");
+                    self.used.web(format!("pictures:{host}"), host, detail);
+                }
+                Err(why) => self.sink.error(
+                    Rule::Meaning,
                     at,
-                    format!("\"{name}\" is not a web address"),
-                    "write it as https://example.com/picture.webp",
-                );
+                    why,
+                    "write it as https://example.com/picture.webp, or put the picture in files/",
+                ),
             }
         }
     }

@@ -260,7 +260,7 @@ fn a_value_that_turns_private_is_asked_wherever_a_screen_has_it() {
         ),
         (
             clock,
-            json!({ "background": { "picture": "https://a.example/{pkg.acme.nas.main.diary}.png" } }),
+            json!({ "background": { "picture": "{pkg.acme.nas.*.diary}.png" } }),
         ),
     ];
     for (n, (card, more)) in places.into_iter().enumerate() {

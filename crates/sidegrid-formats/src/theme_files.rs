@@ -128,6 +128,11 @@ pub(crate) fn is_animated(mut file: impl Read + Seek) -> bool {
     true
 }
 
+/// Whether a picture ("png", "jpg" or "webp") says of itself that it is small enough to be drawn: 100 KB can be 2 GB of pixels.
+pub fn can_be_drawn(bytes: &[u8], kind: &str) -> bool {
+    pixels(bytes, kind).is_some_and(|(width, height)| width.max(height) <= MOST_PIXELS)
+}
+
 /// Width and height of a picture, from its header.
 fn pixels(bytes: &[u8], kind: &str) -> Option<(u32, u32)> {
     let be = |at: usize, n: usize| {
@@ -162,8 +167,9 @@ fn pixels(bytes: &[u8], kind: &str) -> Option<(u32, u32)> {
                 if (0xc0..=0xcf).contains(&marker) && !matches!(marker, 0xc4 | 0xc8 | 0xcc) {
                     return Some((be(at + 7, 2)?, be(at + 5, 2)?));
                 }
-                if marker == 0xff || marker == 0 || (0xd0..=0xd9).contains(&marker) {
-                    at += 1 + usize::from(marker == 0 || marker >= 0xd0 && marker != 0xff);
+                // These have no length. A browser knows that, and must not be told another size than this.
+                if marker == 0xff || marker <= 1 || (0xd0..=0xd9).contains(&marker) {
+                    at += 1 + usize::from(marker != 0xff);
                     continue;
                 }
                 at += 2 + be(at + 2, 2)? as usize;
@@ -531,4 +537,18 @@ pub(crate) fn picture(entry: &Entry, sink: &mut Sink) {
         Ok(text) => _ = drawing::check(&text, Kind::Picture, &BTreeSet::new(), sink),
         Err(why) => sink.error(Rule::Format, "", why, "save it as UTF-8"),
     }
+}
+
+#[test]
+fn a_jpeg_cannot_say_another_size_than_a_browser_reads() {
+    let size = |side: u16| {
+        let [high, low] = side.to_be_bytes();
+        [0xff, 0xc0, 0, 17, 8, high, low, high, low, 3].to_vec()
+    };
+    let jpeg = |before: &[u8], side| [&[0xff, 0xd8], before, &size(side), &[0; 20]].concat();
+    assert!(can_be_drawn(&jpeg(&[], 8_192), "jpg"));
+    assert!(!can_be_drawn(&jpeg(&[], 12_000), "jpg"));
+    // A marker without a length, and behind it a comment with a small size in it.
+    let lie = [&[0xff, 0x01, 0xff, 0xfe, 0, 32][..], &size(100), &[0; 20]].concat();
+    assert_eq!(pixels(&jpeg(&lie, 12_000), "jpg"), Some((12_000, 12_000)));
 }

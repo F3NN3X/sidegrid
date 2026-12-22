@@ -1818,6 +1818,22 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
             "have to come over https",
         ),
         (
+            vec![(
+                "/background/picture".into(),
+                Some(json!("https://img.example.org/{clock.day}.png")),
+            )],
+            "background.picture",
+            "knows only what is written",
+        ),
+        (
+            vec![(
+                "/background/picture".into(),
+                Some(json!("https://192.168.1.1/a.png")),
+            )],
+            "background.picture",
+            "not a public name",
+        ),
+        (
             vec![(format!("{main}/0/settings/since"), Some(json!("bad")))],
             "pages[0].cards[0].settings.since",
             "is not a date and a time",

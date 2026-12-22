@@ -22,7 +22,7 @@ import { boardOf, boardWidgets } from "./board";
 import { at, type Frame, fileOf, given, heard, tell } from "./given";
 import { look, type Problem } from "./look";
 import "./picture.css";
-import { historyOf, knownOf, NOW, pictureOf, SAMPLES, type Sample, valuesOf } from "./samples";
+import { historyOf, knownOf, NOW, pictureOf, playedOf, SAMPLES, type Sample, valuesOf } from "./samples";
 import { slowIn } from "./slow";
 import { themeFile, themeOf, themes } from "./themes";
 
@@ -107,6 +107,9 @@ function sourceOf(sample: Sample, needs: string[]): Source {
     history: async (name, minutes) => historyOf(name, minutes, values.get(name)),
     wonder: () => {},
     file: async (name) => (/^(files|mine)\//.test(name) ? fileOf(name) : pictureOf(name)),
+    stream: playedOf,
+    // Nothing is loaded for a picture: the frame is empty, with the address in it.
+    frame: () => undefined,
     theme: themeOf,
     themeFile,
     run: async () => ({ isDone: false }),
@@ -176,16 +179,34 @@ const DESK = {
   ],
 } as unknown as Screen;
 
+/** What a widget shows only once its user has typed something: a picture and a web page, neither of which anybody fetches here. */
+function examplesOf(widget: Widget | undefined): Record<string, string> {
+  const pages = [...JSON.stringify(widget ?? {}).matchAll(/"web":"\{set\.([\w-]+)\}"/g)].map(([, id]) => id);
+  const typed = (widget?.settings ?? []).flatMap((one) => {
+    if (one.type === "picture") return [[one.id, "https://example.com/picture.jpg"]];
+    return one.type === "text" && !one.default && pages.includes(one.id) ? [[one.id, "https://example.com/"]] : [];
+  });
+  return Object.fromEntries(typed);
+}
+
 /** A screen with nothing on it but this widget. */
-const alone = (widget: string, size: Picture["size"], theme: ThemeChoice, settings: Record<string, unknown>) =>
-  ({
+const alone = (
+  widget: string,
+  size: Picture["size"],
+  theme: ThemeChoice,
+  sample: Sample,
+  own: Record<string, unknown>,
+) => {
+  const settings = { ...(sample === "missing" ? undefined : examplesOf(widgets[widget])), ...own };
+  return {
     format: 1,
     title: "Picture",
     size,
     grid: { columns: 1, rows: 1, gap: 0, pad: 0 },
     theme,
     pages: [{ id: "one", title: "One", cards: [{ id: "card", widget, at: [0, 0, 1, 1], settings }] }],
-  }) as Screen;
+  } as Screen;
+};
 
 function sizesOf(widget: string, asked: string | null): Picture["size"][] {
   if (asked)
@@ -209,14 +230,16 @@ function pictures(query: URLSearchParams): Picture[][] {
   const name = query.get("widget") ?? "sidegrid/value";
   const settings = JSON.parse(query.get("settings") ?? "{}");
   return sizesOf(name, query.get("sizes")).map((size) =>
-    samples.map((sample) => ({ name, size, sample, screen: alone(name, size, theme, settings) })),
+    samples.map((sample) => ({ name, size, sample, screen: alone(name, size, theme, sample, settings) })),
   );
 }
 
 /** One that the command asks for. */
 function pictureFrom({ title, width, height, sample, effects, theme = "sidegrid/classic", ...of }: Frame): Picture {
   const size = { width, height };
-  const own = of.widget ? alone(of.widget, size, theme, of.settings ?? {}) : (of.screen ?? boardOf(size, theme));
+  const own = of.widget
+    ? alone(of.widget, size, theme, sample, of.settings ?? {})
+    : (of.screen ?? boardOf(size, theme));
   return { name: of.widget ?? title, title, size, sample, effects, screen: own, page: of.page };
 }
 
@@ -250,8 +273,6 @@ function laterIn({ screen }: Picture): Pick<Problem, "what" | "of">[] {
   // A picture behind a card or an element is drawn. A video isn't yet.
   const views = used.map((widget) => [widget?.view, widget?.layouts, widget?.backdrop]);
   if (/"backdrop":\{[^{}]*"video":/.test(JSON.stringify(views))) found.push("backdrop");
-  const pictures = [screen, ...screen.pages].map(({ background }) => background?.picture);
-  if (pictures.some((name) => /^https?:/.test(name ?? ""))) found.push("picture from the internet");
   return found.map((of) => ({ what: "later", of }));
 }
 
@@ -289,7 +310,8 @@ const show = () => createRoot(document.getElementById("app") as HTMLElement).ren
 const frame = () => new Promise((done) => requestAnimationFrame(done));
 const cardsIn = (host: Element) => [...(host.shadowRoot?.querySelectorAll(".card") ?? [])];
 
-const WAITING = ".body .picture:not([data-there]), .backdrop[data-wanted]:not([data-there])";
+const WAITING =
+  ".body .picture:not([data-there]), .backdrop[data-wanted]:not([data-there]), .video[data-wanted]:not([data-there])";
 /** A script's drawing comes once its box has a size. One that has no room, or whose script is wrong, never does. */
 const isDrawing = (card: Element) =>
   !card.querySelector(".trouble") &&
@@ -330,13 +352,10 @@ async function ready(): Promise<Element[]> {
   return [...document.querySelectorAll(".host")];
 }
 
-/** What the engine says on a card itself, and the elements that have only an empty place. */
+/** What the engine says on a card itself. */
 function emptyIn(card: Element): Pick<Problem, "what" | "of">[] {
   const trouble = [...card.querySelectorAll(".trouble")].map(({ textContent }) => textContent ?? "");
-  const later = [...card.querySelectorAll("[data-later]")].map(
-    (node) => `The element ${node.getAttribute("data-later")}`,
-  );
-  return [...new Set([...trouble, ...later])].map((of) => ({ what: "not drawn", of }));
+  return [...new Set(trouble)].map((of) => ({ what: "not drawn", of }));
 }
 
 function saidOf(hosts: Element[]): Said[] {
@@ -368,19 +387,12 @@ async function drawAsked(): Promise<Said[]> {
   ];
 }
 
-/** An element that nobody can see yet is no fault of a theme: its card is left out. */
-function hideLater(host: Element) {
-  for (const card of cardsIn(host))
-    if (card.querySelector("[data-later]")) (card as HTMLElement).style.visibility = "hidden";
-}
-
 /** For the command. */
 async function drawGiven(about: string | undefined): Promise<Said[]> {
   const slow = about ? await slowIn(await themeOf({ use: about })) : [];
   at("the picture");
   show();
   const hosts = await ready();
-  if (about) hosts.forEach(hideLater);
   const said = saidOf(hosts).filter(({ what }) => !(about && what === "not drawn"));
   if (made.flat().some(({ effects }) => effects)) {
     at("the effects");

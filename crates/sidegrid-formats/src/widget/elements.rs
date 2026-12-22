@@ -81,8 +81,10 @@ impl Check<'_> {
         if let Some(levels) = object.get("levels") {
             levels::check(levels, &join(at, "levels"), self.sink);
         }
-        if let Some(Value::String(name)) = object.get("minutes") {
-            self.number_name(name, &join(at, "minutes"));
+        for key in ["minutes", "every"] {
+            if let Some(Value::String(name)) = object.get(key) {
+                self.number_name(name, &join(at, key));
+            }
         }
         let lines = object.get("lines").and_then(Value::as_array);
         for (i, line) in lines.into_iter().flatten().enumerate() {

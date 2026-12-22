@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireStreamAddress",
+  "description": "The answer to POST /api/stream: where this one clip or stream is for the next minute, for this display alone.",
+  "type": "object",
+  "properties": {
+    "address": {
+      "type": "string",
+      "description": "Without any other key. What has begun by then goes on."
+    }
+  },
+  "required": ["address"],
+  "additionalProperties": false
+}

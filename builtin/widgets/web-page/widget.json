@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "title": "Web page",
+  "about": "A page from the internet in a closed frame.",
+  "icon": "globe",
+  "size": {
+    "min": {
+      "width": 160,
+      "height": 120
+    },
+    "usual": {
+      "width": 420,
+      "height": 300
+    }
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "url",
+      "title": "Address",
+      "hint": "It starts with https://. Some sites refuse to be shown like this.",
+      "default": ""
+    },
+    {
+      "type": "choice",
+      "id": "every",
+      "title": "Load it again",
+      "options": [
+        {
+          "value": 0,
+          "title": "Never"
+        },
+        {
+          "value": 5,
+          "title": "Every 5 minutes"
+        },
+        {
+          "value": 15,
+          "title": "Every 15 minutes"
+        },
+        {
+          "value": 60,
+          "title": "Every hour"
+        }
+      ],
+      "default": 0
+    }
+  ],
+  "needs": "set.url",
+  "idle": "No address yet",
+  "hint": "Type one in the studio",
+  "view": {
+    "web": "{set.url}",
+    "every": "set.every",
+    "grow": 1
+  }
+}

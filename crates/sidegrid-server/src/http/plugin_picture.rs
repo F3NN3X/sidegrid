@@ -129,9 +129,14 @@ pub async fn picture(
     Extension(caller): Extension<Caller>,
     Path(key): Path<String>,
 ) -> Answer {
+    passed_on(shared, caller, &key).await
+}
+
+/// The same for whoever asks with a ticket of this caller's.
+pub async fn passed_on(shared: Arc<Shared>, caller: Caller, key: &str) -> Answer {
     let may = shared.may(&caller);
     let may = |name: &str| may.as_ref().is_none_or(|may| may.value(name));
-    let found = shared.plugins.picture(&key, may).await;
+    let found = shared.plugins.picture(key, may).await;
     let found = found.ok_or_else(Wrong::missing)?;
     let found = found.map_err(|say| Wrong::new(StatusCode::BAD_GATEWAY, "picture", say))?;
     let (says, stream, left, of) = match found {

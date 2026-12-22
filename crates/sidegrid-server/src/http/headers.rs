@@ -36,6 +36,21 @@ pub enum Kind {
     Worker,
 }
 
+/// Lets a page of ours have frames: any page by https, and these. They are origins, so nothing in them ends what is said here.
+pub fn put_frames(answer: &mut Response, frames: &[String]) {
+    let headers = answer.headers_mut();
+    let policy = headers.get(header::CONTENT_SECURITY_POLICY);
+    let policy = policy.and_then(|policy| policy.to_str().ok());
+    let policy = format!(
+        "{}; frame-src https: {}",
+        policy.unwrap_or_default(),
+        frames.join(" ")
+    );
+    if let Ok(policy) = HeaderValue::try_from(policy.trim_end()) {
+        headers.insert(header::CONTENT_SECURITY_POLICY, policy);
+    }
+}
+
 pub fn put(answer: &mut Response, kind: Kind) {
     let policy = match kind {
         Kind::Framed => POLICY,

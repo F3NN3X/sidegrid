@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Video",
-  "description": "A camera or a clip. It starts without sound.",
+  "description": "A camera or a clip that a value of a plugin names: MP4, WebM, or a stream of pictures (MJPEG). It starts without sound, and stops while nobody sees it. A page plays four at a time.",
   "type": "object",
   "allOf": [
     {

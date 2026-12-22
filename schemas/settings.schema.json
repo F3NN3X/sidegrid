@@ -165,6 +165,15 @@
           "description": "Other names this PC is reached by. Left out: none.",
           "maxItems": 20
         },
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^https?://[A-Za-z0-9.-]{1,253}(:\\d{1,5})?/?$"
+          },
+          "description": "Where on your own network a Web page widget may show pages from, such as http://192.168.1.20:8123. A display knows a new one once its page is loaded again. Left out: only pages on the internet, over https.",
+          "maxItems": 20
+        },
         "edit": {
           "type": "boolean",
           "description": "Another PC may edit, after pairing. Left out: false."

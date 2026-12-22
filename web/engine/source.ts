@@ -51,6 +51,12 @@ export interface ThemeAsked {
   options?: Record<string, string | number>;
 }
 
+export interface Playable {
+  address: string;
+  /** Left out: that shows when it comes. */
+  kind?: "clip" | "pictures";
+}
+
 /** What stays the same as long as the stage is there. */
 export interface Source {
   values: Values;
@@ -61,6 +67,13 @@ export interface Source {
   wonder(name: string): void;
   /** A file by the name a screen, a theme or a widget has for it. Undefined when it isn't there. With `stop` nobody waits for it. */
   file(name: string, stop?: AbortSignal): Promise<Blob | undefined>;
+  /**
+   * Where a clip or a stream is that a value names, for an element of the browser's that loads it itself. It is good for a moment, so it is
+   * asked for each time. Undefined when it isn't there, or when as many play as can. With `stop` its place is free again.
+   */
+  stream(name: string, stop: AbortSignal): Promise<Playable | undefined>;
+  /** What a frame loads for a web page at this address, or why it may not be shown. Undefined where no page is ever loaded. */
+  frame(address: string): { src: string } | { why: string } | undefined;
   /** A theme whole, or why nobody can wear it. Undefined when it isn't there. It fails when it can be tried again. */
   theme(asked: ThemeAsked): Promise<WireTheme | { why: string } | undefined>;
   /** A file of a theme by its name in the theme's folder. Undefined when it isn't there. It fails when it can be tried again. */

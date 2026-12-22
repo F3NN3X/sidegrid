@@ -456,7 +456,7 @@ One building block of a widget. Its first word says which.
 - `timeline`: Timeline. Things that last, on a time scale with a line for now.
 - `clock`: Clock. A clock face with hands.
 - `image`: Image. A picture.
-- `video`: Video. A camera or a clip.
+- `video`: Video. A camera or a clip that a value of a plugin names: MP4, WebM, or a stream of pictures (MJPEG).
 - `art`: Art. The theme's picture of the weather.
 - `web`: Web. A web page in a closed frame.
 - `button`: Button. A key for touch.
@@ -928,11 +928,11 @@ It also takes everything in ElementCommon.
 
 ## Video
 
-A camera or a clip. It starts without sound.
+A camera or a clip that a value of a plugin names: MP4, WebM, or a stream of pictures (MJPEG). It starts without sound, and stops while nobody sees it. A page plays four at a time.
 
 It starts with the word `video`.
 
-- `video` (ValueName, needed): A camera or a clip. It starts without sound.
+- `video` (ValueName, needed): A camera or a clip that a value of a plugin names: MP4, WebM, or a stream of pictures (MJPEG). It starts without sound, and stops while nobody sees it. A page plays four at a time.
 - `still` (ValueName): A picture until it plays.
 - `sound` (`true` or `false`): A touch turns the sound on.
 - `fit` (`contain` or `cover`): contain shows all of it, cover fills the space.
@@ -951,11 +951,12 @@ It also takes everything in ElementCommon.
 
 ## Web
 
-A web page in a closed frame. Only https, or an address on your network that you have added yourself.
+A web page in a closed frame. Its scripts and forms work, but it has no sign-in of yours, no camera, microphone or sound of its own, opens no window and can't reach the page around it. Only https, or an address on your own network that is listed in settings.json under network.pages. Some sites refuse to be shown in a frame.
 
 It starts with the word `web`.
 
-- `web` (Template, needed): A web page in a closed frame. Only https, or an address on your network that you have added yourself.
+- `web` (Template, needed): A web page in a closed frame. Its scripts and forms work, but it has no sign-in of yours, no camera, microphone or sound of its own, opens no window and can't reach the page around it. Only https, or an address on your own network that is listed in settings.json under network.pages. Some sites refuse to be shown in a frame.
+- `every` (number (0 to 1440) or ValueName): Loads it again after so many minutes. 0, or left out: never.
 
 It also takes everything in ElementCommon.
 

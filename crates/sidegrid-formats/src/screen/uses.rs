@@ -6,6 +6,7 @@ use crate::installed::{self, Use};
 use crate::known::{Known, OWN};
 use crate::limit;
 use crate::names::{PLUGIN, Scope};
+use crate::outside;
 use crate::package::{embedded_catalog, embedded_known, embedded_screens, read_json};
 use crate::used::{Sent, Used};
 use crate::widget;
@@ -24,6 +25,8 @@ pub struct Uses {
     pub screens: BTreeSet<String>,
     /// The pictures it names, as they are written: `files/desk.webp` beside it, `mine/desk.webp` from the library.
     pub files: BTreeSet<String>,
+    /// The pictures from the internet it names, as they are written. Nobody fetches any other.
+    pub pictures: BTreeSet<String>,
     /// The fonts it names from the library.
     pub fonts: BTreeSet<String>,
 }
@@ -136,6 +139,7 @@ fn shown_of(root: &Path, owner: Option<&str>, doc: Value) -> Shown {
         values: walk.used.names,
         commands: walk.used.sent,
         screens: walk.used.screens,
+        pictures: walk.used.pictures,
         ..Uses::default()
     };
     files(&doc, &mut uses);
@@ -221,7 +225,7 @@ struct Walk<'a> {
 impl Walk<'_> {
     fn screen(&mut self, doc: &Value) {
         self.theme(doc.get("theme"));
-        self.pictures(doc);
+        self.pictures(doc, true);
         for page in items(doc.get("pages")) {
             self.theme(page.get("theme"));
             self.badge(page);
@@ -350,16 +354,22 @@ impl Walk<'_> {
         widget::value_name(name, scope, scene, "", used, &mut Sink::new(""));
     }
 
-    /// The values that pictures and icons follow, wherever in the screen they are. What is switched off is not drawn.
-    fn pictures(&mut self, value: &Value) {
+    /// The pictures from the internet, and the values that pictures and icons follow, wherever in the screen they are. What is switched off is not drawn.
+    fn pictures(&mut self, value: &Value, is_set_here: bool) {
         match value {
-            Value::Array(all) => all.iter().for_each(|v| self.pictures(v)),
+            Value::Array(all) => all.iter().for_each(|v| self.pictures(v, is_set_here)),
             Value::Object(map) if is_shown(value) => {
                 for (key, item) in map {
                     let follows = item.as_str().filter(|_| key == "picture" || key == "icon");
                     match follows {
-                        Some(picture) => followed(picture).for_each(|name| self.name(name)),
-                        None => self.pictures(item),
+                        Some(picture) => {
+                            followed(picture).for_each(|name| self.name(name));
+                            if is_set_here && outside::picture(picture).is_ok() {
+                                self.used.pictures.insert(picture.to_string());
+                            }
+                        }
+                        // What a card's settings hold is what its widget says it is: see `widget::uses`.
+                        None => self.pictures(item, is_set_here && key != "settings"),
                     }
                 }
             }

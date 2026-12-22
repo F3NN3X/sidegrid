@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireStream",
+  "description": "The body of POST /api/stream: a clip or a stream that a value names, for an element that can't send a key. The answer is a WireStreamAddress.",
+  "type": "object",
+  "properties": {
+    "picture": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "description": "The last part of the address that the value has."
+    }
+  },
+  "required": ["picture"],
+  "additionalProperties": false
+}

@@ -64,7 +64,6 @@ test("the command draws a package in Edge, and names the mistakes that are seen 
       '"This line of text is much too long for a card that is like t…" is cut',
       "hard to read: A label: contrast 1.6",
       '"What a script says is also much too long for a card like thi…" is cut',
-      "the element web isn't drawn",
       'The effect "Endless" rests for 5 minutes: it is too slow.',
     ])
       expect(stdout).toContain(line);

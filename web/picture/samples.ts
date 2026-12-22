@@ -148,6 +148,7 @@ function sampled(name: string, value: Value, sample: Sample, known: Known, i = 0
     case "series":
       return Array.from({ length: 24 }, (_, at) => 12 + Math.sin(at / 3) * 6);
     case "picture":
+    case "video":
       return `${name}-${i}`;
     case "list":
       return rowsOf(name, value, sample, known);
@@ -174,6 +175,12 @@ export async function pictureOf(name: string): Promise<Blob | undefined> {
   context.arc(width * 0.62, height * 0.55, height * 0.32, 0, 7);
   context.fill();
   return canvas.convertToBlob();
+}
+
+/** The same in the place of a clip or a stream. */
+export async function playedOf(name: string) {
+  const picture = await pictureOf(name);
+  return picture && { address: URL.createObjectURL(picture), kind: "pictures" as const };
 }
 
 /** Every value there is, of one kind. `needs` are those without which a widget only says that there is nothing to show. */

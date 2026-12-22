@@ -1,0 +1,188 @@
+{
+  "format": 1,
+  "title": "Picture",
+  "about": "A picture of your own, or one from the internet.",
+  "icon": "picture",
+  "size": {
+    "min": {
+      "width": 80,
+      "height": 60
+    },
+    "usual": {
+      "width": 320,
+      "height": 220
+    }
+  },
+  "settings": [
+    {
+      "type": "picture",
+      "id": "picture",
+      "title": "Picture"
+    },
+    {
+      "type": "choice",
+      "id": "fit",
+      "title": "How it fits",
+      "options": [
+        {
+          "value": "cover",
+          "title": "Fill the card"
+        },
+        {
+          "value": "contain",
+          "title": "Show all of it"
+        }
+      ],
+      "default": "cover"
+    },
+    {
+      "type": "choice",
+      "id": "position",
+      "title": "Position",
+      "options": [
+        {
+          "value": "start",
+          "title": "Left"
+        },
+        {
+          "value": "center",
+          "title": "Middle"
+        },
+        {
+          "value": "end",
+          "title": "Right"
+        }
+      ],
+      "default": "center"
+    },
+    {
+      "type": "text",
+      "id": "caption",
+      "title": "Caption",
+      "default": ""
+    }
+  ],
+  "needs": "set.picture",
+  "idle": "Choose a picture",
+  "view": {
+    "col": [
+      {
+        "image": "set.picture",
+        "fit": "cover",
+        "align": "start",
+        "grow": 1,
+        "if": {
+          "all": [
+            {
+              "value": "set.fit",
+              "is": "cover"
+            },
+            {
+              "value": "set.position",
+              "is": "start"
+            }
+          ]
+        }
+      },
+      {
+        "image": "set.picture",
+        "fit": "cover",
+        "align": "center",
+        "grow": 1,
+        "if": {
+          "all": [
+            {
+              "value": "set.fit",
+              "is": "cover"
+            },
+            {
+              "value": "set.position",
+              "is": "center"
+            }
+          ]
+        }
+      },
+      {
+        "image": "set.picture",
+        "fit": "cover",
+        "align": "end",
+        "grow": 1,
+        "if": {
+          "all": [
+            {
+              "value": "set.fit",
+              "is": "cover"
+            },
+            {
+              "value": "set.position",
+              "is": "end"
+            }
+          ]
+        }
+      },
+      {
+        "image": "set.picture",
+        "fit": "contain",
+        "align": "start",
+        "grow": 1,
+        "if": {
+          "all": [
+            {
+              "value": "set.fit",
+              "is": "contain"
+            },
+            {
+              "value": "set.position",
+              "is": "start"
+            }
+          ]
+        }
+      },
+      {
+        "image": "set.picture",
+        "fit": "contain",
+        "align": "center",
+        "grow": 1,
+        "if": {
+          "all": [
+            {
+              "value": "set.fit",
+              "is": "contain"
+            },
+            {
+              "value": "set.position",
+              "is": "center"
+            }
+          ]
+        }
+      },
+      {
+        "image": "set.picture",
+        "fit": "contain",
+        "align": "end",
+        "grow": 1,
+        "if": {
+          "all": [
+            {
+              "value": "set.fit",
+              "is": "contain"
+            },
+            {
+              "value": "set.position",
+              "is": "end"
+            }
+          ]
+        }
+      },
+      {
+        "text": "{set.caption}",
+        "style": "label",
+        "align": "center",
+        "lines": 2,
+        "drop": 1,
+        "if": "set.caption"
+      }
+    ],
+    "gap": 6
+  }
+}

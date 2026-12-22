@@ -37,6 +37,8 @@ pub const AGENT: &str = concat!(
     env!("CARGO_PKG_VERSION"),
     " https://github.com/F3NN3X/sidegrid"
 );
+/// What a server that has a picture somebody named is told: which program asks, and neither its version nor where it is from.
+const OUTSIDE_AGENT: &str = "Mozilla/5.0 (compatible; Sidegrid)";
 /// The whole of a request, redirects included.
 const TIMEOUT: Duration = Duration::from_secs(20);
 const CONNECT: Duration = Duration::from_secs(8);
@@ -251,11 +253,13 @@ pub struct Net {
 /// From here on nothing leaves this PC: what is asked of any host is asked of this one. For tests, before anything is asked.
 #[cfg(feature = "stand-in")]
 pub fn stand_in(at: SocketAddr) {
-    let net = Net::build(true).map(|mut net| {
-        net.instead = Some(at);
-        Arc::new(net)
-    });
-    assert!(SHARED.set(net).is_ok(), "nothing was asked before");
+    for (all, agent) in [(&SHARED, AGENT), (&OUTSIDE, OUTSIDE_AGENT)] {
+        let net = Net::build_as(true, agent).map(|mut net| {
+            net.instead = Some(at);
+            Arc::new(net)
+        });
+        assert!(all.set(net).is_ok(), "nothing was asked before");
+    }
 }
 
 /// What every client has in common.
@@ -273,6 +277,7 @@ fn builder(pinned: &Arc<Pinned>) -> reqwest::ClientBuilder {
 /// The crypto of rustls is chosen once for the process.
 static PROVIDER: std::sync::Once = std::sync::Once::new();
 static SHARED: OnceLock<Result<Arc<Net>, String>> = OnceLock::new();
+static OUTSIDE: OnceLock<Result<Arc<Net>, String>> = OnceLock::new();
 
 impl Net {
     /// The client that every source shares.
@@ -282,12 +287,24 @@ impl Net {
             .clone()
     }
 
+    /// The client for the pictures that a screen names. It is apart from the others: what a name leads to for something that somebody typed
+    /// is no way for these, and a host that is waited for holds up no source.
+    pub fn outside() -> Result<Arc<Self>, String> {
+        OUTSIDE
+            .get_or_init(|| Self::build_as(false, OUTSIDE_AGENT).map(Arc::new))
+            .clone()
+    }
+
     #[cfg(test)]
     pub(crate) fn relaxed() -> Arc<Self> {
         Arc::new(Self::build(true).expect("a client"))
     }
 
     fn build(relaxed: bool) -> Result<Self, String> {
+        Self::build_as(relaxed, AGENT)
+    }
+
+    fn build_as(relaxed: bool, agent: &str) -> Result<Self, String> {
         // ring has no post-quantum key exchange, which rustls says by deprecating it; it is what builds without a C compiler.
         #[allow(deprecated)]
         PROVIDER.call_once(|| {
@@ -295,6 +312,7 @@ impl Net {
         });
         let pinned = Arc::new(Pinned::default());
         let client = builder(&pinned)
+            .user_agent(agent)
             .build()
             .map_err(|_| "the client for the internet could not be made".to_string())?;
         Ok(Self {
@@ -569,6 +587,10 @@ impl Net {
 
     /// The addresses of a host, when it may be asked. A client goes there once they are pinned for it.
     async fn allowed(&self, url: &Url, reach: Reach) -> Result<Vec<IpAddr>, Fail> {
+        // A redirect can bring them too, and they would be sent.
+        if reach == Reach::Public && (!url.username().is_empty() || url.password().is_some()) {
+            return Err(Fail::Refused("it has a name or a password in it"));
+        }
         let mut ips = match url.host() {
             Some(url::Host::Ipv4(ip)) => vec![IpAddr::V4(ip)],
             Some(url::Host::Ipv6(ip)) => vec![IpAddr::V6(ip)],

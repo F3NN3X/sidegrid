@@ -8,7 +8,8 @@ const UNITS = { temperature: "C", wind: "m/s", clock: "24", seconds: true, date:
 /**
  * A server that has only what the test says, and says it when the test wants: for lists whose rows come and go, and for what comes 20 times
  * a second. The page is the built one. `known` is what each value is (WireValue), by its name, `more` what else the display is told
- * (WireOwnScreen), and `said` answers what the page sends: a status and a body, as soon as it likes.
+ * (WireOwnScreen), and `said` answers what the page sends: a status and a body, as soon as it likes. `serves` may answer a request itself,
+ * and says whether it did.
  */
 export async function madeUpDisplay({
   screen,
@@ -20,6 +21,7 @@ export async function madeUpDisplay({
   more = {},
   said,
   themes,
+  serves,
 }) {
   const open = new Set();
   let isAway = false;
@@ -64,6 +66,7 @@ export async function madeUpDisplay({
   };
   const server = createServer((request, answer) => {
     const { pathname, searchParams } = new URL(request.url, "http://made.up");
+    if (serves?.(request, answer)) return undefined;
     if (request.method === "POST" && !pathname.startsWith("/api/live/")) {
       let body = "";
       request.on("data", (part) => {

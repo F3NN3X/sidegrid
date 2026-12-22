@@ -379,3 +379,57 @@ async fn by_http_a_typed_address_goes_only_to_the_own_network() {
         assert_eq!(allow(fine).await.map(|_| ()), Ok(()));
     }
 }
+
+/// Directly, by a name, by a name that leads elsewhere when it is looked up again, and by a redirect.
+#[tokio::test]
+async fn nothing_that_anybody_wrote_leads_to_the_own_network() {
+    let net = Net::build(false).unwrap();
+    let lead = |name: &str, all: &[&[&str]]| {
+        let ip = |ip: &&str| ip.parse::<IpAddr>().unwrap();
+        let all = all.iter().map(|ips| ips.iter().map(ip).collect());
+        net.names
+            .lock()
+            .unwrap()
+            .insert(name.into(), all.collect::<Vec<_>>());
+    };
+    lead("nas.example", &[&["192.168.1.10"]]);
+    lead("both.example", &[&["203.0.113.7", "fd12::1"]]);
+    lead("inside.example", &[&["::ffff:10.0.0.1"]]);
+    lead("again.example", &[&["203.0.113.7"], &["127.0.0.1"]]);
+    let get = async |url: &str| {
+        let url = Url::parse(url).unwrap();
+        net.get(&url, Reach::Public, "image/*", None, 100).await
+    };
+    for own in [
+        "https://192.168.1.10/a.png",
+        "https://[fd12::1]/a.png",
+        "https://[::ffff:c0a8:10a]/a.png",
+        "https://127.0.0.1/a.png",
+        "https://169.254.1.1/a.png",
+        "https://nas.example/a.png",
+        "https://both.example/a.png",
+        "https://inside.example/a.png",
+        "https://me:key@203.0.113.7/a.png",
+    ] {
+        assert!(matches!(get(own).await, Err(Fail::Refused(_))), "{own}");
+    }
+    // Each step of a redirect looks the name up like this, and goes where that one led.
+    let again = Url::parse("https://again.example/a.png").unwrap();
+    assert!(net.allow(&again, Reach::Public).await.is_ok());
+    assert!(net.allow(&again, Reach::Public).await.is_err());
+    let pinned = net.pinned.0.lock().unwrap()["again.example"].clone();
+    assert_eq!(pinned, ["203.0.113.7".parse::<IpAddr>().unwrap()]);
+
+    let (net, (url, seen)) = (
+        Net::relaxed(),
+        serve(vec![reply(
+            "302 Found",
+            "Location: https://192.168.1.10/a.png\r\n",
+            "",
+        )])
+        .await,
+    );
+    let sent_on = net.get(&url, Reach::Public, "image/*", None, 100).await;
+    assert!(matches!(sent_on, Err(Fail::Error(_))));
+    assert_eq!(seen.lock().unwrap().len(), 1);
+}

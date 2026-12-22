@@ -105,7 +105,7 @@ fn what_is_off_and_what_only_the_server_reads_is_not_in_it() {
     assert_eq!(screen.uses.commands[0].command, "media.next");
 }
 
-/// Every built-in widget shows something, and none asks for everything.
+/// Every built-in widget shows something, and none asks for everything. A web page shows only the address somebody typed, which nobody is asked for.
 #[test]
 fn the_built_in_widgets_and_the_starter_say_what_they_read() {
     let starter =
@@ -115,12 +115,18 @@ fn the_built_in_widgets_and_the_starter_say_what_they_read() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../builtin/widgets");
     for widget in std::fs::read_dir(folder).expect("the widgets").flatten() {
         let id = widget.file_name().to_string_lossy().to_string();
+        let settings = match id.as_str() {
+            "picture" => json!({ "picture": "https://example.com/a.png" }),
+            _ => json!({}),
+        };
         let found = of(
-            json!([card(&format!("sidegrid/{id}"), json!({}))]),
+            json!([card(&format!("sidegrid/{id}"), settings)]),
             json!({}),
         );
         let names = values(&found);
-        assert!(!names.is_empty() || !found.uses.commands.is_empty(), "{id}");
+        let uses = &found.uses;
+        let shows = !(names.is_empty() && uses.commands.is_empty() && uses.pictures.is_empty());
+        assert!(shows || id == "web-page", "{id}");
         assert!(!names.contains(&"*"), "{id}: {names:?}");
     }
 }

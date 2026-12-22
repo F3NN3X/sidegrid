@@ -11,7 +11,7 @@ mod drafts;
 mod health;
 mod keys;
 mod kind;
-mod picture;
+pub mod picture;
 mod replaced;
 mod restore;
 mod secrets;
@@ -192,7 +192,7 @@ impl Store {
                 ("drafts", 2),
                 ("packages/.sidegrid", 0),
                 ("backups", 0),
-                ("cache", 0),
+                ("cache", 1),
             ];
             for (folder, deep) in folders {
                 disk::sweep(&self.root, &self.root.join(folder), deep);
