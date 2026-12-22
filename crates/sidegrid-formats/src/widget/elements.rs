@@ -500,6 +500,9 @@ impl Check<'_> {
         }
         let per_connection = object.get("repeat").and_then(Value::as_str) == Some("connections");
         self.per_connection += usize::from(per_connection);
+        let name = object.get(kind).and_then(Value::as_str).unwrap_or_default();
+        let of_one = usize::from(per_connection || name.starts_with("this."));
+        self.of_one += of_one;
         self.frames.push(frame);
         if let Some(condition) = object.get("where") {
             self.condition(condition, &join(at, "where"));
@@ -538,6 +541,7 @@ impl Check<'_> {
         }
         self.frames.pop();
         self.per_connection -= usize::from(per_connection);
+        self.of_one -= of_one;
     }
 
     /// A sort the user chooses: a choice setting with written options, each of them a field of the list to sort by.

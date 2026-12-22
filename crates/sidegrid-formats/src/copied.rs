@@ -35,7 +35,10 @@ pub fn copied(
                 let (chosen, only) = connections;
                 let known = Known::installed_of(root, |id| {
                     let mut all = chosen.keys().chain(only.keys());
-                    all.any(|of| of.split_once('/').is_some_and(|(package, _)| package == id))
+                    // Its own widgets can read the plugin of another one.
+                    id == package
+                        || all
+                            .any(|of| of.split_once('/').is_some_and(|(package, _)| package == id))
                 });
                 cards(doc, &mut |card| connect(card, &known, connections));
                 let of = |known: &Known| {
@@ -126,16 +129,22 @@ fn connect(card: &mut Map<String, Value>, known: &[Known], connections: Picks<'_
     let Some((package, id)) = name.and_then(|name| name.split_once('/')) else {
         return;
     };
-    let known = known.iter().find(|known| known.id == package);
-    let Some(known) = known.filter(|k| k.plugin.is_some()) else {
+    let of = |id: &str| known.iter().find(|known| known.id == id);
+    let brings = Known::builtin();
+    let widget = of(package).or((package == brings.id).then_some(brings));
+    let Some(widget) = widget.and_then(|known| known.widgets.get(id)) else {
         return;
     };
-    let widget = known.widgets.get(id);
-    let Some(widget) = widget.filter(|widget| widget.get("source").is_none()) else {
-        return;
+    let source = widget.get("source").and_then(Value::as_str);
+    let from = source.map_or(Some(package), |source| source.strip_prefix("pkg."));
+    let own = match from.map(of) {
+        Some(known) => known
+            .filter(|known| known.plugin.is_some())
+            .and_then(|known| pick(known, kind_of(known, Some(widget)), connections)),
+        // A source of Sidegrid's own shows its first one, unless another was chosen.
+        None => source.and_then(|source| connections.0.get(source).map(String::as_str)),
     };
     let is_said = card.contains_key("connection") || card.contains_key("connections");
-    let own = pick(known, kind_of(known, Some(widget)), connections);
     if let Some(own) = own.filter(|_| !is_said) {
         card.insert("connection".into(), own.into());
     }

@@ -99,6 +99,10 @@ fn a_screen_hides_nothing_behind_the_widget_of_another_package() {
     let cases = [
         (any("tap", stream.clone()), "use:obs.stream"),
         (
+            any("tap", json!({ "do": "pkg.acme.nas.*.restart" })),
+            "use:pkg.acme.nas.restart",
+        ),
+        (
             any("hold", json!([{ "page": "main" }, stream])),
             "use:obs.stream",
         ),

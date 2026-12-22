@@ -2,7 +2,7 @@
 use super::list::{self, sentences};
 use super::needed::{self, New, Other};
 use super::swap::{Change, PACKAGES, data, whose};
-use super::{Not, version};
+use super::{Not, is_shared, version};
 use crate::clock;
 use crate::connections::is_connected;
 use crate::displays::keys;
@@ -56,7 +56,7 @@ pub fn setup() -> Setup {
     setup.answers(false).within(LONGEST_CHECK)
 }
 
-fn wrong(report: Report) -> Not {
+pub fn wrong(report: Report) -> Not {
     let errors = report.findings.into_iter();
     let mut errors: Vec<_> = errors.filter(|f| f.level == Level::Error).collect();
     let more = errors.len().saturating_sub(MOST_WRONG);
@@ -133,7 +133,11 @@ pub fn look(store: &Store, bytes: &[u8], changed: Option<&str>) -> Result<(Offer
     // Before anything is said of what it names in them.
     let needs = needed(store.root(), &package, &manifest, &list)?;
     let given = needs.keys().map(|id| Known::read(&folder.join(id), id));
-    let given: Vec<_> = store.within(|_| given.collect());
+    let given: Vec<_> = store.within(|root| {
+        let given: Vec<_> = given.collect();
+        let behind = Known::behind(root, &given);
+        given.into_iter().chain(behind).collect()
+    });
     let report = package.check(&given, &setup());
     if report.errors() > 0 {
         return Err(refused(store, report));
@@ -153,13 +157,14 @@ pub fn look(store: &Store, bytes: &[u8], changed: Option<&str>) -> Result<(Offer
     let id = report.package;
     let before = list.packages.get(&id);
     let is_changed = changed == Some(id.as_str());
-    let (mut ask, asks) = asked(before, &new, is_changed);
+    let (mut ask, asks) = asked(before, (&id, &new), is_changed);
     let one = New {
         id: &id,
         folder: package.path(),
         record: &new,
     };
     let (others, changes) = needed::check(store, &list, one)?;
+    let folder = package.path();
     if ask == Ask::No && !others.is_empty() {
         ask = Ask::Yes;
     }
@@ -170,6 +175,7 @@ pub fn look(store: &Store, bytes: &[u8], changed: Option<&str>) -> Result<(Offer
         "ask": match ask { Ask::No => "no", Ask::Yes => "yes", Ask::Hold => "hold" },
         "asks": sentences(&asks),
         "others": others.iter().map(told_of).collect::<Vec<_>>(),
+        "inside": list::inside(&Known::read(folder, &id), folder.join("plugin").is_dir()),
     });
     if let Some(about) = manifest.get("about") {
         told["about"] = about.clone();
@@ -259,10 +265,19 @@ fn is_older(new: &Record, before: &Record) -> bool {
 /// How the user is asked, and about what: all it may do the first time, and what is new after that. One by somebody else that has the
 /// name of what is installed is a first time too. With code in it another version always asks: it isn't signed, so nobody knows who made
 /// it, and what it does can be all different while what it may do is the same. One that was changed here is asked about in full: the yes
-/// was to other files.
-fn asked(before: Option<&Record>, new: &Record, is_changed: bool) -> (Ask, Vec<Access>) {
+/// was to other files. One that somebody was simply given has no publisher, so what it says of who made it is no word on whether it is by
+/// the same: only the very same files are.
+fn asked(
+    before: Option<&Record>,
+    (id, new): (&str, &Record),
+    is_changed: bool,
+) -> (Ask, Vec<Access>) {
     let yes = if has_code(new) { Ask::Hold } else { Ask::Yes };
-    let before = before.filter(|b| !is_changed && b.was_here() && b.author == new.author);
+    let is_same = |b: &&Record| match is_shared(id) {
+        true => b.folder == new.folder,
+        false => b.author == new.author,
+    };
+    let before = before.filter(|b| !is_changed && b.was_here() && is_same(b));
     let Some(before) = before else {
         return (yes, new.agreed.clone());
     };
@@ -354,12 +369,25 @@ mod tests {
             with: BTreeMap::new(),
         };
         let how = |may: &[&str], folder: &str| {
-            let (ask, more) = asked(Some(&record("a", may)), &record(folder, may), false);
+            let new = record(folder, may);
+            let (ask, more) = asked(Some(&record("a", may)), ("acme.one", &new), false);
             assert!(more.is_empty());
             ask
         };
         assert!(how(&[CODE[0]], "b") == Ask::Hold);
         assert!(how(&[CODE[0]], "a") == Ask::No, "it is the same");
         assert!(how(&[], "b") == Ask::No);
+
+        // One that has no publisher asks each time it is another one, whoever it says made it.
+        let shared = |folder: &str| {
+            let new = record(folder, &[]);
+            asked(
+                Some(&record("a", &[])),
+                ("shared.desk-1a2b3c4d", &new),
+                false,
+            )
+            .0
+        };
+        assert!(shared("b") == Ask::Yes && shared("a") == Ask::No);
     }
 }

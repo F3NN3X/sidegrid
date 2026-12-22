@@ -3,7 +3,7 @@ import { Button } from "../../ui/button.tsx";
 import { Empty } from "../../ui/note.tsx";
 import { Tips } from "../../ui/tip.tsx";
 import { files } from "../files/use.ts";
-import { replace, useAddress } from "./address.ts";
+import { begin, useAddress } from "./address.ts";
 import { useClosing } from "./closing.ts";
 import { Dock } from "./dock.tsx";
 import { useFocusKept } from "./focus.ts";
@@ -11,6 +11,7 @@ import styles from "./frame.module.css";
 import { Layout, TellListed } from "./layout.tsx";
 import { useLook } from "./look.ts";
 import { Messages } from "./messages.tsx";
+import { Files } from "./open/files.tsx";
 import { SECTIONS, type Section, type SectionProps } from "./sections.ts";
 import { Top, TopLine, TopPlace } from "./top.tsx";
 import { LeaveQuestion } from "./unsaved.tsx";
@@ -72,7 +73,7 @@ export function Frame() {
   const { section: name, rest } = useAddress();
   const here = SECTIONS.find((section) => section.id === name) ?? SECTIONS[0];
   useEffect(() => {
-    if (name !== here.id) replace(here.id);
+    if (name !== here.id) begin(here.id);
   }, [name, here]);
   const [opened, again] = useOpened(here);
   /** What the address says is for the section it names. While that one is on its way, the one before it stays where it was. */
@@ -98,6 +99,7 @@ export function Frame() {
               </Kept>
             )}
           </div>
+          <Files />
           <Messages />
           <LeaveQuestion />
           <Tips />

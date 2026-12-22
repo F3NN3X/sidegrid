@@ -1,0 +1,32 @@
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.about,
+.list small {
+  color: var(--dim);
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+}
+
+.list > h3 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.list > ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.list small {
+  display: block;
+}

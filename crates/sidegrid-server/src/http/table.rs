@@ -2,8 +2,8 @@
 use super::answer::Wrong;
 use super::{
     Shared, agents, alerts, backups, connections, control, copies, copy, decks, display, drafts,
-    files, history, library, live, monitors, outside_picture, own, packages, pages, pair, parts,
-    plugin_picture, programs, rules, sensors, status, ticket, uses, values,
+    export, files, history, library, live, monitors, outside_picture, own, packages, pages, pair,
+    parts, plugin_picture, programs, rules, sensors, status, ticket, uses, values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -108,6 +108,7 @@ const PACKAGE_FOLDER: &str = "/api/package-folder";
 const PACKAGE_CHANGED: &str = "/api/packages/{id}/offer";
 const PACKAGE_LIST: &str = "/api/package-list";
 const OFFER: &str = "/api/package-offers/{name}";
+const PACKAGE_USES: &str = "/api/packages/{id}/uses";
 const ALERT_TEST: &str = "/api/alerts/{id}/test";
 const SCREEN_FILE: &str = "/api/screen/files/{name}";
 const PART_FILE: &str = "/api/screens/{package}/{id}/{*file}";
@@ -203,6 +204,9 @@ pub fn table() -> Vec<Route> {
         route(Method::POST, OFFER, ThisPc, packages::install),
         route(Method::DELETE, OFFER, ThisPc, packages::forget),
         route(Method::DELETE, PACKAGE, ThisPc, packages::remove),
+        route(Method::GET, PACKAGE_USES, ThisPc, uses::of_package),
+        route(Method::POST, "/api/export", ThisPc, export::make),
+        route(Method::GET, "/api/export/{name}", ThisPc, export::fetch),
         route(Method::GET, "/api/alerts", ThisPc, alerts::all),
         route(Method::POST, ALERT_TEST, ThisPc, alerts::test),
         route(Method::GET, "/api/agents", ThisPc, agents::all),

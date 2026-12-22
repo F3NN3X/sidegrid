@@ -1,9 +1,10 @@
 import { type ReactNode, useState } from "react";
-import type { WireMay, WireOffer } from "../../formats/types.ts";
-import { Button, Buttons } from "../../ui/button.tsx";
-import { Note } from "../../ui/note.tsx";
-import { Tick } from "../../ui/switch.tsx";
+import type { WireMay, WireOffer } from "../../../formats/types.ts";
+import { Button, Buttons } from "../../../ui/button.tsx";
+import { Note } from "../../../ui/note.tsx";
+import { Tick } from "../../../ui/switch.tsx";
 import { Hold } from "./hold.tsx";
+import { Inside } from "./inside.tsx";
 import styles from "./package-question.module.css";
 
 /** What a package may do. What a command sends stands small under it. */
@@ -21,6 +22,8 @@ export function MayList({ may }: { may: WireMay[] }) {
 }
 
 interface Props {
+  /** It is in a dialog already, and needs no box of its own. */
+  isBare?: boolean;
   offer: WireOffer;
   /** It is being installed. */
   busy: boolean;
@@ -30,21 +33,32 @@ interface Props {
 }
 
 /** What the user is asked before a package is installed. */
-export function PackageQuestion({ offer, busy, onYes, onNo }: Props) {
+export function PackageQuestion({ isBare, offer, busy, onYes, onNo }: Props) {
   const { before, kept } = offer;
   const [remove, setRemove] = useState(kept?.delete);
+  /** Somebody exported it, or it was a file by itself: its version and its name say nothing. */
+  const isShared = offer.id.startsWith("shared.");
   const yes = () => onYes(remove);
   const isOther = before !== undefined && before.author !== offer.author;
   const word = offer.changed ? "Use" : before ? "Replace" : "Install";
   const what = offer.changed ? `${word} ${offer.title} as it is now` : `${word} ${offer.title}`;
   return (
-    <section aria-label={what} className={styles.question}>
+    <section aria-label={what} className={isBare ? styles.bare : styles.question}>
       <h2>{what}?</h2>
       <p className={styles.about}>
-        Version {offer.version}. It says it was made by {offer.author}. Its name is {offer.id}.
+        {isShared
+          ? `It says it was made by ${offer.author}. No publisher stands behind it.`
+          : `Version ${offer.version}. It says it was made by ${offer.author}. Its name is ${offer.id}.`}
       </p>
       {offer.changed && <Note kind="alert">Its files were changed after it was installed.</Note>}
       {offer.about && <p>The author says: “{offer.about}”</p>}
+      <Inside inside={offer.inside} />
+      {offer.left && (
+        <>
+          <p>Left out:</p>
+          <MayList may={offer.left} />
+        </>
+      )}
       {before && (
         <Instead warn={isOther || before.older === true}>
           It takes the place of version {before.version}
@@ -58,6 +72,7 @@ export function PackageQuestion({ offer, busy, onYes, onNo }: Props) {
           <MayList may={offer.asks} />
         </>
       )}
+      {offer.asks.length === 0 && !before && <p>It asks for nothing.</p>}
       {offer.asks.length === 0 && before && !isOther && <p>It asks for nothing new.</p>}
       {offer.others.map((other) => (
         <div key={other.id} title={other.id}>

@@ -33,13 +33,19 @@ impl From<Not> for Wrong {
                     .with(findings)
                     .and_more(more)
             }
+            Not::Export(findings, more) => {
+                let say = "This can't be exported as it is: something in it isn't right. Put that right, and export it again.";
+                no(StatusCode::UNPROCESSABLE_ENTITY, "export", say)
+                    .with(findings)
+                    .and_more(more)
+            }
             Not::Say(say) => no(StatusCode::UNPROCESSABLE_ENTITY, "package", &say),
         }
     }
 }
 
 /// Runs something that reads or writes the files where it holds up no other request.
-async fn files<T: Send + 'static>(
+pub(super) async fn files<T: Send + 'static>(
     shared: &Arc<Shared>,
     work: impl FnOnce(&Packages) -> Result<T, Not> + Send + 'static,
 ) -> Result<T, Wrong> {

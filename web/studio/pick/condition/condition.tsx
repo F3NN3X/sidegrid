@@ -17,6 +17,7 @@ import type { How } from "../../files/document.ts";
 import { useFormAround, useRead } from "../../form/around.tsx";
 import { useKeys } from "../../form/ordered.tsx";
 import { changeItem, GONE, isItem, removeItem } from "../../form/settings.ts";
+import { GoneValue } from "../gone.tsx";
 import { Kept } from "../kept.tsx";
 import { Template, useKept } from "../template.tsx";
 import { ValueButton } from "../value/button.tsx";
@@ -339,6 +340,7 @@ function Sentence({ condition, tell, isMoment, onChange }: PartProps) {
           />
         </span>
       )}
+      <GoneValue name={value} />
     </div>
   );
 }

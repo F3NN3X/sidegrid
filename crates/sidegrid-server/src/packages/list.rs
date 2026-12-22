@@ -2,9 +2,9 @@
 //! when something is installed or removed, so what it says is what is so.
 use crate::store::{Refused, Store, disk};
 use serde_json::{Value, json};
-use sidegrid_formats::Access;
 use sidegrid_formats::installed::{INSTALLED, List, Record};
 use sidegrid_formats::names::is_package;
+use sidegrid_formats::{Access, Known};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -31,6 +31,18 @@ pub fn sentences(all: &[Access]) -> Vec<Value> {
         None => json!({ "say": say }),
     };
     said.into_iter().map(one).collect()
+}
+
+/// What is in a package, as `WireInside`.
+pub fn inside(known: &Known, has_plugin: bool) -> Value {
+    let all = |of: &BTreeMap<String, Value>| -> Vec<Value> {
+        let one = |(id, doc): (&String, &Value)| json!({ "id": id, "title": doc["title"].as_str().unwrap_or(id) });
+        of.iter().map(one).collect()
+    };
+    json!({
+        "plugin": has_plugin, "widgets": all(&known.widgets), "themes": all(&known.themes),
+        "screens": all(&known.screens),
+    })
 }
 
 /// The list as it is now. None when there is none yet. One that is there and can't be read now is an error, and never an empty one.

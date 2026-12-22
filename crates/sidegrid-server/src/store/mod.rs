@@ -29,10 +29,10 @@ mod watch;
 
 pub use aside::Aside;
 pub use backup::{KEPT_BY_SOURCE, Made, TOLD};
-pub use beside::all as beside;
+pub use beside::{Beside, all as beside};
 pub use copy::built_in_files;
 pub use kind::{Doc, Kind};
-pub use library::{LARGEST_SIDE, Listed as InLibrary, Use};
+pub use library::{LARGEST_SIDE, Listed as InLibrary, Use, bare};
 pub use replaced::Copy;
 pub use settings::{settings, written};
 pub use watch::{EVERY as LOOKS_EVERY, Hears, Name};

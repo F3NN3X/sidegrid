@@ -2,27 +2,35 @@
 //!
 //! What the user chose is unpacked beside where it goes and checked there. It lies there while the user thinks, and that folder is what
 //! is moved into place, when it is still what was checked. Nothing in it is run.
+mod give;
 mod list;
+mod loose;
 mod needed;
 mod offer;
 mod swap;
 #[cfg(test)]
 mod tests;
 mod version;
+mod wrap;
 
+pub use give::Wanted;
 pub use list::for_backup;
 pub use swap::notes_in;
 
 use crate::connections::{self, Saved};
+use crate::displays::keys;
 use crate::log;
 use crate::plugins::Plugins;
 use crate::store::{Refused, Store, disk};
+use give::Given;
 use list::{BROKEN, from_backup, sentences};
 use offer::{Ask, Offer};
 use serde_json::{Value, json};
 use sidegrid_formats::installed::{self, List, Record};
 use sidegrid_formats::names::is_package;
-use sidegrid_formats::{Finding, Unpacked, clear_unpacked};
+use sidegrid_formats::{Finding, Known, Unpacked, clear_unpacked};
+use std::collections::BTreeMap;
+use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Duration;
 use swap::{Change, PACKAGES, PATIENCE, change};
@@ -48,6 +56,8 @@ pub enum Not {
     Ask,
     /// What is wrong in it, and how much more there is.
     Package(Vec<Finding>, usize),
+    /// The same of something of the user's own that they give away.
+    Export(Vec<Finding>, usize),
     Say(String),
 }
 
@@ -82,9 +92,39 @@ fn unfit(list: &List, id: &str, own: &Record) -> Option<String> {
     ))
 }
 
+/// It was made with Export or around a file, and has no publisher.
+fn is_shared(id: &str) -> bool {
+    id.split('.').next() == Some(wrap::SHARED)
+}
+
+/// The packages that one needs, and whether each can be used now.
+fn needed_now(root: &Path, list: &List, needs: &Value) -> Value {
+    let one = |(id, version): (&String, &Value)| {
+        let oldest = offer::oldest(version).unwrap_or("0.0.0");
+        let own = list.packages.get(id).filter(|own| own.was_here());
+        let state = match own {
+            None => "missing",
+            Some(own) if !offer::is_new_enough(&own.version, oldest) => "older",
+            Some(_) => match installed::state(root, id) {
+                installed::Use::Yes => "ok",
+                installed::Use::Missing => "missing",
+                _ => "changed",
+            },
+        };
+        let title = own.map_or(id, |own| &own.title);
+        json!({ "id": id, "title": title, "version": oldest, "state": state })
+    };
+    let needs = needs.as_object().into_iter().flatten();
+    needs.map(one).collect()
+}
+
 pub struct Packages {
     store: Arc<Store>,
     offers: Mutex<Vec<Offer>>,
+    /// What was put together last for the user to save, until it is fetched.
+    given: Mutex<Option<(String, Given)>>,
+    /// What each was found to have in it and to need, with the version that was looked at.
+    about: Mutex<BTreeMap<String, (String, Value, Value)>>,
     /// What runs of them, once the server is so far.
     pub plugins: OnceLock<Arc<Plugins>>,
     /// What the user connected.
@@ -101,6 +141,8 @@ impl Packages {
         let packages = Arc::new(Self {
             store,
             offers: Mutex::default(),
+            given: Mutex::default(),
+            about: Mutex::default(),
             plugins: OnceLock::new(),
             saved: OnceLock::new(),
         });
@@ -195,7 +237,29 @@ impl Packages {
 
     /// Looks at a package, and keeps it until the user says yes. Gives what the user is asked, as `WireOffer`.
     pub fn offer(&self, bytes: &[u8]) -> Result<Value, Not> {
-        self.look_at(bytes, None)
+        let (bytes, left) = loose::package(&self.store, bytes)?;
+        let mut told = self.look_at(&bytes, None)?;
+        if !left.is_empty() {
+            told["left"] = left.into();
+        }
+        Ok(told)
+    }
+
+    /// Puts together what the user gives away, and tells them what is in it and what isn't, as `WireExport`. Nothing is saved yet.
+    pub fn give(&self, wanted: &Wanted, pc: &str) -> Result<Value, Not> {
+        let mut given = give::give(&self.store, wanted, pc)?;
+        let name = keys::new().ok_or_else(|| Refused::Failed("no random numbers".into()))?;
+        given.told["export"] = name.as_str().into();
+        let told = given.told.clone();
+        *lock(&self.given) = Some((name, given));
+        Ok(told)
+    }
+
+    /// What to call it, and its bytes. It is given once.
+    pub fn given(&self, name: &str) -> Result<(String, Vec<u8>), Not> {
+        let mut given = lock(&self.given);
+        let own = given.take_if(|(own, _)| own == name).ok_or(Not::Missing)?.1;
+        Ok((own.file, own.bytes))
     }
 
     /// Looks at a package that was changed after it was installed, as it is now, so the user can say yes to that.
@@ -347,6 +411,19 @@ impl Packages {
         names.into_iter().filter(is_one).collect()
     }
 
+    /// What is in it and what it needs, read once for each version of it.
+    fn about(&self, folder: &Path, id: &str, own: &Record) -> (Value, Value) {
+        let mut about = lock(&self.about);
+        if let Some((_, inside, needs)) = about.get(id).filter(|(of, ..)| *of == own.folder) {
+            return (inside.clone(), needs.clone());
+        }
+        let inside = list::inside(&Known::read(folder, id), folder.join("plugin").is_dir());
+        let needs = offer::manifest(folder)["needs"]["packages"].clone();
+        let read = (own.folder.clone(), inside.clone(), needs.clone());
+        about.insert(id.to_string(), read);
+        (inside, needs)
+    }
+
     /// All of them for the studio, as `WirePackages`.
     pub fn told(&self) -> Result<Value, Not> {
         let list = match self.store.within(list::found) {
@@ -370,6 +447,13 @@ impl Packages {
                     "may": sentences(&own.agreed),
                 });
                 let folder = root.join(PACKAGES).join(id);
+                let is_here = own.was_here() && folder.is_dir() && !disk::is_link_itself(&folder);
+                told["shared"] = is_shared(id).into();
+                let (inside, needs) = is_here.then(|| self.about(&folder, id, own)).unzip();
+                told["needs"] = needs.map_or_else(|| json!([]), |needs| needed_now(root, &list, &needs));
+                if let Some(inside) = inside {
+                    told["inside"] = inside;
+                }
                 if !own.was_here() || !folder.is_dir() || disk::is_link_itself(&folder) {
                     (told["state"], told["say"]) = ("missing".into(), MISSING.into());
                 } else if installed::is_known_changed(root, id) {
@@ -382,7 +466,7 @@ impl Packages {
             let other = |id: &String| {
                 json!({
                     "id": id, "title": id, "version": "", "author": "", "state": "unknown", "say": UNKNOWN,
-                    "kept": keeps(id), "may": [],
+                    "kept": keeps(id), "may": [], "shared": is_shared(id), "needs": [],
                 })
             };
             let mut all: Vec<Value> = list.packages.iter().map(one).collect();

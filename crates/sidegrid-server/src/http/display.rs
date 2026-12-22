@@ -252,7 +252,8 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
     // What was pressed can always go up again: also when the screen is another one by now, or it was switched off.
     if finger.as_ref().is_none_or(|(finger, _)| finger != "up") {
         let may = shared.may(&caller);
-        if may.is_some_and(|may| !may.command(&command, &with)) {
+        let is_only = |command: &str| shared.values.connections_for(command) <= 1;
+        if may.is_some_and(|may| !may.command(&command, &with, is_only)) {
             return Err(not_on_it());
         }
         if !is_on(&shared, &caller, &command) {

@@ -1,8 +1,10 @@
 //! What must never go wrong with a package: half of one, one that nobody said yes to, or another one lost by it.
+mod given;
 mod held;
 mod kept;
 mod needed;
 mod others;
+mod whole;
 
 use super::offer::setup;
 use super::swap::{MARKS, Mark, Marks, new_old, write_marks};

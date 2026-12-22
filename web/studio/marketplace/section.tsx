@@ -1,6 +1,7 @@
-import { type FormEvent, useCallback, useRef, useState } from "react";
-import type { WireError, WireOffer, WirePackage, WirePackages } from "../../formats/types.ts";
+import { type FormEvent, Fragment, useCallback, useRef, useState } from "react";
+import type { WirePackage, WirePackages } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
+import { Dialog } from "../../ui/dialog.tsx";
 import { Text } from "../../ui/field.tsx";
 import { Icon } from "../../ui/icon.tsx";
 import { Empty, Note } from "../../ui/note.tsx";
@@ -8,43 +9,35 @@ import { Parts } from "../../ui/parts.tsx";
 import { Rows } from "../../ui/rows.tsx";
 import { useEvery } from "../frame/every.ts";
 import { Layout } from "../frame/layout.tsx";
-import { say } from "../frame/messages.tsx";
+import { offerFile, useOffer, whyNot } from "../frame/open/offer.ts";
+import { PackageQuestion } from "../frame/open/package-question.tsx";
+import { UseScreen } from "../frame/open/use-screen.tsx";
+import { Why } from "../frame/open/why.tsx";
+import type { SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
 import { ask, send } from "../server.ts";
 import { Package } from "./package.tsx";
-import { PackageQuestion } from "./package-question.tsx";
 import styles from "./section.module.css";
 
 const EVERY = 5000;
-const GONE = "The server doesn't answer.";
-/** With these the server still has what was chosen, so the user can say yes again. */
-const AGAIN = ["busy", "full", "read-only", "halfway", "failed", "gone"];
+/** From a publisher, and what somebody exported or was a file by itself. */
+const GROUPS = [
+  { title: "Installed packages", about: undefined, isShared: false },
+  {
+    title: "Shared files",
+    about: "Somebody exported these, or they were a file by themselves. No publisher stands behind them.",
+    isShared: true,
+  },
+];
 
-/** Why it was refused, and what is wrong in the package. */
-interface Said {
-  code: string;
-  say: string;
-  problems: string[];
-  /** How many more there are. */
-  more: number;
-}
-
-async function whyNot(answer: Response): Promise<Said> {
-  const { error } = (await answer.json()) as WireError;
-  const problems = (error.findings ?? []).map((finding) => finding.problem);
-  return { code: error.code, say: error.say, problems, more: error.more ?? 0 };
-}
-
-/** What is installed, and installing and removing it. */
-export default function Marketplace() {
+/** What is installed, and installing and removing it. The address names a package that is looked for: `#marketplace/acme.box`. */
+export default function Marketplace({ rest: [asked] }: SectionProps) {
   const [packages, setPackages] = useState<WirePackage[]>();
   /** Why nobody can say what is installed, and whether that is for good. */
   const [unread, setUnread] = useState<{ say: string; broken: boolean }>();
-  const [offer, setOffer] = useState<WireOffer>();
-  const [said, setSaid] = useState<Said>();
-  /** What goes on, in a word. */
-  const [busy, setBusy] = useState("");
+  /** The one whose screens are looked at. */
+  const [shown, setShown] = useState<WirePackage>();
   const file = useRef<HTMLInputElement>(null);
   const last = useRef(0);
 
@@ -68,53 +61,12 @@ export default function Marketplace() {
   }, []);
 
   useEvery(EVERY, look);
-
-  /** Does it, and says why when it isn't done. Gives the answer, or that. */
-  const act = async (word: string, doing: () => Promise<Response>): Promise<Response | Said> => {
-    setBusy(word);
-    setSaid(undefined);
-    let why: Said = { code: "gone", say: GONE, problems: [], more: 0 };
-    try {
-      const answer = await doing();
-      if (answer.ok) return answer;
-      why = await whyNot(answer);
-    } catch {
-      // The server can be gone for a moment.
-    } finally {
-      setBusy("");
-      void look();
-    }
-    setSaid(why);
-    return why;
-  };
-
-  const install = async (offer: WireOffer, yes: boolean, remove?: boolean) => {
-    const done = await act("Installing…", () =>
-      send("POST", `/api/package-offers/${offer.offer}`, { yes, delete: remove }),
-    );
-    if (done instanceof Response) say(`${offer.title} is installed.`);
-    if (done instanceof Response || !AGAIN.includes(done.code)) setOffer(undefined);
-  };
-
-  const cancel = (offer: WireOffer | undefined) => {
-    setOffer(undefined);
-    if (offer) ask(`/api/package-offers/${offer.offer}`, { method: "DELETE" }).catch(() => {});
-  };
-
-  const choose = async (doing: () => Promise<Response>) => {
-    cancel(offer);
-    const answer = await act("Looking at it…", doing);
-    if (!(answer instanceof Response)) return;
-    const chosen = (await answer.json()) as WireOffer;
-    setOffer(chosen);
-    // Only a newer one that does nothing more goes in as it is.
-    if (chosen.ask === "no") await install(chosen, false);
-  };
+  const { offer, said, busy, act, install, cancel, choose } = useOffer(look);
 
   const chooseFile = async () => {
     const chosen = file.current?.files?.[0];
     if (!chosen) return;
-    await choose(() => ask("/api/packages", { method: "POST", body: chosen }));
+    await choose(() => offerFile(chosen));
     // The same file can be chosen again.
     if (file.current) file.current.value = "";
   };
@@ -140,6 +92,7 @@ export default function Marketplace() {
       </>
     );
   }
+  const isLookedFor = asked !== undefined && !offer && !packages.some(({ id }) => id === asked);
   return (
     <>
       <Top title="Marketplace" about="What is installed" />
@@ -176,29 +129,14 @@ export default function Marketplace() {
               </Note>
             )}
             {busy && <Note kind="status">{busy}</Note>}
-            {said && (
-              <Note kind="alert">
-                <p>{said.say}</p>
-                {said.problems.length > 0 && (
-                  <details>
-                    <summary>What is wrong</summary>
-                    <ul>
-                      {[...new Set(said.problems)].map((problem) => (
-                        <li key={problem}>{problem}</li>
-                      ))}
-                      {said.more > 0 && <li>And {said.more} more.</li>}
-                    </ul>
-                  </details>
-                )}
-              </Note>
-            )}
+            {said && <Why said={said} />}
             {offer && offer.ask !== "no" && (
               <PackageQuestion
                 key={offer.offer}
                 offer={offer}
                 busy={busy !== ""}
                 onYes={(remove) => install(offer, true, remove)}
-                onNo={() => cancel(offer)}
+                onNo={cancel}
               />
             )}
             {packages.length === 0 && !offer && !unread && (
@@ -208,20 +146,53 @@ export default function Marketplace() {
                 </p>
               </Empty>
             )}
-            <Rows label="Installed packages">
-              {packages.map((own) => (
-                <Package
-                  key={own.id}
-                  own={own}
-                  busy={busy !== ""}
-                  onLook={() => choose(() => ask(`/api/packages/${own.id}/offer`, { method: "POST" }))}
-                  onRemove={(data) => remove(own.id, data)}
-                />
-              ))}
-            </Rows>
+            {isLookedFor && (
+              <Note>
+                <p>{`${asked} isn't installed. Install it from its file: what you have of it is as before then, with all its settings.`}</p>
+              </Note>
+            )}
+            {GROUPS.map(({ title, about, isShared }) => {
+              const some = packages.filter(({ shared }) => shared === isShared);
+              if (some.length === 0) return null;
+              return (
+                <Fragment key={title}>
+                  {about && (
+                    <div className={styles.group}>
+                      <h3>{title}</h3>
+                      <p>{about}</p>
+                    </div>
+                  )}
+                  <Rows label={title}>
+                    {some.map((own) => (
+                      <Package
+                        key={own.id}
+                        own={own}
+                        on={own.id === asked}
+                        busy={busy !== ""}
+                        onLook={() => choose(() => ask(`/api/packages/${own.id}/offer`, { method: "POST" }))}
+                        onUpdate={() => file.current?.click()}
+                        onScreens={() => setShown(own)}
+                        onRemove={(data) => remove(own.id, data)}
+                      />
+                    ))}
+                  </Rows>
+                </Fragment>
+              );
+            })}
           </section>
         </Parts>
       </Layout>
+      {shown && (
+        <Dialog
+          title={`Screens of ${shown.title}`}
+          onClose={() => setShown(undefined)}
+          foot={<Button onClick={() => setShown(undefined)}>Close</Button>}
+        >
+          {shown.inside?.screens.map(({ id }) => (
+            <UseScreen key={id} name={`${shown.id}/${id}`} onDone={() => setShown(undefined)} />
+          ))}
+        </Dialog>
+      )}
     </>
   );
 }

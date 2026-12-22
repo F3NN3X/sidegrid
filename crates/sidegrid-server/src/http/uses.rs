@@ -24,6 +24,10 @@ pub async fn of_value(State(shared): App, uri: Uri) -> Answer {
     told(look.await?)
 }
 
+pub async fn of_package(State(shared): App, Path(id): Path<String>) -> Answer {
+    told(shared.files(move |store| store.package_uses(&id)).await?)
+}
+
 pub async fn of_connection(State(shared): App, Path(id): Path<String>) -> Answer {
     let is_read = shared.values.read_with(&id).ok_or_else(Wrong::missing)?;
     told(

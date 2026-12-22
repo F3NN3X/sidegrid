@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireMakeExport",
+  "description": "POST /api/export: puts a screen, a page or a theme of the user's own into a package, with all of theirs that it uses.",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "screen",
+        "theme"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "As a screen names it: mine/desk, or sidegrid/classic for a theme with the user's changes."
+    },
+    "page": {
+      "$ref": "../id.schema.json",
+      "description": "Only this page of the screen."
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "What people see. Left out: as it is called."
+    },
+    "author": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "Who made it, as the user wants it said. Left out: nobody is named."
+    }
+  },
+  "required": [
+    "kind",
+    "name"
+  ],
+  "additionalProperties": false
+}

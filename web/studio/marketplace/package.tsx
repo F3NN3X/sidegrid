@@ -1,30 +1,83 @@
-import { useRef, useState } from "react";
-import type { WirePackage } from "../../formats/types.ts";
+import { useEffect, useRef, useState } from "react";
+import type { WirePackage, WirePackageNeed, WireUses } from "../../formats/types.ts";
 import { Ask } from "../../ui/ask.tsx";
 import { Button } from "../../ui/button.tsx";
 import type { State } from "../../ui/dot.tsx";
+import { Note } from "../../ui/note.tsx";
 import { Row } from "../../ui/rows.tsx";
 import { Tick } from "../../ui/switch.tsx";
+import { Uses } from "../draw/uses.tsx";
+import { Inside } from "../frame/open/inside.tsx";
+import { MayList } from "../frame/open/package-question.tsx";
+import { ask as askServer } from "../server.ts";
 import styles from "./package.module.css";
-import { MayList } from "./package-question.tsx";
 
 const DOTS: Record<WirePackage["state"], State> = { ok: "ok", missing: "bad", changed: "warn", unknown: "none" };
+const LACKS: Record<Exclude<WirePackageNeed["state"], "ok">, string> = {
+  missing: "which isn't installed",
+  older: "and the one that is installed is older",
+  changed: "which can't be used now",
+};
 
 interface Props {
   own: WirePackage;
+  /** Somebody was sent here for this one. */
+  on: boolean;
   /** Something goes on with one of them. */
   busy: boolean;
   /** Shows what is in it now, after its files were changed. */
   onLook: () => void;
+  onUpdate: () => void;
+  /** Its screens are looked at, to make copies of them. */
+  onScreens: () => void;
   /** `data`: what it kept goes too. */
   onRemove: (data: boolean) => Promise<unknown>;
 }
 
-/** One that is installed: what it does, and removing it. */
-export function Package({ own, busy, onLook, onRemove }: Props) {
+/** Undefined until it is known, and null when nobody can say. */
+function useUses(id: string, isAsked: boolean) {
+  const [uses, setUses] = useState<WireUses | null>();
+  useEffect(() => {
+    if (!isAsked) return;
+    let isOver = false;
+    askServer(`/api/packages/${id}/uses`)
+      .then(async (answer) => (answer.ok ? ((await answer.json()) as WireUses) : null))
+      .catch(() => null)
+      .then((told) => isOver || setUses(told));
+    return () => {
+      isOver = true;
+    };
+  }, [id, isAsked]);
+  return uses;
+}
+
+function UsedBy({ told }: { told: WireUses | null | undefined }) {
+  if (told === undefined) return <p>One moment</p>;
+  if (told === null) return <p>What uses it can't be told now.</p>;
+  return (
+    <>
+      {told.uses.length > 0 ? <Uses uses={told.uses} open /> : <p>Nothing of yours uses it.</p>}
+      {told.unsure.length > 0 && (
+        <>
+          <p>These can't be read now, so nobody knows whether they use it:</p>
+          <Uses uses={told.unsure} />
+        </>
+      )}
+    </>
+  );
+}
+
+/** One that is installed: what is in it, what it needs and may do, what uses it, and removing it. */
+export function Package({ own, on, busy, onLook, onUpdate, onScreens, onRemove }: Props) {
   const [asked, setAsked] = useState(false);
+  const [isOpen, setOpen] = useState(false);
   const [data, setData] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
+  const place = useRef<HTMLDivElement>(null);
+  const uses = useUses(own.id, asked || isOpen);
+  useEffect(() => {
+    if (on) place.current?.closest("tr")?.scrollIntoView({ block: "nearest" });
+  }, [on]);
   const remove = async () => {
     await onRemove(data);
     setAsked(false);
@@ -33,48 +86,94 @@ export function Package({ own, busy, onLook, onRemove }: Props) {
     setData(false);
     setAsked(true);
   };
+  const lacks = own.needs.filter((one) => one.state !== "ok");
+  const screens = own.inside?.screens.length ?? 0;
+  const isInstalled = own.state !== "unknown";
   return (
     <Row
-      state={DOTS[own.state]}
+      on={on}
+      state={own.state === "ok" && lacks.length > 0 ? "warn" : DOTS[own.state]}
       title={own.title}
       tip={own.id}
       about={[own.version, own.author && `by ${own.author}`].filter(Boolean).join(" ")}
       actions={
         !asked && (
-          <Button ref={button} aria-label={`Remove ${own.title}`} onClick={ask}>
-            Remove
-          </Button>
+          <>
+            {screens > 0 && own.state === "ok" && (
+              <Button aria-label={`Use the screens of ${own.title}`} onClick={onScreens}>
+                {screens === 1 ? "Use its screen" : "Use its screens"}
+              </Button>
+            )}
+            {isInstalled && (
+              <Button aria-label={`Update ${own.title}`} disabled={busy} onClick={onUpdate}>
+                Update from a file
+              </Button>
+            )}
+            <Button ref={button} aria-label={`Remove ${own.title}`} onClick={ask}>
+              Remove
+            </Button>
+          </>
         )
       }
     >
-      {(own.say || own.may.length > 0 || asked) && (
-        <>
-          {own.say && <p>{own.say}</p>}
-          {own.state === "changed" && (
-            <div>
-              <Button onClick={onLook} disabled={busy}>
-                Look at it
-              </Button>
-            </div>
-          )}
-          {own.may.length > 0 && (
-            <details className={styles.does}>
-              <summary>What it does</summary>
-              <MayList may={own.may} />
-            </details>
-          )}
-          {asked && (
-            <Ask by={button} yes="Remove" busy={busy} onYes={remove} onNo={() => setAsked(false)}>
-              <p>Remove {own.title}? Screens and widgets that use it stay empty.</p>
-              {own.kept && (
-                <Tick checked={data} onChange={(event) => setData(event.target.checked)}>
-                  Also remove what it kept, and its connections with their keys
-                </Tick>
-              )}
-            </Ask>
-          )}
-        </>
-      )}
+      <div ref={place} className={styles.about}>
+        {own.say && <p>{own.say}</p>}
+        {own.state === "changed" && (
+          <div>
+            <Button onClick={onLook} disabled={busy}>
+              Look at it
+            </Button>
+          </div>
+        )}
+        {own.inside && <Inside inside={own.inside} />}
+        {lacks.map(({ id, title, version, state }) => (
+          <Note key={id}>
+            <p>{`It needs ${title} ${version} or newer, ${LACKS[state as keyof typeof LACKS]}. Until then what it uses of it is empty.`}</p>
+            {title !== id && <small>{id}</small>}
+          </Note>
+        ))}
+        {own.needs.length > lacks.length && (
+          <details className={styles.does}>
+            <summary>What it needs</summary>
+            <ul className={styles.needs}>
+              {own.needs.map(({ id, title, version, state }) => (
+                <li key={id}>{`${title} ${version} or newer${state === "ok" ? ", which is here" : ""}`}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {own.may.length > 0 && (
+          <details className={styles.does}>
+            <summary>What it may do</summary>
+            <MayList may={own.may} />
+          </details>
+        )}
+        <details
+          className={styles.does}
+          open={asked || isOpen}
+          onToggle={(event) => asked || setOpen(event.currentTarget.open)}
+        >
+          <summary>What uses it</summary>
+          {(asked || isOpen) && <UsedBy told={uses} />}
+        </details>
+        {asked && (
+          <Ask by={button} yes="Remove" busy={busy} onYes={remove} onNo={() => setAsked(false)}>
+            <p>Remove {own.title}?</p>
+            {uses && uses.uses.length > 0 && (
+              <p>
+                What uses it keeps its settings, and is empty where it shows something of this until it is installed
+                again.
+              </p>
+            )}
+            {screens > 0 && <p>Copies you made of its screens stay yours.</p>}
+            {own.kept && (
+              <Tick checked={data} onChange={(event) => setData(event.target.checked)}>
+                Also remove what it kept, and its connections with their keys
+              </Tick>
+            )}
+          </Ask>
+        )}
+      </div>
     </Row>
   );
 }

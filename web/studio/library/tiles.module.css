@@ -113,34 +113,3 @@
   overflow: hidden;
   background: var(--field);
 }
-
-.drop {
-  position: fixed;
-  z-index: 20;
-  inset: 56px 12px 12px;
-  display: grid;
-  place-content: center;
-  border: 2px dashed var(--pick);
-  border-radius: 16px;
-  background: var(--behind);
-  pointer-events: none;
-}
-
-.drop > div {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  max-width: 400px;
-  padding: 28px 32px;
-  border-radius: 14px;
-  background: var(--pop);
-  box-shadow: var(--lift);
-  color: var(--dim);
-  text-align: center;
-  text-wrap: balance;
-  --icon: 30px;
-}
-
-.drop > div > b {
-  color: var(--text);
-}

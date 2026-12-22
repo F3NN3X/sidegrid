@@ -81,6 +81,12 @@ impl Known {
         commands.and_then(Value::as_object).into_iter().flatten()
     }
 
+    /// What its plugin connects to, as it says it there.
+    pub fn connections(&self) -> impl Iterator<Item = &Value> {
+        let connections = self.plugin.as_ref().and_then(|p| p.get("connections"));
+        connections.and_then(Value::as_array).into_iter().flatten()
+    }
+
     /// What its plugin is called among the sources in [`Known::whole`]: as a screen names it, so a value of it goes by one name.
     pub(crate) fn source(&self) -> String {
         format!("pkg.{}", self.id)
@@ -119,6 +125,14 @@ impl Known {
         let ids = installed::usable(root, wanted).into_iter();
         ids.map(|id| Self::read(&root.join("packages").join(&id), &id))
             .collect()
+    }
+
+    /// Those of the packages in the data folder `root` that the widgets of these were made from, and that aren't among them.
+    pub fn behind(root: &Path, known: &[Self]) -> Vec<Self> {
+        Self::installed_of(root, |id| {
+            let mut widgets = known.iter().flat_map(|own| own.widgets.values());
+            !known.iter().any(|own| own.id == id) && widgets.any(|own| plugin_of(own) == Some(id))
+        })
     }
 
     /// From a package folder, or from a folder of them: each folder with a sidegrid.json is one, named as its folder is.

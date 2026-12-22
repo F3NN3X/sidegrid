@@ -9,6 +9,7 @@ import { Line } from "../../form/line.tsx";
 import { Ordered } from "../../form/ordered.tsx";
 import { changeItem, GONE } from "../../form/settings.ts";
 import { actionInWords, inWords, stepInWords } from "../../form/words.ts";
+import { ToPackage } from "../gone.tsx";
 import { IconChoice } from "../icon/icon.tsx";
 import { Kept } from "../kept.tsx";
 import { Opener } from "../opener.tsx";
@@ -115,6 +116,7 @@ function CommandStep({ step, onValue }: { step: { do: string; with?: Words }; on
       {lack && (
         <Note>
           <p>{lack}</p>
+          <ToPackage name={name} />
         </Note>
       )}
     </>

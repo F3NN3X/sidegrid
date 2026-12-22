@@ -7963,6 +7963,52 @@ export interface WireProblem {
   more?: number;
 }
 /**
+ * The answer to POST /api/export: what the user has to know before it is saved.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireExport".
+ */
+export interface WireExport {
+  /**
+   * What to fetch it by: GET /api/export/<export>. It is given once, and only until another one is made.
+   */
+  export: string;
+  /**
+   * What the file is called.
+   */
+  file: string;
+  /**
+   * What the package is called.
+   */
+  id: string;
+  title: string;
+  bytes: number;
+  /**
+   * What is in it, a sentence each.
+   */
+  inside: WireMay[];
+  /**
+   * What was left out, and where or why.
+   */
+  left: WireMay[];
+}
+/**
+ * One thing a package may do, as a person reads it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireMay".
+ */
+export interface WireMay {
+  /**
+   * What it is.
+   */
+  say: string;
+  /**
+   * What is sent for it, to be written small under that.
+   */
+  more?: string;
+}
+/**
  * What the user has of one kind, without what is in them.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -8037,6 +8083,40 @@ export interface WireHistory {
   min: number | null;
   mean: number | null;
   max: number | null;
+}
+/**
+ * What is in a package.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireInside".
+ */
+export interface WireInside {
+  /**
+   * It brings a source of data.
+   */
+  plugin: boolean;
+  /**
+   * Its widgets.
+   */
+  widgets: WireInsideOne[];
+  /**
+   * Its themes.
+   */
+  themes: WireInsideOne[];
+  /**
+   * Its screens. They are used as copies.
+   */
+  screens: WireInsideOne[];
+}
+/**
+ * One of them.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireInsideOne".
+ */
+export interface WireInsideOne {
+  id: string;
+  title: string;
 }
 /**
  * POST /api/package-offers/<offer>.
@@ -8554,7 +8634,7 @@ export interface WireMakeCopy {
   title?: string;
   size?: WireCopySize;
   /**
-   * For a screen of a package: which connection it shows of a kind, by the package and its kind as a connection says it, such as f3nn3x.proxmox/server. Left out: the only one of that kind. A card gets one when the kind it reads can be told (the plugin has one kind, or the widget's commands are all for one); for the rest, the one that was named, if one alone was named for that package. Otherwise it has none yet.
+   * For a screen of a package: which connection it shows of a kind, by the package and its kind as a connection says it, such as f3nn3x.proxmox/server, or by the source of Sidegrid's own, such as weather. Left out: the only one of that kind. A card gets one when the kind it reads can be told (the plugin has one kind, or the widget's commands are all for one); for the rest, the one that was named, if one alone was named for that package. Otherwise it has none yet.
    */
   connections?: {
     [k: string]: Id;
@@ -8574,20 +8654,26 @@ export interface WireCopySize {
   height: number;
 }
 /**
- * One thing a package may do, as a person reads it.
+ * POST /api/export: puts a screen, a page or a theme of the user's own into a package, with all of theirs that it uses.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
- * via the `definition` "WireMay".
+ * via the `definition` "WireMakeExport".
  */
-export interface WireMay {
+export interface WireMakeExport {
+  kind: "screen" | "theme";
   /**
-   * What it is.
+   * As a screen names it: mine/desk, or sidegrid/classic for a theme with the user's changes.
    */
-  say: string;
+  name: string;
+  page?: Id;
   /**
-   * What is sent for it, to be written small under that.
+   * What people see. Left out: as it is called.
    */
-  more?: string;
+  title?: string;
+  /**
+   * Who made it, as the user wants it said. Left out: nobody is named.
+   */
+  author?: string;
 }
 /**
  * GET /api/monitors: the monitors of this PC that are on now.
@@ -8610,7 +8696,7 @@ export interface WireMonitor {
   height: number;
 }
 /**
- * The answer to POST /api/packages, with the file of a package, and to POST /api/package-folder: what the user has to know. Nothing is installed yet.
+ * The answer to POST /api/packages, with the file of a package or a screen, a theme or a widget by itself, and to POST /api/package-folder: what the user has to know. Nothing is installed yet.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireOffer".
@@ -8648,6 +8734,10 @@ export interface WireOffer {
    */
   asks: WireMay[];
   /**
+   * What a screen by itself names and this PC doesn't have, so it goes in without it. Left out: nothing.
+   */
+  left?: WireMay[];
+  /**
    * The packages that are installed and use this one, when it changes what they can do.
    */
   others: WireOfferOther[];
@@ -8657,6 +8747,7 @@ export interface WireOffer {
   changed?: boolean;
   before?: WireOfferBefore;
   kept?: WireOfferKept;
+  inside: WireInside;
 }
 export interface WireOfferOther {
   id: string;
@@ -8872,6 +8963,27 @@ export interface WirePackage {
    * What the user said yes to.
    */
   may: WireMay[];
+  inside?: WireInside;
+  /**
+   * Somebody made it with Export, or it was a file by itself: it is from no publisher.
+   */
+  shared: boolean;
+  /**
+   * The other packages it uses.
+   */
+  needs: WirePackageNeed[];
+}
+export interface WirePackageNeed {
+  id: string;
+  title: string;
+  /**
+   * The oldest one that works.
+   */
+  version: string;
+  /**
+   * older: the one that is here is too old. changed: it is here and can't be used.
+   */
+  state: "ok" | "missing" | "older" | "changed";
 }
 /**
  * The answer to POST /api/pair: what a new display or remote shows, and what it waits with.
@@ -9549,7 +9661,7 @@ export interface WireTypedConnection {
   };
 }
 /**
- * GET /api/value-uses?name= and GET /api/connections/<id>/uses: what of the user's own shows, reads or does something with a value, or with anything of a connection.
+ * GET /api/value-uses?name=, GET /api/connections/<id>/uses and GET /api/packages/<id>/uses: what of the user's own shows, reads or does something with a value, with anything of a connection or with anything of a package.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireUses".

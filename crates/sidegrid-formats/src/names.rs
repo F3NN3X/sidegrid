@@ -167,6 +167,16 @@ impl Catalog {
         )
     }
 
+    /// The name without the place it is read for: weather.temp of weather.berlin.temp. None when it has none.
+    pub(crate) fn without_place(&self, name: &str) -> Option<String> {
+        if Self::find_entry(&self.values, name, None).is_some() {
+            return None;
+        }
+        self.place(name, None)?;
+        let (source, rest) = name.split_once('.')?;
+        Some(format!("{source}.{}", rest.split_once('.')?.1))
+    }
+
     /// The source that brings a command, and what it is.
     pub fn command_of(&self, name: &str) -> Option<Found<'_>> {
         Self::find_entry(&self.commands, name, None).map(found)

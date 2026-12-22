@@ -3,7 +3,7 @@ use crate::access::Access;
 use crate::bundle;
 use crate::explain;
 use crate::finding::{Finding, Level, Report, Rule, Sink};
-use crate::known::Known;
+use crate::known::{Known, plugin_of};
 use crate::limit;
 use crate::names::{Catalog, PLUGIN, Scope, device, is_id, reserved};
 use crate::screen::{self, Around};
@@ -28,7 +28,7 @@ pub(crate) const DEEPEST: usize = 8;
 /// A package has no more folders than this.
 pub(crate) const MOST_FOLDERS: usize = 500;
 /// A file larger than this is an error, whatever it is.
-const LARGEST_ANY: u64 = 20_000_000;
+pub const LARGEST_ANY: u64 = 20_000_000;
 
 const TOP_FILES: [&str; 5] = [
     "sidegrid.json",
@@ -572,7 +572,28 @@ impl Run<'_> {
         let mut scripts = false;
         self.items(&top, &WIDGETS, &mut |dir, doc, sink| {
             scripts |= doc.get("script").is_some();
-            widget::check(doc, dir, &scope, plugin_source.is_some(), &mut used, sink)
+            // One that was made from a widget of another package reads the plugin of that, which has to be among those it needs.
+            let Some(from) = plugin_of(doc).filter(|_| kind == Root::Package) else {
+                return widget::check(doc, dir, &scope, plugin_source.is_some(), &mut used, sink);
+            };
+            if !needs.as_ref().is_some_and(|needs| needs.contains(from)) {
+                return sink.error(
+                    Rule::Names,
+                    "source",
+                    format!(
+                        "the widget reads {from}, which sidegrid.json does not list under \"needs\""
+                    ),
+                    format!(
+                        "add {from} to \"needs\": {{ \"packages\": ... }}, or name another source"
+                    ),
+                );
+            }
+            let given = self.given.iter().find(|known| known.id == from);
+            let scope = match given.filter(|known| known.plugin.is_some()) {
+                Some(known) => Scope::new(known.whole()),
+                None => Scope::new(embedded_catalog()).without(from),
+            };
+            widget::check(doc, dir, &scope, false, &mut used, sink)
         });
         let themes = self.items(&top, &THEMES, &mut |dir, doc, sink| {
             scripts |= doc

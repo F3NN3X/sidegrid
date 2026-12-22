@@ -117,8 +117,22 @@ fn shown_of(root: &Path, owner: Option<&str>, doc: Value) -> Shown {
     let installed = Known::installed_of(root, |id| {
         (is_named(id) || made_from.contains(id)) && can_use(id)
     });
+    // Those of a package can be made from a widget of another one too, which its user said yes to with that.
+    let mut plugins = Agreed::new();
+    for known in &installed {
+        for from in known.widgets.values().filter_map(plugin_of) {
+            let is_so = installed::state_for(root, Some(&known.id), from) == Use::Yes;
+            if is_so && can_use(from) {
+                plugins.insert((known.id.clone(), from.to_string()));
+            }
+        }
+    }
+    let is_there = |id: &str| installed.iter().any(|known| known.id == id);
+    let more = Known::installed_of(root, |id| {
+        !is_there(id) && plugins.iter().any(|(_, from)| from == id)
+    });
     let mut packages = vec![&mine, embedded_known()];
-    packages.extend(&installed);
+    packages.extend(installed.iter().chain(&more));
     let around = Around {
         packages,
         own: "mine",
@@ -133,6 +147,7 @@ fn shown_of(root: &Path, owner: Option<&str>, doc: Value) -> Shown {
         scope: &Scope::new(embedded_catalog()),
         scene: &scene,
         is_listing: false,
+        agreed: plugins,
         used: Used::default(),
         widgets: BTreeMap::new(),
         themes: BTreeMap::new(),
@@ -188,6 +203,7 @@ pub(super) fn reach(doc: &Value, scope: &Scope<'_>, around: &Around<'_>, used: &
         scope,
         scene: &scene,
         is_listing: true,
+        agreed: Agreed::new(),
         used: std::mem::take(used),
         widgets: BTreeMap::new(),
         themes: BTreeMap::new(),
@@ -221,11 +237,15 @@ fn all_on(value: &Value) -> Value {
 /// What the island reads for its next appointment.
 const NEXT: [&str; 2] = ["calendar.next", "calendar.next.at"];
 
+/// Which packages have widgets that read the plugin of another one, and of which.
+type Agreed = BTreeSet<(String, String)>;
+
 struct Walk<'a> {
     scope: &'a Scope<'a>,
     scene: &'a Scene<'a>,
     /// It is for what the user is asked about a package, and not for a display.
     is_listing: bool,
+    agreed: Agreed,
     used: Used,
     widgets: BTreeMap<String, Value>,
     themes: BTreeMap<String, Value>,
@@ -287,8 +307,14 @@ impl Walk<'_> {
             self.gone.insert(name.to_string());
             return;
         };
-        // Only what is the user's own reads the plugin of another package as its own.
-        let plugin = plugin_of(found).filter(|_| package == "mine");
+        // Only what is the user's own reads the plugin of another package as its own, and what the user said yes to with that.
+        let is_agreed = |from: &str| {
+            package == "mine"
+                || self
+                    .agreed
+                    .contains(&(package.to_string(), from.to_string()))
+        };
+        let plugin = plugin_of(found).filter(|from| is_agreed(from));
         let known = plugin.map_or(known, |id| self.scene.uses(id));
         if let Some(id) = plugin.filter(|_| known.is_none()) {
             self.unread.insert(id.to_string());
@@ -334,14 +360,22 @@ impl Walk<'_> {
             return;
         };
         let brings = known.plugin.is_some();
+        // A widget can be made from that of another package, and does what that one's plugin does.
+        let from = plugin_of(found).filter(|from| *from != known.id);
+        let from = from.and_then(|id| match is_own {
+            true => self.scene.uses(id),
+            false => self.scene.behind(id),
+        });
+        let of_other = from.map(|known| Scope::new(known.whole()));
         if is_own {
-            // Its plugin is known here already, and what that does is listed from its own file.
+            // Its own plugin is known here already, and what that does is listed from its own file. That of another package isn't.
+            let scope = of_other.as_ref().unwrap_or(self.scope);
             let plugin = brings.then_some(PLUGIN);
-            widget::uses(found, card, plugin, self.scope, self.scene, &mut self.used);
+            widget::uses(found, card, plugin, scope, self.scene, &mut self.used);
         } else {
             let source = known.source();
             let plugin = brings.then_some(source.as_str());
-            let scope = Scope::new(known.whole());
+            let scope = of_other.unwrap_or_else(|| Scope::new(known.whole()));
             widget::uses(found, card, plugin, &scope, self.scene, &mut self.used);
         }
     }
