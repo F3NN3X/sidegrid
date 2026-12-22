@@ -6,7 +6,10 @@ import { Icon } from "../../../ui/icon.tsx";
 import { Menu, type MenuItem } from "../../../ui/menu.tsx";
 import type { Place } from "../../../ui/pop.tsx";
 import { useDisplays } from "../../frame/displays.ts";
+import { isKey, keysOf } from "../../frame/keys/list.ts";
 import { say } from "../../frame/messages.tsx";
+import { useUncover } from "../../frame/search/offers.ts";
+import { learned } from "../../frame/tip.tsx";
 import type { Editing } from "../editing.ts";
 import { Rename } from "../rename.tsx";
 import { placeOf } from "../several/menu.tsx";
@@ -48,6 +51,7 @@ export function Pages({ edit }: { edit: Editing }) {
     setAll(false);
     opener.current?.focus();
   }, []);
+  useUncover(useCallback(() => setAll(false), []));
   const pageRail = railOf(screen);
   const hasRail = pageRail !== undefined && !pageRail.off;
   // Somebody else took it away. When it comes back, nobody is naming it any more.
@@ -113,12 +117,13 @@ export function Pages({ edit }: { edit: Editing }) {
   const move = (id: string, by: 1 | -1) => {
     if (!pages[pages.findIndex((one) => one.id === id) + by]) return;
     file.change(movePage(id, by));
+    learned("pages");
     // What is moved among others loses the focus.
     next.current = id;
   };
   const typed = (one: Page, event: KeyboardEvent) => {
-    const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key] as 1 | -1 | undefined;
-    if (event.key !== "F2" && !(by && event.ctrlKey)) return;
+    const by = isKey(event, "pageLeft") ? -1 : isKey(event, "pageRight") ? 1 : undefined;
+    if (!isKey(event, "renamePage") && !by) return;
     event.preventDefault();
     if (by) move(one.id, by);
     else setNamed(one.id);
@@ -161,12 +166,12 @@ export function Pages({ edit }: { edit: Editing }) {
       onChoose: () => file.change(railPage(one.id, !isInRail)),
     };
     return [
-      { id: "name", title: "Rename", icon: "edit", keys: "F2", onChoose: () => setNamed(one.id) },
-      { id: "left", title: "Move left", keys: "Ctrl+←", off: at <= 0, onChoose: () => move(one.id, -1) },
+      { id: "name", title: "Rename", icon: "edit", keys: keysOf("renamePage"), onChoose: () => setNamed(one.id) },
+      { id: "left", title: "Move left", keys: keysOf("pageLeft"), off: at <= 0, onChoose: () => move(one.id, -1) },
       {
         id: "right",
         title: "Move right",
-        keys: "Ctrl+→",
+        keys: keysOf("pageRight"),
         off: at === pages.length - 1,
         onChoose: () => move(one.id, 1),
       },

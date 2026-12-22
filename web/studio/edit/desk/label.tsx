@@ -1,5 +1,6 @@
 import type { Box } from "../../../engine/grid/place.ts";
 import { Icon } from "../../../ui/icon.tsx";
+import { keysOf } from "../../frame/keys/list.ts";
 import type { Editing } from "../editing.ts";
 import styles from "./label.module.css";
 
@@ -41,15 +42,15 @@ export function Label({ edit, title, about, box, onCopy, onRemove, onUnlock, onM
     >
       <b>{title}</b>
       <span>{about}</span>
-      <button type="button" aria-label="Duplicate" data-tip="Duplicate (Ctrl+D)" onClick={onCopy}>
+      <button type="button" aria-label="Duplicate" data-tip={`Duplicate (${keysOf("duplicate")})`} onClick={onCopy}>
         <Icon name="copy" />
       </button>
       {onRemove ? (
-        <button type="button" aria-label="Remove" data-tip="Remove (Del)" onClick={onRemove}>
+        <button type="button" aria-label="Remove" data-tip={`Remove (${keysOf("remove")})`} onClick={onRemove}>
           <Icon name="trash" />
         </button>
       ) : (
-        <button type="button" aria-label="Unlock" data-tip="Unlock (Ctrl+L)" onClick={onUnlock}>
+        <button type="button" aria-label="Unlock" data-tip={`Unlock (${keysOf("lock")})`} onClick={onUnlock}>
           <Icon name="unlock" />
         </button>
       )}

@@ -11,7 +11,7 @@ import { lastOpen, ownOf } from "../draw/own.ts";
 import { placesOfWidget, unsureOf } from "../draw/used.ts";
 import { idOf } from "../files/own.ts";
 import { MINE } from "../files/whole.ts";
-import { go } from "../frame/address.ts";
+import { go, replace } from "../frame/address.ts";
 import { DeletedNotes } from "../frame/deleted-notes.tsx";
 import { Layout } from "../frame/layout.tsx";
 import { say } from "../frame/messages.tsx";
@@ -28,10 +28,10 @@ import { CopyQuestion, DeleteQuestion } from "./questions.tsx";
 import styles from "./widgets.module.css";
 
 /** Every widget there is, drawn with the user's values. The address says which kind of them: `#widgets/Games`. */
-export default function Widgets({ rest: [kind] }: SectionProps) {
+export default function Widgets({ rest: [kind, one] }: SectionProps) {
   const around = useAround();
   return around ? (
-    <All around={around} asked={kind} />
+    <All around={around} asked={kind} brought={kind === "open" ? one : undefined} />
   ) : (
     <>
       <Top title="Widgets" />
@@ -51,7 +51,14 @@ type Question =
   | { is: "delete"; name: string; title: string; seen: Around }
   | { is: "put"; thing: Thing };
 
-function All({ around, asked: address }: { around: Around; asked: string | undefined }) {
+interface AllProps {
+  around: Around;
+  asked: string | undefined;
+  /** One that is to be looked at closely, asked for from somewhere else. */
+  brought: string | undefined;
+}
+
+function All({ around, asked: address, brought }: AllProps) {
   const widgets = useMemo(() => widgetsOf(around), [around]);
   const broken = useMemo(() => brokenOf(around), [around]);
   const [from, setFrom] = useState<From>("all");
@@ -59,6 +66,13 @@ function All({ around, asked: address }: { around: Around; asked: string | undef
   const [chosen, choose] = useState<string | null>(null);
   const [question, ask] = useState<Question>();
   const [failed, setFailed] = useState<string>();
+  useEffect(() => {
+    if (brought === undefined) return;
+    setTyped("");
+    setFrom("all");
+    choose(brought);
+    replace("widgets");
+  }, [brought]);
   const deleted = useDeleted();
   const middle = useRef<HTMLDivElement>(null);
 

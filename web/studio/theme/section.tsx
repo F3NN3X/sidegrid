@@ -9,6 +9,7 @@ import type { State } from "../files/document.ts";
 import { useFile } from "../files/use.ts";
 import { inWords } from "../form/words.ts";
 import { go, replace } from "../frame/address.ts";
+import { isKey } from "../frame/keys/list.ts";
 import { TEXTS, useKeys } from "../frame/keys.ts";
 import { Layout } from "../frame/layout.tsx";
 import { say } from "../frame/messages.tsx";
@@ -36,14 +37,15 @@ const USUAL: AsDisplay = {};
 const toScreens = <Button onClick={() => go("screens")}>Go to Screens</Button>;
 
 /** The address names the screen and the page: `#theme/desk/main`. Without a screen it is the one that was open last, here or in Edit. */
-export default function Theme({ rest: [id, page] }: SectionProps) {
+export default function Theme({ rest: [id, page, brought] }: SectionProps) {
   const around = useAround();
   const screens = useMemo(() => around && ownOf(around), [around]);
   useEffect(() => {
     const last = id ? undefined : screens && lastOpen(screens);
     if (last) replace("theme", ...last);
   }, [id, screens]);
-  if (around && screens && id) return <Opened key={id} id={id} page={page} around={around} screens={screens} />;
+  if (around && screens && id)
+    return <Opened key={id} id={id} page={page} brought={brought} around={around} screens={screens} />;
   if (screens?.length !== 0) return <Nothing />;
   return (
     <Nothing title="You have no screen yet">
@@ -85,6 +87,8 @@ interface Props {
   id: string;
   /** What the address says. It can be one that isn't there any more. */
   page: string | undefined;
+  /** A theme to try, asked for from somewhere else. */
+  brought: string | undefined;
   around: Around;
   screens: OwnScreen[];
 }
@@ -92,7 +96,7 @@ interface Props {
 /** What was chosen to be made or done, and is asked about. */
 type Asks = "copy" | "others" | "agent" | "new";
 
-function Opened({ id, page: asked, around, screens }: Props) {
+function Opened({ id, page: asked, brought, around, screens }: Props) {
   const own = useFile("screens", id);
   const { doc: screen, file } = own;
   const [steps] = useState(() => new Steps());
@@ -107,6 +111,11 @@ function Opened({ id, page: asked, around, screens }: Props) {
   const [coming, setComing] = useState<{ name: string; isTried: boolean; said?: string }>();
   /** The details have the focus next: what was pressed in them is gone. */
   const takesFocus = useRef(false);
+  useEffect(() => {
+    if (brought === undefined) return;
+    setComing({ name: brought, isTried: true });
+    replace("theme", id, asked ?? "");
+  }, [brought, id, asked]);
 
   const last = useRef<string>(undefined);
   const byId = (page?: string) => screen?.pages.find((one) => one.id === page);
@@ -155,14 +164,12 @@ function Opened({ id, page: asked, around, screens }: Props) {
     takesFocus.current = false;
   }, [part]);
   useKeys((event) => {
-    if (event.key === "Escape" && !event.ctrlKey && !event.altKey) {
+    if (isKey(event, "back")) {
       if (part) choosePart(undefined, false);
       else if (tried) leave();
       return;
     }
-    if (!event.ctrlKey || event.altKey) return;
-    const key = event.key.toLowerCase();
-    const done = key === "y" || (key === "z" && event.shiftKey) ? "redo" : key === "z" ? "undo" : undefined;
+    const done = isKey(event, "redo") ? "redo" : isKey(event, "undo") ? "undo" : undefined;
     if (!done) return;
     event.preventDefault();
     turn(done);

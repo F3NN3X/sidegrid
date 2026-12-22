@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import type { Card } from "../../../formats/types.ts";
 import { goesOut } from "../../draw/cards.ts";
 import { same } from "../../files/parts.ts";
+import { isKey } from "../../frame/keys/list.ts";
 import { say } from "../../frame/messages.tsx";
 import type { Placer } from "./drag.ts";
 import { groundOf } from "./ground.ts";
@@ -47,12 +48,11 @@ export function useHeld({ now, put, hide }: Placer) {
 
   const typed = (card: Card, event: KeyboardEvent) => {
     const { edit, desk } = now();
-    const { key, shiftKey, ctrlKey, altKey, metaKey } = event;
-    const to = ctrlKey || altKey || metaKey ? undefined : KEYS[key];
+    const to = isKey(event, "move") || isKey(event, "resize") ? KEYS[event.key] : undefined;
     const own = held.current;
-    if (own && (key === "Enter" || key === "Escape")) {
+    if (own && (isKey(event, "drop") || isKey(event, "keep"))) {
       event.preventDefault();
-      if (key === "Enter") {
+      if (isKey(event, "drop")) {
         // Somebody else can have changed the page since it was said what this does: then that is said first.
         const lands = drop(groundOf(edit, desk), own.point, { card: card.id, size: [card.at[2], card.at[3]] });
         if (lands.kind !== "no" && !same(lands, own.lands)) return hold(card, { ...own, lands }, event.currentTarget);
@@ -63,12 +63,12 @@ export function useHeld({ now, put, hide }: Placer) {
     }
     if (!to) {
       // Whatever else is done now, it isn't about what is held.
-      if (key !== "Shift") letGo();
+      if (event.key !== "Shift") letGo();
       return;
     }
     event.preventDefault();
     const ground = groundOf(edit, desk);
-    if (shiftKey) {
+    if (isKey(event, "resize")) {
       letGo();
       const by = to === "right" || to === "below" ? 1 : -1;
       const pulled = resize(ground, card, to === "left" || to === "right" ? "right" : "below", by);

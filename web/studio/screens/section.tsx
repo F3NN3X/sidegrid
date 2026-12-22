@@ -11,7 +11,7 @@ import { Segments } from "../../ui/segments.tsx";
 import { type Around, useAround } from "../draw/around.ts";
 import { troubleOf } from "../files/trouble.ts";
 import { files, useFile } from "../files/use.ts";
-import { go } from "../frame/address.ts";
+import { go, replace } from "../frame/address.ts";
 import { DeletedNotes } from "../frame/deleted-notes.tsx";
 import { look, useDisplays } from "../frame/displays.ts";
 import { useEvery } from "../frame/every.ts";
@@ -104,6 +104,12 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
   const [isMaking, setMaking] = useState(false);
   const [asked, setAsked] = useState<Asked>();
   const deleted = useDeleted();
+  // Asked for from somewhere else.
+  useEffect(() => {
+    if (kind !== "new") return;
+    setMaking(true);
+    replace("screens");
+  }, [kind]);
 
   // By the time it is saved, the displays have it.
   const { is, doc } = state;

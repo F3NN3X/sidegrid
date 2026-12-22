@@ -12,7 +12,9 @@ import { Button } from "../../../ui/button.tsx";
 import { useRested } from "../../draw/rested.ts";
 import { Small } from "../../draw/small.tsx";
 import { follow } from "../../frame/follow.ts";
+import { isKey, keysOf } from "../../frame/keys/list.ts";
 import { isTaken } from "../../frame/keys.ts";
+import { learned, Tip } from "../../frame/tip.tsx";
 import type { Editing } from "../editing.ts";
 import styles from "./all.module.css";
 import { orderPage } from "./changes.ts";
@@ -47,7 +49,7 @@ export function AllPages({ edit, onClose, onMore, onKeyDown, nameOf }: Props) {
   useEffect(() => {
     // Before the canvas hears of it: Escape closes the top thing only.
     const typed = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== "Escape" || isTaken(event) || isDragged.current) return;
+      if (!isKey(event, "close") || isTaken(event) || isDragged.current) return;
       event.preventDefault();
       event.stopPropagation();
       onClose();
@@ -93,7 +95,10 @@ export function AllPages({ edit, onClose, onMore, onKeyDown, nameOf }: Props) {
         cancelAnimationFrame(frame);
         isDragged.current = false;
         setCarried(undefined);
-        if (isDone) file.change(orderPage(own.id, before));
+        if (isDone) {
+          file.change(orderPage(own.id, before));
+          learned("pages");
+        }
       },
     });
   };
@@ -106,13 +111,14 @@ export function AllPages({ edit, onClose, onMore, onKeyDown, nameOf }: Props) {
     <section data-all-pages aria-label="All pages" className={styles.all}>
       <header>
         <h2>All pages</h2>
-        <small>
-          {pages.length === 1
-            ? "1 page"
-            : `${pages.length} pages. Pull one to where it should be, or press Ctrl with an arrow key`}
-        </small>
-        <Button kind="bare" icon="close" tip="Close (Esc)" onClick={onClose} />
+        <small>{pages.length === 1 ? "1 page" : `${pages.length} pages`}</small>
+        <Button kind="bare" icon="close" tip={`Close (${keysOf("close")})`} onClick={onClose} />
       </header>
+      {pages.length > 1 && (
+        <Tip name="pages" className={styles.learn}>
+          Pull a page to where it should be, or press Ctrl with an arrow key.
+        </Tip>
+      )}
       <ul ref={list} style={{ "--shape": size.width / size.height } as CSSProperties}>
         {pages.map((page) => {
           const shown = page.cards.filter(({ off }) => !off).length;

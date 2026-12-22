@@ -48,6 +48,11 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
     if (part !== asked) replace("sources");
   }, [part, asked]);
   useEffect(() => {
+    if (part !== "values" || which !== "open" || !whose) return;
+    setChosen(whose);
+    replace("sources", "values");
+  }, [part, which, whose]);
+  useEffect(() => {
     if (part !== "connections" || !which || !known) return;
     const one = known.connections.find(({ id }) => id === whose);
     if (which === "add" && whose) setOpen({ for: whose });
@@ -147,7 +152,13 @@ export default function Sources({ rest: [asked = "overview", which, whose] }: Se
     if (part === "agents") return <Agents />;
     if (part === "values")
       return list ? (
-        <Values key={which} list={list} source={which} chosen={chosen} onChoose={setChosen} />
+        <Values
+          key={which}
+          list={list}
+          source={which === "open" ? undefined : which}
+          chosen={chosen}
+          onChoose={setChosen}
+        />
       ) : (
         <Waiting />
       );

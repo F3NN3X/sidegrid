@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useRef, useState } from "react";
+import { isAlt, isCtrl, isKey } from "../frame/keys/list.ts";
 import type { File } from "./files.ts";
 import { Preview } from "./picture.tsx";
 import styles from "./tiles.module.css";
@@ -39,21 +40,21 @@ export function Tiles({ label, files, chosen, onChoose, onDelete }: Props) {
     if (!next.delete(name)) next.add(name);
     onChoose([...next]);
   };
-  const press = (name: string, { ctrlKey, shiftKey }: MouseEvent) => {
+  const press = (name: string, event: MouseEvent) => {
     setAt(name);
-    if (ctrlKey) return turn(name);
-    if (!shiftKey || !first) return onChoose([name]);
+    if (isCtrl(event)) return turn(name);
+    if (!event.shiftKey || !first) return onChoose([name]);
     const [from, to] = [names.indexOf(first), names.indexOf(name)].sort((a, b) => a - b) as [number, number];
     onChoose([...new Set([...chosen, ...names.slice(from, to + 1)])]);
   };
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.altKey) return;
-    if (event.ctrlKey && event.key.toLowerCase() === "a") {
+    if (isAlt(event)) return;
+    if (isKey(event, "allFiles")) {
       event.preventDefault();
       return onChoose(names);
     }
-    if (event.key === "Delete" && chosen.size > 0) return onDelete?.();
-    if (event.key === "Escape" && chosen.size > 0) return onChoose([]);
+    if (isKey(event, "deleteFiles") && chosen.size > 0) return onDelete?.();
+    if (isKey(event, "noFiles") && chosen.size > 0) return onChoose([]);
     const all = tiles();
     const now = all.findIndex((tile) => tile.contains(event.target as Node));
     const top = all[0]?.offsetTop;

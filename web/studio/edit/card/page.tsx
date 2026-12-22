@@ -5,6 +5,7 @@ import { NumberField } from "../../../ui/number.tsx";
 import { Draft } from "../../form/draft.tsx";
 import { Line } from "../../form/line.tsx";
 import { go } from "../../frame/address.ts";
+import { Tip } from "../../frame/tip.tsx";
 import { IconChoice } from "../../pick/icon/icon.tsx";
 import { Rules } from "../../pick/rules/rules.tsx";
 import { BackgroundGroup } from "../background/panel.tsx";
@@ -68,7 +69,7 @@ export function PagePanel({ edit }: { edit: Editing }) {
             }
           />
         </Line>
-        {cards.length > 0 && <small className={styles.none}>Choose a widget on the page to change it.</small>}
+        {cards.length > 0 && <Tip name="choose">Choose a widget on the page to change it.</Tip>}
       </Group>
       <Group title="Shown by itself">
         <Rules key={id} {...{ id: edit.id, file, screen, is: edit.is, drawn: edit.drawn }} only={id} />

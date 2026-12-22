@@ -1,0 +1,119 @@
+import { useEffect, useId, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
+import type { WireConnectionKind, WireConnectionKinds } from "../../../formats/types.ts";
+import { Dialog } from "../../../ui/dialog.tsx";
+import { Text } from "../../../ui/field.tsx";
+import { useAround } from "../../draw/around.ts";
+import { ask } from "../../server.ts";
+import { keep, kept } from "../kept.ts";
+import styles from "./dialog.module.css";
+import { finder, type Thing } from "./find.ts";
+import { uncovered } from "./offers.ts";
+import { allThings } from "./things.ts";
+
+const RECENT = "search.recent";
+/** As high as a line is, and as much as the rest of the dialog takes, in px. */
+const [LINE, REST] = [40, 240];
+const [LEAST, MOST] = [3, 10];
+
+function recentIds(): string[] {
+  try {
+    const ids: unknown = JSON.parse(kept(RECENT) ?? "[]");
+    return Array.isArray(ids) ? ids : [];
+  } catch {
+    return [];
+  }
+}
+
+function useKinds() {
+  const [kinds, setKinds] = useState<readonly WireConnectionKind[]>([]);
+  useEffect(() => {
+    // Without them nothing new can be connected from here.
+    ask("/api/connection-kinds")
+      .then(async (answer) => answer.ok && setKinds(((await answer.json()) as WireConnectionKinds).kinds))
+      .catch(() => {});
+  }, []);
+  return kinds;
+}
+
+interface Props {
+  onClose: () => void;
+  onShortcuts: () => void;
+}
+
+export default function Search({ onClose, onShortcuts }: Props) {
+  const around = useAround();
+  const kinds = useKinds();
+  const [asked, setAsked] = useState("");
+  const [at, setAt] = useState(0);
+  const [recent] = useState(recentIds);
+  const id = useId();
+  const all = useMemo(() => allThings(around, kinds, onShortcuts), [around, kinds, onShortcuts]);
+  const find = useMemo(() => finder(all), [all]);
+  const fits = Math.max(LEAST, Math.min(MOST, Math.floor((innerHeight - REST) / LINE)));
+  const found = useMemo(() => {
+    if (asked.trim()) return find(asked);
+    const last = recent.flatMap((one) => all.filter((thing) => thing.id === one));
+    const rest = all.filter((thing) => (thing.kind === "Do" || thing.kind === "Section") && !last.includes(thing));
+    return [...last, ...rest];
+  }, [asked, find, all, recent]);
+  const shown = found.slice(0, fits);
+  const more = asked.trim() ? found.length - shown.length : 0;
+  const on = Math.min(at, shown.length - 1);
+
+  const run = (thing: Thing) => {
+    keep(RECENT, JSON.stringify([thing.id, ...recent.filter((one) => one !== thing.id)].slice(0, MOST)));
+    // Gone first: the focus is back where it was, and a question can come over the page.
+    flushSync(onClose);
+    if (thing.kind === "Page" || thing.kind === "Screen") uncovered();
+    thing.run();
+  };
+  return (
+    <Dialog title="Search" isWide onClose={onClose}>
+      <Text
+        role="combobox"
+        aria-label="Search for a place, a thing or something to do"
+        aria-expanded={shown.length > 0}
+        aria-controls={id}
+        aria-autocomplete="list"
+        aria-activedescendant={shown[on] && `${id}-${on}`}
+        placeholder="A screen, a widget, a value, something to do"
+        autoComplete="off"
+        spellCheck={false}
+        value={asked}
+        onChange={({ target }) => {
+          setAsked(target.value);
+          setAt(0);
+        }}
+        onKeyDown={(event) => {
+          const to = { ArrowDown: on + 1, ArrowUp: on - 1 }[event.key];
+          if (to !== undefined) setAt((to + shown.length) % Math.max(1, shown.length));
+          else if (event.key === "Enter" && shown[on]) run(shown[on]);
+          else return;
+          event.preventDefault();
+        }}
+      />
+      <div id={id} role="listbox" aria-label="Found" className={styles.found}>
+        {shown.map((thing, i) => (
+          // biome-ignore lint/a11y/useKeyWithClickEvents: the keys are heard in the field, which names the one they are on.
+          <div
+            key={thing.id}
+            id={`${id}-${i}`}
+            role="option"
+            tabIndex={-1}
+            aria-selected={i === on}
+            onPointerMove={() => setAt(i)}
+            onClick={() => run(thing)}
+          >
+            <span>{thing.title}</span>
+            {thing.about && <small>{thing.about}</small>}
+            <em>{thing.kind}</em>
+          </div>
+        ))}
+      </div>
+      <p className={styles.more} role="status">
+        {asked.trim() && shown.length === 0 ? "Nothing is called that." : more > 0 ? `and ${more} more` : ""}
+      </p>
+    </Dialog>
+  );
+}

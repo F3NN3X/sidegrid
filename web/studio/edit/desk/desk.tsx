@@ -4,7 +4,9 @@ import { Button } from "../../../ui/button.tsx";
 import { Drawing } from "../../draw/drawing.tsx";
 import { useSide } from "../../frame/edge.tsx";
 import { keep, kept } from "../../frame/kept.ts";
+import { isCtrl, isKey, isMore, keysOf } from "../../frame/keys/list.ts";
 import { isTaken, useKeys } from "../../frame/keys.ts";
+import { Tip } from "../../frame/tip.tsx";
 import { AddButton, PickerPanel } from "../add/panel.tsx";
 import { focusSearch, usePicker } from "../add/picker.ts";
 import type { Editing } from "../editing.ts";
@@ -37,12 +39,12 @@ function useSpace(isOn: (down: boolean) => void) {
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       const button = (event.target as Element).closest?.("button");
-      if (event.key !== " " || isTaken(event) || (button && !button.matches('[data-card][aria-pressed="true"]')))
+      if (!isKey(event, "pan") || isTaken(event) || (button && !button.matches('[data-card][aria-pressed="true"]')))
         return;
       event.preventDefault();
       isOn(true);
     };
-    const up = (event: Event) => (event.type === "blur" || (event as KeyboardEvent).key === " ") && isOn(false);
+    const up = (event: Event) => (event.type === "blur" || isKey(event as KeyboardEvent, "pan")) && isOn(false);
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     window.addEventListener("blur", up);
@@ -125,8 +127,15 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
   }, []);
   useKeys((event) => {
     if (document.querySelector("[data-all-pages]")) return;
-    const done = { "/": !shape && add, "0": event.ctrlKey && fit, "+": () => step(1), "-": () => step(-1) }[event.key];
-    if (!done || event.altKey) return;
+    const done = (
+      [
+        ["add", !shape && add],
+        ["fit", fit],
+        ["zoomIn", () => step(1)],
+        ["zoomOut", () => step(-1)],
+      ] as const
+    ).find(([id]) => isKey(event, id))?.[1];
+    if (!done) return;
     event.preventDefault();
     done();
   });
@@ -135,7 +144,7 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
     const node = box.current as HTMLDivElement;
     // Not from React, which can't stop the window from zooming.
     const turned = (event: WheelEvent) => {
-      if (event.ctrlKey) {
+      if (isCtrl(event)) {
         event.preventDefault();
         const { left, top } = node.getBoundingClientRect();
         const by = Math.exp(-Math.max(-TURN, Math.min(TURN, event.deltaY)) * 0.004);
@@ -157,7 +166,7 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
     const moves = event.button === 1 || (event.button === 0 && (isHand || isSpace));
     if (!moves) {
       if (event.button === 0 && !shape && isFree(event.target))
-        marquee.begin(event, tool === "several" || event.ctrlKey || event.shiftKey);
+        marquee.begin(event, tool === "several" || isMore(event));
       return;
     }
     event.preventDefault();
@@ -224,6 +233,11 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
           onClick={() => list(!hasList)}
         />
       </div>
+      {!shape && !isPreview && !picker.isOpen && page.cards.length > 0 && (
+        <Tip name="place" className={styles.learn}>
+          Press a widget to choose it, and pull it to move it. Hold Space to move the view.
+        </Tip>
+      )}
       {hasList && <CardList edit={edit} side={listSide} onClose={() => list(false)} />}
       {ground.menu}
       {picker.isOpen && !shape && <PickerPanel {...{ edit, desk, picker }} isBeside={beside > 0} />}
@@ -245,17 +259,17 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
           onClick={() => setTool("hand")}
         />
         <i />
-        <Button kind="bare" icon="minus" tip="Zoom out (-)" onClick={() => step(-1)} />
+        <Button kind="bare" icon="minus" tip={`Zoom out (${keysOf("zoomOut")})`} onClick={() => step(-1)} />
         <Button
           kind="bare"
           className={styles.zoom}
-          tip="As large as there is room for (Ctrl+0)"
+          tip={`As large as there is room for (${keysOf("fit")})`}
           aria-pressed={isFitted}
           onClick={fit}
         >
           {`${Math.round((view?.k ?? 1) * 100)} %`}
         </Button>
-        <Button kind="bare" icon="plus" tip="Zoom in (+)" onClick={() => step(1)} />
+        <Button kind="bare" icon="plus" tip={`Zoom in (${keysOf("zoomIn")})`} onClick={() => step(1)} />
         <i />
         <TryButtons edit={edit} looked={looked} menus={menus} />
       </div>
