@@ -31,6 +31,16 @@ impl Far {
         serde_json::from_str(&frame).unwrap()
     }
 
+    /// Says how a command went.
+    async fn answer(&mut self, asked: &Value, error: Option<&str>) {
+        let mut answer = json!({ "jsonrpc": "2.0", "id": asked["id"], "result": {} });
+        if let Some(message) = error {
+            answer =
+                json!({ "jsonrpc": "2.0", "id": asked["id"], "error": { "message": message } });
+        }
+        self.to_source.send(answer.to_string()).await.unwrap();
+    }
+
     /// Answers the two reads, as a made-up Wave Link.
     async fn answer_reads(&mut self) {
         for _ in 0..2 {
@@ -133,8 +143,31 @@ async fn channels_and_mixes_are_read_leveled_and_metered_only_while_wanted() {
         (second["method"].as_str(), second["params"].clone()),
         (Some("setMix"), json!({ "id": "m1", "level": 1.0 }))
     );
+    far.answer(&first, None).await;
+    far.answer(&second, None).await;
     let log = host.log().join("\n");
     assert!(log.contains("that channel is gone") && log.contains("it needs a number as value"));
+
+    // Two presses are two changes, before Wave Link has said anything of the first.
+    for channel in ["c1", "c1", "m1", "gone"] {
+        running.command(Command {
+            name: "wavelink.mute".into(),
+            with: json!({ "channel": channel }),
+        });
+    }
+    for (method, id, muted) in [
+        ("setChannel", "c1", true),
+        ("setChannel", "c1", false),
+        ("setMix", "m1", true),
+    ] {
+        let asked = far.next().await;
+        assert_eq!(asked["method"], json!(method));
+        assert_eq!(asked["params"], json!({ "id": id, "isMuted": muted }));
+        far.answer(&asked, None).await;
+    }
+    // What was changed is read again without a notification.
+    far.answer_reads().await;
+    settle(100).await;
 
     // A change is read again, once, however many notifications come.
     for _ in 0..3 {
@@ -210,6 +243,87 @@ async fn channels_and_mixes_are_read_leveled_and_metered_only_while_wanted() {
         host.values()["wavelink.channels"].as_array().unwrap().len(),
         2
     );
+    running.stop().await;
+}
+
+/// A microphone that is live must never look muted.
+#[tokio::test(start_paused = true)]
+async fn a_mute_shows_only_once_wave_link_says_so_and_whoever_pressed_hears_how_it_went() {
+    let (to_source, incoming) = mpsc::channel(64);
+    let (outgoing, from_source) = mpsc::channel(64);
+    let mut far = Far {
+        to_source,
+        from_source,
+    };
+    let connection = Connection {
+        incoming,
+        outgoing,
+        guard: Box::new(()),
+    };
+    let host = Arc::new(Recorder::new());
+    host.set_wanted(false);
+    let running = start(
+        Arc::new(WaveLink::on(Made(Mutex::new(vec![connection])))),
+        host.clone(),
+    );
+    far.answer_reads().await;
+    settle(100).await;
+    let press = |channel: &str| {
+        let command = Command {
+            name: "wavelink.mute".into(),
+            with: json!({ "channel": channel }),
+        };
+        let hears = running.asks().ask(command).expect("it is taken");
+        hears.expect("it says how it went")
+    };
+    let shown = || host.values()["wavelink.channels"][0]["muted"].clone();
+
+    // Refused: the presser hears it, nothing showed it as muted, and the next press asks for the same again.
+    let hears = press("c1");
+    let asked = far.next().await;
+    assert_eq!(asked["params"]["isMuted"], json!(true));
+    far.answer(&asked, Some("no")).await;
+    assert_eq!(hears.await, Ok(Err("Wave Link refused this.".into())));
+    assert_eq!(shown(), json!(false));
+    assert!(host.log().join("\n").contains("refused wavelink.mute"));
+    far.answer_reads().await;
+    settle(100).await;
+
+    // A read that was under way when it was pressed says nothing any more.
+    let changed = json!({ "jsonrpc": "2.0", "method": "channelChanged", "params": {} });
+    far.to_source.send(changed.to_string()).await.unwrap();
+    let (channels, mixes) = (far.next().await, far.next().await);
+    let hears = press("c1");
+    let asked = far.next().await;
+    assert_eq!(asked["params"]["isMuted"], json!(true));
+    for (read, result) in [
+        (&channels, json!({ "channels": [] })),
+        (&mixes, json!({ "mixes": [] })),
+    ] {
+        let old = json!({ "jsonrpc": "2.0", "id": read["id"], "result": result });
+        far.to_source.send(old.to_string()).await.unwrap();
+    }
+    far.answer(&asked, None).await;
+    assert_eq!(hears.await, Ok(Ok(())));
+    assert_eq!(shown(), json!(false), "it isn't read yet");
+    let read = far.next().await;
+    let muted = json!({ "channels": [{ "id": "c1", "name": "Channel one", "level": 0.5, "isMuted": true }] });
+    let answer = json!({ "jsonrpc": "2.0", "id": read["id"], "result": muted });
+    far.to_source.send(answer.to_string()).await.unwrap();
+    settle(10).await;
+    assert_eq!(shown(), json!(true));
+    let _ = far.next().await;
+
+    // What isn't there, and what is lost with the connection.
+    let gone = press("gone").await;
+    assert_eq!(
+        gone,
+        Ok(Err("Wave Link can't do this: that channel is gone.".into()))
+    );
+    let hears = press("c1");
+    assert_eq!(far.next().await["params"]["isMuted"], json!(false));
+    drop(far);
+    assert!(hears.await.is_err());
     running.stop().await;
 }
 

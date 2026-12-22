@@ -201,12 +201,14 @@ Sound outputs, microphones and apps with a volume, and how loud it is.
 | Name | What it is | Takes |
 | --- | --- | --- |
 | `audio.spectrum` | Sound by pitch | series |
+| `audio.pitch.*` | Sound by pitch of one output, by its id | series |
+| `audio.id` | Output in use, as in the list of them | id |
 | `audio.device` | Output in use | text |
 | `audio.outputs` | Sound outputs | list of items with id, name, kind, level, muted, state |
 | `audio.inputs` | Microphones | list of items with id, name, kind, level, muted, state |
 | `audio.apps` | Apps with sound | list of items with id, name, kind, level, muted, state |
 | `audio.channels` | Everything with a volume | list of items with id, name, kind, level, muted, state |
-| `audio.devices` | Sound levels | list of items with id, name, meter, peak, level |
+| `audio.devices` | Sound levels | list of items with id, name, kind, meter, peak, rms, level |
 
 | Command | What it does | Needs |
 | --- | --- | --- |
@@ -308,6 +310,7 @@ What is playing, in whatever app plays it.
 | `media.album` | Album | text |
 | `media.app` | Music app | text |
 | `media.cover` | Cover | picture |
+| `media.tint` | Colour of the cover | color |
 | `media.playing` | Music is playing | bool |
 | `media.length` | Track length | number, s |
 | `media.position` | Place in the track | number, s |
@@ -514,6 +517,7 @@ The channels and mixes of Elgato Wave Link.
 | Command | What it does | Needs |
 | --- | --- | --- |
 | `wavelink.level` | Set a Wave Link volume | channel (text), value (number) |
+| `wavelink.mute` | Mute or unmute in Wave Link | channel (text) |
 
 ### Weather
 

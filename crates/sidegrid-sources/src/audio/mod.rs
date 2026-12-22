@@ -1,6 +1,8 @@
 //! This PC's sound: every output, microphone and app with a volume, as `audio.channels`, and how loud it is while a page looks.
 //! Windows is read on threads of its own (`win.rs`, `capture/`) and tells by Core Audio's notifications when something changes;
 //! this file turns that into values, and the commands into acts.
+pub(crate) mod average;
+mod pitch;
 mod solo;
 pub(crate) mod spectrum;
 
@@ -63,19 +65,35 @@ pub enum Act {
 }
 
 /// What is measured, and so what is read: costly, and only seen while a page shows it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Measure {
     pub meters: bool,
+    /// The sound by pitch of the output in use.
     pub spectrum: bool,
+    /// And of these outputs, by their channel ids.
+    pub pitch: Vec<String>,
+}
+
+/// How loud one device is.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Level {
+    pub id: String,
+    /// The left and right meter, each 0 to 1.
+    pub left: f64,
+    pub right: f64,
+    /// The average of the last moments, on the scale of the meters.
+    pub average: f64,
 }
 
 /// How loud it is right now.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Levels {
-    /// Output and input ids with the left and right meter, each 0 to 1.
-    pub devices: Vec<(String, f64, f64)>,
+    /// Outputs and inputs.
+    pub devices: Vec<Level>,
     /// 0 to 100 each, from low to high pitch.
     pub bands: Vec<f64>,
+    /// The same of each output that was chosen, by its channel id.
+    pub pitch: Vec<(String, Vec<f64>)>,
 }
 
 pub struct Link {
@@ -222,6 +240,7 @@ impl<M: Machine> Source for Audio<M> {
                 .unwrap_or_default();
             let mut measuring = Measure::default();
             let mut off_since = (None::<Instant>, None::<Instant>);
+            let mut chosen = pitch::Chosen::default();
             let mut wanted = crate::ticker::every(WANTED_EVERY);
             let mut waiting = false;
             context.publish(channel_readings(&channels));
@@ -245,7 +264,7 @@ impl<M: Machine> Source for Audio<M> {
                             return Err(Stop::new("gone", "The sound reader ended."));
                         }
                         let levels = link.levels.borrow_and_update().clone();
-                        context.publish(level_readings(&levels, &channels, measuring));
+                        context.publish(level_readings(&levels, &channels, &measuring));
                     }
                     command = context.command() => match command {
                         Some(command) => match self.acts(&command.name, &command.with, &self.effective(&channels)) {
@@ -265,17 +284,23 @@ impl<M: Machine> Source for Audio<M> {
                             context.state(if hung { State::Waiting } else { State::Ok { note: None } });
                         }
                         let (meters, spectrum) = (context.wanted("audio.devices"), context.wanted("audio.spectrum"));
-                        let before = measuring;
+                        let before = measuring.clone();
                         let (m, sp) = (
                             linger(&mut measuring.meters, &mut off_since.0, meters),
                             linger(&mut measuring.spectrum, &mut off_since.1, spectrum),
                         );
+                        let was_over = chosen.is_over;
+                        let gone = chosen.look(&channels, |name| context.wanted(name));
+                        if chosen.is_over && !was_over {
+                            context.log(&format!("more than {} outputs are asked for by pitch, and the others stay empty", pitch::MOST));
+                        }
+                        measuring.pitch = chosen.ids();
                         if measuring != before {
-                            (link.measure)(measuring);
+                            (link.measure)(measuring.clone());
                         }
                         // What goes off leaves nothing old behind for a page that looks later.
-                        if m == Some(false) || sp == Some(false) {
-                            context.publish(emptied(&channels, m == Some(false), sp == Some(false)));
+                        if m == Some(false) || sp == Some(false) || !gone.is_empty() {
+                            context.publish(emptied(&channels, m == Some(false), sp == Some(false), &gone));
                         }
                     }
                     on = context.pause(Duration::from_secs(3600)) => {
@@ -303,7 +328,7 @@ fn linger(on: &mut bool, since: &mut Option<Instant>, wanted: bool) -> Option<bo
     None
 }
 
-fn emptied(channels: &[Channel], meters: bool, spectrum: bool) -> Vec<Reading> {
+fn emptied(channels: &[Channel], meters: bool, spectrum: bool, pitch: &[String]) -> Vec<Reading> {
     let mut readings = Vec::new();
     if meters {
         readings.push(Reading::new(
@@ -311,13 +336,15 @@ fn emptied(channels: &[Channel], meters: bool, spectrum: bool) -> Vec<Reading> {
             channels
                 .iter()
                 .filter(|c| c.kind != Kind::App)
-                .map(|c| json!({ "id": c.id, "name": c.name, "level": c.level }))
+                .map(|c| json!({ "id": c.id, "name": c.name, "kind": c.kind.word(), "level": c.level }))
                 .collect::<Vec<_>>(),
         ));
     }
     if spectrum {
         readings.push(Reading::new("audio.spectrum", Vec::<f64>::new()));
     }
+    let nothing = |id: &String| Reading::new(pitch::name_of(id), Vec::<f64>::new());
+    readings.extend(pitch.iter().map(nothing));
     readings
 }
 
@@ -350,27 +377,32 @@ fn channel_readings(channels: &[Channel]) -> Vec<Reading> {
             || Reading::empty("audio.device"),
             |c| Reading::new("audio.device", c.name.as_str()),
         ),
+        in_use.map_or_else(
+            || Reading::empty("audio.id"),
+            |c| Reading::new("audio.id", c.id.as_str()),
+        ),
     ]
 }
 
-fn level_readings(levels: &Levels, channels: &[Channel], measuring: Measure) -> Vec<Reading> {
+fn level_readings(levels: &Levels, channels: &[Channel], measuring: &Measure) -> Vec<Reading> {
     let mut readings = Vec::new();
     if measuring.meters {
         let rows: Vec<Value> = channels
             .iter()
             .filter(|c| c.kind != Kind::App)
             .map(|c| {
-                let (left, right) = levels
-                    .devices
-                    .iter()
-                    .find(|(id, ..)| *id == c.id)
-                    .map_or((0.0, 0.0), |(_, l, r)| (*l, *r));
+                let silent = Level::default();
+                let own = levels.devices.iter().find(|level| level.id == c.id);
+                let Level { left, right, average, .. } = own.unwrap_or(&silent);
+                let db = |fraction: f64| scale::meter_db(fraction).map_or(Value::Null, finite);
                 json!({
                     "id": c.id,
                     "name": c.name,
+                    "kind": c.kind.word(),
                     "level": c.level,
                     "meter": { "left": finite(scale::round2(left * 100.0)), "right": finite(scale::round2(right * 100.0)) },
-                    "peak": scale::meter_db(left.max(right)).map_or(Value::Null, finite),
+                    "peak": db(left.max(*right)),
+                    "rms": db(*average),
                 })
             })
             .collect();
@@ -379,6 +411,11 @@ fn level_readings(levels: &Levels, channels: &[Channel], measuring: Measure) -> 
     if measuring.spectrum {
         readings.push(Reading::new("audio.spectrum", levels.bands.clone()));
     }
+    let chosen = levels
+        .pitch
+        .iter()
+        .filter(|(id, _)| measuring.pitch.contains(id));
+    readings.extend(chosen.map(|(id, bands)| Reading::new(pitch::name_of(id), bands.clone())));
     readings
 }
 

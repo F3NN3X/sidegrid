@@ -163,12 +163,16 @@ pub fn mixes_of(result: &Value) -> Option<Vec<Row>> {
     Some(rows(list(result, "mixes"), scale::mix_master_db))
 }
 
-/// The request that sets a level, on a channel or on a mix.
-pub fn set_level(id: u64, row: &str, is_mix: bool, level: u8) -> String {
+/// The request that changes something of a channel or a mix.
+fn set(id: u64, row: &str, is_mix: bool, key: &str, value: Value) -> String {
     let method = if is_mix { "setMix" } else { "setChannel" };
-    request(
-        id,
-        method,
-        Some(json!({ "id": row, "level": f64::from(level) / 100.0 })),
-    )
+    request(id, method, Some(json!({ "id": row, key: value })))
+}
+
+pub fn set_level(id: u64, row: &str, is_mix: bool, level: u8) -> String {
+    set(id, row, is_mix, "level", (f64::from(level) / 100.0).into())
+}
+
+pub fn set_mute(id: u64, row: &str, is_mix: bool, muted: bool) -> String {
+    set(id, row, is_mix, "isMuted", muted.into())
 }

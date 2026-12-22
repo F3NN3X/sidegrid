@@ -23,6 +23,10 @@
       "label": "Cover",
       "type": "picture"
     },
+    "media.tint": {
+      "label": "Colour of the cover",
+      "type": "color"
+    },
     "media.playing": {
       "label": "Music is playing",
       "type": "bool"

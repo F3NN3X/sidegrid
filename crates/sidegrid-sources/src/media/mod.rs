@@ -1,6 +1,7 @@
 //! What is playing, as Windows' media session says it. The session is read on a thread of its own (`win.rs`) and changes by
 //! Windows' events; what this file does is turn those changes into values, and the people's commands into acts.
 pub(crate) mod cover;
+pub(crate) mod tint;
 
 use crate::host::{Context, Run, Source};
 use crate::reading::{Reading, State, Stop, finite};
@@ -29,6 +30,8 @@ pub struct Track {
     pub position: Option<f64>,
     /// The cover that goes with this track and which one it is: a new number is a new cover, 0 is none.
     pub cover: (u64, Option<Arc<Vec<u8>>>),
+    /// The colour of that cover, as `#rrggbb`, when it has one.
+    pub tint: Option<String>,
 }
 
 /// What a person asked the session to do.
@@ -232,6 +235,10 @@ impl Shown {
             readings.push(match address {
                 Some(address) => Reading::new("media.cover", address),
                 None => Reading::empty("media.cover"),
+            });
+            readings.push(match t.tint {
+                Some(tint) => Reading::new("media.tint", tint),
+                None => Reading::empty("media.tint"),
             });
         }
         // The position is published again when it jumped away from where the last one was leading, or the track or play changed.

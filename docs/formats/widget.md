@@ -317,6 +317,15 @@ A name for a set of settings.
 | `title` | text | The name people see. | yes |
 | `set` | object | Settings and their values. | yes |
 
+## SoundLevels
+
+From how many dB on it is amber, and red.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `warning` | number (-60 to 0) or [ValueName](README.md#valuename) | Amber from here on. | no |
+| `danger` | number (-60 to 0) or [ValueName](README.md#valuename) | Red from here on. | no |
+
 ## TrendLine
 
 A level line across a graph.

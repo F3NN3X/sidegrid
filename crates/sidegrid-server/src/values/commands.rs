@@ -6,7 +6,10 @@ use sidegrid_sources::deck::GONE;
 use sidegrid_sources::{Asks, Command, Running};
 use std::collections::HashMap;
 use std::sync::Mutex;
+use std::time::Duration;
 
+/// How long a source has to say how a command went. A page waits for ten seconds.
+const PATIENCE: Duration = Duration::from_secs(6);
 /// The longest text a command is given.
 const LONGEST: usize = 500;
 
@@ -114,17 +117,42 @@ impl Values {
         command: &str,
         with: Map<String, Value>,
     ) -> Result<(), NotDone> {
+        let (asks, command) = self.reached(source, command, with)?;
+        let taken = asks.command(command);
+        taken.then_some(()).ok_or(NotDone::Stopped)
+    }
+
+    /// The same, and waits for how it went where the source says so.
+    pub async fn ask(
+        &self,
+        source: &str,
+        command: &str,
+        with: Map<String, Value>,
+    ) -> Result<(), NotDone> {
+        let (asks, command) = self.reached(source, command, with)?;
+        let Some(hears) = asks.ask(command).ok_or(NotDone::Stopped)? else {
+            return Ok(());
+        };
+        let went = tokio::time::timeout(PATIENCE, hears).await;
+        let nothing = || Err("This wasn't done.".to_string());
+        let went = went.map_or_else(|_| nothing(), |heard| heard.unwrap_or_else(|_| nothing()));
+        went.map_err(NotDone::Failed)
+    }
+
+    fn reached(
+        &self,
+        source: &str,
+        command: &str,
+        with: Map<String, Value>,
+    ) -> Result<(Asks, Command), NotDone> {
         let found = lock(&self.commands.0).get(source).cloned();
         let (reader, asks) = found.ok_or(NotDone::Stopped)?;
         let command = Command {
             name: command.to_string(),
             with: with.into(),
         };
-        if self.look(|held, _, _| held.is_ok(reader)) && asks.command(command) {
-            Ok(())
-        } else {
-            Err(NotDone::Stopped)
-        }
+        let runs = self.look(|held, _, _| held.is_ok(reader));
+        runs.then_some((asks, command)).ok_or(NotDone::Stopped)
     }
 }
 
@@ -173,11 +201,22 @@ mod tests {
             &["timer"]
         }
 
+        fn answers(&self) -> bool {
+            true
+        }
+
         fn run<'a>(&'a self, context: &'a Context) -> Run<'a> {
             Box::pin(async move {
                 context.state(State::Ok { note: None });
-                while let Some(command) = context.command().await {
-                    let _ = self.0.send((command.name, command.with));
+                while let Some(asked) = context.asked().await {
+                    let Command { name, with } = asked.command.clone();
+                    let minutes = with["minutes"].as_f64();
+                    let _ = self.0.send((name, with));
+                    match minutes {
+                        Some(0.0) => drop(asked),
+                        Some(1.0) => asked.answer(Err("Not one.".into())),
+                        _ => asked.answer(Ok(())),
+                    }
                 }
                 Ok(())
             })
@@ -199,6 +238,22 @@ mod tests {
         }
         let asked = said.recv_timeout(patience).expect("a command");
         assert_eq!(asked, ("timer.start".into(), json!({ "minutes": 5 })));
+        let waits = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .expect("a runtime");
+        let not = |why: &str| Err(NotDone::Failed(why.into()));
+        for (minutes, went) in [
+            (5, Ok(())),
+            (1, not("Not one.")),
+            (0, not("This wasn't done.")),
+        ] {
+            let with = with(json!({ "minutes": minutes }));
+            assert_eq!(
+                waits.block_on(values.ask("timer", "timer.start", with)),
+                went
+            );
+        }
         let stopped = values.command("obs", "obs.mic", Map::new());
         assert_eq!(stopped, Err(NotDone::Stopped), "another one doesn't get it");
         running.stop();

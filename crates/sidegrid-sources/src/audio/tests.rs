@@ -62,8 +62,8 @@ async fn a_made_up_machine_is_read_commanded_and_measured_only_while_wanted() {
     // Nothing is wanted, so nothing is measured.
     assert_eq!(measured.try_iter().count(), 0);
     levels.send_replace(Levels {
-        devices: vec![("output:one".into(), 1.0, 0.5)],
         bands: vec![5.0],
+        ..Levels::default()
     });
     settle().await;
     assert!(!host.values().contains_key("audio.devices"));
@@ -74,12 +74,19 @@ async fn a_made_up_machine_is_read_commanded_and_measured_only_while_wanted() {
         measured.try_iter().collect::<Vec<_>>(),
         [Measure {
             meters: true,
-            spectrum: true
+            spectrum: true,
+            pitch: vec!["output:one".into()],
         }]
     );
     levels.send_replace(Levels {
-        devices: vec![("output:one".into(), 1.0, 0.5)],
+        devices: vec![Level {
+            id: "output:one".into(),
+            left: 1.0,
+            right: 0.5,
+            average: 0.75,
+        }],
         bands: vec![5.0, 9.0],
+        ..Levels::default()
     });
     settle().await;
     let values = host.values();
@@ -89,6 +96,9 @@ async fn a_made_up_machine_is_read_commanded_and_measured_only_while_wanted() {
         json!({ "left": 100, "right": 50 })
     );
     assert_eq!(values["audio.devices"][0]["peak"], json!(0));
+    assert_eq!(values["audio.devices"][0]["rms"], json!(-15));
+    assert_eq!(values["audio.devices"][1]["kind"], json!("input"));
+    assert_eq!(values["audio.id"], json!("output:one"));
     assert_eq!(values["audio.devices"].as_array().unwrap().len(), 2);
 
     let command = |name: &str, with| {
@@ -216,5 +226,65 @@ async fn a_solo_pressed_twice_at_once_gives_back_what_was_and_follows_the_apps_t
     settle().await;
     let back: Vec<Act> = asked.try_iter().collect();
     assert!(back.contains(&mute("app:d", false)) && back.contains(&mute("app:b", true)));
+    running.stop().await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_chosen_output_is_heard_only_while_it_is_shown_and_comes_back_by_itself() {
+    let id = |n: usize| format!("output:{{0.0.0.00000000}}.{{A{n}}}");
+    let name = |n: usize| format!("audio.pitch.output-0-0-0-00000000-a{n}");
+    let one = |n| channel(&id(n), Kind::Output, 50, false, n == 0);
+    let mic = channel("input:mic", Kind::Input, 50, false, false);
+    let all = || Some((0..6).map(one).chain([mic.clone()]).collect::<Vec<_>>());
+    let (channels, seen) = watch::channel(all());
+    let (levels, heard) = watch::channel(Levels::default());
+    let (measures, measured) = mpsc::channel();
+    let link = Link {
+        channels: seen,
+        levels: heard,
+        send: Box::new(|_| {}),
+        measure: Box::new(move |on: Measure| measures.send(on).unwrap()),
+        hung: Box::new(|| false),
+        guard: Box::new(()),
+    };
+    let host = Arc::new(Recorder::new());
+    host.set_wanted(false);
+    let running = start(
+        Arc::new(Audio::on(Made(Mutex::new(Some(link))))),
+        host.clone(),
+    );
+    let look = async |milliseconds| {
+        tokio::time::sleep(Duration::from_millis(milliseconds)).await;
+        let all: Vec<Measure> = measured.try_iter().collect();
+        all.into_iter().map(|on| on.pitch).collect::<Vec<_>>()
+    };
+    assert!(look(600).await.is_empty(), "nobody looks");
+    // One that is there, one that isn't, and a microphone, which is never opened.
+    host.want_only(&[&name(1), &name(9), "audio.pitch.input-mic"]);
+    assert_eq!(look(300).await, [vec![id(1)]]);
+    levels.send_replace(Levels {
+        pitch: vec![(id(1), vec![7.0])],
+        ..Levels::default()
+    });
+    settle().await;
+    assert_eq!(host.values()[&name(1)], json!([7.0]));
+    assert!(!host.values().contains_key("audio.spectrum"));
+
+    // Pulled out, and put in again.
+    channels.send_replace(Some(vec![one(0)]));
+    assert_eq!(look(300).await, [Vec::<String>::new()]);
+    assert_eq!(host.values()[&name(1)], json!([]));
+    channels.send_replace(all());
+    assert_eq!(look(300).await, [vec![id(1)]]);
+
+    // No more than a few at once, and those that were first stay.
+    let many: Vec<String> = (0..6).map(name).collect();
+    host.want_only(&many.iter().map(String::as_str).collect::<Vec<_>>());
+    assert_eq!(look(300).await, [vec![id(1), id(0), id(2), id(3)]]);
+    assert!(host.log().join("\n").contains("more than 4 outputs"));
+    host.set_wanted(false);
+    assert!(look(1000).await.is_empty(), "a page that comes and goes");
+    assert_eq!(look(1500).await, [Vec::<String>::new()]);
+    assert_eq!(host.values()[&name(1)], json!([]));
     running.stop().await;
 }

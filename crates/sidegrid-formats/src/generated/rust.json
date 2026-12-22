@@ -4916,6 +4916,115 @@
         "upright": {
           "type": "boolean",
           "description": "Stands instead of lies."
+        },
+        "min": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": -60,
+              "maximum": -10
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "Where it begins, in dB. -60 when left out, and no meter says less."
+        },
+        "max": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": -30,
+              "maximum": 6
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "Where it ends, in dB. 0 when left out, which is as loud as sound gets."
+        },
+        "levels": {
+          "type": "object",
+          "title": "SoundLevels",
+          "description": "From how many dB on it is amber, and red.",
+          "properties": {
+            "warning": {
+              "oneOf": [
+                {
+                  "type": "number",
+                  "minimum": -60,
+                  "maximum": 0
+                },
+                {
+                  "$ref": "#/$defs/ValueName"
+                }
+              ],
+              "description": "Amber from here on."
+            },
+            "danger": {
+              "oneOf": [
+                {
+                  "type": "number",
+                  "minimum": -60,
+                  "maximum": 0
+                },
+                {
+                  "$ref": "#/$defs/ValueName"
+                }
+              ],
+              "description": "Red from here on."
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
+        },
+        "response": {
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "instant",
+                "quick",
+                "smooth"
+              ]
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "How it follows the sound. instant shows each reading as it comes, and is what it does when this is left out. quick is up at once and down slowly, as on a mixer. smooth is slow both ways, as an old meter with a needle."
+        },
+        "curve": {
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "even",
+                "console"
+              ]
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "How its dB are spread. even has the same room for each, and is what it does when this is left out. console has more room near 0 dB, where it matters, as on a mixer."
+        },
+        "hold": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "How many seconds a line stays where it was loudest, before it falls. 0 or left out: no line."
+        },
+        "scale": {
+          "$ref": "#/$defs/SwitchOrName",
+          "description": "Shows the numbers of its scale beside it, in dB."
         }
       },
       "required": [
@@ -7968,6 +8077,114 @@
         },
         "spectrum": {
           "$ref": "#/$defs/ValueName"
+        },
+        "bands": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 32
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "How many bars it has. 0 or left out: as many as there is room for."
+        },
+        "min": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": -70,
+              "maximum": -10
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "Where a bar begins, in dB. -70 when left out, and nothing says less."
+        },
+        "max": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": -40,
+              "maximum": 0
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "Where a bar is full, in dB. 0 when left out, which is as loud as sound gets."
+        },
+        "tilt": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 6
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "Lifts high pitches and lowers deep ones, by so many dB for each octave from 1 kHz. Music looks even with 3. 0 when left out."
+        },
+        "rise": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "How many seconds a bar takes for most of its way up. 0 when left out: at once."
+        },
+        "fall": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "How many seconds a bar takes for most of its way down. 0 when left out: at once."
+        },
+        "hold": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "How many seconds a mark stays where a bar was highest, before it falls. 0: no marks. Left out, the theme decides."
+        },
+        "boost": {
+          "$ref": "#/$defs/SwitchOrName",
+          "description": "Makes quiet sound larger, up to four times, so that the highest bar comes near the top."
+        },
+        "gain": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 4
+            },
+            {
+              "$ref": "#/$defs/ValueName"
+            }
+          ],
+          "description": "Makes every bar so many times as high, after boost. 1 when left out."
         }
       },
       "required": [

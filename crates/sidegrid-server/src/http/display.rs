@@ -271,7 +271,7 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
         };
         shared.logic.act(display.as_deref(), act).await?;
     } else {
-        shared.values.command(source, &command, with)?;
+        shared.values.ask(source, &command, with).await?;
     }
     Ok(StatusCode::ACCEPTED.into_response())
 }

@@ -11,6 +11,114 @@
   "properties": {
     "spectrum": {
       "$ref": "../value-name.schema.json"
+    },
+    "bands": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 32
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "How many bars it has. 0 or left out: as many as there is room for."
+    },
+    "min": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -70,
+          "maximum": -10
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "Where a bar begins, in dB. -70 when left out, and nothing says less."
+    },
+    "max": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -40,
+          "maximum": 0
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "Where a bar is full, in dB. 0 when left out, which is as loud as sound gets."
+    },
+    "tilt": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 6
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "Lifts high pitches and lowers deep ones, by so many dB for each octave from 1 kHz. Music looks even with 3. 0 when left out."
+    },
+    "rise": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "How many seconds a bar takes for most of its way up. 0 when left out: at once."
+    },
+    "fall": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "How many seconds a bar takes for most of its way down. 0 when left out: at once."
+    },
+    "hold": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "How many seconds a mark stays where a bar was highest, before it falls. 0: no marks. Left out, the theme decides."
+    },
+    "boost": {
+      "$ref": "../switch-or-name.schema.json",
+      "description": "Makes quiet sound larger, up to four times, so that the highest bar comes near the top."
+    },
+    "gain": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 4
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "Makes every bar so many times as high, after boost. 1 when left out."
     }
   },
   "required": [

@@ -5,8 +5,9 @@ use super::capture::{Loopback, Meter};
 use super::endpoints::Sound;
 use super::notify::{Msg, Waker};
 use super::{Busy, HUNG};
+use crate::audio::average::Average;
 use crate::audio::spectrum::{self, WINDOW};
-use crate::audio::{Act, Channel, Kind, Levels, Link, Machine, Measure};
+use crate::audio::{Act, Channel, Kind, Level, Levels, Link, Machine, Measure};
 use crate::reading::Stop;
 use crate::scale;
 use std::collections::HashMap;
@@ -16,7 +17,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::sync::watch;
 use windows::Win32::Media::Audio::{
-    IMMDeviceEnumerator, IMMNotificationClient, MMDeviceEnumerator,
+    IMMDevice, IMMDeviceEnumerator, IMMNotificationClient, MMDeviceEnumerator,
 };
 use windows::Win32::System::Com::{
     CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
@@ -79,18 +80,91 @@ impl Machine for System {
     }
 }
 
-/// What is measured now, and what it needs kept open.
-#[derive(Default)]
-struct Measuring {
+/// What is measured now, and what it needs kept open. A test has made-up meters and loopbacks.
+struct Measuring<M = Meter, L = Loopback> {
     on: Measure,
-    meters: HashMap<String, Meter>,
-    loopback: Option<(String, Loopback)>,
-    samples: Vec<f32>,
-    last: Option<Instant>,
+    meters: HashMap<String, (M, Average)>,
+    /// The outputs that are heard, by channel id. One that is in use and chosen too is heard once.
+    heard: HashMap<String, Heard<L>>,
     /// When what could not be opened is tried again, by channel id.
     retry: HashMap<String, Instant>,
-    /// The output that could not be opened, and when it is tried again: another output starts at once.
-    loopback_retry: Option<(String, Instant)>,
+    heard_retry: HashMap<String, Instant>,
+}
+
+/// An output that is heard, and the last of what it played.
+struct Heard<L> {
+    loopback: L,
+    samples: Vec<f32>,
+    last: Option<Instant>,
+}
+
+impl Heard<Loopback> {
+    /// None when the stream is gone.
+    fn bands(&mut self) -> Option<Vec<f64>> {
+        let before = self.samples.len();
+        if !self.loopback.drain(&mut self.samples) {
+            return None;
+        }
+        // A loopback sends nothing while nothing plays: the time that went by is silence.
+        if self.samples.len() == before {
+            let quiet = self.last.map_or(0.0, |t| t.elapsed().as_secs_f32());
+            self.samples.resize(
+                before + ((quiet * self.loopback.rate) as usize).min(WINDOW),
+                0.0,
+            );
+        }
+        self.last = Some(Instant::now());
+        let keep = self.samples.len().saturating_sub(WINDOW);
+        self.samples.drain(..keep);
+        Some(spectrum::bands(&self.samples, self.loopback.rate))
+    }
+}
+
+/// The device of a channel, by Windows' own id.
+fn device_of(sound: &Sound, channel: &str) -> Option<IMMDevice> {
+    let (_, id) = channel.split_once(':')?;
+    sound.device(id)
+}
+
+impl<M, L> Measuring<M, L> {
+    fn new() -> Self {
+        Self {
+            on: Measure::default(),
+            meters: HashMap::new(),
+            heard: HashMap::new(),
+            retry: HashMap::new(),
+            heard_retry: HashMap::new(),
+        }
+    }
+
+    /// Takes another wish, and closes what nobody asks for any more: after the last one no levels are read that would do it.
+    fn want(&mut self, on: Measure, channels: &[Channel]) {
+        self.on = on;
+        if !self.on.meters {
+            self.meters.clear();
+            self.retry.clear();
+        }
+        self.close_others(channels);
+    }
+
+    fn playing(&self, channels: &[Channel]) -> Option<String> {
+        let playing = channels.iter().find(|c| c.in_use && self.on.spectrum);
+        playing.map(|c| c.id.clone())
+    }
+
+    /// Closes every output but the one in use and those that were chosen, as far as they are there. Gives those.
+    fn close_others(&mut self, channels: &[Channel]) -> Vec<String> {
+        let is_there = |id: &&String| channels.iter().any(|c| c.id == **id);
+        let mut wanted: Vec<String> = self.playing(channels).into_iter().collect();
+        for id in self.on.pitch.iter().filter(is_there) {
+            if !wanted.contains(id) {
+                wanted.push(id.clone());
+            }
+        }
+        self.heard.retain(|id, _| wanted.contains(id));
+        self.heard_retry.retain(|id, _| wanted.contains(id));
+        wanted
+    }
 }
 
 impl Measuring {
@@ -104,13 +178,10 @@ impl Measuring {
                     if self.retry.get(&c.id).is_some_and(|at| *at > Instant::now()) {
                         continue;
                     }
-                    let meter =
-                        c.id.split_once(':')
-                            .and_then(|(_, id)| sound.device(id))
-                            .and_then(|d| Meter::open(&d));
-                    match meter {
+                    match device_of(sound, &c.id).and_then(|d| Meter::open(&d)) {
                         Some(meter) => {
-                            self.meters.insert(c.id.clone(), meter);
+                            self.meters
+                                .insert(c.id.clone(), (meter, Average::default()));
                         }
                         None => {
                             self.retry.insert(c.id.clone(), Instant::now() + RETRY);
@@ -119,76 +190,69 @@ impl Measuring {
                     }
                 }
                 // A meter that has died is taken away, and opened anew at the next look.
-                match self.meters.get(&c.id).and_then(Meter::peaks) {
-                    Some((l, r)) => levels.devices.push((
-                        c.id.clone(),
-                        scale::meter_of_amplitude(l),
-                        scale::meter_of_amplitude(r),
-                    )),
+                let own = self.meters.get_mut(&c.id);
+                let read = own.and_then(|(meter, average)| {
+                    let (left, right) = meter.peaks()?;
+                    Some((left, right, average.add(left, right, Instant::now())))
+                });
+                match read {
+                    Some((left, right, average)) => levels.devices.push(Level {
+                        id: c.id.clone(),
+                        left: scale::meter_of_amplitude(left),
+                        right: scale::meter_of_amplitude(right),
+                        average: scale::meter_of_amplitude(average),
+                    }),
                     None => {
                         self.meters.remove(&c.id);
                         self.retry.insert(c.id.clone(), Instant::now() + RETRY);
                     }
                 }
             }
-        } else {
-            self.meters.clear();
-            self.retry.clear();
         }
-        if self.on.spectrum {
-            levels.bands = self.spectrum(sound, channels);
-        } else {
-            self.loopback = None;
-            self.loopback_retry = None;
-        }
+        self.pitch(sound, channels, &mut levels);
         levels
     }
 
-    fn spectrum(&mut self, sound: &Sound, channels: &[Channel]) -> Vec<f64> {
-        let playing = channels
-            .iter()
-            .find(|c| c.in_use)
-            .and_then(|c| c.id.split_once(':'))
-            .map(|(_, id)| id.to_string());
-        if self.loopback.as_ref().map(|(id, _)| id) != playing.as_ref() {
-            if self
-                .loopback_retry
-                .as_ref()
-                .is_some_and(|(id, at)| Some(id) == playing.as_ref() && *at > Instant::now())
-            {
-                return Vec::new();
+    /// Hears the output in use and those that were chosen, and closes all others.
+    fn pitch(&mut self, sound: &Sound, channels: &[Channel], levels: &mut Levels) {
+        let playing = self.playing(channels);
+        for id in self.close_others(channels) {
+            let bands = self.bands(sound, &id).unwrap_or_default();
+            if self.on.pitch.contains(&id) {
+                levels.pitch.push((id.clone(), bands.clone()));
             }
-            self.samples.clear();
-            let playing_id = playing.clone();
-            self.loopback = playing.and_then(|id| {
-                let loopback = Loopback::open(&sound.device(&id)?)?;
-                Some((id, loopback))
-            });
-            self.loopback_retry = match (&self.loopback, playing_id) {
-                (None, Some(id)) => Some((id, Instant::now() + RETRY)),
-                _ => None,
-            };
+            if playing.as_ref() == Some(&id) {
+                levels.bands = bands;
+            }
         }
-        let Some((id, loopback)) = &self.loopback else {
-            return Vec::new();
-        };
-        let id_before = id.clone();
-        let before = self.samples.len();
-        if !loopback.drain(&mut self.samples) {
-            self.loopback = None;
-            self.loopback_retry = Some((id_before, Instant::now() + RETRY));
-            return Vec::new();
+    }
+
+    /// None while it can't be heard. It is tried again after a while.
+    fn bands(&mut self, sound: &Sound, id: &str) -> Option<Vec<f64>> {
+        if !self.heard.contains_key(id) {
+            if self
+                .heard_retry
+                .get(id)
+                .is_some_and(|at| *at > Instant::now())
+            {
+                return None;
+            }
+            if let Some(loopback) = device_of(sound, id).and_then(|d| Loopback::open(&d)) {
+                let heard = Heard {
+                    loopback,
+                    samples: Vec::new(),
+                    last: None,
+                };
+                self.heard.insert(id.to_string(), heard);
+            }
         }
-        // A loopback sends nothing while nothing plays: the time that went by is silence.
-        if self.samples.len() == before {
-            let quiet = self.last.map_or(0.0, |t| t.elapsed().as_secs_f32());
-            self.samples
-                .resize(before + ((quiet * loopback.rate) as usize).min(WINDOW), 0.0);
+        let bands = self.heard.get_mut(id).and_then(Heard::bands);
+        if bands.is_none() {
+            self.heard.remove(id);
+            self.heard_retry
+                .insert(id.to_string(), Instant::now() + RETRY);
         }
-        self.last = Some(Instant::now());
-        let keep = self.samples.len().saturating_sub(WINDOW);
-        self.samples.drain(..keep);
-        spectrum::bands(&self.samples, loopback.rate)
+        bands
     }
 }
 
@@ -244,7 +308,7 @@ fn listen(
     stop: &AtomicBool,
     busy: &Busy,
 ) {
-    let mut measuring = Measuring::default();
+    let mut measuring = Measuring::new();
     let mut now = busy.call(|| sound.read());
     channels.send_replace(Some(now.clone()));
     let mut next_level = Instant::now();
@@ -279,7 +343,7 @@ fn listen(
                         Msg::Act(..) => {}
                         Msg::Measure(on) => {
                             first_levels |= on != measuring.on && on != Measure::default();
-                            measuring.on = on;
+                            busy.call(|| measuring.want(on, &now));
                         }
                     }
                 }
@@ -313,5 +377,64 @@ fn listen(
                 });
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::rc::Rc;
+
+    /// Made-up meters and loopbacks: what is dropped is closed, and no device is opened.
+    #[test]
+    fn what_nobody_asks_for_any_more_is_closed_at_once() {
+        let output = |id: &str, in_use| Channel {
+            id: id.into(),
+            name: String::new(),
+            kind: Kind::Output,
+            level: 0,
+            muted: false,
+            in_use,
+        };
+        let channels = [output("a", true), output("b", false), output("c", false)];
+        let (meter, loopback) = (Rc::new(()), Rc::new(()));
+        let mut measuring = Measuring::<Rc<()>, Rc<()>>::new();
+        let pitch = |ids: &[&str]| ids.iter().map(|id| id.to_string()).collect::<Vec<_>>();
+        let all = Measure {
+            meters: true,
+            spectrum: true,
+            pitch: pitch(&["b", "c"]),
+        };
+        measuring.want(all.clone(), &channels);
+        for id in ["a", "b", "c"] {
+            let heard = Heard {
+                loopback: loopback.clone(),
+                samples: Vec::new(),
+                last: None,
+            };
+            measuring.heard.insert(id.into(), heard);
+            let own = (meter.clone(), Average::default());
+            measuring.meters.insert(id.into(), own);
+        }
+        let open = || {
+            (
+                Rc::strong_count(&meter) - 1,
+                Rc::strong_count(&loopback) - 1,
+            )
+        };
+        let mut on = all.clone();
+        measuring.want(on.clone(), &channels);
+        assert_eq!(open(), (3, 3), "all of it is wanted");
+        on.pitch = pitch(&["b"]);
+        measuring.want(on.clone(), &channels);
+        assert_eq!(open(), (3, 2), "one that was chosen isn't any more");
+        on.meters = false;
+        measuring.want(on.clone(), &channels);
+        assert_eq!(open(), (0, 2), "no meters");
+        on.spectrum = false;
+        measuring.want(on, &channels);
+        assert_eq!(open(), (0, 1), "the one in use isn't heard");
+        measuring.want(Measure::default(), &channels);
+        assert_eq!(open(), (0, 0), "nobody looks");
     }
 }
