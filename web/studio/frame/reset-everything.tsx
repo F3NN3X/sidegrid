@@ -44,6 +44,7 @@ export function ResetEverything({ reset, onDone }: Props) {
       </Button>
       {isAsked && (
         <Dialog
+          help="files-and-backups/reset-everything"
           title="Reset everything?"
           onClose={close}
           foot={

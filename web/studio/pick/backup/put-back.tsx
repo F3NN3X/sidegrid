@@ -31,6 +31,7 @@ export function PutBack({ backup, inside, now, onClose }: Props) {
   const parts = PARTS.filter(({ key }) => inside[key] > 0 || !now || now[key] > 0);
   return (
     <Dialog
+      help="files-and-backups/put-one-back"
       title="Put this backup back?"
       onClose={() => isBusy || onClose()}
       foot={

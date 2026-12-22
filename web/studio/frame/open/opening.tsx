@@ -37,7 +37,12 @@ export default function Opening({ file, more, onClose }: Props) {
   if (kind === undefined) return null;
   if (kind === "unread" || file.size > LARGEST)
     return (
-      <Dialog title="Open a file" onClose={onClose} foot={<Button onClick={onClose}>Close</Button>}>
+      <Dialog
+        help="files-and-backups/bring-in-a-file"
+        title="Open a file"
+        onClose={onClose}
+        foot={<Button onClick={onClose}>Close</Button>}
+      >
         <p className={styles.about}>{about}</p>
         {kind === "unread" ? (
           <Note kind="alert">It can't be read. If it is a folder, open the files in it.</Note>
@@ -70,6 +75,7 @@ function OfPackage({ file, about, onClose }: OneProps) {
   const isAsking = offer && offer.ask !== "no" && !done;
   return (
     <Dialog
+      help="files-and-backups/bring-in-a-file"
       title={done ? `${done.title} is installed` : "Open a file"}
       onClose={close}
       foot={
@@ -141,6 +147,7 @@ function OfLibrary({ file, about, word, onClose }: OneProps) {
   useEffect(() => void (word === "" && add()), [file]);
   return (
     <Dialog
+      help="files-and-backups/bring-in-a-file"
       title="Open a file"
       onClose={onClose}
       foot={

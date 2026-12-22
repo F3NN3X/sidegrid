@@ -32,22 +32,9 @@ The icons on the left are the sections of the studio.
 
 `Ctrl+K` finds anything from anywhere: a page, a widget, a value, an article of this Help, or something to do.
 
-## Theme
+## Make it look as you like
 
-A theme is what everything on a screen looks like: colours, letters, cards and what moves behind them. Under [Theme](studio:theme) you see it on your own screen.
-
-- **Is for** says whether it is for the whole screen or only for this page.
-- A **palette** is the same theme in other colours.
-- To change one part, click it on the page or choose it under **One part**. That change is in the theme, so every screen that wears it has it too.
-- **Save as theme** makes a copy with your changes, under a name of its own.
-
-## Library
-
-The [Library](studio:library) keeps the files you bring: pictures, videos, icons and fonts, for all your screens. Drop them there or press **Add files**. The files you add stay where they are on your PC, and Sidegrid works with a copy.
-
-## Marketplace
-
-Under [Marketplace](studio:marketplace) is what you have from others. A package can bring widgets, themes, screens or a new data source. It is a file that ends in `.sidegrid`: press **Install from a file**, and Sidegrid says what it may do before anything is installed.
+[Themes](themes.md) decide colours and cards, [backgrounds](backgrounds.md) what is behind them. What you bring is kept in the [library](library.md), and what others made comes through the [Marketplace](packages.md).
 
 ## Rules
 

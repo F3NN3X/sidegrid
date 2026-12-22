@@ -8,16 +8,16 @@ export const OF_SECTION: Readonly<Record<string, string>> = {
   "screens/new": "first-screen",
   "first-run": "first-screen",
   edit: "edit",
-  theme: "sidegrid/theme",
+  theme: "themes",
   widgets: "widgets",
-  builder: "widgets/a-widget-of-your-own",
-  library: "sidegrid/library",
-  marketplace: "sidegrid/marketplace",
+  builder: "own-widgets",
+  library: "library",
+  marketplace: "packages",
   rules: "sidegrid/rules",
   sources: "values",
   "sources/connections": "connections",
   "sources/decks": "connections/stream-deck",
-  "sources/agents": "values/coding-agents",
+  "sources/agents": "coding-agents",
   "sources/values": "values/look-at-a-value",
 };
 
@@ -27,9 +27,9 @@ export const OF_SETTINGS: Readonly<Record<string, string>> = {
   look: "settings/look",
   units: "settings/units-and-time",
   network: "settings/network",
-  backups: "settings/backups",
+  backups: "files-and-backups/make-a-backup",
   safety: "settings/safety",
-  trouble: "settings/troubleshoot",
+  trouble: "troubleshooting/the-log-and-the-report",
   about: "settings/about",
 };
 

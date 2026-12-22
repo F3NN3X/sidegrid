@@ -89,6 +89,7 @@ export function ProgramForm({ own, from, onAllowed, onClose }: Props) {
     return (
       // Another dialog than the one before it, so the focus begins anew.
       <Dialog
+        help="programs/starting-a-program"
         key="yes"
         title={`Allow ${title.trim()}?`}
         onClose={onClose}
@@ -114,6 +115,7 @@ export function ProgramForm({ own, from, onAllowed, onClose }: Props) {
     );
   return (
     <Dialog
+      help="programs/starting-a-program"
       key="what"
       title={own ? `Change ${own.title}` : "Allow a program"}
       onClose={onClose}

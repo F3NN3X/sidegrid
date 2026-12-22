@@ -42,6 +42,7 @@ export function CopyQuestion({ name: from, title: was, around, onMade, onClose }
   const plugin = source.startsWith("pkg.") && around.packages[source.slice("pkg.".length)];
   return (
     <Dialog
+      help="own-widgets/begin"
       title={isMine ? `Copy ${was}` : "Make your own"}
       onClose={onClose}
       foot={

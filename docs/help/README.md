@@ -12,12 +12,28 @@ What Sidegrid is and how it works. In the studio, `F1` opens the article about w
 - [Edit](edit.md)
 - [Widgets](widgets.md)
 - [Displays](displays.md)
+- [Themes](themes.md)
+- [Backgrounds and pictures](backgrounds.md)
+- [The library](library.md)
+- [The Marketplace and packages](packages.md)
+- [A widget of your own](own-widgets.md)
 
 ## Values
 
 - [Values and where they come from](values.md)
 - [What you can connect](connections.md)
 - [When a widget shows nothing](shows-nothing.md)
+
+## Do more with it
+
+- [Programs you can control](programs.md)
+- [Coding agents](coding-agents.md)
+
+## Look after it
+
+- [Files and backups](files-and-backups.md)
+- [Start, the tray and when something is wrong](troubleshooting.md)
+- [Speed](speed.md)
 
 ## To look up
 
