@@ -40,3 +40,9 @@ figcaption {
   width: 100%;
   height: 100%;
 }
+
+/* Those of a sweep are measured and never seen: where nothing is painted, they cost less. */
+.sweep {
+  position: absolute;
+  left: 4000px;
+}

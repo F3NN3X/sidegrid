@@ -2,11 +2,16 @@
 //! Edge, and what can be seen to be wrong on them.
 mod edge;
 mod jobs;
+mod place;
 mod report;
 mod shut;
+mod sweep;
 
-use edge::{Drawn, draw};
+pub use sweep::sweep;
+
+use edge::{Drawn, Page, draw};
 use jobs::{Guest, Job, Kind, Package};
+use place::Place;
 use sidegrid_formats::{Finding, Report};
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -29,8 +34,8 @@ fn page() -> Result<Cow<'static, str>, String> {
         .map_err(|e| format!("{}: {e}. Run npm run build first.", env!("PICTURE_PAGE")))
 }
 
-/// Draws them, and gives what came of each in the same order. After Ctrl+C no new one is begun.
-fn drawn(edge: &Path, page: &str, jobs: &[Job], out: &Path) -> Vec<Drawn> {
+/// Draws them, and gives what came of each in the same order. After Ctrl+C no new one is begun. Without a folder there are no pictures.
+fn drawn(edge: &Path, page: &str, jobs: &[Job], out: Option<&Path>) -> Vec<Drawn> {
     let next = AtomicUsize::new(0);
     let done = Mutex::new(Vec::new());
     thread::scope(|scope| {
@@ -41,10 +46,18 @@ fn drawn(edge: &Path, page: &str, jobs: &[Job], out: &Path) -> Vec<Drawn> {
                     let Some(job) = jobs.get(i).filter(|_| !shut::is_stopped()) else {
                         return;
                     };
-                    let to = out.join(&job.file);
-                    // One of an earlier run would say that this is how it looks now.
-                    let _ = fs::remove_file(&to);
-                    let one = draw(edge, &job.page(page), job.size(), &to);
+                    let to = out.map(|out| out.join(&job.file));
+                    if let Some(to) = &to {
+                        // One of an earlier run would say that this is how it looks now.
+                        let _ = fs::remove_file(to);
+                    }
+                    let asked = Page {
+                        text: &job.page(page),
+                        size: job.size(),
+                        moves: job.moves(),
+                        to: to.as_deref(),
+                    };
+                    let one = draw(edge, &asked);
                     let mut done = done.lock().unwrap_or_else(PoisonError::into_inner);
                     done.push((i, one));
                 }
@@ -57,12 +70,11 @@ fn drawn(edge: &Path, page: &str, jobs: &[Job], out: &Path) -> Vec<Drawn> {
 }
 
 /// The page and the browser, once nothing of it can stay behind.
-fn begin(out: &Path) -> Result<(Cow<'static, str>, PathBuf), String> {
+fn begin() -> Result<(Cow<'static, str>, PathBuf), String> {
     let page = page()?;
     let edge = edge::find()
         .ok_or("Microsoft Edge is not on this PC, and the pictures are drawn with it")?;
     shut::begin().map_err(|e| format!("cannot make sure that Edge ends with this command: {e}"))?;
-    fs::create_dir_all(out).map_err(|e| format!("cannot make {}: {e}", out.display()))?;
     Ok((page, edge))
 }
 
@@ -131,20 +143,21 @@ fn chosen(package: &Package, only: Option<&str>) -> Result<Vec<(Kind, String)>, 
     Ok(found)
 }
 
-/// Draws what is in this folder, which was checked, and puts the pictures into `out`. Gives the report and the pictures, or why it could
-/// not look.
+/// Draws what is in this folder, which was checked, and puts the pictures into `out`, or into one beside it while another command draws
+/// into that. Gives the report, the pictures and their folder, or why it could not look.
 pub fn picture(
     root: &Path,
     id: &str,
     only: Option<&str>,
     out: &Path,
-) -> Result<(Report, Vec<String>), String> {
+) -> Result<(Report, Vec<String>, PathBuf), String> {
     let package = Package::read(root, id);
     let wanted = chosen(&package, only)?;
     if wanted.is_empty() {
         return Err("there is no theme, widget or screen in it to draw".to_string());
     }
-    let (page, edge) = begin(out)?;
+    let (page, edge) = begin()?;
+    let place = Place::take(out)?;
 
     let mut made = Made::default();
     let mut theme = package.own_theme();
@@ -157,7 +170,7 @@ pub fn picture(
             let why = |why| format!("{}/{name}: {why}", kind.folder());
             jobs.extend(package.jobs(*kind, name, theme).map_err(why)?);
         }
-        let all = drawn(&edge, &page, &jobs, out);
+        let all = drawn(&edge, &page, &jobs, Some(&place.folder));
         let hangs = |(job, one): (&Job, &Drawn)| {
             job.kind == Kind::Theme && Some(&job.name) == theme && matches!(one, Drawn::Hung(_))
         };
@@ -176,24 +189,25 @@ pub fn picture(
         access: Vec::new(),
         moves: false,
     };
-    Ok((report, made.files))
+    Ok((report, made.files, place.folder.clone()))
 }
 
-/// Each widget in Classic and in each of these themes, with every preset: a picture for each widget and theme in `out`, and one list of
-/// what can be seen to be wrong, which is given back and lies beside them.
-pub fn report(
-    root: &Path,
-    id: &str,
-    only: Option<&str>,
-    themes: &[&Path],
-    out: &Path,
-) -> Result<String, String> {
-    let package = Package::read(root, id);
-    let mut wanted = chosen(&package, only)?;
-    wanted.retain(|(kind, _)| *kind == Kind::Widget);
+/// The names of the widgets that are asked for.
+fn widgets(package: &Package, only: Option<&str>) -> Result<Vec<String>, String> {
+    let wanted = chosen(package, only)?.into_iter();
+    let wanted: Vec<_> = wanted
+        .filter_map(|(kind, name)| (kind == Kind::Widget).then_some(name))
+        .collect();
     if wanted.is_empty() {
-        return Err("--in is for widgets, and there is none in it to draw".to_string());
+        return Err(
+            "--in and --sweep are for widgets, and there is none in it to draw".to_string(),
+        );
     }
+    Ok(wanted)
+}
+
+/// The themes beside Classic that widgets are drawn in.
+fn guests(themes: &[&Path]) -> Result<Vec<Guest>, String> {
     let mut guests: Vec<Guest> = Vec::new();
     for folder in themes {
         let guest = Guest::read(folder)?;
@@ -205,14 +219,30 @@ pub fn report(
         }
         guests.push(guest);
     }
-    let (page, edge) = begin(out)?;
+    Ok(guests)
+}
+
+/// Each widget in Classic and in each of these themes, with every preset: a picture for each widget and theme in `out`, and one list of
+/// what can be seen to be wrong, which is given back and lies beside them.
+pub fn report(
+    root: &Path,
+    id: &str,
+    only: Option<&str>,
+    themes: &[&Path],
+    out: &Path,
+) -> Result<(String, PathBuf), String> {
+    let package = Package::read(root, id);
+    let wanted = widgets(&package, only)?;
+    let guests = guests(themes)?;
+    let (page, edge) = begin()?;
+    let place = Place::take(out)?;
     let worn = || [None].into_iter().chain(guests.iter().map(Some));
     let jobs: Vec<Job> = wanted
         .iter()
-        .flat_map(|(_, name)| worn().map(|guest| package.presets(name, guest)))
+        .flat_map(|name| worn().map(|guest| package.presets(name, guest)))
         .collect();
     let mut made = Made::default();
-    made.take(&jobs, drawn(&edge, &page, &jobs, out));
+    made.take(&jobs, drawn(&edge, &page, &jobs, Some(&place.folder)));
     if shut::is_stopped() {
         return Err("Stopped. The pictures that were done are there.".to_string());
     }
@@ -225,6 +255,7 @@ pub fn report(
     }
     .to_text();
     let list = format!("{text}\n{}", report::summary(&made.counts));
-    fs::write(out.join("list.txt"), &list).map_err(|e| format!("cannot write list.txt: {e}"))?;
-    Ok(list)
+    fs::write(place.folder.join("list.txt"), &list)
+        .map_err(|e| format!("cannot write list.txt: {e}"))?;
+    Ok((list, place.folder.clone()))
 }

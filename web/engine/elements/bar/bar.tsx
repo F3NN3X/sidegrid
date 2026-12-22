@@ -1,15 +1,17 @@
 import type { CSSProperties } from "react";
-import type { Bar } from "../../../formats/types";
+import type { Bar, StateWord } from "../../../formats/types";
 import { both } from "../../actions/use";
 import type { Scope, Shown } from "../../scope";
 import type { Look } from "../../values/readers";
+import { roleOf } from "../../values/reading";
 import { mark, states } from "../../write";
 import { common, isLoud, lastWord } from "../common";
 import { dragged } from "../dragged";
 import { Cells } from "./cells";
 
-function update(node: HTMLElement, fills: Iterable<Element>, now: Shown, given: string[]) {
-  mark(node, "data-role", given.find((word) => word !== "current") ?? now.role);
+function update(node: HTMLElement, fills: Iterable<Element>, now: Shown, given: StateWord[]) {
+  const word = given.find((one) => one !== "current");
+  mark(node, "data-role", word ? roleOf(word) : now.role);
   mark(node, "data-old", now.isOld ? "" : undefined);
   for (const fill of fills) mark(fill, "data-state", states(now.state, ...given));
   // Moved and not resized: nothing has to be laid out again.

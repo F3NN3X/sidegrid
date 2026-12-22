@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "PartState",
-  "description": "When a style counts. pressed is a finger on it right now.",
+  "description": "When a style counts. up and down are values that went up or down. pressed is a finger on it right now.",
   "type": "string",
   "enum": [
     "normal",
@@ -9,6 +9,8 @@
     "dial",
     "icon",
     "ok",
+    "up",
+    "down",
     "info",
     "warning",
     "danger",

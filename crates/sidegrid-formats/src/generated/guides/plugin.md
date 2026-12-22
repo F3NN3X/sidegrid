@@ -346,9 +346,9 @@ A name: small letters, digits and dashes, at most 48, not starting with a dash.
 
 ### StateWord
 
-What a state means. current is the one that's chosen, or going on now. The theme decides how it looks.
+What a state means. current is the one that's chosen, or going on now. up and down only say which way something went: they have the colours of ok and danger, and are never an alarm. The theme decides how it looks.
 
-The words: `ok`, `info`, `warning`, `danger`, `on`, `off`, `current`.
+The words: `ok`, `info`, `warning`, `danger`, `on`, `off`, `current`, `up`, `down`.
 
 ### Unit
 

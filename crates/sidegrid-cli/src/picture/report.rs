@@ -85,6 +85,11 @@ fn judged(said: &Said, kind: Kind, usual: bool) -> Option<(Level, Rule, String, 
             };
             (Level::Error, Rule::Visible, problem, fix)
         }
+        "not there" => {
+            let problem = format!("it never came, and the picture is without it: {of}");
+            let fix = "put the file where the card looks for it, or name another";
+            (Level::Warning, Rule::Visible, problem, fix)
+        }
         "theme" => (Level::Warning, Rule::Complete, said.of.clone(), ""),
         "effect" if said.of.contains("take too much time") => {
             let fix = "have it draw less: fewer shapes, less glow";

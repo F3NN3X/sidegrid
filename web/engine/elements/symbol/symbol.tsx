@@ -3,7 +3,7 @@ import { Icon } from "../../icons/icon";
 import type { Scope } from "../../scope";
 import type { Look } from "../../values/readers";
 import { mark, states } from "../../write";
-import { common, isLoud } from "../common";
+import { common, givenRole } from "../common";
 
 /** The shortest a round takes: nothing on a page goes round faster than once a second. */
 const ROUND = 1000;
@@ -27,7 +27,7 @@ export function SymbolElement({ spec, scope }: { spec: SymbolSpec; scope: Scope 
       const full = readFill?.(look);
       scope.means(node, full?.state, ...now);
       if (full) {
-        mark(node, "data-role", now.find(isLoud) ?? full.role);
+        mark(node, "data-role", givenRole(now) ?? full.role);
         mark(node, "data-old", full.isOld ? "" : undefined);
         node.style.setProperty("--share", full.share.toFixed(4));
       }

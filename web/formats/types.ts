@@ -203,12 +203,12 @@ export type AnyIcon = IconName | Picture | Letters;
  */
 export type Picture = string;
 /**
- * What a state means. current is the one that's chosen, or going on now. The theme decides how it looks.
+ * What a state means. current is the one that's chosen, or going on now. up and down only say which way something went: they have the colours of ok and danger, and are never an alarm. The theme decides how it looks.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "StateWord".
  */
-export type StateWord = "ok" | "info" | "warning" | "danger" | "on" | "off" | "current";
+export type StateWord = "ok" | "info" | "warning" | "danger" | "on" | "off" | "current" | "up" | "down";
 /**
  * One question to the connection: a path under its address. Fields and names in braces are filled in.
  *
@@ -562,7 +562,7 @@ export type Part =
   | "alert"
   | "island";
 /**
- * When a style counts. pressed is a finger on it right now.
+ * When a style counts. up and down are values that went up or down. pressed is a finger on it right now.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "PartState".
@@ -573,6 +573,8 @@ export type PartState =
   | "dial"
   | "icon"
   | "ok"
+  | "up"
+  | "down"
   | "info"
   | "warning"
   | "danger"
@@ -2625,7 +2627,7 @@ export interface Trend {
    */
   axis?: boolean;
   /**
-   * The colour of each line, in the same order.
+   * The colour of each line, in order; state is ignored.
    *
    * @maxItems 6
    */

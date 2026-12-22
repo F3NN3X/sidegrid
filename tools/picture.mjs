@@ -4,7 +4,7 @@
 //   node tools/picture.mjs for the command `sidegrid picture`: all of it in one file, target/picture/page.html, which goes into the command
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
@@ -127,7 +127,9 @@ async function buildCommand() {
 <script type="module">${main}</script></body></html>
 `;
   mkdirSync(dirname(PAGE), { recursive: true });
-  writeFileSync(PAGE, page);
+  // A command that draws meanwhile reads the old one or the new one, and never half of it.
+  writeFileSync(`${PAGE}.new`, page);
+  renameSync(`${PAGE}.new`, PAGE);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await buildCommand();

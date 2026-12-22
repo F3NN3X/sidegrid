@@ -25,6 +25,26 @@ const FILES = {
     col: [{ text: "This line of text is much too long for a card that is like this" }],
   }),
   "widgets/web/widget.json": widget({ col: [{ web: "https://example.com", grow: 1 }] }),
+  // Its file is no picture, so it never comes, and the others are drawn all the same.
+  "widgets/shown/widget.json": {
+    ...widget({ col: [{ image: "set.picture", grow: 1 }] }),
+    settings: [{ id: "picture", title: "Picture", type: "picture" }],
+  },
+  "screens/wall/files/gone.png": "nothing",
+  "screens/wall/screen.json": {
+    ...about,
+    title: "Wall",
+    size: { width: 300, height: 200 },
+    grid: { columns: 1, rows: 1, gap: 8, pad: 8 },
+    theme: "sidegrid/classic",
+    pages: [
+      {
+        id: "one",
+        title: "One",
+        cards: [{ id: "a", widget: "acme.planted/shown", at: [0, 0, 1, 1], settings: { picture: "files/gone.png" } }],
+      },
+    ],
+  },
   "widgets/written/widget.json": { ...widget(), script: "view.js", reads: ["cpu.load"] },
   "widgets/written/view.js":
     'export const view = () => ({ text: "What a script says is also much too long for a card like this" });',
@@ -64,13 +84,15 @@ test("the command draws a package in Edge, and names the mistakes that are seen 
       '"This line of text is much too long for a card that is like t…" is cut',
       "hard to read: A label: contrast 1.6",
       '"What a script says is also much too long for a card like thi…" is cut',
+      "it never came, and the picture is without it: files/gone.png",
       'The effect "Endless" rests for 5 minutes: it is too slow.',
     ])
       expect(stdout).toContain(line);
     expect(stdout).not.toMatch(/widgets\/good.*Classic/);
     expect(status).toBe(1);
     const pictures = join(scratch, "pictures");
-    const all = ["theme-bad.png", "widget-good.png", "widget-web.png", "widget-wide.png", "widget-written.png"];
+    const drawn = ["good", "shown", "web", "wide", "written"].map((name) => `widget-${name}.png`);
+    const all = ["screen-wall.one.png", "theme-bad.png", ...drawn];
     expect(readdirSync(pictures).sort()).toEqual(all);
     for (const name of all) expect(readFileSync(join(pictures, name)).subarray(1, 4).toString()).toBe("PNG");
     // As a report it says the same and fails nothing.

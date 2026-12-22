@@ -24,7 +24,7 @@ export function BackdropLayer({ spec, own = {}, scope }: { spec: Backdrop; own?:
       const stop = scope.add((look: Look) => {
         const { value, isOld } = read(look);
         const name = holds?.(look) !== false && typeof value === "string" && value !== "" ? value : undefined;
-        mark(node, "data-wanted", name === undefined ? undefined : "");
+        mark(node, "data-wanted", name);
         shown.show(name);
         mark(node, "data-old", isOld ? "" : undefined);
       });

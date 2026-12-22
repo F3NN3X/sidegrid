@@ -357,7 +357,7 @@ It starts with the word `trend`.
 | `minutes` | [Minutes](README.md#minutes) | How far back. 5 when left out. | no |
 | `names` | list of [Template](README.md#template) | Names for a legend, in the same order. | no |
 | `axis` | `true` or `false` | Shows the scale. | no |
-| `roles` | list of [SeriesRole](README.md#seriesrole) | The colour of each line, in the same order. | no |
+| `roles` | list of [SeriesRole](README.md#seriesrole) | The colour of each line, in order; state is ignored. | no |
 | `scale` | `even` or `log` | log when small and large values have to show together. | no |
 | `lines` | list of [TrendLine](widget.md#trendline) | Level lines, such as 60 and 144 Hz. | no |
 

@@ -49,7 +49,7 @@
       "items": {
         "$ref": "../series-role.schema.json"
       },
-      "description": "The colour of each line, in the same order.",
+      "description": "The colour of each line, in order; state is ignored.",
       "maxItems": 6
     },
     "scale": {

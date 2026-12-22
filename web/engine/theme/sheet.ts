@@ -259,7 +259,8 @@ function* elementRules({ whole, palette, families }: Sheet): Generator<Rule> {
   if (color)
     yield {
       order: BASE,
-      selector: '.trend .lines:not([data-role="warning"], [data-role="danger"], [data-role^="series"])',
+      selector:
+        '.trend .lines:not([data-role="ok"], [data-role="warning"], [data-role="danger"], [data-role^="series"])',
       rules: { "--shape-level": color },
     };
   for (const [part, isThere] of [

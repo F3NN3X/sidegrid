@@ -44,7 +44,9 @@ export function ImageElement({ spec, scope }: { spec: Image; scope: Scope }) {
       const shown = shows(picture, scope.source, (isThere) => mark(node, "data-there", isThere ? "" : undefined));
       const stop = scope.add((look: Look) => {
         const { value, isOld } = read(look);
-        shown.show(typeof value === "string" ? value : undefined);
+        const wanted = typeof value === "string" && value !== "" ? value : undefined;
+        shown.show(wanted);
+        mark(node, "data-wanted", wanted);
         if (name) say(text, lettersOf(name(look).text));
         const now = readState(look);
         mark(box, "data-state", now.join(" ") || undefined);

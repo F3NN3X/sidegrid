@@ -1,7 +1,8 @@
-import type { Lamp } from "../../../formats/types";
+import type { Lamp, StateWord } from "../../../formats/types";
 import type { Scope, Shown } from "../../scope";
 import { within } from "../../theme/paint";
 import type { Look } from "../../values/readers";
+import { roleOf } from "../../values/reading";
 import { mark } from "../../write";
 import { common, isLoud } from "../common";
 import { Drawn } from "../drawn";
@@ -27,8 +28,8 @@ export function LampElement({ spec, scope }: { spec: Lamp; scope: Scope }) {
       mark(node, "aria-label", now.text);
       scope.means(node, word);
       drawn.wear(outfit?.kit.own("lamp"));
-      // A drawing has no picture of its own for what is only said.
-      drawn.show(1, word === "info" || word === "current" ? "on" : word);
+      // A drawing has no picture of its own for what is only said, and shows the way something went in the colours of ok and danger.
+      drawn.show(1, word === "info" || word === "current" ? "on" : roleOf(word as StateWord));
       const { pulse = [], seconds = 1.8 } = outfit?.whole.elements.lamp ?? {};
       const round = within(seconds, 1, 10) ?? 1.8;
       // All that pulse are at the same place of a round, whenever they began.
