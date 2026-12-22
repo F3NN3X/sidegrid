@@ -79,8 +79,8 @@ impl<'a> Scene<'a> {
             return Err(form(name));
         }
         match self.uses(package) {
-            Some(known) if !known.screens.contains(part) => {
-                let all: Vec<&str> = known.screens.iter().map(String::as_str).collect();
+            Some(known) if !known.screens.contains_key(part) => {
+                let all: Vec<&str> = known.screens.keys().map(String::as_str).collect();
                 Err((
                     format!("{package} has no screen called \"{part}\""),
                     suggest(part, &all),

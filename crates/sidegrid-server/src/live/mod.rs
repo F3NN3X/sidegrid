@@ -9,7 +9,7 @@ use crate::displays::Caller;
 use crate::http::Writing;
 use crate::logic::told::Told;
 use crate::stop::Stop;
-use crate::store::disk;
+use crate::store::{Hears, disk};
 use crate::values::Values;
 use crate::values::pattern::{Asked, Pattern};
 use std::collections::HashMap;
@@ -180,11 +180,13 @@ impl Connections {
 
 /// A new connection that listens to these names. None when there are too many. `writing` is set while the other side takes nothing.
 /// `told` is what the display it is for is told, and `shows_asks` that its page has a place for what the coding agents ask.
+/// `files`: it is told of the files that change, which only the app is.
 pub fn connect(
     values: &Arc<Values>,
     patterns: Vec<Pattern>,
     (caller, told): (Caller, Option<watch::Receiver<Arc<Told>>>),
     shows_asks: bool,
+    files: Option<Hears>,
     writing: Arc<Writing>,
     stop: Stop,
 ) -> Option<Feed> {
@@ -194,5 +196,7 @@ pub fn connect(
     let asks = shows_asks.then(|| values.asks.hear());
     let (id, new) = values.connections.enter(patterns, caller, shows_asks)?;
     let told = told.map(|told| Hearing::new(told, is_shut_in, asks));
-    Some(Feed::new(Arc::clone(values), id, new, told, writing, stop))
+    let files = files.filter(|_| !is_shut_in);
+    let hears = (told, files);
+    Some(Feed::new(Arc::clone(values), id, new, hears, writing, stop))
 }

@@ -39,8 +39,9 @@
       "description": "What to do about it."
     },
     "source": {
-      "$ref": "id.schema.json",
-      "description": "A source of Sidegrid's own that can have several places, such as weather. Its values are then read as this."
+      "type": "string",
+      "pattern": "^([a-z0-9][a-z0-9-]{0,47}|pkg\\.[a-z0-9][a-z0-9-]{0,47}\\.[a-z0-9][a-z0-9-]{0,47})$",
+      "description": "A source of Sidegrid's own that can have several places, such as weather. Its values are then read as this. A copy of a package's widget has its package here: pkg.f3nn3x.proxmox."
     },
     "several": {
       "type": "boolean",

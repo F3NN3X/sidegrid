@@ -70,7 +70,12 @@ pub async fn live(
     let who = (caller.clone(), told);
     let shows_asks = asked(&uri, "asks").is_some_and(|is| is == "1");
     let stop = shared.stop.clone();
-    let feed = live::connect(&shared.values, names, who, shows_asks, writing, stop);
+    let files = match caller {
+        // Before it opens, so whatever is another one after that is told.
+        Caller::App => Some(Arc::clone(&shared).files(|store| Ok(store.hear())).await?),
+        _ => None,
+    };
+    let feed = live::connect(&shared.values, names, who, shows_asks, files, writing, stop);
     let feed = feed.ok_or_else(|| {
         let say = format!(
             "There are {} live connections, and there can't be more.",

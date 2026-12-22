@@ -1,9 +1,9 @@
 //! Every route there is, with who may call it. The router is made from this list, so there is no route that is not in it.
 use super::answer::Wrong;
 use super::{
-    Shared, agents, alerts, backups, connections, control, copies, decks, display, drafts, files,
-    history, live, outside_picture, own, packages, pages, pair, plugin_picture, status, ticket,
-    values,
+    Shared, agents, alerts, backups, connections, control, copies, copy, decks, display, drafts,
+    files, history, live, outside_picture, own, packages, pages, pair, parts, plugin_picture,
+    status, ticket, values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -83,6 +83,8 @@ impl Route {
 const FILES: &str = "/api/files/{kind}";
 const FILE: &str = "/api/files/{kind}/{id}";
 const PICTURES: &str = "/api/files/{kind}/{id}/files";
+const COPY: &str = "/api/files/{kind}/{id}/copy";
+const CHECK: &str = "/api/check/{kind}/{id}";
 const DRAFT: &str = "/api/drafts/{kind}/{id}";
 const BACKUPS: &str = "/api/backups";
 const RESTORE: &str = "/api/backups/{name}/restore";
@@ -105,6 +107,7 @@ const PACKAGE_LIST: &str = "/api/package-list";
 const OFFER: &str = "/api/package-offers/{name}";
 const ALERT_TEST: &str = "/api/alerts/{id}/test";
 const SCREEN_FILE: &str = "/api/screen/files/{name}";
+const PART_FILE: &str = "/api/screens/{package}/{id}/{*file}";
 const LIBRARY: &str = "/api/library/{name}";
 const THEME: &str = "/api/themes/{package}/{theme}";
 const THEME_FILE: &str = "/api/themes/{package}/{theme}/{*file}";
@@ -125,6 +128,10 @@ pub fn table() -> Vec<Route> {
         route(Method::PUT, FILE, ThisPc, files::save),
         route(Method::DELETE, FILE, ThisPc, files::delete),
         route(Method::POST, PICTURES, ThisPc, files::picture).most(MOST_PICTURE),
+        route(Method::POST, COPY, ThisPc, copy::copy),
+        route(Method::POST, CHECK, ThisPc, files::check),
+        route(Method::GET, "/api/parts", ThisPc, parts::all),
+        route(Method::GET, PART_FILE, ThisPc, parts::screen_file),
         route(Method::GET, DRAFT, ThisPc, drafts::read),
         route(Method::PUT, DRAFT, ThisPc, drafts::keep),
         route(Method::DELETE, DRAFT, ThisPc, drafts::remove),

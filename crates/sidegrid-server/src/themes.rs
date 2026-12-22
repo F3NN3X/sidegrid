@@ -19,15 +19,19 @@ const MOST_KEPT: usize = 24 * 1024 * 1024;
 /// And there are no more than these: some are only a line that says no.
 const MOST_ANSWERS: usize = 64;
 
+/// The files of one that comes with Sidegrid, by their names in its folder.
+pub fn built_in(own: &str) -> impl Iterator<Item = (&'static str, &'static [u8])> {
+    BUILT_IN.iter().filter_map(move |(file, bytes)| {
+        let file = file.strip_prefix(own)?.strip_prefix('/')?;
+        Some((file, *bytes))
+    })
+}
+
 /// None when there is none, or when its package can't be used.
 fn files(root: &Path, name: &str) -> Option<Files> {
     let (package, own) = name.split_once('/')?;
     if package == "sidegrid" {
-        let of_it = BUILT_IN.iter().filter_map(|(file, bytes)| {
-            let file = file.strip_prefix(own)?.strip_prefix('/')?;
-            Some((file, *bytes))
-        });
-        return Some(Files::BuiltIn(of_it.collect()));
+        return Some(Files::BuiltIn(built_in(own).collect()));
     }
     if package != "mine" && installed::state(root, package) != Use::Yes {
         return None;

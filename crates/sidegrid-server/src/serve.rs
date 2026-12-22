@@ -14,7 +14,7 @@ use crate::pc::{process::Process, session};
 use crate::plugins::Plugins;
 use crate::run_file::{self, Run};
 use crate::stop::Stop;
-use crate::store::Store;
+use crate::store::{LOOKS_EVERY, Store};
 use crate::values::Values;
 use crate::values::run::{self, Sources};
 use crate::{clock, log};
@@ -241,6 +241,7 @@ async fn until_stopped(listeners: Listeners, shared: Arc<Shared>) {
     tokio::spawn(clear_daily(Arc::clone(&shared)));
     tokio::spawn(look_at_ages(Arc::clone(&shared)));
     tokio::spawn(look_at_connections(Arc::clone(&shared)));
+    tokio::spawn(look_at_files(Arc::clone(&shared)));
     // Before the first request, so a display that is there finds itself.
     let parts = Parts {
         store: Arc::clone(&shared.store),
@@ -285,6 +286,19 @@ async fn look_at_connections(shared: Arc<Shared>) {
         looks.tick().await;
         let shared = Arc::clone(&shared);
         let _ = tokio::task::spawn_blocking(move || shared.values.saved.look()).await;
+    }
+}
+
+/// For the studio, when it is open: which files somebody else changed.
+async fn look_at_files(shared: Arc<Shared>) {
+    let mut looks = tokio::time::interval(LOOKS_EVERY);
+    looks.set_missed_tick_behavior(MissedTickBehavior::Delay);
+    loop {
+        looks.tick().await;
+        if shared.store.is_heard() {
+            let shared = Arc::clone(&shared);
+            let _ = tokio::task::spawn_blocking(move || shared.store.look_for_changes()).await;
+        }
     }
 }
 

@@ -190,6 +190,8 @@ impl Catalog {
 pub struct Scope<'a> {
     catalog: &'a Catalog,
     source: Option<&'a str>,
+    /// A package that can't be read now.
+    absent: Option<&'a str>,
 }
 
 impl<'a> Scope<'a> {
@@ -197,7 +199,21 @@ impl<'a> Scope<'a> {
         Self {
             catalog,
             source: None,
+            absent: None,
         }
+    }
+
+    /// The same, while this package can't be read: to name its plugin is no mistake then.
+    pub fn without(self, package: &'a str) -> Self {
+        Self {
+            absent: Some(package),
+            ..self
+        }
+    }
+
+    /// Whether this source is the plugin of the package that can't be read now.
+    pub fn is_absent(&self, source: &str) -> bool {
+        self.absent.is_some() && source.strip_prefix("pkg.") == self.absent
     }
 
     /// The same, for a widget that reads the values of this source as `this.`.
@@ -205,6 +221,7 @@ impl<'a> Scope<'a> {
         Self {
             catalog: self.catalog,
             source,
+            absent: self.absent,
         }
     }
 

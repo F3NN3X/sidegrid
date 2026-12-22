@@ -151,7 +151,10 @@ function useNames({ card, widget, known, shared }: Whole): { names: Names; my: M
   const before = last.current;
   if (before?.of.every((one, i) => one === of[i]) && before.names.takes(known)) return before;
   last.current = {
-    names: Names.of(card, widget, known, my, { stats: shared.stats, several: shownOn(card, connections ?? []) }),
+    names: Names.of(card, widget, known, my, {
+      stats: shared.stats,
+      several: shownOn(card, connections ?? [], widget.source),
+    }),
     my,
     of,
   };

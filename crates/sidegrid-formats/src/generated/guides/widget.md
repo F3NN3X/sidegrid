@@ -196,7 +196,7 @@ widget.json: which values to show and how they belong together. No colours, no s
 - `needs` (Condition): Until this holds, the widget shows its idle text.
 - `idle` (Template): What to say when there's nothing to show.
 - `hint` (Template): What to do about it.
-- `source` (Id): A source of Sidegrid's own that can have several places, such as weather. Its values are then read as this.
+- `source` (text): A source of Sidegrid's own that can have several places, such as weather. Its values are then read as this. A copy of a package's widget has its package here: pkg.f3nn3x.proxmox.
 - `several` (`true` or `false`): The card can show several connections at once. Lists are joined.
 - `backdrop` (Backdrop): A picture from the data, behind the content.
 - `settings` (list of Setting): What the user can choose.

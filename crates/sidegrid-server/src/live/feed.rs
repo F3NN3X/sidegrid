@@ -3,6 +3,7 @@
 use super::{Ended, Hearing};
 use crate::http::Writing;
 use crate::stop::Stop;
+use crate::store::{Hears, Name};
 use crate::values::Values;
 use crate::values::message::{Listener, News};
 use serde_json::{Value, json};
@@ -27,6 +28,8 @@ pub struct Feed {
     new_names: Arc<Notify>,
     /// What the display it is for is told beside the values.
     display: Option<Hearing>,
+    /// Which files are others now. Only for the app.
+    files: Option<Hears>,
     slow: watch::Receiver<()>,
     fast: watch::Receiver<()>,
     writing: Arc<Writing>,
@@ -55,12 +58,33 @@ fn events(to: &mut Vec<u8>, news: &mut News) {
     }
 }
 
+/// The files that are others now, as `WireLive` has them.
+fn changed(to: &mut Vec<u8>, files: &mut Hears) {
+    let one = |(name, version): (Name, Option<String>)| {
+        let mut told = json!({ "kind": name.kind });
+        for (key, value) in [
+            ("id", Some(name.id)),
+            ("file", Some(name.file)),
+            ("version", version),
+        ] {
+            if let Some(value) = value.filter(|value| !value.is_empty()) {
+                told[key] = value.into();
+            }
+        }
+        told
+    };
+    let all: Vec<Value> = files.changed().into_iter().map(one).collect();
+    if !all.is_empty() {
+        event(to, "files", &json!({ "files": all }));
+    }
+}
+
 impl Feed {
     pub(super) fn new(
         values: Arc<Values>,
         id: String,
         new_names: Arc<Notify>,
-        display: Option<Hearing>,
+        (display, files): (Option<Hearing>, Option<Hears>),
         writing: Arc<Writing>,
         stop: Stop,
     ) -> Self {
@@ -73,6 +97,7 @@ impl Feed {
             listener: Listener::default(),
             new_names,
             display,
+            files,
             writing,
             stop,
             opened: false,
@@ -106,7 +131,8 @@ impl Feed {
             }
             let heartbeat = self.spoke + EVERY;
             let mut due = heartbeat;
-            if self.display.as_ref().is_some_and(|d| d.has_news) {
+            let has_files = self.files.as_ref().is_some_and(|f| f.has_news);
+            if has_files || self.display.as_ref().is_some_and(|d| d.has_news) {
                 due = Instant::now();
             }
             if self.has_slow {
@@ -123,6 +149,12 @@ impl Feed {
                     None => std::future::pending().await,
                 }
             };
+            let files = async {
+                match &mut self.files {
+                    Some(files) => files.news().await,
+                    None => std::future::pending().await,
+                }
+            };
             tokio::select! {
                 biased;
                 () = stop.wait() => return None,
@@ -134,6 +166,7 @@ impl Feed {
                     continue;
                 }
                 () = display => continue,
+                () = files => continue,
                 _ = self.slow.changed(), if !self.has_slow => {
                     self.has_slow = true;
                     continue;
@@ -212,6 +245,9 @@ impl Feed {
         if let Some(display) = &mut self.display {
             display.events(&mut said, is_on);
             display.own(&mut news, &self.listener);
+        }
+        if let Some(files) = self.files.as_mut().filter(|files| files.has_news) {
+            changed(&mut said, files);
         }
         events(&mut said, &mut news);
         if said.is_empty() && heartbeat {

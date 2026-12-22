@@ -112,15 +112,26 @@ pub fn version(bytes: &[u8]) -> String {
     hex(&Sha256::digest(bytes)[..16])
 }
 
+/// A name beside this one that was never given before. What has it isn't in its place yet, and goes at the next start.
+pub fn new_name(file: &Path) -> PathBuf {
+    static MADE: AtomicU32 = AtomicU32::new(0);
+    let made = MADE.fetch_add(1, Ordering::Relaxed);
+    file.with_file_name(format!("{}{}-{made}{NEW}", front(file), std::process::id()))
+}
+
+/// Makes a folder with those above it, when no link leads there.
+pub fn make_folder(root: &Path, folder: &Path) -> io::Result<()> {
+    no_link(root, folder)?;
+    fs::create_dir_all(folder)
+}
+
 /// The bytes in a new file beside the one they are for, all the way on the disk.
 pub fn make_new(root: &Path, file: &Path, bytes: &[u8]) -> io::Result<PathBuf> {
-    static MADE: AtomicU32 = AtomicU32::new(0);
     no_link(root, file)?;
     if let Some(folder) = file.parent() {
         fs::create_dir_all(folder)?;
     }
-    let made = MADE.fetch_add(1, Ordering::Relaxed);
-    let new = file.with_file_name(format!("{}{}-{made}{NEW}", front(file), std::process::id()));
+    let new = new_name(file);
     let written = File::create_new(&new).and_then(|mut out| {
         out.write_all(bytes)?;
         out.sync_all()
@@ -136,7 +147,7 @@ fn front(file: &Path) -> String {
     format!(".{name}.")
 }
 
-/// Whether this is a name [`make_new`] gives: a dot, the file's name, two numbers and the end.
+/// Whether this is a name [`new_name`] gives: a dot, the file's name, two numbers and the end.
 pub fn is_new(name: &str) -> bool {
     let number = |n: &str| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit());
     name.strip_suffix(NEW)
@@ -260,6 +271,11 @@ pub fn new_folder(root: &Path, within: &Path, stamp: &str, end: &str) -> io::Res
 
 /// The names in a folder, in order. None are given when it is not there.
 pub fn names(root: &Path, folder: &Path) -> io::Result<Vec<String>> {
+    Ok(listed(root, folder)?.into_iter().map(|one| one.0).collect())
+}
+
+/// The same with what the listing itself says of each: Windows gives kind, size and time with the name, and nothing is asked twice.
+pub fn listed(root: &Path, folder: &Path) -> io::Result<Vec<(String, fs::Metadata)>> {
     if folder != root {
         no_link(root, folder)?;
     }
@@ -267,11 +283,14 @@ pub fn names(root: &Path, folder: &Path) -> io::Result<Vec<String>> {
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
         listed => listed?,
     };
-    let mut names = listed
-        .map(|e| Ok(e?.file_name().to_string_lossy().to_string()))
+    let mut all = listed
+        .map(|e| {
+            let e = e?;
+            Ok((e.file_name().to_string_lossy().to_string(), e.metadata()?))
+        })
         .collect::<io::Result<Vec<_>>>()?;
-    names.sort();
-    Ok(names)
+    all.sort_by(|a, b| a.0.cmp(&b.0));
+    Ok(all)
 }
 
 /// Takes away what a stop halfway left behind: new files that never came in their place. Nobody was told they were saved.

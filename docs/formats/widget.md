@@ -102,7 +102,7 @@ widget.json: which values to show and how they belong together. No colours, no s
 | `needs` | [Condition](conditions-and-actions.md#condition) | Until this holds, the widget shows its idle text. | no |
 | `idle` | [Template](README.md#template) | What to say when there's nothing to show. | no |
 | `hint` | [Template](README.md#template) | What to do about it. | no |
-| `source` | [Id](README.md#id) | A source of Sidegrid's own that can have several places, such as weather. Its values are then read as this. | no |
+| `source` | text | A source of Sidegrid's own that can have several places, such as weather. Its values are then read as this. A copy of a package's widget has its package here: pkg.f3nn3x.proxmox. | no |
 | `several` | `true` or `false` | The card can show several connections at once. Lists are joined. | no |
 | `backdrop` | [Backdrop](#backdrop) | A picture from the data, behind the content. | no |
 | `settings` | list of [Setting](#setting) | What the user can choose. | no |

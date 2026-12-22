@@ -64,7 +64,7 @@ fn is_drawn(name: &str) -> bool {
 }
 
 /// A file of the data folder that a page draws with. `within` is the folder it is in.
-async fn data_file(shared: &Arc<Shared>, within: PathBuf, name: String) -> Answer {
+pub(super) async fn data_file(shared: &Arc<Shared>, within: PathBuf, name: String) -> Answer {
     if !pages::is_plain(&name) || !is_drawn(&name) {
         return Err(Wrong::missing());
     }
