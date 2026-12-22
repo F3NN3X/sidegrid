@@ -28,6 +28,13 @@ impl Of {
 }
 
 impl Plugins {
+    /// Whether there is one that a value names which whoever asks `may` see.
+    pub fn has_picture(&self, key: &str, may: impl Fn(&str) -> bool) -> bool {
+        let running = lock(&self.running);
+        let mut all = running.values().map(|own| &own.one);
+        all.any(|one| !one.is_over() && one.links.has(key, &may))
+    }
+
     /// A picture or a stream that a value names, when whoever asks `may` see that value. None: there is none.
     pub async fn picture(
         &self,

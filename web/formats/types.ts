@@ -196,7 +196,7 @@ export type PartName = string;
  */
 export type AnyIcon = IconName | Picture | Letters;
 /**
- * A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value, with a file's ending after it if you like: {media.cover}.png.
+ * A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value, with a file's ending after it if you like: {media.cover}.png. Sidegrid fetches what is at an address and keeps it, so a display never goes there: a PNG, JPEG or WebP, by a public name, and with no value in the address.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "Picture".
@@ -3007,7 +3007,7 @@ export interface Image {
   spin?: number | ValueName;
 }
 /**
- * A camera or a clip. It starts without sound.
+ * A camera or a clip that a value of a plugin names: MP4, WebM, or a stream of pictures (MJPEG). It starts without sound, and stops while nobody sees it. A page plays four at a time.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "Video".
@@ -3052,7 +3052,7 @@ export interface Video {
   fit?: "contain" | "cover";
 }
 /**
- * A web page in a closed frame. Only https, or an address on your network that you have added yourself.
+ * A web page in a closed frame. Its scripts and forms work, but it has no sign-in of yours, no camera, microphone or sound of its own, opens no window and can't reach the page around it. Only https, or an address on your own network that is listed in settings.json under network.pages. Some sites refuse to be shown in a frame.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "Web".
@@ -3086,6 +3086,10 @@ export interface Web {
         [k: string]: Condition;
       };
   web: Template;
+  /**
+   * Loads it again after so many minutes. 0, or left out: never.
+   */
+  every?: number | ValueName;
 }
 /**
  * A slider that sends a command.
@@ -5775,6 +5779,144 @@ export interface NetworkSettings {
         string
       ];
   /**
+   * Where on your own network a Web page widget may show pages from, such as http://192.168.1.20:8123. A display knows a new one once its page is loaded again. Left out: only pages on the internet, over https.
+   *
+   * @maxItems 20
+   */
+  pages?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string, string, string, string]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ]
+    | [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string
+      ];
+  /**
    * Another PC may edit, after pairing. Left out: false.
    */
   edit?: boolean;
@@ -8240,6 +8382,10 @@ export interface WireOwnScreen {
   commands?: {
     [k: string]: WireCommand;
   };
+  /**
+   * Where on the user's own network a web page may be from, as origins. Left out: nowhere.
+   */
+  frames?: string[];
   units: WireUnits;
 }
 export interface WireShownConnection {
@@ -8600,6 +8746,30 @@ export interface WireCopy {
    * Where the text is now, in the data folder.
    */
   now: string;
+}
+/**
+ * The body of POST /api/stream: a clip or a stream that a value names, for an element that can't send a key. The answer is a WireStreamAddress.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireStream".
+ */
+export interface WireStream {
+  /**
+   * The last part of the address that the value has.
+   */
+  picture: string;
+}
+/**
+ * The answer to POST /api/stream: where this one clip or stream is for the next minute, for this display alone.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireStreamAddress".
+ */
+export interface WireStreamAddress {
+  /**
+   * Without any other key. What has begun by then goes on.
+   */
+  address: string;
 }
 /**
  * The body of PUT /api/agents/limits: whether Claude's limits are asked for directly. Only while the coding agents are switched on.

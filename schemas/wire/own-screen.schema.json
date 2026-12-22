@@ -137,6 +137,13 @@
         "additionalProperties": false
       }
     },
+    "frames": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Where on the user's own network a web page may be from, as origins. Left out: nowhere."
+    },
     "units": {
       "type": "object",
       "title": "WireUnits",

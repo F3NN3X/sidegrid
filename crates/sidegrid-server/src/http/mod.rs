@@ -10,11 +10,13 @@ mod decks;
 mod display;
 mod drafts;
 mod files;
+mod frames;
 pub mod guard;
 mod headers;
 mod history;
 pub mod limits;
 mod live;
+mod outside_picture;
 pub mod own;
 mod packages;
 mod pages;
@@ -24,6 +26,7 @@ mod places;
 mod plugin_picture;
 mod status;
 pub mod table;
+mod ticket;
 mod values;
 
 use crate::agents::Agents;
@@ -33,6 +36,7 @@ use crate::displays::{Caller, Displays};
 use crate::history::History;
 use crate::listen::Listeners;
 use crate::logic::Logic;
+use crate::outside::Outside;
 use crate::packages::Packages;
 use crate::plugins::Plugins;
 use crate::stop::Stop;
@@ -51,6 +55,7 @@ pub use patient::Writing;
 use serde::de::DeserializeOwned;
 use std::sync::Arc;
 use std::time::Duration;
+pub use ticket::Tickets;
 
 const SITE: HeaderName = HeaderName::from_static("sec-fetch-site");
 
@@ -72,6 +77,8 @@ pub struct Shared {
     pub plugins: Arc<Plugins>,
     pub agents: Arc<Agents>,
     pub themes: Arc<Themes>,
+    pub outside: Outside,
+    pub tickets: Tickets,
     /// What Windows calls this PC.
     pub pc: String,
 }
@@ -158,6 +165,7 @@ fn let_in(guard: &Guard, request: &Request) -> Result<(), Wrong> {
 }
 
 async fn gate(State(shared): State<Arc<Shared>>, request: Request, next: Next) -> Response {
+    let own = Arc::clone(&shared);
     let let_in = let_in(&shared.guard, &request);
     let path = request.uri().path().to_string();
     let host = request.headers().get(header::HOST);
@@ -185,6 +193,11 @@ async fn gate(State(shared): State<Arc<Shared>>, request: Request, next: Next) -
     } else {
         headers::Kind::Page
     };
+    // Read each time, so a page that is loaded again has what is listed now.
+    let frames = is(&answer, "text/html").then(|| own.frames());
     headers::put(&mut answer, kind);
+    if let Some(frames) = frames {
+        headers::put_frames(&mut answer, &frames);
+    }
     answer
 }

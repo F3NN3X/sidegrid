@@ -2,6 +2,7 @@
 use super::Check;
 use crate::finding::Rule;
 use crate::names::{Slot, slots};
+use crate::plugin::public_problem;
 use crate::used::{PAGES, Typed};
 use serde_json::Value;
 use url::Url;
@@ -142,6 +143,18 @@ impl Check<'_> {
         }
         if !url.username().is_empty() || url.password().is_some() || text.contains('@') {
             self.name_before_at(at);
+            return None;
+        }
+        // At any port, but only what is reachable from everywhere: one of the user's own is typed by the user.
+        let mut plain = url.clone();
+        let _ = plain.set_port(None);
+        if let Some(why) = public_problem(plain.as_str()) {
+            self.sink.error(
+                Rule::Meaning,
+                at,
+                why,
+                "name a page on the internet, or let the user type the address in a setting",
+            );
             return None;
         }
         url.host_str().map(str::to_string)

@@ -90,6 +90,9 @@ async function drawnAgain(picture: HTMLImageElement, alpha: number, isLines: boo
 
 export const asUrl = ({ url }: Held) => `url("${url}")`;
 
+/** Milliseconds until one from the internet is asked for again: when it is there, and when it wasn't. */
+const [LATER, SOON] = [3_600_000, 60_000];
+
 /** The picture there is now in one place. The one before stays until another has come. */
 export class Shown {
   readonly #source: Source;
@@ -97,6 +100,7 @@ export class Shown {
   #asked: string | undefined;
   #now: Held | undefined;
   #stop: AbortController | undefined;
+  #again: ReturnType<typeof setTimeout> | undefined;
 
   constructor(source: Source, changed: (now: Held | undefined) => void) {
     [this.#source, this.#changed] = [source, changed];
@@ -108,14 +112,23 @@ export class Shown {
     this.#asked = name;
     this.#stop?.abort();
     this.#stop = undefined;
+    clearTimeout(this.#again);
     if (!name) return this.#put(undefined);
-    const stop = new AbortController();
-    this.#stop = stop;
-    void this.#source
-      .file(name, stop.signal)
+    this.#stop = new AbortController();
+    void this.#ask(name, this.#stop.signal, true);
+  }
+
+  async #ask(name: string, stop: AbortSignal, isFirst: boolean) {
+    const next = await this.#source
+      .file(name, stop)
       .then((file) => held(file))
-      .catch(() => undefined)
-      .then((next) => (stop.signal.aborted ? next?.leave() : this.#put(next)));
+      .catch(() => undefined);
+    if (stop.aborted) return next?.leave();
+    // One that is there stays when the internet is gone.
+    if (next || isFirst) this.#put(next);
+    // It can be another one at the same address by now. All others get another name then.
+    if (name.startsWith("https://"))
+      this.#again = setTimeout(() => void this.#ask(name, stop, false), next ? LATER : SOON);
   }
 
   /** Has it follow a value, or show the one of this name. Gives how to stop that. */

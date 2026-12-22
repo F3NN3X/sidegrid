@@ -25,6 +25,7 @@ import { Scope, type Shared, type Told } from "./scope";
 import { type Said, Script } from "./scripts/script";
 import { canRun } from "./scripts/scripts";
 import type { Slots } from "./scripts/slots";
+import { Covered } from "./seen";
 import { Steady } from "./steady";
 import type { Known } from "./values/known";
 import { Names, type Placed } from "./values/names";
@@ -286,16 +287,18 @@ function Shown(given: Named & { isCovered?: boolean }) {
       {widget.backdrop && !isCovered && (
         <BackdropLayer spec={widget.backdrop} own={card.backdrop?.picture ? undefined : card.backdrop} scope={scope} />
       )}
-      <div className="body" ref={body} data-covered={isAway ? "" : undefined} inert={isAway}>
-        {widget.needs === undefined ? (
-          whole
-        ) : (
-          <While when={widget.needs} scope={scope} instead={<Idle widget={widget} scope={scope} />}>
-            {whole}
-          </While>
-        )}
-        <p className="too-small">Too small</p>
-      </div>
+      <Covered value={isAway}>
+        <div className="body" ref={body} data-covered={isAway ? "" : undefined} inert={isAway}>
+          {widget.needs === undefined ? (
+            whole
+          ) : (
+            <While when={widget.needs} scope={scope} instead={<Idle widget={widget} scope={scope} />}>
+              {whole}
+            </While>
+          )}
+          <p className="too-small">Too small</p>
+        </div>
+      </Covered>
       {widget.details && <Details spec={widget.details} {...{ scope, fitter, box, of, covers, draw }} />}
       {isOfAgents && <AskOnCard scope={scope} />}
     </>

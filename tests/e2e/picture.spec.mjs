@@ -24,8 +24,6 @@ async function drawn(page, name, query) {
   await page.goto(`${FROM}/picture/index.html?${query}`);
   const said = await page.evaluate(() => window.pictures);
   if (PICTURES) await page.locator("#app").screenshot({ path: join(PICTURES, `${name}.png`) });
-  // An element that isn't drawn leaves an empty place, and no built-in widget may have one.
-  if ((await page.locator("[data-later]").count()) > 0) said.push({ name, what: "not drawn" });
   return said;
 }
 
@@ -149,10 +147,8 @@ test("every element there is gets drawn", async ({ page }) => {
   // waited for.
   const settings = `settings=${encodeURIComponent('{"big":false}')}`;
   await drawn(page, "everything", `widget=f3nn3x.everything/all&sizes=1600x4000&samples=missing&${settings}`);
-  const later = await page.locator("[data-later]").evaluateAll((all) => all.map((one) => one.dataset.later));
-  expect([...new Set(later)].sort()).toEqual(["video", "web"]);
   expect(await page.locator(".trouble").count()).toBe(0);
-  for (const element of ["blocks", "chart", "clock", "rings", "timeline", "toggle"])
+  for (const element of ["blocks", "chart", "clock", "rings", "timeline", "toggle", "video", "web"])
     expect(await page.locator(`.${element}`).count(), element).toBeGreaterThan(0);
   expect(failed).toEqual([]);
 });

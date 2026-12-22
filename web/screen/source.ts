@@ -1,12 +1,15 @@
 // What this display gives the engine: the live connection, and what else is asked of the server for a screen.
-import type { Source, ThemeAsked, Went } from "../engine/source.ts";
+import type { Playable, Source, ThemeAsked, Went } from "../engine/source.ts";
 import type { Live } from "../engine/values/live.ts";
-import type { WireError, WireHistory, WireTheme } from "../formats/types.ts";
+import type { WireError, WireHistory, WireStreamAddress, WireTheme } from "../formats/types.ts";
+import { frameOf } from "./frame.ts";
 import { ask, send } from "./server.ts";
 
 /** Where a file is that a screen names, or the picture that a value has now: the server says that as the way to it. */
 function address(name: string): string | undefined {
   if (/^\/api\/(plugin-)?picture\/[\w-]+$/.test(name)) return name;
+  // One from the internet is fetched by the server, which knows from the screen that it is on it.
+  if (name.startsWith("https://")) return `/api/outside-picture?${new URLSearchParams({ address: name })}`;
   const [from, own] = [name.slice(0, name.indexOf("/")), parts(name.slice(name.indexOf("/") + 1))];
   if (from === "files") return `/api/screen/files/${own}`;
   return from === "mine" ? `/api/library/${own}` : undefined;
@@ -62,6 +65,20 @@ async function inTurn<T>(run: () => Promise<T>, stop?: AbortSignal): Promise<T |
     if (next) next();
     else asked--;
   }
+}
+
+/** Each that plays keeps one of the few connections a browser has to one server, and the page needs some for itself. */
+const MOST_STREAMS = 4;
+let streams = 0;
+
+/** Where a clip or a stream is, for an element that can't send the key. */
+async function stream(name: string, stop: AbortSignal): Promise<Playable | undefined> {
+  const [, picture] = /^\/api\/plugin-picture\/([0-9a-f]+)$/.exec(name) ?? [];
+  if (!picture || stop.aborted || streams >= MOST_STREAMS) return undefined;
+  streams++;
+  stop.addEventListener("abort", () => streams--, { once: true });
+  const answer = await send("/api/stream", { picture }, { signal: stop });
+  return answer.ok ? { address: ((await answer.json()) as WireStreamAddress).address } : undefined;
 }
 
 async function file(name: string, stop?: AbortSignal): Promise<Blob | undefined> {
@@ -152,7 +169,8 @@ function sender(live: Live) {
 /** Milliseconds somebody waits for an alert to go. */
 const SOON = 2000;
 
-export function sourceOf(live: Live, wonder: Source["wonder"]): Source {
+/** `listed` gives the addresses on the user's own network that web pages may be from, as the server says them now. */
+export function sourceOf(live: Live, wonder: Source["wonder"], listed: () => string[] = () => []): Source {
   const say = sender(live);
   return {
     values: live,
@@ -171,6 +189,8 @@ export function sourceOf(live: Live, wonder: Source["wonder"]): Source {
     },
     wonder,
     file,
+    stream,
+    frame: (address) => frameOf(address, listed(), location),
     async theme(asked) {
       const answer = await ofTheme(`${parts(asked.use)}?${chosen(asked)}`);
       if (answer?.status === 422) return { why: ((await answer.json()) as WireError).error.say };

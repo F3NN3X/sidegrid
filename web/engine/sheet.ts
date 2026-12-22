@@ -32,6 +32,8 @@ import text from "./elements/text/text.css?inline";
 import timeline from "./elements/timeline/timeline.css?inline";
 import toggle from "./elements/toggle/toggle.css?inline";
 import trend from "./elements/trend/trend.css?inline";
+import video from "./elements/video/video.css?inline";
+import web from "./elements/web/web.css?inline";
 import engine from "./engine.css?inline";
 import icon from "./icons/icon.css?inline";
 import over from "./over/over.css?inline";
@@ -69,6 +71,8 @@ const ALL = [
   timeline,
   toggle,
   draw,
+  web,
+  video,
   backdrop,
   over,
   panel,

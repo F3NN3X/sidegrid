@@ -74,6 +74,11 @@ impl Guard {
         Self { names: all, others }
     }
 
+    /// Whether this host is one that requests are answered for.
+    pub fn is_ours(&self, host: &str) -> bool {
+        name_of(host).is_some_and(|name| self.names.contains(&name))
+    }
+
     /// Whether the request may go on.
     pub fn check(
         &self,

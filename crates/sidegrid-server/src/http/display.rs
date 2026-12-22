@@ -30,6 +30,7 @@ pub async fn screen(State(shared): App, Extension(caller): Who, uri: Uri) -> Ans
     let mut own = value!({
         "version": told.version, "display": told.display, "values": told.may.values(),
         "widgets": {}, "themes": {}, "changes": {}, "gone": [], "lacks": {}, "units": shared.values.units(),
+        "frames": shared.frames(),
     });
     if let Some(screen) = &told.screen {
         own["name"] = screen.name.clone().into();

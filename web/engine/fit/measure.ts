@@ -68,7 +68,7 @@ export function partsIn(body: HTMLElement): Parts {
     body,
     boxes: [
       body,
-      ...all(".row, .col, .number:not([data-slotted]), .stat, .rows, .list[data-none], .idle").filter(
+      ...all(".row, .col, .number:not([data-slotted]), .stat, .rows, .list[data-none], .idle, .said").filter(
         (box) => !box.closest(GIVEN),
       ),
     ],
@@ -77,7 +77,7 @@ export function partsIn(body: HTMLElement): Parts {
     headings: all(".heading"),
     drops: all("[data-drop]").map((node) => [Number(node.getAttribute("data-drop")), node]),
     drawings: all(
-      ".gauge, .rings, .clock, .timeline, .trend, .heat, .meter, .spectrum, .fader, .draw, .bar[data-upright]",
+      ".gauge, .rings, .clock, .timeline, .trend, .heat, .meter, .spectrum, .fader, .draw, .web, .video, .bar[data-upright]",
     ),
     lists,
     // What stands side by side and shares the height is a drawing each: one that can be seen says more than two that can't.
@@ -201,7 +201,7 @@ export const isUseless = ({ texts }: Parts) =>
 /** The least each drawing keeps of its size, however large the text beside it can become. */
 export const leastOf = ({ drawings }: Parts) =>
   drawings.map((node): [width: number, height: number] => {
-    const least = node.matches(".trend, .heat, .timeline, .draw") ? GRAPH : DRAWING;
+    const least = node.matches(".trend, .heat, .timeline, .draw, .web, .video") ? GRAPH : DRAWING;
     return [node.offsetWidth * least, node.offsetHeight * least];
   });
 

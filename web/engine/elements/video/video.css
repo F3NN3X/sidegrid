@@ -1,0 +1,16 @@
+.video > :is(video, img) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.video[data-fit="cover"] > :is(video, img) {
+  object-fit: cover;
+}
+/* What plays lies over the still picture once there is something of it to see. */
+.video > .plays:not([data-there]),
+.video > .still:not([src]),
+.video[data-there] > .said {
+  visibility: hidden;
+}

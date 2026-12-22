@@ -172,10 +172,6 @@ fn a_screen_hides_nothing_behind_the_widget_of_another_package() {
     for (more, want) in [
         (picture("{calendar.next}.png"), "private:calendar.next"),
         (
-            picture("https://a.example/{calendar.next}"),
-            "private:calendar.next",
-        ),
-        (
             json!({ "island": { "idle": ["values"], "values": [{ "value": "pkg.acme.nas.*.diary" }] } }),
             "private:pkg.acme.nas.diary",
         ),

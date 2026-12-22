@@ -1,0 +1,343 @@
+// What a stranger's page in a frame can't do, and what plays of what a value names. Everything here is on this PC.
+import { writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { join } from "node:path";
+import { expect, test } from "@playwright/test";
+import { madeUpDisplay } from "./made-up-display.mjs";
+import { ownServer } from "./server.mjs";
+
+/** Tries all that it may not, and tells its own server what came of it: the only one it can tell. */
+const STRANGER = `<!doctype html><title>Stranger</title><body><p>Hello from outside</p><script>
+const said = {};
+const attempt = (name, run) => { try { said[name] = String(run()); } catch (error) { said[name] = error.name; } };
+const ours = new URLSearchParams(location.search).get("ours");
+attempt("parent", () => parent.document.title);
+attempt("frame", () => frameElement);
+attempt("storage", () => localStorage.length);
+attempt("cookie", () => document.cookie);
+attempt("window", () => open("/other"));
+attempt("top", () => { top.location.href = "/moved"; });
+attempt("dialog", () => confirm("?"));
+attempt("camera", () => document.featurePolicy?.allowsFeature("camera"));
+attempt("place", () => document.featurePolicy?.allowsFeature("geolocation"));
+const save = Object.assign(document.createElement("a"), { href: "/file", download: "file.txt" });
+document.body.append(save);
+save.click();
+const reached = fetch(ours + "api/status").then(() => "yes", () => "no");
+reached.then((is) => {
+  said.reached = is;
+  new Image().src = "/said?" + new URLSearchParams(said);
+  setInterval(() => { new Image().src = "/still?" + Math.random(); }, 100);
+});
+</script>`;
+
+/** A web server that only remembers what it was asked. */
+async function stranger() {
+  const asked = [];
+  const server = createServer((request, answer) => {
+    asked.push(request);
+    const { pathname } = new URL(request.url, "http://made.up");
+    if (pathname === "/away")
+      return answer.writeHead(302, { location: new URLSearchParams(request.url.split("?")[1]).get("to") }).end();
+    if (pathname === "/file")
+      return answer.writeHead(200, { "content-disposition": "attachment; filename=file.txt" }).end("ok");
+    answer.writeHead(200, { "content-type": "text/html", "set-cookie": "seen=before; path=/" });
+    return answer.end(pathname === "/page" ? STRANGER : "ok");
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  const of = (path) => asked.filter(({ url }) => url.startsWith(path));
+  return {
+    origin: `http://127.0.0.1:${server.address().port}`,
+    of,
+    remove() {
+      server.closeAllConnections();
+      return new Promise((done) => server.close(done));
+    },
+  };
+}
+
+test("a page in a frame can't reach the page around it, open a window or move it", async ({ page, context }) => {
+  test.setTimeout(600_000);
+  const [listed, other] = [await stranger(), await stranger()];
+  const server = ownServer("clock");
+  try {
+    writeFileSync(
+      join(server.folder, "state/settings.json"),
+      JSON.stringify({ format: 1, network: { pages: [listed.origin] } }),
+    );
+    const token = await server.start();
+    const ours = server.display();
+    const web = (id, x, url) => ({ id, widget: "sidegrid/web-page", at: [x, 0, 1, 2], settings: { url } });
+    const cards = [
+      web("listed", 0, `${listed.origin}/page?ours=${encodeURIComponent(ours)}`),
+      web("other", 1, `${other.origin}/page`),
+      web("own", 2, ours),
+      web("away", 3, `${listed.origin}/away?to=${encodeURIComponent(ours)}`),
+    ];
+    const screen = {
+      format: 1,
+      title: "Desk",
+      size: { width: 1200, height: 480 },
+      grid: { columns: 4, rows: 2 },
+      theme: "sidegrid/classic",
+      pages: [
+        { id: "one", title: "First", cards },
+        { id: "two", title: "Second", cards: [] },
+      ],
+      pinned: [{ id: "rail", edge: "left", size: 64, rail: [{ pages: true }] }],
+    };
+    const ask = async (method, path, data, as = token) => {
+      const headers = { Authorization: `Bearer ${as}`, "If-None-Match": "*" };
+      const answer = await page.request.fetch(new URL(path, ours).href, { method, headers, data });
+      expect(answer.ok(), `${path}: ${await answer.text()}`).toBe(true);
+      return answer.json();
+    };
+    await ask("PUT", "/api/files/screens/desk", screen);
+    const { code, secret } = await ask("POST", "/api/pair");
+    await ask("POST", "/api/displays/pair", { code, title: "Desk", screen: "mine/desk" });
+    const { key } = await ask("GET", "/api/pair", undefined, secret);
+
+    const events = [];
+    page.on("dialog", (dialog) => events.push("dialog") && dialog.dismiss());
+    page.on("download", () => events.push("download"));
+    context.on("page", () => events.push("window"));
+    const seen = `${ours}#${key}`;
+    await page.goto(seen);
+    const inFrame = page.frameLocator('[data-card="listed"] iframe');
+    await expect(inFrame.getByText("Hello from outside")).toBeVisible();
+    await expect.poll(() => listed.of("/still").length).toBeGreaterThan(2);
+    const said = Object.fromEntries(new URL(listed.of("/said")[0].url, listed.origin).searchParams);
+    expect(said).toEqual({
+      parent: "SecurityError",
+      frame: "null",
+      storage: "SecurityError",
+      cookie: "SecurityError",
+      window: "null",
+      top: "SecurityError",
+      dialog: "false",
+      camera: "false",
+      place: "false",
+      reached: "no",
+    });
+    expect(events).toEqual([]);
+    expect(page.url()).toBe(seen);
+    expect(listed.of("/other").length + listed.of("/moved").length).toBe(0);
+    // One that nobody listed, our own, and one that leads there.
+    const card = (id) => page.locator(`[data-card="${id}"]`);
+    await expect(card("other")).toContainText("Only pages over https");
+    await expect(card("own")).toContainText("doesn't show its own pages");
+    await expect.poll(() => listed.of("/away").length).toBe(1);
+    expect(page.frames().filter((frame) => frame.url().startsWith(ours)).length).toBe(1);
+    expect(other.of("/").length).toBe(0);
+
+    // Nobody sees it, so it doesn't run.
+    await page.getByRole("button", { name: "Second" }).click();
+    await expect(page.locator("iframe")).toHaveCount(0);
+    const before = listed.of("/still").length;
+    await page.getByRole("button", { name: "First" }).click();
+    await expect(inFrame.getByText("Hello from outside")).toBeVisible();
+    expect(listed.of("/page").length).toBe(2);
+    expect(listed.of("/still").length - before).toBeLessThan(10);
+
+    // It isn't told where it is shown, and what it left here is gone when our own page is loaded again.
+    await page.reload();
+    await expect.poll(() => listed.of("/page").length).toBe(3);
+    expect(listed.of("/page").map(({ headers }) => headers.referer)).toEqual([undefined, undefined, undefined]);
+    expect(listed.of("/page")[2].headers.cookie).toBeUndefined();
+  } finally {
+    await server.remove();
+    await Promise.all([listed.remove(), other.remove()]);
+  }
+});
+
+const CLIP = "a".repeat(32);
+const CAMERA = "b".repeat(32);
+
+/** A clip of a second, 16 by 16 px, WebM with VP8. Made by a browser once: one that is made in the test is empty on a slow machine. */
+const SECOND = Buffer.from(
+  [
+    "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQRChYECGFOAZwEAAAAAAAPqEU2bdLlNu4tTq4QVSalmU6yBbk27i1OrhBZUrmtTrIGTTbuLU6uEH0O2",
+    "dVOsgdRNu4xTq4QcU7trU6yCA9jsrgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmoCrXsYMPQkBEiYREdgZmTYCG",
+    "Q2hyb21lV0GGQ2hyb21lFlSua7yuuteBAXPFh1stTT5KDX6DgQFV7oEBhoVWX1ZQOOCdsIEQuoEQU8CBAVWwkFWxgQFVuYECVbqBDVW7gQEfQ7Z1AQAAAAAA",
+    "AvjngQCg4KG1gQAAALACAJ0BKhAAEAAABwiFhYiZhIgBJBATrVAfwBBn7iD+7a/f/kFywuuRr/xu3GG+9AB1oaampO6BAaWfEAIAnQEqEAAQAAGHCIWFiJmE",
+    "iAgCAAwNYAD+/k3gAKDHoaeBAHIA8QEAABAUABgHT/gz//MNAAAA/v42Jf1dqHRpBP8W4dwAngB1oZimlu6BAaWRsQEABhBcABgAGFgv9AAIAAD7gQCgyKGo",
+    "gQDeAPEBAAAQCSAAwDpAQZ//mGgGsP7tr9/+QXLC65Gv/G7cYb70AHWhmKaW7oEBpZGxAQAGEFQAGAAYWC/0AAgAAPuBcqDGoaaBAUsAsQEAABAJIADAAYH/",
+    "oGAAAP7+lIB/43bjDfgu/8guWF1xGHWhmKaW7oEBpZGxAQAGEEwAGAAYWC/0AAgAAPuB3qDHoaaBAbcAsQEAABAJIADAAYH/oGAGEP7tr9/+QXLC65Gv/G7c",
+    "Yb70AHWhmKaW7oEBpZGxAQAGEDQAGAAYWC/0AAgAAPuCAUugx6GmgQIlALEBAAAQCSAAwAGB/6BgAAD+/pSAf+N24w34Lv/ILlhdcRh1oZimlu6BAaWRsQEA",
+    "BhAsABgAGFgv9AAIAAD7ggG3oMehpoECkgCxAQAAEAkgAMABgf+gYAYQ/u2v3/5BcsLrka/8btxhvvQAdaGYppbugQGlkbEBAAYQJAAYABhYL/QACAAA+4IC",
+    "JaDHoaaBAv8A0QEAABAQFGAdP+DP/8w0AAD+/pSAf3ByTpeOH/cfAeqvEHWhmKaW7oEBpZGxAQAGECwUYABhYL/QACAAAPuCApKgyaGogQNrAPEBAAAQCSAA",
+    "wDpAQZ//mGgGsP7tr9/+QXLC65Gv/G7cYb70AHWhmKaW7oEBpZGxAQAGECAAGAAYWC/0AAgAAPuCAv+gx6GmgQPYALEBAAAQCSAAwAGB/6BgAAD+/pSAf+N2",
+    "4w34Lv/ILlhdcRh1oZimlu6BAaWRsQEABhAYABgAGFgv9AAIAAD7ggNrHFO7a427i7OBALeG94EB8YHU",
+  ].join(""),
+  "base64",
+);
+
+/** A picture, made by the browser. */
+const made = async (page) =>
+  Buffer.from(
+    await page.evaluate(() => {
+      const canvas = Object.assign(document.createElement("canvas"), { width: 64, height: 48 });
+      canvas.getContext("2d").fillRect(0, 0, 64, 48);
+      return canvas.toDataURL("image/jpeg").split(",")[1];
+    }),
+    "base64",
+  );
+
+/** Whether this browser plays the clip at all, or what it says. */
+const plays = (page) =>
+  page.evaluate(async (clip) => {
+    const video = Object.assign(document.createElement("video"), {
+      muted: true,
+      src: `data:video/webm;base64,${clip}`,
+    });
+    return video.play().then(() => "plays", String);
+  }, SECOND.toString("base64"));
+
+test("a clip and a camera play with a ticket while they are seen, and one that isn't there says so", async ({
+  page,
+}) => {
+  expect(await plays(page)).toBe("plays");
+  const jpeg = await made(page);
+  const open = new Set();
+  const asked = [];
+  let last = 0;
+  const tickets = new Map();
+  const serves = (request, answer) => {
+    if (request.url === "/api/stream" && request.method === "POST") {
+      let body = "";
+      request.on("data", (part) => {
+        body += part;
+      });
+      request.on("end", () => {
+        const ticket = String(++last);
+        tickets.set(ticket, JSON.parse(body).picture);
+        answer.writeHead(201, { "content-type": "application/json" });
+        answer.end(JSON.stringify({ address: `/api/stream/${ticket}` }));
+      });
+      return true;
+    }
+    const [, ticket] = /^\/api\/stream\/(\d+)$/.exec(request.url) ?? [];
+    if (!ticket) return false;
+    const what = tickets.get(ticket);
+    asked.push([what, request.headers.authorization]);
+    if (what === CLIP) {
+      answer.writeHead(200, { "content-type": "video/webm" });
+      answer.end(SECOND);
+      return true;
+    }
+    answer.writeHead(200, { "content-type": "multipart/x-mixed-replace; boundary=b" });
+    const frame = () => {
+      answer.write(`--b\r\nContent-Type: image/jpeg\r\nContent-Length: ${jpeg.length}\r\n\r\n`);
+      answer.write(jpeg);
+      answer.write("\r\n");
+    };
+    frame();
+    const timer = setInterval(frame, 50);
+    open.add(answer);
+    answer.on("close", () => {
+      clearInterval(timer);
+      open.delete(answer);
+    });
+    return true;
+  };
+  const widget = (video, rest) => ({
+    format: 1,
+    title: "V",
+    about: "For a test.",
+    icon: "video",
+    view: { video, grow: 1, ...rest },
+  });
+  const names = ["clip", "camera", "nothing"];
+  const cards = names.map((id, x) => ({ id, widget: `mine/${id}`, at: [x, 0, 1, 1] }));
+  const server = await madeUpDisplay({
+    screen: {
+      format: 1,
+      title: "T",
+      size: { width: 900, height: 300 },
+      grid: { columns: 3, rows: 1 },
+      theme: "sidegrid/classic",
+      pages: [
+        { id: "one", title: "One", cards },
+        { id: "two", title: "Two", cards: [] },
+      ],
+    },
+    widgets: Object.fromEntries(names.map((id) => [`mine/${id}`, widget(`t.${id}`, { sound: id === "clip" })])),
+    known: Object.fromEntries(names.map((id) => [`t.${id}`, { type: "video" }])),
+    values: { "t.clip": `/api/plugin-picture/${CLIP}`, "t.camera": `/api/plugin-picture/${CAMERA}`, "t.nothing": null },
+    serves,
+  });
+  try {
+    await page.goto(server.address);
+    const player = page.locator('[data-card="clip"] video[data-there]');
+    await expect(player).toBeVisible();
+    await expect.poll(() => player.evaluate((node) => node.currentTime)).toBeGreaterThan(0);
+    expect(await player.evaluate((node) => node.muted)).toBe(true);
+    await page.getByRole("button", { name: "Sound" }).click();
+    expect(await player.evaluate((node) => node.muted)).toBe(false);
+    await expect(page.locator('[data-card="camera"] img.plays[data-there]')).toBeVisible();
+    await expect(page.locator('[data-card="nothing"]')).toContainText("nothing to see here");
+    expect(open.size).toBe(1);
+    expect(asked.every(([, key]) => key === undefined)).toBe(true);
+
+    server.show("two");
+    await expect.poll(() => open.size).toBe(0);
+    server.show("one");
+    await expect.poll(() => open.size).toBe(1);
+    server.say("power", { brightness: 0, idle: true });
+    await expect.poll(() => open.size).toBe(0);
+    await expect(page.locator("video, img.plays")).toHaveCount(0);
+  } finally {
+    await server.remove();
+  }
+});
+
+test("a picture that wasn't there comes by itself, and stays when its server is gone", async ({ page }) => {
+  await page.clock.install();
+  const jpeg = await made(page);
+  let [isThere, asked] = [false, 0];
+  const serves = (request, answer) => {
+    if (!request.url.startsWith("/api/outside-picture?")) return false;
+    asked++;
+    answer.writeHead(isThere ? 200 : 502, { "content-type": isThere ? "image/jpeg" : "application/json" });
+    answer.end(isThere ? jpeg : "{}");
+    return true;
+  };
+  const server = await madeUpDisplay({
+    screen: {
+      format: 1,
+      title: "T",
+      size: { width: 300, height: 300 },
+      grid: { columns: 1, rows: 1 },
+      theme: "sidegrid/classic",
+      pages: [{ id: "one", title: "One", cards: [{ id: "a", widget: "mine/a", at: [0, 0, 1, 1] }] }],
+    },
+    widgets: {
+      "mine/a": {
+        format: 1,
+        title: "A",
+        icon: "picture",
+        settings: [{ id: "one", title: "One", type: "picture", default: "https://a.example.com/a.jpg" }],
+        view: { image: "set.one", grow: 1 },
+      },
+    },
+    known: {},
+    values: {},
+    serves,
+  });
+  try {
+    await page.goto(server.address);
+    const picture = page.locator('[data-card="a"] img[src^="blob:"]');
+    await expect.poll(() => asked).toBe(1);
+    await expect(picture).toHaveCount(0);
+    isThere = true;
+    await page.clock.fastForward(61_000);
+    await expect(picture).toHaveCount(1);
+    expect(asked).toBe(2);
+    isThere = false;
+    await page.clock.fastForward(3_601_000);
+    await expect.poll(() => asked).toBe(3);
+    await expect(picture).toHaveCount(1);
+  } finally {
+    await server.remove();
+  }
+});

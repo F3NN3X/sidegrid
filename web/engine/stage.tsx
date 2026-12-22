@@ -22,6 +22,7 @@ import { own as ownOf } from "./own";
 import { useParts, usePlaces } from "./parts";
 import type { Dress, Shared } from "./scope";
 import { Scripts } from "./scripts/scripts";
+import { Dark } from "./seen";
 import type { Drawn, Source } from "./source";
 import { Back, backOf } from "./theme/back";
 import { dressablesOf, useDress, useTheme } from "./theme/dress";
@@ -299,28 +300,30 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
       {root &&
         shared &&
         createPortal(
-          <div className="stage" ref={stage} data-page={shown?.id} data-dark={isDark ? "" : undefined}>
-            {readers && <Back source={source} readers={readers} outfit={outfit} back={backOf(screen, shown)} />}
-            <div className="frame" data-part="screen" />
-            <div className="effects" ref={slot} />
-            {places.map(({ id, item }) => (
-              <Place key={id}>{item && draw(item, items.indexOf(item))}</Place>
-            ))}
-            <div
-              className="panels"
-              ref={(node) => {
-                opened.host = node;
-              }}
-            />
-            {shown && <Panels {...{ units, known, shared }} />}
-            {shown && size && <Over {...{ own, size, says, units, known, shared }} page={shown} />}
-            <div
-              className="words-of"
-              ref={(node) => {
-                fingers.layer = node;
-              }}
-            />
-          </div>,
+          <Dark value={isDark === true}>
+            <div className="stage" ref={stage} data-page={shown?.id} data-dark={isDark ? "" : undefined}>
+              {readers && <Back source={source} readers={readers} outfit={outfit} back={backOf(screen, shown)} />}
+              <div className="frame" data-part="screen" />
+              <div className="effects" ref={slot} />
+              {places.map(({ id, item }) => (
+                <Place key={id}>{item && draw(item, items.indexOf(item))}</Place>
+              ))}
+              <div
+                className="panels"
+                ref={(node) => {
+                  opened.host = node;
+                }}
+              />
+              {shown && <Panels {...{ units, known, shared }} />}
+              {shown && size && <Over {...{ own, size, says, units, known, shared }} page={shown} />}
+              <div
+                className="words-of"
+                ref={(node) => {
+                  fingers.layer = node;
+                }}
+              />
+            </div>
+          </Dark>,
           root,
         )}
     </div>

@@ -27,7 +27,7 @@ fn has_headers(reply: &Reply) {
 }
 
 /// What anyone can call. A new one is written down here too, or this fails.
-const ANYONE: [(&str, &str); 7] = [
+const ANYONE: [(&str, &str); 8] = [
     ("GET", "/"),
     ("GET", "/{*path}"),
     ("GET", "/api/status"),
@@ -35,6 +35,7 @@ const ANYONE: [(&str, &str); 7] = [
     ("GET", "/api/pair"),
     ("GET", "/sign-in/back"),
     ("GET", "/sign-in/done"),
+    ("GET", "/api/stream/{ticket}"),
 ];
 
 #[test]
@@ -45,13 +46,17 @@ fn anyone_can_call_these_and_no_others() {
     let anyone: Vec<_> = anyone.map(|r| (r.method.as_str(), r.path)).collect();
     assert_eq!(anyone, ANYONE);
     for (method, path) in ANYONE {
-        let path = path.replace("{*path}", "screen/");
+        let path = path
+            .replace("{*path}", "screen/")
+            .replace("{ticket}", &"0".repeat(64));
         let reply = server.ask(method, &path, &[], b"");
         has_headers(&reply);
         let expected: &[u16] = match (method, path.as_str()) {
             ("POST", _) => &[201],
             // Nobody waits with nothing.
             (_, "/api/pair") => &[404],
+            // It opens nothing without a ticket that was given.
+            (_, path) if path.starts_with("/api/stream/") => &[404],
             // Nobody signs in to anything, which the next page says.
             (_, "/sign-in/back") => &[303],
             (_, "/sign-in/done") => &[400],

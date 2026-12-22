@@ -42,6 +42,7 @@ function useShown(gone: () => void) {
   const [status, setStatus] = useState<LiveStatus>("connecting");
   const last = useRef(0);
   const reads = useRef(0);
+  const frames = useRef<string[]>([]);
 
   const read = useCallback(async () => {
     const mine = ++last.current;
@@ -51,7 +52,9 @@ function useShown(gone: () => void) {
       if (!screen.ok || !known) return;
       const own = (await screen.json()) as WireOwnScreen;
       // Asked for again since: what comes then is newer than this.
-      if (mine === last.current) setDrawn((before) => newer(before, own, known));
+      if (mine !== last.current) return;
+      frames.current = own.frames ?? [];
+      setDrawn((before) => newer(before, own, known));
     } catch {
       // The connection is gone too, and it is read again when that is back.
     } finally {
@@ -97,7 +100,7 @@ function useShown(gone: () => void) {
     setLive(connection);
     return () => connection.close();
   }, [gone, read]);
-  const source = useMemo(() => live && sourceOf(live, wondering.wonder), [live, wondering]);
+  const source = useMemo(() => live && sourceOf(live, wondering.wonder, () => frames.current), [live, wondering]);
   const says = useMemo(() => ({ alert: alert?.show, lit: alert?.lit, island, asks }), [alert, island, asks]);
   return { source, drawn, page, says, power, status };
 }

@@ -4,6 +4,7 @@ use super::card::{bare, objects, pictured};
 use super::settings::fits;
 use crate::finding::Sink;
 use crate::names::Scope;
+use crate::outside;
 use crate::screen::Scene;
 use crate::used::Used;
 use serde_json::{Map, Value};
@@ -65,6 +66,9 @@ pub(crate) fn uses(
         // One that follows a value has its name in braces.
         if let Some((name, _)) = picture.split_once('{').and_then(|p| p.1.split_once('}')) {
             check.name(name, "");
+        }
+        if outside::picture(&picture).is_ok() {
+            check.reach.pictures.insert(picture);
         }
     }
     remembered(&mut check, &doc);

@@ -5,9 +5,10 @@ use crate::connections::{LAST_TOKEN, Saved};
 use crate::displays::Displays;
 use crate::folder::{self, Taken};
 use crate::history::{History, Writer};
-use crate::http::{self, Shared, limits::Bodies};
+use crate::http::{self, Shared, Tickets, limits::Bodies};
 use crate::listen::{Listeners, listen};
 use crate::logic::{Logic, Parts};
+use crate::outside::Outside;
 use crate::packages::Packages;
 use crate::pc::{process::Process, session};
 use crate::plugins::Plugins;
@@ -138,6 +139,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         sources.stop();
         began
     });
+    let outside = Outside::new(Arc::clone(&store));
     let shared = Arc::new(Shared {
         store,
         guard,
@@ -155,6 +157,8 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         plugins,
         agents: Arc::new(agents),
         themes: Arc::default(),
+        outside,
+        tickets: Tickets::default(),
         pc: std::env::var("COMPUTERNAME").unwrap_or_default(),
     });
     say_ready(&run, written.is_ok());

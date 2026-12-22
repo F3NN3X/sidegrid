@@ -18,6 +18,8 @@ pub struct Used {
     pub sent: Vec<Sent>,
     /// The screens that are shown by a touch.
     pub screens: BTreeSet<String>,
+    /// The pictures from the internet that a card gives its widget, as they are written.
+    pub pictures: BTreeSet<String>,
     /// The settings of the package's own widgets that whatever is typed in is read from, as `widget/setting`.
     pub typed: BTreeSet<(Typed, String)>,
 }
@@ -72,6 +74,7 @@ impl Used {
         self.commands.extend(own.commands);
         self.webs.extend(own.webs);
         self.screens.extend(own.screens);
+        self.pictures.extend(own.pictures);
         self.typed.extend(own.typed);
     }
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Web",
-  "description": "A web page in a closed frame. Only https, or an address on your network that you have added yourself.",
+  "description": "A web page in a closed frame. Its scripts and forms work, but it has no sign-in of yours, no camera, microphone or sound of its own, opens no window and can't reach the page around it. Only https, or an address on your own network that is listed in settings.json under network.pages. Some sites refuse to be shown in a frame.",
   "type": "object",
   "allOf": [
     {
@@ -11,6 +11,19 @@
   "properties": {
     "web": {
       "$ref": "../template.schema.json"
+    },
+    "every": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1440
+        },
+        {
+          "$ref": "../value-name.schema.json"
+        }
+      ],
+      "description": "Loads it again after so many minutes. 0, or left out: never."
     }
   },
   "required": [

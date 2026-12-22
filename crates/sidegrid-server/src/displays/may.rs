@@ -16,6 +16,7 @@ pub struct May {
     commands: Vec<Sent>,
     screens: BTreeSet<String>,
     files: BTreeSet<String>,
+    pictures: BTreeSet<String>,
     fonts: BTreeSet<String>,
     themes: BTreeSet<String>,
     widgets: BTreeSet<String>,
@@ -35,6 +36,7 @@ impl May {
             commands: uses.commands.clone(),
             screens: uses.screens.clone(),
             files: uses.files.clone(),
+            pictures: uses.pictures.clone(),
             fonts: fonts.map(str::to_lowercase).collect(),
             themes: shown.themes.keys().cloned().collect(),
             widgets: shown.widgets.keys().cloned().collect(),
@@ -106,6 +108,11 @@ impl May {
         let font = name.rsplit_once('.').filter(|(_, end)| *end == "woff2");
         self.files.contains(&format!("mine/{name}"))
             || font.is_some_and(|(font, _)| self.fonts.contains(&font.to_lowercase()))
+    }
+
+    /// A picture from the internet, by its address just as it is written.
+    pub fn picture(&self, address: &str) -> bool {
+        self.pictures.contains(address)
     }
 
     pub fn theme(&self, name: &str) -> bool {

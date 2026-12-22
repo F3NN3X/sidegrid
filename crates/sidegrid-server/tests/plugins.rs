@@ -518,6 +518,46 @@ fn a_display_sees_and_does_only_what_its_connection_has() {
     // It comes as the server sent it, in pieces.
     let came = studio.server.as_app("GET", live, &[], b"").body;
     assert!(String::from_utf8_lossy(&came).contains("--b\r\n\r\nx"));
+
+    // An element of the browser's has no key, and a ticket opens one thing for it.
+    let key_of = |address: &str| address.rsplit('/').next().unwrap_or_default().to_string();
+    let body = |address: &str| json!({ "picture": key_of(address) });
+    assert_eq!(ask("POST", "/api/stream", &body(live)).status, 404);
+    let ticket = studio.ask("POST", "/api/stream", &body(live)).1;
+    let ticket = ticket["address"].as_str().expect("an address").to_string();
+    let open = |path: &str| studio.server.ask("GET", path, &[], b"");
+    let came = open(&ticket);
+    assert_eq!(came.status, 200);
+    assert!(String::from_utf8_lossy(&came.body).contains("--b\r\n\r\nx"));
+    let bare = key_of(&ticket);
+    for other in [
+        live.to_string(),
+        cam.to_string(),
+        "/api/screen".into(),
+        format!("/api/stream/{}", key_of(cam)),
+        format!("/api/stream/{}", bare.replace(char::is_numeric, "a")),
+        format!("/api/stream/{bare}/{}", key_of(cam)),
+    ] {
+        assert!(matches!(open(&other).status, 401 | 404), "{other}");
+    }
+    let as_key = [("Authorization", format!("Bearer {bare}"))];
+    let as_key = [("Authorization", as_key[0].1.as_str())];
+    let status = studio.server.ask("GET", live, &as_key, b"").status;
+    assert_eq!(status, 401, "it is no key");
+    let logs = std::fs::read_to_string(studio.server.root.join("logs/server.log"));
+    assert!(!logs.expect("a log").contains(&bare));
+    // Who is sent away has nothing of it any more.
+    let own = support::told(&ask("POST", "/api/stream", &body(cam)));
+    let own = own["address"].as_str().expect("an address").to_string();
+    is_wrong.store(false, Ordering::SeqCst);
+    assert_eq!(open(&own).status, 200);
+    assert_eq!(
+        studio
+            .ask("DELETE", "/api/displays/desk/key", &Value::Null)
+            .0,
+        204
+    );
+    assert_eq!(open(&own).status, 404);
     studio.stops();
 }
 

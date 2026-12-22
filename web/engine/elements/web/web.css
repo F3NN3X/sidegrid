@@ -1,0 +1,37 @@
+.web,
+.video {
+  position: relative;
+  min-width: 60px;
+  min-height: 40px;
+  overflow: hidden;
+}
+.web > iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  color-scheme: light;
+}
+/* As a browser shows a page that says nothing of its background. Until all of it has come what is said of it is seen through it, where the page
+   itself has drawn nothing yet. */
+.web[data-is="there"] > iframe {
+  background: #fff;
+}
+.web[data-is="refused"] > iframe {
+  visibility: hidden;
+}
+/* Where a page would be: on a picture nothing is loaded. */
+.web[data-is="empty"] {
+  border: 1px dashed currentcolor;
+  color: var(--text-label);
+}
+.web > .said,
+.video > .said {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  padding: 6px;
+  overflow-wrap: anywhere;
+}
