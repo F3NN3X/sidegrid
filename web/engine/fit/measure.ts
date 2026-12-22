@@ -88,7 +88,7 @@ export function partsIn(body: HTMLElement): Parts {
 
 const inside = document.createRange();
 /** How many px of a text can't be seen. A part of a px is enough for the browser to put dots in the place of its last letters. */
-function cutOff(text: Element): number {
+function cutOff(text: HTMLElement): number {
   if (text.matches("[data-lines]")) {
     const { clientWidth, clientHeight, scrollWidth, scrollHeight } = text;
     // A word that is wider than a line gets dots too, however many lines there are.
@@ -96,10 +96,13 @@ function cutOff(text: Element): number {
     return Math.max(wide, scrollHeight > clientHeight + 2 ? clientWidth * (scrollHeight / clientHeight - 1) : 0);
   }
   inside.selectNodeContents(text);
-  const off = inside.getBoundingClientRect().right - text.getBoundingClientRect().right;
+  const { right, width } = text.getBoundingClientRect();
+  // The page can be drawn smaller than it is. The other width is in whole px, so less than one between them is nothing.
+  const zoom = Math.abs(text.offsetWidth - width) < 1 ? 1 : text.offsetWidth / width;
+  const off = (inside.getBoundingClientRect().right - right) * zoom;
   return off > 0.02 ? off : 0;
 }
-const isCut = (text: Element) => cutOff(text) > 0;
+const isCut = (text: HTMLElement) => cutOff(text) > 0;
 
 /** The texts of these groups that aren't whole, and by how much. A part of a px is as bad as one. */
 export const cutsIn = ({ texts }: Parts, groups: string[]): Lack[] =>
@@ -207,7 +210,7 @@ function lineOf(list: Element) {
   for (const item of items) {
     // To a part of a px: rounded up, the widths of many would be more than there is.
     const needs = Number.parseFloat(getComputedStyle(item).width) + item.scrollWidth - item.clientWidth;
-    const cut = isLoose(list) ? Math.max(0, ...[...item.querySelectorAll(".text")].map(cutOff)) : 0;
+    const cut = isLoose(list) ? Math.max(0, ...[...item.querySelectorAll<HTMLElement>(".text")].map(cutOff)) : 0;
     // A part of a px is as bad as one.
     const whole = cut > 0 ? needs + cut + 1 : needs;
     // One that isn't whole when it is alone either is cut.
@@ -253,7 +256,10 @@ export const placesLost = ({ lists }: Parts, rows: number[]) =>
     if (!list.querySelector(":scope > [data-fill]:not([data-across=auto])")) return lost;
     const items = itemsOf(list);
     return (
-      lost + items.length - rows[i] + items.filter((item) => [...item.querySelectorAll(".text")].some(isCut)).length
+      lost +
+      items.length -
+      rows[i] +
+      items.filter((item) => [...item.querySelectorAll<HTMLElement>(".text")].some(isCut)).length
     );
   }, 0);
 

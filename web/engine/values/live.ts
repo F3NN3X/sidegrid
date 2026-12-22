@@ -13,8 +13,11 @@ import type {
 
 export type LiveStatus = "connecting" | "open" | "lost";
 export type Listener = (name: string, value: unknown) => void;
-/** What the server says to a display, beside the values: all of them when it connects, and each again when it changes. */
-export type DisplayEvent = "page" | "screen" | "alert" | "island" | "power" | "pair" | "asks";
+/**
+ * What the server says to a display, beside the values: all of them when it connects, and each again when it changes. The studio hears
+ * `files` alone.
+ */
+export type DisplayEvent = "page" | "screen" | "alert" | "island" | "power" | "pair" | "asks" | "files";
 
 export interface LiveOptions {
   /** The address of the connection, with its display: /api/live?display=desk. */

@@ -15,7 +15,8 @@ use std::sync::Arc;
 type App = State<Arc<Shared>>;
 
 pub async fn all(State(shared): App) -> Answer {
-    let read = shared.files(|store| {
+    let (units, scripts) = (shared.values.units(), shared.values.may_run());
+    let read = shared.files(move |store| {
         let packages = store.within(|root| {
             let packages = Known::installed(root);
             let ids = packages.iter().map(|known| known.id.as_str());
@@ -27,6 +28,8 @@ pub async fn all(State(shared): App) -> Answer {
             "themes": parts(store, Kind::Themes, &packages, |known| &known.themes)?,
             "screens": parts(store, Kind::Screens, &packages, |known| &known.screens)?,
             "commands": commands(&packages.0),
+            "units": units,
+            "scripts": scripts,
         }))
     });
     Ok(json(StatusCode::OK, &read.await?))

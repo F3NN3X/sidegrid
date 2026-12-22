@@ -248,7 +248,7 @@ export class Painter {
   #dodge(nodes: Element[]) {
     const all = nodes.flatMap((node) => {
       const small = this.#held.get(node)?.small ?? [];
-      return small.length > 0 ? [{ small, taken: taken(node) }] : [];
+      return small.length > 0 ? [{ small, taken: taken(node as HTMLElement) }] : [];
     });
     for (const { small, taken } of all)
       for (const [node, { left, right, top, bottom }] of small) {
@@ -309,8 +309,10 @@ function clear(node: Element) {
 
 const letters = document.createRange();
 /** The places something stands in on a card, from its top left. */
-function taken(card: Element): DOMRect[] {
-  const { left, top } = card.getBoundingClientRect();
+function taken(card: HTMLElement): DOMRect[] {
+  const { left, top, width: across } = card.getBoundingClientRect();
+  // The page can be drawn smaller than it is.
+  const zoom = card.offsetWidth / across || 1;
   // What is filled is something as a whole. Of other texts it is the letters, also of a title with a line below it.
   const isFilled = (one: Element) =>
     one.hasAttribute("data-drawn") || !/, 0\)$|transparent/.test(getComputedStyle(one).backgroundColor);
@@ -326,5 +328,5 @@ function taken(card: Element): DOMRect[] {
   );
   return [...texts, ...others]
     .filter(({ width, height }) => width > 0 && height > 0)
-    .map((one) => new DOMRect(one.left - left, one.top - top, one.width, one.height));
+    .map((one) => new DOMRect((one.left - left) * zoom, (one.top - top) * zoom, one.width * zoom, one.height * zoom));
 }

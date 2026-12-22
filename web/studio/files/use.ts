@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { onAgain, theLive } from "../live.ts";
 import * as server from "../server.ts";
 import type { Doc, State } from "./document.ts";
 import { Files, type Kinds } from "./files.ts";
@@ -6,6 +7,11 @@ import { Unsaved } from "./unsaved.ts";
 
 /** The documents of this window. */
 export const files = new Files(server, new Unsaved(localStorage, navigator.locks));
+
+theLive().on("files", ({ files: changed }) => {
+  for (const { kind, id, file, version } of changed) if (file === undefined) files.told(kind, id, version);
+});
+onAgain(() => files.again());
 
 window.addEventListener("pagehide", () => void files.flush());
 

@@ -1,0 +1,114 @@
+.desk {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.hand,
+.hand * {
+  cursor: grab;
+}
+
+.moving,
+.moving * {
+  cursor: grabbing;
+}
+
+/* The place of the screen. What lies in it counts in px of the display, times `--k`. */
+.frame {
+  position: absolute;
+}
+
+.frame::before {
+  position: absolute;
+  inset: 0;
+  background: #000000;
+  box-shadow: 0 0 0 1px var(--line);
+  content: "";
+}
+
+.over {
+  position: absolute;
+  inset: 0;
+}
+
+.plate {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  left: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--dim);
+  pointer-events: none;
+}
+
+.plate > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plate > span:last-child {
+  flex: none;
+  font:
+    12px / 1.5 "Geist Mono",
+    Consolas,
+    monospace;
+}
+
+/* What floats over the canvas */
+.bar {
+  position: absolute;
+  z-index: 3;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--pop);
+  box-shadow: var(--lift);
+  white-space: nowrap;
+}
+
+.bar:empty {
+  display: none;
+}
+
+.tools {
+  left: calc(var(--rim) * 2 + var(--dock));
+}
+
+.view {
+  left: calc(50% + (var(--dock) + var(--rim)) / 2);
+  translate: -50% 0;
+}
+
+.bar > button {
+  min-height: 30px;
+}
+
+.view > button {
+  width: 34px;
+}
+
+.view > button[aria-pressed="true"] {
+  background: var(--on);
+  color: var(--text);
+}
+
+.view > button.zoom {
+  width: 58px;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar > i {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--line);
+}

@@ -1,0 +1,28 @@
+// The one live connection of this window. It is there from when somebody first needs it, and asks only for the names that are listened to.
+import { connectLive, type Live } from "../engine/values/live.ts";
+import { ask, onServer } from "./server.ts";
+
+let live: Live | undefined;
+
+export function theLive(): Live {
+  if (live) return live;
+  // The app gives this page its token when it is loaded: nothing is asked before that.
+  const isThere = new Promise<void>((done) => onServer(done));
+  live = connectLive({
+    url: "/api/live",
+    fetch: async (path, options) => {
+      await isThere;
+      return ask(String(path), options);
+    },
+  });
+  return live;
+}
+
+/** Calls this when the server is there again after it was gone. What changed meanwhile, nobody told. */
+export function onAgain(call: () => void): () => void {
+  let isLost = false;
+  return theLive().onStatus((status) => {
+    if (status === "open" && isLost) call();
+    isLost = status !== "open";
+  });
+}

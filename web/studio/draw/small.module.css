@@ -1,0 +1,9 @@
+/* It has the shape of its screen, and is as wide as there is room for. */
+.small {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: var(--field);
+  /* What is in it says nothing of its size. */
+  contain: strict;
+}

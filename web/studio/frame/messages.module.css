@@ -18,3 +18,7 @@
 .message:empty {
   opacity: 0;
 }
+
+:global(:root[data-canvas]) .message {
+  bottom: 76px;
+}

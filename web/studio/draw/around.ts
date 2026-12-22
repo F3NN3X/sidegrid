@@ -1,0 +1,223 @@
+// What a screen is drawn with, beside its own file: every widget and theme there is, what each value is, the user's connections, and how
+// numbers are written. There is one of it for the whole window. It is asked for when somebody first needs it, and then only what changed.
+import { useSyncExternalStore } from "react";
+import type {
+  Screen,
+  Theme,
+  Widget,
+  WireChanged,
+  WireCommand,
+  WireConnections,
+  WireLack,
+  WirePackages,
+  WireParts,
+  WirePartsPart,
+  WireShownConnection,
+  WireUnits,
+  WireValue,
+  WireValueList,
+} from "../../formats/types.ts";
+import { seldom } from "../../screen/seldom.ts";
+import { onAgain, theLive } from "../live.ts";
+import { ask, onServer } from "../server.ts";
+
+/** A widget, a theme or a screen by its name, such as `sidegrid/cpu` or `mine/desk`. Without `doc` it can't be used now. */
+export interface Part<T> extends Omit<WirePartsPart, "doc"> {
+  doc?: T;
+}
+type Named<T> = ReadonlyMap<string, Part<T>>;
+
+/** Each part of it is the same object as before unless it says something else. */
+export interface Around {
+  widgets: Named<Widget>;
+  themes: Named<Theme>;
+  screens: Named<Screen>;
+  /** What can be done, by the names an action has for it. */
+  commands: Readonly<Record<string, WireCommand>>;
+  units: WireUnits;
+  /** The scripts of widgets and effects may run. */
+  scripts: boolean;
+  /** What each value is. */
+  known: WireValue[];
+  /** Those of plugins, in the user's order. */
+  connections: WireShownConnection[];
+  /** The packages that can't be used, and why. */
+  lacks: Readonly<Record<string, WireLack>>;
+}
+
+const same = <T>(before: T, now: T): T => (JSON.stringify(before) === JSON.stringify(now) ? before : now);
+
+let now: Partial<Around> = {};
+let whole: Around | undefined;
+const listeners = new Set<() => void>();
+
+function put(more: Partial<Around>) {
+  const next = { ...now, ...more };
+  const names = Object.keys(next) as (keyof Around)[];
+  if (names.every((name) => next[name] === now[name])) return;
+  now = next;
+  if (now.widgets && now.known && now.connections && now.lacks) whole = now as Around;
+  for (const call of listeners) call();
+}
+
+/** Milliseconds until it is asked again when the server couldn't say something. */
+export const AGAIN = 2000;
+
+/** Whether that is no answer: the server is gone, or is another one now and this page has no token for it yet, or it can't do it now. */
+export const isAway = (answer: Response | undefined): answer is undefined =>
+  !answer || answer.status === 401 || answer.status >= 500;
+
+/** What the server answers, or undefined when it can't say now: then it stays as it is, and is asked again. */
+async function read<T>(path: string): Promise<T | undefined> {
+  const answer = await ask(path).catch(() => undefined);
+  return answer?.ok ? answer.json().catch(() => undefined) : undefined;
+}
+
+const asksAgain = new Set<string>();
+/** Asks again in a while, once for each. */
+function later(what: string, run: () => unknown) {
+  if (asksAgain.has(what)) return;
+  asksAgain.add(what);
+  setTimeout(() => {
+    asksAgain.delete(what);
+    void run();
+  }, AGAIN);
+}
+
+/** By name. One that is the same version with the same files is the one there was. */
+function named<T>(list: WirePartsPart[], before: Named<T> = new Map()): Named<T> {
+  const all = list.map((part): [string, Part<T>] => {
+    const { doc, ...about } = part as Part<T>;
+    const { doc: _, ...had } = before.get(part.name) ?? {};
+    const isSame = part.version !== undefined && JSON.stringify(about) === JSON.stringify(had);
+    return [part.name, isSame ? (before.get(part.name) as Part<T>) : (part as Part<T>)];
+  });
+  return all.length === before.size && all.every(([name, part]) => before.get(name) === part) ? before : new Map(all);
+}
+
+/** What the engine has to know of each. */
+const commandsOf = ({ commands }: WireParts): Around["commands"] =>
+  Object.fromEntries(
+    commands.map(({ name, command: { title, confirm, with: all = {} } }) => {
+      const types = Object.entries(all).map(([key, one]) => [key, typeof one === "string" ? one : one.type]);
+      return [name, { title, confirm, with: Object.fromEntries(types) } as WireCommand];
+    }),
+  );
+
+/** Which question is the last one: what comes for one before it is old. */
+const last = { parts: 0, known: 0, connections: 0 };
+
+async function readParts() {
+  const mine = ++last.parts;
+  const [parts, packages] = await Promise.all([read<WireParts>("/api/parts"), read<WirePackages>("/api/packages")]);
+  if (mine !== last.parts) return;
+  if (!parts || !packages) later("parts", readParts);
+  if (!parts) return;
+  const unused = packages?.packages.filter(({ state }) => state !== "ok") ?? [];
+  const lacks = unused.map(({ id, state }) => [id, state === "changed" ? "changed" : "missing"]);
+  put({
+    widgets: named(parts.widgets, now.widgets),
+    themes: named(parts.themes, now.themes),
+    screens: named(parts.screens, now.screens),
+    commands: same(now.commands, commandsOf(parts)) as Around["commands"],
+    units: same(now.units, parts.units),
+    scripts: parts.scripts,
+    lacks: packages || !now.lacks ? same(now.lacks, Object.fromEntries(lacks)) : now.lacks,
+  });
+}
+
+async function readKnown(): Promise<string[]> {
+  const mine = ++last.known;
+  const list = await read<WireValueList>("/api/values");
+  if (mine === last.known) {
+    if (list) put({ known: same(now.known, list.values) });
+    else later("known", readKnown);
+  }
+  return list?.values.map(({ id }) => id) ?? [];
+}
+
+async function readConnections() {
+  const mine = ++last.connections;
+  const list = await read<WireConnections>("/api/connections");
+  if (mine !== last.connections) return;
+  if (!list) return later("connections", readConnections);
+  // One of a plugin says the package it belongs to, and its kind.
+  const all = list.connections.filter((one) => one.for.includes("/"));
+  const shown = all.map(({ id, title, for: of }) => ({ id, name: title, of: `pkg.${of.split("/")[0]}` }));
+  put({ connections: same(now.connections, shown) });
+}
+
+/** One of the user's own was changed, by whoever: only that is read. */
+async function readOne(kind: "widgets" | "themes" | "screens", id: string, isGone: boolean): Promise<void> {
+  const name = `mine/${id}`;
+  let doc: unknown;
+  let version: string | undefined;
+  if (!isGone) {
+    const answer = await ask(`/api/files/${kind}/${encodeURIComponent(id)}`).catch(() => undefined);
+    const again = () => later(`${kind}/${id}`, () => readOne(kind, id, false));
+    if (isAway(answer)) return again();
+    try {
+      doc = answer.ok ? await answer.json() : undefined;
+    } catch {
+      return again();
+    }
+    // What was read, and not what was told: it can have been changed again since.
+    version = doc === undefined ? undefined : answer.headers.get("etag")?.replaceAll('"', "");
+  }
+  const before = now[kind] as Named<never> | undefined;
+  if (!before || before.get(name)?.version === version) return;
+  const next = new Map(before);
+  if (doc === undefined) next.delete(name);
+  else next.set(name, { files: before.get(name)?.files ?? [], name, version, doc: doc as never });
+  put({ [kind]: next });
+}
+
+/** Milliseconds in which more changes are waited for: a slider saves many times a second. */
+const SOON = 300;
+const waiting = new Map<string, () => unknown>();
+
+/** Once for all that comes meanwhile. */
+function soon(what: string, run: () => unknown) {
+  if (waiting.size === 0)
+    setTimeout(() => {
+      const all = [...waiting.values()];
+      waiting.clear();
+      for (const one of all) void one();
+    }, SOON);
+  waiting.set(what, run);
+}
+
+function told({ kind, id, file, version }: WireChanged) {
+  if (kind === "packages") soon("known", readKnown);
+  if (kind === "packages" || kind === "connections") soon("connections", readConnections);
+  if (kind === "packages" || kind === "settings") return soon("parts", readParts);
+  if ((kind !== "widgets" && kind !== "themes" && kind !== "screens") || id === undefined) return;
+  // What lies beside it is only in the list of all.
+  if (file !== undefined) soon("parts", readParts);
+  else soon(`${kind}/${id}`, () => readOne(kind, id, version === undefined));
+}
+
+const readAll = () => Promise.all([readParts(), readKnown(), readConnections()]);
+
+let hasBegun = false;
+function begin() {
+  if (hasBegun) return;
+  hasBegun = true;
+  // Before anything is read: what changes after that is told.
+  theLive().on("files", ({ files }) => files.forEach(told));
+  onServer(() => void readAll());
+  onAgain(() => void readAll());
+}
+
+const wondering = seldom(readKnown);
+/** There is a value by this name, and nobody has said what it is. */
+export const wonder = wondering.wonder;
+
+const listen = (call: () => void) => {
+  listeners.add(call);
+  begin();
+  return () => listeners.delete(call);
+};
+
+/** Undefined until all of it is there. */
+export const useAround = () => useSyncExternalStore(listen, () => whole);

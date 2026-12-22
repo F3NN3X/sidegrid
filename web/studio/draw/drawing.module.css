@@ -1,0 +1,13 @@
+/* As large as on its display, and drawn smaller. `--k` comes from whoever shows it: with another one nothing of it is drawn again. */
+.drawing {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: scale(var(--k));
+  transform-origin: 0 0;
+}
+
+.drawing > :global(.host) {
+  width: 100%;
+  height: 100%;
+}

@@ -145,50 +145,7 @@
       "description": "Where on the user's own network a web page may be from, as origins. Left out: nowhere."
     },
     "units": {
-      "type": "object",
-      "title": "WireUnits",
-      "description": "How numbers and times are written, as the settings have it. What they leave to Windows is filled in.",
-      "properties": {
-        "temperature": {
-          "type": "string",
-          "enum": [
-            "C",
-            "F"
-          ]
-        },
-        "wind": {
-          "type": "string",
-          "enum": [
-            "m/s",
-            "km/h",
-            "mph",
-            "kn"
-          ]
-        },
-        "clock": {
-          "type": "string",
-          "enum": [
-            "24",
-            "12"
-          ]
-        },
-        "seconds": {
-          "type": "boolean",
-          "description": "Whether a clock shows seconds."
-        },
-        "date": {
-          "type": "string",
-          "description": "The language dates are written in, such as en-GB."
-        }
-      },
-      "required": [
-        "temperature",
-        "wind",
-        "clock",
-        "seconds",
-        "date"
-      ],
-      "additionalProperties": false
+      "$ref": "units.schema.json"
     }
   },
   "required": [

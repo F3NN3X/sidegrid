@@ -26,9 +26,11 @@ const AT_ONCE = 4;
  * What the studio is looked at in: a file per section in look/states/, which has its name.
  *   name      what the picture is called
  *   at        where it is, when that is not just the section
+ *   files     what the user has made, by its name in the server's files. Those of all states are there for each of them
  *   answers   what the server is made to say, by its path. "gone": it doesn't answer. `{ events }`: a stream. Left out, it says it itself
  *   until     what is there when it can be looked at
  *   act       what is pressed first
+ *   open      what is pressed in each window, for a menu: it closes when the window gets another size
  */
 const STATES = "tools/look/states";
 const states = [];
@@ -113,6 +115,7 @@ async function look(state) {
     const usual = await open(state, { viewport: WINDOWS[1] });
     for (const window of WINDOWS) {
       await usual.page.setViewportSize(window);
+      await state.open?.(usual.page);
       for (const light of [false, true]) {
         await usual.page.evaluate((is) => {
           document.documentElement.dataset.look = is ? "light" : "dark";
@@ -123,6 +126,7 @@ async function look(state) {
     }
     await usual.page.close();
     const large = await open(state, LARGE);
+    await state.open?.(large.page);
     add(await take(large.page, `${name}-150`), "150");
     await large.page.close();
     add([...usual.wrong, ...large.wrong], "all");
@@ -133,9 +137,21 @@ async function look(state) {
   for (const [what, where] of found) console.log(`        ${what} (${where.join(", ")})`);
 }
 
+/** Saves a file as the studio does. */
+async function put([name, file]) {
+  const headers = { authorization: `Bearer ${token}`, "content-type": "application/json", "if-none-match": "*" };
+  const answer = await fetch(`${server.display()}api/files/${name}`, {
+    method: "PUT",
+    headers,
+    body: JSON.stringify(file),
+  });
+  if (!answer.ok) throw new Error(`${name}: ${answer.status} ${await answer.text()}`);
+}
+
 let token;
 try {
   token = await server.start();
+  await Promise.all(jobs.flatMap((state) => Object.entries(state.files ?? {})).map(put));
   const waiting = [...jobs];
   const one = async () => {
     for (let state = waiting.shift(); state; state = waiting.shift()) await look(state);

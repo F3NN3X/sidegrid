@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireUnits",
+  "description": "How numbers and times are written, as the settings have it. What they leave to Windows is filled in.",
+  "type": "object",
+  "properties": {
+    "temperature": {
+      "type": "string",
+      "enum": [
+        "C",
+        "F"
+      ]
+    },
+    "wind": {
+      "type": "string",
+      "enum": [
+        "m/s",
+        "km/h",
+        "mph",
+        "kn"
+      ]
+    },
+    "clock": {
+      "type": "string",
+      "enum": [
+        "24",
+        "12"
+      ]
+    },
+    "seconds": {
+      "type": "boolean",
+      "description": "Whether a clock shows seconds."
+    },
+    "date": {
+      "type": "string",
+      "description": "The language dates are written in, such as en-GB."
+    }
+  },
+  "required": [
+    "temperature",
+    "wind",
+    "clock",
+    "seconds",
+    "date"
+  ],
+  "additionalProperties": false
+}

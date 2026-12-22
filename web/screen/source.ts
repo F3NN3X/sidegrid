@@ -1,17 +1,21 @@
-// What this display gives the engine: the live connection, and what else is asked of the server for a screen.
+// What a display gives the engine: the live connection, and what else is asked of the server for a screen.
 import type { Playable, Source, ThemeAsked, Went } from "../engine/source.ts";
 import type { Live } from "../engine/values/live.ts";
 import type { WireError, WireHistory, WireStreamAddress, WireTheme } from "../formats/types.ts";
 import { frameOf } from "./frame.ts";
 import { ask, send } from "./server.ts";
 
+/** How the server is asked, with whatever says who asks. */
+type Ask = typeof ask;
+type Asked = "history" | "file" | "stream" | "theme" | "themeFile";
+
 /** Where a file is that a screen names, or the picture that a value has now: the server says that as the way to it. */
-function address(name: string): string | undefined {
+function address(name: string, beside: string): string | undefined {
   if (/^\/api\/(plugin-)?picture\/[\w-]+$/.test(name)) return name;
   // One from the internet is fetched by the server, which knows from the screen that it is on it.
   if (name.startsWith("https://")) return `/api/outside-picture?${new URLSearchParams({ address: name })}`;
   const [from, own] = [name.slice(0, name.indexOf("/")), parts(name.slice(name.indexOf("/") + 1))];
-  if (from === "files") return `/api/screen/files/${own}`;
+  if (from === "files") return `${beside}/${own}`;
   return from === "mine" ? `/api/library/${own}` : undefined;
 }
 
@@ -72,23 +76,24 @@ const MOST_STREAMS = 4;
 let streams = 0;
 
 /** Where a clip or a stream is, for an element that can't send the key. */
-async function stream(name: string, stop: AbortSignal): Promise<Playable | undefined> {
+async function stream(ask: Ask, name: string, stop: AbortSignal): Promise<Playable | undefined> {
   const [, picture] = /^\/api\/plugin-picture\/([0-9a-f]+)$/.exec(name) ?? [];
   if (!picture || stop.aborted || streams >= MOST_STREAMS) return undefined;
   streams++;
   stop.addEventListener("abort", () => streams--, { once: true });
-  const answer = await send("/api/stream", { picture }, { signal: stop });
+  const headers = { "content-type": "application/json" };
+  const answer = await ask("/api/stream", { method: "POST", headers, body: JSON.stringify({ picture }), signal: stop });
   return answer.ok ? { address: ((await answer.json()) as WireStreamAddress).address } : undefined;
 }
 
-async function file(name: string, stop?: AbortSignal): Promise<Blob | undefined> {
-  const path = address(name);
+async function file(ask: Ask, path: string | undefined, stop?: AbortSignal): Promise<Blob | undefined> {
   if (path === undefined || stop?.aborted) return undefined;
+  const load = () => loaded(ask, path, stop);
   // All text waits for a font, and those are on the PC itself.
-  return path.endsWith(".woff2") ? loaded(path, stop) : inTurn(() => loaded(path, stop), stop);
+  return path.endsWith(".woff2") ? load() : inTurn(load, stop);
 }
 
-async function loaded(path: string, stop?: AbortSignal): Promise<Blob | undefined> {
+async function loaded(ask: Ask, path: string, stop?: AbortSignal): Promise<Blob | undefined> {
   // What isn't wanted, or is taking too long, is let go of with its connection.
   const mine = new AbortController();
   const end = () => mine.abort();
@@ -109,7 +114,7 @@ async function loaded(path: string, stop?: AbortSignal): Promise<Blob | undefine
 }
 
 /** Asks for something of a theme. It fails when the server is busy or not well, and will be again. With 422 it says why there is none. */
-async function ofTheme(path: string): Promise<Response | undefined> {
+async function ofTheme(ask: Ask, path: string): Promise<Response | undefined> {
   const answer = await ask(`/api/themes/${path}`);
   if (answer.status >= 500 || answer.status === 429) throw new Error(`the server says ${answer.status}`);
   return answer.ok || answer.status === 422 ? answer : undefined;
@@ -128,6 +133,38 @@ function chosen({ version, palette, options }: ThemeAsked): string {
   if (options) query.set("options", JSON.stringify(options));
   return query.toString();
 }
+
+/**
+ * What a screen is drawn with, however the server is asked: by a display with its key, or by the studio. `beside` is where the files are
+ * that lie beside the screen.
+ */
+export function drawnWith(ask: Ask, beside: string): Pick<Source, Asked> {
+  return {
+    async history(name, minutes) {
+      const answer = await ask(`/api/history?${new URLSearchParams({ name, span: String(minutes) })}`);
+      // The server is busy or not well, and will be again.
+      if (answer.status >= 500 || answer.status === 429) throw new Error(`the server says ${answer.status}`);
+      return answer.ok ? ((await answer.json()) as WireHistory) : undefined;
+    },
+    file: (name, stop) => file(ask, address(name, beside), stop),
+    stream: (name, stop) => stream(ask, name, stop),
+    async theme(asked) {
+      const answer = await ofTheme(ask, `${parts(asked.use)}?${chosen(asked)}`);
+      if (answer?.status === 422) return { why: ((await answer.json()) as WireError).error.say };
+      return (await answer?.json()) as WireTheme | undefined;
+    },
+    themeFile: async ({ use, version }, file) =>
+      (await ofTheme(ask, `${parts(use)}/${parts(file)}?${chosen({ use, version })}`))?.blob(),
+  };
+}
+
+export const clock: Source["clock"] = {
+  now: Date.now,
+  every(ms, tick) {
+    const timer = setInterval(tick, ms);
+    return () => clearInterval(timer);
+  },
+};
 
 /** Sends it, and says whether it was done. */
 const done = async (path: string, body: unknown, options?: RequestInit) =>
@@ -174,30 +211,10 @@ export function sourceOf(live: Live, wonder: Source["wonder"], listed: () => str
   const say = sender(live);
   return {
     values: live,
-    clock: {
-      now: Date.now,
-      every(ms, tick) {
-        const timer = setInterval(tick, ms);
-        return () => clearInterval(timer);
-      },
-    },
-    async history(name, minutes) {
-      const answer = await ask(`/api/history?${new URLSearchParams({ name, span: String(minutes) })}`);
-      // The server is busy or not well, and will be again.
-      if (answer.status >= 500 || answer.status === 429) throw new Error(`the server says ${answer.status}`);
-      return answer.ok ? ((await answer.json()) as WireHistory) : undefined;
-    },
+    clock,
+    ...drawnWith(ask, "/api/screen/files"),
     wonder,
-    file,
-    stream,
     frame: (address) => frameOf(address, listed(), location),
-    async theme(asked) {
-      const answer = await ofTheme(`${parts(asked.use)}?${chosen(asked)}`);
-      if (answer?.status === 422) return { why: ((await answer.json()) as WireError).error.say };
-      return (await answer?.json()) as WireTheme | undefined;
-    },
-    themeFile: async ({ use, version }, file) =>
-      (await ofTheme(`${parts(use)}/${parts(file)}?${chosen({ use, version })}`))?.blob(),
     run: (command, last) => say("/api/do", command, command.do.startsWith("pkg.") ? OF_PLUGIN : ANSWERS, last),
     touch: (touch) => say("/api/touch", touch),
     answer: (answer) => say("/api/answer", answer),

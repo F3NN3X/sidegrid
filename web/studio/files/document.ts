@@ -33,6 +33,8 @@ export interface State<T> {
   why?: string;
   /** What the checker says about it as it was last sent. */
   findings: WireFinding[];
+  /** The document as it was sent then, when there are any: they say a place by its number in this one. */
+  checked?: T;
   /**
    * What the user can be told, a new one each time. `changed`: somebody else changed it, and that is shown now. `left`: something
    * wasn't undone or put back, because somebody else changed it. `dropped`: a change is gone, with the place it was for.
@@ -136,6 +138,7 @@ export class Doc<T extends object> {
   /** With when it is asked again. */
   #late: (Trouble & { at: number }) | undefined;
   #findings: WireFinding[] = [];
+  #checked: T | undefined;
   #said: State<T>["said"];
   #state: State<T>;
 
@@ -302,7 +305,8 @@ export class Doc<T extends object> {
     this.#said = { about, text: SAY[about] };
   }
 
-  #find(findings: WireFinding[] = []) {
+  #find(findings: WireFinding[] = [], checked?: T) {
+    this.#checked = findings.length > 0 ? checked : undefined;
     if (!same(findings, this.#findings)) this.#findings = findings;
   }
 
@@ -314,6 +318,7 @@ export class Doc<T extends object> {
       why,
       doc: this.#now,
       findings: this.#findings,
+      checked: this.#checked,
       said: this.#said,
       hasOld: this.#now !== undefined && this.#old.length > 0,
       canUndo: this.#done.length > 0,
@@ -524,16 +529,16 @@ export class Doc<T extends object> {
     this.#sent = isOpen ? { doc, count, isLost: true, isAnswered: answer !== undefined } : undefined;
     if (!isAway && !isStale) {
       this.#away = undefined;
-      if (error && !isLate) this.#refuse(error, count);
+      if (error && !isLate) this.#refuse(error, doc, count);
       else this.#hasSaved(doc, count, error, answer?.body as WireSaved);
     }
     this.#keep();
     return !isAway;
   }
 
-  #refuse({ say, findings }: WireError["error"], count: number) {
+  #refuse({ say, findings }: WireError["error"], doc: T, count: number) {
     this.#late = undefined;
-    this.#find(findings);
+    this.#find(findings, doc);
     // What came meanwhile can have put it right.
     if (count > 0 && this.#pending.length === count) this.#refused = { is: "refused", why: say };
   }
@@ -542,7 +547,7 @@ export class Doc<T extends object> {
     this.#saved = { doc, version: late ? late.version : saved.version };
     this.#pending.splice(0, count);
     this.#late = late && { is: "late", why: late.say, at: Date.now() + AGAIN };
-    this.#find(late ? [] : saved.findings);
+    this.#find(late ? [] : saved.findings, doc);
     if (!late && saved.copy) this.#say("copy");
   }
 }

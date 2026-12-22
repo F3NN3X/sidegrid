@@ -8584,6 +8584,9 @@ export interface WireCommand {
 }
 /**
  * How numbers and times are written, as the settings have it. What they leave to Windows is filled in.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireUnits".
  */
 export interface WireUnits {
   temperature: "C" | "F";
@@ -8730,6 +8733,11 @@ export interface WireParts {
    */
   screens: WirePartsPart[];
   commands: WirePartCommand[];
+  units: WireUnits;
+  /**
+   * Whether the scripts of widgets and effects may run. The app gets a widget's own as GET /api/widgets/<package>/<widget>/view.js.
+   */
+  scripts: boolean;
 }
 /**
  * One widget, theme or screen.
