@@ -68,7 +68,7 @@ export function partsIn(body: HTMLElement): Parts {
     under: underIn(all(".col"), lists),
     headings: all(".heading"),
     drops: all("[data-drop]").map((node) => [Number(node.getAttribute("data-drop")), node]),
-    drawings: all(".gauge, .trend, .heat, .meter, .bar[data-upright]"),
+    drawings: all(".gauge, .trend, .heat, .meter, .spectrum, .fader, .bar[data-upright]"),
     lists,
     // What stands side by side and shares the height is a drawing each: one that can be seen says more than two that can't.
     leastRows: body.querySelector(`.rows:not(${BESIDE})`) ? LEAST_ROWS : 1,
@@ -80,8 +80,10 @@ const inside = document.createRange();
 /** How many px of a text can't be seen. A part of a px is enough for the browser to put dots in the place of its last letters. */
 function cutOff(text: Element): number {
   if (text.matches("[data-lines]")) {
-    const { clientWidth, clientHeight, scrollHeight } = text;
-    return scrollHeight > clientHeight + 2 ? clientWidth * (scrollHeight / clientHeight - 1) : 0;
+    const { clientWidth, clientHeight, scrollWidth, scrollHeight } = text;
+    // A word that is wider than a line gets dots too, however many lines there are.
+    const wide = scrollWidth - clientWidth;
+    return Math.max(wide, scrollHeight > clientHeight + 2 ? clientWidth * (scrollHeight / clientHeight - 1) : 0);
   }
   inside.selectNodeContents(text);
   const off = inside.getBoundingClientRect().right - text.getBoundingClientRect().right;

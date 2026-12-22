@@ -23,3 +23,7 @@
   min-height: 28px;
   align-self: center;
 }
+/* Beside a fader it stands as high as that. */
+.row > .fader ~ .meter[data-upright] {
+  align-self: stretch;
+}

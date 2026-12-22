@@ -1,0 +1,15 @@
+.spectrum {
+  /* What moves in it is nothing to the rest of the page. */
+  contain: strict;
+  width: 100%;
+  height: calc(48px * var(--heading));
+  min-height: 24px;
+  /* The colours of what is lit and what isn't, for bars.ts: a theme says others in sheet.ts. */
+  color: var(--shape-lit);
+  caret-color: color-mix(in srgb, var(--own-text) 10%, transparent);
+}
+.spectrum > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

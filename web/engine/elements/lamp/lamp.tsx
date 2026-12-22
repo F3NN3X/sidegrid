@@ -1,0 +1,52 @@
+import type { Lamp } from "../../../formats/types";
+import type { Scope, Shown } from "../../scope";
+import { within } from "../../theme/paint";
+import type { Look } from "../../values/readers";
+import { mark } from "../../write";
+import { common, isLoud } from "../common";
+import { Drawn } from "../drawn";
+
+/** The one word the lamp shows: what the widget says it means, what its value means, or whether it is on. */
+function wordOf(now: Shown, given: string[]): string {
+  const said = given.find(isLoud) ?? given[0];
+  if (said) return said;
+  if (now.state && now.state !== "normal") return now.state;
+  return now.value ? "on" : "off";
+}
+
+/** A light for a state: a dot, or the theme's drawing of one. */
+export function LampElement({ spec, scope }: { spec: Lamp; scope: Scope }) {
+  const start = (node: HTMLSpanElement) => {
+    const drawn = new Drawn(node);
+    const [read, readState] = [scope.value(spec.lamp), scope.states(spec.state)];
+    return (look: Look) => {
+      const [now, given, outfit] = [read(look), readState(look), scope.worn(look)];
+      const word = wordOf(now, given);
+      mark(node, "data-state", word);
+      mark(node, "data-old", now.isOld ? "" : undefined);
+      mark(node, "aria-label", now.text);
+      scope.means(node, word);
+      drawn.wear(outfit?.kit.own("lamp"));
+      // A drawing has no picture of its own for what is only said.
+      drawn.show(1, word === "info" || word === "current" ? "on" : word);
+      const { pulse = [], seconds = 1.8 } = outfit?.whole.elements.lamp ?? {};
+      const round = within(seconds, 1, 10) ?? 1.8;
+      // All that pulse are at the same place of a round, whenever they began.
+      if (mark(node, "data-pulses", (pulse as string[]).includes(word) ? String(round) : undefined)) {
+        const now = Number(document.timeline.currentTime ?? 0) / 1000;
+        node.style.setProperty("--round", `${round}s`);
+        node.style.setProperty("--begun", `${-(now % round).toFixed(3)}s`);
+      }
+    };
+  };
+  return (
+    <span
+      className="lamp"
+      data-part="lamp"
+      role="img"
+      {...common(spec)}
+      data-size={spec.size ?? "S"}
+      ref={scope.write(start)}
+    />
+  );
+}

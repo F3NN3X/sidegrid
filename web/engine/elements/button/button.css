@@ -1,0 +1,59 @@
+/* At least as large as a finger needs. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.button[data-state~="icon"] {
+  padding: 0;
+}
+.button[data-size="L"] {
+  min-width: 56px;
+  min-height: 56px;
+}
+.button[data-size="XL"],
+.button[data-size="XXL"] {
+  min-width: 72px;
+  min-height: 72px;
+}
+.button > [data-part="icon"] {
+  width: calc(20px * var(--heading));
+  height: calc(20px * var(--heading));
+}
+.row > .button {
+  align-self: center;
+}
+.col > .button {
+  align-self: center;
+}
+.row > .button[style*="flex"] {
+  align-self: stretch;
+}
+.button:active {
+  filter: brightness(1.25);
+}
+.card .button:focus-visible {
+  outline: 2px solid var(--shape-accent);
+  outline-offset: -2px;
+}
+.button[data-doing="unavailable"] {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .button[data-doing="waiting"] {
+    animation: lamp 1.2s ease-in-out infinite;
+  }
+}

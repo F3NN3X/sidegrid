@@ -1,0 +1,60 @@
+.fader {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 88px;
+}
+.col > .fader[style*="flex"] {
+  min-height: 88px;
+}
+.fader > .slide {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  contain: layout style;
+}
+/* The plain one: a track, what of it is filled, and the handle. */
+.fader .track {
+  position: absolute;
+  inset-block: 6px;
+  inset-inline-start: calc(50% - 4px);
+  width: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--own-track);
+}
+.fader .track > i {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: calc(var(--share, 0) * 100%);
+  background: var(--shape-level);
+}
+.fader .knob {
+  position: absolute;
+  inset-inline-start: calc(50% - 15px);
+  bottom: calc(var(--share, 0) * (100% - 12px));
+  width: 30px;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--text-text);
+}
+.fader > .slide[data-drawing] > i {
+  display: none;
+}
+.fader > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.fader[data-doing="unavailable"] > .slide {
+  opacity: 0.45;
+}

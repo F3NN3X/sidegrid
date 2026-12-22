@@ -3,6 +3,7 @@
   "title": "Coding agents",
   "about": "Claude and Codex: what each session does, the limits and the tokens used.",
   "icon": "scene",
+  "size": { "usual": { "width": 960, "height": 480 } },
   "needs": {
     "any": [
       "agents.sessions",
@@ -34,7 +35,7 @@
               "row": [
                 {
                   "gauge": "item.used",
-                  "label": "{item.name}",
+                  "label": "Used",
                   "grow": 1
                 },
                 {

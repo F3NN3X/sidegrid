@@ -2,18 +2,25 @@
 
 import effects from "./effects/effects.css?inline";
 import art from "./elements/art/art.css?inline";
+import backdrop from "./elements/backdrop/backdrop.css?inline";
 import bar from "./elements/bar/bar.css?inline";
 import box from "./elements/box/box.css?inline";
+import button from "./elements/button/button.css?inline";
 import divider from "./elements/divider/divider.css?inline";
+import fader from "./elements/fader/fader.css?inline";
 import gauge from "./elements/gauge/gauge.css?inline";
 import heading from "./elements/heading/heading.css?inline";
 import heat from "./elements/heat/heat.css?inline";
 import image from "./elements/image/image.css?inline";
+import lamp from "./elements/lamp/lamp.css?inline";
 import list from "./elements/list/list.css?inline";
 import meter from "./elements/meter/meter.css?inline";
 import number from "./elements/number/number.css?inline";
 import range from "./elements/range/range.css?inline";
+import share from "./elements/share/share.css?inline";
+import spectrum from "./elements/spectrum/spectrum.css?inline";
 import stat from "./elements/stat/stat.css?inline";
+import swatch from "./elements/swatch/swatch.css?inline";
 import symbol from "./elements/symbol/symbol.css?inline";
 import text from "./elements/text/text.css?inline";
 import trend from "./elements/trend/trend.css?inline";
@@ -39,6 +46,13 @@ const ALL = [
   art,
   image,
   list,
+  lamp,
+  share,
+  swatch,
+  spectrum,
+  button,
+  fader,
+  backdrop,
   effects,
 ];
 

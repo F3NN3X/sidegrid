@@ -40,8 +40,11 @@ const FIGURE: Record<string, (states: string) => string> = {
 
 /** Where a style counts, inside a card. Undefined when nothing that is drawn can have that state. */
 function places(part: string, states: string[], host: string | undefined): string[] | undefined {
-  if (states.includes("icon")) return undefined;
-  const loud = said(states.filter((state) => !QUIET.has(state) || state === "normal").filter((s) => s !== "pressed"));
+  // Only a key says of itself that it has nothing but an icon.
+  const isBare = states.includes("icon");
+  if (isBare && part !== "button") return undefined;
+  const isSaid = (state: string) => !QUIET.has(state) || state === "normal" || (isBare && state === "icon");
+  const loud = said(states.filter(isSaid).filter((s) => s !== "pressed"));
   const me = `${states.includes("odd") ? ":nth-child(even of .item)" : ""}${states.includes("pressed") ? ":active" : ""}`;
   if (part === "screen") return host || states.length > 0 ? undefined : [partIs(part)];
   if (part === "card") return [partIs(part) + (host ?? "") + loud];
@@ -204,7 +207,14 @@ function* dealt(styles: Whole["styles"], painting: Painting, host = ""): Generat
 
 /** How the elements are drawn that a theme only chooses something of. */
 function* elementRules({ whole, palette, families }: Sheet): Generator<Rule> {
-  const { trend, heading } = whole.elements;
+  const { trend, heading, spectrum } = whole.elements;
+  const [lit, unlit] = [spectrum?.color, spectrum?.off].map((one) => one && paint(one, "shape", palette));
+  if (lit || unlit)
+    yield {
+      order: BASE,
+      selector: ".spectrum",
+      rules: { ...(lit && { color: lit }), ...(unlit && { "caret-color": unlit }) },
+    };
   const fill = trend?.style === "line" ? 0 : (within(trend?.fill ?? 14, 0, 100) ?? 14);
   const [wide, line] = [within(trend?.width, 0.5, 8) ?? 2, within(whole.icons.width, 0.5, 4) ?? 2];
   yield { order: BASE, selector: ".trend .line", rules: { "stroke-width": String(wide) } };
