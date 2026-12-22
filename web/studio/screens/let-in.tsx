@@ -1,0 +1,92 @@
+import { type FormEvent, useId, useState } from "react";
+import type { WireDisplays } from "../../formats/types.ts";
+import { Button } from "../../ui/button.tsx";
+import { Choice } from "../../ui/choice.tsx";
+import { Dialog } from "../../ui/dialog.tsx";
+import { Field, Text } from "../../ui/field.tsx";
+import { Note } from "../../ui/note.tsx";
+import { send, whyNot } from "../server.ts";
+import styles from "./let-in.module.css";
+
+const NEW = "new display";
+const REMOTE = "remote";
+/** Where the page of a display is, on this PC. */
+export const PAGE = `http://localhost:${location.port}/`;
+
+interface Props {
+  displays: WireDisplays["displays"];
+  /** The one that is to come back. Left out: a new one. */
+  which?: string;
+  /** Other devices may open the page too. */
+  others: boolean;
+  onClose: () => void;
+  /** It is in: what to say about it. */
+  onDone: (what: string) => void;
+}
+
+/** Lets a display or a remote in by the code it shows. */
+export function LetIn({ displays, which, others, onClose, onDone }: Props) {
+  const [kind, setKind] = useState(which ?? NEW);
+  const [said, setSaid] = useState("");
+  const [busy, setBusy] = useState(false);
+  const form = useId();
+  const isNew = kind === NEW || kind === REMOTE;
+
+  const letIn = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const typed = new FormData(event.currentTarget);
+    const title = String(typed.get("title") ?? "").trim();
+    const body = { code: typed.get("code"), ...(title && { title }), ...(!isNew && { display: kind }) };
+    setBusy(true);
+    try {
+      const answer = await send("POST", kind === REMOTE ? "/api/remotes/pair" : "/api/displays/pair", body);
+      if (answer.ok) return onDone(`${title || (kind === REMOTE ? "The remote" : "The display")} is let in.`);
+      setSaid(await whyNot(answer));
+    } catch {
+      setSaid("The server doesn't answer.");
+    }
+    setBusy(false);
+  };
+
+  return (
+    <Dialog
+      title="Add a display"
+      onClose={onClose}
+      foot={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button kind="main" type="submit" form={form} disabled={busy}>
+            Let in
+          </Button>
+        </>
+      }
+    >
+      <p className={styles.lead}>
+        Open <code>{PAGE}</code> on this PC{others && ", or with its name instead of localhost on another device"}. It
+        shows a code of six letters.
+      </p>
+      <form id={form} className={styles.form} onSubmit={letIn}>
+        <Field label="Code">
+          <Text name="code" className={styles.code} maxLength={20} required />
+        </Field>
+        <Field label="What it is">
+          <Choice
+            value={kind}
+            onChange={(event) => setKind(event.target.value)}
+            options={[
+              { value: NEW, title: "A new display" },
+              ...displays.map((display) => ({ value: display.id, title: `${display.title}, again` })),
+              { value: REMOTE, title: "A remote" },
+            ]}
+          />
+        </Field>
+        {isNew && (
+          <Field label="Name">
+            <Text name="title" maxLength={60} placeholder={kind === REMOTE ? "Phone" : "Kitchen tablet"} />
+          </Field>
+        )}
+        {said && <Note kind="alert">{said}</Note>}
+      </form>
+    </Dialog>
+  );
+}

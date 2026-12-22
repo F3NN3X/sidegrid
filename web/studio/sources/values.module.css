@@ -1,0 +1,54 @@
+.values {
+  width: 100%;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.values th {
+  position: sticky;
+  z-index: 1;
+  top: -24px;
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--desk);
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.values th:nth-child(1) {
+  width: 38%;
+}
+
+.values th:nth-child(3) {
+  width: 84px;
+}
+
+.values td {
+  height: 34px;
+  padding: 0 12px 0 0;
+  overflow: hidden;
+  border-bottom: 1px solid var(--hair);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.values td:nth-child(n + 3) {
+  color: var(--dim);
+}
+
+.values tr:hover > td {
+  background: var(--tray);
+}
+
+.values .now {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+@container (max-width: 560px) {
+  .values :is(th, td):nth-child(4) {
+    display: none;
+  }
+}

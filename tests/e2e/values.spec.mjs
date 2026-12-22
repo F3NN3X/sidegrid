@@ -32,7 +32,7 @@ test.afterAll(async () => {
 
 test("the values fill, and go on after the server was started again", async ({ page }) => {
   const first = await server.start();
-  await page.goto(server.studio());
+  await page.goto(server.studio("sources/values"));
   await giveToken(page, first);
   const row = page.getByRole("row", { name: "CPU Total" });
   await expect(row).toContainText("12 %");

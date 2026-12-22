@@ -1,0 +1,44 @@
+/* The studio's colours by name, light first and dark second. Nothing else names a colour. It is dark until the user chooses (look.ts). */
+:root {
+  color-scheme: dark;
+
+  /* What things lie on, from the back to the front */
+  --desk: light-dark(#e4e4e7, #09090b);
+  --bar: light-dark(#fafafa, #0c0c0e);
+  --tray: light-dark(#f4f4f5, #111114);
+  --pop: light-dark(#ffffff, #17171b);
+
+  /* What is pressed or filled in: as it is, under the pointer, and on */
+  --field: light-dark(#ffffff, #09090b);
+  --key: light-dark(#ffffff, #17171b);
+  --key-up: light-dark(#ebebed, #1d1d22);
+  --on: light-dark(#dedee2, #23232a);
+
+  /* Lines: round a card, round what is pressed, and what has to be seen by itself */
+  --hair: light-dark(#dcdce0, #1f1f24);
+  --line: light-dark(#d4d4d8, #2a2a31);
+  --line-up: light-dark(#a1a1aa, #52525b);
+  --edge: light-dark(#777780, #6c6c76);
+
+  --text: light-dark(#18181b, #ededf0);
+  --dim: light-dark(#52525b, #a1a1aa);
+
+  /* The one main button, a switch that is on, the section you are in */
+  --solid: light-dark(#18181b, #ededf0);
+  --on-solid: light-dark(#fafafa, #0c0c0e);
+
+  /* What you are working on, and nothing else */
+  --pick: light-dark(#1d4ed8, #6ea8ff);
+  --on-pick: light-dark(#ffffff, #09090b);
+
+  --good: light-dark(#17692a, #3fcf8e);
+  --warn: light-dark(#8a4b00, #f2b23a);
+  --bad: light-dark(#b3261e, #f07070);
+
+  --lift: 0 12px 32px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.55));
+  --behind: light-dark(rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.55));
+}
+
+:root[data-look="light"] {
+  color-scheme: light;
+}

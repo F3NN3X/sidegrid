@@ -1,0 +1,15 @@
+.frame {
+  display: grid;
+  grid-template: var(--top) minmax(0, 1fr) / minmax(0, 1fr);
+  height: 100vh;
+  --top: 44px;
+  --dock: 52px;
+  /* How far the frame keeps off the window's edges */
+  --rim: 12px;
+}
+
+.desk {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}

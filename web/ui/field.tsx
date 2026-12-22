@@ -1,0 +1,67 @@
+import { type ComponentProps, createContext, type ReactNode, useContext, useId } from "react";
+import styles from "./field.module.css";
+
+interface Ids {
+  id: string;
+  /** Of the label, for what isn't one control but several. */
+  label: string;
+  hint?: string;
+}
+
+const InField = createContext<Ids | undefined>(undefined);
+
+/** What a control inside a field is given, so the field's label is its name. */
+export function useField() {
+  const field = useContext(InField);
+  return { id: field?.id, "aria-describedby": field?.hint };
+}
+
+/** The same for a control of several parts, such as segments. */
+export function useFieldGroup() {
+  const field = useContext(InField);
+  return { "aria-labelledby": field?.label, "aria-describedby": field?.hint };
+}
+
+interface Props {
+  label: string;
+  /** What helps to fill it in. */
+  hint?: ReactNode;
+  /** The label beside the control. Without it the label is over it. */
+  across?: boolean;
+  children: ReactNode;
+}
+
+/** One thing to fill in or to choose: a label, one control, and what helps. */
+export function Field({ label, hint, across, children }: Props) {
+  const id = useId();
+  const ids = { id, label: `${id}l`, hint: hint ? `${id}h` : undefined };
+  return (
+    <div className={across ? `${styles.field} ${styles.across}` : styles.field}>
+      <label className={styles.label} id={ids.label} htmlFor={ids.id}>
+        {label}
+      </label>
+      <div className={styles.control}>
+        <InField value={ids}>{children}</InField>
+      </div>
+      {hint && (
+        <small className={styles.hint} id={ids.hint}>
+          {hint}
+        </small>
+      )}
+    </div>
+  );
+}
+
+/** A line of text, or whatever else `type` says. */
+export function Text({ className, ...rest }: ComponentProps<"input">) {
+  return (
+    <input
+      type="text"
+      autoComplete="off"
+      spellCheck={false}
+      className={[styles.text, className].filter(Boolean).join(" ")}
+      {...useField()}
+      {...rest}
+    />
+  );
+}

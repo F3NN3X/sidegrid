@@ -1,0 +1,33 @@
+.file {
+  min-width: 0;
+}
+
+.file > summary {
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+
+.lines {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+}
+
+.lines dt {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.lines dd {
+  margin: 2px 0 0;
+}
+
+.answers {
+  margin-top: 10px;
+  border-spacing: 0;
+}
+
+.answers td {
+  padding: 5px 20px 5px 0;
+  color: var(--dim);
+}

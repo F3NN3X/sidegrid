@@ -41,6 +41,87 @@
           }
         }
       }
+    },
+    {
+      "includes": [
+        "web/studio/builder/**",
+        "web/studio/edit/**",
+        "web/studio/first-run/**",
+        "web/studio/help/**",
+        "web/studio/library/**",
+        "web/studio/marketplace/**",
+        "web/studio/rules/**",
+        "web/studio/screens/**",
+        "web/studio/settings/**",
+        "web/studio/sources/**",
+        "web/studio/theme/**",
+        "web/studio/widgets/**",
+        "web/studio/draw/**",
+        "web/studio/files/**",
+        "web/studio/form/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "../builder/**",
+                      "../../builder/**",
+                      "../edit/**",
+                      "../../edit/**",
+                      "../first-run/**",
+                      "../../first-run/**",
+                      "../help/**",
+                      "../../help/**",
+                      "../library/**",
+                      "../../library/**",
+                      "../marketplace/**",
+                      "../../marketplace/**",
+                      "../rules/**",
+                      "../../rules/**",
+                      "../screens/**",
+                      "../../screens/**",
+                      "../settings/**",
+                      "../../settings/**",
+                      "../sources/**",
+                      "../../sources/**",
+                      "../theme/**",
+                      "../../theme/**",
+                      "../widgets/**",
+                      "../../widgets/**"
+                    ],
+                    "message": "A section never uses another one. What two of them need is in frame, files, draw, form, pick or web/ui."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["web/ui/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/engine/**", "**/screen/**", "**/studio/**"],
+                    "message": "The parts know nothing of who uses them."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

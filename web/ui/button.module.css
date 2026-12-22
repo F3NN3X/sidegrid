@@ -1,0 +1,76 @@
+.button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--key);
+  color: var(--text);
+  cursor: default;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
+}
+
+.button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.button:hover:not(:disabled) {
+  border-color: var(--line-up);
+  background: var(--key-up);
+}
+
+.button:active:not(:disabled),
+.button[aria-pressed="true"],
+.button[aria-expanded="true"] {
+  background: var(--on);
+}
+
+.only {
+  width: 32px;
+  padding: 0;
+}
+
+.main,
+.main:hover:not(:disabled),
+.main:active:not(:disabled) {
+  border-color: var(--solid);
+  background: var(--solid);
+  color: var(--on-solid);
+  font-weight: 600;
+}
+
+.main:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.bare {
+  border-color: transparent;
+  background: none;
+  color: var(--dim);
+}
+
+.bare:hover:not(:disabled) {
+  border-color: transparent;
+  color: var(--text);
+}
+
+.bad {
+  color: var(--bad);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

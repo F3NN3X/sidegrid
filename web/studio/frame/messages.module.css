@@ -1,0 +1,20 @@
+.message {
+  position: fixed;
+  z-index: 30;
+  bottom: 28px;
+  left: 50%;
+  max-width: calc(100% - 32px);
+  padding: 9px 18px;
+  translate: -50% 0;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--pop);
+  box-shadow: var(--lift);
+  font-weight: 500;
+  pointer-events: none;
+}
+
+/* It stays there without words, so a screen reader hears the next one. */
+.message:empty {
+  opacity: 0;
+}

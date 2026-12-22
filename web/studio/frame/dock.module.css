@@ -1,0 +1,55 @@
+.dock {
+  position: absolute;
+  z-index: 5;
+  top: var(--rim);
+  bottom: var(--rim);
+  left: var(--rim);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  width: var(--dock);
+  padding: 6px 5px;
+  overflow: hidden auto;
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+  background: var(--tray);
+  box-shadow: var(--lift);
+  scrollbar-width: none;
+}
+
+.joined {
+  border-right-color: transparent;
+  border-radius: 16px 0 0 16px;
+  box-shadow: none;
+}
+
+.dock > button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  color: var(--dim);
+  cursor: default;
+  transition: background 0.12s;
+  --icon: 19px;
+}
+
+.dock > button:hover {
+  background: var(--key-up);
+  color: var(--text);
+}
+
+.dock > button:focus-visible {
+  outline-offset: -1px;
+}
+
+.dock > button[aria-current] {
+  background: var(--solid);
+  color: var(--on-solid);
+}

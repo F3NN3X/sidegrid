@@ -1,0 +1,81 @@
+.rows,
+.rows > tbody {
+  display: grid;
+  gap: 8px;
+}
+
+.small > tbody {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+}
+
+.rows tr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--tray);
+}
+
+.small tr {
+  flex-wrap: nowrap;
+  min-height: 0;
+  padding: 6px 6px 6px 14px;
+}
+
+.rows td {
+  padding: 0;
+}
+
+.rows .on {
+  border-color: var(--pick);
+  box-shadow: 0 0 0 1px var(--pick);
+}
+
+.what {
+  display: grid;
+  flex: 1 1 130px;
+  gap: 1px;
+  min-width: 0;
+}
+
+.small .what {
+  flex-basis: 0;
+}
+
+.what > b {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.what > b > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.about {
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.more {
+  display: grid;
+  flex: 1 1 100%;
+  gap: 10px;
+  min-width: 0;
+}

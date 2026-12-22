@@ -1,0 +1,44 @@
+.slider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.slider > input {
+  flex: 1;
+  appearance: none;
+  width: 120px;
+  min-width: 0;
+  height: 20px;
+  margin: 0;
+  border-radius: 10px;
+  background: none;
+}
+
+.slider > input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  /* The knob is 14 wide, and its middle is never at the very end. */
+  background:
+    linear-gradient(var(--solid), var(--solid)) no-repeat left / calc(7px + (100% - 14px) * var(--part)) var(--line-up);
+}
+
+.slider > input::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--solid);
+  box-shadow: 0 0 0 3px var(--tray);
+}
+
+.slider > output {
+  min-width: 44px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}

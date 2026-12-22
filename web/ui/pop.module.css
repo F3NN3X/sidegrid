@@ -1,0 +1,21 @@
+.pop {
+  position: fixed;
+  inset: auto;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  margin: 0;
+  padding: 5px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--pop);
+  box-shadow: var(--lift);
+  color: var(--text);
+  transition: opacity 0.1s;
+}
+
+@starting-style {
+  .pop:popover-open {
+    opacity: 0;
+  }
+}

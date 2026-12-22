@@ -1,0 +1,43 @@
+.head {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 10px 10px 10px 16px;
+  border-bottom: 1px solid var(--hair);
+  background: var(--tray);
+}
+
+.head > div {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.head h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.head small {
+  color: var(--dim);
+}
+
+.group {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.group + .group {
+  border-top: 1px solid var(--hair);
+}
+
+.group > h3 {
+  color: var(--dim);
+  font-size: 12px;
+}

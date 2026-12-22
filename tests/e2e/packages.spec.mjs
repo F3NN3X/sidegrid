@@ -25,7 +25,7 @@ function made(kind, id) {
 }
 
 test("a package is asked about, held when it has code, and goes", async ({ page }) => {
-  await page.goto(server.studio());
+  await page.goto(server.studio("marketplace"));
   await giveToken(page, token);
   const section = page.locator("section", { has: page.getByRole("heading", { name: "Packages" }) });
   const choose = async (folder) => {
@@ -121,7 +121,7 @@ test("a package is asked about, held when it has code, and goes", async ({ page 
 });
 
 test("an update says what another package can do with it", async ({ page }) => {
-  await page.goto(server.studio());
+  await page.goto(server.studio("marketplace"));
   await giveToken(page, token);
   const section = page.locator("section", { has: page.getByRole("heading", { name: "Packages" }) });
   const choose = async (folder, title) => {

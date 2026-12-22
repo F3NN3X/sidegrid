@@ -1,0 +1,49 @@
+.layout {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: var(--rim);
+  padding: var(--rim) var(--rim) var(--rim) calc(var(--rim) + var(--dock));
+}
+
+.list,
+.details {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* In a small window the sides give way, so the middle can still be used. */
+.middle {
+  flex: 1 1 0;
+  min-width: min(300px, 40%);
+  /* What is scrolled goes on to the edge of the window, not to where the cards end. */
+  margin: calc(-1 * var(--rim)) 0;
+  padding: 24px 24px 48px;
+  overflow: auto;
+  container-type: inline-size;
+}
+
+.card {
+  height: 100%;
+  overflow: auto;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: var(--tray);
+  box-shadow: var(--lift);
+}
+
+/* They have the focus when nothing in them has. */
+.middle:focus-visible,
+.card:focus-visible {
+  outline-offset: -2px;
+}
+
+.list > .card {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 12px 10px;
+  border-radius: 0 14px 14px 0;
+  box-shadow: none;
+}

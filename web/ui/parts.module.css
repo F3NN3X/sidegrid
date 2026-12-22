@@ -1,0 +1,11 @@
+.parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  max-width: 1040px;
+}
+
+/* The name of a part, and not of what is in it. */
+.parts > section > h2 {
+  margin: 4px 0 12px;
+}
