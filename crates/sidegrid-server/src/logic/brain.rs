@@ -362,7 +362,7 @@ impl Brain {
             row.insert("id".into(), alert.id.clone().into());
             row.insert("name".into(), alert.title.clone().into());
             row.insert("state".into(), json!(alert.severity));
-            row.insert("from".into(), time.wall(alert.started).into());
+            row.insert("since".into(), time.wall(alert.started).into());
             if alert.text.values.is_empty() && alert.text.template != alert.title {
                 row.insert("text".into(), alert.text.template.clone().into());
             }

@@ -253,7 +253,7 @@ const PAGES = [
       note: "Three keys of the widget `now-playing`. The first does a command when it is touched. The other two take turns: one shows while the music plays, the other while it does not.",
       second: {
         file: "builtin/widgets/deck/widget.json",
-        at: "view.as.tap",
+        at: "view.col.0.as.tap",
         note: "A command with what it needs to know, from the widget `deck`:",
         second: {
           file: "builtin/widgets/value/widget.json",

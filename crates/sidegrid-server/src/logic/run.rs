@@ -104,7 +104,7 @@ pub struct Run {
     keeping: Beside<Kept>,
     /// When one of the machines wants to look.
     next: Option<Instant>,
-    /// The value `alerts` is there.
+    /// The values `alerts` and `alerts.history` are there.
     has_told: bool,
     asked: OwnedMutexGuard<mpsc::Receiver<Ask>>,
     notices: OwnedMutexGuard<mpsc::Receiver<sidegrid_sources::Notice>>,
@@ -358,13 +358,17 @@ impl Run {
             muted: self.brain.muted(time),
         };
         let mut own = lock(&self.logic.alerts);
-        let is_other = own.open != alerts.open || !self.has_told;
+        let is_other = own.open != alerts.open
+            || !Arc::ptr_eq(&own.history, &alerts.history)
+            || !self.has_told;
         *own = alerts;
         drop(own);
         self.logic.tell(looked.told);
         if is_other {
             self.has_told = true;
-            self.values.open_alerts(self.brain.rows(time));
+            let were = self.history(|history| history.shown());
+            self.values
+                .alerts(self.brain.rows(time), were.unwrap_or_default());
         }
     }
 

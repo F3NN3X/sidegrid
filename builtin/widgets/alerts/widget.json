@@ -1,0 +1,261 @@
+{
+  "format": 1,
+  "title": "Alerts",
+  "about": "The alerts and Windows' notifications that are there now and those that were, the newest first. As a list, or only the newest.",
+  "icon": "bell",
+  "size": {
+    "min": {
+      "width": 240,
+      "height": 110
+    },
+    "usual": {
+      "width": 380,
+      "height": 260
+    }
+  },
+  "needs": {
+    "any": [
+      "alerts",
+      {
+        "all": [
+          {
+            "value": "set.view",
+            "is": "list"
+          },
+          "set.history",
+          "alerts.history"
+        ]
+      }
+    ]
+  },
+  "idle": "No alerts now",
+  "hint": "Windows' notifications show here when one of your alerts is for them",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "list",
+      "options": [
+        {
+          "value": "list",
+          "title": "List"
+        },
+        {
+          "value": "newest",
+          "title": "Only the newest"
+        }
+      ]
+    },
+    {
+      "type": "switch",
+      "id": "history",
+      "title": "Also those that are over",
+      "default": true,
+      "if": {
+        "value": "set.view",
+        "is": "list"
+      }
+    },
+    {
+      "type": "number",
+      "id": "lines",
+      "title": "At most",
+      "min": 1,
+      "max": 50,
+      "default": 50,
+      "if": {
+        "value": "set.view",
+        "is": "list"
+      }
+    }
+  ],
+  "presets": [
+    {
+      "id": "newest",
+      "title": "Only the newest",
+      "set": {
+        "view": "newest"
+      }
+    }
+  ],
+  "pick": [
+    {
+      "if": {
+        "value": "set.view",
+        "is": "newest"
+      },
+      "use": "newest"
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "heading": "Alerts",
+        "icon": "bell",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 2,
+        "note": "{alerts:count}"
+      },
+      {
+        "repeat": "alerts",
+        "sort": "-item.since",
+        "grow": 1,
+        "empty": "Nothing now",
+        "limit": "set.lines",
+        "gap": 8,
+        "as": {
+          "row": [
+            {
+              "lamp": "item.state"
+            },
+            {
+              "col": [
+                {
+                  "row": [
+                    {
+                      "text": "{item.name}",
+                      "grow": 1
+                    },
+                    {
+                      "text": "{item.since}",
+                      "style": "label",
+                      "if": "item.since"
+                    }
+                  ],
+                  "gap": 10
+                },
+                {
+                  "text": "{item.text}",
+                  "style": "label",
+                  "size": "XS",
+                  "if": "item.text"
+                }
+              ],
+              "gap": 0,
+              "grow": 1
+            }
+          ],
+          "gap": 10,
+          "align": "center"
+        },
+        "if": "!set.history"
+      },
+      {
+        "repeat": "alerts.history",
+        "sort": "-item.since",
+        "grow": 1,
+        "empty": "Nothing yet",
+        "limit": "set.lines",
+        "gap": 8,
+        "as": {
+          "row": [
+            {
+              "lamp": "item.state",
+              "if": "!item.ended"
+            },
+            {
+              "lamp": "item.state",
+              "state": "off",
+              "if": "item.ended"
+            },
+            {
+              "col": [
+                {
+                  "row": [
+                    {
+                      "text": "{item.name}",
+                      "grow": 1,
+                      "if": "!item.ended"
+                    },
+                    {
+                      "text": "{item.name}",
+                      "style": "label",
+                      "size": "S",
+                      "grow": 1,
+                      "if": "item.ended"
+                    },
+                    {
+                      "text": "{item.since}",
+                      "style": "label",
+                      "if": "item.since"
+                    }
+                  ],
+                  "gap": 10
+                },
+                {
+                  "text": "{item.text}",
+                  "style": "label",
+                  "size": "XS",
+                  "if": "item.text"
+                }
+              ],
+              "gap": 0,
+              "grow": 1
+            }
+          ],
+          "gap": 10,
+          "align": "center"
+        },
+        "if": "set.history"
+      }
+    ],
+    "gap": 8
+  },
+  "layouts": {
+    "newest": {
+      "col": [
+        {
+          "heading": "Alerts",
+          "icon": "bell",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 3,
+          "note": "{alerts:count}"
+        },
+        {
+          "repeat": "alerts",
+          "sort": "-item.since",
+          "grow": 1,
+          "empty": "Nothing now",
+          "limit": 1,
+          "overflow": "cut",
+          "fill": true,
+          "as": {
+            "col": [
+              {
+                "row": [
+                  {
+                    "lamp": "item.state"
+                  },
+                  {
+                    "text": "{item.name}",
+                    "style": "title",
+                    "size": "L",
+                    "grow": 1
+                  },
+                  {
+                    "text": "{item.since}",
+                    "style": "label",
+                    "if": "item.since"
+                  }
+                ],
+                "gap": 10
+              },
+              {
+                "text": "{item.text}",
+                "lines": 3,
+                "if": "item.text",
+                "drop": 1
+              }
+            ],
+            "justify": "center",
+            "gap": 6
+          }
+        }
+      ],
+      "gap": 8
+    }
+  }
+}

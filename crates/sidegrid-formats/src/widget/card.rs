@@ -119,6 +119,7 @@ pub(crate) fn card(
             check.action(action, &join(at, key));
         }
     }
+    check.swipe(card, at);
     pictures
 }
 
@@ -358,6 +359,18 @@ pub(crate) fn action(
     sink: &mut Sink,
 ) {
     bare(scope, sink, used, scene).action(action, at);
+}
+
+/// What a swipe on a card does whose widget isn't here.
+pub(crate) fn swipe(
+    card: &Value,
+    scope: &Scope<'_>,
+    scene: &Scene<'_>,
+    at: &str,
+    used: &mut Used,
+    sink: &mut Sink,
+) {
+    bare(scope, sink, used, scene).swipe(card, at);
 }
 
 /// The value a picture follows, as `{media.cover}` says it.

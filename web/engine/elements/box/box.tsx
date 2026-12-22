@@ -1,4 +1,5 @@
 import type { Col as ColSpec, Row as RowSpec } from "../../../formats/types";
+import { useSwiped } from "../../actions/swiped";
 import { both, useTouched } from "../../actions/use";
 import { Element } from "../../element";
 import type { Scope } from "../../scope";
@@ -42,7 +43,7 @@ function Line({ spec, of, scope, name }: { spec: RowSpec | ColSpec; of: RowSpec[
     };
   };
   const { style, ...rest } = common(spec);
-  const touched = useTouched(spec, scope);
+  const [touched, swiped] = [useTouched(spec, scope), useSwiped(spec.swipe, scope)];
   return (
     <div
       className={name}
@@ -51,7 +52,7 @@ function Line({ spec, of, scope, name }: { spec: RowSpec | ColSpec; of: RowSpec[
       data-align={align}
       data-justify={justify}
       data-pictured={backdrop?.image ? "" : undefined}
-      ref={both(scope.write(start), touched?.ref)}
+      ref={both(scope.write(start), touched?.ref, swiped)}
       {...touched?.props}
     >
       {backdrop && <BackdropLayer spec={backdrop} scope={scope} />}

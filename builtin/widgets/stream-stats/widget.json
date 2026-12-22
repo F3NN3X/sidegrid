@@ -1,0 +1,329 @@
+{
+  "format": 1,
+  "title": "Stream stats",
+  "about": "How your stream does: who watches on Twitch and YouTube, and the speed, frame rate and lost frames from OBS.",
+  "icon": "chart",
+  "size": {
+    "min": {
+      "width": 300,
+      "height": 130
+    },
+    "usual": {
+      "width": 480,
+      "height": 320
+    }
+  },
+  "needs": {
+    "any": [
+      "obs.streaming",
+      "twitch.live",
+      "youtube.live"
+    ]
+  },
+  "idle": "Not live now",
+  "hint": "OBS, Twitch and YouTube are connected under Connections",
+  "settings": [
+    {
+      "type": "switch",
+      "id": "viewers",
+      "title": "Viewers",
+      "default": true,
+      "hint": "From Twitch and YouTube, when you are signed in."
+    },
+    {
+      "type": "switch",
+      "id": "trend",
+      "title": "Over time",
+      "default": true,
+      "hint": "The viewers and the speed as graphs."
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "heading": "Stream",
+        "icon": "chart",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 6
+      },
+      {
+        "row": [
+          {
+            "stat": "twitch.viewers",
+            "label": "Twitch viewers",
+            "over": true,
+            "size": "L",
+            "grow": 1,
+            "if": {
+              "all": [
+                "set.viewers",
+                "twitch.live",
+                {
+                  "value": "twitch.viewers",
+                  "above": -1
+                }
+              ]
+            }
+          },
+          {
+            "stat": "youtube.viewers",
+            "label": "YouTube viewers",
+            "over": true,
+            "size": "L",
+            "grow": 1,
+            "if": {
+              "all": [
+                "set.viewers",
+                "youtube.live",
+                {
+                  "value": "youtube.viewers",
+                  "above": -1
+                }
+              ]
+            }
+          }
+        ],
+        "gap": 16,
+        "if": {
+          "all": [
+            "set.viewers",
+            {
+              "any": [
+                "twitch.live",
+                "youtube.live"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "row": [
+          {
+            "stat": "obs.bitrate",
+            "label": "Speed",
+            "over": true,
+            "grow": 1,
+            "if": {
+              "value": "obs.bitrate",
+              "above": -1
+            },
+            "id": "speed",
+            "optional": "Speed",
+            "drop": 1
+          },
+          {
+            "stat": "obs.fps",
+            "label": "Frame rate",
+            "over": true,
+            "grow": 1,
+            "if": {
+              "value": "obs.fps",
+              "above": -1
+            },
+            "id": "fps",
+            "optional": "Frame rate",
+            "drop": 4
+          },
+          {
+            "stat": "obs.dropped",
+            "label": "Lost",
+            "over": true,
+            "grow": 1,
+            "if": {
+              "value": "obs.dropped",
+              "above": -1
+            },
+            "id": "lost",
+            "optional": "Lost",
+            "drop": 2
+          },
+          {
+            "stat": "obs.since",
+            "label": "Time",
+            "over": true,
+            "grow": 1,
+            "if": {
+              "value": "obs.since",
+              "above": -1
+            },
+            "id": "time",
+            "optional": "Time",
+            "drop": 5,
+            "format": "ago"
+          }
+        ],
+        "gap": 14,
+        "if": "obs.streaming"
+      },
+      {
+        "text": "Live, and no numbers yet",
+        "align": "center",
+        "lines": 2,
+        "grow": 1,
+        "if": {
+          "all": [
+            {
+              "any": ["!twitch.live", { "value": "twitch.viewers", "missing": true }]
+            },
+            {
+              "any": ["!youtube.live", { "value": "youtube.viewers", "missing": true }]
+            },
+            {
+              "any": [
+                "!obs.streaming",
+                {
+                  "all": [
+                    { "value": "obs.bitrate", "missing": true },
+                    { "value": "obs.fps", "missing": true },
+                    { "value": "obs.dropped", "missing": true },
+                    { "value": "obs.since", "missing": true }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "row": [
+          {
+            "col": [
+              {
+                "text": "Speed, last hour",
+                "style": "label",
+                "size": "XS"
+              },
+              {
+                "trend": "obs.bitrate",
+                "min": 0,
+                "minutes": 60,
+                "grow": 1
+              }
+            ],
+            "gap": 2,
+            "grow": 1,
+            "if": {
+              "all": [
+                "obs.streaming",
+                {
+                  "value": "obs.bitrate",
+                  "above": -1
+                }
+              ]
+            }
+          },
+          {
+            "col": [
+              { "text": "Twitch, last hour", "style": "label", "size": "XS" },
+              { "trend": "twitch.viewers", "min": 0, "minutes": 60, "grow": 1 }
+            ],
+            "gap": 2,
+            "grow": 1,
+            "if": {
+              "all": [
+                "set.viewers",
+                { "value": "twitch.viewers", "above": -1 }, "twitch.live",
+                { "value": "youtube.viewers", "above": -1 }, "youtube.live"
+              ]
+            }
+          },
+          {
+            "col": [
+              { "text": "YouTube, last hour", "style": "label", "size": "XS" },
+              { "trend": "youtube.viewers", "min": 0, "minutes": 60, "grow": 1 }
+            ],
+            "gap": 2,
+            "grow": 1,
+            "if": {
+              "all": [
+                "set.viewers",
+                { "value": "twitch.viewers", "above": -1 }, "twitch.live",
+                { "value": "youtube.viewers", "above": -1 }, "youtube.live"
+              ]
+            }
+          },
+          {
+            "col": [
+              { "text": "Viewers, last hour", "style": "label", "size": "XS" },
+              { "trend": "twitch.viewers", "min": 0, "minutes": 60, "grow": 1 }
+            ],
+            "gap": 2,
+            "grow": 1,
+            "if": {
+              "all": [
+                "set.viewers",
+                { "value": "twitch.viewers", "above": -1 }, "twitch.live",
+                { "any": ["!youtube.live", { "value": "youtube.viewers", "missing": true }] }
+              ]
+            }
+          },
+          {
+            "col": [
+              { "text": "Viewers, last hour", "style": "label", "size": "XS" },
+              { "trend": "youtube.viewers", "min": 0, "minutes": 60, "grow": 1 }
+            ],
+            "gap": 2,
+            "grow": 1,
+            "if": {
+              "all": [
+                "set.viewers",
+                { "value": "youtube.viewers", "above": -1 }, "youtube.live",
+                { "any": ["!twitch.live", { "value": "twitch.viewers", "missing": true }] }
+              ]
+            }
+          }
+        ],
+        "gap": 14,
+        "grow": 1,
+        "drop": 3,
+        "if": {
+          "all": [
+            "set.trend",
+            {
+              "any": [
+                {
+                  "all": [
+                    "obs.streaming",
+                    {
+                      "value": "obs.bitrate",
+                      "above": -1
+                    }
+                  ]
+                },
+                {
+                  "all": [
+                    "set.viewers",
+                    {
+                      "any": [
+                        {
+                          "all": [
+                            "twitch.live",
+                            {
+                              "value": "twitch.viewers",
+                              "above": -1
+                            }
+                          ]
+                        },
+                        {
+                          "all": [
+                            "youtube.live",
+                            {
+                              "value": "youtube.viewers",
+                              "above": -1
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "gap": 10
+  }
+}

@@ -13,6 +13,7 @@ import {
   useState,
 } from "react";
 import type { Element as Spec, Widget, WireUnits } from "../formats/types";
+import { useSwiped } from "./actions/swiped";
 import { both, useTouched } from "./actions/use";
 import { arrange, headingOf } from "./arrange";
 import { CardError, Element, While } from "./element";
@@ -305,7 +306,7 @@ function Shown(given: Named & { isCovered?: boolean }) {
   );
 }
 
-/** What a touch on the card does, where nothing on it is touched. */
+/** What a touch on the card does, where nothing on it is touched, and a swipe across it. */
 function useOwnTouch(body: RefObject<HTMLElement | null>, card: Placed, scope: Scope) {
   const touched = useTouched(card, scope, card.title);
   useLayoutEffect(() => {
@@ -321,6 +322,8 @@ function useOwnTouch(body: RefObject<HTMLElement | null>, card: Placed, scope: S
       mark(node, "tabindex", undefined);
     };
   }, [body, touched]);
+  const swiped = useSwiped(card.swipe, scope);
+  useLayoutEffect(() => swiped?.(body.current?.parentElement ?? null), [body, swiped]);
 }
 
 /** Puts what the widget remembers back to its start, so many seconds after the last touch on it. */

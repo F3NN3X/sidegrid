@@ -228,6 +228,13 @@ impl<'r> Run<'r> {
                 widget::action(action, scope, scene, &join(at, key), self.used, self.sink);
             }
         }
+        let own = |swipe: &Value| {
+            let text = swipe.to_string();
+            ["set", "my.", "item."].iter().any(|own| text.contains(own))
+        };
+        if card.get("swipe").is_some_and(|swipe| !own(swipe)) {
+            widget::swipe(card, self.scope, self.scene, at, self.used, self.sink);
+        }
     }
 
     /// A part of a package, by its name: gives it when its package is known and has it, and says so when it hasn't.

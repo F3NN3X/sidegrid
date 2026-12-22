@@ -56,6 +56,7 @@ pub(crate) fn uses(
     for action in ["tap", "hold"].iter().filter_map(|key| card.get(*key)) {
         check.action(action, "");
     }
+    check.swipe(card, "");
     let settings = doc.get("settings").and_then(Value::as_array);
     let mut pictures = Vec::new();
     for setting in settings.into_iter().flatten() {
@@ -85,7 +86,7 @@ pub(crate) fn given(
 ) {
     let mut sink = Sink::new("");
     let mut check = bare(scope, &mut sink, used, scene);
-    for value in ["settings", "tap", "hold"]
+    for value in ["settings", "tap", "hold", "swipe"]
         .iter()
         .filter_map(|key| card.get(*key))
     {

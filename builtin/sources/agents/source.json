@@ -77,6 +77,17 @@
             "danger": 100
           }
         },
+        "left": {
+          "unit": "%",
+          "min": 0,
+          "max": 100,
+          "levels": {
+            "low": true,
+            "lit": 25,
+            "warning": 10,
+            "danger": 0
+          }
+        },
         "resets": {
           "type": "time",
           "format": "until"
@@ -100,6 +111,17 @@
             "lit": 75,
             "warning": 90,
             "danger": 100
+          }
+        },
+        "left": {
+          "unit": "%",
+          "min": 0,
+          "max": 100,
+          "levels": {
+            "low": true,
+            "lit": 25,
+            "warning": 10,
+            "danger": 0
           }
         },
         "resets": {
@@ -188,6 +210,17 @@
             "lit": 75,
             "warning": 90,
             "danger": 100
+          }
+        },
+        "left": {
+          "unit": "%",
+          "min": 0,
+          "max": 100,
+          "levels": {
+            "low": true,
+            "lit": 25,
+            "warning": 10,
+            "danger": 0
           }
         },
         "resets": {

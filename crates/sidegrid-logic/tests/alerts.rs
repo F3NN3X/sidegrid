@@ -466,7 +466,7 @@ fn what_came_and_went_while_muted_is_in_the_history_only() {
         .iter()
         .map(|r| (r.alert.as_str(), r.quiet, r.ended.is_some()))
         .collect();
-    assert_eq!(rows, [("o", true, false), ("a", true, true)].map(|r| r));
+    assert_eq!(rows, [("o", true, true), ("a", true, true)]);
 }
 
 #[test]

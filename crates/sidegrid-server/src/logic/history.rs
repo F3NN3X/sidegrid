@@ -18,6 +18,9 @@ const BETWEEN: Duration = Duration::from_secs(5);
 /// When it could not be written, it is tried again after this long.
 const AGAIN: Duration = Duration::from_secs(10);
 
+/// So many of them a card can show.
+const SHOWN: usize = 50;
+
 struct Kept {
     /// Its id, as long as this server is the one that knows it.
     id: Option<String>,
@@ -209,6 +212,28 @@ impl History {
 
     pub fn rows(&self) -> Arc<Vec<Value>> {
         Arc::clone(&self.rows)
+    }
+
+    /// The newest of them, without tests, as rows of the value `alerts.history`, with only what a card shows. As in `alerts`, a text that names values is
+    /// left out.
+    pub fn shown(&self) -> Vec<Value> {
+        let row = |row: &Value| {
+            let (alert, started) = (row["alert"].as_str().unwrap_or_default(), &row["started"]);
+            let mut shown = json!({
+                "id": format!("{alert} {started}"), "name": row["title"], "state": row["severity"], "since": started,
+            });
+            if !row["ended"].is_null() {
+                shown["ended"] = row["ended"].clone();
+            }
+            let text = &row["text"];
+            let is_plain = text["values"].as_array().is_some_and(Vec::is_empty);
+            if is_plain && text["template"] != row["title"] {
+                shown["text"] = text["template"].clone();
+            }
+            shown
+        };
+        let real = self.rows.iter().filter(|row| row["test"] != true);
+        real.take(SHOWN).map(row).collect()
     }
 
     /// What is to be written, when it is time to. `last`: there is no later.

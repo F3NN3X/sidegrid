@@ -249,9 +249,10 @@ impl Values {
         found.map(|(id, _)| id.to_string())
     }
 
-    /// The alerts that are open now, as a value of their own.
-    pub fn open_alerts(&self, rows: Vec<Value>) {
-        self.publish(APP, vec![Reading::new("alerts", rows)]);
+    /// The alerts that are open now, and the newest there were, as values of their own.
+    pub fn alerts(&self, open: Vec<Value>, were: Vec<Value>) {
+        let all = [("alerts", open), ("alerts.history", were)];
+        self.publish(APP, all.map(|(name, rows)| Reading::new(name, rows)).into());
     }
 
     /// The base unit of a value, or of a field of one of a list by its key.

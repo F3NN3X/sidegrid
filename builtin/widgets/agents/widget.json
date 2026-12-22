@@ -1,267 +1,2616 @@
 {
   "format": 1,
   "title": "Coding agents",
-  "about": "Claude and Codex: what each session does, the limits and the tokens used.",
-  "icon": "scene",
-  "size": { "usual": { "width": 960, "height": 480 } },
-  "needs": {
-    "any": [
-      "agents.sessions",
-      "agents.claude.limits"
-    ]
+  "about": "Claude Code and Codex: what each session does, how much of the limits is used, and the tokens with what they went to. Four views.",
+  "icon": "robot",
+  "size": {
+    "min": {
+      "width": 300,
+      "height": 220
+    },
+    "usual": {
+      "width": 960,
+      "height": 480
+    }
   },
-  "idle": "No agent has been used",
+  "needs": {
+    "value": "agents.waiting",
+    "above": -1
+  },
+  "idle": "No coding agent is switched on",
+  "hint": "Switch them on in Sidegrid, under Coding agents",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "full",
+      "options": [
+        {
+          "value": "full",
+          "title": "Everything"
+        },
+        {
+          "value": "summary",
+          "title": "Summary"
+        },
+        {
+          "value": "limits",
+          "title": "Limits"
+        },
+        {
+          "value": "sessions",
+          "title": "Sessions"
+        }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "agents",
+      "title": "Agents",
+      "default": "both",
+      "options": [
+        {
+          "value": "both",
+          "title": "Claude Code and Codex"
+        },
+        {
+          "value": "claude",
+          "title": "Claude Code"
+        },
+        {
+          "value": "codex",
+          "title": "Codex"
+        }
+      ]
+    },
+    {
+      "type": "switch",
+      "id": "plan",
+      "title": "Limits",
+      "default": true,
+      "if": {
+        "value": "set.view",
+        "is": "full"
+      }
+    },
+    {
+      "type": "switch",
+      "id": "sessions",
+      "title": "Sessions",
+      "default": true,
+      "if": {
+        "value": "set.view",
+        "is": "full"
+      }
+    },
+    {
+      "type": "switch",
+      "id": "tokens",
+      "title": "Tokens by day",
+      "default": true,
+      "if": {
+        "value": "set.view",
+        "is": "full"
+      }
+    },
+    {
+      "type": "switch",
+      "id": "made",
+      "title": "Models and projects",
+      "default": true,
+      "hint": "What this week's tokens went to.",
+      "if": {
+        "value": "set.view",
+        "is": "full"
+      }
+    },
+    {
+      "type": "choice",
+      "id": "style",
+      "title": "Limits as",
+      "default": "bars",
+      "options": [
+        {
+          "value": "bars",
+          "title": "Bars"
+        },
+        {
+          "value": "rings",
+          "title": "Rings"
+        },
+        {
+          "value": "figures",
+          "title": "Figures"
+        }
+      ],
+      "if": {
+        "any": [
+          {
+            "value": "set.view",
+            "is": "limits"
+          },
+          {
+            "all": [
+              {
+                "value": "set.view",
+                "is": "full"
+              },
+              "set.plan"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "choice",
+      "id": "percent",
+      "title": "Limits show",
+      "default": "used",
+      "options": [
+        {
+          "value": "used",
+          "title": "What is used"
+        },
+        {
+          "value": "left",
+          "title": "What is left"
+        }
+      ],
+      "if": {
+        "any": [
+          {
+            "value": "set.view",
+            "is": "limits"
+          },
+          {
+            "value": "set.view",
+            "is": "summary"
+          },
+          {
+            "all": [
+              {
+                "value": "set.view",
+                "is": "full"
+              },
+              "set.plan"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "choice",
+      "id": "days",
+      "title": "Days as",
+      "default": "bars",
+      "options": [
+        {
+          "value": "bars",
+          "title": "Graph"
+        },
+        {
+          "value": "heatmap",
+          "title": "Heatmap"
+        }
+      ],
+      "if": {
+        "all": [
+          {
+            "value": "set.view",
+            "is": "full"
+          },
+          "set.tokens"
+        ]
+      }
+    }
+  ],
+  "presets": [
+    {
+      "id": "heatmap",
+      "title": "Everything, with a heatmap",
+      "set": {
+        "style": "rings",
+        "days": "heatmap"
+      }
+    },
+    {
+      "id": "summary",
+      "title": "Summary",
+      "set": {
+        "view": "summary"
+      }
+    },
+    {
+      "id": "limits",
+      "title": "Limits",
+      "set": {
+        "view": "limits"
+      }
+    },
+    {
+      "id": "rings",
+      "title": "Limits as rings",
+      "set": {
+        "view": "limits",
+        "style": "rings"
+      }
+    },
+    {
+      "id": "figures",
+      "title": "Limits as figures",
+      "set": {
+        "view": "limits",
+        "style": "figures"
+      }
+    },
+    {
+      "id": "sessions",
+      "title": "Sessions",
+      "set": {
+        "view": "sessions"
+      }
+    }
+  ],
   "pick": [
     {
-      "below": {
-        "height": 260
+      "if": {
+        "value": "set.view",
+        "is": "summary"
       },
-      "use": "low"
+      "use": "summary"
+    },
+    {
+      "if": {
+        "value": "set.view",
+        "is": "limits"
+      },
+      "use": "limits"
+    },
+    {
+      "if": {
+        "value": "set.view",
+        "is": "sessions"
+      },
+      "use": "sessions"
+    },
+    {
+      "below": {
+        "width": 620
+      },
+      "use": "narrow"
     }
   ],
   "view": {
-    "row": [
+    "col": [
       {
-        "col": [
+        "heading": "Coding agents",
+        "icon": "robot",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 8
+      },
+      {
+        "row": [
           {
-            "heading": "Claude",
-            "icon": "scene",
-            "note": "{agents.claude.today} tokens today"
-          },
-          {
-            "repeat": "agents.claude.limits",
-            "grow": 2,
-            "as": {
-              "row": [
-                {
-                  "gauge": "item.used",
-                  "label": "Used",
-                  "grow": 1
+            "col": [
+              {
+                "text": "{agents.waiting} waiting for you",
+                "state": "warning",
+                "if": {
+                  "all": [
+                    {
+                      "value": "set.agents",
+                      "is": "both"
+                    },
+                    "agents.waiting"
+                  ]
                 },
-                {
+                "drop": 3
+              },
+              {
+                "repeat": "agents.limits",
+                "where": {
+                  "any": [
+                    {
+                      "value": "set.agents",
+                      "is": "both"
+                    },
+                    {
+                      "all": [
+                        {
+                          "value": "set.agents",
+                          "is": "claude"
+                        },
+                        {
+                          "value": "item.agent",
+                          "is": "Claude Code"
+                        }
+                      ]
+                    },
+                    {
+                      "all": [
+                        {
+                          "value": "set.agents",
+                          "is": "codex"
+                        },
+                        {
+                          "value": "item.agent",
+                          "is": "Codex"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "empty": "No limits known yet",
+                "gap": 8,
+                "as": {
                   "col": [
                     {
-                      "text": "{item.name}",
-                      "style": "title",
-                      "size": "M"
+                      "row": [
+                        {
+                          "text": "{item.agent}, {item.name}",
+                          "grow": 1
+                        },
+                        {
+                          "text": "again in {item.resets}",
+                          "style": "label",
+                          "size": "XS",
+                          "if": "item.resets",
+                          "drop": 6
+                        },
+                        {
+                          "number": "item.{set.percent}",
+                          "size": "S",
+                          "if": {
+                            "value": "item.used",
+                            "above": -1
+                          }
+                        },
+                        {
+                          "text": "left",
+                          "style": "label",
+                          "size": "XS",
+                          "if": {
+                            "all": [
+                              {
+                                "value": "set.percent",
+                                "is": "left"
+                              },
+                              {
+                                "value": "item.left",
+                                "above": -1
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "text": "not known now",
+                          "style": "label",
+                          "size": "XS",
+                          "if": {
+                            "value": "item.used",
+                            "missing": true
+                          }
+                        }
+                      ],
+                      "gap": 10
                     },
                     {
-                      "text": "Resets in {item.resets}",
-                      "style": "label"
-                    },
-                    {
-                      "text": "at {item.resets:clock}",
-                      "style": "label",
-                      "drop": 2
+                      "bar": "item.{set.percent}",
+                      "size": "S"
                     }
                   ],
-                  "justify": "center",
-                  "grow": 1,
-                  "gap": 4
+                  "gap": 3
+                },
+                "if": {
+                  "all": [
+                    "set.plan",
+                    {
+                      "value": "set.style",
+                      "is": "bars"
+                    }
+                  ]
                 }
-              ],
-              "gap": 16
-            },
-            "id": "limits",
-            "optional": "Limits",
-            "across": "all"
+              },
+              {
+                "repeat": "agents.limits",
+                "where": {
+                  "any": [
+                    {
+                      "value": "set.agents",
+                      "is": "both"
+                    },
+                    {
+                      "all": [
+                        {
+                          "value": "set.agents",
+                          "is": "claude"
+                        },
+                        {
+                          "value": "item.agent",
+                          "is": "Claude Code"
+                        }
+                      ]
+                    },
+                    {
+                      "all": [
+                        {
+                          "value": "set.agents",
+                          "is": "codex"
+                        },
+                        {
+                          "value": "item.agent",
+                          "is": "Codex"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "empty": "No limits known yet",
+                "across": "auto",
+                "wide": 104,
+                "fill": true,
+                "gap": 10,
+                "as": {
+                  "col": [
+                    {
+                      "gauge": "item.{set.percent}",
+                      "label": "{set.percent}",
+                      "grow": 1
+                    },
+                    {
+                      "text": "{item.agent}",
+                      "align": "center"
+                    },
+                    {
+                      "text": "{item.name}",
+                      "style": "label",
+                      "align": "center",
+                      "size": "XS"
+                    },
+                    {
+                      "text": "again in {item.resets}",
+                      "style": "label",
+                      "size": "XS",
+                      "if": "item.resets",
+                      "align": "center",
+                      "drop": 6
+                    }
+                  ],
+                  "gap": 2
+                },
+                "grow": 3,
+                "if": {
+                  "all": [
+                    "set.plan",
+                    {
+                      "value": "set.style",
+                      "is": "rings"
+                    }
+                  ]
+                }
+              },
+              {
+                "repeat": "agents.limits",
+                "where": {
+                  "any": [
+                    {
+                      "value": "set.agents",
+                      "is": "both"
+                    },
+                    {
+                      "all": [
+                        {
+                          "value": "set.agents",
+                          "is": "claude"
+                        },
+                        {
+                          "value": "item.agent",
+                          "is": "Claude Code"
+                        }
+                      ]
+                    },
+                    {
+                      "all": [
+                        {
+                          "value": "set.agents",
+                          "is": "codex"
+                        },
+                        {
+                          "value": "item.agent",
+                          "is": "Codex"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "empty": "No limits known yet",
+                "across": "auto",
+                "wide": 104,
+                "gap": 10,
+                "as": {
+                  "col": [
+                    {
+                      "number": "item.{set.percent}",
+                      "size": "XL",
+                      "if": {
+                        "value": "item.used",
+                        "above": -1
+                      }
+                    },
+                    {
+                      "text": "left",
+                      "style": "label",
+                      "if": {
+                        "all": [
+                          {
+                            "value": "set.percent",
+                            "is": "left"
+                          },
+                          {
+                            "value": "item.left",
+                            "above": -1
+                          }
+                        ]
+                      },
+                      "size": "XS"
+                    },
+                    {
+                      "text": "not known now",
+                      "style": "label",
+                      "size": "XS",
+                      "if": {
+                        "value": "item.used",
+                        "missing": true
+                      }
+                    },
+                    {
+                      "text": "{item.agent}"
+                    },
+                    {
+                      "text": "{item.name}",
+                      "style": "label",
+                      "size": "XS"
+                    },
+                    {
+                      "text": "again in {item.resets}",
+                      "style": "label",
+                      "size": "XS",
+                      "if": "item.resets",
+                      "drop": 6
+                    }
+                  ],
+                  "gap": 1
+                },
+                "if": {
+                  "all": [
+                    "set.plan",
+                    {
+                      "value": "set.style",
+                      "is": "figures"
+                    }
+                  ]
+                }
+              },
+              {
+                "table": "agents.sessions",
+                "where": {
+                  "any": [
+                    {
+                      "value": "set.agents",
+                      "is": "both"
+                    },
+                    {
+                      "all": [
+                        {
+                          "value": "set.agents",
+                          "is": "claude"
+                        },
+                        {
+                          "value": "item.agent",
+                          "is": "Claude Code"
+                        }
+                      ]
+                    },
+                    {
+                      "all": [
+                        {
+                          "value": "set.agents",
+                          "is": "codex"
+                        },
+                        {
+                          "value": "item.agent",
+                          "is": "Codex"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "empty": "No session now",
+                "grow": 2,
+                "columns": [
+                  {
+                    "cell": {
+                      "lamp": "item.state"
+                    }
+                  },
+                  {
+                    "cell": {
+                      "text": "{item.name}"
+                    },
+                    "grow": 1
+                  },
+                  {
+                    "cell": {
+                      "text": "{item.state}",
+                      "state": "item.state"
+                    }
+                  },
+                  {
+                    "id": "tool",
+                    "optional": "Tool",
+                    "cell": {
+                      "text": "{item.tool}",
+                      "style": "label",
+                      "if": "item.tool"
+                    },
+                    "drop": 13
+                  },
+                  {
+                    "id": "model",
+                    "optional": "Model",
+                    "cell": {
+                      "text": "{item.model}",
+                      "style": "label",
+                      "if": "item.model"
+                    },
+                    "drop": 14
+                  },
+                  {
+                    "id": "context",
+                    "optional": "Context used",
+                    "cell": {
+                      "text": "{item.context}",
+                      "style": "label",
+                      "if": {
+                        "value": "item.context",
+                        "above": -1
+                      }
+                    },
+                    "align": "end",
+                    "drop": 12
+                  },
+                  {
+                    "id": "cost",
+                    "optional": "Cost",
+                    "cell": {
+                      "text": "{item.cost}",
+                      "style": "label",
+                      "if": {
+                        "value": "item.cost",
+                        "above": 0
+                      }
+                    },
+                    "align": "end",
+                    "drop": 5
+                  }
+                ],
+                "if": "set.sessions"
+              }
+            ],
+            "gap": 16,
+            "grow": 3,
+            "if": {
+              "any": [
+                "set.plan",
+                "set.sessions"
+              ]
+            }
           },
           {
-            "table": "agents.sessions",
-            "grow": 2,
-            "state": {
-              "current": {
-                "value": "item.state",
-                "is": "working"
+            "col": [
+              {
+                "col": [
+                  {
+                    "col": [
+                      {
+                        "if": {
+                          "value": "set.days",
+                          "is": "bars"
+                        },
+                        "row": [
+                          {
+                            "text": "Claude Code",
+                            "grow": 1
+                          },
+                          {
+                            "text": "{agents.claude.today} today",
+                            "style": "label"
+                          },
+                          {
+                            "text": "{agents.claude.week} this week",
+                            "style": "label",
+                            "drop": 6
+                          }
+                        ],
+                        "gap": 10
+                      },
+                      {
+                        "chart": "agents.claude.days",
+                        "at": "day",
+                        "of": [
+                          "tokens"
+                        ],
+                        "bars": "tokens",
+                        "min": 0,
+                        "grow": 1,
+                        "if": {
+                          "all": [
+                            {
+                              "value": "set.days",
+                              "is": "bars"
+                            },
+                            "agents.claude.days"
+                          ]
+                        },
+                        "drop": 5
+                      },
+                      {
+                        "row": [
+                          {
+                            "heat": "agents.claude.days",
+                            "of": "tokens",
+                            "max": "auto",
+                            "rows": 7,
+                            "square": true,
+                            "grow": 1,
+                            "if": "agents.claude.days",
+                            "drop": 5
+                          },
+                          {
+                            "col": [
+                              {
+                                "text": "Claude Code"
+                              },
+                              {
+                                "text": "{agents.claude.today} today",
+                                "style": "label"
+                              },
+                              {
+                                "text": "{agents.claude.week} this week",
+                                "style": "label",
+                                "drop": 6
+                              }
+                            ],
+                            "justify": "center",
+                            "gap": 2,
+                            "grow": 2
+                          }
+                        ],
+                        "gap": 14,
+                        "grow": 1,
+                        "if": {
+                          "value": "set.days",
+                          "is": "heatmap"
+                        }
+                      }
+                    ],
+                    "gap": 4,
+                    "grow": 1,
+                    "if": {
+                      "all": [
+                        {
+                          "value": "set.agents",
+                          "is": [
+                            "both",
+                            "claude"
+                          ]
+                        },
+                        {
+                          "value": "agents.claude.today",
+                          "above": -1
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "col": [
+                      {
+                        "if": {
+                          "value": "set.days",
+                          "is": "bars"
+                        },
+                        "row": [
+                          {
+                            "text": "Codex",
+                            "grow": 1
+                          },
+                          {
+                            "text": "{agents.codex.today} today",
+                            "style": "label"
+                          },
+                          {
+                            "text": "{agents.codex.week} this week",
+                            "style": "label",
+                            "drop": 6
+                          }
+                        ],
+                        "gap": 10
+                      },
+                      {
+                        "chart": "agents.codex.days",
+                        "at": "day",
+                        "of": [
+                          "tokens"
+                        ],
+                        "bars": "tokens",
+                        "min": 0,
+                        "grow": 1,
+                        "if": {
+                          "all": [
+                            {
+                              "value": "set.days",
+                              "is": "bars"
+                            },
+                            "agents.codex.days"
+                          ]
+                        },
+                        "drop": 5
+                      },
+                      {
+                        "row": [
+                          {
+                            "heat": "agents.codex.days",
+                            "of": "tokens",
+                            "max": "auto",
+                            "rows": 7,
+                            "square": true,
+                            "grow": 1,
+                            "if": "agents.codex.days",
+                            "drop": 5
+                          },
+                          {
+                            "col": [
+                              {
+                                "text": "Codex"
+                              },
+                              {
+                                "text": "{agents.codex.today} today",
+                                "style": "label"
+                              },
+                              {
+                                "text": "{agents.codex.week} this week",
+                                "style": "label",
+                                "drop": 6
+                              }
+                            ],
+                            "justify": "center",
+                            "gap": 2,
+                            "grow": 2
+                          }
+                        ],
+                        "gap": 14,
+                        "grow": 1,
+                        "if": {
+                          "value": "set.days",
+                          "is": "heatmap"
+                        }
+                      }
+                    ],
+                    "gap": 4,
+                    "grow": 1,
+                    "if": {
+                      "all": [
+                        {
+                          "value": "set.agents",
+                          "is": [
+                            "both",
+                            "codex"
+                          ]
+                        },
+                        {
+                          "value": "agents.codex.today",
+                          "above": -1
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "gap": 10,
+                "grow": 3,
+                "if": "set.tokens"
+              },
+              {
+                "row": [
+                  {
+                    "col": [
+                      {
+                        "text": "Claude Code, this week",
+                        "style": "label",
+                        "size": "XS"
+                      },
+                      {
+                        "share": "agents.claude.models",
+                        "by": "share",
+                        "size": "S",
+                        "if": "agents.claude.models"
+                      },
+                      {
+                        "repeat": "agents.claude.models",
+                        "limit": 3,
+                        "overflow": "cut",
+                        "as": {
+                          "row": [
+                            {
+                              "swatch": "n"
+                            },
+                            {
+                              "text": "{item.name}",
+                              "size": "XS",
+                              "grow": 1
+                            },
+                            {
+                              "text": "{item.share}",
+                              "style": "label",
+                              "size": "XS"
+                            }
+                          ],
+                          "gap": 6
+                        },
+                        "gap": 2,
+                        "id": "models-claude",
+                        "optional": "Models, Claude Code",
+                        "if": "agents.claude.models",
+                        "drop": 4
+                      },
+                      {
+                        "repeat": "agents.claude.projects",
+                        "limit": 3,
+                        "overflow": "cut",
+                        "gap": 2,
+                        "if": "agents.claude.projects",
+                        "id": "projects-claude",
+                        "optional": "Projects, Claude Code",
+                        "drop": 6,
+                        "as": {
+                          "row": [
+                            {
+                              "symbol": "folder",
+                              "size": "XS"
+                            },
+                            {
+                              "text": "{item.name}",
+                              "size": "XS",
+                              "grow": 1
+                            },
+                            {
+                              "text": "{item.share}",
+                              "style": "label",
+                              "size": "XS"
+                            }
+                          ],
+                          "gap": 6
+                        }
+                      }
+                    ],
+                    "gap": 4,
+                    "grow": 1,
+                    "if": {
+                      "all": [
+                        {
+                          "value": "set.agents",
+                          "is": [
+                            "both",
+                            "claude"
+                          ]
+                        },
+                        {
+                          "any": [
+                            "agents.claude.models",
+                            "agents.claude.projects"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "col": [
+                      {
+                        "text": "Codex, this week",
+                        "style": "label",
+                        "size": "XS"
+                      },
+                      {
+                        "share": "agents.codex.models",
+                        "by": "share",
+                        "size": "S",
+                        "if": "agents.codex.models"
+                      },
+                      {
+                        "repeat": "agents.codex.models",
+                        "limit": 3,
+                        "overflow": "cut",
+                        "as": {
+                          "row": [
+                            {
+                              "swatch": "n"
+                            },
+                            {
+                              "text": "{item.name}",
+                              "size": "XS",
+                              "grow": 1
+                            },
+                            {
+                              "text": "{item.share}",
+                              "style": "label",
+                              "size": "XS"
+                            }
+                          ],
+                          "gap": 6
+                        },
+                        "gap": 2,
+                        "id": "models-codex",
+                        "optional": "Models, Codex",
+                        "if": "agents.codex.models",
+                        "drop": 4
+                      },
+                      {
+                        "repeat": "agents.codex.projects",
+                        "limit": 3,
+                        "overflow": "cut",
+                        "gap": 2,
+                        "if": "agents.codex.projects",
+                        "id": "projects-codex",
+                        "optional": "Projects, Codex",
+                        "drop": 6,
+                        "as": {
+                          "row": [
+                            {
+                              "symbol": "folder",
+                              "size": "XS"
+                            },
+                            {
+                              "text": "{item.name}",
+                              "size": "XS",
+                              "grow": 1
+                            },
+                            {
+                              "text": "{item.share}",
+                              "style": "label",
+                              "size": "XS"
+                            }
+                          ],
+                          "gap": 6
+                        }
+                      }
+                    ],
+                    "gap": 4,
+                    "grow": 1,
+                    "if": {
+                      "all": [
+                        {
+                          "value": "set.agents",
+                          "is": [
+                            "both",
+                            "codex"
+                          ]
+                        },
+                        {
+                          "any": [
+                            "agents.codex.models",
+                            "agents.codex.projects"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "gap": 16,
+                "if": "set.made",
+                "drop": 7
               }
-            },
-            "columns": [
+            ],
+            "gap": 12,
+            "grow": 2,
+            "if": {
+              "any": [
+                "set.tokens",
+                "set.made"
+              ]
+            }
+          }
+        ],
+        "gap": 24,
+        "grow": 1
+      }
+    ]
+  },
+  "layouts": {
+    "narrow": {
+      "col": [
+        {
+          "heading": "Coding agents",
+          "icon": "robot",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 8
+        },
+        {
+          "text": "{agents.waiting} waiting for you",
+          "state": "warning",
+          "if": {
+            "all": [
               {
-                "cell": {
-                  "lamp": "item.state"
-                }
+                "value": "set.agents",
+                "is": "both"
+              },
+              "agents.waiting"
+            ]
+          },
+          "drop": 3
+        },
+        {
+          "repeat": "agents.limits",
+          "where": {
+            "any": [
+              {
+                "value": "set.agents",
+                "is": "both"
               },
               {
-                "cell": {
-                  "text": "{item.name}"
-                },
-                "grow": 1
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": "claude"
+                  },
+                  {
+                    "value": "item.agent",
+                    "is": "Claude Code"
+                  }
+                ]
               },
               {
-                "cell": {
-                  "text": "{item.state}",
-                  "state": "item.state"
-                }
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": "codex"
+                  },
+                  {
+                    "value": "item.agent",
+                    "is": "Codex"
+                  }
+                ]
+              }
+            ]
+          },
+          "empty": "No limits known yet",
+          "gap": 8,
+          "as": {
+            "col": [
+              {
+                "row": [
+                  {
+                    "text": "{item.agent}, {item.name}",
+                    "grow": 1
+                  },
+                  {
+                    "text": "again in {item.resets}",
+                    "style": "label",
+                    "size": "XS",
+                    "if": "item.resets",
+                    "drop": 6
+                  },
+                  {
+                    "number": "item.{set.percent}",
+                    "size": "S",
+                    "if": {
+                      "value": "item.used",
+                      "above": -1
+                    }
+                  },
+                  {
+                    "text": "left",
+                    "style": "label",
+                    "size": "XS",
+                    "if": {
+                      "all": [
+                        {
+                          "value": "set.percent",
+                          "is": "left"
+                        },
+                        {
+                          "value": "item.left",
+                          "above": -1
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "text": "not known now",
+                    "style": "label",
+                    "size": "XS",
+                    "if": {
+                      "value": "item.used",
+                      "missing": true
+                    }
+                  }
+                ],
+                "gap": 10
               },
               {
-                "cell": {
-                  "text": "{item.context}",
-                  "style": "label"
-                },
-                "align": "end",
-                "drop": 2
-              },
+                "bar": "item.{set.percent}",
+                "size": "S"
+              }
+            ],
+            "gap": 3
+          },
+          "if": {
+            "all": [
+              "set.plan",
               {
-                "cell": {
-                  "text": "{item.cost}",
-                  "style": "label"
-                },
-                "align": "end",
-                "drop": 1
+                "value": "set.style",
+                "is": "bars"
               }
             ]
           }
-        ],
-        "grow": 3
-      },
-      {
-        "col": [
-          {
-            "heading": "Five weeks"
-          },
-          {
-            "heat": "agents.claude.days",
-            "of": "tokens",
-            "max": "auto",
-            "rows": 7,
-            "square": true,
-            "grow": 3
-          },
-          {
-            "stat": "agents.claude.week",
-            "label": "This week"
-          },
-          {
-            "share": "agents.claude.models",
-            "by": "share"
-          },
-          {
-            "repeat": "agents.claude.models",
-            "limit": 3,
-            "as": {
-              "row": [
-                {
-                  "swatch": "n"
-                },
-                {
-                  "text": "{item.name}",
-                  "grow": 1
-                },
-                {
-                  "text": "{item.share}",
-                  "style": "label"
-                }
-              ],
-              "gap": 8
-            },
-            "id": "models",
-            "optional": "Models",
-            "drop": 1
-          }
-        ],
-        "grow": 2
-      }
-    ],
-    "gap": 28
-  },
-  "layouts": {
-    "low": {
-      "row": [
+        },
         {
-          "col": [
-            {
-              "row": [
-                {
-                  "text": "Claude",
-                  "style": "title",
-                  "grow": 1
-                },
-                {
-                  "text": "{agents.claude.today} tokens today",
-                  "style": "label",
-                  "id": "tokens",
-                  "optional": "Tokens",
-                  "drop": 2
-                }
-              ]
-            },
-            {
-              "repeat": "agents.claude.limits",
-              "as": {
-                "col": [
+          "repeat": "agents.limits",
+          "where": {
+            "any": [
+              {
+                "value": "set.agents",
+                "is": "both"
+              },
+              {
+                "all": [
                   {
-                    "row": [
-                      {
-                        "text": "{item.name}",
-                        "style": "label"
-                      },
-                      {
-                        "text": "resets in {item.resets}",
-                        "style": "label",
-                        "grow": 1
-                      },
-                      {
-                        "number": "item.used",
-                        "size": "S"
-                      }
-                    ],
-                    "gap": 8
+                    "value": "set.agents",
+                    "is": "claude"
                   },
                   {
-                    "bar": "item.used",
-                    "size": "S"
+                    "value": "item.agent",
+                    "is": "Claude Code"
                   }
-                ],
-                "gap": 4
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": "codex"
+                  },
+                  {
+                    "value": "item.agent",
+                    "is": "Codex"
+                  }
+                ]
+              }
+            ]
+          },
+          "empty": "No limits known yet",
+          "across": "auto",
+          "wide": 104,
+          "fill": true,
+          "gap": 10,
+          "as": {
+            "col": [
+              {
+                "gauge": "item.{set.percent}",
+                "label": "{set.percent}",
+                "grow": 1
+              },
+              {
+                "text": "{item.agent}",
+                "align": "center"
+              },
+              {
+                "text": "{item.name}",
+                "style": "label",
+                "align": "center",
+                "size": "XS"
+              },
+              {
+                "text": "again in {item.resets}",
+                "style": "label",
+                "size": "XS",
+                "if": "item.resets",
+                "align": "center",
+                "drop": 6
+              }
+            ],
+            "gap": 2
+          },
+          "grow": 2,
+          "if": {
+            "all": [
+              "set.plan",
+              {
+                "value": "set.style",
+                "is": "rings"
+              }
+            ]
+          }
+        },
+        {
+          "repeat": "agents.limits",
+          "where": {
+            "any": [
+              {
+                "value": "set.agents",
+                "is": "both"
+              },
+              {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": "claude"
+                  },
+                  {
+                    "value": "item.agent",
+                    "is": "Claude Code"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": "codex"
+                  },
+                  {
+                    "value": "item.agent",
+                    "is": "Codex"
+                  }
+                ]
+              }
+            ]
+          },
+          "empty": "No limits known yet",
+          "across": "auto",
+          "wide": 104,
+          "gap": 10,
+          "as": {
+            "col": [
+              {
+                "number": "item.{set.percent}",
+                "size": "XL",
+                "if": {
+                  "value": "item.used",
+                  "above": -1
+                }
+              },
+              {
+                "text": "left",
+                "style": "label",
+                "if": {
+                  "all": [
+                    {
+                      "value": "set.percent",
+                      "is": "left"
+                    },
+                    {
+                      "value": "item.left",
+                      "above": -1
+                    }
+                  ]
+                },
+                "size": "XS"
+              },
+              {
+                "text": "not known now",
+                "style": "label",
+                "size": "XS",
+                "if": {
+                  "value": "item.used",
+                  "missing": true
+                }
+              },
+              {
+                "text": "{item.agent}"
+              },
+              {
+                "text": "{item.name}",
+                "style": "label",
+                "size": "XS"
+              },
+              {
+                "text": "again in {item.resets}",
+                "style": "label",
+                "size": "XS",
+                "if": "item.resets",
+                "drop": 6
+              }
+            ],
+            "gap": 1
+          },
+          "if": {
+            "all": [
+              "set.plan",
+              {
+                "value": "set.style",
+                "is": "figures"
+              }
+            ]
+          }
+        },
+        {
+          "table": "agents.sessions",
+          "where": {
+            "any": [
+              {
+                "value": "set.agents",
+                "is": "both"
+              },
+              {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": "claude"
+                  },
+                  {
+                    "value": "item.agent",
+                    "is": "Claude Code"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": "codex"
+                  },
+                  {
+                    "value": "item.agent",
+                    "is": "Codex"
+                  }
+                ]
+              }
+            ]
+          },
+          "empty": "No session now",
+          "grow": 2,
+          "columns": [
+            {
+              "cell": {
+                "lamp": "item.state"
               }
             },
             {
-              "table": "agents.sessions",
-              "grow": 1,
-              "columns": [
+              "cell": {
+                "text": "{item.name}"
+              },
+              "grow": 1
+            },
+            {
+              "cell": {
+                "text": "{item.state}",
+                "state": "item.state"
+              }
+            },
+            {
+              "id": "context",
+              "optional": "Context used",
+              "cell": {
+                "text": "{item.context}",
+                "style": "label",
+                "if": {
+                  "value": "item.context",
+                  "above": -1
+                }
+              },
+              "align": "end",
+              "drop": 12
+            },
+            {
+              "id": "cost",
+              "optional": "Cost",
+              "cell": {
+                "text": "{item.cost}",
+                "style": "label",
+                "if": {
+                  "value": "item.cost",
+                  "above": 0
+                }
+              },
+              "align": "end",
+              "drop": 5
+            }
+          ],
+          "if": "set.sessions",
+          "drop": 9
+        },
+        {
+          "col": [
+            {
+              "col": [
                 {
-                  "cell": {
-                    "lamp": "item.state"
-                  }
-                },
-                {
-                  "cell": {
-                    "text": "{item.name}"
+                  "if": {
+                    "value": "set.days",
+                    "is": "bars"
                   },
-                  "grow": 1
+                  "row": [
+                    {
+                      "text": "Claude Code",
+                      "grow": 1
+                    },
+                    {
+                      "text": "{agents.claude.today} today",
+                      "style": "label"
+                    },
+                    {
+                      "text": "{agents.claude.week} this week",
+                      "style": "label",
+                      "drop": 6
+                    }
+                  ],
+                  "gap": 10
                 },
                 {
-                  "cell": {
+                  "chart": "agents.claude.days",
+                  "at": "day",
+                  "of": [
+                    "tokens"
+                  ],
+                  "bars": "tokens",
+                  "min": 0,
+                  "grow": 1,
+                  "if": {
+                    "all": [
+                      {
+                        "value": "set.days",
+                        "is": "bars"
+                      },
+                      "agents.claude.days"
+                    ]
+                  },
+                  "drop": 5
+                },
+                {
+                  "row": [
+                    {
+                      "heat": "agents.claude.days",
+                      "of": "tokens",
+                      "max": "auto",
+                      "rows": 7,
+                      "square": true,
+                      "grow": 1,
+                      "if": "agents.claude.days",
+                      "drop": 5
+                    },
+                    {
+                      "col": [
+                        {
+                          "text": "Claude Code"
+                        },
+                        {
+                          "text": "{agents.claude.today} today",
+                          "style": "label"
+                        },
+                        {
+                          "text": "{agents.claude.week} this week",
+                          "style": "label",
+                          "drop": 6
+                        }
+                      ],
+                      "justify": "center",
+                      "gap": 2,
+                      "grow": 2
+                    }
+                  ],
+                  "gap": 14,
+                  "grow": 1,
+                  "if": {
+                    "value": "set.days",
+                    "is": "heatmap"
+                  }
+                }
+              ],
+              "gap": 4,
+              "grow": 1,
+              "if": {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": [
+                      "both",
+                      "claude"
+                    ]
+                  },
+                  {
+                    "value": "agents.claude.today",
+                    "above": -1
+                  }
+                ]
+              }
+            },
+            {
+              "col": [
+                {
+                  "if": {
+                    "value": "set.days",
+                    "is": "bars"
+                  },
+                  "row": [
+                    {
+                      "text": "Codex",
+                      "grow": 1
+                    },
+                    {
+                      "text": "{agents.codex.today} today",
+                      "style": "label"
+                    },
+                    {
+                      "text": "{agents.codex.week} this week",
+                      "style": "label",
+                      "drop": 6
+                    }
+                  ],
+                  "gap": 10
+                },
+                {
+                  "chart": "agents.codex.days",
+                  "at": "day",
+                  "of": [
+                    "tokens"
+                  ],
+                  "bars": "tokens",
+                  "min": 0,
+                  "grow": 1,
+                  "if": {
+                    "all": [
+                      {
+                        "value": "set.days",
+                        "is": "bars"
+                      },
+                      "agents.codex.days"
+                    ]
+                  },
+                  "drop": 5
+                },
+                {
+                  "row": [
+                    {
+                      "heat": "agents.codex.days",
+                      "of": "tokens",
+                      "max": "auto",
+                      "rows": 7,
+                      "square": true,
+                      "grow": 1,
+                      "if": "agents.codex.days",
+                      "drop": 5
+                    },
+                    {
+                      "col": [
+                        {
+                          "text": "Codex"
+                        },
+                        {
+                          "text": "{agents.codex.today} today",
+                          "style": "label"
+                        },
+                        {
+                          "text": "{agents.codex.week} this week",
+                          "style": "label",
+                          "drop": 6
+                        }
+                      ],
+                      "justify": "center",
+                      "gap": 2,
+                      "grow": 2
+                    }
+                  ],
+                  "gap": 14,
+                  "grow": 1,
+                  "if": {
+                    "value": "set.days",
+                    "is": "heatmap"
+                  }
+                }
+              ],
+              "gap": 4,
+              "grow": 1,
+              "if": {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": [
+                      "both",
+                      "codex"
+                    ]
+                  },
+                  {
+                    "value": "agents.codex.today",
+                    "above": -1
+                  }
+                ]
+              }
+            }
+          ],
+          "gap": 8,
+          "grow": 1,
+          "if": "set.tokens",
+          "drop": 11
+        },
+        {
+          "row": [
+            {
+              "col": [
+                {
+                  "text": "Claude Code, this week",
+                  "style": "label",
+                  "size": "XS"
+                },
+                {
+                  "share": "agents.claude.models",
+                  "by": "share",
+                  "size": "S",
+                  "if": "agents.claude.models"
+                },
+                {
+                  "repeat": "agents.claude.models",
+                  "limit": 3,
+                  "overflow": "cut",
+                  "as": {
+                    "row": [
+                      {
+                        "swatch": "n"
+                      },
+                      {
+                        "text": "{item.name}",
+                        "size": "XS",
+                        "grow": 1
+                      },
+                      {
+                        "text": "{item.share}",
+                        "style": "label",
+                        "size": "XS"
+                      }
+                    ],
+                    "gap": 6
+                  },
+                  "gap": 2,
+                  "id": "models-claude",
+                  "optional": "Models, Claude Code",
+                  "if": "agents.claude.models",
+                  "drop": 4
+                },
+                {
+                  "repeat": "agents.claude.projects",
+                  "limit": 3,
+                  "overflow": "cut",
+                  "gap": 2,
+                  "if": "agents.claude.projects",
+                  "id": "projects-claude",
+                  "optional": "Projects, Claude Code",
+                  "drop": 6,
+                  "as": {
+                    "row": [
+                      {
+                        "symbol": "folder",
+                        "size": "XS"
+                      },
+                      {
+                        "text": "{item.name}",
+                        "size": "XS",
+                        "grow": 1
+                      },
+                      {
+                        "text": "{item.share}",
+                        "style": "label",
+                        "size": "XS"
+                      }
+                    ],
+                    "gap": 6
+                  }
+                }
+              ],
+              "gap": 4,
+              "grow": 1,
+              "if": {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": [
+                      "both",
+                      "claude"
+                    ]
+                  },
+                  {
+                    "any": [
+                      "agents.claude.models",
+                      "agents.claude.projects"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "col": [
+                {
+                  "text": "Codex, this week",
+                  "style": "label",
+                  "size": "XS"
+                },
+                {
+                  "share": "agents.codex.models",
+                  "by": "share",
+                  "size": "S",
+                  "if": "agents.codex.models"
+                },
+                {
+                  "repeat": "agents.codex.models",
+                  "limit": 3,
+                  "overflow": "cut",
+                  "as": {
+                    "row": [
+                      {
+                        "swatch": "n"
+                      },
+                      {
+                        "text": "{item.name}",
+                        "size": "XS",
+                        "grow": 1
+                      },
+                      {
+                        "text": "{item.share}",
+                        "style": "label",
+                        "size": "XS"
+                      }
+                    ],
+                    "gap": 6
+                  },
+                  "gap": 2,
+                  "id": "models-codex",
+                  "optional": "Models, Codex",
+                  "if": "agents.codex.models",
+                  "drop": 4
+                },
+                {
+                  "repeat": "agents.codex.projects",
+                  "limit": 3,
+                  "overflow": "cut",
+                  "gap": 2,
+                  "if": "agents.codex.projects",
+                  "id": "projects-codex",
+                  "optional": "Projects, Codex",
+                  "drop": 6,
+                  "as": {
+                    "row": [
+                      {
+                        "symbol": "folder",
+                        "size": "XS"
+                      },
+                      {
+                        "text": "{item.name}",
+                        "size": "XS",
+                        "grow": 1
+                      },
+                      {
+                        "text": "{item.share}",
+                        "style": "label",
+                        "size": "XS"
+                      }
+                    ],
+                    "gap": 6
+                  }
+                }
+              ],
+              "gap": 4,
+              "grow": 1,
+              "if": {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": [
+                      "both",
+                      "codex"
+                    ]
+                  },
+                  {
+                    "any": [
+                      "agents.codex.models",
+                      "agents.codex.projects"
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "gap": 12,
+          "if": "set.made",
+          "drop": 10
+        }
+      ],
+      "gap": 10
+    },
+    "summary": {
+      "col": [
+        {
+          "heading": "Coding agents",
+          "icon": "robot",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 8
+        },
+        {
+          "text": "{agents.waiting} waiting for you",
+          "state": "warning",
+          "if": {
+            "all": [
+              {
+                "value": "set.agents",
+                "is": "both"
+              },
+              "agents.waiting"
+            ]
+          },
+          "drop": 3
+        },
+        {
+          "row": [
+            {
+              "stat": "agents.claude.today",
+              "label": "Claude Code today",
+              "over": true,
+              "size": "L",
+              "grow": 1,
+              "if": {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": [
+                      "both",
+                      "claude"
+                    ]
+                  },
+                  {
+                    "value": "agents.claude.today",
+                    "above": -1
+                  }
+                ]
+              }
+            },
+            {
+              "stat": "agents.codex.today",
+              "label": "Codex today",
+              "over": true,
+              "size": "L",
+              "grow": 1,
+              "if": {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": [
+                      "both",
+                      "codex"
+                    ]
+                  },
+                  {
+                    "value": "agents.codex.today",
+                    "above": -1
+                  }
+                ]
+              }
+            }
+          ],
+          "gap": 14,
+          "drop": 5
+        },
+        {
+          "repeat": "agents.limits",
+          "where": {
+            "any": [
+              {
+                "value": "set.agents",
+                "is": "both"
+              },
+              {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": "claude"
+                  },
+                  {
+                    "value": "item.agent",
+                    "is": "Claude Code"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": "codex"
+                  },
+                  {
+                    "value": "item.agent",
+                    "is": "Codex"
+                  }
+                ]
+              }
+            ]
+          },
+          "empty": "No limits known yet",
+          "gap": 8,
+          "as": {
+            "col": [
+              {
+                "row": [
+                  {
+                    "text": "{item.agent}, {item.name}",
+                    "grow": 1
+                  },
+                  {
+                    "text": "again in {item.resets}",
+                    "style": "label",
+                    "size": "XS",
+                    "if": "item.resets",
+                    "drop": 6
+                  },
+                  {
+                    "number": "item.{set.percent}",
+                    "size": "S",
+                    "if": {
+                      "value": "item.used",
+                      "above": -1
+                    }
+                  },
+                  {
+                    "text": "left",
+                    "style": "label",
+                    "size": "XS",
+                    "if": {
+                      "all": [
+                        {
+                          "value": "set.percent",
+                          "is": "left"
+                        },
+                        {
+                          "value": "item.left",
+                          "above": -1
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "text": "not known now",
+                    "style": "label",
+                    "size": "XS",
+                    "if": {
+                      "value": "item.used",
+                      "missing": true
+                    }
+                  }
+                ],
+                "gap": 10
+              },
+              {
+                "bar": "item.{set.percent}",
+                "size": "S"
+              }
+            ],
+            "gap": 3
+          }
+        },
+        {
+          "table": "agents.sessions",
+          "where": {
+            "any": [
+              {
+                "value": "set.agents",
+                "is": "both"
+              },
+              {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": "claude"
+                  },
+                  {
+                    "value": "item.agent",
+                    "is": "Claude Code"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": "codex"
+                  },
+                  {
+                    "value": "item.agent",
+                    "is": "Codex"
+                  }
+                ]
+              }
+            ]
+          },
+          "empty": "No session now",
+          "grow": 2,
+          "columns": [
+            {
+              "cell": {
+                "lamp": "item.state"
+              }
+            },
+            {
+              "cell": {
+                "text": "{item.name}"
+              },
+              "grow": 1
+            },
+            {
+              "cell": {
+                "text": "{item.state}",
+                "state": "item.state"
+              }
+            }
+          ],
+          "drop": 6
+        }
+      ],
+      "gap": 14
+    },
+    "limits": {
+      "col": [
+        {
+          "heading": "Coding agents",
+          "icon": "robot",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 8
+        },
+        {
+          "repeat": "agents.limits",
+          "where": {
+            "any": [
+              {
+                "value": "set.agents",
+                "is": "both"
+              },
+              {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": "claude"
+                  },
+                  {
+                    "value": "item.agent",
+                    "is": "Claude Code"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": "codex"
+                  },
+                  {
+                    "value": "item.agent",
+                    "is": "Codex"
+                  }
+                ]
+              }
+            ]
+          },
+          "empty": "No limits known yet",
+          "gap": 8,
+          "as": {
+            "col": [
+              {
+                "row": [
+                  {
+                    "text": "{item.agent}, {item.name}",
+                    "grow": 1
+                  },
+                  {
+                    "text": "again in {item.resets}",
+                    "style": "label",
+                    "size": "XS",
+                    "if": "item.resets",
+                    "drop": 6
+                  },
+                  {
+                    "number": "item.{set.percent}",
+                    "size": "S",
+                    "if": {
+                      "value": "item.used",
+                      "above": -1
+                    }
+                  },
+                  {
+                    "text": "left",
+                    "style": "label",
+                    "size": "XS",
+                    "if": {
+                      "all": [
+                        {
+                          "value": "set.percent",
+                          "is": "left"
+                        },
+                        {
+                          "value": "item.left",
+                          "above": -1
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "text": "not known now",
+                    "style": "label",
+                    "size": "XS",
+                    "if": {
+                      "value": "item.used",
+                      "missing": true
+                    }
+                  }
+                ],
+                "gap": 10
+              },
+              {
+                "bar": "item.{set.percent}",
+                "size": "S"
+              }
+            ],
+            "gap": 3,
+            "justify": "center"
+          },
+          "if": {
+            "value": "set.style",
+            "is": "bars"
+          },
+          "grow": 1,
+          "fill": true
+        },
+        {
+          "repeat": "agents.limits",
+          "where": {
+            "any": [
+              {
+                "value": "set.agents",
+                "is": "both"
+              },
+              {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": "claude"
+                  },
+                  {
+                    "value": "item.agent",
+                    "is": "Claude Code"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": "codex"
+                  },
+                  {
+                    "value": "item.agent",
+                    "is": "Codex"
+                  }
+                ]
+              }
+            ]
+          },
+          "empty": "No limits known yet",
+          "across": "auto",
+          "wide": 104,
+          "fill": true,
+          "gap": 10,
+          "as": {
+            "col": [
+              {
+                "gauge": "item.{set.percent}",
+                "label": "{set.percent}",
+                "grow": 1
+              },
+              {
+                "text": "{item.agent}",
+                "align": "center"
+              },
+              {
+                "text": "{item.name}",
+                "style": "label",
+                "align": "center",
+                "size": "XS"
+              },
+              {
+                "text": "again in {item.resets}",
+                "style": "label",
+                "size": "XS",
+                "if": "item.resets",
+                "align": "center",
+                "drop": 6
+              }
+            ],
+            "gap": 2
+          },
+          "grow": 1,
+          "if": {
+            "value": "set.style",
+            "is": "rings"
+          }
+        },
+        {
+          "repeat": "agents.limits",
+          "where": {
+            "any": [
+              {
+                "value": "set.agents",
+                "is": "both"
+              },
+              {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": "claude"
+                  },
+                  {
+                    "value": "item.agent",
+                    "is": "Claude Code"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": "codex"
+                  },
+                  {
+                    "value": "item.agent",
+                    "is": "Codex"
+                  }
+                ]
+              }
+            ]
+          },
+          "empty": "No limits known yet",
+          "across": "auto",
+          "wide": 104,
+          "gap": 10,
+          "as": {
+            "col": [
+              {
+                "number": "item.{set.percent}",
+                "size": "XL",
+                "if": {
+                  "value": "item.used",
+                  "above": -1
+                }
+              },
+              {
+                "text": "left",
+                "style": "label",
+                "if": {
+                  "all": [
+                    {
+                      "value": "set.percent",
+                      "is": "left"
+                    },
+                    {
+                      "value": "item.left",
+                      "above": -1
+                    }
+                  ]
+                },
+                "size": "XS"
+              },
+              {
+                "text": "not known now",
+                "style": "label",
+                "size": "XS",
+                "if": {
+                  "value": "item.used",
+                  "missing": true
+                }
+              },
+              {
+                "text": "{item.agent}"
+              },
+              {
+                "text": "{item.name}",
+                "style": "label",
+                "size": "XS"
+              },
+              {
+                "text": "again in {item.resets}",
+                "style": "label",
+                "size": "XS",
+                "if": "item.resets",
+                "drop": 6
+              }
+            ],
+            "gap": 1,
+            "justify": "center"
+          },
+          "if": {
+            "value": "set.style",
+            "is": "figures"
+          },
+          "grow": 1,
+          "fill": true
+        }
+      ],
+      "gap": 10
+    },
+    "sessions": {
+      "col": [
+        {
+          "heading": "Coding agents",
+          "icon": "robot",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 8
+        },
+        {
+          "text": "{agents.waiting} waiting for you",
+          "state": "warning",
+          "if": {
+            "all": [
+              {
+                "value": "set.agents",
+                "is": "both"
+              },
+              "agents.waiting"
+            ]
+          },
+          "drop": 3
+        },
+        {
+          "repeat": "agents.sessions",
+          "where": {
+            "any": [
+              {
+                "value": "set.agents",
+                "is": "both"
+              },
+              {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": "claude"
+                  },
+                  {
+                    "value": "item.agent",
+                    "is": "Claude Code"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "value": "set.agents",
+                    "is": "codex"
+                  },
+                  {
+                    "value": "item.agent",
+                    "is": "Codex"
+                  }
+                ]
+              }
+            ]
+          },
+          "empty": "No session now",
+          "across": "auto",
+          "wide": 230,
+          "gap": 10,
+          "grow": 1,
+          "as": {
+            "col": [
+              {
+                "row": [
+                  {
+                    "lamp": "item.state"
+                  },
+                  {
+                    "text": "{item.name}",
+                    "style": "title",
+                    "grow": 1
+                  },
+                  {
                     "text": "{item.state}",
                     "state": "item.state"
                   }
-                },
-                {
-                  "cell": {
-                    "text": "{item.cost}",
+                ],
+                "gap": 8
+              },
+              {
+                "row": [
+                  {
+                    "text": "{item.agent}",
                     "style": "label"
                   },
-                  "align": "end",
-                  "drop": 1
-                }
-              ]
+                  {
+                    "text": "{item.model}",
+                    "style": "label",
+                    "if": "item.model",
+                    "drop": 4
+                  },
+                  {
+                    "text": "{item.cost}",
+                    "style": "label",
+                    "if": {
+                      "value": "item.cost",
+                      "above": 0
+                    },
+                    "drop": 5
+                  }
+                ],
+                "gap": 10
+              },
+              {
+                "text": "Using {item.tool}",
+                "if": {
+                  "all": [
+                    {
+                      "value": "item.state",
+                      "is": "working"
+                    },
+                    "item.tool"
+                  ]
+                },
+                "drop": 2
+              },
+              {
+                "text": "Wants to use {item.tool}",
+                "if": {
+                  "all": [
+                    {
+                      "value": "item.state",
+                      "is": "waiting"
+                    },
+                    "item.tool"
+                  ]
+                },
+                "drop": 2
+              },
+              {
+                "row": [
+                  {
+                    "text": "Since {item.since:clock}",
+                    "style": "label",
+                    "if": "item.since",
+                    "grow": 1
+                  },
+                  {
+                    "text": "{item.context} context",
+                    "style": "label",
+                    "if": {
+                      "value": "item.context",
+                      "above": -1
+                    }
+                  }
+                ],
+                "gap": 10,
+                "drop": 3
+              }
+            ],
+            "box": "tile",
+            "justify": "center",
+            "gap": 4,
+            "state": {
+              "warning": {
+                "value": "item.state",
+                "is": "waiting"
+              },
+              "danger": {
+                "value": "item.state",
+                "is": "error"
+              }
             }
-          ],
-          "grow": 3
-        },
-        {
-          "heat": "agents.claude.days",
-          "of": "tokens",
-          "max": "auto",
-          "rows": 7,
-          "square": true,
-          "grow": 1,
-          "id": "days",
-          "optional": "Days",
-          "drop": 3
+          }
         }
       ],
-      "gap": 18
+      "gap": 10
     }
   }
 }

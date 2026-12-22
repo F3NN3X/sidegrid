@@ -1,5 +1,5 @@
 // The names in a widget's file: which value each stands for, on one card. They are taken apart once, when the card is built.
-import type { Card, Pinned, SettingOption, StateWord, Widget } from "../../formats/types";
+import type { Card, Pinned, SettingOption, StateWord, Swipe, Widget } from "../../formats/types";
 import { own } from "../own";
 import type { Known } from "./known";
 import type { Look } from "./readers";
@@ -69,7 +69,7 @@ export type Placed = Pick<
   | "tap"
   | "hold"
 > &
-  Pick<Pinned, "widget">;
+  Pick<Pinned, "widget"> & { swipe?: Swipe | boolean };
 
 /** A field of a row, or a row of a list by its key. */
 export function within(value: unknown, path: string[], key: string): unknown {

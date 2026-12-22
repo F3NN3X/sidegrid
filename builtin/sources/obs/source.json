@@ -60,6 +60,10 @@
       "label": "On air since",
       "type": "time"
     },
+    "obs.recording-since": {
+      "label": "Recording since",
+      "type": "time"
+    },
     "obs.bitrate": {
       "label": "Stream speed",
       "unit": "bit/s",

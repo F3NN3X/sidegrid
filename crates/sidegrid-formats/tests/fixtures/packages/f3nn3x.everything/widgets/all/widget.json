@@ -799,6 +799,12 @@
     ],
     "hold": {
       "do": "lab.reset"
+    },
+    "swipe": {
+      "left": {
+        "do": "lab.reset"
+      },
+      "if": "set.big"
     }
   },
   "layouts": {

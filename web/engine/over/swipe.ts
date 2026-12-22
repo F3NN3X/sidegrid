@@ -1,6 +1,8 @@
-// A finger that swipes: to the next page, or a pinned item in from its edge. What it swiped over isn't pressed.
+// A finger that swipes: to the next page, a pinned item in from its edge, or what it began on does something of its own. What it swiped
+// over isn't pressed.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Pinned } from "../../formats/types";
+import type { Fingers, Swiped } from "../actions/fingers";
 
 type Edge = NonNullable<Pinned["edge"]>;
 
@@ -21,26 +23,25 @@ const inward = (edge: Edge, [x, y]: [number, number], [dx, dy]: [number, number]
 };
 
 /**
- * `edges` are those with something to swipe in. `turn` is there when the pages can be swiped. `isUsed`: this
- * finger drags something, or did something already. Gives the edge that is open.
+ * `edges` are those with something to swipe in. `turn` is there when the pages can be swiped. `fingers` knows which finger drags something
+ * or did something already, and where a swipe isn't the display's. Gives the edge that is open.
  */
 export function useSwipe(
   host: Element | null,
   edges: Edge[],
   turn: ((by: 1 | -1) => void) | undefined,
-  isUsed: (finger: number) => boolean,
+  fingers: Fingers,
 ) {
   const [open, setOpen] = useState<Edge>();
   const now = useRef({ edges, turn });
   useLayoutEffect(() => {
     now.current = { edges, turn };
   });
-  const isOn = edges.length > 0 || turn !== undefined;
   useEffect(() => {
-    if (!host || !isOn) return;
+    if (!host) return;
     const stop = new AbortController();
     const listening = { signal: stop.signal, capture: true };
-    let from: { x: number; y: number; at: number; id: number } | undefined;
+    let from: { x: number; y: number; at: number; id: number; own?: Swiped } | undefined;
     let isSwiped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const close = () => setOpen(undefined);
@@ -48,23 +49,31 @@ export function useSwipe(
       clearTimeout(timer);
       timer = setTimeout(close, STAYS);
     };
-    const down = ({ clientX: x, clientY: y, timeStamp: at, pointerId: id, isPrimary }: PointerEvent) => {
-      if (!isPrimary) return;
-      [from, isSwiped] = [{ x, y, at, id }, false];
+    const down = (event: PointerEvent) => {
+      if (!event.isPrimary) return;
+      const { clientX: x, clientY: y, timeStamp: at, pointerId: id } = event;
+      [from, isSwiped] = [undefined, false];
+      const own = fingers.swiped(event.composedPath().find((one) => one instanceof Element));
+      if (!own && !now.current.turn && now.current.edges.length === 0) return;
+      from = { x, y, at, id, own };
       stay();
     };
     const up = ({ clientX, clientY, timeStamp, pointerId }: PointerEvent) => {
       if (!from || from.id !== pointerId) return;
-      const [{ x, y, at }, box] = [from, host.getBoundingClientRect()];
+      const [{ x, y, at, own }, box] = [from, host.getBoundingClientRect()];
       from = undefined;
-      if (isUsed(pointerId)) return;
+      if (fingers.isUsed(pointerId)) return;
       const [dx, dy] = [clientX - x, clientY - y];
       if (Math.max(Math.abs(dx), Math.abs(dy)) < FAR || timeStamp - at > LONG) return;
       isSwiped = true;
       const { edges, turn } = now.current;
       const edge = edges.find((one) => inward(one, [x - box.left, y - box.top], [dx, dy], box) >= FAR);
       if (edge) setOpen(edge);
-      else if (Math.abs(dx) > Math.abs(dy) * 2) turn?.(dx < 0 ? 1 : -1);
+      else if (Math.abs(dx) > Math.abs(dy) * 2) {
+        const by = dx < 0 ? 1 : -1;
+        if (own) own.run(by);
+        else turn?.(by);
+      }
     };
     const click = (event: Event) => {
       if (!isSwiped) return;
@@ -79,6 +88,6 @@ export function useSwipe(
       clearTimeout(timer);
       close();
     };
-  }, [host, isOn, isUsed]);
+  }, [host, fingers]);
   return open;
 }
