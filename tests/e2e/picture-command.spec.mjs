@@ -17,7 +17,7 @@ const widget = (view) => ({
   size: { min: { width: 120, height: 80 }, usual: { width: 240, height: 150 } },
   view,
 });
-/** Four mistakes that the check can't see, each in a part of its own, and a widget without any. */
+/** Mistakes that the check can't see, each in a part of its own, and a widget without any. */
 const FILES = {
   "sidegrid.json": { ...about, title: "Planted", version: "0.1.0", author: "acme", license: "MIT" },
   "widgets/good/widget.json": widget({ col: [{ text: "Load" }, { number: "cpu.load", grow: 1 }] }),
@@ -25,6 +25,9 @@ const FILES = {
     col: [{ text: "This line of text is much too long for a card that is like this" }],
   }),
   "widgets/web/widget.json": widget({ col: [{ web: "https://example.com", grow: 1 }] }),
+  "widgets/written/widget.json": { ...widget(), script: "view.js", reads: ["cpu.load"] },
+  "widgets/written/view.js":
+    'export const view = () => ({ text: "What a script says is also much too long for a card like this" });',
   "themes/bad/theme.json": {
     ...about,
     title: "Bad",
@@ -60,6 +63,7 @@ test("the command draws a package in Edge, and names the mistakes that are seen 
     for (const line of [
       '"This line of text is much too long for a card that is like t…" is cut',
       "hard to read: A label: contrast 1.6",
+      '"What a script says is also much too long for a card like thi…" is cut',
       "the element web isn't drawn",
       'The effect "Endless" rests for 5 minutes: it is too slow.',
     ])
@@ -67,7 +71,7 @@ test("the command draws a package in Edge, and names the mistakes that are seen 
     expect(stdout).not.toMatch(/widgets\/good.*Classic/);
     expect(status).toBe(1);
     const pictures = join(scratch, "pictures");
-    const all = ["theme-bad.png", "widget-good.png", "widget-web.png", "widget-wide.png"];
+    const all = ["theme-bad.png", "widget-good.png", "widget-web.png", "widget-wide.png", "widget-written.png"];
     expect(readdirSync(pictures).sort()).toEqual(all);
     for (const name of all) expect(readFileSync(join(pictures, name)).subarray(1, 4).toString()).toBe("PNG");
     expect(readdirSync(temp)).toEqual([]);

@@ -5772,6 +5772,10 @@ export interface SafetySettings {
    */
   agents?: boolean;
   /**
+   * The scripts of widgets and of themes' effects may run on displays. Left out: true.
+   */
+  scripts?: boolean;
+  /**
    * Others whose packages with plugins you trust. Left out: none.
    *
    * @maxItems 50
@@ -8129,6 +8133,12 @@ export interface WireOwnScreen {
    */
   widgets: {
     [k: string]: unknown;
+  };
+  /**
+   * The view.js of each of those widgets that has one, by the widget's name, as text. Left out: scripts are switched off.
+   */
+  scripts?: {
+    [k: string]: string;
   };
   /**
    * The themes it wears, by name, each with its version. WireTheme has the theme itself.

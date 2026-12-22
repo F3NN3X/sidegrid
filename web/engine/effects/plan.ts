@@ -1,6 +1,7 @@
 // Which effects a page has now: what the theme brings, without what the user switched off and what had to be stopped. Pure, but for the
 // memory of what they did.
 import type { Effects, OwnEffect } from "../../formats/types";
+import { Known } from "../scripts/known";
 import type { Outfit } from "../theme/wardrobe";
 import type { Level, Script } from "./messages";
 
@@ -14,33 +15,22 @@ export interface Plan {
 /** How much the display and whoever looks at it want. */
 export type Wanted = Level | "none";
 
-/** What the effects of a theme did, by their names. */
-export interface Known {
-  /** Those that stay off. */
-  stopped: Set<string>;
-  /** How often each had to rest, and until when, as performance.now() says it. */
-  rests: Map<string, { times: number; until: number }>;
-  /** When the worker was silent, and in whose turn. */
-  silences: { name?: string; at: number }[];
-}
-
-/** For as long as the page is there, of one version of each theme: another theme for a while makes none of it good. */
-const all = new Map<string, Known & { version: string }>();
+/** What the effects did, of one version of each theme. */
+const all = new Map<string, { known: Known; version: string }>();
 
 export function knownOf({ use, whole }: Outfit): Known {
   const version = whole.effects?.version ?? "";
-  let known = all.get(use);
-  if (known?.version !== version) {
-    known = { version, stopped: new Set(), rests: new Map(), silences: [] };
-    all.set(use, known);
-  }
+  const had = all.get(use);
+  if (had?.version === version) return had.known;
+  const known = new Known();
+  all.set(use, { known, version });
   return known;
 }
 
 export function planOf(outfit: Outfit, wanted: Wanted): Plan | undefined {
   const { effects, files } = outfit.whole;
   if (!effects || wanted === "none" || effects.off === "all") return undefined;
-  const off = new Set<string>([...(effects.off ?? []), ...knownOf(outfit).stopped]);
+  const off = new Set<string>([...(effects.off ?? []), ...knownOf(outfit).stopped.keys()]);
   const { own = [], ...ready } = effects.made;
   const scripts = (own as OwnEffect[]).flatMap(({ name, file, layer, calm }): Script[] => {
     const source = Object.hasOwn(files.effects, file) ? files.effects[file] : undefined;

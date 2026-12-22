@@ -65,11 +65,11 @@ export function useDress(
 export function useTheme(
   root: ShadowRoot | undefined,
   outfit: Outfit | undefined,
-  { sheets: own, said }: { sheets: Set<CSSStyleSheet>; said: string[] },
+  { sheets: own, said, palettes }: Pick<Dressed, "sheets" | "said" | "palettes">,
   { shared, all, worn }: { shared?: Shared; all: Dressables; worn?: (outfit: Outfit) => void },
 ) {
   // What is drawn for the first time now reads it before the page is laid out.
-  if (shared) shared.dress.outfit = outfit;
+  if (shared) Object.assign(shared.dress, { outfit, palettes });
   const painter = useMemo(() => root && new Painter(root), [root]);
   useEffect(() => () => painter?.close(), [painter]);
   useLayoutEffect(() => {

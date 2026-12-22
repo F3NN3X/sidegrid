@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { build } from "vite";
 import { icons } from "./icons.mjs";
+import { shapes } from "./shapes.mjs";
 
 const ID = "virtual:worn";
 const PACKAGES = "crates/sidegrid-formats/tests/fixtures/packages";
@@ -64,7 +65,8 @@ const built = (themes, more) =>
     configFile: false,
     root: "web",
     logLevel: "warn",
-    plugins: [react(), icons(), worn(themes)],
+    plugins: [react(), icons(), shapes(), worn(themes)],
+    worker: { format: "es", plugins: () => [shapes()] },
     ...more,
     build: { ...more.build, rolldownOptions: { input: "web/picture/index.html" } },
   });
@@ -92,12 +94,14 @@ async function buildCommand() {
     {
       build: { write: false, assetsInlineLimit: () => true, cssCodeSplit: false },
       // A page from a file may start no worker that is a module.
-      worker: { format: "iife" },
+      worker: { format: "iife", plugins: () => [shapes()] },
     },
   );
   const text = (one) => String(one.code ?? one.source);
   // Inside a script only this ends it, and in both places it is part of a text.
-  const inside = (code) => code.replaceAll("</script", "<\\/script").replaceAll("<!--", "<\\!--");
+  // A null, which marks the texts of a widget's script, would be another character in HTML.
+  const inside = (code) =>
+    code.replaceAll("</script", "<\\/script").replaceAll("<!--", "<\\!--").replaceAll("\0", "\\x00");
   const only = (what, all) => {
     if (all.length !== 1) throw new Error(`the page has ${all.length} files that are ${what}, and has to have one`);
     return text(all[0]);

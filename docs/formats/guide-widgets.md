@@ -79,6 +79,92 @@ Until `needs` holds, the widget shows `idle` instead. `repeat` draws its `as` on
 - Give the parts a user may not want an `id` and an `optional` name, so a card can hide them. Never change an `id` after the widget is shared.
 - Try it at 2 by 3 cells and at 12 by 12, with nothing to show, and with the longest name you can think of.
 
+## A widget with a script
+
+Most widgets need none. A script is for what the elements can't say, such as sharing out an area or putting two lists together. The file then has `script`, `reads` and, when the script draws, `draws` instead of a `view`:
+
+```json
+{
+  "format": 1,
+  "title": "Memory map",
+  "about": "The programs that take the most memory, each as large as what it takes.",
+  "icon": "memory",
+  "size": { "min": { "width": 200, "height": 140 }, "usual": { "width": 420, "height": 260 } },
+  "needs": "programs",
+  "idle": "No programs are known",
+  "settings": [{ "type": "number", "id": "count", "title": "How many", "min": 1, "max": 30, "default": 12 }],
+  "my": { "picked": "" },
+  "script": "view.js",
+  "reads": ["programs"],
+  "draws": ["map"]
+}
+```
+
+`view.js` beside it gives the view, made of the same elements, and the drawings:
+
+```js
+const largest = (w) =>
+  (w.get("programs") ?? [])
+    .filter((one) => one.memory > 0 && keyOf(one))
+    .sort((a, b) => b.memory - a.memory)
+    .slice(0, w.set.count);
+
+// One row of a list, as a text names it: {programs.web-browser.memory}. A name is a value too, and could have braces in it.
+const keyOf = ({ name }) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+const said = (one, field) => `{programs.${keyOf(one)}.${field}}`;
+
+export function view(w) {
+  const picked = largest(w).find((one) => keyOf(one) === w.my.picked);
+  const note = picked ? `${said(picked, "name")} ${said(picked, "memory")}` : "{programs:count} programs";
+  return {
+    col: [
+      { heading: "Memory map", icon: "memory", note, drop: 1 },
+      { draw: "map", grow: 1 },
+    ],
+  };
+}
+
+// Cuts a box in two again and again, always across its longer side.
+function share(list, x, y, w, h) {
+  if (list.length < 2) return list.map((one) => ({ one, x, y, w, h }));
+  const all = list.reduce((sum, one) => sum + one.memory, 0);
+  let [count, first] = [1, list[0].memory];
+  while (count < list.length - 1 && first + list[count].memory / 2 < all / 2) first += list[count++].memory;
+  const [part, a, b] = [first / all, list.slice(0, count), list.slice(count)];
+  return w > h
+    ? [...share(a, x, y, w * part, h), ...share(b, x + w * part, y, w * (1 - part), h)]
+    : [...share(a, x, y, w, h * part), ...share(b, x, y + h * part, w, h * (1 - part))];
+}
+
+export const draw = {
+  map(g, box, w) {
+    return share(largest(w), 0, 0, box.w, box.h).map(({ one, x, y, w: wide, h: high }) => {
+      const at = { x: x + 2, y: y + 2, w: Math.max(wide - 4, 0), h: Math.max(high - 4, 0) };
+      const busy = (at.h * Math.min(one.cpu ?? 0, 100)) / 100;
+      g.rect(at.x, at.y, at.w, at.h, { fill: "track", round: 4 });
+      g.rect(at.x, at.y + at.h - busy, at.w, busy, { fill: "lit", alpha: 0.2, round: 4 });
+      if (keyOf(one) === w.my.picked) g.rect(at.x, at.y, at.w, at.h, { stroke: "accent", width: 2, round: 4 });
+      const texts = [{ text: said(one, "name") }, { text: said(one, "memory"), style: "label" }].slice(0, at.h < 44 ? 1 : 2);
+      const view = at.w < 64 || at.h < 24 ? null : { col: texts, gap: 0, justify: "center", align: "center" };
+      return { ...at, on: "track", view, tap: { set: { picked: keyOf(one) } } };
+    });
+  },
+};
+```
+
+- `w.get("programs")` gives a value that is listed in `reads`, or `null` when nobody knows it. `w.set` has the settings, `w.my` the memory, `w.width` and `w.height` the size of the card in px. There is nothing else: no page, no internet, no clock, no storage. It keeps nothing: what should last goes in `my`.
+- It runs when something it reads changes, at most once a frame. It has 20 ms, and one that takes long runs less often.
+- Its answer is held to the same rules as a `view` in a file. It may name what is in `reads`, its own `set.` and `my.`, and the commands and screens that an action in `widget.json` has, such as the `default` of a setting of type action. It can't show a web page.
+- Name what comes from a value, `{programs.web-browser.name}`, and don't paste it into a text: a window or a song can have braces in its title, which would be read as a value's name.
+- Another text, another word in `state` or another size of a place is only written. Any other change builds the card again, so keep the shape the same: give `"state": "ok"` instead of leaving it out.
+- A drawing gets `g` with `rect(x, y, w, h, o)`, `circle(x, y, r, o)`, `ellipse(x, y, rx, ry, o)`, `path([x, y, x, y], o)` and `curve([x, y, x, y], o)`, and the size of its box. `o` has `fill`, `stroke`, `width`, `alpha`, `round`, `glow`, `dash`, `turn` and `close`. Colours are roles only: `track`, `lit`, `warning`, `accent/40`. It is drawn again when its values, its size or the theme change.
+- A drawing has no text. It gives back places, at most 80: `x`, `y`, `w`, `h`, a `view`, a `tap`, and `on`, the colour it has drawn there, so that a text can be read on it.
+- What goes wrong is said on the card.
+
 ## Touch
 
 `tap` and `hold` on an element, and a tint or a backdrop, need `"box": "tile"` on that element: only a tile has a place on the card for a finger or a colour to land. `check` says so when it is missing.

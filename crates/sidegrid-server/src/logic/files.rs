@@ -6,6 +6,7 @@ use crate::store::{Doc, Kind, Refused, Store, disk};
 use crate::themes;
 use crate::values::Values;
 use serde_json::{Map, Value, json};
+use sidegrid_formats::LARGEST_SCRIPT;
 use sidegrid_formats::installed::{self, INSTALLED, Use};
 use sidegrid_formats::names::only_on_a_page;
 use sidegrid_formats::screen::{self, Shown, package_of, part_folder};
@@ -20,6 +21,9 @@ use std::time::SystemTime;
 /// What a display shows that has no screen of its own, when the user has none either.
 const STARTER: &str = "sidegrid/starter";
 
+/// What the script of a widget is called.
+const SCRIPT: &str = "view.js";
+
 pub struct Page {
     pub id: String,
     pub title: String,
@@ -31,6 +35,8 @@ pub struct Screen {
     /// Another one when anything of it is.
     pub version: String,
     pub shown: Shown,
+    /// The script of each of its widgets that has one, by the widget's name. None when scripts are switched off.
+    pub scripts: Option<BTreeMap<String, String>>,
     /// The version of each theme it wears.
     pub themes: BTreeMap<String, String>,
     /// What the user changed in its themes, by their names.
@@ -72,7 +78,7 @@ fn stamps(root: &Path, name: &str, shown: &Shown) -> Stamps {
     files.push(root.join(INSTALLED));
     files.extend(part(name, "screens").map(|f| f.join("screen.json")));
     let widgets = shown.widgets.keys().filter_map(|n| part(n, "widgets"));
-    files.extend(widgets.map(|f| f.join("widget.json")));
+    files.extend(widgets.flat_map(|f| [f.join("widget.json"), f.join(SCRIPT)]));
     let themes = shown.themes.keys();
     files.extend(themes.clone().map(|n| changes_file(root, n)));
     // One of the user's own can be drawn differently without another theme.json.
@@ -86,6 +92,19 @@ fn stamps(root: &Path, name: &str, shown: &Shown) -> Stamps {
 
 fn changes_file(root: &Path, theme: &str) -> PathBuf {
     root.join("mine/changes").join(format!("{theme}.json"))
+}
+
+/// The scripts of these widgets. One that isn't there or is no text is left out, and the page says so. None that comes with Sidegrid has one.
+fn scripts(root: &Path, shown: &Shown) -> BTreeMap<String, String> {
+    let with = shown.widgets.iter();
+    let with = with.filter(|(_, widget)| widget["script"] == SCRIPT);
+    let one = |(name, _): (&String, &Value)| {
+        let file = part_folder(root, name, "widgets")?.join(SCRIPT);
+        let is_large = std::fs::metadata(&file).ok()?.len() > LARGEST_SCRIPT;
+        let bytes = disk::read(root, &file).ok()?.filter(|_| !is_large)?;
+        Some((name.clone(), String::from_utf8(bytes).ok()?))
+    };
+    with.filter_map(one).collect()
 }
 
 fn text(value: &Value, key: &str) -> String {
@@ -106,8 +125,8 @@ pub fn words(lacks: &BTreeMap<String, Use>) -> Value {
     Value::Object(words.collect())
 }
 
-/// Reads a screen with everything of it. None when there is none. `units` is how its numbers are written.
-fn read(store: &Store, name: &str, units: &Value) -> Result<Option<Screen>, Refused> {
+/// Reads a screen with everything of it. None when there is none. `units` is how its numbers are written, and `runs` whether scripts may.
+fn read(store: &Store, name: &str, units: &Value, runs: bool) -> Result<Option<Screen>, Refused> {
     let found = match name.strip_prefix("mine/") {
         Some(id) => {
             let doc = Doc::new(Kind::Screens, Some(id))?;
@@ -143,12 +162,14 @@ fn read(store: &Store, name: &str, units: &Value) -> Result<Option<Screen>, Refu
     let packages = store.within(|root| installed::folders(root, packages));
     let worn = shown.themes.keys();
     let worn = store.within(|root| {
-        let one = |name: &String| (name.clone(), themes::version(root, name));
+        let one = |name: &String| (name.clone(), themes::version(root, name, runs));
         worn.map(one).collect::<BTreeMap<_, _>>()
     });
+    let scripts = runs.then(|| store.within(|root| scripts(root, &shown)));
     let all = json!([
         doc,
         shown.widgets,
+        scripts,
         worn,
         changes,
         shown.gone,
@@ -185,6 +206,7 @@ fn read(store: &Store, name: &str, units: &Value) -> Result<Option<Screen>, Refu
         island,
         undecided,
         stamps: stamps(store.root(), name, &shown),
+        scripts,
         themes: worn,
         changes,
         shown,
@@ -329,7 +351,12 @@ impl Files {
         if !saved && old.as_ref().is_some_and(is_same) {
             return old;
         }
-        match read(&self.store, name, &self.values.units()) {
+        match read(
+            &self.store,
+            name,
+            &self.values.units(),
+            self.values.may_run(),
+        ) {
             Ok(Some(new)) => match old {
                 // The same with new stamps: nobody has to be told.
                 Some(old) if old.version == new.version && old.stamps == new.stamps => Some(old),

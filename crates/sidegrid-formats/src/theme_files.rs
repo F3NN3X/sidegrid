@@ -14,8 +14,8 @@ use std::path::Path;
 
 /// All the files of a theme together, over this, are a warning.
 const LARGEST_THEME: u64 = 5_000_000;
-/// A script is not read when it is larger than this.
-pub(crate) const LARGEST_SCRIPT: u64 = 256 * 1024;
+/// A script of an effect or a widget is not read when it is larger than this, in bytes.
+pub const LARGEST_SCRIPT: u64 = 256 * 1024;
 
 /// `dir` is the theme's folder in the package at `root`. `complete` is whether it must draw everything the app asks a theme for.
 /// The findings, and whether the theme has something that moves: a loop in a drawing, or an effect.

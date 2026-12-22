@@ -72,7 +72,11 @@ fn judged(said: &Said, kind: Kind, usual: bool) -> Option<(Level, Rule, String, 
             (Level::Error, Rule::Readable, problem, fix)
         }
         "not drawn" => {
-            let fix = "leave it out, or wait for a Sidegrid that draws it";
+            let fix = if said.of.starts_with("This widget's script") {
+                "put its view.js right"
+            } else {
+                "leave it out, or wait for a Sidegrid that draws it"
+            };
             let problem = if said.of.starts_with("The element ") {
                 format!("{} isn't drawn", short(&said.of).replacen("The", "the", 1))
             } else {

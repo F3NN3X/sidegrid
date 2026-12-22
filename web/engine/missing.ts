@@ -20,3 +20,7 @@ export function whyGone(name: string, { gone, lacks }: Pick<WireOwnScreen, "gone
       return `${own} is not in ${from} any more.`;
   }
 }
+
+/** Why the script of a widget isn't there. */
+export const whyNoScript = (scripts: WireOwnScreen["scripts"]) =>
+  scripts ? "This widget's script isn't there: its folder has no view.js." : "Scripts are switched off in Sidegrid.";

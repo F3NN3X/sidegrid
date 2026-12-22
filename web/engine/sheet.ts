@@ -10,6 +10,7 @@ import button from "./elements/button/button.css?inline";
 import chart from "./elements/chart/chart.css?inline";
 import clock from "./elements/clock/clock.css?inline";
 import divider from "./elements/divider/divider.css?inline";
+import draw from "./elements/draw/draw.css?inline";
 import fader from "./elements/fader/fader.css?inline";
 import gauge from "./elements/gauge/gauge.css?inline";
 import heading from "./elements/heading/heading.css?inline";
@@ -65,6 +66,7 @@ const ALL = [
   chart,
   timeline,
   toggle,
+  draw,
   backdrop,
   over,
   effects,

@@ -34,6 +34,15 @@ export const safe = (value: unknown) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
+/** So many names are remembered on a card. A widget's script can make up others without end. */
+const MOST = 1000;
+/** Remembers one more. */
+function keep<T>(all: Map<string, T>, name: string, one: T): T {
+  if (all.size >= MOST) all.clear();
+  all.set(name, one);
+  return one;
+}
+
 /** What a card is made from. */
 export type Placed = Pick<
   Card,
@@ -147,6 +156,8 @@ export class Names {
 
   /** Whether the card shows this value, or a part of it. */
   reads = (live: string): boolean => [...this.#all.found.values()].some((one) => one.live === live);
+  /** What each setting is, by its id. */
+  settings = (): Record<string, unknown> => Object.fromEntries(this.#all.set);
 
   /** The key a reader of `my` waits for. */
   mine = (id: string) => `my ${this.#all.card} ${id}`;
@@ -155,9 +166,7 @@ export class Names {
   whole(raw: string): (look: Look) => string {
     const known = this.#wholes.get(raw);
     if (known) return known;
-    const made = this.#apart(raw);
-    this.#wholes.set(raw, made);
-    return made;
+    return keep(this.#wholes, raw, this.#apart(raw));
   }
 
   #apart(raw: string): (look: Look) => string {
@@ -178,9 +187,7 @@ export class Names {
   #real(name: string): string {
     if (!name.startsWith("this.")) return name;
     const { reals } = this.#all;
-    const real = reals.get(name) ?? this.#realOf(name);
-    reals.set(name, real);
-    return real;
+    return reals.get(name) ?? keep(reals, name, this.#realOf(name));
   }
 
   #realOf(name: string): string {
@@ -214,9 +221,7 @@ export class Names {
     const own = this.#ofRow(name);
     if (own) return own;
     const { found } = this.#all;
-    const one = found.get(name) ?? this.#find(name);
-    found.set(name, one);
-    return one;
+    return found.get(name) ?? keep(found, name, this.#find(name));
   }
 
   /** What is known of a part of the item. It is as old as its list. */

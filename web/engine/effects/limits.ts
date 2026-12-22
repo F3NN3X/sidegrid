@@ -1,4 +1,5 @@
-// What an effect may cost and how much it may draw. An effect is a stranger's script: every number here holds for all of them.
+// What an effect may cost and how much it may draw. An effect is a stranger's script: every number here holds for all of them. What holds
+// for the scripts of widgets too is in scripts/limits.ts, and a widget's drawing may have no more in it than an effect's.
 
 /** Milliseconds a script has for a frame at full speed. A slower pace gives as much more. */
 export const SCRIPT_MS = 2;
@@ -10,12 +11,6 @@ export const MOST_SHARE = 0.18;
  */
 export const JUDGED = 1000;
 export const JUDGED_OVER = [2, 10];
-/** Minutes until one that was too much for this PC is tried again. Twice as many each time, and a day at most. */
-export const [REST, LONGEST_REST] = [5, 24 * 60];
-/** Milliseconds a script has to be read, and to say what it wants to hear. */
-export const LOAD_MS = 50;
-export const MEMORY = 8 * 1024 * 1024;
-export const STACK = 256 * 1024;
 /** Shapes in a frame, and points in all of its lines. */
 export const [MOST_MARKS, MOST_POINTS] = [2000, 8000];
 /** What a frame may cost (cost.ts), and what it costs to fill the page once. */
@@ -25,8 +20,6 @@ export const [MOST_COST, PAGE_COST] = [3000, 300];
  * draws after a frame is over, so it can't be measured.
  */
 export const [COST_MS, COST_PIXELS] = [0.0015, 1_000_000];
-/** Letters of an answer. */
-export const LONGEST = 1_000_000;
 /** px of a layer: a display with more, for its size or its fine px, gets a coarser picture. */
 export const MOST_PIXELS = 3840 * 2160;
 /** px. What is further out is drawn at the edge of this. */
@@ -37,11 +30,6 @@ export const [MOST_STOPS, MOST_DASHES, DEEPEST] = [8, 8, 8];
 export const [MOST_IMAGES, LARGEST_IMAGE] = [16, 2048];
 /** What is told of a card's text: where it stands. */
 export const MOST_TEXTS = 12;
-
-/** Milliseconds between two signs of life, how long the worker may be silent, and how long it may take to begin. */
-export const [BEAT, SILENCE, PATIENCE] = [200, 500, 10_000];
-/** After so many times that nothing came of it, it isn't tried again. */
-export const TIMES = 3;
 
 /** Frames a second, from full speed to the slowest. Calm begins at the third. */
 export const PACES = [30, 20, 15, 10];

@@ -1,5 +1,5 @@
 // One card: its widget's elements, or why it can't be drawn, said in its own place while the rest of the page goes on.
-import { Component, type CSSProperties, memo, type ReactNode, useLayoutEffect, useMemo, useRef } from "react";
+import { Component, type CSSProperties, memo, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Element as Spec, Widget, WireUnits } from "../formats/types";
 import { arrange, headingOf } from "./arrange";
 import { CardError, Element, While } from "./element";
@@ -7,6 +7,9 @@ import { BackdropLayer } from "./elements/backdrop/backdrop";
 import { Line } from "./elements/text/text";
 import type { Box } from "./grid/place";
 import { Scope, type Shared, type Told } from "./scope";
+import { type Said, Script } from "./scripts/script";
+import { canRun } from "./scripts/scripts";
+import type { Slots } from "./scripts/slots";
 import { Steady } from "./steady";
 import type { Known } from "./values/known";
 import { Names, type Placed } from "./values/names";
@@ -16,6 +19,8 @@ import { mark } from "./write";
 interface Given {
   card: Placed;
   widget?: Widget;
+  /** The script its view comes from. */
+  code?: string;
   /** Why its widget isn't there. */
   gone?: string;
   units: WireUnits;
@@ -64,7 +69,15 @@ interface Failed {
   /** What it was made of then. With anything else it is tried again. */
   of: unknown[];
 }
-const madeOf = ({ card, widget, gone, units, shared, known }: Given) => [card, widget, gone, units, shared, known];
+const madeOf = ({ card, widget, code, gone, units, shared, known }: Given) => [
+  card,
+  widget,
+  code,
+  gone,
+  units,
+  shared,
+  known,
+];
 
 class Guard extends Component<Guarded, Failed> {
   state: Failed = { of: madeOf(this.props) };
@@ -107,6 +120,8 @@ const Trouble = ({ say }: { say: string }) => (
 
 type Whole = Given & { widget: Widget; box: Room };
 type Room = Pick<Box, "width" | "height">;
+/** With its names, and what its script gave when it has one. */
+type Named = Whole & ReturnType<typeof useNames> & { script?: Script; slots?: Slots; failed: (error: unknown) => void };
 
 /** The names of a card, and what its widget remembers: the same ones until it has to be built again. */
 function useNames({ card, widget, known, shared }: Whole): { names: Names; my: Map<string, unknown> } {
@@ -126,16 +141,15 @@ function titled(view: Spec, card: Placed): Spec {
 }
 
 /** Which arrangement it has in this room, and the card as its elements see it. */
-function useArranged(whole: Whole, told: Told): { scope: Scope; view: Spec; name: string } {
-  const { card, widget, units, shared, box } = whole;
-  const { names, my } = useNames(whole);
+function useArranged(whole: Named, told: Told): { scope: Scope; view: Spec; name: string } {
+  const { card, widget, units, shared, box, names, my, script, slots } = whole;
   const found = shared.readers.once((look) => arrange(widget, card, box, names, look));
   if (!found) throw new CardError("This widget has nothing to show.");
   const { spec, name } = found;
   const view = useMemo(() => titled(spec, card), [spec, card]);
   const scope = useMemo(
-    () => new Scope({ card, names, my, units, heading: headingOf(view) }, shared, told),
-    [card, names, my, units, view, shared, told],
+    () => new Scope({ card, names, my, units, heading: headingOf(view), script, slots }, shared, told),
+    [card, names, my, units, view, script, slots, shared, told],
   );
   return { scope, view, name };
 }
@@ -151,9 +165,52 @@ function Idle({ widget: { idle, hint, title }, scope }: { widget: Widget; scope:
 }
 
 function Body({ failed, ...given }: Given & { box: Room; failed: (error: unknown) => void }) {
-  const { card, widget, gone, shared, box } = given;
+  const { card, widget, gone } = given;
   if (gone || !widget) throw new CardError(gone ?? `${card.widget} is gone.`);
-  if (!widget.view) throw new CardError("This widget is drawn by a script, which can't run yet.");
+  const whole = { ...given, widget };
+  const named = { ...whole, ...useNames(whole), failed };
+  return widget.script ? <Scripted {...named} /> : <Shown {...named} />;
+}
+
+const NOTHING: Spec = { text: "" };
+
+/** A card whose view comes from a script: what that said last, or why it says nothing. */
+function Scripted(given: Named) {
+  const { card, widget, code = "", names, my, shared, box } = given;
+  if (!canRun()) throw new CardError("This browser is too old for the script of this widget.");
+  const [said, say] = useState<Said>({ isNeeded: true });
+  const [script, setScript] = useState<Script>();
+  const { width, height } = box;
+  const size = useRef({ width, height });
+  size.current = { width, height };
+  const { scripts, readers } = shared;
+  useLayoutEffect(() => {
+    const own = { scripts, readers, card, widget, source: code, names, my, size: size.current, say };
+    const made = new Script(own);
+    setScript(made);
+    return () => {
+      made.close();
+      setScript(undefined);
+      say({ isNeeded: true });
+    };
+  }, [scripts, readers, card, widget, code, names, my]);
+  useLayoutEffect(() => script?.size({ width, height }), [script, width, height]);
+  const { view, slots, why, isNeeded } = said;
+  // One of its layouts can be there before the script says anything, or its view isn't there yet.
+  const whole = useMemo(() => ({ ...widget, view: view ?? NOTHING }), [widget, view]);
+  const hasView = script && (view || widget.layouts || !isNeeded);
+  if (!hasView) return why === undefined ? null : <Trouble say={why} />;
+  // What went wrong covers the view, which stays: a drawing that is taken away isn't asked for, and would seem to be right again.
+  return (
+    <>
+      {why !== undefined && <Trouble say={why} />}
+      <Shown {...given} widget={whole} script={script} slots={slots} isCovered={why !== undefined} />
+    </>
+  );
+}
+
+function Shown(given: Named & { isCovered?: boolean }) {
+  const { card, widget, shared, box, failed, isCovered } = given;
   const body = useRef<HTMLDivElement>(null);
   const { fitter, loads, lit } = shared;
   const meaning = useMemo(() => new Meaning(), []);
@@ -178,7 +235,7 @@ function Body({ failed, ...given }: Given & { box: Room; failed: (error: unknown
       loads.forget(card.id);
     };
   }, [meaning, loads, card.id]);
-  const { scope, view, name } = useArranged({ ...given, widget }, told);
+  const { scope, view, name } = useArranged(given, told);
   // By now everything on it has read its values.
   useLayoutEffect(() => {
     const node = body.current?.parentElement;
@@ -194,8 +251,8 @@ function Body({ failed, ...given }: Given & { box: Room; failed: (error: unknown
   const whole = <Element key={name} spec={view} scope={scope} />;
   return (
     <>
-      {widget.backdrop && <BackdropLayer spec={widget.backdrop} scope={scope} />}
-      <div className="body" ref={body}>
+      {widget.backdrop && !isCovered && <BackdropLayer spec={widget.backdrop} scope={scope} />}
+      <div className="body" ref={body} data-covered={isCovered ? "" : undefined}>
         {widget.needs === undefined ? (
           whole
         ) : (

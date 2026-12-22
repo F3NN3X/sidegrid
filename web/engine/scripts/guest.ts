@@ -1,26 +1,30 @@
-// The closed room of one effect: a QuickJS of its own, with its own memory and an end to its time. It has the language and nothing else: no
-// page, no network, no clock, and nobody who would load it another file. A frame is one text in and one text out.
+// The closed room of one script, an effect or a widget's: a QuickJS of its own, with its own memory and an end to its time. It has the
+// language and nothing else: no page, no network, no clock, and nobody who would load it another file. A step is one text in and one text
+// out. What a script finds there is made by its kit, which runs in the room before it.
 import type { QuickJSContext, QuickJSHandle, QuickJSRuntime, QuickJSWASMModule } from "quickjs-emscripten-core";
-import KIT from "./kit.js?raw";
-import { LOAD_MS, LONGEST, MEMORY, MOST_MARKS, STACK } from "./limits";
-import type { CardSeen, Happened, Level } from "./messages";
-
-export interface Frame {
-  t: number;
-  dt: number;
-  size?: { w: number; h: number };
-  cards?: CardSeen[];
-  isNew?: boolean;
-  events?: Happened[];
-}
+import DRAWING from "./drawing.js?raw";
+import { LOAD_MS, LONGEST, MEMORY, STACK } from "./limits";
 
 export interface Answer {
-  /** What it wants drawn, as it wrote it. Undefined when it had no time to finish. */
+  /** What it says, as it wrote it. Undefined when it had no time to finish. */
   text?: string;
   /** It ran out of its time, or wrote more than anybody reads. */
   isOver: boolean;
+  /** It was the time. */
+  isLate?: boolean;
   /** Why it can't go on. */
   fault?: string;
+  /** The sandbox itself gave way: nothing in this worker can be used any more, and this room can't even be closed. */
+  isBroken?: boolean;
+}
+
+/** Why a script can't begin. */
+export class Fault extends Error {
+  readonly isBroken: boolean;
+  constructor(why: string, isBroken = false) {
+    super(why);
+    this.isBroken = isBroken;
+  }
 }
 
 /** What an error says is a stranger's text: a short one, on one line. */
@@ -45,11 +49,11 @@ export class Guest {
   #step: QuickJSHandle | undefined;
   #end = Number.POSITIVE_INFINITY;
 
-  /** Throws why the effect can't begin. */
+  /** `kit` makes `begin`, which is given what the script exports, and `step`, out of `given`. Throws why the script can't begin. */
   constructor(
     quickjs: QuickJSWASMModule,
     source: string,
-    given: { level: Level; options: Record<string, string | number>; seed: number },
+    { kit, given }: { kit: string; given: object },
     clock = () => performance.now(),
   ) {
     this.#clock = clock;
@@ -59,49 +63,49 @@ export class Guest {
     this.#runtime.setInterruptHandler(() => clock() > this.#end);
     this.#context = this.#runtime.newContext({ intrinsics: ROOM });
     try {
-      this.#begin(source, JSON.stringify({ ...given, most: MOST_MARKS }));
+      this.#begin(source, kit, JSON.stringify(given));
     } catch (error) {
+      if (!(error instanceof Fault)) throw new Fault(BROKEN, true);
       this.close();
       throw error;
     }
   }
 
-  #begin(source: string, given: string) {
+  #begin(source: string, kit: string, given: string) {
     const context = this.#context;
-    const kit = this.#read(KIT, "kit.js");
-    const text = context.newString(given);
-    const tools = this.#held(context.callFunction(kit, context.undefined, text));
-    for (const one of [kit, text]) one.dispose();
+    const [make, drawing, text] = [this.#exported(kit), this.#exported(DRAWING), context.newString(given)];
+    const tools = this.#held(context.callFunction(make, context.undefined, text, drawing));
+    for (const one of [make, drawing, text]) one.dispose();
     this.#step = context.getProp(tools, "step");
-    const fx = context.getProp(tools, "fx");
+    const begin = context.getProp(tools, "begin");
     tools.dispose();
     this.#end = this.#clock() + LOAD_MS;
     try {
-      const effect = this.#read(source, "effect.js");
-      const said = context.callFunction(effect, context.undefined, fx);
-      effect.dispose();
+      const module = this.#read(source, "script.js");
+      const said = context.callFunction(begin, context.undefined, module);
+      module.dispose();
       this.#held(said).dispose();
     } finally {
       this.#end = Number.POSITIVE_INFINITY;
-      fx.dispose();
+      begin.dispose();
     }
   }
 
-  /** The function a module exports by default. */
-  #read(source: string, name: string): QuickJSHandle {
-    const context = this.#context;
-    const module = this.#held(context.evalCode(source.replace(/^\uFEFF/, ""), name, { type: "module" }));
-    const made = context.getProp(module, "default");
+  /** What a module of ours exports by default. */
+  #exported(source: string): QuickJSHandle {
+    const module = this.#read(source, "kit.js");
+    const made = this.#context.getProp(module, "default");
     module.dispose();
-    if (context.typeof(made) === "function") return made;
-    made.dispose();
-    throw new Error("it exports no function by default");
+    return made;
   }
 
-  /** What came of it, or an error with what the effect's own says. */
+  #read = (source: string, name: string): QuickJSHandle =>
+    this.#held(this.#context.evalCode(source.replace(/^\uFEFF/, ""), name, { type: "module" }));
+
+  /** What came of it, or an error with what the script's own says. */
   #held(result: ReturnType<QuickJSContext["evalCode"]>): QuickJSHandle {
     if (!result.error) return result.value;
-    throw new Error(this.#why(result.error));
+    throw new Fault(this.#why(result.error));
   }
 
   #why(error: QuickJSHandle): string {
@@ -122,10 +126,20 @@ export class Guest {
     }
   }
 
-  frame(frame: Frame, ms: number): Answer {
+  /** `most`: letters of an answer that are read. */
+  step(given: object, ms: number, most = LONGEST): Answer {
+    try {
+      return this.#answer(given, ms, most);
+    } catch {
+      this.#step = undefined;
+      return { isOver: false, fault: BROKEN, isBroken: true };
+    }
+  }
+
+  #answer(given: object, ms: number, most: number): Answer {
     const context = this.#context;
     if (!this.#step) return { isOver: false, fault: "it is over" };
-    const told = context.newString(JSON.stringify(frame));
+    const told = context.newString(JSON.stringify(given));
     this.#end = this.#clock() + ms;
     const result = context.callFunction(this.#step, context.undefined, told);
     told.dispose();
@@ -133,12 +147,12 @@ export class Guest {
     const why = result.error && this.#why(result.error);
     this.#end = Number.POSITIVE_INFINITY;
     if (result.error) {
-      return why === TOO_SLOW ? { isOver: true } : { isOver: false, fault: why };
+      return why === TOO_SLOW ? { isOver: true, isLate: true } : { isOver: false, fault: why };
     }
     const answer = result.value;
     const isRead = context.typeof(answer) === "string";
     const length = isRead ? context.getProp(answer, "length") : undefined;
-    const isLong = length !== undefined && context.getNumber(length) > LONGEST;
+    const isLong = length !== undefined && context.getNumber(length) > most;
     length?.dispose();
     const text = isRead && !isLong ? context.getString(answer) : undefined;
     answer.dispose();
@@ -154,3 +168,4 @@ export class Guest {
 }
 
 export const TOO_SLOW = "it is too slow";
+const BROKEN = "it goes too deep into itself";

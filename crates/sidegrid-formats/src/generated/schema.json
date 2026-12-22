@@ -7390,6 +7390,10 @@
               "type": "boolean",
               "description": "Agents may be answered from a display. Left out: false."
             },
+            "scripts": {
+              "type": "boolean",
+              "description": "The scripts of widgets and of themes' effects may run on displays. Left out: true."
+            },
             "signers": {
               "type": "array",
               "items": {
@@ -12558,6 +12562,13 @@
           "type": "object",
           "additionalProperties": true,
           "description": "The widgets on it, by name."
+        },
+        "scripts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The view.js of each of those widgets that has one, by the widget's name, as text. Left out: scripts are switched off."
         },
         "themes": {
           "type": "object",

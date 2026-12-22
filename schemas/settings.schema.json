@@ -289,6 +289,10 @@
           "type": "boolean",
           "description": "Agents may be answered from a display. Left out: false."
         },
+        "scripts": {
+          "type": "boolean",
+          "description": "The scripts of widgets and of themes' effects may run on displays. Left out: true."
+        },
         "signers": {
           "type": "array",
           "items": {

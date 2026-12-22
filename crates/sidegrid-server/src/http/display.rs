@@ -35,6 +35,9 @@ pub async fn screen(State(shared): App, Extension(caller): Who, uri: Uri) -> Ans
         own["name"] = screen.name.clone().into();
         own["screen"] = screen.shown.screen.clone();
         own["widgets"] = value!(screen.shown.widgets);
+        if let Some(scripts) = &screen.scripts {
+            own["scripts"] = value!(scripts);
+        }
         own["themes"] = value!(screen.themes);
         own["changes"] = screen.changes.clone().into();
         own["gone"] = value!(screen.shown.gone);
@@ -121,7 +124,9 @@ pub async fn theme(
         None => Map::new(),
     };
     let themes = Arc::clone(&shared.themes);
-    let read = shared.files(move |store| themes.whole(store, &name, palette.as_deref(), &options));
+    let runs = shared.values.may_run();
+    let read =
+        shared.files(move |store| themes.whole(store, &name, palette.as_deref(), &options, runs));
     Ok(raw_json(StatusCode::OK, read.await?))
 }
 

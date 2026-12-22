@@ -149,8 +149,15 @@ impl<'a> Package<'a> {
         let widgets: Map<_, _> = widgets
             .map(|(name, doc)| (format!("{}/{name}", self.id), doc.clone()))
             .collect();
+        let scripts = self.known.widgets.keys().filter_map(|name| {
+            let file = self.folder(Kind::Widget, name).join("view.js");
+            Some((
+                format!("{}/{name}", self.id),
+                fs::read_to_string(file).ok()?.into(),
+            ))
+        });
         let given = json!({
-            "widgets": widgets, "sources": self.sources(&BTreeSet::new()), "themes": {}, "chosen": [], "files": {},
+            "widgets": widgets, "scripts": scripts.collect::<Map<_, _>>(), "sources": self.sources(&BTreeSet::new()), "themes": {}, "chosen": [], "files": {},
         });
         Job {
             kind,

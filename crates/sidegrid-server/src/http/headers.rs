@@ -24,7 +24,7 @@ const POLICY_UNFRAMED: &str = concat!(
     "; frame-ancestors 'self'"
 );
 
-/// The worker that runs the effects of themes: scripts of strangers, each shut in a sandbox. It is handed all it needs, so it may load
+/// The worker that runs the scripts of themes and widgets: scripts of strangers, each shut in a sandbox. It is handed all it needs, so it may load
 /// nothing and reach nobody. The sandbox is WebAssembly, which no page of ours may run itself.
 const POLICY_WORKER: &str = "default-src 'none'; connect-src 'none'; script-src 'wasm-unsafe-eval'; base-uri 'none'; form-action 'none'";
 

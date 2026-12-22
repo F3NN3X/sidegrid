@@ -197,6 +197,11 @@ impl Values {
         units::units(|key| self.setting(&format!("units.{key}")))
     }
 
+    /// Whether the scripts of widgets and effects may run on displays. They may, until the user switches them off.
+    pub fn may_run(&self) -> bool {
+        self.setting("safety.scripts") != Some(Value::Bool(false))
+    }
+
     /// Looks at everything there is now, with the time it is.
     pub fn look<T>(&self, look: impl FnOnce(&Held, u64, Instant) -> T) -> T {
         let held = lock(&self.held);
