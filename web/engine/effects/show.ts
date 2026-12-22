@@ -1,27 +1,34 @@
-// Runs the effects of a page and draws them. It keeps its own time, so the page has nothing to do for a frame: it only says what is on it
-// when that is something else. Each effect is in a closed room of its own (guest.ts), what it hands out is read as a stranger's
-// (marks.ts), and what is drawn is looked at in little before anybody sees it (little.ts): one that makes the page flash is over.
-//
-// The server sends this file with rules of its own: it may reach nobody, and nothing but it runs here.
-import variant from "@jitl/quickjs-wasmfile-release-sync";
-import { newQuickJSWASMModuleFromVariant, newVariant, type QuickJSWASMModule } from "quickjs-emscripten-core";
+// Runs the effects of a page and draws them, in the worker. It keeps its own time, so the page has nothing to do for a frame: it only says what
+// is on it when that is something else. Each effect is in a closed room of its own (scripts/guest.ts), what it hands out is read as a
+// stranger's (marks.ts), and what is drawn is looked at in little before anybody sees it (little.ts): one that makes the page flash is over.
+import type { QuickJSWASMModule } from "quickjs-emscripten-core";
+import { type Fault, Guest, TOO_SLOW } from "../scripts/guest";
+import type { Pulse } from "../scripts/pulse";
 import { draw } from "./draw";
 import { type Light, stacked } from "./flash";
-import { Guest, TOO_SLOW } from "./guest";
-import { BEAT, COST_MS, COST_PIXELS, MOST_IMAGES, MOVED, SCRIPT_MS } from "./limits";
+import KIT from "./kit.js?raw";
+import { COST_MS, COST_PIXELS, MOST_IMAGES, MOST_MARKS, MOVED, SCRIPT_MS } from "./limits";
 import { Little } from "./little";
 import { type Colors, colorsOf, type Mark, readMarks } from "./marks";
-import type { CardTold, FromWorker, Happened, Layer, Moment, Scene, Size, ToWorker } from "./messages";
+import type { CardSeen, CardTold, Happened, Layer, Moment, OfEffects, Scene, Size, Start } from "./messages";
 import { Pace, Spent, Tally } from "./pace";
 import { FLASH_SHARE, Flashes } from "./turns.js";
 
-const post = (message: FromWorker, given: Transferable[] = []) =>
-  (self as unknown as { postMessage(message: FromWorker, given: Transferable[]): void }).postMessage(message, given);
 const now = () => performance.now();
 
 const LAYERS: Layer[] = ["behind", "cards", "over"];
 /** A step of time is never longer than this, however long nothing was drawn. */
 const LONGEST_STEP = 200;
+
+/** What an effect is told for a frame. */
+interface Frame {
+  t: number;
+  dt: number;
+  size?: { w: number; h: number };
+  cards?: CardSeen[];
+  isNew?: boolean;
+  events?: Happened[];
+}
 
 interface Running {
   script: number;
@@ -49,7 +56,7 @@ function context(canvas: OffscreenCanvas): OffscreenCanvasRenderingContext2D {
   return made;
 }
 
-class Show {
+export class Show {
   readonly #running: Running[] = [];
   readonly #layers = new Map<Layer, OffscreenCanvasRenderingContext2D>();
   readonly #little = new Little();
@@ -59,7 +66,8 @@ class Show {
   readonly #images = new Map<string, ImageBitmap | undefined>();
   readonly #pace: Pace;
   readonly #spent = new Spent<Running>();
-  readonly #isWatched: boolean;
+  readonly #pulse: Pulse;
+  readonly #say: (say: OfEffects) => void;
   #size: Size = { width: 1, height: 1 };
   #colors: Colors = () => undefined;
   #cards: CardTold[] = [];
@@ -68,34 +76,55 @@ class Show {
   #isDirty = true;
   #t = 0;
   #last = now();
-  #beat = Number.NEGATIVE_INFINITY;
   #moved = Number.NEGATIVE_INFINITY;
   /** When the next frame is to begin. */
   #due = 0;
   #timer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(quickjs: QuickJSWASMModule, { scripts, canvases, level, options, scene, isWatched }: Start) {
-    this.#pace = new Pace(level);
-    this.#isWatched = isWatched;
+  /** `pulse` is told whose turn it is, and `say` what becomes of them. */
+  constructor(
+    quickjs: QuickJSWASMModule,
+    { scripts, canvases, level, options, scene }: Start,
+    { pulse, say }: { pulse: Pulse; say: (say: OfEffects) => void },
+  ) {
+    [this.#pulse, this.#say, this.#pace] = [pulse, say, new Pace(level)];
     for (const layer of LAYERS) {
       const canvas = canvases[layer];
       if (canvas) this.#layers.set(layer, context(canvas));
     }
     this.#take(scene);
     for (const [i, { layer, source }] of scripts.entries()) {
-      this.#turn(i);
+      pulse.turn(i);
       try {
-        const guest = new Guest(quickjs, source, { level, options, seed: i + 1 });
+        const given = { level, options, seed: i + 1, most: MOST_MARKS };
+        const guest = new Guest(quickjs, source, { kit: KIT, given });
         this.#running.push(this.#begun(i, layer, guest));
       } catch (error) {
-        const why = (error as Error).message;
+        const { message: why, isBroken } = error as Fault;
         // That it had no time can be the PC's doing.
-        post({ is: why === TOO_SLOW ? "rests" : "stopped", script: i, why });
+        say({ is: why === TOO_SLOW ? "rests" : "stopped", script: i, why });
+        if (isBroken) {
+          pulse.broke();
+          return;
+        }
       }
     }
-    this.#turn();
+    pulse.turn();
     this.#go();
   }
+
+  /** It does nothing until it hears something. */
+  get isIdle() {
+    return this.#isHidden || this.#running.length === 0;
+  }
+
+  close() {
+    clearTimeout(this.#timer);
+    for (const { guest } of this.#running.splice(0)) guest.close();
+  }
+
+  /** The page itself has too much to do: values and touch come first. */
+  slower = () => this.#pace.slower(now());
 
   #begun = (script: number, layer: Layer, guest: Guest): Running => ({
     script,
@@ -115,7 +144,6 @@ class Show {
   hear(scene: Scene) {
     const was = this.#isHidden;
     this.#take(scene);
-    if (scene.isBehind) this.#pace.slower(now());
     if (was !== this.#isHidden) this.#go();
   }
 
@@ -158,26 +186,15 @@ class Show {
 
   #go() {
     clearTimeout(this.#timer);
-    // Only from in here: one that is stuck before it hears that nobody looks is still waited for.
-    if (this.#isHidden) return post({ is: "asleep" });
-    this.#beat = Number.NEGATIVE_INFINITY;
+    if (this.isIdle) return;
     this.#last = this.#due = now();
     this.#spent.begin(this.#last);
     this.#timer = setTimeout(this.#frame, 0);
   }
 
-  /** Gives a sign of life when one is due, and says whose turn it is when somebody wants to know. */
-  #turn(script?: number) {
-    if (this.#isWatched) post({ is: "turn", script });
-    const at = now();
-    if (at - this.#beat < BEAT) return;
-    this.#beat = at;
-    post({ is: "beat", at: performance.timeOrigin + at });
-  }
-
   /** Everything that is done for an effect is done in here: so it is known who takes the time. */
   #for(one: Running, run: () => void) {
-    this.#turn(one.script);
+    this.#pulse.turn(one.script);
     const start = now();
     run();
     if (this.#running.includes(one)) this.#spent.addFor(one, now() - start);
@@ -202,11 +219,11 @@ class Show {
       });
     this.#lookAtAll(start);
     const drawing = this.#show();
-    this.#turn();
+    this.#pulse.turn();
     const end = now();
     this.#spent.add(end - start, drawing, start - this.#due);
     this.#judge(end);
-    if (this.#running.length === 0) return;
+    if (this.#running.length === 0) return this.#pulse.settle();
     const wait = Math.max(this.#pace.every - (end - start), 1);
     this.#due = end + wait;
     this.#timer = setTimeout(this.#frame, wait);
@@ -221,17 +238,19 @@ class Show {
   #run(one: Running, dt: number, events: Happened[]) {
     const { told } = one;
     const { width: w, height: h } = this.#size;
-    const answer = one.guest.frame(
-      {
-        t: this.#t,
-        dt,
-        size: told.hasSize ? undefined : { w, h },
-        cards: told.hasCards ? undefined : this.#cards.map(({ round: _, ...card }) => card),
-        isNew: told.isNew || undefined,
-        events: events.length > 0 ? events : undefined,
-      },
-      SCRIPT_MS * this.#pace.room,
-    );
+    const frame: Frame = {
+      t: this.#t,
+      dt,
+      size: told.hasSize ? undefined : { w, h },
+      cards: told.hasCards ? undefined : this.#cards.map(({ round: _, ...card }) => card),
+      isNew: told.isNew || undefined,
+      events: events.length > 0 ? events : undefined,
+    };
+    const answer = one.guest.step(frame, SCRIPT_MS * this.#pace.room);
+    if (answer.isBroken) {
+      this.#say({ is: "stopped", script: one.script, why: String(answer.fault) });
+      return this.#pulse.broke();
+    }
     if (answer.fault) return this.#stop(one, answer.fault);
     // One that had no time may not have heard it, and is told again.
     if (answer.text !== undefined) one.told = { hasSize: true, hasCards: true, isNew: false };
@@ -320,36 +339,16 @@ class Show {
     this.#spent.forget(now());
     // One that rests was too much at the slowest pace: the others begin from there.
     if (is === "stopped") this.#pace.again();
-    post({ is, script: one.script, why });
+    this.#say({ is, script: one.script, why });
   }
 
   /** One of the theme's pictures. The first time somebody wants one, it is asked for. */
   #picture = (name: string) => {
     if (!this.#images.has(name) && this.#images.size < MOST_IMAGES) {
       this.#images.set(name, undefined);
-      post({ is: "image", name });
+      this.#say({ is: "image", name });
     }
     return this.#images.get(name);
   };
 }
 const FLASHES = "it flashes more than people can bear";
-
-type Start = Extract<ToWorker, { is: "start" }>;
-let show: Show | undefined;
-/** What was said before it had begun. */
-let early: Scene[] = [];
-
-async function start(given: Start) {
-  const quickjs = await newQuickJSWASMModuleFromVariant(newVariant(variant, { wasmBinary: given.wasm }));
-  post({ is: "awake" });
-  show = new Show(quickjs, given);
-  for (const scene of early) show.hear(scene);
-  early = [];
-}
-
-self.onmessage = ({ data }: MessageEvent<ToWorker>) => {
-  if (data.is === "start") start(data).catch((error) => post({ is: "failed", why: String(error) }));
-  else if (data.is === "image") show?.image(data.name, data.image);
-  else if (show) show.hear(data);
-  else early.push(data);
-};

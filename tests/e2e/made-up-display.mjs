@@ -9,7 +9,7 @@ const UNITS = { temperature: "C", wind: "m/s", clock: "24", seconds: true, date:
  * A server that has only what the test says, and says it when the test wants: for lists whose rows come and go, and for what comes 20 times
  * a second. The page is the built one. `known` is what each value is (WireValue), by its name.
  */
-export async function madeUpDisplay({ screen, widgets, known, values, history = {} }) {
+export async function madeUpDisplay({ screen, widgets, scripts = {}, known, values, history = {} }) {
   const open = new Set();
   let isAway = false;
   const sent = [];
@@ -21,6 +21,7 @@ export async function madeUpDisplay({ screen, widgets, known, values, history = 
     display: {},
     screen,
     widgets,
+    scripts,
     themes: {},
     changes: {},
     gone: [],

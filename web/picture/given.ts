@@ -23,6 +23,8 @@ export interface Frame {
 export interface Given {
   rows: Frame[][];
   widgets: Record<string, Widget>;
+  /** The view.js of those that have one. */
+  scripts: Record<string, string>;
   sources: SourceFile[];
   /** By name, each by its palettes. */
   themes: Record<string, Record<string, WireTheme>>;

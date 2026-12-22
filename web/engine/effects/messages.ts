@@ -1,5 +1,6 @@
-// What a stage and its worker say to each other. Nothing here is ever a text or a value of a card.
+// What a stage and its worker say to each other of the effects. Nothing here is ever a text or a value of a card.
 import type { WireTheme } from "../../formats/types";
+import type { Over } from "../scripts/messages";
 
 export type Layer = "behind" | "cards" | "over";
 export type Level = "full" | "calm";
@@ -61,38 +62,16 @@ export interface Scene {
   moment?: Moment;
   /** Nobody can see the page. */
   isHidden?: boolean;
-  /** The page itself has too much to do. */
-  isBehind?: boolean;
 }
 
-export type ToWorker =
-  | {
-      is: "start";
-      wasm: ArrayBuffer;
-      scripts: Script[];
-      canvases: Partial<Record<Layer, OffscreenCanvas>>;
-      level: Level;
-      options: WireTheme["options"];
-      scene: Scene;
-      /** It was silent before: it is to say whose turn it is. */
-      isWatched: boolean;
-    }
-  | ({ is: "scene" } & Scene)
-  | { is: "image"; name: string; image?: ImageBitmap };
+export interface Start {
+  is: "start";
+  scripts: Script[];
+  canvases: Partial<Record<Layer, OffscreenCanvas>>;
+  level: Level;
+  options: WireTheme["options"];
+  scene: Scene;
+}
 
-export type FromWorker =
-  /** The sandbox is there: from now on it is never silent. */
-  | { is: "awake" }
-  /** A sign of life, and when it was given, in milliseconds since 1970. */
-  | { is: "beat"; at: number }
-  /** It has heard that nobody can see the page, and does nothing until somebody can. */
-  | { is: "asleep" }
-  /** From now on it is busy with this script, or with none of them. Said only when it is watched. */
-  | { is: "turn"; script?: number }
-  /** A script is over, by its place among those it was started with, and why. */
-  | { is: "stopped"; script: number; why: string }
-  /** The same, but it does no harm: it is only too much for this PC now. */
-  | { is: "rests"; script: number; why: string }
-  | { is: "image"; name: string }
-  /** Nothing can run here. */
-  | { is: "failed"; why: string };
+export type ToEffects = Start | ({ is: "scene" } & Scene) | { is: "image"; name: string; image?: ImageBitmap };
+export type OfEffects = Over | { is: "image"; name: string };

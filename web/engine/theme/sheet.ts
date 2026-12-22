@@ -93,7 +93,7 @@ export function boxesOf({ styles }: Whole): Map<string, Boxed[]> {
 }
 
 /** The colours that can be read on these backgrounds, for everything that stands there. */
-function readable(palette: Palette, backgrounds: string[]): Rules {
+export function readable(palette: Palette, backgrounds: string[]): Rules {
   const [text, shape] = [readOnAll(palette, backgrounds, 4.5), readOnAll(palette, backgrounds, 3)];
   return Object.fromEntries(
     READ.flatMap((name) => [

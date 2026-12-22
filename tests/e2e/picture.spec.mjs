@@ -128,6 +128,16 @@ test("every element there is gets drawn", async ({ page }) => {
   expect(failed).toEqual([]);
 });
 
+test("a widget with a script is drawn, also when it has a layout beside the view of its script", async ({ page }) => {
+  const settings = `settings=${encodeURIComponent('{"big":false}')}`;
+  const failed = await wrong(page, "drawn", `widget=f3nn3x.everything/drawn&sizes=420x260&samples=usual&${settings}`);
+  await expect(page.locator('[data-part="heading"]')).toContainText("Drawn");
+  await expect(page.locator(".place .number")).toBeVisible();
+  failed.push(...(await wrong(page, "memory-map", "widget=f3nn3x.everything/memory-map&samples=usual")));
+  await expect(page.locator(".trouble")).toHaveCount(0);
+  expect(failed).toEqual([]);
+});
+
 test("a graph of a value that is many readings itself is drawn", async ({ page }) => {
   await drawn(page, "forecast-hours", "widget=sidegrid/forecast&sizes=756x432&samples=usual");
   const line = await page.locator(".trend .line").first().getAttribute("d");

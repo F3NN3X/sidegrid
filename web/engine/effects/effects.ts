@@ -2,6 +2,7 @@
 // looks at what the page wears and starts only what that has. With another theme, size, palette or page nothing of the one before stays.
 import type { WireAlert, WireOwnScreen } from "../../formats/types";
 import type { Item } from "../grid/place";
+import { canRun, type Scripts } from "../scripts/scripts";
 import type { Source } from "../source";
 import type { Outfit } from "../theme/wardrobe";
 import { type Read, readCards, roundOf, stateOf, without } from "./cards";
@@ -10,7 +11,7 @@ import type { Loads } from "./loads";
 import type { Happened, Scene, Size } from "./messages";
 import { knownOf, type Plan, planOf, type Wanted } from "./plan";
 import { Moments, veils } from "./ready";
-import { canRun, Run } from "./run";
+import { Run } from "./run";
 
 /** What is on the page now. */
 export interface Now {
@@ -21,6 +22,8 @@ export interface Now {
   items: Item[];
   size?: Size;
   loads: Loads;
+  /** The worker that scripts run in. */
+  scripts: Scripts;
   alert?: Pick<WireAlert, "id" | "severity">;
   /** The display shows nothing at all now. */
   isDark?: boolean;
@@ -140,13 +143,15 @@ export class EffectsOf {
   }
 
   #play({ scripts, level }: Plan, slot: HTMLElement, signal: AbortSignal) {
-    const { source, outfit, loads, size } = this.#now as Now & { outfit: Outfit };
+    const { source, outfit, loads, size, scripts: worker } = this.#now as Now & { outfit: Outfit };
     const { use, whole } = outfit;
     const [{ version, options } = { version: "", options: {} }, { images }] = [whole.effects, whole.files];
     const stage = slot.parentElement as HTMLElement;
     const say = (line: string) => console.info(`${use}: ${line}`);
     if (scripts.some(({ layer }) => layer === "cards")) stage.setAttribute("data-on-cards", "");
     this.#run = new Run({
+      worker,
+      of: `${use} ${version}`,
       slot,
       scripts,
       level,

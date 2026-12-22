@@ -198,6 +198,14 @@
   color: var(--text-label);
   font-size: 14px;
 }
+.trouble:has(~ .body) {
+  position: absolute;
+  inset: 0;
+}
+.body[data-covered] {
+  visibility: hidden;
+  opacity: 0;
+}
 .trouble p {
   margin: 0;
   max-width: 36em;

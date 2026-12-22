@@ -30,7 +30,7 @@ function told(node: Element): string {
 }
 
 export function keyOf(theme: string, { of, width, height, scale }: About, body: HTMLElement): string {
-  // The places of a field of colour take the room there is, however many there are.
-  const parts = [...body.querySelectorAll("*:not(svg *, .heat > *)")].map(told);
+  // The places of a field of colour and those on a drawing take the room there is, however many there are.
+  const parts = [...body.querySelectorAll("*:not(svg *, .heat > *, .place, .place *)")].map(told);
   return [theme, `${width} ${height} ${scale}`, of, ...parts].join("\n");
 }

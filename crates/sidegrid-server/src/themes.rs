@@ -57,8 +57,8 @@ pub fn files_of(root: &Path, name: &str) -> Vec<PathBuf> {
     all
 }
 
-/// Another one when anything of the theme is.
-pub fn version(root: &Path, name: &str) -> String {
+/// Another one when anything of the theme is, or when its scripts may run and may not. `runs`: they may.
+pub fn version(root: &Path, name: &str, runs: bool) -> String {
     let (package, own) = name.split_once('/').unwrap_or_default();
     let of = match package {
         "sidegrid" => {
@@ -84,7 +84,7 @@ pub fn version(root: &Path, name: &str) -> String {
         }
         _ => json!(installed::folders(root, [package].into_iter())),
     };
-    disk::version(json!([name, of]).to_string().as_bytes())
+    disk::version(json!([name, of, runs]).to_string().as_bytes())
 }
 
 /// A theme as `WireTheme`, or why no page can wear it.
@@ -104,22 +104,23 @@ fn lock<T>(of: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl Themes {
-    /// The theme with this palette and these options.
+    /// The theme with this palette and these options, without the scripts of its effects when none may run.
     pub fn whole(
         &self,
         store: &Store,
         name: &str,
         palette: Option<&str>,
         options: &Map<String, Value>,
+        runs: bool,
     ) -> Result<Bytes, Refused> {
         let key = |version: &str| json!([name, version, palette, options]).to_string();
-        let known = self.known(&key(&store.within(|root| version(root, name))));
+        let known = self.known(&key(&store.within(|root| version(root, name, runs))));
         let told = match known {
             Some(told) => told,
             None => {
                 let _one = lock(&self.works);
                 // Before it is read: one that is changed meanwhile has another version next time.
-                let version = store.within(|root| version(root, name));
+                let version = store.within(|root| version(root, name, runs));
                 let key = key(&version);
                 // Somebody else can have worked it out meanwhile.
                 match self.known(&key) {
@@ -129,7 +130,7 @@ impl Themes {
                         let held = store.within(|root| Held::read(&files(root, name)?));
                         let held = held.ok_or(Refused::Missing)?;
                         let is_all = held.is_all;
-                        let told = told(held, &version, palette, options);
+                        let told = told(held, &version, palette, options, runs);
                         if is_all {
                             self.keep(key, told.clone());
                         }
@@ -165,8 +166,18 @@ impl Themes {
     }
 }
 
-fn told(held: Held, version: &str, palette: Option<&str>, options: &Map<String, Value>) -> Told {
-    let told = worn(held, palette, options)?.told(version);
+fn told(
+    held: Held,
+    version: &str,
+    palette: Option<&str>,
+    options: &Map<String, Value>,
+    runs: bool,
+) -> Told {
+    let mut all = worn(held, palette, options)?;
+    if !runs {
+        all.effects = Default::default();
+    }
+    let told = all.told(version);
     Ok(told.to_string().into())
 }
 

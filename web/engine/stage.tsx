@@ -9,14 +9,16 @@ import { useEffects } from "./effects/use";
 import { Fitter } from "./fit/fit";
 import { comeIn } from "./grid/come";
 import { type Item, place, type Size } from "./grid/place";
-import { whyGone } from "./missing";
+import { whyGone, whyNoScript } from "./missing";
 import { inTurn } from "./over/dots";
 import { Lit } from "./over/lit";
 import { Over, type Says } from "./over/over";
 import { Rail } from "./over/rail";
 import { useSwipe } from "./over/swipe";
+import { own as ownOf } from "./own";
 import { useParts, usePlaces } from "./parts";
 import type { Dress, Shared } from "./scope";
+import { Scripts } from "./scripts/scripts";
 import type { Drawn, Source } from "./source";
 import { Back, backOf } from "./theme/back";
 import { dressablesOf, useDress, useTheme } from "./theme/dress";
@@ -63,15 +65,15 @@ function useReaders(source: Source): Readers | undefined {
 function useShared(
   source: Source,
   readers: Readers | undefined,
-  { fitter, loads, lit }: Pick<Shared, "fitter" | "loads" | "lit">,
+  { fitter, loads, lit, scripts }: Pick<Shared, "fitter" | "loads" | "lit" | "scripts">,
 ): Shared | undefined {
   return useMemo(() => {
     if (!readers) return undefined;
     const history = together((...asked) => source.history(...asked));
     const stats = new Stats(history, (key) => readers.changed(key));
     const dress: Dress = {};
-    return { source, history, stats, readers, fitter, loads, lit, dress };
-  }, [source, readers, fitter, loads, lit]);
+    return { source, history, stats, readers, fitter, loads, lit, scripts, dress };
+  }, [source, readers, fitter, loads, lit, scripts]);
 }
 
 interface Given {
@@ -169,7 +171,9 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark }: Give
     [host],
   );
   const [loads, lit] = useMemo(() => [new Loads(), new Lit()], []);
-  const shared = useShared(source, readers, { fitter, loads, lit });
+  const scripts = useMemo(() => new Scripts(), []);
+  useEffect(() => () => scripts.close(), [scripts]);
+  const shared = useShared(source, readers, { fitter, loads, lit, scripts });
 
   const scene = useScene(source, asked, page);
   const { drawn, shown, outfit } = scene ?? { drawn: asked };
@@ -197,7 +201,8 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark }: Give
     [items, own.widgets, dress, size],
   );
   painter.current = useTheme(root, outfit, dress, { shared, all, worn });
-  const slot = useEffects({ source, own, page: shown?.id, outfit, items, size, loads, alert: says.alert, isDark });
+  const effects = { source, own, page: shown?.id, outfit, items, size, loads, scripts };
+  const slot = useEffects({ ...effects, alert: says.alert, isDark });
   // Where a drawing has room, and where an effect finds the texts, was read while the cards moved: both look once more.
   const [, again] = useReducer((count: number) => count + 1, 0);
   const stands = useCallback(() => {
@@ -220,6 +225,8 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark }: Give
     if (spots) return <Rail item={{ ...item, spots }} page={shown?.id} {...look} {...reads} />;
     const [made, box] = [cards.get(id), boxes.get(id)];
     if (!name || !made || !box) return null;
+    const widget = widgets.get(name);
+    const code = widget?.script && ownOf(own.scripts, name);
     const given = {
       ...look,
       ...reads,
@@ -229,8 +236,9 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark }: Give
       isPinned,
       isOnRail,
       surface: surface === "theme" ? undefined : surface,
-      widget: widgets.get(name),
-      gone: whyGone(name, own),
+      widget,
+      code,
+      gone: whyGone(name, own) ?? (widget?.script && code === undefined ? whyNoScript(own.scripts) : undefined),
     };
     return <Card {...given} />;
   };

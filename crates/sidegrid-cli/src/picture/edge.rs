@@ -136,6 +136,9 @@ fn try_draw(edge: &Path, page: &str, (width, height): (u32, u32), to: &Path) -> 
         .arg(format!("--window-size={width},{height}"))
         .arg(format!("--screenshot={}", picture.display()))
         .arg(address(&file))
+        // On a new PC it leaves folders of its own there, which go with ours then.
+        .env("TEMP", &scratch.0)
+        .env("TMP", &scratch.0)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped());

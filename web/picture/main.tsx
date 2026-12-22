@@ -8,6 +8,8 @@
 // The command `sidegrid picture` gives it what to draw instead (given.ts).
 import { createRoot } from "react-dom/client";
 import everything from "../../crates/sidegrid-formats/tests/fixtures/packages/f3nn3x.everything/widgets/all/widget.json";
+import drawn from "../../crates/sidegrid-formats/tests/fixtures/packages/f3nn3x.everything/widgets/drawn/widget.json";
+import map from "../../crates/sidegrid-formats/tests/fixtures/packages/f3nn3x.everything/widgets/memory-map/widget.json";
 import { namesIn } from "../engine/logic/condition";
 import type { Drawn, Source } from "../engine/source";
 import { Stage } from "../engine/stage";
@@ -31,8 +33,26 @@ const widgets = files<Widget>(
  * The test package's widget that names every element: it is held to being drawn. Without its `needs`, which use every form of a condition
  * and so never hold all at once.
  */
-if (!given) widgets["f3nn3x.everything/all"] = { ...everything, needs: undefined } as unknown as Widget;
+if (!given)
+  Object.assign(widgets, {
+    "f3nn3x.everything/all": { ...everything, needs: undefined },
+    "f3nn3x.everything/drawn": drawn,
+    "f3nn3x.everything/memory-map": map,
+  });
 Object.assign(widgets, given && boardWidgets, given?.widgets);
+/** Of the test package's widgets, or of those the command draws. */
+const scripts: Record<string, string> = { ...given?.scripts };
+for (const [path, source] of Object.entries(
+  import.meta.glob<string>(
+    "../../crates/sidegrid-formats/tests/fixtures/packages/f3nn3x.everything/widgets/*/view.js",
+    {
+      eager: true,
+      query: "?raw",
+      import: "default",
+    },
+  ),
+))
+  scripts[`f3nn3x.everything/${path.split("/").at(-2)}`] = source;
 const screens = files<Screen>(
   import.meta.glob("../../builtin/screens/*/screen.json", { eager: true, import: "default" }),
 );
@@ -106,6 +126,7 @@ function drawnOf({ screen, effects }: Picture): Drawn {
     display: { effects: effects ? "full" : "none" },
     screen,
     widgets,
+    scripts,
     themes: Object.fromEntries(themes.map((name) => [name, "1"])),
     changes: {},
     ...lacking(screen),
@@ -246,6 +267,10 @@ const frame = () => new Promise((done) => requestAnimationFrame(done));
 const cardsIn = (host: Element) => [...(host.shadowRoot?.querySelectorAll(".card") ?? [])];
 
 const WAITING = ".body .picture:not([data-there]), .backdrop[data-wanted]:not([data-there])";
+/** A script's drawing comes once its box has a size. One that has no room, or whose script is wrong, never does. */
+const isDrawing = (card: Element) =>
+  !card.querySelector(".trouble") &&
+  [...card.querySelectorAll(".draw:not([data-there])")].some((node) => node.clientWidth > 0 && node.clientHeight > 0);
 const hostOf = (card: Element) => (card.getRootNode() as ShadowRoot).host;
 
 /** When every card has its size, and what was asked for has come. */
@@ -265,7 +290,13 @@ async function ready(): Promise<Element[]> {
       )
     )
       continue;
-    if (hosts.length === all && hosts.every((host) => cardsIn(host).length > 0) && cards.every(isDone)) break;
+    if (
+      hosts.length === all &&
+      hosts.every((host) => cardsIn(host).length > 0) &&
+      cards.every(isDone) &&
+      !cards.some(isDrawing)
+    )
+      break;
   }
   await frame();
   await frame();

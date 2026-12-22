@@ -67,6 +67,21 @@ export async function opened(browser, address, { first, sensors }) {
   return { context, page, devtools, load, metrics };
 }
 
+/** Milliseconds of work a second in the threads with this name, from a trace. */
+export async function traced(browser, page, name, ms) {
+  await browser.startTracing(page, { categories: ["__metadata", "disabled-by-default-devtools.timeline"] });
+  await pause(ms);
+  const { traceEvents: all } = JSON.parse(String(await browser.stopTracing()));
+  const threads = new Set(
+    all
+      .filter((one) => one.name === "thread_name" && one.args.name.includes(name))
+      .map((one) => `${one.pid} ${one.tid}`),
+  );
+  // By this name alone: the browser writes each task down under another one too.
+  const tasks = all.filter((one) => one.ph === "X" && one.name === "RunTask" && threads.has(`${one.pid} ${one.tid}`));
+  return tasks.reduce((sum, { dur = 0 }) => sum + dur, 0) / ms;
+}
+
 /** What a page costs while nobody touches it, at each speed. `picture` is where it is saved how the page looked. */
 export async function idle(browser, address, from, theme, { seconds, picture }) {
   const { context, page, devtools, load, metrics } = await opened(browser, address, from);

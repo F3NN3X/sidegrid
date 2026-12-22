@@ -1,0 +1,26 @@
+.draw {
+  position: relative;
+  min-width: 60px;
+  min-height: 40px;
+  overflow: hidden;
+}
+.draw > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.draw > .place {
+  position: absolute;
+  display: flex;
+  overflow: hidden;
+}
+.draw > .place > * {
+  flex: 1;
+  min-width: 0;
+  margin-inline: 4px;
+}
+/* What stands in the middle of its place does so in both directions. */
+.draw > .place > .text {
+  align-self: center;
+}

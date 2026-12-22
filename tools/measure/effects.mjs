@@ -7,27 +7,12 @@ import { join } from "node:path";
 import { chromium } from "@playwright/test";
 import { madeUpPc } from "../../tests/e2e/made-up.mjs";
 import { AROUND, FIRST, HEAVY, moving } from "./now.mjs";
-import { opened, pause } from "./page.mjs";
+import { opened, pause, traced } from "./page.mjs";
 
 const [SETTLE, MEASURED] = [3000, 5000];
 const SLOWER = 4;
 const around = process.argv.includes("--alone") ? {} : AROUND;
 const FIXTURES = "crates/sidegrid-formats/tests/fixtures/packages";
-
-/** Milliseconds of work a second in the threads with this name, from a trace. */
-async function traced(browser, page, name) {
-  await browser.startTracing(page, { categories: ["__metadata", "disabled-by-default-devtools.timeline"] });
-  await pause(MEASURED);
-  const { traceEvents: all } = JSON.parse(String(await browser.stopTracing()));
-  const threads = new Set(
-    all
-      .filter((one) => one.name === "thread_name" && one.args.name.includes(name))
-      .map((one) => `${one.pid} ${one.tid}`),
-  );
-  // By this name alone: the browser writes each task down under another one too.
-  const tasks = all.filter((one) => one.ph === "X" && one.name === "RunTask" && threads.has(`${one.pid} ${one.tid}`));
-  return tasks.reduce((sum, { dur = 0 }) => sum + dur, 0) / MEASURED;
-}
 
 const pc = await madeUpPc(moving());
 const browser = await chromium.launch();
@@ -67,7 +52,7 @@ try {
       await pause(MEASURED);
       const after = await metrics();
       const each = (name) => ((after[name] - before[name]) / MEASURED) * 1e6;
-      const worker = await traced(browser, page, "DedicatedWorker");
+      const worker = await traced(browser, page, "DedicatedWorker", MEASURED);
       const all = [each("TaskDuration"), each("ScriptDuration"), worker, after.JSHeapUsedSize / 1024 / 1024];
       const name = rate === 1 ? theme : "  4 times slower";
       console.log(name.padEnd(18) + all.map((one) => one.toFixed(1).padStart(13)).join(""));

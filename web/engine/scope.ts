@@ -7,8 +7,12 @@ import { holds } from "./logic/condition";
 import { filled } from "./logic/filled";
 import type { Lit } from "./over/lit";
 import { own } from "./own";
+import type { Script } from "./scripts/script";
+import type { Scripts } from "./scripts/scripts";
+import { type Slots, slotted } from "./scripts/slots";
 import type { Source } from "./source";
 import { Steady } from "./steady";
+import type { Palette } from "./theme/colors";
 import type { Outfit } from "./theme/wardrobe";
 import { joined, UNKNOWN, type Written } from "./values/format";
 import { isState, type Names, type Placed, pieces, type Row, within } from "./values/names";
@@ -38,6 +42,8 @@ const LONGEST = 400;
 /** What a stage wears now. */
 export interface Dress {
   outfit?: Outfit;
+  /** The colours of the cards that have others than the theme's, by their ids. */
+  palettes?: ReadonlyMap<string, Palette>;
 }
 /** What readers of that ask for, to run again with another theme. */
 export const WORN = "theme";
@@ -53,6 +59,8 @@ export interface Shared {
   dress: Dress;
   loads: Loads;
   lit: Lit;
+  /** The worker for the scripts of the effects and the widgets. */
+  scripts: Scripts;
 }
 
 export interface Shown extends Reading {
@@ -90,6 +98,17 @@ function largest(all: unknown[] | undefined, times: number): number | undefined 
 
 let last = 0;
 
+interface Given {
+  card: Placed;
+  names: Names;
+  my: Map<string, unknown>;
+  units: WireUnits;
+  heading?: Heading;
+  /** With a view that a script gave: that script, and the texts of the view. */
+  script?: Script;
+  slots?: Slots;
+}
+
 export class Scope {
   readonly source: Source;
   readonly units: WireUnits;
@@ -97,22 +116,23 @@ export class Scope {
   readonly card: Placed;
   /** The title line that has the card's own title and icon. */
   readonly heading?: Heading;
+  /** What draws on it. */
+  readonly script?: Script;
+  readonly #slots?: Slots;
   readonly #readers: Readers;
   readonly #history: Source["history"];
   readonly #my: Map<string, unknown>;
   readonly #told: Told;
   readonly #dress: Dress;
 
-  constructor(
-    given: { card: Placed; names: Names; my: Map<string, unknown>; units: WireUnits; heading?: Heading },
-    shared: Pick<Shared, "source" | "readers" | "history" | "dress">,
-    told: Told,
-  ) {
+  constructor(given: Given, shared: Pick<Shared, "source" | "readers" | "history" | "dress">, told: Told) {
     this.card = given.card;
     this.names = given.names;
     this.heading = given.heading;
     this.source = shared.source;
     this.units = given.units;
+    this.script = given.script;
+    this.#slots = given.slots;
     this.#my = given.my;
     this.#readers = shared.readers;
     this.#history = shared.history;
@@ -139,9 +159,35 @@ export class Scope {
   in(row: Row, isFirst: boolean): Scope {
     const { card, units, source } = this;
     const [readers, history, dress, told] = [this.#readers, this.#history, this.#dress, this.#told];
-    const given = { card, names: this.names.in(row), my: this.#my, units };
+    const given = { card, names: this.names.in(row), my: this.#my, units, script: this.script, slots: this.#slots };
     const learnt = isFirst ? told.learnt : () => {};
     return new Scope(given, { source, readers, history, dress }, { ...told, reshaped: told.added, learnt });
+  }
+
+  /** The same card, for a place on a drawing with texts of its own. What is there takes the room it has, and asks for no size. */
+  place(slots: Slots): Scope {
+    const { card, names, units, script, source } = this;
+    const [readers, history, dress, told] = [this.#readers, this.#history, this.#dress, this.#told];
+    const nothing = () => {};
+    const quiet = { ...told, reshaped: nothing, learnt: nothing, added: nothing, recount: nothing };
+    return new Scope({ card, names, my: this.#my, units, script, slots }, { source, readers, history, dress }, quiet);
+  }
+
+  /** The colours this card has. Who asks runs again with another theme. */
+  palette(look: Look): Palette | undefined {
+    const outfit = this.worn(look);
+    return this.#dress.palettes?.get(this.card.id) ?? outfit?.whole.palette;
+  }
+
+  /** Reads what a script says in the place of a mark. When it says something else, that is taken apart and read. */
+  #slotted<T>(at: number, make: (text: string) => Read<T>): Read<T> {
+    const slots = this.#slots;
+    let made: { text: string; read: Read<T> } | undefined;
+    return (look) => {
+      const text = slots?.read(at, look) ?? "";
+      if (made?.text !== text) made = { text, read: make(text) };
+      return made.read(look);
+    };
   }
 
   /** What is worn now. Who asks runs again with another theme. */
@@ -275,6 +321,8 @@ export class Scope {
 
   /** A text with its values in it, and how many of those are there. One without any always is. */
   text(template: string): Read<{ text: string; known: number }> {
+    const at = slotted(template);
+    if (at !== undefined) return this.#slotted(at, (text) => this.text(text));
     const parts = pieces(template).map((piece) => (typeof piece === "string" ? piece : this.#inBraces(piece.name)));
     return (look) => {
       let known = parts.every((part) => typeof part === "string") ? 1 : 0;
@@ -370,6 +418,8 @@ export class Scope {
   states(state: ElementCommon["state"]): Read<StateWord[]> {
     if (state === undefined) return () => [];
     if (isState(state)) return () => [state];
+    const at = typeof state === "string" ? slotted(state) : undefined;
+    if (at !== undefined) return this.#slotted(at, (word) => () => (isState(word) ? [word] : []));
     if (typeof state === "string") {
       const [read, steady] = [this.value(state), this.#steady<unknown>()];
       return (look) => {

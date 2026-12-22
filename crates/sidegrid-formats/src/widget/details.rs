@@ -5,6 +5,7 @@ use super::resolve::Frame;
 use crate::explain::join;
 use crate::finding::Rule;
 use crate::names::{Slot, slots};
+use crate::theme_files::LARGEST_SCRIPT;
 use serde_json::Value;
 use std::path::Path;
 
@@ -36,6 +37,21 @@ impl Check<'_> {
                 "script",
                 "the widget's folder has no view.js",
                 "add view.js beside widget.json",
+            );
+        }
+        if dir
+            .join("view.js")
+            .metadata()
+            .is_ok_and(|m| m.len() > LARGEST_SCRIPT)
+        {
+            self.sink.error(
+                Rule::Fast,
+                "script",
+                format!(
+                    "view.js is over {} KB, so no display reads it",
+                    LARGEST_SCRIPT / 1024
+                ),
+                "make it smaller",
             );
         }
         if doc.get("reads").is_none() {

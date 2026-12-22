@@ -3,6 +3,11 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+/** Those that Chromium refuses above 1024 (net/base/port_util.cc). */
+const UNSAFE = new Set([
+  1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080,
+]);
+
 /**
  * The server itself, on a folder of its own and with only these sources: nothing is read of the PC that runs this. `more` goes in its
  * environment.
@@ -32,7 +37,13 @@ export function ownServer(sources, more = {}) {
       started.stdout.once("data", (line) => done(String(line)));
       started.once("exit", (code) => failed(new Error(`the server ended with ${code}`)));
     });
-    port = JSON.parse(ready).port;
+    const given = JSON.parse(ready).port;
+    // Windows gives any free port, and Chromium opens nothing at some of them.
+    if (UNSAFE.has(given)) {
+      await kill();
+      return start();
+    }
+    port = given;
     return JSON.parse(readFileSync(join(folder, "state/run.json"), "utf8")).token;
   }
 

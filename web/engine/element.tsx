@@ -10,6 +10,7 @@ import { ChartElement } from "./elements/chart/chart";
 import { ClockElement } from "./elements/clock/clock";
 import { common } from "./elements/common";
 import { DividerElement } from "./elements/divider/divider";
+import { DrawElement } from "./elements/draw/draw";
 import { FaderElement } from "./elements/fader/fader";
 import { GaugeElement } from "./elements/gauge/gauge";
 import { HeadingElement } from "./elements/heading/heading";
@@ -71,10 +72,11 @@ const KINDS: Record<string, Kind> = {
   rings: RingsElement,
   timeline: TimelineElement,
   toggle: ToggleElement,
+  draw: DrawElement,
 };
 
 /** Elements there are, and that aren't drawn yet. */
-const LATER = `draw video web`.split(/\s+/);
+const LATER = `video web`.split(/\s+/);
 const said = new Set<string>();
 
 /** The place of an element that isn't drawn yet. */
