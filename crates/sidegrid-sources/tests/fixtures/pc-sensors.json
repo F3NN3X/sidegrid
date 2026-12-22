@@ -338,7 +338,7 @@
       "source": "infopanel"
     },
     "libre.acme_disk_power_on_hours": {
-      "value": 147151,
+      "value": 1200,
       "unit": "1",
       "name": "Acme Disk Power On Hours",
       "source": "infopanel"
@@ -471,6 +471,132 @@
           ]
         ]
       }
+    },
+    "libre.acme_core_8_core__1__effective": {
+      "value": 3001,
+      "unit": "MHz",
+      "name": "Acme Core 8 Core #1 (Effective)",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_core__1__smu": {
+      "value": 5,
+      "unit": "W",
+      "name": "Acme Core 8 Core #1 (SMU)",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_core__1_vid": {
+      "value": 1.1,
+      "unit": "V",
+      "name": "Acme Core 8 Core #1 VID",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_core__2__effective": {
+      "value": 3002,
+      "unit": "MHz",
+      "name": "Acme Core 8 Core #2 (Effective)",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_core__2__smu": {
+      "value": 6,
+      "unit": "W",
+      "name": "Acme Core 8 Core #2 (SMU)",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_core__2_vid": {
+      "value": 1.1,
+      "unit": "V",
+      "name": "Acme Core 8 Core #2 VID",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_core__3__effective": {
+      "value": 3003,
+      "unit": "MHz",
+      "name": "Acme Core 8 Core #3 (Effective)",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_core__3__smu": {
+      "value": 7,
+      "unit": "W",
+      "name": "Acme Core 8 Core #3 (SMU)",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_core__3_vid": {
+      "value": 1.1,
+      "unit": "V",
+      "name": "Acme Core 8 Core #3 VID",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_core__4__effective": {
+      "value": 3004,
+      "unit": "MHz",
+      "name": "Acme Core 8 Core #4 (Effective)",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_core__4__smu": {
+      "value": 8,
+      "unit": "W",
+      "name": "Acme Core 8 Core #4 (SMU)",
+      "source": "infopanel"
+    },
+    "libre.acme_core_8_core__4_vid": {
+      "value": 1.1,
+      "unit": "V",
+      "name": "Acme Core 8 Core #4 VID",
+      "source": "infopanel"
+    },
+    "libre.acme_graphics_x1_gpu_hot_spot": {
+      "value": 78,
+      "unit": "°C",
+      "name": "Acme Graphics X1 GPU Hot Spot",
+      "source": "infopanel"
+    },
+    "libre.acme_graphics_x1_gpu_memory_junction": {
+      "value": 82,
+      "unit": "°C",
+      "name": "Acme Graphics X1 GPU Memory Junction",
+      "source": "infopanel"
+    },
+    "libre.acme_graphics_x1_gpu_memory_clock": {
+      "value": 2500,
+      "unit": "MHz",
+      "name": "Acme Graphics X1 GPU Memory",
+      "source": "infopanel"
+    },
+    "libre.acme_graphics_x1_gpu_power": {
+      "value": 70,
+      "unit": "%",
+      "name": "Acme Graphics X1 GPU Power",
+      "source": "infopanel"
+    },
+    "libre.acme_graphics_x1_gpu_board_power": {
+      "value": 66,
+      "unit": "%",
+      "name": "Acme Graphics X1 GPU Board Power",
+      "source": "infopanel"
+    },
+    "libre.ethernet_network_utilization": {
+      "value": 0.4,
+      "unit": "%",
+      "name": "Ethernet Network Utilization",
+      "source": "infopanel"
+    },
+    "libre.acme_disk_data_written": {
+      "value": 9000,
+      "unit": "GB",
+      "name": "Acme Disk Data Written",
+      "source": "infopanel"
+    },
+    "libre.acme_disk_available_spare": {
+      "value": 100,
+      "unit": "%",
+      "name": "Acme Disk Available Spare",
+      "source": "infopanel"
+    },
+    "libre.acme_disk_warning_temperature": {
+      "value": 84,
+      "unit": "°C",
+      "name": "Acme Disk Warning Temperature",
+      "source": "infopanel"
     }
   },
   "sources": {}

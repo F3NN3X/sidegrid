@@ -116,8 +116,10 @@ impl Saved {
         if all.len() >= MOST {
             return Err(Not::Most);
         }
-        let place = good.fields.get("place").and_then(Value::as_str);
-        let title = good.title.as_deref().or(place).unwrap_or(&kind.title);
+        // A place goes by what it was found by, and a host by its own name.
+        let mut named = ["place", "host"].iter();
+        let named = named.find_map(|name| good.fields.get(*name)?.as_str());
+        let title = good.title.as_deref().or(named).unwrap_or(&kind.title);
         let title: String = title.chars().take(LONGEST_TITLE).collect();
         let mut keys = self.keys()?;
         // Also by one that isn't in the file right now, but still has its key: it can come back.

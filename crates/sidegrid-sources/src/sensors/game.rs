@@ -1,32 +1,109 @@
-//! `game.*`, from the frame-rate plugin that Rust Panel and InfoPanel bring.
+//! `game.*`, from the frame-rate plugins that Rust Panel and InfoPanel bring: one with PresentMon and one with RTSS each. They say the
+//! same by other names.
+use super::frames::{Frames, SPANS};
 use super::units::Said;
-use super::wire::Sensor;
+use super::wire::{Answer, Sensor};
 use crate::reading::Reading;
 use serde_json::Value;
+use std::time::{Duration, Instant};
 
+/// The containers a plugin's readings are in. PresentMon's is believed first: it says more.
+const CONTAINERS: [&str; 2] = [".fps.", ".rtss."];
 /// The plugins in the order they are believed, by the word in their key.
 const PLUGINS: [&str; 2] = ["rustpanel", "infopanel"];
+/// What each reading is called: Rust Panel's name, then InfoPanel's.
+const FRAMETIME: [&str; 3] = ["frametime", "current frame time", "frame time"];
+const LOW: [&str; 3] = ["fps-low-1", "1% low fps", "1% low"];
+const WORST: [&str; 2] = ["fps-low-0.1", "0.1% low"];
+/// RTSS knows the game's own name.
+/// A window's title can change all the time while the game goes on.
+const NAME: &str = "game";
+const TITLE: [&str; 2] = ["window-title", "windowtitle"];
+const LIMIT: [&str; 2] = ["gpu-limit", "gpu limit"];
+const HISTORY: &str = "frametime-history";
+const CARD: &str = "gpu-name";
+const POWER_LIMIT: [&str; 2] = ["gpu-power-limit", "gpu power limit"];
 
-pub fn readings(sensors: &[Sensor], said: &Said) -> Vec<Reading> {
-    let Some(prefix) = prefix(sensors) else {
-        return [
-            "game.running",
-            "game.name",
-            "game.fps",
-            "game.low",
-            "game.worst",
-            "game.frametime",
-            "game.limit",
-            "game.why",
-        ]
-        .into_iter()
-        .map(Reading::empty)
-        .collect();
+/// A game that is back within this time was never left: a loading screen, or another window for a moment.
+const BREAK: Duration = Duration::from_secs(300);
+/// The start of a game was seen when there was none this long before.
+const SEEN: Duration = Duration::from_secs(10);
+
+/// What is kept of the game from one answer to the next.
+#[derive(Debug, Default)]
+pub struct Game {
+    name: Option<String>,
+    /// Milliseconds since 1970. None: it ran already when it was first looked at.
+    since: Option<i64>,
+    /// When it was last seen running, and when nothing was.
+    running: Option<Instant>,
+    idle: Option<Instant>,
+    frames: Frames,
+}
+
+/// When an answer came, by both clocks.
+#[derive(Clone, Copy)]
+pub struct Now {
+    pub at: Instant,
+    /// Milliseconds since 1970.
+    pub unix: i64,
+}
+
+impl Game {
+    /// A game runs, by this name. `is_title`: that is only what its window says.
+    fn runs(&mut self, name: Option<&String>, is_title: bool, now: Now) {
+        let within = |at: Option<Instant>, time| at.is_some_and(|at| now.at - at < time);
+        let was_left = self.idle > self.running;
+        let is_named_so = name.is_none()
+            || self.name.is_none()
+            || self.name.as_ref() == name
+            || (is_title
+                && (!was_left
+                    || self
+                        .name
+                        .as_deref()
+                        .zip(name)
+                        .is_some_and(|(a, b)| is_like(a, b))));
+        let is_same =
+            self.running.is_some() && is_named_so && (!was_left || within(self.running, BREAK));
+        if !is_same {
+            // Another one, whose start was seen when it was looked at right before.
+            let is_seen = within(self.idle, SEEN) || within(self.running, SEEN);
+            self.since = is_seen.then_some(now.unix);
+            self.name = None;
+            self.frames.clear();
+        }
+        self.name = name.or(self.name.as_ref()).cloned();
+        self.running = Some(now.at);
+    }
+}
+
+/// Two titles of one window: at least half of the shorter one is the same, from the start or from the end ("Name", "Name | 60 FPS").
+fn is_like(one: &str, other: &str) -> bool {
+    let alike = one.chars().zip(other.chars()).take_while(|(a, b)| a == b);
+    let ends = one.chars().rev().zip(other.chars().rev());
+    let most = alike.count().max(ends.take_while(|(a, b)| a == b).count());
+    most * 2 >= one.chars().count().min(other.chars().count())
+}
+
+/// `wants` says whether anybody looks at a name.
+pub fn readings(
+    answer: &Answer,
+    game: &mut Game,
+    now: Now,
+    wants: impl Fn(&str) -> bool,
+    said: &Said,
+) -> Vec<Reading> {
+    let sensors = &answer.sensors;
+    let prefix = prefix(sensors);
+    let find = |names: &[&str]| {
+        let prefix = prefix.as_ref()?;
+        let mut keys = names.iter().map(|name| format!("{prefix}{name}"));
+        keys.find_map(|key| sensors.iter().find(|s| s.key == key))
     };
-    let find = |name: &str| sensors.iter().find(|s| s.key == format!("{prefix}{name}"));
     // A number of another unit than its value is declared in is empty, and its unit is said once.
-    let get = |name: &str, dimension: &str| {
-        find(name).filter(|s| {
+    let get = |names: &[&str], dimension: &str| {
+        find(names).filter(|s| {
             let fits = s.dimension() == Some(dimension);
             if !fits {
                 said.add(&s.unit);
@@ -34,75 +111,106 @@ pub fn readings(sensors: &[Sensor], said: &Said) -> Vec<Reading> {
             fits
         })
     };
-    let number = |name: &str, dimension: &str| get(name, dimension).and_then(Sensor::base);
-    let text = |name: &str| {
-        find(name)
-            .and_then(|s| s.text.clone())
-            .filter(|t| !t.trim().is_empty() && t != "-")
+    let fps = |names: &[&str]| get(names, "fps").and_then(Sensor::base);
+    let text = |names: &[&str]| {
+        names
+            .iter()
+            .filter_map(|name| find(&[*name])?.text.clone())
+            .find(|t| !t.trim().is_empty() && t != "-")
     };
-    let fps = number("fps", "fps");
-    let running = fps.is_some();
-    let limit = text("gpu-limit").filter(|_| running);
-    let out = vec![
-        Reading::new("game.running", running),
-        text("window-title").filter(|_| running).map_or_else(
-            || Reading::empty("game.name"),
-            |t| Reading::new("game.name", t),
-        ),
-        fps.map_or_else(
-            || Reading::empty("game.fps"),
-            |v| Reading::number("game.fps", v),
-        ),
-        number("fps-low-1", "fps").map_or_else(
-            || Reading::empty("game.low"),
-            |v| Reading::number("game.low", v),
-        ),
-        number("fps-low-0.1", "fps").map_or_else(
-            || Reading::empty("game.worst"),
-            |v| Reading::number("game.worst", v),
-        ),
-        // The frame time stays in milliseconds, as its value declares.
-        get("frametime", "s")
-            .and_then(|s| s.number)
-            .filter(|ms| *ms > 0.0)
-            .map_or_else(
-                || Reading::empty("game.frametime"),
-                |v| Reading::number("game.frametime", v),
-            ),
-        Reading::new(
-            "game.limit",
-            if running {
-                limit
-                    .as_deref()
-                    .map_or(Value::Null, |t| limit_word(t).into())
-            } else {
-                Value::Null
-            },
-        ),
-        limit.map_or_else(
-            || Reading::empty("game.why"),
-            |t| Reading::new("game.why", t),
-        ),
+    let rate = fps(&["fps"]);
+    let running = rate.is_some();
+    let own = text(&[NAME]);
+    let is_title = own.is_none();
+    let name = own.or_else(|| text(&TITLE)).filter(|_| running);
+    // The frame time stays in milliseconds, as its value declares.
+    let frametime = get(&FRAMETIME, "s")
+        .and_then(|s| s.number)
+        .filter(|ms| *ms > 0.0);
+    let wanted: Vec<_> = SPANS.iter().filter(|(name, _)| wants(name)).collect();
+    if running {
+        game.runs(name.as_ref(), is_title, now);
+    } else if prefix.is_some() {
+        game.idle = Some(now.at);
+    }
+    if wanted.is_empty() || !running {
+        game.frames.rest();
+    } else {
+        let key = prefix.as_ref().map(|prefix| format!("{prefix}{HISTORY}"));
+        let table = answer
+            .tables
+            .iter()
+            .find(|(of, _)| Some(of) == key.as_ref());
+        match (table, frametime) {
+            (Some((_, table)), _) => game.frames.table(table, now.at),
+            (None, Some(took)) => game.frames.one(took, now.at),
+            (None, None) => {}
+        }
+    }
+    let limit = text(&LIMIT).filter(|_| running);
+    let number = |name: &str, number: Option<f64>| {
+        number.map_or_else(|| Reading::empty(name), |n| Reading::number(name, n))
+    };
+    let word = |limit: &String| Value::from(limit_word(limit));
+    let mut out = vec![
+        if prefix.is_some() {
+            Reading::new("game.running", running)
+        } else {
+            Reading::empty("game.running")
+        },
+        Reading::new("game.name", name),
+        Reading::new("game.since", game.since.filter(|_| running)),
+        number("game.fps", rate),
+        number("game.low", fps(&LOW)),
+        number("game.worst", fps(&WORST)),
+        number("game.frametime", frametime),
+        Reading::new("game.limit", limit.as_ref().map(word)),
+        Reading::new("game.why", limit),
     ];
+    for (name, span) in SPANS {
+        let is_wanted = wanted.iter().any(|(wanted, _)| *wanted == name);
+        let rows = (running && is_wanted).then(|| game.frames.spread(span, now.at));
+        let rows = rows.filter(|rows| !rows.is_empty());
+        out.push(Reading::new(name, rows));
+    }
     out
 }
 
-/// The plugin's key up to and with its last dot, such as `plugins.Acme.FPS.fps.`.
+/// The graphics card that a frame-rate plugin watches, and its power limit in W.
+pub fn power_limit(sensors: &[Sensor]) -> Option<(String, f64)> {
+    let named = |prefix: &str, name: &str| {
+        let key = format!("{prefix}{name}");
+        sensors.iter().find(|s| s.key == key)
+    };
+    sensors.iter().find_map(|sensor| {
+        let mut names = POWER_LIMIT.iter();
+        let prefix = names.find_map(|name| sensor.key.strip_suffix(name))?;
+        let limit = sensor.live().filter(|_| sensor.dimension() == Some("W"))?;
+        let card = named(prefix, CARD)?.text.clone()?;
+        Some((card.trim().to_string(), limit))
+    })
+}
+
+/// The plugin's key up to and with its last dot, such as `plugins.Acme.FPS.fps.`: one that sees a game now, before one that doesn't.
 fn prefix(sensors: &[Sensor]) -> Option<String> {
-    let found: Vec<&str> = sensors
+    let rank = |sensor: &Sensor| {
+        let prefix = sensor.key.strip_suffix("fps")?;
+        let key = prefix.to_ascii_lowercase();
+        let container = CONTAINERS.iter().position(|c| key.ends_with(c))?;
+        let plugin = PLUGINS.iter().position(|word| key.contains(word));
+        let order = (
+            sensor.base().is_none(),
+            container,
+            plugin.unwrap_or(PLUGINS.len()),
+        );
+        Some((order, prefix.to_string()))
+    };
+    let all = sensors
         .iter()
-        .filter(|s| s.unit.eq_ignore_ascii_case("fps"))
-        .filter_map(|s| {
-            s.key
-                .strip_suffix("fps")
-                .filter(|p| p.to_ascii_lowercase().ends_with(".fps."))
-        })
-        .collect();
-    PLUGINS
-        .iter()
-        .find_map(|word| found.iter().find(|p| p.to_ascii_lowercase().contains(word)))
-        .or(found.first())
-        .map(|p| (*p).to_string())
+        .filter(|s| s.unit.eq_ignore_ascii_case("fps"));
+    // The first of those that are alike.
+    let best = all.filter_map(rank).min_by_key(|(order, _)| *order);
+    best.map(|(_, prefix)| prefix)
 }
 
 /// What the plugin says holds the game back, as one of the words `game.limit` has.
@@ -122,10 +230,11 @@ fn limit_word(text: &str) -> &'static str {
 mod tests {
     use super::*;
     use serde_json::json;
+    use std::collections::BTreeMap;
 
     fn sensor(key: &str, unit: &str, number: Option<f64>, text: Option<&str>) -> Sensor {
         Sensor {
-            key: format!("plugins.Acme.FPS.fps.{key}"),
+            key: format!("plugins.{key}"),
             name: key.into(),
             number,
             text: text.map(str::to_string),
@@ -133,21 +242,76 @@ mod tests {
         }
     }
 
+    /// What an answer after so many seconds says.
+    fn after(seconds: u64, answer: &Answer, game: &mut Game) -> BTreeMap<String, Value> {
+        thread_local!(static START: Instant = Instant::now());
+        let now = Now {
+            at: START.with(|start| *start) + Duration::from_secs(seconds),
+            unix: seconds as i64 * 1000,
+        };
+        let all = readings(answer, game, now, |_| true, &Said::default());
+        all.into_iter().map(|r| (r.name, r.value)).collect()
+    }
+
     #[test]
-    fn a_game_that_is_running_is_named_and_its_limit_is_a_word() {
-        let sensors = [
-            sensor("fps", "FPS", Some(144.0), None),
-            sensor("frametime", "ms", Some(6.9), None),
-            sensor("window-title", "", None, Some("Some Game")),
-            sensor("gpu-limit", "", None, Some("GPU bound")),
+    fn both_plugins_say_the_same_by_their_own_names() {
+        let rust_panel = [
+            sensor("RustPanel.FPS.fps.fps", "FPS", Some(144.0), None),
+            sensor("RustPanel.FPS.fps.fps-low-1", "FPS", Some(90.0), None),
+            sensor("RustPanel.FPS.fps.fps-low-0.1", "FPS", Some(60.0), None),
+            sensor("RustPanel.FPS.fps.frametime", "ms", Some(6.9), None),
+            sensor("RustPanel.FPS.fps.window-title", "", None, Some("Game")),
+            sensor("RustPanel.FPS.fps.gpu-limit", "", None, Some("GPU bound")),
         ];
-        let by_name: std::collections::BTreeMap<_, _> = readings(&sensors, &Said::default())
-            .into_iter()
-            .map(|r| (r.name, r.value))
-            .collect();
-        assert_eq!(by_name["game.running"], json!(true));
-        assert_eq!(by_name["game.name"], json!("Some Game"));
-        assert_eq!(by_name["game.limit"], json!("gpu"));
-        assert_eq!(by_name["game.frametime"], json!(6.9));
+        let infopanel = [
+            sensor("fps-plugin.fps.fps", "FPS", Some(144.0), None),
+            sensor("fps-plugin.fps.1% low fps", "FPS", Some(90.0), None),
+            sensor("fps-plugin.fps.0.1% low", "FPS", Some(60.0), None),
+            sensor("fps-plugin.fps.current frame time", "ms", Some(6.9), None),
+            sensor("fps-plugin.fps.windowtitle", "", None, Some("Game")),
+            sensor("fps-plugin.fps.gpu limit", "", None, Some("GPU bound")),
+        ];
+        for sensors in [rust_panel, infopanel] {
+            let answer = Answer {
+                sensors: sensors.into(),
+                ..Answer::default()
+            };
+            let v = after(0, &answer, &mut Game::default());
+            assert_eq!(v["game.running"], json!(true));
+            assert_eq!(v["game.name"], json!("Game"));
+            assert_eq!((&v["game.low"], &v["game.worst"]), (&json!(90), &json!(60)));
+            assert_eq!(v["game.limit"], json!("gpu"));
+            assert_eq!(v["game.frametime"], json!(6.9));
+            // It has no table: the one reading there is counts.
+            assert_eq!(v["game.spread"], json!([{ "from": 6.0, "share": 100.0 }]));
+        }
+    }
+
+    #[test]
+    fn the_start_of_a_game_is_known_when_it_was_seen() {
+        let with = |fps: f64, title: &str| Answer {
+            sensors: vec![
+                sensor("RustPanel.FPS.fps.fps", "FPS", Some(fps), None),
+                sensor("RustPanel.FPS.fps.window-title", "", None, Some(title)),
+            ],
+            ..Answer::default()
+        };
+        let mut game = Game::default();
+        let mut since =
+            |at, fps, title| after(at, &with(fps, title), &mut game)["game.since"].clone();
+        // It ran already: nobody here knows since when.
+        assert_eq!(since(0, 60.0, "One"), json!(null));
+        assert_eq!(since(1, 0.0, "-"), json!(null));
+        assert_eq!(since(2, 60.0, "Two"), json!(2000));
+        // A window can say something else every second.
+        assert_eq!(since(3, 60.0, "Two | 60 FPS"), json!(2000));
+        assert_eq!(since(4, 60.0, "Two"), json!(2000));
+        // A loading screen is no end, and ten minutes without it are.
+        assert_eq!(since(60, 0.0, "-"), json!(null));
+        assert_eq!(since(90, 60.0, "Two"), json!(2000));
+        assert_eq!(since(95, 0.0, "-"), json!(null));
+        assert_eq!(since(99, 60.0, "Two | 45 FPS"), json!(2000));
+        assert_eq!(since(699, 0.0, "-"), json!(null));
+        assert_eq!(since(700, 60.0, "Two"), json!(700_000));
     }
 }

@@ -170,7 +170,7 @@ fn fields(kind: &Kind, mut typed: Map<String, Value>) -> Result<Map<String, Valu
     let plain = || kind.fields.iter().filter(|f| f["type"] != "secret");
     typed.retain(|_, v| !v.is_null() && v.as_str().is_none_or(|t| !t.trim().is_empty()));
     for (name, value) in &typed {
-        if kind.place && is_where(name, value) {
+        if kind.is_searched() && is_where(name, value) {
             continue;
         }
         let Some(field) = plain().find(|f| f["id"] == name.as_str()) else {
@@ -181,7 +181,7 @@ fn fields(kind: &Kind, mut typed: Map<String, Value>) -> Result<Map<String, Valu
         }
     }
     let has = |name: &str| typed.contains_key(name);
-    if kind.place && !(has("latitude") && has("longitude")) {
+    if kind.is_searched() && !(has("latitude") && has("longitude")) {
         return Err("Search for the place, and choose it from the list.".into());
     }
     let mut needed = plain().filter(|f| f["required"] == true);

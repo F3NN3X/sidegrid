@@ -24,6 +24,7 @@ mod media;
 mod net;
 mod notices;
 mod obs;
+mod ping;
 mod reading;
 mod recorder;
 mod run;
@@ -61,6 +62,7 @@ pub mod asking {
 pub use net::stand_in;
 pub use notices::Notices;
 pub use obs::Obs;
+pub use ping::Ping;
 pub use reading::{Command, Described, Kind, Notice, Reading, State, Stop, finite};
 pub use recorder::Recorder;
 pub use run::{Asks, Running, start};
@@ -80,6 +82,7 @@ pub async fn attempt(source: &str, connection: &Connection) -> Result<(), String
         "weather" => weather::attempt(connection).await,
         "calendar" => calendar::attempt(connection).await,
         "obs" => obs::attempt(connection).await,
+        "ping" => ping::attempt(connection).await,
         "steam" => steam::attempt(connection).await,
         _ => Err("This can't be tried.".into()),
     }
@@ -102,6 +105,7 @@ pub fn all() -> Vec<Arc<dyn Source>> {
         Arc::new(Weather),
         Arc::new(Calendar),
         Arc::new(Obs),
+        Arc::new(Ping::default()),
         Arc::new(deck::StreamDeck::default()),
         Arc::new(Steam),
         Arc::new(Twitch::new(Arc::clone(&began))),

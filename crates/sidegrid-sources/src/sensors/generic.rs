@@ -56,12 +56,12 @@ pub fn all(sensors: &[Sensor], kinds: &mut HashMap<String, Kind>) -> Everything 
 /// `libre.some_id` is `sensors.libre.some-id`. The name comes from the key alone, never from where the key is in a list.
 pub fn name_of(key: &str) -> String {
     let (source, id) = key.split_once('.').unwrap_or(("sensor", key));
-    format!("sensors.{}.{}", id_of(source), id_of(id))
+    format!("sensors.{}.{}", id_of(source, ID), id_of(id, ID))
 }
 
-/// A part of a name is small letters, digits and dashes, at most 60. When something had to be changed beyond a `_` for a `-`, or cut,
+/// A part of a name is small letters, digits and dashes, at most `longest`. When something had to be changed beyond a `_` for a `-`, or cut,
 /// six letters of a hash of the original come behind it, so that two keys do not meet.
-fn id_of(text: &str) -> String {
+pub fn id_of(text: &str, longest: usize) -> String {
     let mut lost = false;
     let mapped: String = text
         .chars()
@@ -95,8 +95,8 @@ fn id_of(text: &str) -> String {
         id = "x".into();
         lost = true;
     }
-    if id.len() > ID || (lost && id.len() > ID - HASH) {
-        id.truncate(ID - HASH);
+    if id.len() > longest || (lost && id.len() > longest - HASH) {
+        id.truncate(longest - HASH);
         id = id.trim_end_matches('-').to_string();
         lost = true;
     }

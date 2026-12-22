@@ -23,10 +23,24 @@ pub struct Sensor {
 #[derive(Debug, Default)]
 pub struct Answer {
     pub sensors: Vec<Sensor>,
+    /// The first column of each table that has numbers in it, by its key: the frame times of a game.
+    pub tables: Vec<(String, Vec<f64>)>,
     /// Readings that are neither a number nor a text, such as an empty entry.
     pub skipped: usize,
     /// Readings past the most that are taken.
     pub cut: usize,
+}
+
+/// The numbers in the first column of a table, which come as text, some with their unit and some with a comma.
+fn column(table: &Value) -> Vec<f64> {
+    let number = |row: &Value| {
+        let cell = &row[0];
+        let text = || Some(cell.as_str()?.split_whitespace().next()?.replace(',', "."));
+        let number = cell.as_f64().or_else(|| text()?.parse().ok());
+        number.filter(|n| n.is_finite() && *n > 0.0)
+    };
+    let rows = table["rows"].as_array().into_iter().flatten();
+    rows.take(MOST).filter_map(number).collect()
 }
 
 /// Whether a key is the memory of a graphics card, which comes without a unit and in megabytes (widgets.md).
@@ -46,6 +60,10 @@ pub fn parse(body: &[u8]) -> Result<Answer, String> {
         .ok_or("the answer has no sensors")?;
     let mut answer = Answer::default();
     for (key, sensor) in sensors {
+        let table = sensor.get("table").map(column).unwrap_or_default();
+        if !table.is_empty() {
+            answer.tables.push((key.clone(), table));
+        }
         let number = sensor.get("value").and_then(Value::as_f64);
         let text = sensor
             .get("text")
