@@ -1,4 +1,4 @@
-import { cpSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { madeUpPc } from "./made-up.mjs";
@@ -120,7 +120,7 @@ test("a small gauge with a setting of its own is built part by part, and a card 
   context,
 }) => {
   // The least that a widget can be.
-  const least = { format: 1, title: "My gauge", icon: "cpu", view: { text: "Text" } };
+  const least = { format: 1, title: "My parts", icon: "cpu", view: { text: "Text" } };
   await pc.ask("PUT", "api/files/widgets/my-gauge", least, { "if-none-match": "*" });
   const cards = [{ id: "own", widget: "mine/my-gauge", at: [0, 0, 2, 2] }];
   const page = { ...screen, title: "Shelf", pages: [{ id: "one", title: "First", cards }] };
@@ -225,4 +225,159 @@ test("a small gauge with a setting of its own is built part by part, and a card 
   expect((await own()).settings).toBeUndefined();
   const [left] = (await (await pc.ask("GET", "api/files/screens/shelf")).json()).pages[0].cards;
   expect(left.settings).toBeUndefined();
+});
+
+test("a gauge is made from nothing, put on a page, and its card chooses what it shows; its file is changed as text", async ({
+  page: studio,
+  context,
+}) => {
+  await pc.ask(
+    "PUT",
+    "api/files/screens/wall",
+    { ...screen, title: "Wall", pages: [{ id: "one", title: "First", cards: [] }] },
+    { "if-none-match": "*" },
+  );
+  const display = await context.newPage();
+  await display.goto(pc.server.display());
+  const code = await display.getByRole("heading", { name: /^[A-Z]{6}$/ }).textContent();
+  await pc.letIn(code, "Wall display", "mine/wall");
+
+  await studio.setViewportSize({ width: 1600, height: 940 });
+  await studio.goto(pc.server.studio("widgets"));
+  await giveToken(studio, token);
+  await studio.getByRole("button", { name: "New widget" }).click();
+  await studio.getByRole("textbox", { name: "Its name" }).fill("Engine room");
+  await studio.getByRole("radio", { name: /^A gauge with a graph/ }).check();
+  expect((await (await pc.ask("GET", "api/files/widgets")).json()).files.map(({ id }) => id)).not.toContain(
+    "engine-room",
+  );
+  await studio.keyboard.press("Enter");
+  await expect(studio).toHaveURL(/#builder\/mine\/engine-room$/);
+  await expect(studio.locator("main figure")).toHaveCount(3);
+  await expect(studio.locator("figcaption[data-too-small]")).toHaveCount(0);
+  const own = async () => (await pc.ask("GET", "api/files/widgets/engine-room")).json();
+
+  // A setting of its own.
+  const details = studio.getByRole("complementary", { name: "Details" });
+  await studio.getByRole("treeitem", { name: /^Gauge/ }).click();
+  await details.getByRole("button", { name: "Let each card choose this: Value" }).click();
+  await expect.poll(async () => (await own()).settings?.[0]?.title).toBe("Gauge: value");
+
+  // On a page, and there the card chooses it.
+  await studio.goto(pc.server.studio("widgets/open/mine%2Fengine-room"));
+  await giveToken(studio, token);
+  await details.getByRole("button", { name: "Put it on a page" }).click();
+  await studio.getByRole("dialog").getByLabel("Screen").selectOption({ label: "Wall" });
+  await studio.getByRole("list", { name: "Pages" }).getByRole("button", { name: /First/ }).click();
+  const shown = display.locator(".card");
+  await expect(shown).toContainText("Engine room");
+  await expect(shown).toContainText("42");
+  await studio.locator("button[data-card]").first().click();
+  await details.getByLabel("Gauge: value").click();
+  await studio.keyboard.type("gpu.load");
+  await studio.getByRole("option").first().click();
+  await expect(shown).toContainText("71");
+
+  // Its file: what can't be read isn't saved, and stays when the user goes away and comes back.
+  await studio.goto(pc.server.studio("builder/mine/engine-room"));
+  await giveToken(studio, token);
+  await studio.getByRole("button", { name: "File", exact: true }).click();
+  const file = studio.getByLabel("The widget's file");
+  const before = await own();
+  const text = await file.inputValue();
+  expect(JSON.parse(text)).toEqual(before);
+  await file.fill(text.replace('"title": "Engine room",', '"title": "Boiler"'));
+  await expect(studio.getByRole("list", { name: "Mistakes" })).toContainText("Line 4");
+  await studio.keyboard.press("Control+s");
+  await studio.getByRole("button", { name: "Widgets", exact: true }).first().click();
+  await studio.getByRole("button", { name: "Leave", exact: true }).click();
+  await expect(studio.getByRole("button", { name: "New widget" })).toBeVisible();
+  await studio.goBack();
+  await expect(studio.getByRole("note").filter({ hasText: "isn't saved" })).toBeVisible();
+  // Another window changes something else meanwhile.
+  const { headers } = await pc.ask("GET", "api/files/widgets/engine-room");
+  await pc.ask(
+    "PUT",
+    "api/files/widgets/engine-room",
+    { ...before, about: "Theirs" },
+    { "if-match": headers.get("etag") },
+  );
+  await studio.getByRole("button", { name: "Go to it" }).click();
+  await expect(studio.getByText("The file was changed meanwhile")).toBeVisible();
+  expect(await file.inputValue()).toContain('"title": "Boiler"');
+  expect(await own()).toEqual({ ...before, about: "Theirs" });
+  // Put right, it goes in beside that, and is one step to undo.
+  await file.fill((await file.inputValue()).replace('"title": "Boiler"', '"title": "Boiler",'));
+  await studio.keyboard.press("Control+s");
+  await expect.poll(own).toEqual({ ...before, title: "Boiler", about: "Theirs" });
+  await expect(file).toHaveValue(/"about": "Theirs"/);
+  await studio.getByRole("button", { name: "Undo (Ctrl+Z)" }).click();
+  await expect.poll(own).toEqual({ ...before, about: "Theirs" });
+  // The same place, changed by somebody else: nothing is done before the user says which one it is.
+  await file.fill((await file.inputValue()).replace('"about": "Theirs"', '"about": "Mine"'));
+  const answer = await pc.ask("GET", "api/files/widgets/engine-room");
+  await pc.ask(
+    "PUT",
+    "api/files/widgets/engine-room",
+    { ...before, about: "Others", icon: "gpu" },
+    { "if-match": answer.headers.get("etag") },
+  );
+  await expect(studio.getByText("The file was changed meanwhile")).toBeVisible();
+  await studio.keyboard.press("Control+s");
+  await studio.getByRole("button", { name: "Save mine over it" }).click();
+  // Only that place: what else they changed stays.
+  await expect.poll(own).toEqual({ ...before, about: "Mine", icon: "gpu" });
+});
+
+test("the script of a widget is changed as text, only when it can be read, and undone", async ({ page: studio }) => {
+  const folder = join(pc.server.folder, "mine/widgets/drawn");
+  mkdirSync(folder, { recursive: true });
+  const first = 'export const view = () => ({ text: "First" });\n';
+  writeFileSync(join(folder, "view.js"), first);
+  const doc = { format: 1, title: "Drawn", icon: "cpu", script: "view.js", reads: ["cpu.load"] };
+  await pc.ask("PUT", "api/files/widgets/drawn", doc, { "if-none-match": "*" });
+  await studio.setViewportSize({ width: 1600, height: 940 });
+  await studio.goto(pc.server.studio("builder/mine/drawn"));
+  await giveToken(studio, token);
+  const shown = studio.locator('main [data-size-of="page"]');
+  await expect(shown).toContainText("First");
+  await studio.keyboard.press("Control+e");
+  const file = studio.getByLabel("The widget's script");
+  await expect(file).toHaveValue(first);
+  await expect(studio.getByRole("region", { name: "What it may read" })).toContainText("cpu.load");
+  const saved = () => readFileSync(join(folder, "view.js"), "utf8");
+  await file.fill(`\n${first.replace("});", "}")}`);
+  await expect(studio.getByRole("list", { name: "Mistakes" })).toContainText(/Line [23]/);
+  await studio.keyboard.press("Control+s");
+  await file.fill(first.replace("First", "Second"));
+  expect(saved()).toBe(first);
+  await studio.keyboard.press("Control+s");
+  await expect(shown).toContainText("Second");
+  expect(saved()).toBe(first.replace("First", "Second"));
+  await studio.getByRole("button", { name: "Undo (Ctrl+Z)" }).click();
+  await expect(shown).toContainText("First");
+  expect(saved()).toBe(first);
+
+  // It is saved while nobody looks at the text any more: that isn't typed again when the script is another one by then.
+  let go;
+  const isClosed = new Promise((done) => {
+    go = done;
+  });
+  await studio.route("**/widgets/drawn/script", async (route) => {
+    if (route.request().method() === "PUT") await isClosed;
+    await route.continue();
+  });
+  await file.fill(first.replace("First", "Third"));
+  await studio.keyboard.press("Control+s");
+  const status = studio.getByRole("status", { name: "How it is saved" });
+  await expect(status).toHaveText("Saving");
+  await studio.keyboard.press("Control+e");
+  await expect(file).toBeHidden();
+  go();
+  await expect(shown).toContainText("Third");
+  await expect(status).toHaveText("Saved");
+  writeFileSync(join(folder, "view.js"), first.replace("First", "Fourth"));
+  await expect(shown).toContainText("Fourth");
+  await studio.keyboard.press("Control+e");
+  await expect(file).toHaveValue(first.replace("First", "Fourth"));
 });

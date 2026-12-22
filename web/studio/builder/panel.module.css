@@ -78,6 +78,7 @@
 .note {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
   padding: 8px 10px 8px 14px;
@@ -86,8 +87,9 @@
   background: var(--pop);
 }
 
+/* With little room its button is under it. */
 .note > p {
-  flex: 1;
+  flex: 1 1 130px;
   min-width: 0;
 }
 

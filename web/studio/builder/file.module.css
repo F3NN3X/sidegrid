@@ -1,0 +1,177 @@
+/* The sizes, and beside them the file. */
+.both {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.sizes {
+  position: relative;
+  flex: 2 1 0;
+  min-width: 0;
+}
+
+.file {
+  --high: 18px;
+  display: flex;
+  flex: 3 1 0;
+  flex-direction: column;
+  min-width: 0;
+  margin: var(--rim) var(--rim) var(--rim) 0;
+  overflow: hidden;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: var(--tray);
+  box-shadow: var(--lift);
+}
+
+.head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.head > small {
+  flex: 1 1 70px;
+  min-width: 0;
+  color: var(--dim);
+}
+
+.notes {
+  display: grid;
+  flex: none;
+  gap: 8px;
+  max-height: 45%;
+  padding: 0 12px 10px;
+  overflow: auto;
+}
+
+.notes:empty {
+  display: none;
+}
+
+.text {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  border-block: 1px solid var(--hair);
+  background: var(--field);
+  font:
+    12px / var(--high) "Geist Mono",
+    Consolas,
+    monospace;
+}
+
+.text:focus-within {
+  border-color: var(--pick);
+}
+
+.numbers {
+  position: relative;
+  flex: none;
+  width: calc(var(--digits) * 1ch + 22px);
+  overflow: hidden;
+  border-right: 1px solid var(--hair);
+  color: var(--dim);
+  text-align: right;
+  user-select: none;
+}
+
+.numbers > div {
+  position: absolute;
+  top: 8px;
+  right: 0;
+  left: 0;
+}
+
+.numbers span {
+  display: block;
+  padding-right: 10px;
+}
+
+.numbers span[data-wrong] {
+  background: var(--bad);
+  color: var(--field);
+  font-weight: 500;
+}
+
+.text > textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  caret-color: var(--pick);
+  font: inherit;
+  tab-size: 2;
+  white-space: pre;
+  resize: none;
+  scrollbar-width: thin;
+}
+
+.wrong {
+  display: grid;
+  flex: none;
+  max-height: 30%;
+  margin: 0;
+  padding: 6px;
+  overflow: auto;
+  list-style: none;
+}
+
+.wrong button {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: default;
+  text-align: left;
+}
+
+.wrong button:hover {
+  background: var(--key-up);
+}
+
+.wrong b {
+  flex: none;
+  color: var(--bad);
+  font-weight: 500;
+}
+
+.wrong span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wrong small {
+  color: var(--dim);
+}
+
+.may {
+  flex: none;
+  max-height: 30%;
+  padding: 10px 14px;
+  overflow: auto;
+}
+
+.may ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.may small {
+  color: var(--dim);
+}

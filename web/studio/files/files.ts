@@ -10,6 +10,8 @@ export interface Kinds {
   library: Library;
   screens: Screen;
   widgets: Widget;
+  /** The script beside a widget, by the id of that. */
+  scripts: { text: string };
   themes: Theme;
   /** Its id is the package and the theme: `sidegrid/classic`. */
   changes: ThemeChanges;
@@ -104,4 +106,8 @@ export class Files {
   }
 }
 
-const pathOf = (kind: string, id?: string) => (id === undefined ? kind : `${kind}/${encodeURIComponent(id)}`);
+const pathOf = (kind: string, id?: string) => {
+  if (id === undefined) return kind;
+  const name = encodeURIComponent(id);
+  return kind === "scripts" ? `widgets/${name}/script` : `${kind}/${name}`;
+};

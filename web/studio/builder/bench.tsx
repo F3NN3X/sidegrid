@@ -24,6 +24,7 @@ import { Layout } from "../frame/layout.tsx";
 import { say } from "../frame/messages.tsx";
 import { useOffers } from "../frame/search/offers.ts";
 import { InTop } from "../frame/top.tsx";
+import { useUnsaved } from "../frame/unsaved.tsx";
 import { CalledHere } from "../pick/value/now.ts";
 import { originOf } from "../pick/widget/kinds.ts";
 import { AddDialog } from "./add.tsx";
@@ -32,7 +33,10 @@ import canvas from "./canvas.module.css";
 import { type Arranged, Canvas, type Seen, Trail } from "./canvas.tsx";
 import { Carried, carry } from "./carry.tsx";
 import type { Field } from "./fields.ts";
+import file from "./file.module.css";
+import { FilePane, isTypedIn, keysOfFile, type Steps } from "./file.tsx";
 import { useGate } from "./gate.tsx";
+import { Nothing } from "./idle.tsx";
 import { arrangementOf, arrangementsOf, calledOf, placeOf, VIEW } from "./layouts.ts";
 import styles from "./list.module.css";
 import { add, copy, type Goal, goalOf, isNot, listAt, move, type Not, type Placed, remove, type Step } from "./move.ts";
@@ -45,6 +49,7 @@ import { seatOf } from "./seat.ts";
 import { tie } from "./settings.ts";
 import { onSeen, placeNow } from "./still.ts";
 import { Tree } from "./tree.tsx";
+import { useTyped } from "./typed.ts";
 import { Values } from "./values.tsx";
 import { useCalled, useFields } from "./words.ts";
 import { IS_GONE, type Work } from "./work.ts";
@@ -68,6 +73,8 @@ function followed({ at, widget, under, id }: Kept, now: Widget): Kept | undefine
 
 const PLAIN: AsDisplay = { effects: "none" };
 const NOTHING: readonly Seen[] = [];
+const DETAILS = 'aside[aria-label="Details"]';
+const FILE = 'section[aria-label="Its file"] textarea';
 const VALUES = 'nav input[type="search"]';
 const STEPS: readonly (Step & ShortcutId)[] = ["earlier", "later", "out", "into"];
 const lineIn = (at: string) => document.querySelector<HTMLElement>(`nav [data-line="${CSS.escape(at)}"]`);
@@ -89,11 +96,15 @@ export interface BenchProps {
   trouble?: string;
   /** What else is in the top line. */
   tools?: ReactNode;
+  /** Its file is beside the sizes, and not what can be said of a part. */
+  isFile: boolean;
+  onFile: (isFile: boolean) => void;
   onSave: () => void;
 }
 
 /** The widget in three sizes, its parts on the left, and what can be said of the chosen one on the right. */
-export function Bench({ work: given, around, from, saved, trouble, tools, onSave }: BenchProps) {
+export function Bench(props: BenchProps) {
+  const { work: given, around, from, saved, trouble, tools, isFile, onFile, onSave } = props;
   const { work, question } = useGate(given, around);
   const { name, widget, isMine } = work;
   // Before anything of it is drawn.
@@ -144,6 +155,15 @@ export function Bench({ work: given, around, from, saved, trouble, tools, onSave
   }, []);
   const [isAdding, setAdding] = useState(false);
   const [isTold, setTold] = useState(false);
+  const [isIdle, setIdle] = useState(false);
+  /** Those of the script, as long as that is open. */
+  const [ofScript, setSteps] = useState<Steps>();
+  const steps = ofScript ?? work;
+  const [forFile, forScript] = keysOfFile(name);
+  useTyped(forFile);
+  useTyped(forScript);
+  const isTyped = isTypedIn(name);
+  useUnsaved("file", () => isTypedIn(name));
   const part = widget.script ? undefined : partAt(widget, choice?.at);
   const line = part ? lineOf(widget, part.at) : [];
   const onPress = useCallback(
@@ -252,17 +272,31 @@ export function Bench({ work: given, around, from, saved, trouble, tools, onSave
     document.querySelector<HTMLElement>('nav [role="treeitem"][tabindex="0"]')?.focus();
   };
   const leave = () => (from.screen ? go("edit", from.screen) : go("widgets"));
-  const save = () => (isMine ? undefined : onSave());
+  // One that isn't the user's is made theirs from its file too, also when nothing of it was changed.
+  const save = () => (isMine || !(work.canUndo || isFile) ? undefined : onSave());
+  const toFile = () => {
+    flushSync(() => onFile(true));
+    document.querySelector<HTMLElement>(FILE)?.focus();
+  };
 
   useOffers([
-    ...(work.canUndo ? [{ title: "Undo", run: work.undo }] : []),
-    ...(work.canRedo ? [{ title: "Redo", run: work.redo }] : []),
+    ...(steps.canUndo ? [{ title: "Undo", run: steps.undo }] : []),
+    ...(steps.canRedo ? [{ title: "Redo", run: steps.redo }] : []),
+    { title: isFile ? "Back to its parts" : "Show its file as text", run: isFile ? () => onFile(false) : toFile },
   ]);
   // Also while something is typed.
   useKeys((event) => {
-    if (!isKey(event, "save")) return;
+    // One's own file hears it itself.
+    if (!isKey(event, "save") || (isFile && isMine)) return;
     event.preventDefault();
     save();
+  }, "dialog");
+  // Also from the text itself.
+  useKeys((event) => {
+    if (!isKey(event, "file")) return;
+    event.preventDefault();
+    if (isFile) onFile(false);
+    else toFile();
   }, "dialog");
   useKeys((event) => {
     const isAtDetails = (event.target as Element).closest?.("aside") !== null;
@@ -275,13 +309,14 @@ export function Bench({ work: given, around, from, saved, trouble, tools, onSave
         return isCopy ? copyIt(part.at) : takeAway(part.at);
       }
     }
-    const does = isKey(event, "redo") ? work.redo : isKey(event, "undo") ? work.undo : undefined;
+    const does = isKey(event, "redo") ? steps.redo : isKey(event, "undo") ? steps.undo : undefined;
     if (does) {
       does();
       event.preventDefault();
     } else if (isKey(event, "back")) {
       if (tab === "values") toParts();
       else if (part) setChoice(undefined);
+      else if (isFile) onFile(false);
     } else if (isKey(event, "addPart") && !widget.script) {
       event.preventDefault();
       setAdding(true);
@@ -331,15 +366,23 @@ export function Bench({ work: given, around, from, saved, trouble, tools, onSave
       {!isMine && (
         <Button
           kind="main"
-          disabled={!work.canUndo}
+          disabled={!work.canUndo && !isFile}
           tip={`A widget of your own with what you changed (${keysOf("save")})`}
           onClick={save}
         >
           Save as your own
         </Button>
       )}
-      <Button kind="bare" icon="undo" tip={`Undo (${keysOf("undo")})`} disabled={!work.canUndo} onClick={work.undo} />
-      <Button kind="bare" icon="redo" tip={`Redo (${keysOf("redo")})`} disabled={!work.canRedo} onClick={work.redo} />
+      <Button
+        data-file
+        aria-pressed={isFile}
+        tip={`Its file as text, beside the sizes (${keysOf("file")})`}
+        onClick={() => (isFile ? onFile(false) : toFile())}
+      >
+        File
+      </Button>
+      <Button kind="bare" icon="undo" tip={`Undo (${keysOf("undo")})`} disabled={!steps.canUndo} onClick={steps.undo} />
+      <Button kind="bare" icon="redo" tip={`Redo (${keysOf("redo")})`} disabled={!steps.canRedo} onClick={steps.redo} />
     </InTop>
   );
   if (!drawn) return inTop;
@@ -394,113 +437,136 @@ export function Bench({ work: given, around, from, saved, trouble, tools, onSave
                   chosen={part?.at}
                   onChoose={choose}
                   onHold={(at, event) => hold(at, event)}
-                  onEnter={() => document.querySelector<HTMLElement>('aside[aria-label="Details"]')?.focus()}
+                  onEnter={() => document.querySelector<HTMLElement>(isFile ? FILE : DETAILS)?.focus()}
                 />
               )}
             </Listed>
           </div>
         }
         details={
-          <Listed work={work} part={part}>
-            {(fields) =>
-              part ? (
-                <PartPanel
-                  {...{ work, part, fields, ...settings }}
-                  written={(id) => writtenAs(id, source, card.connection)}
-                  onClose={() => setChoice(undefined)}
-                  {...{ wrong, trouble, onTie }}
-                >
-                  <Group>
-                    {isAway && (
-                      <Note>
-                        <p>{`It is in the arrangement “${calledOf(own)}”, which isn't shown now.`}</p>
-                        <Button onClick={() => showArrangement(own)}>Show it</Button>
-                      </Note>
+          isFile ? undefined : (
+            <Listed work={work} part={part}>
+              {(fields) =>
+                part ? (
+                  <PartPanel
+                    {...{ work, part, fields, ...settings }}
+                    written={(id) => writtenAs(id, source, card.connection)}
+                    onClose={() => setChoice(undefined)}
+                    {...{ wrong, trouble, onTie }}
+                  >
+                    <Group>
+                      {isAway && (
+                        <Note>
+                          <p>{`It is in the arrangement “${calledOf(own)}”, which isn't shown now.`}</p>
+                          <Button onClick={() => showArrangement(own)}>Show it</Button>
+                        </Note>
+                      )}
+                      <Buttons>
+                        <Button
+                          icon="copy"
+                          tip={`A copy beside it (${keysOf("copyPart")})`}
+                          onClick={() => copyIt(part.at)}
+                        >
+                          Copy
+                        </Button>
+                        <Button
+                          icon="trash"
+                          tip={`With all that is in it (${keysOf("deletePart")})`}
+                          onClick={() => takeAway(part.at)}
+                        >
+                          Delete
+                        </Button>
+                        <Button
+                          kind="bare"
+                          icon="up"
+                          tip={`Earlier (${keysOf("earlier")})`}
+                          onClick={() => step(part.at, "earlier")}
+                        />
+                        <Button
+                          kind="bare"
+                          icon="down"
+                          tip={`Later (${keysOf("later")})`}
+                          onClick={() => step(part.at, "later")}
+                        />
+                      </Buttons>
+                    </Group>
+                  </PartPanel>
+                ) : (
+                  <WholePanel {...{ work, whose, wrong, trouble, ...settings }}>
+                    {!widget.script && (
+                      <Arrangements
+                        {...{ work, arranged, shown }}
+                        isOnPage={seat.on !== undefined}
+                        onShow={showArrangement}
+                      />
                     )}
-                    <Buttons>
-                      <Button
-                        icon="copy"
-                        tip={`A copy beside it (${keysOf("copyPart")})`}
-                        onClick={() => copyIt(part.at)}
-                      >
-                        Copy
-                      </Button>
-                      <Button
-                        icon="trash"
-                        tip={`With all that is in it (${keysOf("deletePart")})`}
-                        onClick={() => takeAway(part.at)}
-                      >
-                        Delete
-                      </Button>
-                      <Button
-                        kind="bare"
-                        icon="up"
-                        tip={`Earlier (${keysOf("earlier")})`}
-                        onClick={() => step(part.at, "earlier")}
-                      />
-                      <Button
-                        kind="bare"
-                        icon="down"
-                        tip={`Later (${keysOf("later")})`}
-                        onClick={() => step(part.at, "later")}
-                      />
-                    </Buttons>
-                  </Group>
-                </PartPanel>
-              ) : (
-                <WholePanel {...{ work, whose, wrong, trouble, ...settings }}>
-                  {!widget.script && (
-                    <Arrangements
-                      {...{ work, arranged, shown }}
-                      isOnPage={seat.on !== undefined}
-                      onShow={showArrangement}
-                    />
-                  )}
-                  <OwnSettings work={work} onChoose={choose} />
-                  <Presets work={work} {...settings} />
-                </WholePanel>
-              )
-            }
-          </Listed>
+                    <Nothing work={work} onShow={setIdle} />
+                    <OwnSettings work={work} onChoose={choose} />
+                    <Presets work={work} {...settings} />
+                  </WholePanel>
+                )
+              }
+            </Listed>
+          )
         }
         detailsOf={part ? `part ${choice?.id}` : "widget"}
       >
-        <Canvas
-          {...{ name, widget, seat, card, target, onHold }}
-          on={MINE + (on ?? "none")}
-          chosen={part?.at}
-          onSeen={onDrawn}
-          before={
-            isMine &&
-            !isTold &&
-            pages.length > 0 && (
-              <div className={panel.note} role="note">
-                <Icon name="info" />
-                <p>{`It is on ${pages.join(" and ")}. What you change is seen there at once.`}</p>
-                <Button onClick={() => setTold(true)}>All right</Button>
-              </div>
-            )
-          }
-        >
-          {!widget.script && <Trail line={line} onChoose={choose} />}
-          {shown && (
-            <div className={canvas.wears}>
-              <small>{`Every size shows “${calledOf(shown)}”`}</small>
-              <Button onClick={() => showArrangement(undefined)}>As on a card</Button>
-            </div>
+        <div className={file.both}>
+          <div className={file.sizes}>
+            <Canvas
+              {...{ name, widget, seat, card, target, onHold }}
+              isIdle={isIdle && !isFile && !part}
+              on={MINE + (on ?? "none")}
+              chosen={part?.at}
+              onSeen={onDrawn}
+              before={
+                <>
+                  {isMine && !isTold && pages.length > 0 && (
+                    <div className={panel.note} role="note">
+                      <Icon name="info" />
+                      <p>{`It is on ${pages.join(" and ")}. What you change is seen there at once.`}</p>
+                      <Button onClick={() => setTold(true)}>All right</Button>
+                    </div>
+                  )}
+                  {isTyped && !isFile && (
+                    <div className={panel.note} role="note">
+                      <Icon name="alert" />
+                      <p>What you typed in its file isn't saved.</p>
+                      <Button onClick={toFile}>Go to it</Button>
+                    </div>
+                  )}
+                </>
+              }
+            >
+              {!widget.script && <Trail line={line} onChoose={choose} />}
+              {shown && (
+                <div className={canvas.wears}>
+                  <small>{`Every size shows “${calledOf(shown)}”`}</small>
+                  <Button onClick={() => showArrangement(undefined)}>As on a card</Button>
+                </div>
+              )}
+              {screens.length > 0 && (
+                <div className={canvas.wears}>
+                  <small>In the theme of</small>
+                  <Choice
+                    aria-label="In the theme of"
+                    value={on}
+                    options={screens.map(({ id, title }) => ({ value: id, title }))}
+                    onChange={({ target }) => setWearer(target.value)}
+                  />
+                </div>
+              )}
+            </Canvas>
+          </div>
+          {isFile && (
+            <FilePane
+              {...{ work, whose }}
+              chosen={part?.at}
+              onLeave={() => document.querySelector<HTMLElement>("button[data-file]")?.focus()}
+              onSteps={setSteps}
+            />
           )}
-          {screens.length > 0 && (
-            <div className={canvas.wears}>
-              <small>In the theme of</small>
-              <Choice
-                aria-label="In the theme of"
-                value={on}
-                options={screens.map(({ id, title }) => ({ value: id, title }))}
-                onChange={({ target }) => setWearer(target.value)}
-              />
-            </div>
-          )}
-        </Canvas>
+        </div>
       </Layout>
       {isAdding && (
         <AddDialog

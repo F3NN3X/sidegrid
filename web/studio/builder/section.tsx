@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { Widget } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
 import { Empty } from "../../ui/note.tsx";
 import { type Around, useAround } from "../draw/around.ts";
 import { Old } from "../draw/where.tsx";
+import { idOf } from "../files/own.ts";
 import { troubleOf } from "../files/trouble.ts";
+import { files } from "../files/use.ts";
 import { MINE } from "../files/whole.ts";
 import { go } from "../frame/address.ts";
 import { Layout } from "../frame/layout.tsx";
@@ -13,6 +15,7 @@ import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
 import { Bench, type BenchProps } from "./bench.tsx";
 import { cardFrom } from "./make.ts";
+import { NewWidget } from "./new.tsx";
 import { SaveQuestion } from "./save.tsx";
 import { useOther, useOwn } from "./work.ts";
 
@@ -22,10 +25,13 @@ import { useOther, useOwn } from "./work.ts";
  */
 export default function Builder({ rest: [from = "", id = "", screen, card] }: SectionProps) {
   const around = useAround();
+  // It stays so when the widget becomes the user's own.
+  const [isFile, onFile] = useState(false);
+  if (from === "new") return <NewWidget around={around} />;
   const name = `${from}/${id}`;
   if (!around) return <Nothing />;
   const doc = around.widgets.get(name)?.doc;
-  const given = { around, name, from: { screen, card } };
+  const given = { around, name, from: { screen, card }, isFile, onFile };
   if (name.startsWith(MINE)) return <Own key={name} {...given} />;
   if (doc) return <Other key={name} {...given} widget={doc} />;
   return <Nothing title="This widget isn't there">It can be of a package that isn't installed any more.</Nothing>;
@@ -50,22 +56,29 @@ function Nothing({ title, children }: { title?: string; children?: string }) {
   );
 }
 
-type Given = Pick<BenchProps, "around" | "from"> & { name: string };
+type Given = Pick<BenchProps, "around" | "from" | "isFile" | "onFile"> & { name: string };
+
+const NOBODY = () => () => {};
+const NOTHING_OPEN = () => undefined;
 
 /** One of the user's own: what is changed is saved at once. */
 function Own({ name, ...given }: Given) {
   const { work, state, old } = useOwn(name);
   const { is, why, hasOld } = state;
+  // Its script is a file of its own, and is saved with nobody looking at it too.
+  const script = work?.widget.script ? files.open("scripts", idOf(name)) : undefined;
+  const ofScript = useSyncExternalStore(script?.listen ?? NOBODY, script?.state ?? NOTHING_OPEN);
   if (!work) {
     if (is === "missing") return <Nothing title="This widget isn't there any more">It was deleted.</Nothing>;
     if (is === "broken")
       return <Nothing title="This widget can't be opened">{why ?? "Its file can't be read."}</Nothing>;
     return <Nothing />;
   }
-  const trouble = is === "late" ? undefined : troubleOf(state);
+  const both = ofScript ? [state, ofScript] : [state];
+  const trouble = both.map((one) => (one.is === "late" ? undefined : troubleOf(one))).find(Boolean);
   const saved: BenchProps["saved"] = trouble
     ? { color: "warn", words: "Not saved yet" }
-    : is === "saving" || is === "reading"
+    : is === "reading" || both.some((one) => one.is === "saving")
       ? { color: "none", words: "Saving" }
       : { color: "ok", words: "Saved" };
   return (
@@ -78,7 +91,7 @@ function Own({ name, ...given }: Given) {
 }
 
 /** One of Sidegrid or of a package: it stays as it is, and the first save makes one of the user's own from it. */
-function Other({ name, widget, around, from }: Given & { widget: Widget; around: Around }) {
+function Other({ name, widget, around, from, ...file }: Given & { widget: Widget; around: Around }) {
   const { work, draft, isKept } = useOther(name, widget);
   const [isAsked, ask] = useState(false);
   const saved: BenchProps["saved"] = work.canUndo
@@ -86,7 +99,7 @@ function Other({ name, widget, around, from }: Given & { widget: Widget; around:
     : { color: "none", words: "Nothing changed" };
   return (
     <>
-      <Bench {...{ work, saved, around, from }} onSave={() => work.canUndo && ask(true)} />
+      <Bench {...{ work, saved, around, from, ...file }} onSave={() => ask(true)} />
       {isAsked && (
         <SaveQuestion
           {...{ work, draft, around }}

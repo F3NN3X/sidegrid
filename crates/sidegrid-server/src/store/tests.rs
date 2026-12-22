@@ -1095,3 +1095,32 @@ fn a_link_among_the_screens_stops_no_other_from_being_told() {
     assert_eq!(told.len(), 1, "{told:?}");
     assert_eq!(told[0].0.id, "desk");
 }
+
+#[test]
+fn a_script_is_written_only_over_the_one_it_was_made_from_and_that_stays() {
+    let scratch = Scratch::new("script");
+    let drawn = json!({ "format": 1, "title": "Drawn", "icon": "cpu", "script": "view.js", "reads": ["cpu.load"] });
+    scratch.put("mine/widgets/drawn/widget.json", &drawn.to_string());
+    scratch.put("mine/widgets/drawn/view.js", "first");
+    let store = scratch.open();
+    let widget = Doc::new(Kind::Widgets, Some("drawn")).expect("a document");
+    let read = store.script(&widget).expect("read");
+    assert_eq!(read.json, br#"{"text":"first"}"#);
+    let from = MadeFrom::Version(read.version.expect("a version"));
+    let write = |text: &str| {
+        let json = json!({ "text": text }).to_string();
+        store.write_script(&widget, json.as_bytes(), &from, Some(""))
+    };
+    let backup = store.back_up().expect("a backup").name;
+    write("second").expect("written");
+    assert!(matches!(write("third"), Err(Refused::Stale(Some(_)))));
+    assert_eq!(scratch.text("mine/widgets/drawn/view.js"), "second");
+    let kept = "state/replaced/widgets/drawn/script";
+    let names = disk::names(&scratch.0, &scratch.0.join(kept)).expect("listed");
+    assert_eq!(names.len(), 1);
+    assert_eq!(scratch.text(&format!("{kept}/{}", names[0])), "first");
+    // The same version again, and not for a window that didn't hear why.
+    store.restore(&backup, false).expect("restored");
+    assert!(matches!(write("late"), Err(Refused::Stale(Some(_)))));
+    assert!(store.script(&widget).expect("read").restored.is_some());
+}

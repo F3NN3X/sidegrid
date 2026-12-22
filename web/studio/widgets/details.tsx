@@ -11,7 +11,6 @@ import { useMistake } from "../draw/worn.ts";
 import { idOf } from "../files/own.ts";
 import { troubleOf } from "../files/trouble.ts";
 import { useFile } from "../files/use.ts";
-import { pathOf } from "../files/whole.ts";
 import { Name } from "../form/name.tsx";
 import { Pictures } from "../form/pictures.tsx";
 import { wear } from "../form/settings.ts";
@@ -53,7 +52,7 @@ function useWrong(name: string, doc: Widget): string | undefined {
     if (originOf(name) !== "mine") return;
     let isOver = false;
     const check = async () => {
-      const answer = await send("POST", `${pathOf("widgets", idOf(name))}/check`, doc);
+      const answer = await send("POST", `/api/check/widgets/${encodeURIComponent(idOf(name))}`, doc);
       const { findings } = (await answer.json()) as Partial<WireChecked>;
       const found = findings?.find(({ level }) => level === "error");
       if (!isOver) setWrong(found && `${found.problem}${found.at && ` (${found.at})`}.`);

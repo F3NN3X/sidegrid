@@ -33,8 +33,8 @@ const REST = 400;
 const [GAP, UNDER] = [28, 46];
 /** What is written under a size needs so much, however narrow the size is. */
 const WORDS = 126;
-/** With less than this there is room for one at a time. */
-const NARROW = 620;
+/** With less than this there is room for one at a time, unless all of them stand below each other in no less than this of their size. */
+const [NARROW, SMALLEST] = [620, 0.4];
 
 export type Which = "small" | "page" | "large";
 export interface Arranged {
@@ -287,7 +287,7 @@ function besides(row: readonly Size[], width: number): number {
   return go(row);
 }
 
-/** How much smaller they are shown, and where: side by side or in two rows, whichever lets them be larger. */
+/** How much smaller they are shown, and where: side by side, in two rows or below each other, whichever lets them be larger. */
 function arranged(room: Size, sizes: readonly Size[]): Laid {
   const high = (row: readonly Size[]) => Math.max(...row.map(({ height }) => height));
   const largest = (rows: readonly (readonly Size[])[]) =>
@@ -296,7 +296,12 @@ function arranged(room: Size, sizes: readonly Size[]): Laid {
       ...rows.map((row) => besides(row, room.width)),
       (room.height - (GAP + UNDER) * rows.length + GAP) / rows.reduce((sum, row) => sum + high(row), 0),
     );
-  const ways = [[sizes], ...(sizes.length > 2 ? [[sizes.slice(0, 2), sizes.slice(2)]] : [])];
+  const isColumn = sizes.length > 2 && room.width < NARROW;
+  const ways = [
+    [sizes],
+    ...(sizes.length > 2 ? [[sizes.slice(0, 2), sizes.slice(2)]] : []),
+    ...(isColumn ? [sizes.map((size) => [size])] : []),
+  ];
   const [rows = []] = ways.toSorted((a, b) => largest(b) - largest(a));
   const k = Math.max(0.05, largest(rows));
   let top = (room.height - rows.reduce((sum, row) => sum + high(row) * k + UNDER + GAP, -GAP)) / 2;
@@ -314,16 +319,22 @@ function arranged(room: Size, sizes: readonly Size[]): Laid {
   return { k, at };
 }
 
+/** As the widget is while what it waits for isn't there. */
+const waiting = (widget: Widget): Widget => ({ ...widget, needs: "set.nothing-is-called-this" });
+
 interface Props extends Pick<ViewProps, "on" | "name" | "widget" | "seat" | "card" | "chosen" | "target" | "onHold"> {
   /** All that is drawn now, in any of the sizes, and which arrangement each of them shows. */
   onSeen: (seen: readonly Seen[], arranged: Arranged) => void;
+  /** The sizes show what it says when there is nothing. */
+  isIdle: boolean;
   /** Over the sizes, and under them. */
   before?: ReactNode;
   children?: ReactNode;
 }
 
-export function Canvas({ onSeen, before, children, ...view }: Props) {
+export function Canvas({ onSeen, isIdle, before, children, ...view }: Props) {
   const { widget, seat, card } = view;
+  const drawn = useMemo(() => (isIdle ? waiting(widget) : widget), [isIdle, widget]);
   const [least, setLeast] = useState<Size>(() => sizesOf(widget).small);
   const still = useStill(widget);
   const stillCard = useStill(card);
@@ -352,7 +363,16 @@ export function Canvas({ onSeen, before, children, ...view }: Props) {
     ] as const;
   }, [width, height, on, least]);
   const { names, readers } = useFormAround();
-  const isNarrow = room !== undefined && room.width < NARROW;
+  const together = useMemo(
+    () =>
+      room &&
+      arranged(
+        room,
+        all.map(({ size }) => size),
+      ),
+    [room, all],
+  );
+  const isNarrow = room !== undefined && together !== undefined && room.width < NARROW && together.k < SMALLEST;
   // Its room and its settings say which, and not what is drawn: with nothing to show no part of it is.
   const arrangements = useMemo((): Arranged => {
     const of = (size: Size) => readers.once((look) => arrange(widget, card, size, names, look))?.name;
@@ -362,11 +382,12 @@ export function Canvas({ onSeen, before, children, ...view }: Props) {
   }, [all, widget, card, names, readers, isNarrow, which]);
   const shown = isNarrow ? all.filter((one) => one.which === which) : all;
   const laid =
-    room &&
-    arranged(
-      room,
-      shown.map(({ size }) => size),
-    );
+    room && isNarrow
+      ? arranged(
+          room,
+          shown.map(({ size }) => size),
+        )
+      : together;
 
   const seen = useRef(new Map<Which, readonly Seen[]>());
   const told = useRef("");
@@ -395,6 +416,7 @@ export function Canvas({ onSeen, before, children, ...view }: Props) {
               key={one.which}
               {...view}
               {...one}
+              widget={drawn}
               k={laid.k}
               place={laid.at[i]}
               arrangement={arrangements.by[one.which]}

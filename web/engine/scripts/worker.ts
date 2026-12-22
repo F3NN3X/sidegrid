@@ -6,6 +6,7 @@ import variant from "@jitl/quickjs-wasmfile-release-sync";
 import { newQuickJSWASMModuleFromVariant, newVariant, type QuickJSWASMModule } from "quickjs-emscripten-core";
 import type { OfEffects, ToEffects } from "../effects/messages";
 import { Show } from "../effects/show";
+import { mistakeIn } from "./guest";
 import type { FromWorker, ToWorker } from "./messages";
 import { Heart } from "./pulse";
 import { Widgets } from "./widgets";
@@ -37,6 +38,7 @@ class Work {
   hear(message: Exclude<ToWorker, { is: "start" }>) {
     this.heard++;
     if (message.is === "behind") this.#show?.is.slower();
+    else if (message.is === "look") post({ is: "looked", ...mistakeIn(this.#quickjs, message.source) });
     else if (message.is === "effects") this.#effects(message.of, message.say);
     else if (message.is === "widget") this.#widgets.hear(message.of, message.say);
     else if (this.#show?.of === message.of) this.#end();

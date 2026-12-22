@@ -38,7 +38,7 @@ pub mod worn;
 pub use access::{Access, asks_again};
 pub use baked::baked;
 pub use copied::copied;
-pub use document::{Place, check_document};
+pub use document::{Place, check_document, written_twice};
 pub use finding::{Finding, Level, Report, Rule, Sink};
 pub use known::Known;
 pub use pack::{

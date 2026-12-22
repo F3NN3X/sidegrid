@@ -1211,18 +1211,8 @@ pub(crate) fn read_json(path: &Path, sink: &mut Sink) -> Option<Value> {
     let text = text.trim_start_matches('\u{feff}');
     match serde_json::from_str(text) {
         Ok(doc) => {
-            if let Some((place, key)) = crate::dups::first(text) {
-                let where_ = if place.is_empty() {
-                    "the file's first level".to_string()
-                } else {
-                    place.clone()
-                };
-                sink.error(
-                    Rule::Format,
-                    &place,
-                    format!("the key \"{key}\" is written twice in {where_}: a reader may take the first and another the last"),
-                    "keep one of them",
-                );
+            if let Some((place, problem, fix)) = crate::dups::said(text) {
+                sink.error(Rule::Format, &place, problem, fix);
                 return None;
             }
             Some(doc)

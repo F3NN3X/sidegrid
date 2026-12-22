@@ -4,6 +4,7 @@
 import type { QuickJSContext, QuickJSHandle, QuickJSRuntime, QuickJSWASMModule } from "quickjs-emscripten-core";
 import DRAWING from "./drawing.js?raw";
 import { LOAD_MS, LONGEST, MEMORY, STACK } from "./limits";
+import type { Mistake } from "./messages";
 
 export interface Answer {
   /** What it says, as it wrote it. Undefined when it had no time to finish. */
@@ -164,6 +165,35 @@ export class Guest {
     this.#step = undefined;
     this.#context.dispose();
     this.#runtime.dispose();
+  }
+}
+
+/**
+ * Reads a script in a room that is only for that, and runs nothing of it. No mistake: it can be read. `isBroken`: the sandbox itself gave
+ * way, and nothing in this worker can be used any more.
+ */
+export function mistakeIn(quickjs: QuickJSWASMModule, source: string): { mistake?: Mistake; isBroken?: boolean } {
+  let mistake: Mistake | undefined;
+  let isRead = false;
+  try {
+    const runtime = quickjs.newRuntime();
+    runtime.setMemoryLimit(MEMORY);
+    runtime.setMaxStackSize(STACK);
+    const context = runtime.newContext({ intrinsics: ROOM });
+    const how = { type: "module", compileOnly: true } as const;
+    const result = context.evalCode(source.replace(/^\uFEFF/, ""), "view.js", how);
+    if (result.error) {
+      const { message, lineNumber } = context.dump(result.error) as { message?: unknown; lineNumber?: unknown };
+      const why = String(message ?? "it doesn't say why").slice(0, LONGEST_SAY);
+      mistake = { line: typeof lineNumber === "number" ? lineNumber : 1, why };
+    }
+    isRead = true;
+    (result.error ?? result.value).dispose();
+    context.dispose();
+    runtime.dispose();
+    return { mistake };
+  } catch {
+    return { mistake: isRead ? mistake : { line: 1, why: BROKEN }, isBroken: true };
   }
 }
 

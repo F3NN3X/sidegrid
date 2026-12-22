@@ -11,7 +11,10 @@ const unsaved = new Unsaved(localStorage, navigator.locks);
 export const files = new Files(server, unsaved);
 
 theLive().on("files", ({ files: changed }) => {
-  for (const { kind, id, file, version } of changed) if (file === undefined) files.told(kind, id, version);
+  for (const { kind, id, file, version } of changed) {
+    if (file === undefined) files.told(kind, id, version);
+    else if (kind === "widgets" && file === "view.js") files.told("scripts", id, version);
+  }
 });
 theLive().on("restored", () => files.restored());
 onAgain(() => files.again());

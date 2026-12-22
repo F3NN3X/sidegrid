@@ -183,6 +183,22 @@ const atTop = (group) => (p) =>
 const end = (name) => (p) => button(p, name).evaluate((node) => node.scrollIntoView({ block: "center" }));
 const setting = (title) => ({ act: (p) => unfold(p, "Its settings", title), open: atTop("Its settings") });
 
+/** Its file, with something typed in it. */
+const openFile = (p) => button(p, "File").click();
+const typed = (label, change) => async (p) => {
+  await openFile(p);
+  const field = p.getByLabel(label);
+  await field.waitFor();
+  await field.fill(change(await field.inputValue()));
+};
+const FILE = "The widget's file";
+const saidToBeSaved = (p, id) =>
+  p.route(`**/api/files/widgets/${id}`, (route) =>
+    route.request().method() === "PUT"
+      ? route.fulfill({ json: { version: "made-up", findings: [] } })
+      : route.continue(),
+  );
+
 const question = (p) => p.getByRole("dialog");
 const toDelete = async (p) => {
   await button(p, "Remove How it says the rest").click();
@@ -355,11 +371,7 @@ export const states = [
     },
     async act(p) {
       // It is only said to be saved, so it can be made again for the next picture.
-      await p.route("**/api/files/widgets/look-plain", (route) =>
-        route.request().method() === "PUT"
-          ? route.fulfill({ json: { version: "made-up", findings: [] } })
-          : route.continue(),
-      );
+      await saidToBeSaved(p, "look-plain");
       await pick(/^Text/)(p);
       await button(p, "Let each card choose this: Text").click();
       await button(p, "Undo (Ctrl+Z)").click();
@@ -404,6 +416,92 @@ export const states = [
         .getByRole("treeitem", { name: /^Value/ })
         .last()
         .click(),
+  },
+  {
+    name: "new",
+    at: "builder/new",
+    until: (p) => p.getByRole("radio", { name: /^A gauge/ }),
+    open: (p) => p.getByText("Play or pause").waitFor(),
+  },
+  { name: "file", at: "builder/mine/look-built/look-bench/own", ...usual, act: openFile },
+  { name: "file-of-others", at: "builder/sidegrid/strip/look-bench/strip", ...usual, act: openFile },
+  {
+    name: "file-wrong",
+    at: "builder/mine/look-plain",
+    ...usual,
+    act: typed(FILE, (text) => text.replace('"Hello"', '"Hello" "there"')),
+    open: (p) => p.getByRole("list", { name: "Mistakes" }).waitFor(),
+  },
+  {
+    name: "file-clash",
+    at: "builder/mine/look-plain",
+    ...usual,
+    async act(p) {
+      // It is only said to be saved, so it can be changed again for the next picture.
+      await saidToBeSaved(p, "look-plain");
+      await typed(FILE, (text) => text.replace('"Hello"', '"Good morning"'))(p);
+      // The parts are beside it: what is changed there is changed under what is typed.
+      await pick(/^Text/)(p);
+      await p.keyboard.press("Delete");
+      await button(p, "Save the text").click();
+      await button(p, "Save mine over it").waitFor();
+      await button(p, "Undo (Ctrl+Z)").hover();
+    },
+  },
+  {
+    name: "file-not-saved",
+    at: "builder/mine/look-plain",
+    ...usual,
+    async act(p) {
+      await typed(FILE, (text) => text.replace('"Hello"', '"Good morning"'))(p);
+      await openFile(p);
+    },
+  },
+  {
+    name: "file-part",
+    at: "builder/mine/look-built",
+    ...usual,
+    async act(p) {
+      await pick(/^Gauge/)(p);
+      await openFile(p);
+    },
+  },
+  { name: "file-script", at: "builder/mine/drawn", ...usual, act: openFile },
+  {
+    name: "file-script-wrong",
+    at: "builder/mine/drawn",
+    ...usual,
+    act: typed("The widget's script", (text) => text.replace("});", "}")),
+    open: (p) => p.getByRole("list", { name: "Mistakes" }).waitFor(),
+  },
+  {
+    name: "nothing",
+    at: "builder/sidegrid/now-playing",
+    ...usual,
+    act: (p) => p.getByRole("region", { name: "When there is nothing" }).getByRole("textbox").first().focus(),
+    open: (p) => p.getByRole("region", { name: "When there is nothing" }).scrollIntoViewIfNeeded(),
+  },
+  {
+    name: "condition-choice",
+    at: READY,
+    ...usual,
+    act: pick(/^Text/),
+    open: (p) => p.getByLabel("Word", { exact: true }).scrollIntoViewIfNeeded(),
+  },
+  {
+    name: "add-pictures",
+    at: from,
+    ...usual,
+    async act(p) {
+      await pick(/^Gauge/)(p);
+      await p.keyboard.press("Insert");
+      await p.getByRole("dialog").locator("button .host").nth(9).waitFor();
+    },
+    open: (p) =>
+      p
+        .getByRole("dialog")
+        .getByRole("button", { name: /Weather picture/ })
+        .scrollIntoViewIfNeeded(),
   },
   { name: "gone", at: "builder/acme.rack/rack", until: (p) => p.getByText("This widget isn't there") },
   {

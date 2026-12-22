@@ -2,7 +2,7 @@
 //! made from, or `If-None-Match: *` when it is new.
 use super::Shared;
 use super::answer::{Answer, Wrong, findings, json, raw_json};
-use crate::store::{Doc, Kind, MadeFrom, Saved, Store};
+use crate::store::{Doc, Kind, MadeFrom, Read, Refused, Saved, Store};
 use axum::body::Bytes;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header};
@@ -43,8 +43,15 @@ fn made_from(headers: &HeaderMap) -> Result<MadeFrom, Wrong> {
 }
 
 async fn read(shared: Arc<Shared>, doc: Doc) -> Answer {
+    given(shared, move |store| store.read(&doc)).await
+}
+
+async fn given(
+    shared: Arc<Shared>,
+    read: impl FnOnce(&Store) -> Result<Read, Refused> + Send + 'static,
+) -> Answer {
     // Asked before it is read: when one is put back in between, it is only read once more.
-    let look = move |store: &Store| Ok((store.restored(), store.read(&doc)));
+    let look = move |store: &Store| Ok((store.restored(), read(store)));
     let (restored, read) = shared.files(look).await?;
     let (mut answer, restored) = match read {
         Ok(read) => {
@@ -60,14 +67,18 @@ async fn read(shared: Arc<Shared>, doc: Doc) -> Answer {
     Ok(answer)
 }
 
+fn knows(headers: &HeaderMap) -> Option<String> {
+    let knows = headers.get(RESTORED).and_then(|v| v.to_str().ok());
+    knows.map(str::to_string)
+}
+
 async fn write(shared: Arc<Shared>, doc: Doc, headers: &HeaderMap, body: Bytes) -> Answer {
     let from = made_from(headers)?;
     let status = match from {
         MadeFrom::Nothing => StatusCode::CREATED,
         MadeFrom::Version(_) => StatusCode::OK,
     };
-    let knows = headers.get(RESTORED).and_then(|v| v.to_str().ok());
-    let knows = knows.map(str::to_string);
+    let knows = knows(headers);
     let write = Arc::clone(&shared)
         .files(move |store| store.write_knowing(&doc, &body, &from, knows.as_deref()));
     saved(&shared, status, write.await?).await
@@ -147,6 +158,26 @@ pub async fn put_back(State(shared): App, Path((kind, id)): Name, headers: Heade
     };
     let put = Arc::clone(&shared).files(move |store| store.put_back(&doc, &version));
     saved(&shared, StatusCode::CREATED, put.await?).await
+}
+
+/// The script beside one of the user's own widgets.
+pub async fn script(State(shared): App, Path((kind, id)): Name) -> Answer {
+    let doc = Doc::new(Kind::named(&kind)?, Some(&id))?;
+    given(shared, move |store| store.script(&doc)).await
+}
+
+pub async fn save_script(
+    State(shared): App,
+    Path((kind, id)): Name,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Answer {
+    let doc = Doc::new(Kind::named(&kind)?, Some(&id))?;
+    let from = made_from(&headers)?;
+    let knows = knows(&headers);
+    let write = Arc::clone(&shared)
+        .files(move |store| store.write_script(&doc, &body, &from, knows.as_deref()));
+    saved(&shared, StatusCode::OK, write.await?).await
 }
 
 /// The last settings that could be used, in the place of a file that can't be.
