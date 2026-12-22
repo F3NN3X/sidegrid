@@ -1,7 +1,9 @@
 // All that search can find, made when it opens and again when something there is changes.
+import articles from "virtual:help/list";
 import type { WireConnectionKind } from "../../../formats/types.ts";
 import type { Around } from "../../draw/around.ts";
 import { lastOpen, ownOf } from "../../draw/own.ts";
+import { openHelp } from "../../help/open.ts";
 import { widgetsOf } from "../../pick/widget/kinds.ts";
 import { go } from "../address.ts";
 import { openSettings } from "../app.ts";
@@ -22,7 +24,8 @@ const action = (title: string, run: () => void): Thing => ({ id: `do:${title}`, 
 function places(): Thing[] {
   return [
     ...SECTIONS.filter(({ of }) => !of).map(({ id, title }) => section(id, title, () => go(id))),
-    section("settings", "Settings", openSettings),
+    section("settings", "Settings", () => openSettings()),
+    section("help", "Help", () => openHelp()),
     section("values", "All values", () => go("sources", "values")),
     section("connections", "Connections", () => go("sources", "connections")),
     section("agents", "Coding agents", () => go("sources", "agents")),
@@ -93,12 +96,21 @@ function connectionsOf(around: Around, kinds: readonly WireConnectionKind[]): Th
   return [...there, ...free];
 }
 
+const help = (): Thing[] =>
+  articles.map(({ id, title, headings }) => ({
+    id: `help:${id}`,
+    kind: "Help",
+    title,
+    more: headings.join(" "),
+    run: () => openHelp(id),
+  }));
+
 export function allThings(
   around: Around | undefined,
   kinds: readonly WireConnectionKind[],
   shortcuts: () => void,
 ): Thing[] {
-  const always = [...things(shortcuts), ...places()];
+  const always = [...things(shortcuts), ...places(), ...help()];
   if (!around) return always;
   return [
     ...always,

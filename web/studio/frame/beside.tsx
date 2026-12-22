@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Tips } from "../../ui/tip.tsx";
+import { useHelpKeys } from "../help/open.ts";
 import { useClosing } from "./closing.ts";
 import { useFocusKept } from "./focus.ts";
 import styles from "./frame.module.css";
@@ -23,6 +24,7 @@ export function Beside({ title, tools, save, children }: Props) {
   useLook();
   useFocusKept();
   useClosing(save);
+  useHelpKeys();
   return (
     <div className={styles.frame}>
       <Line>

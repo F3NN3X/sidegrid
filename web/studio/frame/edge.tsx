@@ -60,17 +60,15 @@ export function Edge({ side, at, label }: { side: Side; at: "left" | "right"; la
     if (!pulled.current) return;
     const { x, from } = pulled.current;
     const next = from + (event.clientX - x) * (at === "left" ? 1 : -1);
-    setOpen(next > least - FAR);
-    setWidth(within(next));
+    const isOpen = next > least - FAR;
+    setOpen(isOpen);
+    // Pulled shut, it opens again as wide as it was. Some sides are gone with that, and hear nothing more.
+    setWidth(isOpen ? within(next) : pulled.current.width);
   };
   const up = () => {
     if (!pulled.current) return;
-    // Pulled shut, it opens again as wide as it was.
     if (open) set(width);
-    else {
-      setWidth(pulled.current.width);
-      button.current?.focus();
-    }
+    else button.current?.focus();
     pulled.current = undefined;
     setPulled(false);
   };

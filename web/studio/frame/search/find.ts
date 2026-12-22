@@ -1,7 +1,7 @@
 // What fits what is typed, the best first. Pure.
 
 /** The kinds, in the order they stand in where two fit as well. */
-export const KINDS = ["Do", "Section", "Connection", "Screen", "Page", "Widget", "Theme", "Value"] as const;
+export const KINDS = ["Do", "Section", "Connection", "Screen", "Page", "Widget", "Theme", "Help", "Value"] as const;
 
 export interface Thing {
   /** Tells it from all others, also the next time the studio is open. */

@@ -17,6 +17,7 @@ Sidegrid is written anew. What is there so far:
 - Ctrl+K finds screens, pages, widgets, values, themes and connections, and ? lists the shortcuts.
 - Rules change the page or what a widget shows when something is so.
 - A page, a screen or a theme goes into one file, and such files are opened.
+- F1 opens Help at the article for where you are, beside your work or in a window of its own, with a search over all of it.
 - Settings has a window of its own, with a search over all of it.
 - The server goes to another port while it runs, and the displays that are on go along.
 - Backups are made, put back, kept elsewhere and brought from another PC in Settings, which says first what is replaced.

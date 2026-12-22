@@ -90,25 +90,47 @@ fn hand_over(origin: &str, run: &Run) -> String {
 /// Shows the studio, or remembers to when the server isn't there yet. With a section it goes there, else it stays where it is.
 pub fn open_studio(app: &AppHandle, section: Option<&'static str>) {
     match app.state::<Keeper>().run_or_want(Wanted::Studio(section)) {
-        Some(run) => show(app, &STUDIO, section, &run),
+        Some(run) => _ = show(app, &STUDIO, section, Some(&run)),
         None => rescue::show(app),
     }
 }
 
-/// Only the studio's window may ask for these two. Not on the thread of the windows: one can't be made while it waits.
+/// Settings, at one of its groups or where it is. Not on the thread of the windows, as the others: one can't be made while it waits.
 #[tauri::command(async)]
-pub fn open_settings(app: AppHandle) {
+pub fn open_settings(app: AppHandle, group: Option<String>) {
     match app.state::<Keeper>().run_or_want(Wanted::Settings) {
-        Some(run) => show(&app, &SETTINGS, None, &run),
+        Some(run) => _ = show(&app, &SETTINGS, group.as_deref(), Some(&run)),
         None => rescue::show(&app),
     }
 }
 
+/// Help, at an article. Whether it is there now: without the server only a window that is open already can show it.
 #[tauri::command(async)]
-pub fn open_help(app: AppHandle) {
-    if let Some(run) = app.state::<Keeper>().run() {
-        show(&app, &HELP, None, &run);
+pub fn open_help(app: AppHandle, article: String) -> bool {
+    let run = app.state::<Keeper>().run();
+    show(&app, &HELP, Some(&article), run.as_ref())
+}
+
+/// The studio, at one of its places or as it is, for the window of Help. Whether it is there now: if not it comes as soon as it can, and until
+/// then there is what helps.
+#[tauri::command(async)]
+pub fn open_place(app: AppHandle, place: Option<String>) -> bool {
+    let keeper = app.state::<Keeper>();
+    let run = keeper.run();
+    let is_there = show(&app, &STUDIO, place.as_deref(), run.as_ref());
+    if !is_there {
+        keeper.want(Wanted::Studio(None));
+        if run.is_none() {
+            keeper.hurry();
+        }
+        rescue::show(&app);
     }
+    is_there
+}
+
+/// Help, where it was, once it can be shown again.
+pub fn help_again(app: &AppHandle) {
+    show(app, &HELP, None, app.state::<Keeper>().run().as_ref());
 }
 
 /// Shows the studio at its first start, for Settings.
@@ -167,22 +189,31 @@ pub fn restart_server(app: AppHandle) {
     app.state::<Keeper>().again();
 }
 
-fn show(app: &AppHandle, kind: &Kind, section: Option<&str>, run: &Run) {
-    if make(app, kind, section, run, false) {
+/// Shows a window, and makes it when the server is there. Whether it is there now.
+fn show(app: &AppHandle, kind: &Kind, section: Option<&str>, run: Option<&Run>) -> bool {
+    if run.is_some_and(|run| make(app, kind, section, run, false)) {
         // One that can be shown says that the others can be too.
         if app.state::<Rescue>().is_about_windows() {
             app.state::<Keeper>().arrive(app);
         }
-    } else if let Some(window) = app.get_webview_window(kind.label) {
+        return true;
+    }
+    if let Some(window) = app.get_webview_window(kind.label) {
         // One that was about to close is wanted again.
         app.state::<Closing>().forget(&window);
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
         if let Some(section) = section {
-            // As a press in the dock: it asks first when something isn't saved.
-            let _ = window.eval(format!("location.hash = {}", quoted(section)));
+            // As a press in the dock: it asks first when something isn't saved. At that address already, the page is told of it all the same.
+            let _ = window.eval(format!(
+                "{{ const before = location.href; location.hash = {}; if (location.href === before) dispatchEvent(new Event('hashchange')); }}",
+                quoted(section)
+            ));
         }
+        true
+    } else {
+        false
     }
 }
 

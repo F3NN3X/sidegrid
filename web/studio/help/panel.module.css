@@ -1,0 +1,51 @@
+.panel {
+  position: relative;
+  flex: none;
+  padding: var(--rim) var(--rim) var(--rim) 0;
+}
+
+.over {
+  position: absolute;
+  z-index: 6;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  max-width: calc(100% - var(--rim) - var(--dock));
+}
+
+.card {
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: var(--tray);
+  box-shadow: var(--lift);
+}
+
+.over > .card {
+  border-color: var(--line);
+}
+
+.bar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px;
+}
+
+.dialog {
+  width: min(420px, 94vw);
+  height: calc(100vh - 24px);
+  max-height: none;
+  margin: 12px 12px 12px auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--tray);
+  box-shadow: var(--lift);
+  color: var(--text);
+}
+
+.dialog::backdrop {
+  background: none;
+}

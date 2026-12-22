@@ -1,0 +1,52 @@
+# Edit
+
+Here you put widgets on a page, move them, and change what each one shows.
+
+![Edit with a page of three widgets. The clock is chosen, and its settings are on the right.](pictures/edit.png)
+
+In the middle is the page, as large as there is room for, with your values. On the right is what is chosen: a widget, or the page itself when nothing is. The pages of the screen are above it.
+
+## Add a widget
+
+1. Press **Add**, or `/`.
+2. Search for a widget, or go to **Values** and choose one thing you want to see.
+3. Press it, and it goes where there is room. Or drag it to where you want it.
+
+A widget that says **Not there now** has nothing to show yet. It can be placed all the same: see [When a widget shows nothing](shows-nothing.md).
+
+## Move it and make it larger
+
+Pull a widget to move it, and pull its edges or corners to make it larger or smaller. It goes from cell to cell. How many cells there are is with the page, under **Grid of the whole screen**.
+
+With the keyboard, `Tab` goes from widget to widget and `Enter` chooses one. `Arrows` move it, and `Shift+Arrows` change its size. Where another widget is in the way it is held over it: `Enter` lets go of it and `Esc` leaves it where it was.
+
+## Change a widget
+
+Choose it, and look on the right.
+
+- **Looks** are ready-made ways to show it. Choose one first, and change the rest after.
+- **Settings** are what this widget asks. They are listed for each in [Widgets](widgets.md).
+- **Title** and **Icon** are at the top of the card. Take all letters of the title away, and the card has none.
+- **Look of the card** has its colours and its edge, only for this one.
+- **Units, limits and names of values** says when a value counts as too high, and what it is called here.
+
+> [!NOTE]
+> A small arrow behind a name means that you changed it. Press it, and it is as it was.
+
+## Several at once
+
+Hold `Ctrl` and press more widgets, or choose all on the page with `Ctrl+A`. They can then be moved, copied, locked, hidden and removed together. **Move to page…** and **Copy to page…** take them to another one.
+
+A **locked** widget isn't moved by accident. A **hidden** one is on no display, and stays in the list of what is on the page.
+
+## Pages
+
+At the top are the pages of the screen. The plus beside them adds one, and the button after it shows them all. Press a page to go to it: then `F2` renames it, and `Ctrl+←` and `Ctrl+→` move it among the others. The right mouse button on it has the rest.
+
+[Rules](sidegrid.md#rules) say which page is shown by itself, and when.
+
+## See how it will be
+
+- **Preview** shows the screen alone, as on a display, and it can be touched.
+- **Try it with other values** draws it with nothing there, with very long names, or with everything at its top.
+- **Look at it in another size** shows it in the shape of another display.

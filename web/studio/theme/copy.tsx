@@ -3,6 +3,7 @@ import { Button } from "../../ui/button.tsx";
 import { Dialog } from "../../ui/dialog.tsx";
 import { Field, Text } from "../../ui/field.tsx";
 import { Note } from "../../ui/note.tsx";
+import { useUnsaved } from "../frame/unsaved.tsx";
 import type { Theming } from "./editing.ts";
 import { type Made, saveAs } from "./make.ts";
 
@@ -17,7 +18,9 @@ interface Props {
 
 /** Makes a theme of the user's own of the one that is on, with all that was changed in it. */
 export function Copy({ theming: { choice, title: from, changes, around, where }, onMade, onClose }: Props) {
-  const [title, setTitle] = useState(`My ${from}`.slice(0, LONGEST));
+  const [first] = useState(`My ${from}`.slice(0, LONGEST));
+  const [title, setTitle] = useState(first);
+  const isMade = useUnsaved("copy", () => title !== first);
   const [isBusy, setBusy] = useState(false);
   const [why, setWhy] = useState<string>();
   const name = title.trim();
@@ -27,6 +30,7 @@ export function Copy({ theming: { choice, title: from, changes, around, where },
     const made = await saveAs(choice.use, name, changes, around);
     setBusy(false);
     if ("why" in made) return setWhy(made.why);
+    isMade();
     onMade(made, name);
   };
   return (

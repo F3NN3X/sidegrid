@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useMemo, useState } from "react";
+import { type FormEvent, useId, useMemo, useRef, useState } from "react";
 import { Button } from "../../../ui/button.tsx";
 import { Choice } from "../../../ui/choice.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
@@ -13,6 +13,7 @@ import { useFile } from "../../files/use.ts";
 import { idFor, LONGEST, MINE } from "../../files/whole.ts";
 import { go } from "../../frame/address.ts";
 import { say } from "../../frame/messages.tsx";
+import { isTyped, useUnsaved } from "../../frame/unsaved.tsx";
 import type { Editing } from "../editing.ts";
 import styles from "./shapes.module.css";
 import { type Shape, sizeOf } from "./sizes.tsx";
@@ -33,6 +34,8 @@ export function ArrangeQuestion({ edit, size, onClose }: { edit: Editing; size: 
   const [said, setSaid] = useState("");
   const { isBusy, isAway, isHeld, isOpen, begin, onAway, end } = useOnItsWay();
   const form = useId();
+  const fields = useRef<HTMLFormElement>(null);
+  const isMade = useUnsaved("arranged", () => display !== "" || isTyped(fields.current));
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -64,6 +67,7 @@ export function ArrangeQuestion({ edit, size, onClose }: { edit: Editing; size: 
           : `“${title}” is made. “${screen.title}” is as it was.`,
       );
     if (!isOpen.current) return;
+    isMade();
     onClose();
     go("edit", to);
   };
@@ -92,7 +96,7 @@ export function ArrangeQuestion({ edit, size, onClose }: { edit: Editing; size: 
         <Note kind="alert">{found.why}</Note>
       ) : (
         <>
-          <form id={form} className={styles.sides} onSubmit={submit}>
+          <form ref={fields} id={form} className={styles.sides} onSubmit={submit}>
             <Field label="Name">
               <Text name="title" maxLength={LONGEST} defaultValue={nameFor(screen.title, size)} />
             </Field>

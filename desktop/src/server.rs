@@ -343,8 +343,8 @@ impl Keeper {
         for window in wanted {
             match window {
                 Wanted::Studio(section) => windows::open_studio(app, section),
-                Wanted::Settings => windows::open_settings(app.clone()),
-                Wanted::Help => windows::open_help(app.clone()),
+                Wanted::Settings => windows::open_settings(app.clone(), None),
+                Wanted::Help => windows::help_again(app),
             }
         }
         rescue::over(app);

@@ -6,6 +6,7 @@ import { Field, Text, useField } from "../../../ui/field.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { troubleOf } from "../../files/trouble.ts";
 import { useFile } from "../../files/use.ts";
+import { useUnsaved } from "../../frame/unsaved.tsx";
 import { Exact } from "./exact.tsx";
 import { lookAt } from "./known.ts";
 import { allowing, type Entry, newId } from "./list.ts";
@@ -49,6 +50,13 @@ export function ProgramForm({ own, from, onAllowed, onClose }: Props) {
   const title = named ?? nameOf(run);
   const given = argumentsOf(typed);
   const isSame = own?.run === run && JSON.stringify(own.with ?? []) === JSON.stringify(given);
+  const isAllowed = useUnsaved(
+    "program",
+    () =>
+      path !== (own?.run ?? from?.run ?? "") ||
+      typed !== (own?.with?.join("\n") ?? "") ||
+      named !== (own?.title ?? from?.title.slice(0, MOST.title)),
+  );
   const isFull = !own && (settings.doc?.safety?.approved?.length ?? 0) >= MOST.all;
 
   /** On to the yes, when this can be started at all. */
@@ -68,7 +76,10 @@ export function ProgramForm({ own, from, onAllowed, onClose }: Props) {
     const made = file.change(allowing(id, { title: title.trim(), run, with: given }));
     const isSaved = await made.save();
     setBusy(false);
-    if (isSaved) return onAllowed(id);
+    if (isSaved) {
+      isAllowed();
+      return onAllowed(id);
+    }
     // Nobody is told of a yes that nothing knows of.
     const trouble = troubleOf(file.state());
     made.takeBack();

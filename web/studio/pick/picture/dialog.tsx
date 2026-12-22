@@ -7,6 +7,7 @@ import { Icon } from "../../../ui/icon.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Segments } from "../../../ui/segments.tsx";
 import { useDrop } from "../../frame/drop.ts";
+import { useUnsaved } from "../../frame/unsaved.tsx";
 import { ValueButton } from "../value/button.tsx";
 import { MineList } from "./library.tsx";
 import { add, useMine } from "./mine.ts";
@@ -41,7 +42,9 @@ interface Props {
 export function PictureDialog({ title, value, takes, size, onUse, onClose, children }: Props) {
   const [from, setFrom] = useState<From>(() => fromOf(value));
   const [picture, choose] = useState(value);
-  const [typed, type] = useState(value?.startsWith("http") ? value : "");
+  const before = value?.startsWith("http") ? value : "";
+  const [typed, type] = useState(before);
+  const isUsed = useUnsaved("picture", () => typed !== before);
   const [why, setWhy] = useState<string[]>([]);
   const [isBusy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -89,7 +92,10 @@ export function PictureDialog({ title, value, takes, size, onUse, onClose, child
     asking.current = stop;
     const refused = await onUse(picture, stop.signal);
     if (stop.signal.aborted) return;
-    if (refused === undefined) return onClose();
+    if (refused === undefined) {
+      isUsed();
+      return onClose();
+    }
     setWhy([refused]);
     setBusy(false);
   };

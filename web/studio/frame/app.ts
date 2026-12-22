@@ -16,8 +16,42 @@ export const minimise = () => call("plugin:window|minimize");
 export const maximise = () => call("plugin:window|toggle_maximize");
 export const isMaximised = async () => (await call("plugin:window|is_maximized")) === true;
 export const close = () => call("plugin:window|close");
-/** In a browser it is a page of its own. */
-export const openSettings = () => (inApp ? call("open_settings") : window.open("?window=settings", "settings"));
+/** In a browser it is a page of its own. At one of its groups, or where it is. */
+export const openSettings = (group?: string) =>
+  inApp ? call("open_settings", { group }) : window.open(`?window=settings${group ? `#${group}` : ""}`, "settings");
+/** The window for Help, at an article. Whether it is there: the app can't make one while the server is away. */
+export async function openHelpWindow(article: string): Promise<boolean> {
+  if (inApp) return (await call("open_help", { article })) === true;
+  const page = window.open(`?window=help#${article}`, "help");
+  // At that address already, it hears nothing of it.
+  if (page?.location.hash === `#${article}`) page.dispatchEvent(new Event("hashchange"));
+  page?.focus();
+  return page !== null;
+}
+
+/** The studio's page that opened this one, in a browser. */
+function opener(): Window | undefined {
+  const from = window.opener as Window | null;
+  return from && !from.closed && from.location.search === "" ? from : undefined;
+}
+/** The studio, at one of its places. Only the window for Help asks for it. */
+export function goInStudio(place: string) {
+  if (inApp) return void call("open_place", { place });
+  const studio = opener();
+  if (!studio) return void window.open(`./#${place}`, "studio");
+  studio.location.hash = place;
+  studio.focus();
+}
+/** Shows the studio as it is. Whether it is there: without the server the app shows what helps, and the studio comes after that. */
+export const studioIsThere = async () => !inApp || (await call("open_place", {})) === true;
+/** The window that asks goes, and the studio is there in its place. */
+export function leaveToStudio() {
+  if (inApp) return void close();
+  const studio = opener();
+  if (!studio) return location.assign("./");
+  studio.focus();
+  window.close();
+}
 /** The studio, at its first start. */
 export const openFirstStart = () => (inApp ? call("open_first_start") : window.open("./#first-run", "studio"));
 /** The settings are saved: the app does what they say now. */

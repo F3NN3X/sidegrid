@@ -6,15 +6,17 @@ interface Props {
   title: string;
   /** A few words under the title. */
   about?: ReactNode;
+  /** What F1 opens while they are here: an article of Help. */
+  help?: string;
   onClose?: () => void;
   children?: ReactNode;
 }
 
 /** What is said of one thing on the right: its head stays, and under it are groups with a line between them. */
-export function Details({ title, about, onClose, children }: Props) {
+export function Details({ title, about, help, onClose, children }: Props) {
   return (
     <>
-      <header className={styles.head}>
+      <header className={styles.head} data-help={help}>
         <div>
           <h2>{title}</h2>
           {about && <small>{about}</small>}

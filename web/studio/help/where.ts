@@ -1,0 +1,53 @@
+// Which article is about where the user is. An address in Help is an article, or a heading in one: `edit/several-at-once`. Of a widget it
+// is `widget:sidegrid/cpu`, and "" is the list of all.
+import { address } from "../frame/address.ts";
+
+/** By the section, or by a part of it that has its own. A test holds that every section is here, and that each of these is there. */
+export const OF_SECTION: Readonly<Record<string, string>> = {
+  screens: "displays",
+  "screens/new": "first-screen",
+  "first-run": "first-screen",
+  edit: "edit",
+  theme: "sidegrid/theme",
+  widgets: "widgets",
+  builder: "widgets/a-widget-of-your-own",
+  library: "sidegrid/library",
+  marketplace: "sidegrid/marketplace",
+  rules: "sidegrid/rules",
+  sources: "values",
+  "sources/connections": "connections",
+  "sources/decks": "connections/stream-deck",
+  "sources/agents": "values/coding-agents",
+  "sources/values": "values/look-at-a-value",
+};
+
+/** By the group in Settings. */
+export const OF_SETTINGS: Readonly<Record<string, string>> = {
+  start: "settings/start",
+  look: "settings/look",
+  units: "settings/units-and-time",
+  network: "settings/network",
+  backups: "settings/backups",
+  safety: "settings/safety",
+  trouble: "settings/troubleshoot",
+  about: "settings/about",
+};
+
+/** Which of the app's windows this is. The studio has none of these names. */
+export const windowIs = new URLSearchParams(location.search).get("window");
+
+/**
+ * What a part of the page says of itself with `data-help` wins: the dialog that is open, what has the focus, and then what the details
+ * are about, such as the widget that is chosen.
+ */
+export function whereNow(): string {
+  const dialog = [...document.querySelectorAll("dialog[open]:not([data-help-panel])")].at(-1);
+  const said =
+    dialog?.closest<HTMLElement>("[data-help]") ??
+    document.activeElement?.closest<HTMLElement>("[data-help]") ??
+    document.querySelector<HTMLElement>("aside > header[data-help]");
+  if (said?.dataset.help) return said.dataset.help;
+  const { section, rest } = address();
+  if (windowIs === "settings") return OF_SETTINGS[section] ?? "settings";
+  return OF_SECTION[`${section}/${rest[0]}`] ?? OF_SECTION[section] ?? "";
+}
