@@ -17,6 +17,7 @@ mod headers;
 mod history;
 pub mod limits;
 mod live;
+mod monitors;
 mod outside_picture;
 pub mod own;
 mod packages;

@@ -2,7 +2,7 @@
 //! about is there, and what its words may name.
 use super::{Ctx, items, repeats, screens, text, unique};
 use crate::explain::{join, suggest};
-use crate::finding::{Rule, Sink};
+use crate::finding::{Level, Rule, Sink};
 use crate::used::Used;
 use crate::widget;
 use serde_json::Value;
@@ -58,7 +58,7 @@ fn one(alert: &Value, at: &str, ctx: &Ctx<'_>, used: &mut Used, sink: &mut Sink)
         let here = format!("{}[{i}]", join(at, "screens"));
         if let Some(name) = screen.as_str() {
             shown.push((here.clone(), name.to_string()));
-            screens::find(ctx.root, name, &here, sink);
+            screens::find(ctx.root, name, &here, Level::Warning, sink);
         }
     }
     repeats("list of screens", &shown, sink);
@@ -106,7 +106,7 @@ fn page(alert: &Value, go: &Value, at: &str, ctx: &Ctx<'_>, sink: &mut Sink) {
     let mut said = Sink::new("");
     for (name, here) in &named {
         let to = if own { &mut *sink } else { &mut said };
-        found.extend(screens::find(ctx.root, name, here, to));
+        found.extend(screens::find(ctx.root, name, here, Level::Warning, to));
     }
     let all: Vec<&str> = found.iter().flat_map(screens::pages).collect();
     if count > 0 && found.len() == count && !all.contains(&wanted) {

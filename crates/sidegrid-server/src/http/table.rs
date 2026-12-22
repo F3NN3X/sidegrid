@@ -2,8 +2,8 @@
 use super::answer::Wrong;
 use super::{
     Shared, agents, alerts, backups, connections, control, copies, copy, decks, display, drafts,
-    files, history, live, outside_picture, own, packages, pages, pair, parts, plugin_picture,
-    status, ticket, values,
+    files, history, live, monitors, outside_picture, own, packages, pages, pair, parts,
+    plugin_picture, status, ticket, values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -84,6 +84,7 @@ const FILES: &str = "/api/files/{kind}";
 const FILE: &str = "/api/files/{kind}/{id}";
 const PICTURES: &str = "/api/files/{kind}/{id}/files";
 const COPY: &str = "/api/files/{kind}/{id}/copy";
+const PUT_BACK: &str = "/api/files/{kind}/{id}/back";
 const CHECK: &str = "/api/check/{kind}/{id}";
 const DRAFT: &str = "/api/drafts/{kind}/{id}";
 const BACKUPS: &str = "/api/backups";
@@ -129,6 +130,7 @@ pub fn table() -> Vec<Route> {
         route(Method::DELETE, FILE, ThisPc, files::delete),
         route(Method::POST, PICTURES, ThisPc, files::picture).most(MOST_PICTURE),
         route(Method::POST, COPY, ThisPc, copy::copy),
+        route(Method::POST, PUT_BACK, ThisPc, files::put_back),
         route(Method::POST, CHECK, ThisPc, files::check),
         route(Method::GET, "/api/parts", ThisPc, parts::all),
         route(Method::GET, PART_FILE, ThisPc, parts::screen_file),
@@ -142,6 +144,7 @@ pub fn table() -> Vec<Route> {
         route(Method::POST, "/api/pair", Anyone, pair::ask),
         route(Method::GET, "/api/pair", Anyone, pair::fetch),
         route(Method::GET, "/api/displays", ThisPc, control::displays),
+        route(Method::GET, "/api/monitors", ThisPc, monitors::all),
         route(Method::POST, "/api/displays/pair", ThisPc, pair::display),
         route(Method::DELETE, DISPLAY_KEY, ThisPc, pair::send_away),
         route(Method::GET, "/api/remotes", ThisPc, pair::remotes),

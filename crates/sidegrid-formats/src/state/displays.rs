@@ -1,7 +1,7 @@
 //! What displays.json says that the schema cannot: that each display shows a screen there is, and a page of it.
 use super::{items, screens, text, unique};
 use crate::explain::{join, suggest};
-use crate::finding::{Rule, Sink};
+use crate::finding::{Level, Rule, Sink};
 use serde_json::Value;
 use std::path::Path;
 
@@ -78,7 +78,7 @@ fn one(display: &Value, at: &str, root: &Path, sink: &mut Sink) {
     let Some(name) = display.get("screen").and_then(Value::as_str) else {
         return;
     };
-    let Some(screen) = screens::find(root, name, &join(at, "screen"), sink) else {
+    let Some(screen) = screens::find(root, name, &join(at, "screen"), Level::Error, sink) else {
         return;
     };
     let Some(page) = display.get("page").and_then(Value::as_str) else {

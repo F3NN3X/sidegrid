@@ -1,7 +1,7 @@
 //! The checker against the built-in files, and against the mistakes it exists to catch.
 use serde_json::{Value, json};
 use sidegrid_formats::{
-    Folder, Helper, Known, Place, Setup, access, asks_again, check_document, check_package,
+    Folder, Helper, Known, Level, Place, Setup, access, asks_again, check_document, check_package,
     check_package_with, check_state, check_with, contrast, drawing::Kind, types,
 };
 use std::fs;
@@ -1984,6 +1984,27 @@ fn a_screen_that_names_what_is_not_there_or_lies_on_itself_is_found() {
             report.to_text()
         );
     }
+}
+
+/// The user can delete a screen that another one opens. Nobody deletes one of a package, so there it is a mistake.
+#[test]
+fn a_package_opens_no_screen_that_it_does_not_have() {
+    let root = std::env::temp_dir().join(format!("sidegrid-no-screen-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let dir = root.join("f3nn3x.everything");
+    copy_all(&everything(), &dir);
+    let path = dir.join("screens/all/screen.json");
+    let mut doc = read(&path);
+    let to = json!({ "screen": "f3nn3x.everything/gone" });
+    edit(&mut doc, "/pages/0/cards/0/tap", Some(to));
+    fs::write(&path, doc.to_string()).expect("changed");
+    let report = check_package_with(&dir, &lab(), &setup());
+    let _ = fs::remove_dir_all(&root);
+    let found = report
+        .findings
+        .iter()
+        .find(|f| f.at.ends_with("tap.screen"));
+    assert_eq!(found.map(|f| f.level), Some(Level::Error));
 }
 
 /// Outside pictures of a screen are in the access list, and the built-in files have no use of the user's own.

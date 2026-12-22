@@ -1,7 +1,7 @@
 //! A screen, a widget or a theme of the user's own, made from another one with all its files. It is put together where nobody looks for
 //! one, and then moved to its place in one step: so it is whole, or not there at all.
 use super::beside::{self, Beside};
-use super::{Doc, Kind, Refused, Saved, Store, disk, lock, text};
+use super::{Doc, Kind, Refused, Saved, Store, disk, lock, text, trash};
 use crate::themes;
 use serde_json::Value;
 use sidegrid_formats::installed::{self, Use};
@@ -37,6 +37,23 @@ impl Store {
                 let _ = disk::remove(root, &made);
             }
             done
+        })
+    }
+
+    /// The one that was thrown away in this version is there again as `doc`, with all that lay beside it. That is its old name, or another
+    /// one when that is taken.
+    pub fn put_back(&self, doc: &Doc, version: &str) -> Result<Saved, Refused> {
+        let _inside = self.enter_to_change()?;
+        if !doc.kind.is_item() {
+            return Err(Refused::Missing);
+        }
+        self.change(|| {
+            let root = &self.root;
+            let found = trash::find(root, doc.kind, version).map_err(|e| disk::refused(&e))?;
+            let (whole, bytes) = found.ok_or(Refused::Missing)?;
+            let done = self.put_copy(&whole, doc, &bytes)?;
+            trash::leave(root, &whole);
+            Ok(done)
         })
     }
 

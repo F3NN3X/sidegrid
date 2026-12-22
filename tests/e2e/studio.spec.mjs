@@ -79,6 +79,8 @@ test("a screen is edited, a display shows it at once, and nothing is lost while 
   // What is undone on another page is shown.
   await rename("Second", "Later");
   await pages.getByRole("button", { name: "Morning" }).click();
+  // On a busy PC the key comes before the page, and then it is for the one before it.
+  await expect(pages.getByRole("button", { name: "Morning" })).toHaveAttribute("aria-current", "page");
   await studio.keyboard.press("Control+z");
   await expect(pages.getByRole("button", { name: "Second" })).toHaveAttribute("aria-current", "page");
   await pages.getByRole("button", { name: "Morning" }).click();
@@ -93,4 +95,67 @@ test("a screen is edited, a display shows it at once, and nothing is lost while 
   await expect(onDisplay("Morning")).toBeVisible();
   // Its files, and which values it wants to hear of: nothing that does something.
   expect(sent.filter((path) => !/^\/api\/(files|live)\//.test(path))).toEqual([]);
+});
+
+test("a new screen from a size is on a display, and one that is deleted comes back to it", async ({
+  page: studio,
+  context,
+}) => {
+  await server.kill();
+  const token = await server.start();
+  const display = await context.newPage();
+  await display.goto(server.display());
+  const code = await display.getByRole("heading", { name: /^[A-Z]{6}$/ }).textContent();
+  await studio.goto(server.studio("screens"));
+  await giveToken(studio, token);
+  await studio.getByRole("button", { name: "Add a display" }).click();
+  await studio.getByLabel("Code").fill(code);
+  await studio.getByLabel("Name").fill("Panel");
+  await studio.getByRole("button", { name: "Let in" }).click();
+  await expect(studio.getByRole("article", { name: "Panel" })).toBeVisible();
+
+  await studio.getByRole("button", { name: "New screen" }).click();
+  await studio.getByLabel("Name").fill("Kitchen");
+  await studio.getByLabel("Another size").check();
+  await studio.getByLabel("Width (px)").fill("600");
+  await studio.getByLabel("Height (px)").fill("1024");
+  await studio.getByLabel("Show it on").selectOption({ label: "Panel" });
+  await studio.getByRole("button", { name: "Make it" }).click();
+  await expect(studio).toHaveURL(/#edit\/kitchen/);
+  await expect(display.locator('.stage[data-page="main"]')).toBeVisible();
+
+  const get = async (path) => {
+    const headers = { Authorization: `Bearer ${token}` };
+    return (await context.request.get(new URL(path, server.display()).href, { headers })).json();
+  };
+  const shows = (screen) =>
+    expect
+      .poll(async () => (await get("/api/displays")).displays.find(({ title }) => title === "Panel").screen)
+      .toBe(screen);
+  await shows("mine/kitchen");
+  expect((await get("/api/files/screens/kitchen")).size).toEqual({ width: 600, height: 1024 });
+
+  // Another one is dragged onto it, and the first one is given back with the keyboard.
+  await studio.goto(server.studio("screens"));
+  const more = studio.getByRole("button", { name: "More for Kitchen", exact: true });
+  await more.click();
+  await studio.getByRole("menuitem", { name: "Duplicate" }).click();
+  await studio
+    .getByRole("button", { name: "Kitchen copy, settings" })
+    .dragTo(studio.getByRole("button", { name: "Panel, settings" }));
+  await shows("mine/kitchen-copy");
+  await more.focus();
+  await studio.keyboard.press("Enter");
+  await studio.getByRole("menuitemradio", { name: "Show on Panel" }).focus();
+  await studio.keyboard.press("Enter");
+  await shows("mine/kitchen");
+
+  await more.click();
+  await studio.getByRole("menuitem", { name: "Delete" }).click();
+  await expect(studio.getByRole("dialog")).toContainText("Panel shows it now");
+  await studio.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(studio.getByRole("article", { name: "Kitchen", exact: true })).toBeHidden();
+  await studio.getByRole("button", { name: "Take it back" }).click();
+  await expect(studio.getByRole("article", { name: "Kitchen", exact: true })).toBeVisible();
+  await shows("mine/kitchen");
 });

@@ -1,5 +1,5 @@
 import type { Alerts, Displays, Screen, Settings, Theme, ThemeChanges, Widget } from "../../formats/types.ts";
-import { Doc, type Server } from "./document.ts";
+import { Doc, type Server, type State } from "./document.ts";
 import type { Unsaved } from "./unsaved.ts";
 
 /** What can be opened here. The connections aren't: they have secrets. */
@@ -41,6 +41,12 @@ export class Files {
     });
     this.#open.set(path, opened as unknown as Doc<never>);
     return opened;
+  }
+
+  /** Saves what waits of this one, if it is open here. How it stands when that can't be done. */
+  async save<K extends keyof Kinds>(kind: K, id?: string): Promise<State<Kinds[K]> | undefined> {
+    const document = this.#open.get(pathOf(kind, id)) as Doc<Kinds[K]> | undefined;
+    return !document || (await document.flush()) ? undefined : document.state();
   }
 
   /** A file was changed, by whoever: this is its version now, and none when it is gone. */

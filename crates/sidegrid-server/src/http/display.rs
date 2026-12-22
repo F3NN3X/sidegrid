@@ -5,7 +5,7 @@ use super::control::within;
 use super::live::not_on_it;
 use super::{Shared, asked, display, pages, said};
 use crate::displays::Caller;
-use crate::logic::{Act, MOST_MUTED, SCRIPT, script, words};
+use crate::logic::{Act, MOST_MUTED, No, SCRIPT, script, words};
 use crate::store::{Refused, disk};
 use crate::themes;
 use crate::values::commands::{NotDone, check};
@@ -202,8 +202,18 @@ pub async fn touch(State(shared): App, Extension(caller): Who, uri: Uri, body: B
     } else {
         Act::Touch
     };
-    shared.logic.act(Some(&display), act).await?;
-    Ok(StatusCode::NO_CONTENT.into_response())
+    let is_screen = touch.screen.is_some();
+    match shared.logic.act(Some(&display), act).await {
+        // The user can delete one that this one opens.
+        Err(No::Missing) if is_screen => {
+            let say = "The screen this opens isn't there any more.";
+            Err(Wrong::new(StatusCode::NOT_FOUND, "missing", say))
+        }
+        done => {
+            done?;
+            Ok(StatusCode::NO_CONTENT.into_response())
+        }
+    }
 }
 
 /// Whether what a command needs is switched on: in the settings, and for the display it comes from. The app is no display.

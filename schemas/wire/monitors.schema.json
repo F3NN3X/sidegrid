@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireMonitors",
+  "description": "GET /api/monitors: the monitors of this PC that are on now.",
+  "type": "object",
+  "properties": {
+    "monitors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireMonitor",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "The name its maker gave it. Empty: Windows knows none."
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "In px, as it stands: one that is turned is higher than it is wide."
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "title",
+          "width",
+          "height"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "monitors"
+  ],
+  "additionalProperties": false
+}

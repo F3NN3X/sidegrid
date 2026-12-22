@@ -117,6 +117,16 @@ pub async fn delete(State(shared): App, Path((kind, id)): Name, headers: HeaderM
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
+/// The one that was thrown away in the version of `If-Match`, as it was, and with this name from now on.
+pub async fn put_back(State(shared): App, Path((kind, id)): Name, headers: HeaderMap) -> Answer {
+    let doc = Doc::new(Kind::named(&kind)?, Some(&id))?;
+    let MadeFrom::Version(version) = made_from(&headers)? else {
+        return Err(Wrong::missing());
+    };
+    let put = Arc::clone(&shared).files(move |store| store.put_back(&doc, &version));
+    saved(&shared, StatusCode::CREATED, put.await?).await
+}
+
 /// What the checker says about it, without saving it.
 pub async fn check(State(shared): App, Path((kind, id)): Name, body: Bytes) -> Answer {
     let doc = Doc::new(Kind::named(&kind)?, Some(&id))?;

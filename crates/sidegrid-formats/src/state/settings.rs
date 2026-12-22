@@ -2,7 +2,7 @@
 //! a place other than the one it shows.
 use super::{address, items, repeats, screens, text, unique};
 use crate::explain::join;
-use crate::finding::{Rule, Sink};
+use crate::finding::{Level, Rule, Sink};
 use serde_json::Value;
 use std::path::Path;
 
@@ -12,7 +12,7 @@ pub(super) fn check(doc: &Value, root: &Path, sink: &mut Sink) {
         .and_then(Value::as_str)
         .filter(|n| *n != "fit")
     {
-        screens::find(root, name, "screen", sink);
+        screens::find(root, name, "screen", Level::Error, sink);
     }
     if let Some(found) = doc.pointer("/network/data/address").and_then(Value::as_str) {
         address::check(found, "network.data.address", sink);

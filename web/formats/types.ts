@@ -8367,12 +8367,26 @@ export interface WireMakeCopy {
    * What people see. Left out: as it was.
    */
   title?: string;
+  size?: WireCopySize;
   /**
    * For a screen of a package: which connection it shows of a kind, by the package and its kind as a connection says it, such as f3nn3x.proxmox/server. Left out: the only one of that kind. A card gets one when the kind it reads can be told (the plugin has one kind, or the widget's commands are all for one); for the rest, the one that was named, if one alone was named for that package. Otherwise it has none yet.
    */
   connections?: {
     [k: string]: Id;
   };
+}
+/**
+ * For a screen: the display it is for. Left out: as it was.
+ */
+export interface WireCopySize {
+  /**
+   * In px.
+   */
+  width: number;
+  /**
+   * In px.
+   */
+  height: number;
 }
 /**
  * One thing a package may do, as a person reads it.
@@ -8389,6 +8403,26 @@ export interface WireMay {
    * What is sent for it, to be written small under that.
    */
   more?: string;
+}
+/**
+ * GET /api/monitors: the monitors of this PC that are on now.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireMonitors".
+ */
+export interface WireMonitors {
+  monitors: WireMonitor[];
+}
+export interface WireMonitor {
+  /**
+   * The name its maker gave it. Empty: Windows knows none.
+   */
+  title: string;
+  /**
+   * In px, as it stands: one that is turned is higher than it is wide.
+   */
+  width: number;
+  height: number;
 }
 /**
  * The answer to POST /api/packages, with the file of a package, and to POST /api/package-folder: what the user has to know. Nothing is installed yet.

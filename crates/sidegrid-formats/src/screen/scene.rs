@@ -1,5 +1,6 @@
 //! Where a screen is read: the packages it may name, and its own pages.
 use crate::explain::suggest;
+use crate::finding::Level;
 use crate::known::Known;
 use crate::names::is_id;
 use std::cell::RefCell;
@@ -64,6 +65,16 @@ impl<'a> Scene<'a> {
             format!("the screen has no page called \"{id}\""),
             suggest(id, &all),
         ))
+    }
+
+    /// How bad it is that this screen isn't there. The user can delete one that others of theirs open: those can still be saved, and
+    /// such a touch does nothing.
+    pub fn without(&self, screen: &str) -> Level {
+        let own = screen.strip_prefix("mine/").filter(|part| is_id(part));
+        match own.filter(|_| !self.around.closed()) {
+            Some(_) => Level::Warning,
+            None => Level::Error,
+        }
     }
 
     /// Whether this is the name of a screen: in the form of a part's name, and there when the package is known.

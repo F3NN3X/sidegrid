@@ -12855,6 +12855,30 @@
           "pattern": "\\S",
           "description": "What people see. Left out: as it was."
         },
+        "size": {
+          "type": "object",
+          "properties": {
+            "width": {
+              "type": "integer",
+              "description": "In px.",
+              "minimum": 100,
+              "maximum": 16384
+            },
+            "height": {
+              "type": "integer",
+              "description": "In px.",
+              "minimum": 100,
+              "maximum": 16384
+            }
+          },
+          "required": [
+            "width",
+            "height"
+          ],
+          "additionalProperties": false,
+          "title": "WireCopySize",
+          "description": "For a screen: the display it is for. Left out: as it was."
+        },
         "connections": {
           "type": "object",
           "additionalProperties": {
@@ -12884,6 +12908,45 @@
       },
       "required": [
         "say"
+      ],
+      "additionalProperties": false
+    },
+    "WireMonitors": {
+      "title": "WireMonitors",
+      "description": "GET /api/monitors: the monitors of this PC that are on now.",
+      "type": "object",
+      "properties": {
+        "monitors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireMonitor",
+            "properties": {
+              "title": {
+                "type": "string",
+                "description": "The name its maker gave it. Empty: Windows knows none."
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "In px, as it stands: one that is turned is higher than it is wide."
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "title",
+              "width",
+              "height"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "monitors"
       ],
       "additionalProperties": false
     },

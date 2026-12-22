@@ -1,0 +1,191 @@
+import { useRef, useState } from "react";
+import type { Display, Displays, WireDisplay } from "../../formats/types.ts";
+import { Ask } from "../../ui/ask.tsx";
+import { Button, Buttons } from "../../ui/button.tsx";
+import { Choice } from "../../ui/choice.tsx";
+import { Details, Group } from "../../ui/details.tsx";
+import { Field } from "../../ui/field.tsx";
+import { NumberField } from "../../ui/number.tsx";
+import { Segments } from "../../ui/segments.tsx";
+import { Slider } from "../../ui/slider.tsx";
+import { Switch } from "../../ui/switch.tsx";
+import type { Doc } from "../files/document.ts";
+import { remove, set } from "./changes.ts";
+import { wordsOf } from "./display-card.tsx";
+import { Name } from "./name.tsx";
+
+/** What they are when nothing is said: see schemas/display.schema.json. */
+const [REST, BRIGHT] = [5, 100];
+/** What dimming begins with. */
+const DIM = { minutes: 10, brightness: 20 };
+const EFFECTS = [
+  { value: "all", title: "All" },
+  { value: "calm", title: "Calm" },
+  { value: "none", title: "None" },
+] as const;
+
+interface Props {
+  display: WireDisplay;
+  /** Its settings. */
+  own: Display;
+  file: Doc<Displays>;
+  /** The screens it can be given. */
+  screens: { value: string; title: string }[];
+  /** The pages of the one it shows. */
+  pages: readonly { id: string; title: string }[];
+  onShow: (screen: string | undefined) => void;
+  /** Opens the screen it shows. Left out: that isn't one of the user's. */
+  onEdit?: () => void;
+  onSendAway: () => void;
+  onLetIn: () => void;
+  onClose: () => void;
+}
+
+/** A display's own settings: only those that it obeys. */
+export function DisplayDetails({ display, own, file, screens, pages, onShow, onEdit, ...more }: Props) {
+  const { id } = own;
+  /** What is asked about: another window can send it away meanwhile, and then this is no yes to remove it. */
+  const [asks, setAsks] = useState<"away" | "remove">();
+  const by = useRef<HTMLButtonElement>(null);
+  const put = (next: Partial<Display>, as?: string) => file.change(set(id, next), { as: as && `${id} ${as}` });
+  /** What is as usual isn't written. */
+  const flip = (key: keyof Display, usual: boolean) => ({
+    checked: own[key] === undefined ? usual : own[key] === true,
+    onChange: (event: { target: HTMLInputElement }) =>
+      put({ [key]: event.target.checked === usual ? undefined : event.target.checked }),
+  });
+  const { idle } = own;
+  const isPaired = display.paired;
+  const done = () => {
+    setAsks(undefined);
+    if (asks !== (isPaired ? "away" : "remove")) return;
+    if (isPaired) return more.onSendAway();
+    more.onClose();
+    file.change(remove(id));
+  };
+  return (
+    <Details title={own.title} about={wordsOf(display)[1]} onClose={more.onClose}>
+      <Group>
+        <Name
+          title={own.title}
+          onName={(title) => file.change(set(id, { title }), { as: `${id} title`, isTyped: true })}
+        />
+        {asks ? (
+          <Ask by={by} yes={asks === "away" ? "Send away" : "Remove"} onYes={done} onNo={() => setAsks(undefined)}>
+            {asks === "away"
+              ? "It shows nothing any more until it is let in again with a new code. Its settings stay."
+              : "Its settings go too."}
+          </Ask>
+        ) : (
+          <Buttons>
+            {onEdit && (
+              <Button icon="edit" onClick={onEdit}>
+                Edit its screen
+              </Button>
+            )}
+            {!isPaired && <Button onClick={more.onLetIn}>Let in again</Button>}
+            <Button ref={by} onClick={() => setAsks(isPaired ? "away" : "remove")}>
+              {isPaired ? "Send away" : "Remove"}
+            </Button>
+          </Buttons>
+        )}
+      </Group>
+      <Group title="What it shows">
+        <Field label="Screen">
+          <Choice
+            value={own.screen ?? ""}
+            options={[{ value: "", title: "As displays without their own" }, ...screens]}
+            onChange={(event) => onShow(event.target.value || undefined)}
+          />
+        </Field>
+        <Field label="Page">
+          <Choice
+            value={own.page ?? ""}
+            options={[
+              { value: "", title: "As rules and touches say" },
+              ...pages.map((page) => ({ value: page.id, title: `Always ${page.title}` })),
+            ]}
+            onChange={(event) => put({ page: event.target.value || undefined })}
+          />
+        </Field>
+        {!own.page && (
+          <>
+            <Field label="Rules change its page" across>
+              <Switch {...flip("rules", true)} />
+            </Field>
+            {own.rules !== false && (
+              <Field label="After a touch, rules wait (minutes)" across>
+                <NumberField
+                  value={own.rest ?? REST}
+                  min={0}
+                  max={120}
+                  onValue={(rest = REST) => put({ rest: rest === REST ? undefined : rest })}
+                />
+              </Field>
+            )}
+          </>
+        )}
+      </Group>
+      <Group title="On the display">
+        <Field label="Page dots, and swipe between pages" across>
+          <Switch {...flip("dots", false)} />
+        </Field>
+        <Field label="Page rail and what else is pinned" across>
+          <Switch {...flip("pinned", true)} />
+        </Field>
+        <Field label="Island" across>
+          <Switch {...flip("island", true)} />
+        </Field>
+        <Field label="Effects of the theme" across>
+          <Segments
+            options={EFFECTS}
+            value={own.effects ?? "all"}
+            onValue={(effects) => put({ effects: effects === "all" ? undefined : effects })}
+          />
+        </Field>
+        <Field label="Blur behind an alert" across>
+          <Switch {...flip("blur", true)} />
+        </Field>
+      </Group>
+      <Group title="Light">
+        <Field label="Brightness">
+          <Slider
+            unit="%"
+            value={own.brightness ?? BRIGHT}
+            onValue={(value) => put({ brightness: value === BRIGHT ? undefined : value }, "brightness")}
+          />
+        </Field>
+        <Field label="Dim when nobody touches it" across>
+          <Switch checked={idle !== undefined} onChange={(e) => put({ idle: e.target.checked ? DIM : undefined })} />
+        </Field>
+        {idle && (
+          <>
+            <Field label="After (minutes)" across>
+              <NumberField
+                value={idle.minutes}
+                min={1}
+                max={1440}
+                onValue={(minutes = DIM.minutes) => put({ idle: { ...idle, minutes } })}
+              />
+            </Field>
+            <Field label="Brightness then">
+              <Slider
+                unit="%"
+                value={idle.brightness}
+                onValue={(brightness) => put({ idle: { ...idle, brightness } }, "dimmed")}
+              />
+            </Field>
+          </>
+        )}
+      </Group>
+      <Group title="What a touch on it may do">
+        <Field label="Answer coding agents" across>
+          <Switch {...flip("answer", false)} />
+        </Field>
+        <Field label="Press Stream Deck keys" across>
+          <Switch {...flip("press", false)} />
+        </Field>
+      </Group>
+    </Details>
+  );
+}

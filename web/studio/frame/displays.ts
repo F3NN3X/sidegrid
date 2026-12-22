@@ -17,7 +17,8 @@ function put(now: Displays) {
   for (const call of listeners) call();
 }
 
-async function look() {
+/** Looks now, for whoever just changed something. */
+export async function look() {
   try {
     const answer = await ask("/api/displays");
     if (!answer.ok) throw new Error(answer.statusText);

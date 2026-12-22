@@ -2,7 +2,7 @@
 use super::Check;
 use super::info::Kind;
 use crate::explain::join;
-use crate::finding::Rule;
+use crate::finding::{Level, Rule};
 use crate::names::{Slot, list, nearest, slots};
 use crate::used::{Given, Sent, Typed};
 use serde_json::{Map, Value};
@@ -86,13 +86,14 @@ impl Check<'_> {
             if text.contains('{') {
                 self.template(text, &join(at, key));
             } else if let Some(scene) = self.scene {
-                let found = if key == "page" {
-                    scene.page(text)
+                let (found, level) = if key == "page" {
+                    (scene.page(text), Level::Error)
                 } else {
-                    scene.screen(text)
+                    (scene.screen(text), scene.without(text))
                 };
                 if let Err((problem, fix)) = found {
-                    self.sink.error(Rule::Names, &join(at, key), problem, fix);
+                    self.sink
+                        .add(level, Rule::Names, &join(at, key), problem, fix);
                 }
             }
         }
