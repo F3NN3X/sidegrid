@@ -44,8 +44,35 @@
 .bar[data-upright] > [data-part="bar-fill"] {
   transform: translateY(calc((1 - var(--share, 0)) * 100%));
 }
+.bar[data-blocks] {
+  display: flex;
+  gap: calc(var(--size) * var(--heading) * 0.4);
+  min-width: min-content;
+}
+.bar[data-blocks] > [data-part="bar"] {
+  flex: 1;
+  min-width: calc(var(--size) * var(--heading) * 1.4);
+  overflow: hidden;
+}
+.bar[data-blocks] > * > [data-part="bar-fill"] {
+  height: 100%;
+  /* A little farther than its edge: an empty one shows nothing of it, also where it ends within a pixel. */
+  transform: translateX(calc((clamp(0, var(--own), 1) - 1) * 105%));
+}
+.bar[data-blocks][data-cells] > [data-part="bar"] {
+  visibility: hidden;
+}
+.bar[data-blocks][data-upright] {
+  flex-direction: column-reverse;
+}
+.bar[data-blocks][data-upright] > [data-part="bar"] {
+  min-width: 0;
+}
+.bar[data-blocks][data-upright] > * > [data-part="bar-fill"] {
+  transform: translateY(calc((1 - clamp(0, var(--own), 1)) * 105%));
+}
 @media (prefers-reduced-motion: no-preference) {
-  .bar > [data-part="bar-fill"] {
+  .bar [data-part="bar-fill"] {
     transition: transform 0.4s;
   }
 }

@@ -343,7 +343,7 @@ export class Scope {
     return (look) => {
       const get = (name: string) => this.names.get(this.names.whole(name)(look), look);
       const isSo = holds(
-        filled(when, (text) => this.names.whole(text)(look)),
+        filled(when, (text) => this.names.whole(text)(look), get),
         get,
       );
       return steady(isSo, look);

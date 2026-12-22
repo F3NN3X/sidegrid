@@ -22,6 +22,12 @@
       "type": "boolean",
       "description": "Stands instead of lies."
     },
+    "blocks": {
+      "type": "integer",
+      "description": "Made of so many blocks. The last one that is filled can be so in part.",
+      "minimum": 2,
+      "maximum": 20
+    },
     "wave": {
       "type": "boolean",
       "description": "Drawn as a wave of sound, for the place in a track."

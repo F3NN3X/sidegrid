@@ -64,7 +64,7 @@ A colour the user picks: a role of the theme, or #rrggbb.
 
 The icons that come with Sidegrid. A theme may redraw any of them.
 
-The words: `alert`, `back`, `bell`, `bolt`, `calendar`, `camera`, `chat`, `clear`, `clock`, `close`, `cloud`, `cpu`, `disk`, `down`, `drizzle`, `drop`, `fan`, `file`, `fog`, `game`, `globe`, `gpu`, `headphones`, `heat`, `home`, `light`, `list`, `memory`, `mic`, `moon`, `music`, `mute`, `network`, `news`, `next`, `pause`, `picture`, `play`, `prev`, `rain`, `record`, `scene`, `server`, `sliders`, `snow`, `storm`, `sun`, `timer`, `train`, `trophy`, `up`, `volume`, `weather`, `wind`.
+The words: `alert`, `back`, `battery`, `bell`, `bolt`, `calendar`, `camera`, `chat`, `clear`, `clock`, `close`, `cloud`, `cpu`, `disk`, `down`, `drizzle`, `drop`, `fan`, `file`, `fog`, `game`, `globe`, `gpu`, `headphones`, `headset`, `heat`, `home`, `keyboard`, `light`, `list`, `memory`, `mic`, `moon`, `mouse`, `music`, `mute`, `network`, `news`, `next`, `pause`, `phone`, `picture`, `play`, `prev`, `rain`, `record`, `scene`, `server`, `sliders`, `snow`, `storm`, `sun`, `timer`, `train`, `trophy`, `up`, `volume`, `weather`, `wind`.
 
 ### Id
 

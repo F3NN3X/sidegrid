@@ -46,6 +46,7 @@ const MANY: Record<string, [number, number]> = {
 /** What some fields of a list hold. */
 const WORDS: Record<string, string[]> = {
   name: ["Example", "Harbour", "Lantern", "Meadow", "Pebble", "Quarry", "Ripple", "Summit", "Thicket", "Willow"],
+  icon: ["mouse", "keyboard", "headset", "game", "mic", "phone", "battery"],
   text: ["Good evening", "That was close", "What is this song?", "See you tomorrow, and thanks for the stream"],
 };
 /** Lists whose names are nothing like others. */
@@ -94,6 +95,7 @@ function wordOf({ states = {}, map = {} }: Value, sample: Sample, i: number): st
 }
 
 function textOf(name: string, sample: Sample, i: number): string {
+  if (name === "icon") return WORDS.icon[i % WORDS.icon.length];
   const longest = LONGEST[name];
   if (sample === "long") return longest?.[i % longest.length] ?? (i > 0 ? `${LONG} ${i + 1}` : LONG);
   const words = WORDS[name.split(".").at(-1) ?? ""] ?? ["Example"];

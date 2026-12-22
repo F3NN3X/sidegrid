@@ -3,7 +3,7 @@ import { Icon } from "../../icons/icon";
 import type { Scope } from "../../scope";
 import type { Look } from "../../values/readers";
 import { mark, states } from "../../write";
-import { common } from "../common";
+import { common, isLoud } from "../common";
 
 /** The shortest a round takes: nothing on a page goes round faster than once a second. */
 const ROUND = 1000;
@@ -15,22 +15,30 @@ export function roundOf(value: unknown): string | undefined {
 }
 
 export function SymbolElement({ spec, scope }: { spec: SymbolSpec; scope: Scope }) {
-  const { spin, state, size = "M" } = spec;
+  const { spin, state, fill, size = "M" } = spec;
   const start = (node: HTMLSpanElement) => {
     const readState = scope.states(state);
     const read = typeof spin === "string" ? scope.value(spin) : undefined;
+    const readFill = fill === undefined ? undefined : scope.value(fill);
     return (look: Look) => {
       const round = roundOf(read ? read(look).value : spin);
       const now = readState(look);
       mark(node, "data-state", states(...now));
-      scope.means(node, ...now);
+      const full = readFill?.(look);
+      scope.means(node, full?.state, ...now);
+      if (full) {
+        mark(node, "data-role", now.find(isLoud) ?? full.role);
+        mark(node, "data-old", full.isOld ? "" : undefined);
+        node.style.setProperty("--share", full.share.toFixed(4));
+      }
       mark(node, "data-spins", round ? "" : undefined);
       if (round) node.style.setProperty("--round", round);
     };
   };
   return (
-    <span className="symbol" {...common(spec)} data-size={size} ref={scope.write(start)}>
-      <Icon name={spec.symbol} scope={scope} />
+    <span className="symbol" {...common(spec)} data-size={size} data-fills={fill && ""} ref={scope.write(start)}>
+      <Icon name={spec.symbol} scope={scope} isWhole={fill !== undefined} />
+      {fill !== undefined && <Icon name={spec.symbol} scope={scope} isWhole />}
     </span>
   );
 }

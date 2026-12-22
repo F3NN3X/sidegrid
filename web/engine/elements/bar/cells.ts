@@ -20,6 +20,8 @@ const made = (name: string, attributes: Record<string, string | number>) => {
 export class Cells {
   readonly #bar: HTMLElement;
   readonly #isUpright: boolean;
+  /** How many there are, when the widget says so. */
+  readonly #blocks?: number;
   readonly #sizes: ResizeObserver;
   #drawing: Drawing | undefined;
   #size = { width: 0, height: 0 };
@@ -28,8 +30,8 @@ export class Cells {
   #peak = 0;
   #kinds = new Map<string, { pattern: SVGElement; place: Element }>();
 
-  constructor(bar: HTMLElement, isUpright: boolean) {
-    [this.#bar, this.#isUpright] = [bar, isUpright];
+  constructor(bar: HTMLElement, isUpright: boolean, blocks?: number) {
+    [this.#bar, this.#isUpright, this.#blocks] = [bar, isUpright, blocks];
     this.#sizes = new ResizeObserver(([{ contentRect }]) => {
       this.#size = contentRect;
       this.#lay();
@@ -66,7 +68,7 @@ export class Cells {
     const { width, height } = this.#size;
     const [long, high] = this.#isUpright ? [height, width] : [width, height];
     if (!drawing?.cell || long === 0 || high === 0) return;
-    const count = Math.max(FEWEST, Math.floor(long / ((high * drawing.width) / drawing.height)));
+    const count = this.#blocks ?? Math.max(FEWEST, Math.floor(long / ((high * drawing.width) / drawing.height)));
     if (count === this.#count) return;
     this.#count = count;
     this.#draw(drawing, drawing.cell);
@@ -111,6 +113,12 @@ export class Cells {
     const [count, { share, words }] = [this.#count, this.#now];
     const isKnown = !words.includes("missing");
     const filled = isKnown ? share * count : 0;
+    // Few blocks say too little when each is lit or not: the last one is cut where the value ends.
+    if (this.#blocks) {
+      this.#kind("full", 0, filled, ["lit", ...(words.length > 0 ? words : ["normal"])], 1);
+      this.#kind("rest", filled, count, isKnown ? ["unlit"] : ["missing", "unlit"], 0);
+      return;
+    }
     const full = Math.floor(filled + 0.001);
     const part = filled - full > 0.001 ? filled - full : 0;
     const from = full + (part > 0 ? 1 : 0);

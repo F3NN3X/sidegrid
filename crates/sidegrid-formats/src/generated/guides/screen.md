@@ -194,7 +194,7 @@ Something that is true or not. A name alone: there is one, and it isn't empty, o
 What a value is, held against something. More than one of these: all of them.
 
 - `value` (ValueName, needed): The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open.
-- `is` (text, number or `true` or `false` or list of text, number or `true` or `false`): It is this, or one of these.
+- `is` (text, number or `true` or `false` or list of text, number or `true` or `false`): It is this, or one of these. A setting with several choices stands for all of them: "{set.devices}".
 - `not` (text, number or `true` or `false` or list of text, number or `true` or `false`): It is none of these.
 - `above` (number, `auto` or ValueName): More than this.
 - `below` (number, `auto` or ValueName): Less than this.
@@ -493,7 +493,7 @@ A colour the user picks: a role of the theme, or #rrggbb.
 
 The icons that come with Sidegrid. A theme may redraw any of them.
 
-The words: `alert`, `back`, `bell`, `bolt`, `calendar`, `camera`, `chat`, `clear`, `clock`, `close`, `cloud`, `cpu`, `disk`, `down`, `drizzle`, `drop`, `fan`, `file`, `fog`, `game`, `globe`, `gpu`, `headphones`, `heat`, `home`, `light`, `list`, `memory`, `mic`, `moon`, `music`, `mute`, `network`, `news`, `next`, `pause`, `picture`, `play`, `prev`, `rain`, `record`, `scene`, `server`, `sliders`, `snow`, `storm`, `sun`, `timer`, `train`, `trophy`, `up`, `volume`, `weather`, `wind`.
+The words: `alert`, `back`, `battery`, `bell`, `bolt`, `calendar`, `camera`, `chat`, `clear`, `clock`, `close`, `cloud`, `cpu`, `disk`, `down`, `drizzle`, `drop`, `fan`, `file`, `fog`, `game`, `globe`, `gpu`, `headphones`, `headset`, `heat`, `home`, `keyboard`, `light`, `list`, `memory`, `mic`, `moon`, `mouse`, `music`, `mute`, `network`, `news`, `next`, `pause`, `phone`, `picture`, `play`, `prev`, `rain`, `record`, `scene`, `server`, `sliders`, `snow`, `storm`, `sun`, `timer`, `train`, `trophy`, `up`, `volume`, `weather`, `wind`.
 
 ### Id
 

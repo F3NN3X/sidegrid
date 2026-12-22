@@ -23,7 +23,20 @@
   width: 1em;
   height: 1em;
 }
+/* One that fills up is there twice: faint, and over it in the value's colour as much as is full. */
+.symbol[data-fills] > [data-part="icon"] {
+  grid-area: 1 / 1;
+  opacity: 0.35;
+}
+.stage .symbol[data-fills] > [data-part="icon"] + [data-part="icon"] {
+  color: var(--shape-level);
+  opacity: 1;
+  clip-path: inset(calc((var(--to, 1) - var(--share, 0) * (var(--to, 1) - var(--from, 0))) * 100%) 0 0);
+}
 @media (prefers-reduced-motion: no-preference) {
+  .symbol[data-fills] > [data-part="icon"] {
+    transition: clip-path 0.4s;
+  }
   .symbol[data-spins] > [data-part="icon"] {
     animation: round var(--round, 2s) linear infinite;
   }

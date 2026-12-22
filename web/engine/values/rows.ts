@@ -116,7 +116,7 @@ export class Rows {
     const quiet = { ...look, own: (key: string) => key !== row.own && look.own(key) };
     const get: Get = (name) => names.get(names.whole(name)(quiet), quiet);
     return holds(
-      filled(where, (text) => names.whole(text)(quiet)),
+      filled(where, (text) => names.whole(text)(quiet), get),
       get,
     );
   }

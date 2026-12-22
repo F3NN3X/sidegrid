@@ -217,6 +217,7 @@ It starts with the word `symbol`.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `symbol` | [IconName](README.md#iconname) or text | An icon by itself. | yes |
+| `fill` | [ValueName](README.md#valuename) | Fills it from below as far as this value has come, in the value's colour. The value needs a top. | no |
 | `spin` | number (0 to 6000) or [ValueName](README.md#valuename) | Turns it: a speed in rpm, or a value that is on. | no |
 
 It also takes everything in [ElementCommon](#elementcommon).
@@ -243,7 +244,7 @@ It starts with the word `gauge`.
 | --- | --- | --- | --- |
 | `gauge` | [ValueName](README.md#valuename) | The theme's gauge. The value needs a top. | yes |
 | `label` | [Template](README.md#template) | Left out, the value's own name. | no |
-| `icon` | [IconName](README.md#iconname) or text | An icon's name, or "{item.kind}" for one that follows a value. | no |
+| `icon` | [IconName](README.md#iconname) or text | Stands in the middle, in the place of the number and the label. A number beside it can say the value. | no |
 
 It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).
 
@@ -271,6 +272,7 @@ It starts with the word `bar`.
 | --- | --- | --- | --- |
 | `bar` | [ValueName](README.md#valuename) | How full something is. The value needs a top. | yes |
 | `upright` | `true` or `false` | Stands instead of lies. | no |
+| `blocks` | whole number (2 to 20) | Made of so many blocks. The last one that is filled can be so in part. | no |
 | `wave` | `true` or `false` | Drawn as a wave of sound, for the place in a track. | no |
 
 It also takes everything in [ElementCommon](#elementcommon), [ElementReading](#elementreading) and [ElementCommand](#elementcommand).
@@ -438,7 +440,7 @@ How a list is chosen from, and what happens when it's too long.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `where` | [Condition](conditions-and-actions.md#condition) | Only the items this holds for. | no |
-| `sort` | text | The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order. | no |
+| `sort` | text | The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order. An empty one keeps the order they come in. | no |
 | `limit` | whole number (1 to 200) or [ValueName](README.md#valuename) | At most this many. | no |
 | `overflow` | `more`, `turn`, `scroll` or `cut` | What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. A card can choose another. more when left out. | no |
 | `every` | number (3 to 120) | With turn: seconds until the next ones. | no |
