@@ -1,10 +1,11 @@
 // The one check, here and on GitHub: types, lint, tests, build, a short browser run, the desktop app and the built-in packages.
 // The web and the Rust steps don't need each other, so the two rows run side by side. Every step runs also after one
-// failed. Prints a summary, and exits 1 when anything failed.
+// failed. Prints a summary, and exits 1 when anything failed. `npm run check -- web` or `rust` runs only that row: on GitHub each has a
+// machine of its own.
 import { spawn } from "node:child_process";
 
-const ROWS = [
-  [
+const ROWS = {
+  web: [
     ["formats", "node tools/formats.mjs --check && node tools/docs.mjs --check"],
     ["types", "npx tsc"],
     ["lint", "npx biome ci --error-on-warnings"],
@@ -12,13 +13,18 @@ const ROWS = [
     ["build", "npm run build --silent"],
     ["browser", "npx playwright test"],
   ],
-  [
+  rust: [
     ["rust format", "cargo fmt --all --check"],
     ["rust lint", "cargo clippy --workspace --all-targets --locked --quiet -- -D warnings"],
     ["rust tests", "cargo test --workspace --locked --quiet"],
     ["packages", "cargo run -q --locked -p sidegrid-cli -- check builtin --strict"],
   ],
-];
+};
+const [only] = process.argv.slice(2);
+if (only && !Object.hasOwn(ROWS, only)) {
+  console.error(`There is no ${only}. There are: ${Object.keys(ROWS).join(", ")}.`);
+  process.exit(1);
+}
 
 /** Runs one step and prints its output in one piece, so the two rows don't mix. */
 function run([name, command]) {
@@ -46,7 +52,7 @@ async function row(steps) {
   return results;
 }
 
-const results = (await Promise.all(ROWS.map(row))).flat();
+const results = (await Promise.all((only ? [ROWS[only]] : Object.values(ROWS)).map(row))).flat();
 
 console.log("\nsummary");
 for (const { name, ok, seconds } of results)
