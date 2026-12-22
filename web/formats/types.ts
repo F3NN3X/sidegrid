@@ -5667,6 +5667,12 @@ export interface Settings {
   look?: LookSettings;
   units?: UnitSettings;
   network?: NetworkSettings;
+  /**
+   * The user's own names for values, by the id of the value: people read this one wherever the value is shown. Left out: each has the name its source gives it.
+   */
+  names?: {
+    [k: string]: string;
+  };
   updates?: UpdateSettings;
   safety?: SafetySettings;
   notices?: NoticeSettings;
@@ -8040,7 +8046,7 @@ export interface WireLibrary {
   /**
    * What can't be read now, so nobody knows which files it uses.
    */
-  unsure: WireLibraryUse[];
+  unsure: WireUse[];
 }
 export interface WireLibraryFile {
   /**
@@ -8070,19 +8076,19 @@ export interface WireLibraryFile {
    * Why it can't be used, in a sentence.
    */
   problem?: string;
-  uses: WireLibraryUse[];
+  uses: WireUse[];
   /**
    * Stands for all that a delete has to tell of first, and is given back with it: ?told=. Left out: nothing uses it.
    */
   told?: string;
 }
 /**
- * Something of the user's own that uses a file.
+ * Something of the user's own that uses a file, a value or a connection.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
- * via the `definition` "WireLibraryUse".
+ * via the `definition` "WireUse".
  */
-export interface WireLibraryUse {
+export interface WireUse {
   kind: "settings" | "displays" | "connections" | "alerts" | "screens" | "widgets" | "themes" | "changes";
   /**
    * Of the screen, the widget or the theme, or of the one alert.
@@ -8104,6 +8110,10 @@ export interface WireLibraryUse {
    * The screen is a template.
    */
   template?: boolean;
+  /**
+   * Of a screen: the rules for its pages or its island ask for it.
+   */
+  rules?: boolean;
 }
 /**
  * What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, asks, pair) come at once, and all of them when it connects. The files event is for the app and the studio alone.
@@ -9087,6 +9097,39 @@ export interface WireSeenAlert {
   id: string;
 }
 /**
+ * GET /api/sensor-programs: the programs that answer with the readings of a PC. One of them is the main one, which the widgets for this PC read.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSensorPrograms".
+ */
+export interface WireSensorPrograms {
+  programs: WireSensorProgram[];
+}
+export interface WireSensorProgram {
+  /**
+   * Where it answers.
+   */
+  address: string;
+  /**
+   * What it says it is, such as Rust Panel. Left out: it doesn't say, or doesn't answer.
+   */
+  title?: string;
+  /**
+   * It is the one that is read.
+   */
+  main: boolean;
+  answers: boolean;
+}
+/**
+ * The body of POST /api/sensor-try, which asks once at this address, answers with WireTried and saves nothing.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSensorTry".
+ */
+export interface WireSensorTry {
+  address: string;
+}
+/**
  * The answer to POST /api/connections/{id}/sign-in, and to GET while that is on: what the user has to do now. GET /api/connections says when it is done.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -9341,6 +9384,19 @@ export interface WireTypedConnection {
   };
 }
 /**
+ * GET /api/value-uses?name= and GET /api/connections/<id>/uses: what of the user's own shows, reads or does something with a value, or with anything of a connection.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireUses".
+ */
+export interface WireUses {
+  uses: WireUse[];
+  /**
+   * What can't be read now, so nobody knows what it uses.
+   */
+  unsure: WireUse[];
+}
+/**
  * What GET /api/values answers: every value there can be, and where each comes from. What they are now comes over the live connection.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -9381,9 +9437,13 @@ export interface WireValue {
    */
   source: string;
   /**
-   * The name people see.
+   * The name people see: the user's own, when there is one.
    */
   label: string;
+  /**
+   * The name its source gives it, when label is the user's own.
+   */
+  given?: string;
   type:
     "number" | "text" | "word" | "bool" | "time" | "list" | "series" | "picture" | "video" | "color" | "meter" | "id";
   unit?: Unit;

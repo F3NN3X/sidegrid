@@ -3,7 +3,7 @@ use super::answer::Wrong;
 use super::{
     Shared, agents, alerts, backups, connections, control, copies, copy, decks, display, drafts,
     files, history, library, live, monitors, outside_picture, own, packages, pages, pair, parts,
-    plugin_picture, status, ticket, values,
+    plugin_picture, sensors, status, ticket, uses, values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -97,6 +97,7 @@ const REMOTE: &str = "/api/remotes/{id}";
 const CONNECTIONS: &str = "/api/connections";
 const CONNECTION: &str = "/api/connections/{id}";
 const CONNECTION_OFF: &str = "/api/connections/{id}/off";
+const CONNECTION_USES: &str = "/api/connections/{id}/uses";
 const SIGN_IN: &str = "/api/connections/{id}/sign-in";
 const KINDS: &str = "/api/connection-kinds";
 const TRY: &str = "/api/connection-try";
@@ -165,6 +166,7 @@ pub fn table() -> Vec<Route> {
         route(Method::PUT, CONNECTION, ThisPc, connections::change),
         route(Method::DELETE, CONNECTION, ThisPc, connections::remove),
         route(Method::PUT, CONNECTION_OFF, ThisPc, connections::off),
+        route(Method::GET, CONNECTION_USES, ThisPc, uses::of_connection),
         route(Method::POST, SIGN_IN, ThisPc, connections::sign_in),
         route(Method::GET, SIGN_IN, ThisPc, connections::to_do),
         route(Method::GET, BACK, Anyone, connections::back),
@@ -172,6 +174,13 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, KINDS, ThisPc, connections::kinds),
         route(Method::POST, TRY, ThisPc, connections::attempt),
         route(Method::GET, "/api/places", ThisPc, connections::places),
+        route(
+            Method::GET,
+            "/api/sensor-programs",
+            ThisPc,
+            sensors::programs,
+        ),
+        route(Method::POST, "/api/sensor-try", ThisPc, sensors::attempt),
         route(Method::POST, "/api/decks", ThisPc, decks::add),
         route(Method::PUT, DECK, ThisPc, decks::change),
         route(Method::DELETE, DECK, ThisPc, decks::forget),
@@ -208,6 +217,7 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, "/api/control", Control, control::displays),
         route(Method::POST, "/api/control", Control, control::change),
         route(Method::GET, "/api/values", Display, values::list),
+        route(Method::GET, "/api/value-uses", ThisPc, uses::of_value),
         route(Method::GET, "/api/values/now", Display, values::now),
         route(Method::GET, "/api/live", Display, live::live),
         route(Method::POST, NAMES, Display, live::names).most(MOST_NAMES),

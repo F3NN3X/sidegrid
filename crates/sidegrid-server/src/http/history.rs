@@ -1,4 +1,4 @@
-//! `/api/history`: the readings of one value over a time, and taking all of them away.
+//! `/api/history`: the readings of one value over a time, and taking away those of one or of all.
 use super::answer::{Answer, Wrong, json};
 use super::live::not_on_it;
 use super::{Shared, asked};
@@ -16,6 +16,11 @@ type App = State<Arc<Shared>>;
 const LEAST: f64 = 1.0;
 const MOST: f64 = 43_200.0;
 
+fn not_kept() -> Wrong {
+    let say = "No readings are kept of a value with this name.";
+    Wrong::new(StatusCode::NOT_FOUND, "no-history", say)
+}
+
 pub async fn read(State(shared): App, Extension(caller): Extension<Caller>, uri: Uri) -> Answer {
     let name = asked(&uri, "name").unwrap_or_default();
     let may = |may: Arc<May>| {
@@ -26,8 +31,7 @@ pub async fn read(State(shared): App, Extension(caller): Extension<Caller>, uri:
         return Err(not_on_it());
     }
     if !shared.values.has_history(&name) {
-        let say = "No readings are kept of a value with this name.";
-        return Err(Wrong::new(StatusCode::NOT_FOUND, "no-history", say));
+        return Err(not_kept());
     }
     let span = asked(&uri, "span").and_then(|s| s.parse().ok());
     let span = span.filter(|minutes| (LEAST..=MOST).contains(minutes));
@@ -45,9 +49,20 @@ pub async fn read(State(shared): App, Extension(caller): Extension<Caller>, uri:
     Ok(json(StatusCode::OK, &read))
 }
 
-pub async fn clear(State(shared): App) -> Answer {
-    let history = Arc::clone(&shared.history);
-    let cleared = tokio::task::spawn_blocking(move || history.clear()).await;
+/// Takes them away for good: those of the value that is named, with a list those of its rows, or of all when none is.
+pub async fn clear(State(shared): App, uri: Uri) -> Answer {
+    let name = asked(&uri, "name");
+    if let Some(name) = &name
+        && !shared.values.keeps_any(name)
+    {
+        return Err(not_kept());
+    }
+    let (history, values) = (Arc::clone(&shared.history), Arc::clone(&shared.values));
+    let clear = move || match name {
+        Some(name) => history.forget(&|own| own == name || values.list_of(own) == Some(&name)),
+        None => history.clear(),
+    };
+    let cleared = tokio::task::spawn_blocking(clear).await;
     cleared.map_err(|_| Wrong::failed())?.map_err(|why| {
         let say = "The history can't be cleared now. Try again in a moment.";
         crate::log::say(&format!("the history can't be cleared: {why}"));

@@ -271,13 +271,26 @@ impl History {
 
     /// Takes everything away, in memory and on the disk.
     pub fn clear(&self) -> Result<(), String> {
+        self.take_away(Db::clear, Recent::clear)
+    }
+
+    /// The same for the values with these names. All others keep theirs.
+    pub fn forget(&self, is_it: &dyn Fn(&str) -> bool) -> Result<(), String> {
+        self.take_away(|db| db.forget(is_it), |recent| recent.forget(is_it))
+    }
+
+    fn take_away(
+        &self,
+        on_disk: impl FnOnce(&mut Db) -> Result<(), Trouble>,
+        in_memory: impl FnOnce(&mut Recent),
+    ) -> Result<(), String> {
         let mut kept = lock(&self.kept);
         let usable = self.usable(&mut kept, self.began.elapsed());
-        let cleared = usable.and_then(|()| kept.db.as_mut().map_or(Ok(()), Db::clear));
-        cleared.map_err(|trouble| match trouble {
+        let done = usable.and_then(|()| kept.db.as_mut().map_or(Ok(()), on_disk));
+        done.map_err(|trouble| match trouble {
             Trouble::Broken(why) | Trouble::Not(why) => why,
         })?;
-        lock(&self.recent).clear();
+        in_memory(&mut lock(&self.recent));
         Ok(())
     }
 }

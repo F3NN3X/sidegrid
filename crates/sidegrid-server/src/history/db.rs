@@ -343,6 +343,43 @@ impl Db {
         all.commit()?;
         self.ids.clear();
         self.unjoined.clear();
+        self.shrink()
+    }
+
+    /// Takes these names away with all that is kept of them, off the disk too. Every row has all values in it, so each is written anew.
+    pub fn forget(&mut self, is_it: &dyn Fn(&str) -> bool) -> Result<(), Trouble> {
+        let gone = self.ids.iter().filter(|(name, _)| is_it(name));
+        let gone: HashSet<u16> = gone.map(|(_, id)| *id).collect();
+        if gone.is_empty() {
+            return Ok(());
+        }
+        let all = Self::begin(&mut self.db)?;
+        for (table, size) in [("tens", TEN_SIZE), ("fives", FIVE_SIZE)] {
+            let starts = all
+                .prepare(&format!("SELECT start FROM {table}"))?
+                .query_map([], |row| row.get::<_, i64>(0))?
+                .collect::<Result<Vec<_>, _>>()?;
+            for start in starts {
+                let steps = row(&all, table, start as u64)?;
+                let stays = steps.chunks_exact(size);
+                let stays = stays.filter(|v| !gone.contains(&u16::from_le_bytes([v[0], v[1]])));
+                let stays: Vec<u8> = stays.flatten().copied().collect();
+                if stays.len() < steps.len() {
+                    put(&all, table, start as u64, &stays)?;
+                }
+            }
+        }
+        for id in &gone {
+            all.execute("DELETE FROM readings WHERE id = ?", [id])?;
+            all.execute("DELETE FROM names WHERE id = ?", [id])?;
+        }
+        all.commit()?;
+        self.ids.retain(|_, id| !gone.contains(id));
+        self.shrink()
+    }
+
+    /// What was taken away is in no part of the file any more.
+    fn shrink(&self) -> Result<(), Trouble> {
         self.db.execute_batch("VACUUM")?;
         // Somebody who is reading keeps the old pages for a moment. They go with the next one.
         let all = "PRAGMA wal_checkpoint(TRUNCATE)";

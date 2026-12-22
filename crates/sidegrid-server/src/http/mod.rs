@@ -28,9 +28,11 @@ mod parts;
 mod patient;
 mod places;
 mod plugin_picture;
+mod sensors;
 mod status;
 pub mod table;
 mod ticket;
+mod uses;
 mod values;
 
 use crate::agents::Agents;

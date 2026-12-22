@@ -12,6 +12,8 @@ export interface Found {
   /** Of one in a list its name comes first: Disk C, temperature. */
   label: string;
   type: Type;
+  /** The name it came with, when the user calls it something else. */
+  given?: string;
   /** The title of its source. */
   from: string;
   /** Nobody gives the values of its source now. */
@@ -26,6 +28,9 @@ const ORDER =
 const LAST = "sensors";
 const placeOf = (source: string) =>
   source === LAST ? ORDER.length + 1 : ORDER.includes(source) ? ORDER.indexOf(source) : ORDER.length;
+/** The sources as they stand in every list: first those that answer. */
+export const inOrder = <T extends { id: string; isAway?: boolean }>(sources: readonly T[]): T[] =>
+  sources.toSorted((a, b) => Number(a.isAway ?? 0) - Number(b.isAway ?? 0) || placeOf(a.id) - placeOf(b.id));
 
 /** Only offered where a setting asks for them: nothing else can show one. */
 const RARE: readonly Type[] = ["list", "series", "meter", "id"];
@@ -71,9 +76,8 @@ export function allOf({ known, sources, rows, answers, only }: Asked): Found[] {
   const lists = known.filter(hasNames);
   const by = (all: WireValue[], id: string) => all.filter(({ source }) => source === id);
   const all = sources.map(({ id, title, reader }) => ({ id, from: title, isAway: answers(reader) === false }));
-  all.sort((a, b) => Number(a.isAway) - Number(b.isAway) || placeOf(a.id) - placeOf(b.id));
-  return all.flatMap(({ id, from, isAway }) => [
-    ...by(offered, id).map((one) => ({ id: one.id, label: one.label, type: one.type, from, isAway })),
+  return inOrder(all).flatMap(({ id, from, isAway }) => [
+    ...by(offered, id).map(({ id, label, given, type }) => ({ id, label, given, type, from, isAway })),
     ...by(lists, id)
       .flatMap((list) => ofRows(list, rows.get(list.id) ?? []))
       .filter(({ type }) => isOffered(type, only))
@@ -85,11 +89,14 @@ export function allOf({ known, sources, rows, answers, only }: Asked): Found[] {
 export const wordsIn = (asked: string) => asked.toLowerCase().split(/\s+/).filter(Boolean);
 
 /** Those that have each word somewhere, and first those that begin with what is typed. */
-export function find(all: readonly Found[], asked: string): readonly Found[] {
+export function find<T extends Pick<Found, "id" | "label" | "given" | "from">>(
+  all: readonly T[],
+  asked: string,
+): readonly T[] {
   const words = wordsIn(asked);
   if (words.length === 0) return all;
-  const texts = new Map(all.map((one) => [one, `${one.label} ${one.id} ${one.from}`.toLowerCase()]));
+  const texts = new Map(all.map((one) => [one, `${one.label} ${one.given ?? ""} ${one.id} ${one.from}`.toLowerCase()]));
   const has = all.filter((one) => words.every((word) => texts.get(one)?.includes(word)));
-  const begins = (one: Found) => one.label.toLowerCase().startsWith(words[0]) || one.id.startsWith(words[0]);
+  const begins = (one: T) => one.label.toLowerCase().startsWith(words[0]) || one.id.startsWith(words[0]);
   return [...has.filter(begins), ...has.filter((one) => !begins(one))];
 }

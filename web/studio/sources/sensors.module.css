@@ -1,0 +1,10 @@
+.steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.about {
+  color: var(--dim);
+}

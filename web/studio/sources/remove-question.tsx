@@ -2,7 +2,9 @@ import { type RefObject, useState } from "react";
 import type { WireConnection, WireConnectionKind, WireRemovedConnection } from "../../formats/types.ts";
 import { Ask } from "../../ui/ask.tsx";
 import { Note } from "../../ui/note.tsx";
+import { Uses } from "../draw/uses.tsx";
 import { ask, whyNot } from "../server.ts";
+import { useUses } from "./known.ts";
 
 interface Props {
   connection: WireConnection;
@@ -19,6 +21,7 @@ interface Props {
 export function RemoveQuestion({ connection, kind, by, onKeep, onGone }: Props) {
   const [removing, setRemoving] = useState(false);
   const [said, setSaid] = useState("");
+  const { uses = [], unsure = [] } = useUses(`/api/connections/${connection.id}/uses`) ?? {};
   const remove = async () => {
     // Signing out at the service can take some seconds.
     setRemoving(true);
@@ -38,6 +41,18 @@ export function RemoveQuestion({ connection, kind, by, onKeep, onGone }: Props) 
         Remove {connection.title}? {connection.for === "steam" && "What it has kept of what you played goes too. "}
         {kind?.decks && "Its decks stay in the Stream Deck app. "}
       </p>
+      {uses.length > 0 && (
+        <>
+          <p>It is used here. Those places stay, and have no values then.</p>
+          <Uses uses={uses} />
+        </>
+      )}
+      {unsure.length > 0 && (
+        <>
+          <p>These can't be read now, so nobody knows if they use it:</p>
+          <Uses uses={unsure} />
+        </>
+      )}
       {said && <Note kind="alert">{said}</Note>}
     </Ask>
   );

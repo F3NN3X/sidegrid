@@ -1,15 +1,15 @@
 // What else is the user's own: templates, themes and widgets. They are drawn, and what uses them is in the screens.
 import { useMemo } from "react";
-import type { Screen } from "../../formats/types.ts";
+import type { Screen, WireUse } from "../../formats/types.ts";
 import { Button, Buttons } from "../../ui/button.tsx";
 import { Details, Group } from "../../ui/details.tsx";
 import type { IconName } from "../../ui/icon.tsx";
 import type { Around, Part } from "../draw/around.ts";
 import { Small } from "../draw/small.tsx";
+import { Uses } from "../draw/uses.tsx";
 import { go } from "../frame/address.ts";
 import { Thing, Things } from "./tiles.tsx";
-import { Uses } from "./uses.tsx";
-import { count, type Use } from "./words.ts";
+import { count } from "./words.ts";
 
 const MINE = "mine/";
 /** What a theme is shown on. */
@@ -22,7 +22,7 @@ export interface Own {
   title: string;
   /** What it is drawn as. Left out: it can't be used now. */
   screen?: Screen;
-  uses: Use[];
+  uses: WireUse[];
 }
 
 export interface OwnGroup {
@@ -40,7 +40,7 @@ const themeOf = (choice: Screen["theme"] | undefined) => (typeof choice === "str
 type Page = Screen["pages"][number];
 
 /** The user's screens that have it, and where. */
-function usesOf(around: Around, onPage: (page: Page) => boolean, onAll: (screen: Screen) => boolean): Use[] {
+function usesOf(around: Around, onPage: (page: Page) => boolean, onAll: (screen: Screen) => boolean): WireUse[] {
   return mine(around.screens).flatMap(({ name, doc }) => {
     if (!doc) return [];
     const pages = doc.pages.filter(onPage).map(({ id, title }) => title ?? id);

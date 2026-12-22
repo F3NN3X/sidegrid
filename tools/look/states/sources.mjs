@@ -1,5 +1,6 @@
 import { button, LONG, range, text } from "../made-up.mjs";
 
+const CONNECTIONS = "sources/connections";
 const OFF = { fields: {}, secrets: [], version: "1" };
 const connections = [
   { ...OFF, id: "obs-studio", title: "OBS Studio", for: "obs", state: "ok", address: "http://127.0.0.1:4455" },
@@ -27,10 +28,67 @@ const live = [
   .map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
   .join("");
 
+/** How the sources are doing, said once. */
+const doing = (sources, set = {}) =>
+  [
+    ["open", { connection: "made-up", version: 1, every: 10_000 }],
+    ["sources", { full: true, sources }],
+    ["values", { at: 0, full: true, set }],
+  ]
+    .map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
+    .join("");
+const main = { address: "http://127.0.0.1:5000", title: "Rust Panel 1.2", main: true, answers: true };
+const other = { address: "http://127.0.0.1:5001", title: "InfoPanel", main: false, answers: true };
+const uses = [
+  { kind: "screens", id: "mine/desk", title: "Desk", pages: ["Work", "Games"], rules: true },
+  { kind: "screens", id: "mine/long", title: LONG, everywhere: true },
+  { kind: "alerts", id: "hot", title: "The processor is hot" },
+];
+const unsure = [{ kind: "screens", id: "mine/hall", title: "Hall" }];
+const alone = (p) => p.getByRole("region", { name: "Sensors of this PC" });
+const isThere = text("Clear its history");
+
 export const states = [
-  { name: "empty", until: text("Can be connected") },
+  {
+    name: "fresh",
+    answers: {
+      "/api/live": {
+        events: doing({
+          "sensor-api": {
+            state: "stopped",
+            code: "not-found",
+            say: "Neither Rust Panel nor InfoPanel answers on this PC. Start one of them, and turn on its Data API.",
+          },
+          clock: { state: "ok" },
+        }),
+      },
+      "/api/sensor-programs": { programs: [] },
+      "/api/files/settings": { format: 1 },
+    },
+    until: text("Start Rust Panel or InfoPanel on this PC."),
+  },
+  {
+    name: "live",
+    answers: { "/api/connections": { connections }, "/api/sensor-programs": { programs: [main, other] } },
+    until: text("Rust Panel 1.2"),
+  },
+  {
+    name: "sensors",
+    answers: {
+      "/api/sensor-programs": { programs: [main] },
+      "/api/sensor-try": { ok: true, say: "Rust Panel 1.2 answers, with 312 readings." },
+    },
+    until: text("Rust Panel 1.2"),
+    act: async (p) => {
+      await button(alone(p), "Change where the sensors come from").click();
+      await button(p.getByRole("form"), "Try").click();
+      await text("Rust Panel 1.2 answers, with 312 readings.")(p).waitFor();
+    },
+  },
+  { name: "empty", at: CONNECTIONS, until: text("Not connected") },
   {
     name: "usual",
+    at: CONNECTIONS,
     answers: { "/api/connections": { connections } },
     until: text("Work"),
     act: async (p) => {
@@ -40,7 +98,8 @@ export const states = [
   },
   {
     name: "remove",
-    answers: { "/api/connections": { connections } },
+    at: CONNECTIONS,
+    answers: { "/api/connections": { connections }, "/api/connections/steam/uses": { uses, unsure } },
     until: text("Work"),
     act: async (p) => {
       await button(p.getByRole("row", { name: "Steam" }), "Change Steam").click();
@@ -49,6 +108,7 @@ export const states = [
   },
   {
     name: "much",
+    at: CONNECTIONS,
     answers: {
       "/api/connections": {
         connections: range(40).map((i) => ({
@@ -62,7 +122,8 @@ export const states = [
   },
   {
     name: "sign-in",
-    until: text("Can be connected"),
+    at: CONNECTIONS,
+    until: text("Not connected"),
     act: async (p) => {
       await button(p.getByRole("row", { name: "YouTube" }), "Add YouTube").click();
       await button(p.getByRole("form"), "Sign in").click();
@@ -78,15 +139,53 @@ export const states = [
       await p.getByRole("article").first().waitFor();
     },
   },
-  { name: "values", at: "sources/values", until: text("CPU 1 temperature") },
+  { name: "values", at: "sources/values", until: (p) => p.getByRole("table") },
+  {
+    name: "value",
+    at: "sources/values",
+    answers: {
+      "/api/value-uses": { uses, unsure },
+      "/api/values": (all) => ({
+        ...all,
+        values: all.values.map((one) =>
+          one.id === "cpu.temp" ? { ...one, given: one.label, label: "How warm it is" } : one,
+        ),
+      }),
+    },
+    until: (p) => p.getByRole("searchbox"),
+    act: async (p) => {
+      await p.getByRole("searchbox").fill("warm");
+      await button(p, "How warm it is").click();
+      await isThere(p).click();
+    },
+  },
+  {
+    name: "list",
+    at: "sources/values/pc",
+    until: (p) => p.getByRole("searchbox"),
+    act: async (p) => {
+      await p.getByRole("searchbox").fill("drives");
+      await p.getByRole("table").getByRole("button").first().click();
+    },
+  },
+  {
+    name: "clear",
+    at: "sources/values",
+    until: (p) => p.getByRole("table"),
+    act: async (p) => {
+      await button(p, "Clear the history").click();
+      await p.getByRole("dialog").waitFor();
+    },
+  },
   {
     name: "no-values",
     at: "sources/values",
-    answers: { "/api/live": "gone" },
+    answers: { "/api/values": { sources: [], values: [] } },
     until: text("No values yet"),
   },
   {
     name: "decks",
+    at: "sources/decks",
     answers: { "/api/connections": { connections: [deck] }, "/api/live": { events: live } },
     until: (p) => p.getByRole("form", { name: "Sidegrid 1" }),
     act: async (p) => {
@@ -97,7 +196,8 @@ export const states = [
   },
   {
     name: "leave",
-    until: text("Can be connected"),
+    at: CONNECTIONS,
+    until: text("Not connected"),
     act: async (p) => {
       await button(p, "Add OBS Studio").click();
       await p.getByLabel("Address").fill("http://127.0.0.1:4456");

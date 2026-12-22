@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireSensorPrograms",
+  "description": "GET /api/sensor-programs: the programs that answer with the readings of a PC. One of them is the main one, which the widgets for this PC read.",
+  "type": "object",
+  "properties": {
+    "programs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireSensorProgram",
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "Where it answers."
+          },
+          "title": {
+            "type": "string",
+            "description": "What it says it is, such as Rust Panel. Left out: it doesn't say, or doesn't answer."
+          },
+          "main": {
+            "type": "boolean",
+            "description": "It is the one that is read."
+          },
+          "answers": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "address",
+          "main",
+          "answers"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "programs"
+  ],
+  "additionalProperties": false
+}

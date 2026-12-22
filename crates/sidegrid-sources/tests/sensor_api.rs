@@ -118,6 +118,33 @@ async fn a_made_up_pc_is_read_and_held_to_its_declarations() {
     assert_eq!(v["sensors.libre.acme-board-latency"], json!(0.012));
 }
 
+/// What the program before had is not taken for its own, and it is no green light.
+#[tokio::test]
+async fn another_program_without_readings_is_told_from_the_one_before() {
+    let (first, _, one) = stand_in(PC).await;
+    let (second, _, two) = stand_in(r#"{ "sensors": {} }"#).await;
+    let host = Arc::new(Recorder::new().with_setting("network.data.address", json!(first)));
+    let api = SensorApi::every(Duration::from_millis(40));
+    let running = start(Arc::new(api), host.clone());
+    let last = || host.states().last().map(|(_, s)| s.clone());
+    until("ok", || matches!(last(), Some(State::Ok { .. }))).await;
+    assert!(!host.described().is_empty());
+    host.set_setting("network.data.address", json!(second));
+    until(
+        "a stop",
+        || matches!(last(), Some(State::Stopped { code, .. }) if code == "empty"),
+    )
+    .await;
+    assert!(host.described().is_empty());
+    // And back again, which is as at first.
+    host.set_setting("network.data.address", json!(first));
+    until("ok again", || matches!(last(), Some(State::Ok { .. }))).await;
+    assert!(!host.described().is_empty());
+    running.stop().await;
+    one.abort();
+    two.abort();
+}
+
 #[tokio::test]
 async fn the_source_says_so_when_the_api_goes() {
     let (address, requests, server) = stand_in(PC).await;

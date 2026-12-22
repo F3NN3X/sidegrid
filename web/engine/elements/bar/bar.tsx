@@ -39,7 +39,7 @@ export function BarElement({ spec, scope }: { spec: Bar; scope: Scope }) {
     moved = given ? dragged(node, given, scope) : undefined;
     const own = moved;
     const [read, readState] = [scope.value(spec.bar, spec, own?.mine), scope.states(spec.state)];
-    const name = own && scope.text(scope.names.info(spec.bar).label ?? lastWord(spec.bar));
+    const name = own && scope.text(scope.given(spec.bar) ?? lastWord(spec.bar));
     let cells: Cells | undefined;
     const move = isWave ? waving(node) : undefined;
     return (look: Look) => {

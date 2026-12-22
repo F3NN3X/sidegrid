@@ -34,6 +34,8 @@ test("the values fill, and go on after the server was started again", async ({ p
   const first = await server.start();
   await page.goto(server.studio("sources/values"));
   await giveToken(page, first);
+  // There can be hundreds, and only those in view are followed.
+  await page.getByRole("searchbox", { name: "Search the values" }).fill("CPU Total");
   const row = page.getByRole("row", { name: "CPU Total" });
   await expect(row).toContainText("12 %");
   load = 34;

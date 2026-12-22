@@ -13,6 +13,8 @@ pub struct Use {
     pub pages: Vec<String>,
     pub everywhere: bool,
     pub template: bool,
+    /// Its rules ask for it. Said of a value only.
+    pub rules: bool,
 }
 
 #[derive(Default)]
@@ -106,13 +108,13 @@ impl Uses {
     }
 }
 
-fn title(value: &Value) -> Option<String> {
+pub(in crate::store) fn title(value: &Value) -> Option<String> {
     let title = value["title"].as_str().filter(|title| !title.is_empty());
     title.map(str::to_string)
 }
 
 /// What is in this list, and the document without it.
-fn apart<'a>(doc: &'a Value, list: &str) -> (&'a [Value], Value) {
+pub(in crate::store) fn apart<'a>(doc: &'a Value, list: &str) -> (&'a [Value], Value) {
     let mut rest = doc.clone();
     if let Some(rest) = rest.as_object_mut() {
         rest.remove(list);

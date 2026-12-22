@@ -1,31 +1,14 @@
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import type { WireConnection, WireConnectionKind, WireSignIn } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
-import type { State } from "../../ui/dot.tsx";
-import { Note } from "../../ui/note.tsx";
+import { Empty, Note } from "../../ui/note.tsx";
 import { Parts } from "../../ui/parts.tsx";
 import { Row, Rows } from "../../ui/rows.tsx";
-import { Decks } from "./decks.tsx";
-import styles from "./part.module.css";
+import type { Known } from "./known.ts";
+import { DOTS, WORDS } from "./needs.ts";
+import part from "./part.module.css";
 import { RemoveQuestion } from "./remove-question.tsx";
-import type { Known } from "./section.tsx";
-
-const WORDS: Record<WireConnection["state"], string> = {
-  ok: "Connected",
-  waiting: "Waiting",
-  off: "Off",
-  key: "Enter the key again.",
-  out: "Sign in.",
-  wrong: "Doesn't work",
-};
-const DOTS: Record<WireConnection["state"], State> = {
-  ok: "ok",
-  waiting: "none",
-  off: "none",
-  key: "warn",
-  out: "warn",
-  wrong: "bad",
-};
+import { finds, Search } from "./search.tsx";
 
 /** The form that is open. */
 export interface Open {
@@ -45,8 +28,15 @@ interface Props {
   open?: Open;
   onOpen: (open: Open) => void;
   onGone: (say: string) => void;
-  onChange: () => Promise<void>;
 }
+
+/** What the one button of a connection is for. All of it is done in its form. */
+function verbOf({ state, signIn }: WireConnection): string {
+  if (state === "key") return "Enter again";
+  return state === "out" && !signIn ? "Sign in" : "Change";
+}
+
+const kindOf = ({ kinds }: Known, id: string) => kinds.find((kind) => kind.for === id);
 
 function Connection(props: {
   connection: WireConnection;
@@ -61,6 +51,7 @@ function Connection(props: {
   const button = useRef<HTMLButtonElement>(null);
   const words = connection.say ?? WORDS[connection.state];
   const what = kind?.title ?? connection.for;
+  const verb = verbOf(connection);
   return (
     <Row
       state={DOTS[connection.state]}
@@ -69,8 +60,8 @@ function Connection(props: {
       on={props.on}
       actions={
         kind ? (
-          <Button aria-label={`Change ${title}`} onClick={onOpen}>
-            Change
+          <Button aria-label={`${verb} ${title}`} onClick={onOpen}>
+            {verb}
           </Button>
         ) : (
           // Without its form it can only go.
@@ -87,56 +78,95 @@ function Connection(props: {
   );
 }
 
-/** What Sidegrid is connected to, and what can be: accounts, apps and places in one list. */
-export function Connections({ known, said, open, onOpen, onGone, onChange }: Props) {
-  const kindOf = (id: string) => known.kinds.find((kind) => kind.for === id);
-  const free = known.kinds.filter((kind) => !kind.one || !known.connections.some((c) => c.for === kind.for));
+function Said({ known, said }: Pick<Props, "known" | "said">) {
   return (
-    <Parts>
+    <>
       {known.note && <Note kind="alert">{known.note}</Note>}
       {said && <Note kind="alert">{said}</Note>}
-      {known.connections.length > 0 && (
-        <section>
-          <h2>Connections</h2>
-          <Rows label="Connections">
-            {known.connections.map((connection) => (
-              <Connection
-                key={connection.id}
-                connection={connection}
-                kind={kindOf(connection.for)}
-                on={open?.id === connection.id}
-                onOpen={() => onOpen({ id: connection.id, for: connection.for })}
-                onGone={onGone}
-              />
-            ))}
-          </Rows>
-        </section>
-      )}
-      {known.connections
-        .filter((connection) => kindOf(connection.for)?.decks)
-        .map((connection) => (
-          <Decks key={connection.id} connection={connection} onChange={onChange} />
-        ))}
-      {free.length > 0 && (
-        <section>
-          <h2>Can be connected</h2>
-          <p className={styles.lead}>A key or a password goes only to the address you enter it for.</p>
-          <Rows label="Can be connected" small>
-            {free.map((kind) => (
-              <Row
-                key={kind.for}
-                title={kind.title}
-                on={open !== undefined && !open.id && open.for === kind.for}
-                actions={
-                  <Button aria-label={`Add ${kind.title}`} onClick={() => onOpen({ for: kind.for })}>
-                    Add
-                  </Button>
-                }
-              />
-            ))}
-          </Rows>
-        </section>
-      )}
+    </>
+  );
+}
+
+/** What wants something of the user comes first. */
+const rankOf = ({ state }: WireConnection) => (DOTS[state] === "none" || state === "ok" ? 1 : 0);
+
+/** What Sidegrid is connected to, and what can be: accounts, apps and servers in one list. */
+export function Connections({ known, said, open, onOpen, onGone }: Props) {
+  const [typed, setTyped] = useState("");
+  const isFound = finds(typed);
+  const own = known.connections
+    .filter((one) => isFound(one.title, kindOf(known, one.for)?.title))
+    .sort((a, b) => rankOf(a) - rankOf(b));
+  const free = known.kinds
+    .filter((kind) => !kind.one || !known.connections.some((one) => one.for === kind.for))
+    .filter((kind) => isFound(kind.title));
+  return (
+    <Parts>
+      <Said known={known} said={said} />
+      <section>
+        <h2>Connections</h2>
+        <p className={part.lead}>
+          Your accounts, apps and servers. A key or a password goes only to the address you enter it for, and is never
+          shown again.
+        </p>
+        <Search label="Search what can be connected" placeholder="Search by name" value={typed} onValue={setTyped} />
+        {own.length + free.length === 0 && (
+          <Empty icon="search" title="Nothing is called that">
+            <p>A server or a service that isn't here can come with a plugin, in Marketplace.</p>
+            <Button onClick={() => setTyped("")}>Show all</Button>
+          </Empty>
+        )}
+        <Rows label="Connections">
+          {own.map((connection) => (
+            <Connection
+              key={connection.id}
+              connection={connection}
+              kind={kindOf(known, connection.for)}
+              on={open?.id === connection.id}
+              onOpen={() => onOpen({ id: connection.id, for: connection.for })}
+              onGone={onGone}
+            />
+          ))}
+          {free.map((kind) => (
+            <Row
+              key={`new ${kind.for}`}
+              state="none"
+              title={kind.title}
+              about={known.connections.some((one) => one.for === kind.for) ? "Another one" : "Not connected"}
+              on={open !== undefined && !open.id && open.for === kind.for}
+              actions={
+                <Button aria-label={`Add ${kind.title}`} onClick={() => onOpen({ for: kind.for })}>
+                  Add
+                </Button>
+              }
+            />
+          ))}
+        </Rows>
+      </section>
+    </Parts>
+  );
+}
+
+/** What has decks, with those under it. */
+export function DeckConnections({ known, said, open, onOpen, onGone, children }: Props & { children: ReactNode }) {
+  return (
+    <Parts>
+      <Said known={known} said={said} />
+      <Rows label="Stream Deck">
+        {known.connections
+          .filter((one) => kindOf(known, one.for)?.decks)
+          .map((one) => (
+            <Connection
+              key={one.id}
+              connection={one}
+              kind={kindOf(known, one.for)}
+              on={open?.id === one.id}
+              onOpen={() => onOpen({ id: one.id, for: one.for })}
+              onGone={onGone}
+            />
+          ))}
+      </Rows>
+      {children}
     </Parts>
   );
 }

@@ -10,8 +10,16 @@ import { isWhich, type Stats, type Which } from "./stats";
 /** A name, or a text with names in braces, some of them inside another: this.games.{set.league}. */
 export type Piece = string | { name: string };
 
+const BRACE = "\u0001";
+/** A text for a place that takes a template, which stays as it was typed also when it has braces in it. */
+export const plain = (text: string) => text.replaceAll("{", BRACE);
+
 /** The texts and the names in braces of a template, in order. */
-export function pieces(text: string): Piece[] {
+export function pieces(template: string): Piece[] {
+  return split(template).map((piece) => (typeof piece === "string" ? piece.replaceAll(BRACE, "{") : piece));
+}
+
+function split(text: string): Piece[] {
   const found: Piece[] = [];
   let [depth, from] = [0, 0];
   for (let i = 0; i < text.length; i++) {

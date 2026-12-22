@@ -1,11 +1,11 @@
 import { Button, Buttons } from "../../ui/button.tsx";
 import { Details, Group } from "../../ui/details.tsx";
 import { Note } from "../../ui/note.tsx";
+import { Uses } from "../draw/uses.tsx";
 import styles from "./file-details.module.css";
 import type { File } from "./files.ts";
 import { Player, Preview } from "./picture.tsx";
 import { Tags } from "./tags.tsx";
-import { Uses } from "./uses.tsx";
 import { count, kindOf, sizeOf } from "./words.ts";
 
 const day = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });

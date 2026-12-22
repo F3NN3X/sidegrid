@@ -1,25 +1,35 @@
-import { memo, useEffect, useState } from "react";
-import { written } from "../../engine/values/written.ts";
+import { memo, useMemo, useRef, useState } from "react";
 import type { WireValueList } from "../../formats/types.ts";
+import { Button } from "../../ui/button.tsx";
 import { Empty } from "../../ui/note.tsx";
-import { Parts } from "../../ui/parts.tsx";
 import { theLive } from "../live.ts";
-import { ask, onServer } from "../server.ts";
+import { find, inOrder } from "../pick/value/found.ts";
+import { useAnswers } from "../pick/value/now.ts";
+import { useWritten } from "../pick/value/written.ts";
+import { Search } from "./search.tsx";
+import { ago, useTick } from "./tick.ts";
 import styles from "./values.module.css";
+import { useFollowed, useInView } from "./window.ts";
 
-/** How often what is shown is brought up to now, and the list asked for again when a name came that it lacks. */
-const EVERY = 500;
+/** How high a row is, as values.module.css has it. */
+const HEIGHT = 34;
 
-function ago(age: number): string {
-  const seconds = Math.round(age / 1000);
-  return seconds < 2 ? "now" : `${seconds} s ago`;
-}
-
-const Row = memo(function Row(row: { id: string; label: string; value: string; age: string; source: string }) {
+const Row = memo(function Row(row: {
+  id: string;
+  at: number;
+  label: string;
+  value: string;
+  age: string;
+  source: string;
+  isOn: boolean;
+  onChoose: (id: string) => void;
+}) {
   return (
-    <tr>
+    <tr aria-rowindex={row.at} aria-current={row.isOn || undefined}>
       <td>
-        <span data-tip={row.id}>{row.label}</span>
+        <button type="button" data-tip={row.id} onClick={() => row.onChoose(row.id)}>
+          {row.label}
+        </button>
       </td>
       <td className={styles.now}>{row.value}</td>
       <td>{row.age}</td>
@@ -28,81 +38,82 @@ const Row = memo(function Row(row: { id: string; label: string; value: string; a
   );
 });
 
-/** Every value there is, as it is now. */
-export function Values() {
-  const [list, setList] = useState<WireValueList>({ sources: [], values: [] });
+interface Props {
+  list: WireValueList;
+  /** Only those of this source. */
+  source?: string;
+  chosen?: string;
+  onChoose: (id: string) => void;
+}
+
+/** Every value there is, as it is now: there can be hundreds, so only what is in view is drawn and followed. */
+export function Values({ list, source, chosen, onChoose }: Props) {
+  const [typed, setTyped] = useState("");
   const live = theLive();
-  const [, setTick] = useState(0);
+  const answers = useAnswers();
+  const rows = useRef<HTMLTableSectionElement>(null);
+  // Hundreds are put in order only when a source comes or goes.
+  const all = useMemo(() => {
+    const sources = list.sources.map(({ id, title, reader }) => ({ id, title, isAway: answers(reader) === false }));
+    return inOrder(sources)
+      .filter(({ id }) => !source || id === source)
+      .flatMap(({ id, title }) =>
+        list.values.filter((value) => value.source === id).map((value) => ({ ...value, from: title })),
+      );
+  }, [list, answers, source]);
+  const shown = useMemo(() => find(all, typed), [all, typed]);
+  const [first, last] = useInView(rows, shown.length, HEIGHT);
+  const inView = shown.slice(first, last);
+  useFollowed(inView.map(({ id }) => id));
+  useTick();
+  const written = useWritten();
 
-  useEffect(() => {
-    // The names there were when the list was asked for: a source makes some up while it runs.
-    let known = new Set<string>();
-    let lacks = false;
-    const look = async () => {
-      lacks = false;
-      try {
-        const answer = await ask("/api/values");
-        if (!answer.ok) return;
-        setList((await answer.json()) as WireValueList);
-      } catch {
-        // It is asked for again when the server is back.
-      }
-    };
-    const stop = onServer(() => {
-      known = new Set();
-      void look();
-    });
-    const leave = live.listen("*", (name) => {
-      lacks ||= !known.has(name);
-      known.add(name);
-    });
-    const timer = setInterval(() => {
-      if (lacks) void look();
-      setTick((tick) => tick + 1);
-    }, EVERY);
-    return () => {
-      stop();
-      clearInterval(timer);
-      leave();
-    };
-  }, [live]);
-
-  const titles = new Map(list.sources.map((source) => [source.id, source.title]));
-  const held = list.values.filter((value) => live.get(value.id) !== undefined);
-  if (held.length === 0) {
+  if (all.length === 0)
     return (
       <Empty icon="sources" title="No values yet">
-        <p>They come as soon as a source answers.</p>
+        <p>They come as soon as a source answers. The overview says what helps.</p>
       </Empty>
     );
-  }
   return (
-    <Parts>
-      <section>
-        <h2>All values</h2>
-        <table className={styles.values}>
+    <section className={styles.all}>
+      <h2>{list.sources.find(({ id }) => id === source)?.title ?? "All values"}</h2>
+      <Search label="Search the values" placeholder="Search by name or source" value={typed} onValue={setTyped}>
+        {shown.length} {shown.length === 1 ? "value" : "values"}
+      </Search>
+      {shown.length === 0 ? (
+        <Empty icon="search" title="Nothing is called that">
+          <Button onClick={() => setTyped("")}>Show all</Button>
+        </Empty>
+      ) : (
+        <table className={styles.values} aria-label="Values" aria-rowcount={shown.length + 1}>
           <thead>
-            <tr>
+            <tr aria-rowindex={1}>
               <th>Value</th>
               <th>Now</th>
               <th>Read</th>
               <th>Source</th>
             </tr>
           </thead>
-          <tbody>
-            {held.map((value) => (
+          <tbody ref={rows}>
+            {/* Those that aren't drawn have their room. */}
+            {first > 0 && <tr style={{ height: first * HEIGHT }} />}
+            {inView.map((value, i) => (
               <Row
                 key={value.id}
                 id={value.id}
+                at={first + i + 2}
                 label={value.label}
                 value={written(live.get(value.id), value)}
-                age={ago(live.age(value.id) ?? 0)}
-                source={titles.get(value.source) ?? value.source}
+                age={ago(live.get(value.id) === null ? undefined : live.age(value.id))}
+                source={value.from}
+                isOn={value.id === chosen}
+                onChoose={onChoose}
               />
             ))}
+            {last < shown.length && <tr style={{ height: (shown.length - last) * HEIGHT }} />}
           </tbody>
         </table>
-      </section>
-    </Parts>
+      )}
+    </section>
   );
 }

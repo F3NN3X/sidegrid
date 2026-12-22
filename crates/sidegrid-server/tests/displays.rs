@@ -213,6 +213,55 @@ fn a_display_is_given_only_what_its_screen_names() {
 }
 
 #[test]
+fn a_name_of_the_users_own_reaches_a_display_and_goes_away_again() {
+    let server = Server::start("names");
+    put(&server, "/api/files/screens/desk", &screen("clock.day"));
+    let token = format!("Bearer {}", server.pair("displays"));
+    let mut page = Page::with(&server, &token, "names=");
+    assert!(page.until("event: screen").is_some());
+    let value = || {
+        let list = told(&server.ask("GET", "/api/values", &[("Authorization", &token)], b""));
+        let _: types::WireValueList =
+            serde_json::from_value(list.clone()).expect("as the schema has it");
+        let all = list["values"].as_array().expect("values");
+        all.iter()
+            .find(|v| v["id"] == "clock.day")
+            .expect("it")
+            .clone()
+    };
+    let before = value();
+    let path = "/api/files/settings";
+    let names =
+        json!({ "format": 1, "names": { "clock.day": "How far today is", "cpu.load": "Mine" } });
+    put(&server, path, &names);
+    assert!(page.until("event: screen").is_some(), "it is told at once");
+    let named = value();
+    assert_eq!(named["label"], "How far today is");
+    assert_eq!(named["given"], before["label"]);
+
+    // One that isn't on the screen is nothing to it, and without the name all is as before.
+    let version = server.as_app("GET", path, &[], b"");
+    let version = version.header("etag").expect("a version").to_string();
+    let none = json!({ "format": 1 }).to_string();
+    let from = [("If-Match", version.as_str())];
+    let saved = server.as_app("PUT", path, &from, none.as_bytes());
+    assert_eq!(
+        saved.status,
+        200,
+        "{}",
+        String::from_utf8_lossy(&saved.body)
+    );
+    assert!(page.until("event: screen").is_some());
+    assert_eq!(value(), before);
+
+    let uses = told(&server.as_app("GET", "/api/value-uses?name=clock.day", &[], b""));
+    let _: types::WireUses = serde_json::from_value(uses.clone()).expect("as the schema has it");
+    let on = json!({ "kind": "screens", "id": "desk", "title": "Desk", "pages": ["One"],
+        "everywhere": false, "template": false, "rules": true });
+    assert_eq!(uses, json!({ "uses": [on], "unsure": [] }));
+}
+
+#[test]
 fn a_remote_changes_the_displays_and_reads_nothing() {
     let server = Server::start("remote");
     put(&server, "/api/files/screens/desk", &screen("clock.day"));
@@ -386,4 +435,81 @@ fn a_restart_keeps_the_displays_and_what_the_alerts_said() {
     );
     let now = told(&again.as_app("GET", "/api/alerts", &[], b""));
     assert_eq!(now["history"].as_array().map(Vec::len), Some(2));
+}
+
+/// Where the sensors come from is the user's own business, and a password in that address goes nowhere at all.
+#[test]
+fn no_display_hears_the_address_of_the_sensors() {
+    // Something that wants a key, and then nobody.
+    let program = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+    let at = program.local_addr().expect("an address").to_string();
+    std::thread::spawn(move || {
+        use std::io::{Read, Write};
+        for stream in program.incoming() {
+            let mut stream = stream.expect("a connection");
+            let _ = stream.read(&mut [0; 2048]);
+            let no = "HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+            let _ = stream.write_all(no.as_bytes());
+        }
+    });
+    let nobody = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+    let gone = nobody.local_addr().expect("an address").to_string();
+    drop(nobody);
+
+    let root = std::env::temp_dir().join(format!("sidegrid-address-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(root.join("state")).expect("a folder");
+    let by_hand = |address: &str| {
+        let doc = json!({ "format": 1, "names": { "cpu.load": "Mine" }, "network": { "data": { "address": address } } });
+        fs::write(root.join("state/settings.json"), doc.to_string()).expect("written");
+    };
+    by_hand(&format!("http://name:key-7719@{at}"));
+    let mut command = support::command(&root);
+    command.env("SIDEGRID_SOURCES", "clock,sensor-api");
+    let server = Server::by(root.clone(), command);
+    let mut desk = screen("cpu.load");
+    let cards = desk["pages"][0]["cards"].as_array_mut();
+    cards.expect("cards").push(card("b", 1, "services"));
+    put(&server, "/api/files/screens/desk", &desk);
+    let token = format!("Bearer {}", server.pair("displays"));
+    let mut page = Page::with(&server, &token, "names=cpu.load,services");
+    let mut heard = page.heard("answers on this PC").expect("it says so");
+
+    // The other settings are as they were written.
+    let list = told(&server.as_app("GET", "/api/values", &[], b""));
+    let all = list["values"].as_array().expect("values");
+    let load = all.iter().find(|v| v["id"] == "cpu.load").expect("it");
+    assert_eq!(load["label"], "Mine");
+    let programs = server.as_app("GET", "/api/sensor-programs", &[], b"");
+    assert_eq!(told(&programs), json!({ "programs": [] }));
+
+    for (address, says) in [(&at, "let Sidegrid in"), (&gone, "Nothing answers")] {
+        by_hand(&format!("http://{address}"));
+        server.as_app("GET", "/api/values", &[], b"");
+        // In the list of the services, and as how the source is doing.
+        for _ in 0..2 {
+            heard += &page.heard(says).expect("it says so");
+        }
+    }
+    assert!(heard.contains("event: sources") && heard.contains("\"services\""));
+    // Also when it was written there just now, and nobody has looked at it yet.
+    by_hand(&format!("http://name:key-7719@{at}"));
+    let backup = told(&server.as_app("POST", "/api/backups", &[], b""));
+    let name = backup["name"].as_str().expect("its name");
+    let file = root.join("backups").join(format!("{name}.zip"));
+    let mut zip = zip::ZipArchive::new(fs::File::open(file).expect("it opens")).expect("a zip");
+    let mut kept = String::new();
+    let mut settings = zip
+        .by_name("sidegrid-backup/state/settings.json")
+        .expect("the settings");
+    std::io::Read::read_to_string(&mut settings, &mut kept).expect("text");
+    assert!(
+        kept.contains("Mine") && !kept.contains("key-7719"),
+        "{kept}"
+    );
+    let log = fs::read_to_string(root.join("logs/server.log")).expect("the log");
+    for secret in ["key-7719", &at, &gone] {
+        assert!(!heard.contains(secret), "{secret}: {heard}");
+        assert!(!log.contains(secret), "{secret}: {log}");
+    }
 }

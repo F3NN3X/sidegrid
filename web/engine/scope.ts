@@ -25,7 +25,7 @@ import { Steady } from "./steady";
 import type { Palette } from "./theme/colors";
 import type { Outfit } from "./theme/wardrobe";
 import { joined, UNKNOWN, type Written } from "./values/format";
-import { isState, type Names, type Placed, pieces, type Row, within } from "./values/names";
+import { isState, type Names, type Placed, pieces, plain, type Row, within } from "./values/names";
 import { type Point, Readings } from "./values/past";
 import type { Look, Readers } from "./values/readers";
 import {
@@ -373,11 +373,17 @@ export class Scope {
     };
   }
 
+  /** The name somebody gave a value, on the card or everywhere, or that it came with: as a template it is the same text. */
+  given(raw: string): string | undefined {
+    const name = own(this.card.values, raw)?.label ?? this.names.info(raw).label;
+    return name === undefined ? undefined : plain(name);
+  }
+
   /** What people call a value, as a template: {my.of} is another value after a touch. */
   label(raw: string): string {
     const parts = pieces(raw);
     if (parts.length === 1 && typeof parts[0] !== "string") return `{${parts[0].name}:label}`;
-    return own(this.card.values, raw)?.label ?? this.names.info(raw).label ?? raw;
+    return this.given(raw) ?? raw;
   }
 
   /** A text with its values in it, and how many of those are there. One without any always is. `isWhole`: none is missing. */

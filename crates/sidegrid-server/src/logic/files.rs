@@ -185,6 +185,7 @@ fn read(store: &Store, name: &str, values: &Values) -> Result<Option<Screen>, Re
         words(&shown.lacks),
         packages,
         values.units(),
+        values.names_on(&may),
         connections,
         commands
     ]);
