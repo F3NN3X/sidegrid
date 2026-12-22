@@ -3,9 +3,10 @@ import { Button } from "../../ui/button.tsx";
 import { Empty } from "../../ui/note.tsx";
 import { type Around, useAround } from "../draw/around.ts";
 import { type AsDisplay, useDrawn } from "../draw/drawn.ts";
+import { keepOpen, lastOpen, type OwnScreen, ownOf } from "../draw/own.ts";
 import { useFile } from "../files/use.ts";
 import { go, replace } from "../frame/address.ts";
-import { keep, kept } from "../frame/kept.ts";
+import { TEXTS, useKeys } from "../frame/keys.ts";
 import { Layout } from "../frame/layout.tsx";
 import { say } from "../frame/messages.tsx";
 import type { SectionProps } from "../frame/sections.ts";
@@ -14,34 +15,24 @@ import { Waiting } from "../frame/waiting.tsx";
 import { detailsOf } from "./card/card.tsx";
 import { overlapsOf } from "./desk/cards.ts";
 import { Desk } from "./desk/desk.tsx";
-import { TEXTS, useKeys } from "./desk/keys.ts";
 import type { Editing } from "./editing.ts";
 import { Line } from "./line/line.tsx";
 import { doneOn } from "./pages/changes.ts";
 import { Pages } from "./pages/pages.tsx";
 
-/** What the screen that was open last is kept under. */
-const LAST = "edit";
-const MINE = "mine/";
 /** As a display that nothing was set for draws it. */
 const USUAL: AsDisplay = {};
 
 const toScreens = <Button onClick={() => go("screens")}>Go to Screens</Button>;
 
-/** The user's own screens. Those of packages and of Sidegrid can't be changed. */
-function ownOf({ screens }: Around): { id: string; title: string }[] {
-  const own = [...screens.values()].filter(({ name }) => name.startsWith(MINE));
-  return own.map(({ name, doc }) => ({ id: name.slice(MINE.length), title: doc?.title ?? name }));
-}
-
 /** The address names the screen and the page: `#edit/desk/main`. Without a screen it is the one that was open last. */
 export default function Edit({ rest: [id, page] }: SectionProps) {
   const around = useAround();
   const screens = useMemo(() => around && ownOf(around), [around]);
-  const first = screens?.find((one) => one.id === kept(LAST))?.id ?? screens?.[0]?.id;
   useEffect(() => {
-    if (!id && first) replace("edit", first);
-  }, [id, first]);
+    const last = id ? undefined : screens && lastOpen(screens);
+    if (last) replace("edit", ...last);
+  }, [id, screens]);
   if (around && screens && id) return <Opened key={id} id={id} page={page} around={around} screens={screens} />;
   return (
     <>
@@ -65,7 +56,7 @@ interface Props {
   /** What the address says. It can be one that isn't there any more. */
   page: string | undefined;
   around: Around;
-  screens: { id: string; title: string }[];
+  screens: OwnScreen[];
 }
 
 function Opened({ id, page: asked, around, screens }: Props) {
@@ -77,12 +68,12 @@ function Opened({ id, page: asked, around, screens }: Props) {
   const last = useRef<string>(undefined);
   const byId = (page?: string) => screen?.pages.find((one) => one.id === page);
   const page = byId(asked) ?? byId(last.current) ?? screen?.pages[0];
-  last.current = page?.id;
+  const shown = page?.id;
+  last.current = shown;
   const show = useCallback((next: string) => go("edit", id, next), [id]);
-  const isThere = screen !== undefined;
   useEffect(() => {
-    if (isThere) keep(LAST, id);
-  }, [isThere, id]);
+    if (shown) keepOpen(id, shown);
+  }, [id, shown]);
   /** What was said before Edit was opened is no news. */
   const heard = useRef(said);
   useEffect(() => {

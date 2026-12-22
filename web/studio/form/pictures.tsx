@@ -20,6 +20,8 @@ interface Props {
   /** Undefined: it is none of these. */
   value: string | undefined;
   onValue: (id: string) => void;
+  /** They are what the place is for, so all of them are there from the start. */
+  isWhole?: boolean;
 }
 
 /** So many times as wide as high, and it has a line of its own. */
@@ -32,13 +34,13 @@ const HIGHEST = 150;
 const [MANY, MANY_WIDE] = [6, 3];
 
 /** One of several, each as a small live picture of what it makes. */
-export function Pictures({ label, name, options, value, onValue }: Props) {
+export function Pictures({ label, name, options, value, onValue, isWhole = false }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [hasAll, setAll] = useState(false);
   const { width = 1, height = 1 } = options[0]?.screen.size ?? {};
   const isWide = width / height > WIDE;
   const many = isWide ? MANY_WIDE : MANY;
-  const isShort = !hasAll && options.length > many + 1;
+  const isShort = !hasAll && !isWhole && options.length > many + 1;
   const shown = isShort ? options.filter(({ id }, i) => i < many || id === value) : options;
   const first = shown.find(({ id }) => id === value) ?? shown[0];
   const onKeyDown = (event: KeyboardEvent) => {

@@ -46,6 +46,11 @@
   overflow: hidden;
 }
 
+/* Beside a list it begins where that ends. */
+.canvas > .list + .middle {
+  margin-left: calc(-1 * var(--rim));
+}
+
 .canvas > .middle:last-child {
   margin-right: calc(-1 * var(--rim));
 }

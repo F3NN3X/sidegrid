@@ -1,0 +1,82 @@
+.canvas {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 56px 24px 92px;
+  overflow: hidden;
+}
+
+.frame {
+  position: relative;
+}
+
+.frame::before {
+  position: absolute;
+  inset: 0;
+  background: #000000;
+  box-shadow: 0 0 0 1px var(--line);
+  content: "";
+}
+
+.plate {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  left: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--dim);
+}
+
+.plate > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plate > span:last-child {
+  flex: none;
+  font:
+    12px / 1.5 "Geist Mono",
+    Consolas,
+    monospace;
+}
+
+.over {
+  position: absolute;
+  inset: 0;
+}
+
+/* The page has colours of its own, so each line has a dark one beside it. */
+.under,
+.chosen {
+  position: absolute;
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.under {
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.6),
+    0 0 0 2px rgb(255 255 255 / 0.65);
+}
+
+.name {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 0;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.85);
+  color: #ffffff;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.chosen {
+  box-shadow:
+    0 0 0 2px var(--pick),
+    0 0 0 3px rgb(0 0 0 / 0.55);
+}

@@ -7,7 +7,9 @@ use axum::body::Bytes;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use sidegrid_formats::types::{WireChecked, WireFile, WireFiles, WirePicture, WireSaved};
+use sidegrid_formats::types::{
+    WireChecked, WireFile, WireFiles, WireGuide, WirePicture, WireSaved,
+};
 use std::sync::Arc;
 
 type App = State<Arc<Shared>>;
@@ -133,6 +135,18 @@ pub async fn check(State(shared): App, Path((kind, id)): Name, body: Bytes) -> A
     let found = shared.files(move |store| store.look(&doc, &body)).await?;
     let findings = findings(found);
     Ok(json(StatusCode::OK, &WireChecked { findings }))
+}
+
+/// Makes the folder of one of the user's own themes ready for an agent, and says where it is. No program is started.
+pub async fn guide(State(shared): App, Path((kind, id)): Name) -> Answer {
+    let doc = Doc::new(Kind::named(&kind)?, Some(&id))?;
+    let (folder, aside) = shared.files(move |store| store.guide(&doc)).await?;
+    let whole = |path: std::path::PathBuf| {
+        let whole = std::path::absolute(&path).unwrap_or(path);
+        whole.display().to_string()
+    };
+    let (folder, aside) = (whole(folder), aside.map(whole));
+    Ok(json(StatusCode::OK, &WireGuide { folder, aside }))
 }
 
 /// A picture beside a screen: the body is the picture itself.

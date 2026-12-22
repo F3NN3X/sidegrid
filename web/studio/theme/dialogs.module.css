@@ -1,0 +1,23 @@
+.list {
+  display: grid;
+  gap: 10px;
+}
+
+.list small {
+  display: block;
+  color: var(--dim);
+}
+
+.text {
+  width: 100%;
+  min-height: 190px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  font:
+    12px / 1.5 "Geist Mono",
+    Consolas,
+    monospace;
+  resize: vertical;
+}

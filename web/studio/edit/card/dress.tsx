@@ -3,44 +3,17 @@ import { MenuButton } from "../../../ui/menu.tsx";
 import { Segments } from "../../../ui/segments.tsx";
 import { Slider } from "../../../ui/slider.tsx";
 import { Switch } from "../../../ui/switch.tsx";
+import { ColorInput, HEX, ROLES } from "../../form/color.tsx";
 import { Fold } from "../../form/fold.tsx";
 import { Line } from "../../form/line.tsx";
 import type { Editing } from "../editing.ts";
 import { orNone, put } from "./changes.ts";
-import styles from "./dress.module.css";
 import { usePalette } from "./palette.ts";
 import type { SetCard } from "./panel.tsx";
 
-/** What each colour is for. The first ones are seen on every card, and the others are asked for. */
-const ROLES = {
-  accent: "Accent",
-  card: "Card",
-  text: "Text",
-  title: "Title",
-  label: "Small text",
-  line: "Lines",
-  lit: "What stands out",
-  track: "Empty part of a bar",
-  ok: "Good",
-  warning: "Warning",
-  danger: "Wrong",
-  info: "Information",
-  on: "On",
-  off: "Off",
-  dim: "Missing",
-  ink: "Text on the accent",
-  shadow: "Shadow",
-  "series-1": "First line in a graph",
-  "series-2": "Second line",
-  "series-3": "Third line",
-  "series-4": "Fourth line",
-  "series-5": "Fifth line",
-  "series-6": "Sixth line",
-};
+/** Those that are seen on every card. The others are asked for. */
 const FIRST = 3;
 const roles = Object.keys(ROLES) as (keyof typeof ROLES)[];
-const HEX = /^#[0-9a-f]{6}$/i;
-
 const SURFACES = [
   { value: "theme", title: "Theme" },
   { value: "plain", title: "Plain" },
@@ -72,13 +45,10 @@ function Colors({ edit, card: { colors = {} }, setCard }: Props) {
             label={ROLES[role as keyof typeof ROLES] ?? role}
             onReset={color === undefined ? undefined : () => set(role, undefined)}
           >
-            <input
-              type="color"
-              aria-label={ROLES[role as keyof typeof ROLES] ?? role}
-              className={styles.color}
-              value={shown && HEX.test(shown) ? shown.toLowerCase() : "#808080"}
-              // It tells each colour the pointer goes over.
-              onChange={({ target }) => set(role, target.value, `color ${role}`)}
+            <ColorInput
+              label={ROLES[role as keyof typeof ROLES] ?? role}
+              value={shown}
+              onValue={(next) => set(role, next, `color ${role}`)}
             />
           </Line>
         );

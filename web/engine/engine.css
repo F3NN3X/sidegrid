@@ -17,6 +17,8 @@
   user-select: none;
   -webkit-text-size-adjust: none;
   --shape-level: var(--shape-lit);
+  /* A page this one is drawn in can have the same name for something else, and that comes in here. */
+  --solid: 100%;
 }
 .stage *,
 .stage *::before {

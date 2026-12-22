@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireGuide",
+  "description": "The answer to POST /api/files/themes/{id}/guide: the folder of the theme, with a guide for an agent in it.",
+  "type": "object",
+  "properties": {
+    "folder": {
+      "type": "string",
+      "description": "Its whole path."
+    },
+    "aside": {
+      "type": "string",
+      "description": "There was an AGENTS.md that Sidegrid didn't write: the whole path of where it is now. Left out when there was none."
+    }
+  },
+  "required": [
+    "folder"
+  ],
+  "additionalProperties": false
+}

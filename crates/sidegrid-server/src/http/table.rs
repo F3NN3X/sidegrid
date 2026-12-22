@@ -85,6 +85,7 @@ const FILE: &str = "/api/files/{kind}/{id}";
 const PICTURES: &str = "/api/files/{kind}/{id}/files";
 const COPY: &str = "/api/files/{kind}/{id}/copy";
 const PUT_BACK: &str = "/api/files/{kind}/{id}/back";
+const GUIDE: &str = "/api/files/{kind}/{id}/guide";
 const CHECK: &str = "/api/check/{kind}/{id}";
 const DRAFT: &str = "/api/drafts/{kind}/{id}";
 const BACKUPS: &str = "/api/backups";
@@ -134,6 +135,7 @@ pub fn table() -> Vec<Route> {
         route(Method::POST, PICTURES, ThisPc, files::picture).most(MOST_PICTURE),
         route(Method::POST, COPY, ThisPc, copy::copy),
         route(Method::POST, PUT_BACK, ThisPc, files::put_back),
+        route(Method::POST, GUIDE, ThisPc, files::guide),
         route(Method::POST, CHECK, ThisPc, files::check),
         route(Method::GET, "/api/parts", ThisPc, parts::all),
         route(Method::GET, PART_FILE, ThisPc, parts::screen_file),

@@ -2,7 +2,7 @@
 use super::Kind;
 
 /// What the guide for whoever writes this kind of package says: made from the schemas, so it can't fall behind them.
-fn guide(kind: Kind) -> &'static str {
+pub(super) fn guide(kind: Kind) -> &'static str {
     match kind {
         Kind::Plugin => include_str!("../generated/guides/plugin.md"),
         Kind::Widget => include_str!("../generated/guides/widget.md"),

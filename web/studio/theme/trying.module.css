@@ -1,0 +1,33 @@
+.trying {
+  position: absolute;
+  z-index: 3;
+  bottom: 16px;
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 20px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 10px 12px 10px 16px;
+  translate: -50% 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--pop);
+  box-shadow: var(--lift);
+}
+
+.trying > p {
+  display: grid;
+  min-width: 0;
+}
+
+.trying small {
+  color: var(--dim);
+}
+
+.trying > span {
+  display: flex;
+  gap: 8px;
+}

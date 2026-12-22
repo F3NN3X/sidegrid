@@ -2,12 +2,12 @@ import { Fragment, memo, type RefObject, useCallback, useMemo } from "react";
 import { flushSync } from "react-dom";
 import { type Box, place } from "../../../engine/grid/place.ts";
 import type { Card, Widget } from "../../../formats/types.ts";
+import { useKeys } from "../../frame/keys.ts";
 import { say } from "../../frame/messages.tsx";
 import { type Editing, titleOf } from "../editing.ts";
 import { usePlacing } from "../place/place.tsx";
 import type { DeskApi } from "./api.ts";
 import { copyCard, pinnedOn, removeCard, roomFor } from "./cards.ts";
-import { useKeys } from "./keys.ts";
 import { Label } from "./label.tsx";
 import styles from "./over.module.css";
 

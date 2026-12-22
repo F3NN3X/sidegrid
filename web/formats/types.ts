@@ -7953,6 +7953,22 @@ export interface WireFile {
   busy?: boolean;
 }
 /**
+ * The answer to POST /api/files/themes/{id}/guide: the folder of the theme, with a guide for an agent in it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireGuide".
+ */
+export interface WireGuide {
+  /**
+   * Its whole path.
+   */
+  folder: string;
+  /**
+   * There was an AGENTS.md that Sidegrid didn't write: the whole path of where it is now. Left out when there was none.
+   */
+  aside?: string;
+}
+/**
  * What GET /api/history?name=cpu.load&span=60 answers: the readings of one value over the last so many minutes. On is 1 and off is 0.
  *
  * This interface was referenced by `Formats`'s JSON-Schema

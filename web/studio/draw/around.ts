@@ -157,10 +157,13 @@ async function readOne(kind: "widgets" | "themes" | "screens", id: string, isGon
   const name = `mine/${id}`;
   let doc: unknown;
   let version: string | undefined;
+  let isThere = false;
   if (!isGone) {
     const answer = await ask(`/api/files/${kind}/${encodeURIComponent(id)}`).catch(() => undefined);
     const again = () => later(`${kind}/${id}`, () => readOne(kind, id, false));
     if (isAway(answer)) return again();
+    // One with a mistake in its file is listed too, so whoever uses it can say so.
+    isThere = answer.status !== 404;
     try {
       doc = answer.ok ? await answer.json() : undefined;
     } catch {
@@ -170,10 +173,11 @@ async function readOne(kind: "widgets" | "themes" | "screens", id: string, isGon
     version = doc === undefined ? undefined : answer.headers.get("etag")?.replaceAll('"', "");
   }
   const before = now[kind] as Named<never> | undefined;
-  if (!before || before.get(name)?.version === version) return;
+  const had = before?.get(name);
+  if (!before || (had?.version === version && (had !== undefined) === isThere)) return;
   const next = new Map(before);
-  if (doc === undefined) next.delete(name);
-  else next.set(name, { files: before.get(name)?.files ?? [], name, version, doc: doc as never });
+  if (!isThere) next.delete(name);
+  else next.set(name, { files: had?.files ?? [], name, version, doc: doc as never });
   put({ [kind]: next });
 }
 

@@ -923,7 +923,11 @@ impl Run<'_> {
                     continue;
                 }
             };
-            for other in inside.iter().filter(|e| e.name != kind.file) {
+            // One of the user's own has no package's folder round it, so what its writer needs lies in it.
+            let is_mine = self.setup.folder == Folder::Mine;
+            let is_of_writer = |name: &str| is_mine && WRITER_FILES.contains(&name);
+            let others = inside.iter().filter(|e| e.name != kind.file);
+            for other in others.filter(|e| !is_of_writer(&e.name)) {
                 if !other.link && !kind.beside.contains(&other.name.as_str()) {
                     let mut sink = self.sink(&other.path);
                     let mut known = kind.beside.to_vec();

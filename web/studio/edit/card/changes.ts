@@ -1,16 +1,9 @@
 // What the panel changes in a screen. A card is found by its id, wherever it is by then, and what is as it comes leaves the file.
 import type { Card, Page, Screen } from "../../../formats/types.ts";
 import type { Change } from "../../files/document.ts";
+import { put } from "../../files/fields.ts";
 
-/** Without the field when it is undefined. */
-export function put<T extends object, K extends keyof T>(of: T, key: K, value: T[K] | undefined): T {
-  if (value !== undefined) return { ...of, [key]: value };
-  const { [key]: _, ...rest } = of;
-  return rest as T;
-}
-
-/** Undefined when nothing is in it. */
-export const orNone = <T extends object>(of: T): T | undefined => (Object.keys(of).length > 0 ? of : undefined);
+export { orNone, put } from "../../files/fields.ts";
 
 export const onCard =
   (id: string, change: (card: Card) => Card | undefined): Change<Screen> =>

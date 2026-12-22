@@ -1,10 +1,10 @@
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from "react";
 import { Button } from "../../../ui/button.tsx";
 import { Drawing } from "../../draw/drawing.tsx";
+import { isTaken, useKeys } from "../../frame/keys.ts";
 import { Add } from "../add/add.tsx";
 import type { Editing } from "../editing.ts";
 import styles from "./desk.module.css";
-import { isTaken, useKeys } from "./keys.ts";
 import { Over, useDeskApi } from "./over.tsx";
 import { useView } from "./view.ts";
 

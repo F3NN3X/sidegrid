@@ -92,12 +92,18 @@ impl Has {
             palettes,
             colors,
             boxes: keys(theme.get("boxes")),
+            // Those that come with Sidegrid go by the name they have in the format.
             effects: theme
                 .pointer("/effects/own")
                 .and_then(Value::as_array)
                 .into_iter()
                 .flatten()
                 .filter_map(|e| e.get("name")?.as_str().map(str::to_string))
+                .chain(
+                    keys(theme.get("effects"))
+                        .into_iter()
+                        .filter(|name| name != "own"),
+                )
                 .collect(),
             ornaments: found,
         }
