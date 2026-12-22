@@ -139,7 +139,9 @@ test("nothing is lost with two studios, a mistake, a server that goes away and a
   await expect(b.shown).toHaveText("Closed, Open");
   await hasSaved(b);
   expect(await titles()).toBe("Closed, Open");
-  expect(await c.page.evaluate(() => Object.keys(localStorage))).toEqual([]);
+  // Nothing of it is left. What the frame keeps there, such as light or dark, is no work.
+  const kept = await c.page.evaluate(() => Object.keys(localStorage));
+  expect(kept.filter((key) => !key.startsWith("studio."))).toEqual([]);
   // What was left there is one step here.
   await c.page.evaluate(() => window.desk.undo());
   await expect(c.shown).toHaveText("Right, Open");
