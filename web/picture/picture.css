@@ -29,8 +29,11 @@ figure {
   margin: 0;
 }
 
+/* The command counts with these heights and gaps: crates/sidegrid-cli/src/picture/jobs.rs. */
 figcaption {
-  padding-bottom: 2px;
+  height: 20px;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .host {

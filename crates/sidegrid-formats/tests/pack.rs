@@ -8,8 +8,8 @@ use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 fn setup() -> Setup {
-    let program = env!("CARGO_BIN_EXE_sidegrid");
-    Setup::new(Helper::new("sidegrid check in pack", program, ["--script-helper"]).passing())
+    let program = env!("CARGO_BIN_EXE_sidegrid-formats-helper");
+    Setup::new(Helper::new("sidegrid check in pack", program, [""; 0]).passing())
 }
 
 /// A folder of its own for one test, which is removed with it.

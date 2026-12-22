@@ -5,6 +5,7 @@
 //   ?desk=1 is one page with as much on it as a page has
 // The themes are those that come with Sidegrid, and the ones the checker is tried on.
 // What there is to say of the pictures is in window.pictures, when all of them are drawn.
+// The command `sidegrid picture` gives it what to draw instead (given.ts).
 import { createRoot } from "react-dom/client";
 import everything from "../../crates/sidegrid-formats/tests/fixtures/packages/f3nn3x.everything/widgets/all/widget.json";
 import { namesIn } from "../engine/logic/condition";
@@ -12,9 +13,12 @@ import type { Drawn, Source } from "../engine/source";
 import { Stage } from "../engine/stage";
 import type { Outfit } from "../engine/theme/wardrobe";
 import type { Screen, Source as SourceFile, ThemeChoice, Widget, WireOwnScreen } from "../formats/types";
+import { boardOf, boardWidgets } from "./board";
+import { at, type Frame, fileOf, given, heard, tell } from "./given";
 import { look, type Problem } from "./look";
 import "./picture.css";
 import { historyOf, knownOf, NOW, pictureOf, SAMPLES, type Sample, valuesOf } from "./samples";
+import { slowIn } from "./slow";
 import { themeFile, themeOf, themes } from "./themes";
 
 type Files<T> = Record<string, T>;
@@ -27,13 +31,17 @@ const widgets = files<Widget>(
  * The test package's widget that names every element: it is held to being drawn. Without its `needs`, which use every form of a condition
  * and so never hold all at once.
  */
-widgets["f3nn3x.everything/all"] = { ...everything, needs: undefined } as unknown as Widget;
+if (!given) widgets["f3nn3x.everything/all"] = { ...everything, needs: undefined } as unknown as Widget;
+Object.assign(widgets, given && boardWidgets, given?.widgets);
 const screens = files<Screen>(
   import.meta.glob("../../builtin/screens/*/screen.json", { eager: true, import: "default" }),
 );
-const sources = Object.values(
-  files<SourceFile>(import.meta.glob("../../builtin/sources/*/source.json", { eager: true, import: "default" })),
-);
+const sources = [
+  ...Object.values(
+    files<SourceFile>(import.meta.glob("../../builtin/sources/*/source.json", { eager: true, import: "default" })),
+  ),
+  ...(given?.sources ?? []),
+];
 const known = knownOf(sources);
 
 /** The values the query gives. */
@@ -49,11 +57,16 @@ interface Picture {
   sample: Sample;
   screen: Screen;
   page?: string;
+  title?: string;
+  effects?: boolean;
 }
 export interface Said extends Problem {
   name: string;
   size: string;
   sample: Sample;
+  /** The number of the picture it is on, and the card. */
+  picture?: number;
+  card?: string;
 }
 declare global {
   interface Window {
@@ -68,7 +81,7 @@ function sourceOf(sample: Sample, needs: string[]): Source {
     clock: { now: () => NOW, every: () => () => {} },
     history: async (name, minutes) => historyOf(name, minutes, values.get(name)),
     wonder: () => {},
-    file: pictureOf,
+    file: async (name) => (/^(files|mine)\//.test(name) ? fileOf(name) : pictureOf(name)),
     theme: themeOf,
     themeFile,
     run: async () => false,
@@ -77,17 +90,25 @@ function sourceOf(sample: Sample, needs: string[]): Source {
   };
 }
 
-function drawnOf(screen: Screen): Drawn {
+/** The widgets and themes it names that aren't here, and their packages. */
+function lacking({ theme, pages }: Screen): Pick<WireOwnScreen, "gone" | "lacks"> {
+  const choices = [theme, ...pages.map((page) => page.theme)];
+  const worn = choices.flatMap((choice) => (typeof choice === "object" ? choice.use : (choice ?? [])));
+  const used = pages.flatMap(({ cards }) => cards.flatMap(({ widget }) => widget ?? []));
+  const gone = [...worn.filter((name) => !themes.includes(name)), ...used.filter((name) => !widgets[name])];
+  return { gone, lacks: Object.fromEntries(gone.map((name) => [name.split("/")[0], "missing"])) };
+}
+
+function drawnOf({ screen, effects }: Picture): Drawn {
   const own: WireOwnScreen = {
     version: "1",
-    // A picture stands still.
-    display: { effects: "none" },
+    // A picture stands still, unless it is one of the effects.
+    display: { effects: effects ? "full" : "none" },
     screen,
     widgets,
     themes: Object.fromEntries(themes.map((name) => [name, "1"])),
     changes: {},
-    gone: [],
-    lacks: {},
+    ...lacking(screen),
     values: known.map(({ id }) => id),
     units: { temperature: "C", wind: "m/s", clock: "24", seconds: true, date: "en-GB" },
   };
@@ -163,6 +184,13 @@ function pictures(query: URLSearchParams): Picture[][] {
   );
 }
 
+/** One that the command asks for. */
+function pictureFrom({ title, width, height, sample, effects, theme = "sidegrid/classic", ...of }: Frame): Picture {
+  const size = { width, height };
+  const own = of.widget ? alone(of.widget, size, theme, {}) : (of.screen ?? boardOf(size, theme));
+  return { name: of.widget ?? title, title, size, sample, effects, screen: own, page: of.page };
+}
+
 const sizeOf = ({ size }: Picture) => `${size.width}x${size.height}`;
 /** What each picture wears now. */
 const outfits: (Outfit | undefined)[] = [];
@@ -172,10 +200,11 @@ function wornBy() {
     outfits[at] = outfit;
   };
 }
-const made = pictures(new URLSearchParams(location.search)).map((row) =>
+const asked = given?.rows.map((row) => row.map(pictureFrom)) ?? pictures(new URLSearchParams(location.search));
+const made = asked.map((row) =>
   row.map((picture) => {
     const needs = Object.values(widgets).flatMap(({ needs }) => (needs === undefined ? [] : namesIn(needs)));
-    return { ...picture, source: sourceOf(picture.sample, needs), drawn: drawnOf(picture.screen), worn: wornBy() };
+    return { ...picture, source: sourceOf(picture.sample, needs), drawn: drawnOf(picture), worn: wornBy() };
   }),
 );
 
@@ -197,22 +226,21 @@ function laterIn({ screen }: Picture): Pick<Problem, "what" | "of">[] {
   return found.map((of) => ({ what: "later", of }));
 }
 
-createRoot(document.getElementById("app") as HTMLElement).render(
-  made.map((row) => (
-    <section key={sizeOf(row[0])}>
-      {row.map((one) => (
-        <figure key={one.sample}>
-          <figcaption>
-            {one.name} {sizeOf(one)} {one.sample}
-          </figcaption>
-          <div className="picture" style={one.size}>
-            <Stage source={one.source} drawn={one.drawn} page={one.page} worn={one.worn} />
-          </div>
-        </figure>
-      ))}
-    </section>
-  )),
-);
+const whole = made.map((row, i) => (
+  // biome-ignore lint/suspicious/noArrayIndexKey: they never change.
+  <section key={i}>
+    {row.map((one, at) => (
+      // biome-ignore lint/suspicious/noArrayIndexKey: they never change.
+      <figure key={at}>
+        <figcaption>{one.title ?? `${one.name} ${sizeOf(one)} ${one.sample}`}</figcaption>
+        <div className="picture" style={one.size}>
+          <Stage source={one.source} drawn={one.drawn} page={one.page} worn={one.worn} />
+        </div>
+      </figure>
+    ))}
+  </section>
+));
+const show = () => createRoot(document.getElementById("app") as HTMLElement).render(whole);
 
 const frame = () => new Promise((done) => requestAnimationFrame(done));
 const cardsIn = (host: Element) => [...(host.shadowRoot?.querySelectorAll(".card") ?? [])];
@@ -244,16 +272,91 @@ async function ready(): Promise<Element[]> {
   return [...document.querySelectorAll(".host")];
 }
 
-window.pictures = ready().then((hosts) => [
-  ...outfits
-    .slice(-1)
-    .flatMap((outfit) => (outfit ? ofTheme(outfit) : []))
-    .map((said) => ({ name: "theme", size: "", sample: SAMPLES[0], ...said })),
-  ...laterIn(made.flat()[0]).map((said) => ({ name: made.flat()[0].name, size: "", sample: SAMPLES[0], ...said })),
-  ...hosts.flatMap((host, i) => {
+/** What the engine says on a card itself, and the elements that have only an empty place. */
+function emptyIn(card: Element): Pick<Problem, "what" | "of">[] {
+  const trouble = [...card.querySelectorAll(".trouble")].map(({ textContent }) => textContent ?? "");
+  const later = [...card.querySelectorAll("[data-later]")].map(
+    (node) => `The element ${node.getAttribute("data-later")}`,
+  );
+  return [...new Set([...trouble, ...later])].map((of) => ({ what: "not drawn", of }));
+}
+
+function saidOf(hosts: Element[]): Said[] {
+  return hosts.flatMap((host, i) => {
     const { name, sample, ...one } = made.flat()[i];
-    return cardsIn(host).flatMap((card) =>
-      look(card).map((said) => ({ name, size: sizeOf({ name, sample, ...one }), sample, ...said })),
-    );
-  }),
-]);
+    return cardsIn(host).flatMap((card) => {
+      const where = given && { picture: i, card: card.getAttribute("data-card") ?? undefined };
+      const found = [...look(card), ...(given ? emptyIn(card) : [])];
+      return found.map((said) => ({ name, size: sizeOf({ name, sample, ...one }), sample, ...where, ...said }));
+    });
+  });
+}
+
+const first = made.flat()[0];
+const inAll = (all: Pick<Problem, "what" | "of">[], name: string): Said[] =>
+  all.map((said) => ({ name, size: "", sample: SAMPLES[0], ...said }));
+
+/** For the tests: this is one theme, and one widget or one screen. */
+async function drawAsked(): Promise<Said[]> {
+  show();
+  const hosts = await ready();
+  return [
+    ...inAll(
+      outfits.slice(-1).flatMap((outfit) => (outfit ? ofTheme(outfit) : [])),
+      "theme",
+    ),
+    ...inAll(laterIn(first), first.name),
+    ...saidOf(hosts),
+  ];
+}
+
+/** An element that nobody can see yet is no fault of a theme: its card is left out. */
+function hideLater(host: Element) {
+  for (const card of cardsIn(host))
+    if (card.querySelector("[data-later]")) (card as HTMLElement).style.visibility = "hidden";
+}
+
+/** For the command. */
+async function drawGiven(about: string | undefined): Promise<Said[]> {
+  const slow = about ? await slowIn(await themeOf({ use: about })) : [];
+  at("the picture");
+  show();
+  const hosts = await ready();
+  if (about) hosts.forEach(hideLater);
+  const said = saidOf(hosts).filter(({ what }) => !(about && what === "not drawn"));
+  if (made.flat().some(({ effects }) => effects)) {
+    at("the effects");
+    await watched(hosts);
+  }
+  const effects = [...new Set(heard)].flatMap((line) => {
+    const [, of] = /^[^ ]+: ((?:The effect "|The effects can't).*)$/.exec(line) ?? [];
+    return of ? [{ what: "effect" as const, of }] : [];
+  });
+  // Its effects are drawn, though the engine counts them among what isn't yet.
+  // A widget is drawn in themes that were looked at by themselves. A screen can name one that isn't here.
+  const worn = about || first.page ? outfits.slice(0, 1) : [];
+  const themed = worn.flatMap((one) => (one ? ofTheme(one) : [])).filter(({ of }) => !of.startsWith("effects "));
+  return [...inAll([...slow, ...effects, ...themed], "theme"), ...inAll(laterIn(first), first.name), ...said];
+}
+
+/** Milliseconds the effects are looked at, from when they last began. One that hangs is given more and more time, and stopped after 2.6 s. */
+const WATCHED = 4000;
+/** Until they are there at all. */
+const PATIENCE = 12_000;
+
+/** Lets the effects run. When one is stopped for being silent the others begin again, on other canvases. */
+async function watched(hosts: Element[]) {
+  const canvases = () => hosts.flatMap((host) => [...(host.shadowRoot?.querySelectorAll("canvas[data-layer]") ?? [])]);
+  const isOff = () => outfits.every((outfit) => (outfit?.whole.effects?.made.own ?? []).length === 0);
+  let [known, since]: [Element[], number] = [[], performance.now()];
+  for (;;) {
+    await frame();
+    const [now, at] = [canvases(), performance.now()];
+    if (now.length !== known.length || now.some((one, i) => one !== known[i])) [known, since] = [now, at];
+    const isOver = known.length === 0 && heard.some((line) => line.includes("The effect"));
+    if (isOff() || isOver || at - since > (known.length > 0 ? WATCHED : PATIENCE)) return;
+  }
+}
+
+window.pictures = given ? drawGiven(given.about) : drawAsked();
+if (given) tell(window.pictures);

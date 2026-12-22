@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node tools/picture.mjs",
     "check": "node tools/check.mjs",
     "app": "tauri dev -- -- --dev",
     "app:build": "tauri build --config desktop/tauri.release.json"

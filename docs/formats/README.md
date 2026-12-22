@@ -4,7 +4,7 @@
 
 A package is a folder of small JSON files, and these pages say what each file may hold: what every field takes, what it does, and whether it is needed.
 
-Start with [the guide to widgets](guide-widgets.md) or [the guide to themes](guide-themes.md). `sidegrid new` makes a folder that is ready to fill in, and `sidegrid check` reads it and says what is wrong.
+Start with [the guide to widgets](guide-widgets.md) or [the guide to themes](guide-themes.md). `sidegrid new` makes a folder that is ready to fill in, `sidegrid check` reads it and says what is wrong, and `sidegrid picture` draws it with made-up values.
 
 ## The pages
 

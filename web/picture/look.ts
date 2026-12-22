@@ -22,7 +22,12 @@ export interface Problem {
     | "theme"
     | "plain"
     // Of a widget or a screen: what of it isn't drawn yet.
-    | "later";
+    | "later"
+    // Only for the command: an element with an empty place or a card that says why it can't be drawn, what became of an effect, and a
+    // drawing that takes long.
+    | "not drawn"
+    | "effect"
+    | "slow";
   /** Of what was dropped: which element it is, and its number. */
   of: string;
   /** Of a text that was cut: how much of it can be seen, from 0 to 1. */
@@ -128,6 +133,9 @@ function contrast(node: Element): number {
   return Math.min(...all);
 }
 
+/** How far in from its right edge a text ends in dots: a chip has some room beside its letters. */
+const inside = (line: Element) => Number.parseFloat(getComputedStyle(line).paddingRight) || 0;
+
 function lookAtText({ node, text, box }: ReturnType<typeof textsIn>[number], card: Element): Problem[] {
   const said: Problem[] = [];
   const style = getComputedStyle(node);
@@ -143,7 +151,7 @@ function lookAtText({ node, text, box }: ReturnType<typeof textsIn>[number], car
         ? isOver
           ? line.clientHeight / line.scrollHeight
           : 1
-        : (room.right - box.left) / box.width;
+        : (room.right - inside(line) - box.left) / box.width;
   if (seen < 0.998) said.push({ what: "cut", of: text, seen });
   else if (clips(box, node, card)) said.push({ what: "clipped", of: text });
   if (Number.parseFloat(style.fontSize) < TEXT) said.push({ what: "hard to read", of: `${text}: ${style.fontSize}` });

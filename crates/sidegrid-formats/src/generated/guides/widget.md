@@ -9,7 +9,8 @@ A widget says which values to show and how they belong together. The theme decid
 1. `sidegrid new widget acme.demo` makes a package folder that already passes `sidegrid check`. The name is `publisher.name`: small letters, digits and dashes, with a dot between.
 2. Change `widgets/<name>/widget.json`. A package may hold several widgets, one folder each. Make several small widgets rather than one that fills a page.
 3. Run `sidegrid check <folder>` after every change. It reads every file and says what is wrong, where, and how to fix it. Run `sidegrid check <folder> --strict` before you share: it fails on warnings too.
-4. Look at the widget in Sidegrid, small, large, and with nothing to show. Don't call it done before you have looked.
+4. Run `sidegrid picture <folder>` and look at `pictures/widget-<name>.png`: the widget in its least and its usual size, in Classic and in the package's own theme, with usual, bad, missing, long and very large values. It also lists what has no room, is cut, is hard to read or isn't drawn. It uses the Microsoft Edge on your PC, without a network, and `--only <name>` draws one of them.
+5. Look at the widget in Sidegrid, with your own values. Don't call it done before you have looked.
 
 ## A small widget
 

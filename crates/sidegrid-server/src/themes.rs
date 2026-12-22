@@ -166,11 +166,7 @@ impl Themes {
 }
 
 fn told(held: Held, version: &str, palette: Option<&str>, options: &Map<String, Value>) -> Told {
-    let all = worn(held, palette, options)?;
-    let told = json!({
-        "version": version, "theme": all.theme, "options": all.options, "drawings": all.drawings, "icons": all.icons,
-        "effects": all.effects, "fonts": all.fonts, "images": all.images, "left": all.left,
-    });
+    let told = worn(held, palette, options)?.told(version);
     Ok(told.to_string().into())
 }
 

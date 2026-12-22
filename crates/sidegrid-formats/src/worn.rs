@@ -6,11 +6,11 @@ use crate::finding::{Level, Rule, Sink};
 use crate::package::entries;
 use crate::theme::{self, Candidates, Listing};
 use crate::theme_files::{LARGEST_SCRIPT, is_animated, raster};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::{self, Cursor, Read, Seek};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// No font and no picture is larger than this.
 const LARGEST: u64 = 16 * 1024 * 1024;
@@ -157,6 +157,34 @@ pub struct Worn {
     pub images: Vec<String>,
     /// What was left out, in a sentence each.
     pub left: Vec<String>,
+}
+
+impl Worn {
+    /// As a page gets it: a `WireTheme`.
+    pub fn told(self, version: &str) -> Value {
+        json!({
+            "version": version, "theme": self.theme, "options": self.options, "drawings": self.drawings, "icons": self.icons,
+            "effects": self.effects, "fonts": self.fonts, "images": self.images, "left": self.left,
+        })
+    }
+}
+
+/// The theme in this folder with each of its palettes, as a page gets it, for pictures that are drawn without a server. The standard one
+/// has no name.
+pub fn palettes(folder: &Path) -> Result<Map<String, Value>, String> {
+    let whole = |palette: Option<&str>| {
+        let held = Held::read(&Files::Folder(folder.to_path_buf()));
+        let held = held.ok_or_else(|| format!("{} has no theme.json", folder.display()))?;
+        Ok::<_, String>(worn(held, palette, &Map::new())?.told("1"))
+    };
+    let first = whole(None)?;
+    let named = first["theme"]["palettes"].as_array().into_iter().flatten();
+    let mut all = Map::new();
+    for name in named.filter_map(|p| p["id"].as_str()) {
+        all.insert(name.to_string(), whole(Some(name))?);
+    }
+    all.insert(String::new(), first);
+    Ok(all)
 }
 
 /// A theme as it was read, so that nothing of its folder is needed while it is worked out.

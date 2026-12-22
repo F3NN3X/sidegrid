@@ -8,10 +8,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// Plugin scripts run in the `sidegrid` command itself, started with its hidden first argument.
+/// Plugin scripts run in a helper process of their own.
 fn setup() -> Setup {
-    let program = env!("CARGO_BIN_EXE_sidegrid");
-    Setup::new(Helper::new("sidegrid check in checker", program, ["--script-helper"]).passing())
+    let program = env!("CARGO_BIN_EXE_sidegrid-formats-helper");
+    Setup::new(Helper::new("sidegrid check in checker", program, [""; 0]).passing())
 }
 
 fn builtin() -> PathBuf {

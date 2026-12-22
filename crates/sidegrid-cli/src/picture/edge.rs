@@ -1,0 +1,197 @@
+//! Draws one page in the PC's own Edge: headless, with a profile that is only there for this, and without a network. Edge takes the picture by
+//! itself once the page is loaded, and what the page has to say comes over its console. Nothing is steered from outside: many PCs forbid that.
+use super::shut::{Together, is_stopped};
+use serde_json::Value;
+use sidegrid_formats::percent_decode;
+use std::io::{BufRead, BufReader};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::mpsc::{RecvTimeoutError, channel};
+use std::time::{Duration, Instant};
+use std::{env, fs, io, thread};
+
+/// A picture that isn't there after so long never comes. Most take one to four seconds.
+const LONGEST: Duration = Duration::from_secs(25);
+/// How often it is looked whether somebody pressed Ctrl+C.
+const LOOK: Duration = Duration::from_millis(100);
+
+const FLAGS: [&str; 16] = [
+    "--headless=new",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-extensions",
+    "--disable-component-extensions-with-background-pages",
+    "--disable-background-networking",
+    "--disable-component-update",
+    "--disable-sync",
+    "--disable-breakpad",
+    "--mute-audio",
+    "--hide-scrollbars",
+    "--force-device-scale-factor=1",
+    "--force-color-profile=srgb",
+    "--force-prefers-no-reduced-motion",
+    // The page's own rules let it ask nobody. This is for Edge itself.
+    "--host-resolver-rules=MAP * ~NOTFOUND",
+    "--enable-logging=stderr",
+];
+
+/// Where Edge is. None on a PC without it.
+pub fn find() -> Option<PathBuf> {
+    ["ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"]
+        .into_iter()
+        .filter_map(env::var_os)
+        .map(|folder| PathBuf::from(folder).join(r"Microsoft\Edge\Application\msedge.exe"))
+        .find(|program| program.is_file())
+}
+
+/// What came of a page.
+pub enum Drawn {
+    /// Its picture is there, and this is what it said.
+    Done(Value),
+    /// It took too long and was ended while it did this.
+    Hung(String),
+    /// There is no picture, and why.
+    Failed(String),
+    /// Somebody pressed Ctrl+C.
+    Stopped,
+}
+
+/// A folder that goes with this.
+struct Scratch(PathBuf);
+
+impl Scratch {
+    fn new() -> io::Result<Self> {
+        static MADE: AtomicUsize = AtomicUsize::new(0);
+        let made = MADE.fetch_add(1, Ordering::Relaxed);
+        let name = format!("sidegrid-picture-{}-{made}", std::process::id());
+        let path = env::temp_dir().join(name);
+        fs::create_dir(&path)?;
+        Ok(Self(path))
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        // Windows can hold a file for a moment after its process is gone.
+        for _ in 0..100 {
+            if fs::remove_dir_all(&self.0).is_ok() || !self.0.exists() {
+                return;
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+        eprintln!("This folder could not be removed: {}", self.0.display());
+    }
+}
+
+/// Ends the browser before its folder goes, on every way out.
+struct Running(Together);
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        self.0.end();
+    }
+}
+
+/// What the page says in a line of the browser's log: the kind, and what.
+fn said(line: &str) -> Option<(&str, String)> {
+    let (_, rest) = line.split_once(":CONSOLE:")?;
+    let (kind, rest) = rest.split_once("] \"picture-")?.1.split_once(' ')?;
+    let (what, _) = rest.split_once('"')?;
+    Some((kind, percent_decode(what)))
+}
+
+/// Until the page says what it does.
+const START: &str = "the start of Edge";
+
+fn address(file: &Path) -> String {
+    let path = file.to_string_lossy().replace('\\', "/");
+    let clean = path
+        .replace('%', "%25")
+        .replace('#', "%23")
+        .replace('?', "%3F");
+    format!("file:///{clean}")
+}
+
+/// Draws this page, and writes its picture to `to`.
+pub fn draw(edge: &Path, page: &str, (width, height): (u32, u32), to: &Path) -> Drawn {
+    match try_draw(edge, page, (width, height), to) {
+        Ok(drawn) => drawn,
+        Err(why) => Drawn::Failed(why.to_string()),
+    }
+}
+
+fn try_draw(edge: &Path, page: &str, (width, height): (u32, u32), to: &Path) -> io::Result<Drawn> {
+    let scratch = Scratch::new()?;
+    let (file, picture) = (scratch.0.join("page.html"), scratch.0.join("picture.png"));
+    fs::write(&file, page)?;
+    let running = Running(Together::new()?);
+    let mut command = Command::new(edge);
+    command
+        .args(FLAGS)
+        .arg(format!(
+            "--user-data-dir={}",
+            scratch.0.join("profile").display()
+        ))
+        .arg(format!("--window-size={width},{height}"))
+        .arg(format!("--screenshot={}", picture.display()))
+        .arg(address(&file))
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped());
+    let mut child = command.spawn()?;
+    // What it starts before this ends with the command, and what it starts later with the picture.
+    if let Err(why) = running.0.take_child(&child) {
+        let _ = child.kill();
+        return Err(why);
+    }
+    let (send, lines) = channel();
+    let log = child.stderr.take();
+    thread::spawn(move || {
+        for line in BufReader::new(log?).split(b'\n').map_while(Result::ok) {
+            let line = String::from_utf8_lossy(&line);
+            if let Some((kind, what)) = said(&line) {
+                send.send((kind == "said", what)).ok()?;
+            }
+        }
+        Some(())
+    });
+    let since = Instant::now();
+    let (mut now, mut told) = (START.to_string(), None::<Value>);
+    let mut has_ended = false;
+    loop {
+        match lines.recv_timeout(LOOK) {
+            Ok((true, what)) => told = serde_json::from_str(&what).ok(),
+            Ok((false, what)) => now = what,
+            // Nobody holds the other end any more: all of it is read.
+            Err(RecvTimeoutError::Disconnected) => break,
+            Err(RecvTimeoutError::Timeout) if has_ended => break,
+            Err(RecvTimeoutError::Timeout) => {}
+        }
+        if is_stopped() {
+            return Ok(Drawn::Stopped);
+        }
+        if since.elapsed() > LONGEST {
+            // The page never said a word, so it isn't the package's fault.
+            if now == START {
+                return Ok(Drawn::Failed("Edge never came to the page".to_string()));
+            }
+            return Ok(Drawn::Hung(now));
+        }
+        has_ended = child.try_wait()?.is_some();
+    }
+    let _ = child.wait();
+    drop(running);
+    let Some(told) = told else {
+        return Ok(Drawn::Failed(format!("Edge ended at {now}")));
+    };
+    if let Some(why) = told["failed"].as_str() {
+        return Ok(Drawn::Failed(why.to_string()));
+    }
+    if !picture.is_file() {
+        return Ok(Drawn::Failed("Edge took no picture".to_string()));
+    }
+    // It can be on another drive.
+    fs::copy(&picture, to)?;
+    Ok(Drawn::Done(told))
+}

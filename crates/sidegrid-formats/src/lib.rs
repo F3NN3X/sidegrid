@@ -33,7 +33,7 @@ pub mod worn;
 
 pub use access::{Access, asks_again};
 pub use document::{Place, check_document};
-pub use finding::{Finding, Level, Report, Rule};
+pub use finding::{Finding, Level, Report, Rule, Sink};
 pub use known::Known;
 pub use pack::{
     EXTENSION, LARGEST_FILE, Limits, Packed, Refused, Unpacked, Unread, check_archive, check_file,

@@ -1,0 +1,218 @@
+//! What a page said of its pictures, as findings like those of the check: each kind of mistake once, with where it is.
+use super::jobs::{Job, Kind};
+use serde::Deserialize;
+use serde_json::Value;
+use sidegrid_formats::{Finding, Level, Rule, Sink};
+
+/// So many of one kind are listed for one picture, and so many places of each.
+const MOST: usize = 3;
+const PLACES: usize = 3;
+/// Letters of a text that are shown.
+const LONGEST: usize = 60;
+
+/// One thing the page saw, as web/picture has it.
+#[derive(Deserialize)]
+struct Said {
+    what: String,
+    of: String,
+    seen: Option<f64>,
+    picture: Option<usize>,
+    card: Option<String>,
+}
+
+fn short(text: &str) -> String {
+    match text.char_indices().nth(LONGEST) {
+        Some((end, _)) => format!("{}…", &text[..end]),
+        None => text.to_string(),
+    }
+}
+
+/// What it is, or None for what is nothing to say: a card is made to leave something out when there is no room or no value.
+fn judged(said: &Said, kind: Kind, usual: bool) -> Option<(Level, Rule, String, &'static str)> {
+    let of = short(&said.of);
+    // The page a theme is drawn on is ours, so what has no room there says only that the theme writes wide.
+    let mine = |level| {
+        if kind == Kind::Theme {
+            Level::Warning
+        } else {
+            level
+        }
+    };
+    let room = "give it more room, a larger size.min, or let something else go first with drop";
+    Some(match said.what.as_str() {
+        "too small" => {
+            let problem =
+                format!("there is no room for it at {of}: the card only says \"Too small\"");
+            (mine(Level::Error), Rule::Visible, problem, room)
+        }
+        "sticks out" => {
+            let text = said
+                .of
+                .split_once(' ')
+                .map_or(said.of.as_str(), |(_, text)| text);
+            let problem = format!("\"{}\" sticks out of its card", short(text));
+            (mine(Level::Error), Rule::Visible, problem, room)
+        }
+        "clipped" => {
+            let problem = format!("a part of \"{of}\" is hidden");
+            (mine(Level::Error), Rule::Visible, problem, room)
+        }
+        "on top of each other" => {
+            let problem = format!("two texts lie on each other: {of}");
+            (mine(Level::Error), Rule::Visible, problem, room)
+        }
+        "cut" if usual => {
+            let seen = said.seen.unwrap_or(0.0).max(0.0) * 100.0;
+            let problem = format!("\"{of}\" is cut: {seen:.0} % of it can be seen");
+            (mine(Level::Error), Rule::Visible, problem, room)
+        }
+        "hard to read" => {
+            let problem = format!("hard to read: {of}");
+            let fix = "text needs a contrast of 4.5 to what it stands on and 11 px, and a drawing room to be seen";
+            (Level::Error, Rule::Readable, problem, fix)
+        }
+        "not drawn" => {
+            let fix = "leave it out, or wait for a Sidegrid that draws it";
+            let problem = if said.of.starts_with("The element ") {
+                format!("{} isn't drawn", short(&said.of).replacen("The", "the", 1))
+            } else {
+                format!("the card isn't drawn: {}", said.of)
+            };
+            (Level::Error, Rule::Visible, problem, fix)
+        }
+        "theme" => (Level::Warning, Rule::Complete, said.of.clone(), ""),
+        "effect" if said.of.contains("take too much time") => {
+            let fix = "have it draw less: fewer shapes, less glow";
+            (Level::Warning, Rule::Fast, said.of.clone(), fix)
+        }
+        "effect" => {
+            let fix = "a script has 2 ms for a frame, and has to come to an end each time";
+            (Level::Error, Rule::Stop, said.of.clone(), fix)
+        }
+        "slow" => {
+            let fix = "make it simpler: fewer shapes, masks and patterns";
+            (Level::Warning, Rule::Fast, said.of.clone(), fix)
+        }
+        _ => return None,
+    })
+}
+
+/// What is only worth a line for all of it together: nothing of it is a mistake.
+fn noted(said: &Said, usual: bool) -> Option<&'static str> {
+    match said.what.as_str() {
+        "dropped" if usual => Some("left out, as there is no room"),
+        "later" => Some("not drawn yet by this Sidegrid"),
+        "plain" => Some("drawn in a plain way by this Sidegrid"),
+        _ => None,
+    }
+}
+
+struct Group {
+    what: String,
+    of: String,
+    level: Level,
+    rule: Rule,
+    problem: String,
+    fix: &'static str,
+    places: Vec<String>,
+}
+
+/// The findings of one picture. The worst come first.
+pub fn findings(job: &Job, told: &Value) -> Vec<Finding> {
+    let all: Vec<Said> = Vec::deserialize(&told["problems"]).unwrap_or_default();
+    let frames: Vec<_> = job.rows.iter().flatten().collect();
+    let mut groups: Vec<Group> = Vec::new();
+    let mut notes: Vec<(&str, String, Vec<&str>)> = Vec::new();
+    for said in &all {
+        let frame = said.picture.and_then(|i| frames.get(i));
+        let usual = frame.is_none_or(|frame| frame.sample == "usual");
+        let card = said.card.as_ref().filter(|_| job.kind != Kind::Widget);
+        let place = match (frame, card) {
+            (Some(frame), Some(card)) => format!("{}, card {card}", frame.title),
+            (Some(frame), None) => frame.title.clone(),
+            _ => String::new(),
+        };
+        if let Some(note) = noted(said, usual) {
+            match notes
+                .iter_mut()
+                .find(|(n, at, _)| *n == note && *at == place)
+            {
+                Some((_, _, of)) => of.push(&said.of),
+                None => notes.push((note, place, vec![&said.of])),
+            }
+            continue;
+        }
+        let Some((level, rule, problem, fix)) = judged(said, job.kind, usual) else {
+            continue;
+        };
+        let found = groups.iter_mut();
+        match found
+            .into_iter()
+            .find(|g| g.what == said.what && g.of == said.of)
+        {
+            Some(group) if group.places.contains(&place) => {}
+            Some(group) => group.places.push(place),
+            None => groups.push(Group {
+                what: said.what.clone(),
+                of: said.of.clone(),
+                level,
+                rule,
+                problem,
+                fix,
+                places: vec![place],
+            }),
+        }
+    }
+    let mut sink = Sink::new(job.place());
+    let mut seen: Vec<(&str, usize)> = Vec::new();
+    for group in &groups {
+        let count = match seen.iter_mut().find(|(what, _)| *what == group.what) {
+            Some((_, count)) => {
+                *count += 1;
+                *count
+            }
+            None => {
+                seen.push((&group.what, 1));
+                1
+            }
+        };
+        if count > MOST {
+            continue;
+        }
+        let mut at = group.places[..group.places.len().min(PLACES)].join("; ");
+        if group.places.len() > PLACES {
+            at = format!("{at}; and {} more", group.places.len() - PLACES);
+        }
+        sink.add(group.level, group.rule, &at, &group.problem, group.fix);
+    }
+    for (what, count) in seen.iter().filter(|(_, count)| *count > MOST) {
+        let of = groups.iter().find(|g| g.what == *what);
+        let level = of.map_or(Level::Note, |g| g.level);
+        let rule = of.map_or(Rule::Visible, |g| g.rule);
+        let problem = format!("and {} more like this: {what}", count - MOST);
+        sink.add(level, rule, "", problem, "look at the picture");
+    }
+    for (note, at, of) in notes {
+        let problem = format!("{note}: {}", of.join(", "));
+        sink.add(Level::Note, Rule::Visible, &at, problem, "");
+    }
+    let mut found = sink.findings;
+    found.sort_by_key(|f| match f.level {
+        Level::Error => 0,
+        Level::Warning => 1,
+        Level::Note => 2,
+    });
+    found
+}
+
+/// What there is to say when there is no picture.
+pub fn without(job: &Job, problem: &str, fix: &str) -> Finding {
+    Finding {
+        rule: Rule::Stop,
+        level: Level::Error,
+        file: job.place(),
+        at: String::new(),
+        problem: problem.to_string(),
+        fix: fix.to_string(),
+    }
+}
