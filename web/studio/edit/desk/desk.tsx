@@ -2,10 +2,16 @@ import { type CSSProperties, type PointerEvent, useEffect, useLayoutEffect, useR
 import { flushSync } from "react-dom";
 import { Button } from "../../../ui/button.tsx";
 import { Drawing } from "../../draw/drawing.tsx";
+import { useSide } from "../../frame/edge.tsx";
+import { keep, kept } from "../../frame/kept.ts";
 import { isTaken, useKeys } from "../../frame/keys.ts";
 import { AddButton, PickerPanel } from "../add/panel.tsx";
 import { focusSearch, usePicker } from "../add/picker.ts";
 import type { Editing } from "../editing.ts";
+import { CardList } from "../list/list.tsx";
+import { useGroundMenu } from "../several/ground-menu.tsx";
+import { useMarquee } from "../several/marquee.tsx";
+import { placeOf, RIGHT } from "../several/menu.tsx";
 import styles from "./desk.module.css";
 import { Over, useDeskApi } from "./over.tsx";
 import { useView } from "./view.ts";
@@ -14,6 +20,10 @@ import { useView } from "./view.ts";
 const TURN = 60;
 /** What the picker leaves free beside it. */
 const RIM = 12;
+/** The list of what is on the page. */
+const LIST = { name: "onpage", usual: 250, least: 190, most: 460 };
+/** What a press on the canvas does: it chooses one, or one more, or it moves the view. */
+type Tool = "one" | "several" | "hand";
 
 /** Space moves the view for as long as it is down. A button that has the focus is pressed by it, but not a card that is chosen already. */
 function useSpace(isOn: (down: boolean) => void) {
@@ -39,12 +49,22 @@ function useSpace(isOn: (down: boolean) => void) {
 
 /** The canvas: the screen as large as its display and drawn smaller, with what can be chosen lying over it. */
 export function Desk({ edit }: { edit: Editing }) {
-  const { id, screen, page, drawn, choose } = edit;
+  const { id, screen, page, drawn } = edit;
   const { width, height } = screen.size;
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const picker = usePicker(edit.around);
-  const wide = picker.isOpen && picker.isPinned ? picker.side.width + RIM : 0;
+  const listSide = useSide(LIST);
+  const [isListed, setListed] = useState(() => kept(LIST.name) === "open");
+  const list = (isOpen: boolean) => {
+    setListed(isOpen);
+    keep(LIST.name, isOpen ? "open" : "");
+    if (isOpen && picker.isOpen) picker.close();
+  };
+  // The picker has its place while it is open.
+  const hasList = isListed && !picker.isOpen;
+  const own = hasList ? listSide : picker.isOpen && picker.isPinned ? picker.side : undefined;
+  const wide = own ? own.width + RIM : 0;
   const { view, labels, beside, isFitted, zoom, step, move, fit } = useView(box, screen.size, wide);
   useLayoutEffect(() => {
     // What floats in the middle of the canvas goes to the middle of what is left of it.
@@ -53,7 +73,8 @@ export function Desk({ edit }: { edit: Editing }) {
       document.documentElement.style.removeProperty("--beside");
     };
   }, [beside]);
-  const [isHand, setHand] = useState(false);
+  const [tool, setTool] = useState<Tool>("one");
+  const isHand = tool === "hand";
   const [isSpace, setSpace] = useState(false);
   /** Where the pointer was last while it moves the view. */
   const [from, setFrom] = useState<{ x: number; y: number }>();
@@ -63,7 +84,25 @@ export function Desk({ edit }: { edit: Editing }) {
     flushSync(picker.open);
     focusSearch();
   };
+  const ground = useGroundMenu(edit, { add, list: () => list(true) });
+  const marquee = useMarquee(edit, desk);
+  const openGround = useRef(ground.open);
+  openGround.current = ground.open;
+  useEffect(() => {
+    // The menu key while nothing on the canvas has the focus. With the pointer the canvas hears of it itself.
+    const asked = (event: globalThis.MouseEvent) => {
+      const isNowhere = document.activeElement?.matches("body, main") !== false;
+      if (event.defaultPrevented || event.button === RIGHT || !isNowhere || !box.current) return;
+      event.preventDefault();
+      const { left, top, width, height } = box.current.getBoundingClientRect();
+      const at = { x: left + width / 2, y: top + height / 2 };
+      openGround.current({ left: at.x, right: at.x, top: at.y, bottom: at.y });
+    };
+    window.addEventListener("contextmenu", asked);
+    return () => window.removeEventListener("contextmenu", asked);
+  }, []);
   useKeys((event) => {
+    if (document.querySelector("[data-all-pages]")) return;
     const done = { "/": add, "0": event.ctrlKey && fit, "+": () => step(1), "-": () => step(-1) }[event.key];
     if (!done || event.altKey) return;
     event.preventDefault();
@@ -89,10 +128,16 @@ export function Desk({ edit }: { edit: Editing }) {
     return () => node.removeEventListener("wheel", turned);
   }, [zoom, move, isFitted]);
 
+  /** Beside every card. */
+  const isFree = (target: EventTarget) => target === box.current || (target as Element).matches?.("[data-over]");
   /** Before any card hears of it: moving the view never chooses anything. */
   const pressed = (event: PointerEvent<HTMLDivElement>) => {
     const moves = event.button === 1 || (event.button === 0 && (isHand || isSpace));
-    if (!moves) return event.button === 0 && event.target === event.currentTarget && choose(undefined);
+    if (!moves) {
+      if (event.button === 0 && isFree(event.target))
+        marquee.begin(event, tool === "several" || event.ctrlKey || event.shiftKey);
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -114,12 +159,18 @@ export function Desk({ edit }: { edit: Editing }) {
   };
   return (
     <>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: the keys do all of this too, wherever the focus is. */}
       <div
         ref={box}
         className={classes.filter(Boolean).join(" ")}
         onPointerDownCapture={pressed}
         onPointerMove={moved}
         onLostPointerCapture={() => setFrom(undefined)}
+        onContextMenu={(event) => {
+          if (event.defaultPrevented) return;
+          event.preventDefault();
+          if (isFree(event.target)) ground.open(placeOf(event));
+        }}
       >
         {at && (
           <div ref={frame} className={styles.frame} style={at as CSSProperties}>
@@ -128,28 +179,42 @@ export function Desk({ edit }: { edit: Editing }) {
               <span>{`${width} × ${height}`}</span>
             </p>
             <Drawing name={`mine/${id}`} drawn={drawn} page={page.id} />
-            <div
-              className={styles.over}
-              onPointerDown={(event) => event.target === event.currentTarget && choose(undefined)}
-            >
-              <Over edit={edit} desk={desk} />
+            <div data-over className={styles.over}>
+              <Over edit={edit} desk={desk} adds={tool === "several"} framed={marquee.framed} />
+              {marquee.frame}
             </div>
           </div>
         )}
       </div>
       <div className={`${styles.bar} ${styles.tools}`}>
         <AddButton picker={picker} />
+        <Button
+          kind="bare"
+          icon="list"
+          tip="What is on the page"
+          aria-expanded={hasList}
+          onClick={() => list(!hasList)}
+        />
       </div>
+      {hasList && <CardList edit={edit} side={listSide} onClose={() => list(false)} />}
+      {ground.menu}
       {picker.isOpen && <PickerPanel {...{ edit, desk, picker }} isBeside={beside > 0} />}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: a press on the bar leaves the focus where it was, so the keys go on with that. */}
       <div className={`${styles.bar} ${styles.view}`} onMouseDown={(event) => event.preventDefault()}>
-        <Button kind="bare" icon="pointer" tip="Choose" aria-pressed={!isHand} onClick={() => setHand(false)} />
+        <Button kind="bare" icon="pointer" tip="Choose" aria-pressed={tool === "one"} onClick={() => setTool("one")} />
+        <Button
+          kind="bare"
+          icon="several"
+          tip="Choose several (Ctrl with a press)"
+          aria-pressed={tool === "several"}
+          onClick={() => setTool("several")}
+        />
         <Button
           kind="bare"
           icon="hand"
           tip="Move the view (hold Space)"
           aria-pressed={isHand}
-          onClick={() => setHand(true)}
+          onClick={() => setTool("hand")}
         />
         <i />
         <Button kind="bare" icon="minus" tip="Zoom out (-)" onClick={() => step(-1)} />

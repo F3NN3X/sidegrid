@@ -1,7 +1,6 @@
 // What can be done with a whole card, wherever it lies.
 import type { Card, Page, Screen } from "../../../formats/types.ts";
 import type { Change } from "../../files/document.ts";
-import { idsOf, newId } from "../ids.ts";
 
 type At = Card["at"];
 
@@ -92,15 +91,3 @@ export const onPage =
     const pages = doc.pages.map((one) => (one === own ? { ...own, cards } : one)) as Screen["pages"];
     return { ...doc, pages };
   };
-
-/** Another one like it, in these cells. */
-export const copyCard = (page: string, card: string, at: At): Change<Screen> =>
-  onPage(page, (cards, doc, own) => {
-    const like = cards.find(({ id }) => id === card);
-    // Somebody else can have put something there since.
-    if (!like || takenOn(doc, own).some((one) => meets(one, at))) return undefined;
-    return [...cards, { ...like, id: newId(like.id, idsOf(doc, "cards")), at }];
-  });
-
-export const removeCard = (page: string, card: string): Change<Screen> =>
-  onPage(page, (cards) => (cards.some(({ id }) => id === card) ? cards.filter(({ id }) => id !== card) : undefined));

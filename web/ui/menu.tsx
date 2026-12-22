@@ -34,7 +34,9 @@ export function Menu({ label, by, side, items, onClose }: Props) {
   const list = useRef<HTMLDivElement>(null);
   const buttons = () => [...(list.current?.querySelectorAll<HTMLButtonElement>("button:enabled") ?? [])];
   const pop = () => list.current?.closest<HTMLElement>("[popover]");
-  useEffect(() => list.current?.querySelector<HTMLButtonElement>("button:enabled")?.focus(), []);
+  // Each time it opens: asked for somewhere else, it is the same menu in another place.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another place is what it waits for.
+  useEffect(() => list.current?.querySelector<HTMLButtonElement>("button:enabled")?.focus(), [by]);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Tab") return pop()?.hidePopover();
     const all = buttons();
@@ -60,7 +62,8 @@ export function Menu({ label, by, side, items, onClose }: Props) {
               aria-checked={item.on}
               className={item.bad ? styles.bad : undefined}
               disabled={item.off}
-              onPointerEnter={(event) => event.currentTarget.focus()}
+              // Not when it is entered: that happens too when the menu opens under a mouse that lies still, and the keys would go there.
+              onPointerMove={(event) => event.currentTarget.focus()}
               onClick={() => {
                 // First the focus goes back to where it was: what is chosen may move it on.
                 pop()?.hidePopover();

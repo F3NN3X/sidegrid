@@ -86,6 +86,34 @@ const valued = screen("Values", [
   },
 ]);
 
+/** Cards of several kinds, one locked and one hidden, and one whose package isn't installed. */
+const several = screen("Living room", [
+  {
+    ...main,
+    cards: [
+      ...main.cards.slice(1, 5),
+      { ...card("memory", "memory", [3, 8, 3, 4]), locked: true },
+      { ...card("traffic", "traffic", [6, 8, 3, 4]), off: true },
+      { ...card("nas", "", [9, 8, 3, 4], { drive: "all" }), widget: "example.storage/drives" },
+      { ...card("drives", "drives", [9, 0, 3, 2]), title: LONG },
+    ],
+  },
+  { id: "music", title: "Music", cards: [card("playing", "now-playing", [0, 0, 12, 6])] },
+  { id: "full", title: "Full", cards: [card("all", "now-playing", [0, 0, 12, 12])] },
+]);
+/** The same widget on several pages. */
+const alike = screen(
+  "Values",
+  range(3).map((i) => ({
+    id: `page-${i}`,
+    title: `Page ${i + 1}`,
+    cards: range(3).map((j) => ({
+      ...card(`value-${i}-${j}`, "value", [j * 4, 0, 4, 6], { value: "gpu.temp" }),
+      title: i === 1 && j === 1 ? LONG : `Value ${i * 3 + j + 1}`,
+    })),
+  })),
+);
+
 /** The page is there with its values: the clock goes. */
 const drawn = (p) => p.getByText(/^\d\d:\d\d:\d\d$/);
 const choose = (name) => (p) => p.getByRole("button", { name: new RegExp(`^${name}, `) }).click();
@@ -96,7 +124,10 @@ async function rest(p) {
   await p.mouse.up();
 }
 const middleOf = async (p, what, [u, v] = [0.5, 0.5]) => {
-  const box = await p.locator(what).first().boundingBox();
+  const one = p.locator(what).first();
+  // It stands still a moment after the window got another size.
+  await (await one.elementHandle()).waitForElementState("stable");
+  const box = await one.boundingBox();
   return [box.x + box.width * u, box.y + box.height * v];
 };
 async function take(p, from, to, at) {
@@ -150,6 +181,39 @@ const openPicker =
 const dragValue = (asked, to, at) => async (p) => {
   await openPicker("Values", asked)(p);
   await take(p, '[role="option"]', to, at);
+};
+/** Chooses these, one after the other. */
+const chooseAll =
+  (...ids) =>
+  async (p) => {
+    await rest(p);
+    await p.keyboard.press("Escape");
+    for (const id of ids) await p.locator(cardOf(id)).click({ modifiers: ["Control"] });
+  };
+const three = chooseAll("system", "clock", "cpu");
+const item = (p, name) => p.getByRole("menuitem", { name });
+const menuOf = (id) => async (p) => {
+  await rest(p);
+  await p.locator(cardOf(id)).click({ button: "right" });
+};
+const pageTile = (id) => `[data-page-tile="${id}"] button[data-page]`;
+const allPages = async (p) => {
+  await button(p, "All pages").click();
+  await p.locator("[data-all-pages]").waitFor();
+};
+/** Those that are seen are drawn, one after the other. */
+const pagesDrawn = async (p) => {
+  await p.mouse.up();
+  // Open from the window before this one.
+  if ((await p.locator("[data-all-pages]").count()) === 0) await allPages(p);
+  await p.waitForFunction(() => {
+    const { bottom } = document.querySelector("[data-all-pages]").getBoundingClientRect();
+    const seen = [...document.querySelectorAll("[data-page-tile]")].filter(
+      (one) => one.getBoundingClientRect().top < bottom - 20,
+    );
+    return seen.every((one) => one.querySelector("[aria-hidden=true]")?.firstElementChild);
+  });
+  await p.waitForTimeout(700);
 };
 const none = { widgets: [], themes: [], screens: [], commands: [], units: {}, scripts: false };
 
@@ -303,6 +367,143 @@ export const states = [
       await p.getByRole("radio", { name: "Gauge", exact: true }).click();
       await p.waitForTimeout(1500);
     },
+  },
+  {
+    name: "several",
+    at: "edit/several/main",
+    files: { "screens/several": several },
+    until: drawn,
+    open: three,
+  },
+  {
+    name: "several-look",
+    at: "edit/several-look/main",
+    files: {
+      "screens/several-look": screen("Hall", [
+        {
+          ...main,
+          cards: main.cards.map((one, i) => ({ ...one, opacity: 60 + i * 5, colors: { accent: "#ff8800" } })),
+        },
+      ]),
+    },
+    until: drawn,
+    async open(p) {
+      await three(p);
+      const fold = p.getByRole("complementary").locator("details");
+      if (!(await fold.evaluate((one) => one.open))) await fold.locator("summary").click();
+    },
+  },
+  {
+    name: "several-frame",
+    at: "edit/roomy/main",
+    until: drawn,
+    async open(p) {
+      await rest(p);
+      await p.mouse.move(...(await middleOf(p, cardOf("memory"), [1.9, 0.7])));
+      await p.mouse.down();
+      await p.mouse.move(...(await middleOf(p, cardOf("clock"), [0.8, 0.8])), { steps: 4 });
+      await p.locator("[data-marquee]").waitFor();
+    },
+  },
+  {
+    name: "several-swap",
+    at: "edit/several/main",
+    until: drawn,
+    async open(p) {
+      await chooseAll("clock", "history")(p);
+      await p.locator(cardOf("clock")).hover();
+      await p.mouse.down();
+      await p.mouse.move(...(await middleOf(p, cardOf("system"), [0.3, 0.5])), { steps: 4 });
+      await p.locator("[data-ghost]").first().waitFor();
+    },
+  },
+  {
+    name: "several-no",
+    at: "edit/several/main",
+    until: drawn,
+    async open(p) {
+      await chooseAll("clock", "history")(p);
+      await p.locator(cardOf("clock")).hover();
+      await p.mouse.down();
+      await p.mouse.move(...(await middleOf(p, cardOf("system"), [0.5, 1.5])), { steps: 4 });
+      await p.locator("[data-ghost]").first().waitFor();
+    },
+  },
+  { name: "menu-card", at: "edit/several/main", until: drawn, open: menuOf("clock") },
+  {
+    name: "menu-several-to",
+    at: "edit/several/main",
+    until: drawn,
+    async open(p) {
+      await three(p);
+      await button(p.getByRole("complementary"), "Move to page…").click();
+      await item(p, "Music").waitFor();
+    },
+  },
+  {
+    name: "menu-ground",
+    at: "edit/roomy/main",
+    until: drawn,
+    async open(p) {
+      await rest(p);
+      await p.mouse.click(...(await middleOf(p, cardOf("cpu"), [0.5, 1.5])), { button: "right" });
+    },
+  },
+  {
+    name: "menu-page",
+    at: "edit/several/main",
+    until: drawn,
+    async open(p) {
+      await rest(p);
+      await button(p.getByRole("navigation", { name: "Pages of the screen" }), "Music").click({ button: "right" });
+    },
+  },
+  {
+    name: "list",
+    at: "edit/several/main",
+    until: drawn,
+    async open(p) {
+      await rest(p);
+      const list = p.getByRole("region", { name: "On the page" });
+      if (!(await list.isVisible())) await button(p, "What is on the page").click();
+      await list
+        .getByRole("button", { name: /^Network, hidden|, hidden$/ })
+        .first()
+        .click();
+    },
+  },
+  { name: "locked", at: "edit/several/main", until: drawn, open: chooseAll("memory") },
+  { name: "no-package", at: "edit/several/main", until: drawn, open: chooseAll("nas") },
+  {
+    name: "like",
+    at: "edit/alike/page-0",
+    files: { "screens/alike": alike },
+    until: (p) => p.locator(cardOf("value-0-0")),
+    async open(p) {
+      await p.keyboard.press("Escape");
+      await menuOf("value-0-0")(p);
+      await item(p, /^Copy its settings/).click();
+    },
+  },
+  { name: "all-pages", at: "edit/much/page-3", until: drawn, open: pagesDrawn },
+  {
+    name: "all-pages-drag",
+    at: "edit/several/main",
+    until: drawn,
+    async open(p) {
+      await pagesDrawn(p);
+      await p.locator(pageTile("full")).hover();
+      await p.mouse.down();
+      await p.mouse.move(...(await middleOf(p, pageTile("music"), [0.2, 0.5])), { steps: 4 });
+    },
+  },
+  {
+    // A screen of its own: it is really changed.
+    name: "rail",
+    at: "edit/railed/main",
+    files: { "screens/railed": usual },
+    until: drawn,
+    act: (p) => p.getByRole("radio", { name: "Bottom" }).click(),
   },
   { name: "none", answers: { "/api/parts": none }, until: text("You have no screen yet") },
 ];

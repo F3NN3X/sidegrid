@@ -14,6 +14,8 @@ export interface Point {
 export interface Lying {
   id: string;
   at: At;
+  /** It stays where it is, as large as it is, whatever else is moved. */
+  isLocked?: boolean;
 }
 
 /** What there is on a page. */
@@ -185,7 +187,8 @@ function landing(ground: Ground, at: Point, { card, size, over, into }: Dropped)
   }
   const side = sideAt(on.at, point);
   const taken = into?.(on.id);
-  const shared = side && share(ground, card, on, side, isFlat(side) ? size[0] : size[1]);
+  if (on.isLocked && !taken) return { kind: "no", at: on.at, why: "The one there is locked" };
+  const shared = side && !on.isLocked && share(ground, card, on, side, isFlat(side) ? size[0] : size[1]);
   if (shared && (shared.kind === "share" || !taken)) return shared;
   if (taken && "why" in taken) return { kind: "no", at: on.at, why: taken.why };
   if (taken) return { kind: "into", at: on.at, on: on.id, others: [], does: taken.does };
@@ -323,6 +326,10 @@ function pulledBy(ground: Ground, { id, at: was }: Lying, side: Side, by: number
     // One that reaches past it on the side would lie on somebody else when it became larger.
     const touches = (isEnd ? first : last) === edge && a >= start && b <= end;
     if (!touches && !meets(other.at, at)) continue;
+    if (other.isLocked) {
+      if (meets(other.at, at)) return "The one beside it is locked";
+      continue;
+    }
     const [begins, ends] = isEnd ? [line, last] : [first, line];
     const next = withSpan(other.at, isAcross, begins, ends);
     if (ends <= begins || (ends - begins < last - first && !works(other.id, next)))
@@ -343,4 +350,148 @@ export function resize(ground: Ground, card: Lying, side: Side, by: number): Pul
     best = now;
   }
   return best;
+}
+
+/** What letting several go would do. `swap`: what is in their way goes the other way, to where they were or past them. */
+export type AllLand =
+  | { kind: "free" | "swap"; to: Lying[]; others: Lying[] }
+  | { kind: "no"; to: Lying[]; why: string };
+
+const goneBy = ([x, y, w, h]: At, by: Point): At => [x + by.x, y + by.y, w, h];
+
+/** The least and the most that several can go across or down, and still are whole on the page. Where they stick out they can stay. */
+function reachOf({ columns, rows }: Ground, cards: readonly Lying[], isAcross: boolean): [number, number] {
+  const spans = cards.map(({ at }) => spanOf(at, isAcross));
+  const least = Math.min(...spans.map(([from]) => from));
+  const most = Math.max(...spans.map(([, to]) => to));
+  return [Math.min(0, -least), Math.max(0, (isAcross ? columns : rows) - most)];
+}
+
+/** How far something has to go to be on the other side of these, when they go only across or only down. */
+function pastOf(own: readonly Lying[], go: Point): Partial<Point> {
+  const isAcross = go.x !== 0;
+  const spans = own.map(({ at }) => spanOf(at, isAcross));
+  const length = Math.max(...spans.map(([, to]) => to)) - Math.min(...spans.map(([from]) => from));
+  return isAcross ? { x: -Math.sign(go.x) * length } : { y: -Math.sign(go.y) * length };
+}
+
+/** Several cards so many cells further, as they lie to each other. They stop at the edges of the page. */
+export function dropAll(ground: Ground, ids: readonly string[], by: Point): AllLand {
+  const { cards, pinned } = ground;
+  const own = cards.filter(({ id }) => ids.includes(id));
+  const others = cards.filter(({ id }) => !ids.includes(id));
+  const go = {
+    x: between(reachOf(ground, own, true)[0], by.x, reachOf(ground, own, true)[1]),
+    y: between(reachOf(ground, own, false)[0], by.y, reachOf(ground, own, false)[1]),
+  };
+  const to = own.map(({ id, at }) => ({ id, at: goneBy(at, go) }));
+  const no = (why: string): AllLand => ({ kind: "no", to, why });
+  if (own.some((one) => one.isLocked)) return no("One of them is locked");
+  if (pinned.some((one) => to.some(({ at }) => meets(one, at)))) return no("Something pinned is there");
+  const inWay = others.filter((one) => to.some(({ at }) => meets(one.at, at)));
+  if (inWay.some((one) => one.isLocked)) return no("One that is there is locked");
+  const rest = others.filter((one) => !inWay.includes(one));
+  /** Where they and what was in their way would lie, when that is right for all. */
+  const landsWith = (by: Point): AllLand | undefined => {
+    const back = inWay.map(({ id, at }) => ({ id, at: goneBy(at, by) }));
+    const all = [...to, ...back, ...rest];
+    const isTidy = [...to, ...back].every((one) => {
+      const was = cards.find(({ id }) => id === one.id)?.at;
+      if (goesOut(ground, one.at, was) || pinned.some((at) => meets(at, one.at))) return false;
+      return !all.some((other) => other !== one && meets(other.at, one.at));
+    });
+    return isTidy ? { kind: back.length > 0 ? "swap" : "free", to, others: back } : undefined;
+  };
+  // Beside each other they can be of another size: what is in the way goes past all of them then.
+  const past = (go.x === 0) !== (go.y === 0) && own.length > 0 && { x: 0, y: 0, ...pastOf(own, go) };
+  return (
+    landsWith({ x: 0 - go.x, y: 0 - go.y }) ??
+    (past ? landsWith(past) : undefined) ??
+    no("There isn't room for all of them")
+  );
+}
+
+/**
+ * What the keys come to next with several cards, past all where they can't be let go. `by`: how far they are held already. Or why there is
+ * nothing more on that side.
+ */
+export function seekAll(
+  ground: Ground,
+  ids: readonly string[],
+  to: Side,
+  by: Point = { x: 0, y: 0 },
+): { by: Point; lands: AllLand } | string {
+  const own = ground.cards.filter(({ id }) => ids.includes(id));
+  const [least, most] = reachOf(ground, own, isFlat(to));
+  let why: string | undefined;
+  for (let next = by; ; ) {
+    next = { x: next.x + STEP[to].x, y: next.y + STEP[to].y };
+    const far = isFlat(to) ? next.x : next.y;
+    if (own.length === 0 || far < least || far > most) return why ?? "That is as far as it goes";
+    const lands = dropAll(ground, ids, next);
+    if (lands.kind !== "no") return { by: next, lands };
+    why ??= lands.why;
+  }
+}
+
+/** Says of any place on a page whether nothing is in it, without looking at each card again. */
+function freeIn({ columns, rows, cards, pinned }: Ground): (at: At) => boolean {
+  /** How many cells are taken above and left of each corner. */
+  const sums = Array.from({ length: rows + 1 }, () => new Array<number>(columns + 1).fill(0));
+  const taken = Array.from({ length: rows }, () => new Array<number>(columns).fill(0));
+  for (const [x, y, w, h] of [...cards.map(({ at }) => at), ...pinned])
+    for (let row = y; row < Math.min(rows, y + h); row++) taken[row]?.fill(1, x, Math.min(columns, x + w));
+  const sum = (x: number, y: number) => sums[y]?.[x] ?? 0;
+  for (let y = 0; y < rows; y++)
+    for (let x = 0; x < columns; x++)
+      (sums[y + 1] as number[])[x + 1] = (taken[y]?.[x] ?? 0) + sum(x, y + 1) + sum(x + 1, y) - sum(x, y);
+  return ([x, y, w, h]) =>
+    x >= 0 &&
+    y >= 0 &&
+    x + w <= columns &&
+    y + h <= rows &&
+    sum(x + w, y + h) - sum(x, y + h) - sum(x + w, y) + sum(x, y) === 0;
+}
+
+/** All as they lie to each other, as near as they can be to where they lay. */
+function comeTogether(ground: Ground, cards: readonly Lying[]): Lying[] | undefined {
+  if (cards.some((one, i) => cards.slice(i + 1).some((other) => meets(one.at, other.at)))) return undefined;
+  const isFree = freeIn(ground);
+  const [left, right] = reachOf(ground, cards, true);
+  const [top, bottom] = reachOf(ground, cards, false);
+  let best: { by: Point; far: number } | undefined;
+  for (let y = top; y <= bottom; y++)
+    for (let x = left; x <= right; x++) {
+      const far = Math.hypot(x, y);
+      if (best && far >= best.far) continue;
+      if (cards.every(({ at }) => isFree(goneBy(at, { x, y })))) best = { by: { x, y }, far };
+    }
+  return best && cards.map(({ id, at }) => ({ id, at: goneBy(at, (best as { by: Point }).by) }));
+}
+
+/** One after the other: where it lay, or else in the first place from the top left. Only those that have room. */
+function comeSingly(ground: Ground, cards: readonly Lying[]): Lying[] {
+  const placed: Lying[] = [];
+  for (const { id, at } of cards) {
+    const isFree = freeIn({ ...ground, cards: [...ground.cards, ...placed] });
+    let found = isFree(at) ? at : undefined;
+    for (let y = 0; !found && y + at[3] <= ground.rows; y++)
+      for (let x = 0; !found && x + at[2] <= ground.columns; x++) {
+        const next: At = [x, y, at[2], at[3]];
+        if (isFree(next)) found = next;
+      }
+    if (found) placed.push({ id, at: found });
+  }
+  return placed;
+}
+
+/** Where cards would lie that come to a page, each as large as it is: all of them, or how many have room. */
+export function comeAll(ground: Ground, cards: readonly Lying[]): { to: Lying[] } | { fit: number } {
+  if (cards.length === 0) return { to: [] };
+  const together = comeTogether(ground, cards);
+  if (together) return { to: together };
+  const bySize = cards.toSorted((a, b) => b.at[2] * b.at[3] - a.at[2] * a.at[3]);
+  const [best] = [cards, bySize].map((all) => comeSingly(ground, all)).sort((a, b) => b.length - a.length);
+  if (!best || best.length < cards.length) return { fit: best?.length ?? 0 };
+  return { to: cards.map(({ id }) => best.find((one) => one.id === id) as Lying) };
 }

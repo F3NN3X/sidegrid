@@ -1,0 +1,90 @@
+import { type MouseEvent, type ReactNode, useState } from "react";
+import type { Card } from "../../../formats/types.ts";
+import { Menu, type MenuItem } from "../../../ui/menu.tsx";
+import type { Place } from "../../../ui/pop.tsx";
+import { type Editing, nameOfAll } from "../editing.ts";
+import { areAll, canMove, copy, duplicate, hide, isHeld, lock, pagesFor, paste, remove, type Way } from "./commands.ts";
+import { LikeQuestion, othersLike } from "./like-question.tsx";
+
+type Step = "all" | "like" | Way;
+interface Asked {
+  by: Element | Place;
+  step: Step;
+}
+
+/** Of a mouse, and of a long press (long-press.ts). The menu key has another. */
+export const RIGHT = 2;
+
+/** Where a menu opens: at the pointer or the finger, and beside what has the focus when it was asked for with a key. */
+export function placeOf(event: MouseEvent): Element | Place {
+  const { clientX: x, clientY: y, button, currentTarget } = event;
+  if (button !== RIGHT) return currentTarget;
+  return { left: x, right: x, top: y, bottom: y };
+}
+
+/** What can be done with the cards that are chosen, as a menu. `open` opens it, or one of what it leads to. */
+export function useCardMenu(edit: Editing): { open: (by: Asked["by"], step?: Step) => void; menu: ReactNode } {
+  const [asked, setAsked] = useState<Asked>();
+  const { picked } = edit;
+  const open = (by: Asked["by"], step: Step = "all") => {
+    if (step !== "move" || canMove(edit, picked)) setAsked({ by, step });
+  };
+  // Those it was asked about can come back, with an undo. The menu doesn't.
+  if (asked && picked.length === 0) setAsked(undefined);
+  if (!asked || picked.length === 0) return { open, menu: null };
+  /** One that has closed says so later, when the next one can be open already. */
+  const onClose = () => setAsked((now) => (now === asked ? undefined : now));
+  const { by, step } = asked;
+  if (step === "like")
+    return { open, menu: picked[0] && <LikeQuestion edit={edit} card={picked[0]} onClose={onClose} /> };
+  const all = step === "all" ? itemsFor(edit, picked, (step) => open(by, step)) : pagesFor(edit, picked, step);
+  const items = all.map((item): MenuItem => {
+    if (item === "line") return item;
+    const onChoose = () => {
+      // First, as what is chosen can take the menu away before it says that it closed, or ask for the next one.
+      setAsked(undefined);
+      item.onChoose();
+    };
+    return { ...item, onChoose };
+  });
+  const label = step === "all" ? nameOfAll(picked, edit) : step === "move" ? "Move to" : "Copy to";
+  return { open, menu: <Menu key={step} label={label} by={by} items={items} onClose={onClose} /> };
+}
+
+function itemsFor(edit: Editing, cards: readonly Card[], open: (step: Step) => void): MenuItem[] {
+  const isLocked = areAll(cards, "locked");
+  const isOff = areAll(cards, "off");
+  const [one] = cards;
+  const like: MenuItem = {
+    id: "like",
+    title: "Copy its settings and look to…",
+    off: !one || othersLike(edit, one).length === 0,
+    onChoose: () => open("like"),
+  };
+  return [
+    { id: "duplicate", title: "Duplicate", icon: "copy", keys: "Ctrl+D", onChoose: () => duplicate(edit, cards) },
+    { id: "copy", title: "Copy", keys: "Ctrl+C", onChoose: () => copy(edit, cards) },
+    { id: "paste", title: "Paste", keys: "Ctrl+V", off: !isHeld(), onChoose: () => paste(edit) },
+    ...(cards.length === 1 ? [like] : []),
+    "line",
+    { id: "move", title: "Move to page…", onChoose: () => open("move") },
+    { id: "copy to", title: "Copy to page…", onChoose: () => open("copy") },
+    "line",
+    {
+      id: "lock",
+      title: isLocked ? "Unlock" : "Lock",
+      icon: isLocked ? "unlock" : "lock",
+      keys: "Ctrl+L",
+      onChoose: () => lock(edit, cards),
+    },
+    {
+      id: "hide",
+      title: isOff ? "Show" : "Hide",
+      icon: isOff ? "eye" : "eye-off",
+      keys: "Ctrl+H",
+      onChoose: () => hide(edit, cards),
+    },
+    "line",
+    { id: "remove", title: "Remove", icon: "trash", keys: "Del", bad: true, onChoose: () => remove(edit, cards) },
+  ];
+}

@@ -1,0 +1,130 @@
+/* Where the picker is too: only one of them is there at a time. */
+.panel {
+  position: absolute;
+  z-index: 4;
+  top: var(--rim);
+  bottom: 70px;
+  left: calc(var(--rim) * 2 + var(--dock));
+  max-width: calc(100% - var(--dock) - var(--rim) * 3);
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: var(--tray);
+  box-shadow: var(--lift);
+}
+
+.box > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 6px 0 16px;
+}
+
+.box > header > h2 {
+  flex: 1;
+}
+
+.none {
+  padding: 4px 16px;
+  color: var(--dim);
+}
+
+.box > ul {
+  flex: 1;
+  margin: 0;
+  padding: 0 8px 8px;
+  overflow: auto;
+  list-style: none;
+}
+
+.box li {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+}
+
+.box li:hover {
+  background: var(--key-up);
+}
+
+.box li[data-on] {
+  background: color-mix(in srgb, var(--pick) 20%, transparent);
+}
+
+.line {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: default;
+  text-align: left;
+}
+
+.line > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line > small {
+  color: var(--dim);
+}
+
+.does {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--dim);
+  cursor: default;
+  opacity: 0;
+  --icon: 15px;
+}
+
+.does:hover {
+  background: var(--on);
+  color: var(--text);
+}
+
+.line:focus-visible,
+.does:focus-visible {
+  outline-offset: -2px;
+}
+
+.box li[data-hidden] > .line {
+  color: var(--dim);
+}
+
+/* What is so is always seen, and what can be done when somebody is there. */
+.does.is {
+  color: var(--text);
+}
+
+.does.is,
+.box li:hover > .does,
+.box li:focus-within > .does {
+  opacity: 1;
+}
+
+@media (any-pointer: coarse) {
+  .does {
+    opacity: 1;
+  }
+}

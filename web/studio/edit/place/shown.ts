@@ -2,10 +2,12 @@
 // the list of widgets, and only what shows it is drawn again.
 import { useSyncExternalStore } from "react";
 import { type Editing, titleOf } from "../editing.ts";
-import type { At, Lands, Lying, Pulled } from "./rules.ts";
+import type { AllLand, At, Lands, Lying, Pulled } from "./rules.ts";
 
 export interface Shown {
   at: At;
+  /** Where those would go that are moved with it. */
+  more?: At[];
   /** The cards that would lie elsewhere. */
   others: Lying[];
   words?: string;
@@ -51,3 +53,12 @@ export const shownPull = ({ at, others, why }: Pulled): Shown => ({
   words: why ? `${sizeOf(at)}. ${why}` : sizeOf(at),
   is: why ? "stopped" : undefined,
 });
+
+export function shownAll(edit: Editing, lands: AllLand): Shown {
+  const [at = [0, 0, 1, 1], ...more] = lands.to.map((one) => one.at);
+  if (lands.kind === "no") return { at, more, others: [], words: lands.why, is: "refused" };
+  const { others } = lands;
+  const on = edit.page.cards.find(({ id }) => id === others[0]?.id);
+  const them = others.length === 1 && on ? titleOf(on, edit) : `${others.length} others`;
+  return { at, more, others, words: others.length > 0 ? `They swap with ${them}` : undefined };
+}

@@ -1,24 +1,30 @@
 import type { Box } from "../../../engine/grid/place.ts";
-import type { Card } from "../../../formats/types.ts";
 import { Icon } from "../../../ui/icon.tsx";
-import { type Editing, titleOf } from "../editing.ts";
+import type { Editing } from "../editing.ts";
 import styles from "./label.module.css";
 
 interface Props {
   edit: Editing;
-  card: Card;
+  title: string;
+  /** Such as its size. */
+  about: string;
+  /** Round the card, or round all that are chosen. */
   box: Box;
   onCopy: () => void;
-  onRemove: () => void;
+  /** Undefined: it is locked. Then it can be unlocked instead. */
+  onRemove?: () => void;
+  onUnlock: () => void;
+  /** Opens what else can be done, beside this button. */
+  onMore: (by: Element) => void;
 }
 
 const px = (length: number) => `calc(${length}px * var(--k))`;
 
 /**
- * What is chosen, its size in cells, and what is done with it most. Over the card and from its left edge on, or in its top when there is no
+ * What is chosen, its size in cells or how many they are, and what is done with it most. Over the card and from its left edge on, or in its top when there is no
  * room over it. It gives way so that it never ends beside the screen, and stays in view however the screen is zoomed and moved.
  */
-export function Label({ edit, card, box, onCopy, onRemove }: Props) {
+export function Label({ edit, title, about, box, onCopy, onRemove, onUnlock, onMore }: Props) {
   const left = px(box.left);
   // 100 % is its own width here.
   const inScreen = `max(0px, min(${left}, ${px(edit.screen.size.width)} - 100%))`;
@@ -33,13 +39,28 @@ export function Label({ edit, card, box, onCopy, onRemove }: Props) {
         top: `max(var(--free), min(${px(box.top)} - 40px, var(--low)))`,
       }}
     >
-      <b>{titleOf(card, edit)}</b>
-      <span>{`${card.at[2]} × ${card.at[3]}`}</span>
-      <button type="button" aria-label="Duplicate" data-tip="Duplicate" onClick={onCopy}>
+      <b>{title}</b>
+      <span>{about}</span>
+      <button type="button" aria-label="Duplicate" data-tip="Duplicate (Ctrl+D)" onClick={onCopy}>
         <Icon name="copy" />
       </button>
-      <button type="button" aria-label="Remove" data-tip="Remove (Del)" onClick={onRemove}>
-        <Icon name="trash" />
+      {onRemove ? (
+        <button type="button" aria-label="Remove" data-tip="Remove (Del)" onClick={onRemove}>
+          <Icon name="trash" />
+        </button>
+      ) : (
+        <button type="button" aria-label="Unlock" data-tip="Unlock (Ctrl+L)" onClick={onUnlock}>
+          <Icon name="unlock" />
+        </button>
+      )}
+      <button
+        type="button"
+        aria-label="More"
+        aria-haspopup="menu"
+        data-tip="More"
+        onClick={(event) => onMore(event.currentTarget)}
+      >
+        <Icon name="more" />
       </button>
     </div>
   );

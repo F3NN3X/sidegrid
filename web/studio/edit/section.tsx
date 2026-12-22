@@ -19,6 +19,7 @@ import type { Editing } from "./editing.ts";
 import { Line } from "./line/line.tsx";
 import { doneOn } from "./pages/changes.ts";
 import { Pages } from "./pages/pages.tsx";
+import { useLongPress } from "./several/long-press.ts";
 
 /** As a display that nothing was set for draws it. */
 const USUAL: AsDisplay = {};
@@ -63,7 +64,9 @@ function Opened({ id, page: asked, around, screens }: Props) {
   const { file, ...state } = useFile("screens", id, undefined, overlapsOf);
   const { doc: screen, is, why, said, findings, checked } = state;
   const drawn = useDrawn(screen, USUAL);
-  const [card, choose] = useState<string>();
+  useLongPress();
+  const [cards, pick] = useState<readonly string[]>([]);
+  const choose = useCallback((card: string | undefined) => pick(card === undefined ? [] : [card]), []);
   /** The page that was shown last: it stays when the address names none, wherever it is moved to. */
   const last = useRef<string>(undefined);
   const byId = (page?: string) => screen?.pages.find((one) => one.id === page);
@@ -99,9 +102,11 @@ function Opened({ id, page: asked, around, screens }: Props) {
   }, TEXTS);
   const edit = useMemo((): Editing | undefined => {
     if (!screen || !page || !drawn) return undefined;
-    const chosen = page.cards.find((one) => one.id === card && !one.off);
-    return { id, file, screen, page, chosen, choose, show, drawn, around, findings, checked: checked ?? screen };
-  }, [id, file, screen, page, card, show, drawn, around, findings, checked]);
+    const picked = page.cards.filter((one) => cards.includes(one.id));
+    const chosen = picked.length === 1 ? picked[0] : undefined;
+    const about = { drawn, around, findings, checked: checked ?? screen };
+    return { id, file, screen, page, chosen, picked, choose, pick, show, ...about };
+  }, [id, file, screen, page, cards, choose, show, drawn, around, findings, checked]);
 
   if (!edit) return <NotThere is={is} why={why} />;
   const onGo = (to: string, on?: string) => {
@@ -114,7 +119,9 @@ function Opened({ id, page: asked, around, screens }: Props) {
       <Layout
         isCanvas
         details={detailsOf(edit)}
-        detailsOf={edit.chosen ? `card ${edit.chosen.id}` : `page ${edit.page.id}`}
+        detailsOf={
+          edit.chosen ? `card ${edit.chosen.id}` : `${edit.picked.length > 0 ? "several" : "page"} ${edit.page.id}`
+        }
       >
         <Desk edit={edit} />
         <Pages edit={edit} />
