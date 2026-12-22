@@ -1,6 +1,7 @@
 import type { Drawn } from "../../engine/source.ts";
 import type { Card, Page, Screen, WireFinding } from "../../formats/types.ts";
 import type { Around } from "../draw/around.ts";
+import { titleIn } from "../draw/arrange/notes.tsx";
 import type { Doc, State } from "../files/document.ts";
 
 /** What is being edited: every part of Edit is given this. Another object only when something of it is another. */
@@ -35,10 +36,7 @@ export interface Editing {
 }
 
 /** The name people see on a card. */
-export function titleOf(card: Card, { drawn }: Pick<Editing, "drawn">): string {
-  const widget = drawn.own.widgets[card.widget] as { title?: string } | undefined;
-  return card.title || widget?.title || card.widget;
-}
+export const titleOf = (card: Card, { drawn }: Pick<Editing, "drawn">): string => titleIn(drawn.own.widgets, card);
 
 /** What is done something with, in words: the name of one, or how many there are. */
 export const nameOfAll = (cards: readonly Card[], edit: Pick<Editing, "drawn">) =>

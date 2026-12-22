@@ -1,12 +1,12 @@
 import { type RefObject, useEffect, useMemo } from "react";
 import { place } from "../../../engine/grid/place.ts";
 import type { Card } from "../../../formats/types.ts";
+import { smallOn } from "../../draw/arrange/small.ts";
 import { type Editing, titleOf } from "../editing.ts";
 import { styleOf } from "../place/ghost.tsx";
 import { useTooSmall } from "../place/small.ts";
 import styles from "./shapes.module.css";
 import type { Shape } from "./sizes.tsx";
-import { smallOn } from "./small.ts";
 
 interface Props {
   edit: Editing;

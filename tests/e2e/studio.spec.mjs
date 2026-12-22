@@ -180,7 +180,27 @@ test("a new screen from a size is on a display, and one that is deleted comes ba
   await studio.getByRole("button", { name: "Let in" }).click();
   await expect(studio.getByRole("article", { name: "Panel" })).toBeVisible();
 
+  // What a new one is to be made from goes while the dialog is open: that is said, and no empty one is made instead.
+  const template = (method, more, body) => {
+    const headers = { Authorization: `Bearer ${token}`, ...more };
+    return context.request.fetch(new URL("/api/files/screens/old", server.display()).href, {
+      method,
+      headers,
+      data: body,
+    });
+  };
+  const old = { format: 1, title: "Old", size: { width: 600, height: 1024 }, grid: { columns: 1, rows: 1 } };
+  const pages = [{ id: "main", title: "Main", cards: [] }];
+  const doc = { ...old, theme: "sidegrid/classic", template: true, pages };
+  const put = await template("PUT", { "If-None-Match": "*" }, doc);
+  expect(put.ok()).toBe(true);
   await studio.getByRole("button", { name: "New screen" }).click();
+  await studio.getByRole("radio", { name: "Old" }).check();
+  expect((await template("DELETE", { "If-Match": put.headers().etag })).ok()).toBe(true);
+  await expect(studio.getByRole("dialog")).toContainText("What you chose isn't there any more");
+  await expect(studio.getByRole("button", { name: "Make it" })).toBeDisabled();
+  await studio.getByRole("radio", { name: "Empty" }).check();
+
   await studio.getByLabel("Name").fill("Kitchen");
   await studio.getByLabel("Another size").check();
   await studio.getByLabel("Width (px)").fill("600");

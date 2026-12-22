@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "title": "Home server",
+  "about": "For a PC that is always on: whether your network answers, and how its drives are doing.",
+  "size": { "width": 1080, "height": 1920 },
+  "grid": { "columns": 12, "rows": 24, "gap": 12, "pad": 12 },
+  "theme": "sidegrid/classic",
+  "template": true,
+  "pages": [
+    {
+      "id": "now",
+      "title": "Now",
+      "icon": "server",
+      "cards": [
+        { "id": "ping", "widget": "sidegrid/ping", "at": [0, 0, 12, 7] },
+        { "id": "drives", "widget": "sidegrid/drives", "at": [0, 7, 12, 6] },
+        { "id": "network", "widget": "sidegrid/traffic", "at": [0, 13, 12, 7], "settings": { "graph": true } },
+        { "id": "uptime", "widget": "sidegrid/uptime", "at": [0, 20, 12, 4], "settings": { "seconds": false } }
+      ]
+    },
+    {
+      "id": "health",
+      "title": "Health",
+      "icon": "heart",
+      "cards": [
+        { "id": "tracker", "widget": "sidegrid/tracker", "at": [0, 0, 12, 7] },
+        { "id": "drive-health", "widget": "sidegrid/drive-health", "at": [0, 7, 12, 8] },
+        { "id": "drive-speed", "widget": "sidegrid/drive-speed", "at": [0, 15, 12, 9] }
+      ]
+    }
+  ],
+  "pinned": [
+    { "id": "rail", "name": "Pages", "edge": "bottom", "mode": "room", "size": 76, "rail": [{ "pages": true }] }
+  ]
+}

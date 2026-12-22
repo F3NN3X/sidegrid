@@ -28,10 +28,8 @@ async function drawn(page, name, query) {
 }
 
 /** What is wrong with it. What is dropped had no room, and only a name that nobody could have foreseen may be cut. */
-const wrong = async (...asked) =>
-  (await drawn(...asked)).filter(
-    ({ what, sample }) => !["dropped", "later"].includes(what) && !(what === "cut" && sample === "long"),
-  );
+const isWrong = ({ what, sample }) => !["dropped", "later"].includes(what) && !(what === "cut" && sample === "long");
+const wrong = async (...asked) => (await drawn(...asked)).filter(isWrong);
 
 test.beforeEach(async ({ page }) => {
   // It asks nobody for anything: what isn't in the folder isn't there.
@@ -51,8 +49,36 @@ test("every widget has room for what it shows, from its least size on", async ({
     failed.push(...(await wrong(page, name, `widget=sidegrid/${name}`)));
     failed.push(...(await wrong(page, `${name}-light`, `widget=sidegrid/${name}&palette=light&samples=usual,trouble`)));
   }
-  for (const at of ["pc", "game"])
-    failed.push(...(await wrong(page, `starter-${at}`, `screen=sidegrid/starter&page=${at}`)));
+  expect(failed).toEqual([]);
+});
+
+/** The themes the checker is tried on, as their packages have them. */
+const THEMES = ["f3nn3x.cyberspec/cyberspec", "f3nn3x.anime/anime"];
+/** The screens that a new one can be made from. */
+const screens = readdirSync("builtin/screens").map((name) => {
+  const text = readFileSync(`builtin/screens/${name}/screen.json`, "utf8");
+  return { name, text, pages: JSON.parse(text).pages };
+});
+
+test("a ready-made screen names no connection and no address: nobody knows those of whoever takes it", () => {
+  for (const { name, text } of screens) expect(text, name).not.toMatch(/"connections?":|:\/\/|\d+\.\d+\.\d+\.\d+/);
+});
+
+test("every ready-made screen has room for all on it, in each theme", async ({ page }) => {
+  test.setTimeout(300_000);
+  const failed = [];
+  page.on("pageerror", (error) => failed.push(error.message));
+  page.on("console", (message) => message.type() === "error" && failed.push(message.text()));
+  for (const { name, pages } of screens)
+    for (const { id } of pages)
+      for (const theme of ["sidegrid/classic", "sidegrid/classic&palette=light", ...THEMES]) {
+        const worn = theme.split(/[/=]/).at(-1);
+        const all = await drawn(page, `${name}-${id}-${worn}`, `screen=sidegrid/${name}&page=${id}&theme=${theme}`);
+        // It was made for just these cards, so with usual values nothing on them has to go.
+        const said = all.filter((one) => isWrong(one) || (one.what === "dropped" && one.sample === "usual"));
+        // What a theme itself lacks is said of every widget below.
+        failed.push(...said.filter(({ what }) => what !== "plain").map((one) => ({ ...one, page: id, theme })));
+      }
   expect(failed).toEqual([]);
 });
 
@@ -84,8 +110,6 @@ test("every preset of a widget is drawn, and every layout has one", async ({ pag
   expect({ wrong: [...found].sort(), layouts: unseen }).toEqual(PRESETS);
 });
 
-/** The themes the checker is tried on, as their packages have them. */
-const THEMES = ["f3nn3x.cyberspec/cyberspec", "f3nn3x.anime/anime"];
 /**
  * What a theme that writes wider has no room for: the theme, the widget, its size and what, and with which values. It is held to exactly
  * these, so one more is a fault, and one that is gone is taken off the list.

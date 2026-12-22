@@ -2,10 +2,10 @@ import type { Pinned, Screen } from "../../../formats/types.ts";
 import { Group } from "../../../ui/details.tsx";
 import { Segments } from "../../../ui/segments.tsx";
 import { Switch } from "../../../ui/switch.tsx";
+import { idsOf, newId } from "../../draw/ids.ts";
 import type { Change, Doc } from "../../files/document.ts";
 import { put } from "../../files/fields.ts";
 import { Line } from "../../form/line.tsx";
-import { idsOf, newId } from "../ids.ts";
 
 type Edge = NonNullable<Pinned["edge"]>;
 const EDGES: { value: Edge; title: string }[] = [

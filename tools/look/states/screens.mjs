@@ -151,7 +151,10 @@ export const states = [
     act: async (p) => {
       await button(p, "New screen").click();
       await text("Example 27")(p).waitFor();
+      await p.getByRole("radio", { name: "Quiet clock" }).focus();
     },
+    // Those that the edge of the dialog hides are never drawn.
+    open: (p) => p.locator("label", { hasText: "Quiet clock" }).locator(".host").waitFor(),
   },
   {
     name: "deleted",

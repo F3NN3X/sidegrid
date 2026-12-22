@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "title": "Streaming",
+  "about": "Whether you are live, who watches and what they say, with the keys for OBS under your thumb.",
+  "size": { "width": 1080, "height": 1920 },
+  "grid": { "columns": 12, "rows": 24, "gap": 12, "pad": 12 },
+  "theme": "sidegrid/classic",
+  "template": true,
+  "pages": [
+    {
+      "id": "live",
+      "title": "Live",
+      "icon": "video",
+      "cards": [
+        { "id": "on-air", "widget": "sidegrid/on-air", "at": [0, 0, 12, 4], "surface": "none" },
+        { "id": "stats", "widget": "sidegrid/stream-stats", "at": [0, 4, 12, 5] },
+        { "id": "chat", "widget": "sidegrid/chat-feed", "at": [0, 9, 12, 11] },
+        {
+          "id": "keys",
+          "widget": "sidegrid/buttons",
+          "at": [0, 20, 12, 4],
+          "settings": {
+            "columns": 4,
+            "buttons": [
+              { "title": "Stream", "icon": "video", "obs": "stream", "do": { "do": "obs.stream" } },
+              { "title": "Mute", "icon": "mute", "obs": "mic", "do": { "do": "obs.mic" } },
+              { "title": "Save replay", "icon": "refresh", "obs": "replay", "do": { "do": "obs.replay" } },
+              { "title": "Music", "icon": "music", "do": { "do": "media.play" } }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sound",
+      "title": "Sound",
+      "icon": "sliders",
+      "cards": [
+        {
+          "id": "mics",
+          "widget": "sidegrid/volumes",
+          "at": [0, 0, 6, 14],
+          "title": "Microphones",
+          "settings": { "view": "strips", "show": "inputs", "sub": false }
+        },
+        {
+          "id": "apps",
+          "widget": "sidegrid/volumes",
+          "at": [6, 0, 6, 14],
+          "title": "Apps",
+          "settings": { "view": "strips", "show": "apps", "sub": false }
+        },
+        { "id": "music", "widget": "sidegrid/now-playing", "at": [0, 14, 12, 10], "settings": { "behind": true } }
+      ]
+    }
+  ],
+  "pinned": [
+    { "id": "rail", "name": "Pages", "edge": "bottom", "mode": "room", "size": 76, "rail": [{ "pages": true }] }
+  ]
+}

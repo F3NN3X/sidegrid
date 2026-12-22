@@ -1,11 +1,12 @@
 // For a dialog that has the server make something: it can be closed only when that is over, or when nobody knows how long it takes.
 import { useEffect, useRef, useState } from "react";
 
-/** Names of copies that are on their way: the dialog can be closed and opened again meanwhile. */
+/** Names of copies and new screens that are on their way: the dialog can be closed and opened again meanwhile. */
 export const onTheirWay = new Set<string>();
 
-export const IS_AWAY =
-  "Sidegrid doesn't answer. You can close this: when it answers again, you are told whether the copy is made.";
+export const awayWith = (what: string) =>
+  `Sidegrid doesn't answer. You can close this: when it answers again, you are told whether ${what} is made.`;
+export const IS_AWAY = awayWith("the copy");
 
 export function useOnItsWay() {
   const [isBusy, setBusy] = useState(false);

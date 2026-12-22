@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
 import type { Size } from "../../../engine/grid/place.ts";
 import type { Card, Page, Pinned, Screen, Widget } from "../../../formats/types.ts";
-import { type Boxes, boxesOn } from "../../draw/boxes.ts";
-import { goesOut, meets, overlapsOf } from "../../draw/cards.ts";
-import { hasLeast } from "../../draw/room.ts";
 import { numbers } from "../../files/made-up.ts";
+import { type Boxes, boxesOn } from "../boxes.ts";
+import { goesOut, meets, overlapsOf } from "../cards.ts";
+import { hasLeast } from "../room.ts";
 import { arrange } from "./arrange.ts";
 
 const found = import.meta.glob<Widget>("../../../../builtin/widgets/*/widget.json", { eager: true, import: "default" });

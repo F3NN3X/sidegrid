@@ -3,11 +3,10 @@
 
 import type { Size } from "../../../engine/grid/place.ts";
 import type { Card, Page, Screen, Widget } from "../../../formats/types.ts";
-import { boxesOn } from "../../draw/boxes.ts";
-import { goesOut, meets, overlapsOf } from "../../draw/cards.ts";
-import { cells, USUAL } from "../../draw/room.ts";
-import { idsOf, newId } from "../ids.ts";
-import { LONGEST_TITLE, MOST_PAGES } from "../pages/changes.ts";
+import { boxesOn } from "../boxes.ts";
+import { goesOut, meets, overlapsOf } from "../cards.ts";
+import { idsOf, LONGEST_TITLE, MOST_PAGES, newId } from "../ids.ts";
+import { cells, USUAL } from "../room.ts";
 import { smallOn } from "./small.ts";
 import { divide, freePlaces, Room, type Wish } from "./split.ts";
 

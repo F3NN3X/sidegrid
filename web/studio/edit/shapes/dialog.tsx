@@ -4,15 +4,16 @@ import { Choice } from "../../../ui/choice.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Field, Text } from "../../../ui/field.tsx";
 import { Note } from "../../../ui/note.tsx";
+import { arrange } from "../../draw/arrange/arrange.ts";
+import { make, showOn } from "../../draw/arrange/make.ts";
+import { ArrangeNotes } from "../../draw/arrange/notes.tsx";
 import { Small } from "../../draw/small.tsx";
 import { IS_AWAY, onTheirWay, useOnItsWay } from "../../files/on-its-way.ts";
 import { useFile } from "../../files/use.ts";
 import { idFor, LONGEST, MINE } from "../../files/whole.ts";
 import { go } from "../../frame/address.ts";
 import { say } from "../../frame/messages.tsx";
-import { type Editing, titleOf } from "../editing.ts";
-import { arrange } from "./arrange.ts";
-import { make, showOn } from "./make.ts";
+import type { Editing } from "../editing.ts";
 import styles from "./shapes.module.css";
 import { type Shape, sizeOf } from "./sizes.tsx";
 
@@ -45,7 +46,7 @@ export function ArrangeQuestion({ edit, size, onClose }: { edit: Editing; size: 
     begin();
     setSaid("");
     onTheirWay.add(to);
-    const asked = { from: id, to, title, size, widgets, screen, found, onAway };
+    const asked = { from: MINE + id, to, title, size, widgets, screen, found, onAway };
     const why = await make(asked).finally(() => onTheirWay.delete(to));
     if (why) {
       if (!isOpen.current) return say(`${title} isn't made: ${why}`);
@@ -102,15 +103,7 @@ export function ArrangeQuestion({ edit, size, onClose }: { edit: Editing; size: 
               />
             </Field>
           </form>
-          {found.split.map(({ title, pages }, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: two pages can have the same title, and the list is made as a whole.
-            <Note key={i}>{`${title} has no room for all of its widgets in this size, so it is ${pages} pages.`}</Note>
-          ))}
-          {found.small.length > 0 && (
-            <Note kind="alert">
-              {`This size is too small for ${found.small.map((card) => titleOf(card, edit)).join(", ")}, even on a page alone.`}
-            </Note>
-          )}
+          <ArrangeNotes found={found} widgets={widgets} />
           <ul className={isUpright ? `${styles.pages} ${styles.upright}` : styles.pages}>
             {found.screen.pages.map((page) => (
               <li key={page.id}>

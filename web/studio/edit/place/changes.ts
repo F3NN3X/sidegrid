@@ -1,8 +1,8 @@
 // What a drop does to the document. It is only done when nothing lies on another after it: somebody else can have changed the page since.
 import type { Card, Page, Screen } from "../../../formats/types.ts";
 import { goesOut, meets, onPage, pinnedOn } from "../../draw/cards.ts";
+import { idsOf, newId } from "../../draw/ids.ts";
 import type { Change } from "../../files/document.ts";
-import { idsOf, newId } from "../ids.ts";
 import { addPage } from "../pages/changes.ts";
 import type { At, Lying } from "./rules.ts";
 

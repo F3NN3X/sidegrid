@@ -1,5 +1,5 @@
-import { type CSSProperties, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Screen, Widget } from "../../formats/types.ts";
+import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { Screen, Widget, WireValue } from "../../formats/types.ts";
 import { Drawing } from "./drawing.tsx";
 import { type AsDisplay, useDrawn } from "./drawn.ts";
 import styles from "./small.module.css";
@@ -19,13 +19,18 @@ interface Props {
   isLive?: boolean;
   /** Widgets that are made up for it, by the names the screen has for them. The same object as long as they are the same. */
   widgets?: Readonly<Record<string, Widget>>;
+  /**
+   * What each value is: these are made up, as they usually are, so it says what is on it with nothing connected too. The same object as
+   * long as they are the same. Left out: the values of now.
+   */
+  known?: readonly WireValue[];
 }
 
 /**
- * A small picture of a page, with the values of this moment and without effects. It is drawn when it is seen, one after the other: until its
+ * A small picture of a page, with the values of this moment or made-up ones, and without effects. It is drawn when it is seen, one after the other: until its
  * turn its place is empty. Out of sight for long it is let go. It is never kept. What it is of is said beside it.
  */
-export function Small({ name, screen, page, isLive, widgets }: Props) {
+export function Small({ name, screen, page, isLive, widgets, known }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [isMine, setMine] = useState(false);
   const [width, setWidth] = useState(0);
@@ -47,17 +52,40 @@ export function Small({ name, screen, page, isLive, widgets }: Props) {
       className={styles.small}
       style={{ aspectRatio: `${size.width} / ${size.height}`, "--k": width / size.width } as CSSProperties}
     >
-      {isMine && width > 0 && <Drawn {...{ name, screen, page, isLive, widgets }} />}
+      {isMine && width > 0 && <Drawn {...{ name, screen, page, isLive, widgets, known }} />}
     </div>
   );
 }
 
-function Drawn({ name, screen, page, isLive, widgets }: Props) {
+type MadeUp = typeof import("./made-up.ts");
+/** "none": they can't be loaded now, so it is drawn with the values of now. */
+function useMadeUp(isWanted: boolean): MadeUp | "none" | undefined {
+  const [madeUp, setMadeUp] = useState<MadeUp | "none">();
+  useEffect(() => {
+    if (!isWanted) return;
+    let isOver = false;
+    import("./made-up.ts").then(
+      (found) => isOver || setMadeUp(found),
+      () => isOver || setMadeUp("none"),
+    );
+    return () => {
+      isOver = true;
+    };
+  }, [isWanted]);
+  return isWanted ? madeUp : "none";
+}
+
+function Drawn({ name, screen, page, isLive, widgets, known }: Props) {
   const found = useDrawn(screen, PLAIN);
   const drawn = useMemo(() => {
     if (!found || !widgets) return found;
     return { ...found, own: { ...found.own, gone: [], widgets: { ...found.own.widgets, ...widgets } } };
   }, [found, widgets]);
-  const source = useMemo(() => (isLive ? undefined : stillSourceOf(name)), [name, isLive]);
-  return drawn && <Drawing name={name} drawn={drawn} page={page} source={source} />;
+  const madeUp = useMadeUp(known !== undefined);
+  const source = useMemo(() => {
+    if (isLive) return undefined;
+    const still = stillSourceOf(name);
+    return known && madeUp && madeUp !== "none" ? madeUp.madeUp(still, known, "usual") : still;
+  }, [name, isLive, known, madeUp]);
+  return drawn && madeUp && <Drawing name={name} drawn={drawn} page={page} source={source} />;
 }

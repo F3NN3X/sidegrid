@@ -169,6 +169,9 @@
     { "if": { "value": "set.look", "is": "cover" }, "use": "cover" },
     { "below": { "width": 320 }, "if": { "value": "set.look", "is": "card" }, "use": "small" },
     { "below": { "height": 200 }, "if": { "value": "set.look", "is": "card" }, "use": "low" },
+    { "below": { "width": 700 }, "if": { "value": "set.look", "is": "card" }, "use": "view" },
+    { "below": { "height": 400 }, "if": { "value": "set.look", "is": "card" }, "use": "view" },
+    { "if": { "value": "set.look", "is": "card" }, "use": "large" },
     { "below": { "width": 320 }, "if": { "value": "set.look", "is": "record" }, "use": "small-record" },
     { "below": { "height": 200 }, "if": { "value": "set.look", "is": "record" }, "use": "low-record" },
     { "below": { "width": 380 }, "if": { "value": "set.look", "is": "sound" }, "use": "small-sound" },
@@ -322,6 +325,151 @@
     "tint": "{set.colours}"
   },
   "layouts": {
+    "large": {
+      "row": [
+        { "image": "media.cover", "letters": "{media.title}", "style": "cover", "ratio": "1/1", "if": "set.art" },
+        {
+          "col": [
+            {
+              "text": "{media.title}",
+              "style": "title",
+              "size": "L",
+              "lines": 2,
+              "if": { "value": "set.progress", "not": "sound" }
+            },
+            { "text": "{media.title}", "style": "title", "size": "L", "if": { "value": "set.progress", "is": "sound" } },
+            {
+              "text": "{media.artist}",
+              "style": "label",
+              "size": "M",
+              "if": { "all": ["set.artist", "media.artist"] },
+              "drop": 2
+            },
+            { "text": "{media.album}", "style": "label", "if": { "all": ["set.album", "media.album"] }, "drop": 6 },
+            {
+              "bar": "media.position",
+              "size": "S",
+              "do": "media.seek",
+              "if": { "all": ["media.length", { "value": "set.progress", "is": "bar" }] },
+              "drop": 3
+            },
+            {
+              "bar": "media.position",
+              "wave": true,
+              "size": "L",
+              "do": "media.seek",
+              "if": { "all": ["media.length", { "value": "set.progress", "is": "wave" }] },
+              "drop": 3
+            },
+            {
+              "spectrum": "audio.spectrum",
+              "drop": 3,
+              "bands": "set.bands",
+              "min": "set.floor",
+              "max": "set.top",
+              "tilt": "set.tilt",
+              "rise": "set.rise",
+              "fall": "set.fall",
+              "boost": "set.boost",
+              "gain": "set.gain",
+              "hold": 1,
+              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "set.marks"] }
+            },
+            {
+              "spectrum": "audio.spectrum",
+              "drop": 3,
+              "bands": "set.bands",
+              "min": "set.floor",
+              "max": "set.top",
+              "tilt": "set.tilt",
+              "rise": "set.rise",
+              "fall": "set.fall",
+              "boost": "set.boost",
+              "gain": "set.gain",
+              "hold": 0,
+              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "!set.devices", "!set.marks"] }
+            },
+            {
+              "repeat": "audio.outputs",
+              "where": { "value": "item.id", "is": "{set.devices}" },
+              "limit": 4,
+              "fill": true,
+              "overflow": "cut",
+              "gap": 6,
+              "empty": "That output isn't there now",
+              "drop": 3,
+              "if": { "all": [{ "value": "set.progress", "is": "sound" }, "set.devices"] },
+              "as": {
+                "col": [
+                  {
+                    "spectrum": "audio.pitch.{item.id}",
+                    "grow": 1,
+                    "bands": "set.bands",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "tilt": "set.tilt",
+                    "rise": "set.rise",
+                    "fall": "set.fall",
+                    "boost": "set.boost",
+                    "gain": "set.gain",
+                    "hold": 1,
+                    "if": "set.marks"
+                  },
+                  {
+                    "spectrum": "audio.pitch.{item.id}",
+                    "grow": 1,
+                    "bands": "set.bands",
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "tilt": "set.tilt",
+                    "rise": "set.rise",
+                    "fall": "set.fall",
+                    "boost": "set.boost",
+                    "gain": "set.gain",
+                    "hold": 0,
+                    "if": "!set.marks"
+                  }
+                ],
+                "gap": 2
+              }
+            },
+            {
+              "bar": "media.position",
+              "size": "S",
+              "do": "media.seek",
+              "if": { "all": ["media.length", { "value": "set.progress", "is": "sound" }, "set.timeline"] },
+              "drop": 4
+            },
+            {
+              "row": [
+                { "text": "{media.position}", "style": "label", "grow": 1 },
+                { "text": "{media.length}", "style": "label" }
+              ],
+              "if": { "all": ["set.times", "media.length"] },
+              "drop": 5
+            },
+            {
+              "row": [
+                { "button": "", "icon": "prev", "size": "XL", "tap": { "do": "media.back" } },
+                { "button": "", "icon": "pause", "size": "XL", "tap": { "do": "media.play" }, "if": "media.playing" },
+                { "button": "", "icon": "play", "size": "XL", "tap": { "do": "media.play" }, "if": "!media.playing" },
+                { "button": "", "icon": "next", "size": "XL", "tap": { "do": "media.next" } }
+              ],
+              "gap": 16,
+              "justify": "center",
+              "if": "set.keys",
+              "drop": 1
+            }
+          ],
+          "justify": "center",
+          "grow": 1,
+          "gap": 6
+        }
+      ],
+      "gap": 16,
+      "grow": 1,
+      "tint": "{set.colours}"
+    },
     "small": {
       "col": [
         {

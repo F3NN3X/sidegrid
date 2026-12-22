@@ -1,11 +1,10 @@
 // What can be done with the pages of a screen. Each finds its page by id, also when somebody else changed the others.
 import type { Page, Screen } from "../../../formats/types.ts";
+import { idsOf } from "../../draw/ids.ts";
 import type { Change } from "../../files/document.ts";
 import { same } from "../../files/parts.ts";
-import { idsOf } from "../ids.ts";
 
-/** As many as a screen can have, and as long as a name can be. */
-export const [MOST_PAGES, LONGEST_TITLE] = [60, 40];
+export { LONGEST_TITLE, MOST_PAGES } from "../../draw/ids.ts";
 
 /** Where something was done between these two, when it wasn't on the page that is shown: the first page that came or is another one. */
 export function doneOn(before: Screen, after: Screen, shown: string): string | undefined {
