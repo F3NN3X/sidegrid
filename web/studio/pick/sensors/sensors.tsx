@@ -5,20 +5,19 @@ import type {
   WireSensorTry,
   WireSourceState,
   WireTried,
-} from "../../formats/types.ts";
-import { Button, Buttons } from "../../ui/button.tsx";
-import { Details, Group } from "../../ui/details.tsx";
-import { Field, Text } from "../../ui/field.tsx";
-import { Note } from "../../ui/note.tsx";
-import { Row, Rows } from "../../ui/rows.tsx";
-import { addressIn, addressOf, NO_ADDRESS, short, withAddress } from "../files/sensor-address.ts";
-import { troubleOf } from "../files/trouble.ts";
-import { useFile } from "../files/use.ts";
-import { say } from "../frame/messages.tsx";
-import { isTyped, leave, useUnsaved } from "../frame/unsaved.tsx";
-import { theLive } from "../live.ts";
-import { ask, send, whyNot } from "../server.ts";
-import part from "./part.module.css";
+} from "../../../formats/types.ts";
+import { Button, Buttons } from "../../../ui/button.tsx";
+import { Details, Group } from "../../../ui/details.tsx";
+import { Field, Text } from "../../../ui/field.tsx";
+import { Note } from "../../../ui/note.tsx";
+import { Row, Rows } from "../../../ui/rows.tsx";
+import { addressIn, addressOf, NO_ADDRESS, short, withAddress } from "../../files/sensor-address.ts";
+import { troubleOf } from "../../files/trouble.ts";
+import { useFile } from "../../files/use.ts";
+import { say } from "../../frame/messages.tsx";
+import { isTyped, leave, useUnsaved } from "../../frame/unsaved.tsx";
+import { theLive } from "../../live.ts";
+import { ask, send, whyNot } from "../../server.ts";
 import styles from "./sensors.module.css";
 
 /** What is typed for them, among what isn't saved. */
@@ -95,7 +94,7 @@ export function Sensors({ state, count, isOpen, onOpen }: Props) {
   return (
     <section aria-label="Sensors of this PC">
       <h2>Sensors of this PC</h2>
-      <p className={part.lead}>
+      <p className={styles.lead}>
         Processor, graphics card, memory, drives, fans, games and batteries. They come from Rust Panel or InfoPanel.
       </p>
       {trouble && <Note kind="alert">{trouble}</Note>}

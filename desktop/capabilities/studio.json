@@ -3,5 +3,5 @@
   "description": "What only the studio's window does.",
   "windows": ["studio"],
   "remote": { "urls": ["http://studio.localhost:*"] },
-  "permissions": ["open-windows", "open-widget"]
+  "permissions": ["open-windows", "open-widget", "settings-changed"]
 }

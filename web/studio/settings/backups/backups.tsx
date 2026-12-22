@@ -6,11 +6,12 @@ import { Note } from "../../../ui/note.tsx";
 import { Rows, Row as Thing } from "../../../ui/rows.tsx";
 import { say } from "../../frame/messages.tsx";
 import { inWords } from "../../frame/save-as.ts";
+import { FromFile } from "../../pick/backup/from-file.tsx";
+import { make, remove, saveElsewhere, useBackups } from "../../pick/backup/list.ts";
+import { PutBack } from "../../pick/backup/put-back.tsx";
+import { insideOf, madeAt, WHY } from "../../pick/backup/words.ts";
 import { Part } from "../part.tsx";
 import type { Row } from "../rows.ts";
-import { bring, make, remove, saveElsewhere, useBackups } from "./list.ts";
-import { PutBack } from "./put-back.tsx";
-import { insideOf, madeAt, WHY } from "./words.ts";
 
 export function MakeBackup({ row }: { row: Row }) {
   const { doing } = useBackups();
@@ -31,38 +32,11 @@ export function MakeBackup({ row }: { row: Row }) {
   );
 }
 
-export function BringBackup({ row }: { row: Row }) {
-  const { doing } = useBackups();
-  const [why, setWhy] = useState<string>();
-  const field = useRef<HTMLInputElement>(null);
-  const take = async (file: File) => {
-    setWhy(undefined);
-    const wrong = await bring(file);
-    if (wrong) setWhy(wrong);
-    else say("The backup is in the list. Nothing else is changed yet.");
-  };
-  return (
-    <Part row={row}>
-      <Button icon="upload" disabled={doing !== undefined} onClick={() => field.current?.click()}>
-        {doing === "bring" ? "One moment" : "Choose a file"}
-      </Button>
-      <input
-        ref={field}
-        type="file"
-        accept=".zip"
-        hidden
-        aria-label="The file of a backup"
-        onChange={({ target }) => {
-          const file = target.files?.[0];
-          // The same one can be chosen again.
-          target.value = "";
-          if (file) void take(file);
-        }}
-      />
-      {why && <Note kind="alert">{why}</Note>}
-    </Part>
-  );
-}
+export const BringBackup = ({ row }: { row: Row }) => (
+  <Part row={row}>
+    <FromFile onBrought={() => say("The backup is in the list. Nothing else is changed yet.")}>Choose a file</FromFile>
+  </Part>
+);
 
 export function Backups({ row }: { row: Row }) {
   const { all, why } = useBackups();

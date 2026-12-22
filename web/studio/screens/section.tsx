@@ -20,6 +20,8 @@ import { say } from "../frame/messages.tsx";
 import type { SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
+import { LetIn, PAGE } from "../pick/display/let-in.tsx";
+import { startsOf, widgetsOf } from "../pick/screen/starts.tsx";
 import { ask } from "../server.ts";
 import styles from "./cards.module.css";
 import { Ghost, type Target, useCarry } from "./carry.tsx";
@@ -28,7 +30,6 @@ import { deleteScreen, forget, namedBy, takeBack, useDeleted } from "./deleted.t
 import { DisplayCard } from "./display-card.tsx";
 import { DisplayDetails } from "./display-details.tsx";
 import { LeftNote } from "./left-note.tsx";
-import { LetIn, PAGE } from "./let-in.tsx";
 import { NewScreen } from "./new-screen.tsx";
 import { inOrder, moved, type Order, useOrder, type View } from "./order.ts";
 import { type Own, ScreenCard } from "./screen-card.tsx";
@@ -121,14 +122,8 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
   const own = useMemo(() => (around ? ownOf(around) : []), [around]);
   const others = useMemo(() => (around ? othersOf(around) : []), [around]);
   const all = useMemo(() => inOrder(own, layout.order, layout.own), [own, layout.order, layout.own]);
-  const starts = useMemo(() => {
-    const mine = own.flatMap((one) => (one.doc?.template ? [{ name: `${MINE}${one.id}`, doc: one.doc }] : []));
-    return [...mine, ...others];
-  }, [own, others]);
-  const widgets = useMemo(
-    () => Object.fromEntries([...(around?.widgets ?? [])].flatMap(([name, { doc }]) => (doc ? [[name, doc]] : []))),
-    [around?.widgets],
-  );
+  const starts = useMemo(() => (around ? startsOf(around) : []), [around]);
+  const widgets = useMemo(() => (around ? widgetsOf(around) : {}), [around]);
   const taken = useMemo(() => new Set(own.map((one) => one.id)), [own]);
 
   const close = () => go("screens");
@@ -157,15 +152,15 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
   const show = async (display: string, screen: string | undefined) => {
     const how = await giveTo(display, screen);
     if (how === "gone") say(`${titleOf(display)} isn't there any more.`);
-    else if (how === "shown" && screen) say(`${titleOf(display)} shows ${nameOf(screen)}.`);
+    else if (how === "shown" && screen) say(`${titleOf(display)} shows “${nameOf(screen)}”.`);
   };
   /** Says how it went, also when nobody looks at the screens any more. */
   const onMade = async (id: string, title: string, display?: string): Promise<boolean> => {
     const how = display && (await giveTo(display, `${MINE}${id}`));
-    if (!display || !how) say(`${title} is made.`);
-    else if (how === "shown") say(`${title} is made, and ${titleOf(display)} shows it.`);
-    else if (how === "gone") say(`${title} is made. ${titleOf(display)} isn't there any more.`);
-    else say(`${title} is made. ${titleOf(display)} can't show it now: choose it under Screens.`);
+    if (!display || !how) say(`“${title}” is made.`);
+    else if (how === "shown") say(`“${title}” is made, and ${titleOf(display)} shows it.`);
+    else if (how === "gone") say(`“${title}” is made. ${titleOf(display)} isn't there any more.`);
+    else say(`“${title}” is made. ${titleOf(display)} can't show it now: choose it under Screens.`);
     return how !== "not";
   };
   const reorder = (one: string, to: string | undefined) =>
@@ -211,26 +206,26 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
     const waits = await files.save("screens", from);
     if (waits) {
       const why = waits.is === "refused" ? "its last changes have mistakes." : "its last changes can't be saved now.";
-      return setSaid(`${title} isn't duplicated: ${why}`);
+      return setSaid(`“${title}” isn't duplicated: ${why}`);
     }
     const next = `${title.slice(0, LONGEST - 5)} copy`;
     const to = idFor(next, taken);
     const made = copy(to, `${MINE}${from}`, next).then((not) => not?.say);
-    if (await act(made, `${next} is made.`)) go("screens", "screen", to);
+    if (await act(made, `“${next}” is made.`)) go("screens", "screen", to);
   };
   const naming = { displays: file, settings: settings.file };
   const deleteIt = (one: Own) => {
     setAsked(undefined);
     if (kind === "screen" && id === one.id) close();
-    const onWait = () => setSaid(`The server doesn't answer. Whether ${one.title} is deleted shows when it is back.`);
-    void act(deleteScreen(one, naming, onWait), `${one.title} is deleted.`);
+    const onWait = () => setSaid(`The server doesn't answer. Whether “${one.title}” is deleted shows when it is back.`);
+    void act(deleteScreen(one, naming, onWait), `“${one.title}” is deleted.`);
   };
   const askToDelete = async (one: Own) => {
     const waits = await files.save("screens", one.id);
     const isRefused = waits?.is === "refused";
-    if (waits && !isRefused) return setSaid(`${one.title} isn't deleted: its last changes can't be saved now.`);
+    if (waits && !isRefused) return setSaid(`“${one.title}” isn't deleted: its last changes can't be saved now.`);
     const by = await namedBy(one.id, around);
-    if (!by) return setSaid(`${one.title} isn't deleted. The server doesn't answer.`);
+    if (!by) return setSaid(`“${one.title}” isn't deleted. The server doesn't answer.`);
     const isShown = shownOn(one.id).length > 0 || shownOf(doc, `${MINE}${one.id}`).length > 0;
     const isNamed = by.screens.length > 0 || by.alerts.length > 0;
     if (isShown || isNamed || isRefused || usual === `${MINE}${one.id}`) setAsked({ own: one, ...by, isRefused });
@@ -336,7 +331,7 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
               ))}
               <DeletedNotes
                 all={deleted}
-                onBack={(one) => void act(takeBack(one, naming), `${one.title} is back.`)}
+                onBack={(one) => void act(takeBack(one, naming), `“${one.title}” is back.`)}
                 onClose={forget}
               />
             </div>
@@ -483,7 +478,7 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
       )}
       {asked && (
         <Dialog
-          title={`Delete ${asked.own.title}?`}
+          title={`Delete “${asked.own.title}”?`}
           onClose={() => setAsked(undefined)}
           foot={
             <>
@@ -506,7 +501,7 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
 /** What happens when it is let go here. */
 function wordsFor(title: string, over: Target | undefined, displays: readonly WireDisplay[]): string {
   const display = over?.kind === "display" && displays.find(({ id }) => id === over.id);
-  return display ? `Show ${title} on ${display.title}` : title;
+  return display ? `Show “${title}” on ${display.title}` : title;
 }
 
 /** What else changes when it is deleted. */

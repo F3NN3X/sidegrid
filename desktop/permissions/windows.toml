@@ -15,5 +15,10 @@ commands.allow = ["closing"]
 
 [[permission]]
 identifier = "settings"
-description = "Has the app do what the settings say now, starts the server again, and opens the browser's tools and Sidegrid's own folders."
-commands.allow = ["settings_changed", "open_tools", "restart_server", "open_folder"]
+description = "Has the app do what the settings say now, starts the server again, and opens the first start, the browser's tools and Sidegrid's own folders."
+commands.allow = ["settings_changed", "open_first_start", "open_tools", "restart_server", "open_folder"]
+
+[[permission]]
+identifier = "settings-changed"
+description = "Has the app do what the settings say now, such as start with Windows."
+commands.allow = ["settings_changed"]

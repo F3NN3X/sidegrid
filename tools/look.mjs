@@ -34,6 +34,7 @@ const AT_ONCE = 4;
  *   name      what the picture is called
  *   at        where it is, when that is not just the section
  *   window    which of the app's other windows it is, such as "settings"
+ *   isInApp   whether it is looked at as in the app, for what a browser doesn't show
  *   files     what the user has made, by its name in the server's files. Those of all states are there for each of them
  *   before    what else lies in the server's folder, put there by a function that is given it
  *   answers   what the server is made to say, by its path. "gone": it doesn't answer. `{ events }`: a stream. `{ refuses }`: no, and why. A function: what it says
@@ -107,9 +108,10 @@ async function open(state, options) {
         return route.fulfill(isStream ? { contentType: "text/event-stream", body: answer.events } : { json: answer });
       },
     );
-  if (state.window) {
-    // As in the app, which these windows are always in.
+  // As in the app, which the windows beside the studio are always in.
+  if (state.window || state.isInApp)
     await page.addInitScript("window.__TAURI_INTERNALS__ = { invoke: async () => {} }");
+  if (state.window) {
     await page.goto(server.studio(state.at).replace("/studio/", `/studio/?window=${state.window}`));
   } else await page.goto(server.studio(state.at ?? state.section));
   await giveToken(page, token);

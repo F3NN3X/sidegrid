@@ -1,7 +1,8 @@
 // What each source gives now, and when it gives nothing, the one thing that helps. Pure.
 import type { WireConnection, WireConnectionKind, WireSourceState, WireValueList } from "../../formats/types.ts";
 import type { State } from "../../ui/dot.tsx";
-import { type Known, SENSORS } from "./known.ts";
+import { SENSORS } from "../pick/sensors/states.ts";
+import type { Known } from "./known.ts";
 
 type Source = WireValueList["sources"][number];
 

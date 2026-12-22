@@ -65,6 +65,13 @@ const ALL = [
     isOfApp: true,
   },
   {
+    id: "first",
+    group: "start",
+    title: "The first start",
+    hint: "Your values, a display and a screen, step by step. What you have stays as it is.",
+    words: "setup wizard begin again welcome",
+  },
+  {
     id: "mode",
     group: "look",
     title: "Sidegrid's own windows",

@@ -96,7 +96,9 @@ export function Line({ state, onGo, onTurn, onPreview, ...where }: Props) {
   const isTemplate = screen.template === true;
   const mark = () => {
     file.change(asTemplate(!isTemplate));
-    say(isTemplate ? `${screen.title} is no template any more.` : `New screens can start from ${screen.title} now.`);
+    say(
+      isTemplate ? `“${screen.title}” is no template any more.` : `New screens can start from “${screen.title}” now.`,
+    );
   };
   useOffers([
     ...(state.canUndo ? [{ title: "Undo", run: () => onTurn("undo") }] : []),

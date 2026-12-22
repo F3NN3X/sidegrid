@@ -14,6 +14,8 @@ use std::{env, fs, io, thread};
 /// A picture that isn't there after so long never comes. Most take one to four seconds. What is only measured takes as long as it says
 /// something in that time.
 const LONGEST: Duration = Duration::from_secs(25);
+/// How long a file of a scratch folder may be held by something else.
+const HELD: Duration = Duration::from_secs(15);
 /// How often it is looked whether somebody pressed Ctrl+C.
 const LOOK: Duration = Duration::from_millis(100);
 
@@ -73,14 +75,21 @@ impl Scratch {
 
 impl Drop for Scratch {
     fn drop(&mut self) {
-        // Windows can hold a file for a moment after its process is gone.
-        for _ in 0..100 {
-            if fs::remove_dir_all(&self.0).is_ok() || !self.0.exists() {
-                return;
+        // Something that looks at new files, such as a virus scanner, can hold one long after its process is gone.
+        let since = Instant::now();
+        let why = loop {
+            match fs::remove_dir_all(&self.0) {
+                Err(why) if self.0.exists() => {
+                    if since.elapsed() > HELD {
+                        break why;
+                    }
+                }
+                _ => return,
             }
             thread::sleep(Duration::from_millis(20));
-        }
-        eprintln!("This folder could not be removed: {}", self.0.display());
+        };
+        let folder = self.0.display();
+        eprintln!("This folder could not be removed: {folder} ({why})");
     }
 }
 

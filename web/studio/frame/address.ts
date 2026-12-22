@@ -11,7 +11,7 @@ export interface Address {
 let written = location.hash;
 /** Where that is among what the back button goes through. */
 let entry = navigation.currentEntry?.key;
-let address = read();
+let now = read();
 const followers = new Set<() => void>();
 
 function read(): Address {
@@ -30,7 +30,7 @@ function plain(part: string): string {
 function follow() {
   written = location.hash;
   entry = navigation.currentEntry?.key;
-  address = read();
+  now = read();
   for (const call of followers) call();
 }
 
@@ -53,7 +53,10 @@ const listen = (call: () => void) => {
   return () => followers.delete(call);
 };
 
-export const useAddress = () => useSyncExternalStore(listen, () => address);
+/** Where the user is now, for who asks once. */
+export const address = () => now;
+
+export const useAddress = () => useSyncExternalStore(listen, address);
 
 const hashOf = (parts: string[]) => `#${parts.map(encodeURIComponent).join("/")}`;
 
@@ -78,7 +81,7 @@ export function begin(section: string) {
  * was until the next one is there, and would call them back.
  */
 export function replace(...parts: [section: string, ...rest: string[]]) {
-  if (location.hash !== written || address.section !== parts[0]) return;
+  if (location.hash !== written || now.section !== parts[0]) return;
   history.replaceState(null, "", hashOf(parts));
   follow();
 }

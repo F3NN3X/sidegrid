@@ -1,8 +1,8 @@
 import type { Screen, WireDisplay } from "../../formats/types.ts";
 import { Dot, type State } from "../../ui/dot.tsx";
+import { Picture } from "../draw/picture.tsx";
 import styles from "./cards.module.css";
 import { target } from "./carry.tsx";
-import { Picture } from "./picture.tsx";
 
 export function wordsOf({ paired, left, connections }: WireDisplay): [State, string] {
   if (!paired) return ["none", left === undefined ? "Not let in" : "Has to be let in again"];

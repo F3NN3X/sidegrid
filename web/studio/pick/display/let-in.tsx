@@ -1,11 +1,11 @@
 import { type FormEvent, useId, useState } from "react";
-import type { WireDisplays } from "../../formats/types.ts";
-import { Button } from "../../ui/button.tsx";
-import { Choice } from "../../ui/choice.tsx";
-import { Dialog } from "../../ui/dialog.tsx";
-import { Field, Text } from "../../ui/field.tsx";
-import { Note } from "../../ui/note.tsx";
-import { send, whyNot } from "../server.ts";
+import type { WireDisplays, WireLetIn } from "../../../formats/types.ts";
+import { Button } from "../../../ui/button.tsx";
+import { Choice } from "../../../ui/choice.tsx";
+import { Dialog } from "../../../ui/dialog.tsx";
+import { Field, Text } from "../../../ui/field.tsx";
+import { Note } from "../../../ui/note.tsx";
+import { send, whyNot } from "../../server.ts";
 import styles from "./let-in.module.css";
 
 const NEW = "new display";
@@ -20,8 +20,8 @@ interface Props {
   /** Other devices may open the page too. */
   others: boolean;
   onClose: () => void;
-  /** It is in: what to say about it. */
-  onDone: (what: string) => void;
+  /** It is in: what to say about it, and its id. */
+  onDone: (what: string, id: string) => void;
 }
 
 /** Lets a display or a remote in by the code it shows. */
@@ -40,7 +40,10 @@ export function LetIn({ displays, which, others, onClose, onDone }: Props) {
     setBusy(true);
     try {
       const answer = await send("POST", kind === REMOTE ? "/api/remotes/pair" : "/api/displays/pair", body);
-      if (answer.ok) return onDone(`${title || (kind === REMOTE ? "The remote" : "The display")} is let in.`);
+      if (answer.ok) {
+        const { id } = (await answer.json()) as WireLetIn;
+        return onDone(`${title || (kind === REMOTE ? "The remote" : "The display")} is let in.`, id);
+      }
       setSaid(await whyNot(answer));
     } catch {
       setSaid("The server doesn't answer.");

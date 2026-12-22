@@ -1,11 +1,10 @@
 // What this section knows, asked for only while it is open: the list of the sources and the values, and what the user is connected to.
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type {
   WireConnection,
   WireConnectionKind,
   WireConnectionKinds,
   WireConnections,
-  WireSourceState,
   WireUses,
   WireValueList,
 } from "../../formats/types.ts";
@@ -13,9 +12,6 @@ import { useEvery } from "../frame/every.ts";
 import { onAgain, theLive } from "../live.ts";
 import { inOrder } from "../pick/value/found.ts";
 import { ask, onServer } from "../server.ts";
-
-/** Who reads the sensors of a PC. */
-export const SENSORS = "sensor-api";
 
 export interface Known {
   /** What is wrong with all of them. */
@@ -46,12 +42,6 @@ export function useConnected(isShown: boolean) {
   const again = useCallback(() => (isShown || !isKnown) && look(), [isShown, isKnown, look]);
   useEvery(EVERY, again);
   return { known, look };
-}
-
-/** How each source is doing, by who reads it. */
-export function useStates(): Readonly<Record<string, WireSourceState>> {
-  const live = theLive();
-  return useSyncExternalStore(live.onStates, live.sources);
 }
 
 /** Milliseconds in which more changes are waited for. */

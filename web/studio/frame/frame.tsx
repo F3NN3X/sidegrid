@@ -7,6 +7,7 @@ import { begin, useAddress } from "./address.ts";
 import { openSettings } from "./app.ts";
 import { useClosing } from "./closing.ts";
 import { Dock } from "./dock.tsx";
+import { useFirstStart } from "./first-start.ts";
 import { useFocusKept } from "./focus.ts";
 import styles from "./frame.module.css";
 import { isKey } from "./keys/list.ts";
@@ -87,6 +88,7 @@ export function Frame() {
   useFocusKept();
   useClosing(save);
   useSettingsKey();
+  useFirstStart(SECTIONS[0].id);
   const { section: name, rest } = useAddress();
   const here = SECTIONS.find((section) => section.id === name) ?? SECTIONS[0];
   useEffect(() => {
@@ -105,7 +107,7 @@ export function Frame() {
         <div className={styles.frame}>
           <TopLine place={setPlace} />
           <div className={styles.desk}>
-            <Dock here={here.id} joined={listed} />
+            {!(opened?.section ?? here).isAlone && <Dock here={here.id} joined={listed} />}
             {opened && (
               <Kept key={opened.section.id} instead={(retry) => <Broken section={opened.section} again={retry} />}>
                 {Page ? (

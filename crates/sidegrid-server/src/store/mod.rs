@@ -11,6 +11,7 @@ mod copy;
 mod days;
 pub mod disk;
 mod drafts;
+mod first;
 mod health;
 mod inside;
 mod keys;
@@ -196,6 +197,9 @@ impl Store {
         };
         let found = restore::finish(root, MARK_PATIENCE);
         *lock(&store.restored) = restore::last(root);
+        if !matches!(found, restore::Found::Halfway) {
+            first::look(root);
+        }
         if store.found(&found) && !store.is_new_program() {
             versions::settle(root, program, || {
                 store.make_backup(Why::Update, None, || {})
@@ -284,6 +288,7 @@ impl Store {
     fn has_restored(&self) {
         let last = restore::last(&self.root);
         *lock(&self.restored) = last.or_else(|| Some(clock::millis().to_string()));
+        let _ = first::is_over(&self.root);
         self.watch.restored();
     }
 
@@ -822,8 +827,19 @@ impl Store {
             return Err(Refused::Missing);
         }
         self.change(|| trash::put(&self.root, doc).map_err(|e| disk::refused(&e)))?;
+        // Who had something isn't at the start any more, also when it was the last one.
+        let _ = first::is_over(&self.root);
         self.watch.gone(doc);
         Ok(())
+    }
+
+    /// Whether the studio begins with the first start. Whoever has a screen is through, also when the PC was turned off in the middle.
+    pub fn is_first_start(&self) -> Result<bool, Refused> {
+        Ok(first::is_to_come(&self.root) && self.list(Kind::Screens)?.is_empty())
+    }
+
+    pub fn first_start_is_over(&self) -> Result<(), Refused> {
+        self.change(|| first::is_over(&self.root).map_err(|e| disk::refused(&e)))
     }
 
     /// Keeps a picture beside a screen, and gives the name the screen calls it by. The same picture twice is one file.

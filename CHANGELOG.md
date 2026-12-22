@@ -11,6 +11,7 @@ Sidegrid is written anew. What is there so far:
 - Pictures, videos, icons and fonts of your own are in the library.
 - Data sources shows what gives the values, and what helps when nothing does.
 - There are screens to start with: for this PC, games, music, streaming, a home server and a quiet clock.
+- The first start leads to a screen with live values on a display in five steps. Settings and Ctrl+K open it again.
 - A display is let in by a code, and each has a screen of its own.
 - A widget is changed or put together from its parts, with settings and presets of its own.
 - Ctrl+K finds screens, pages, widgets, values, themes and connections, and ? lists the shortcuts.

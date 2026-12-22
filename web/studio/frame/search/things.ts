@@ -35,6 +35,7 @@ function things(shortcuts: () => void): Thing[] {
     action("New widget", () => go("builder", "new")),
     action("Open a file…", chooseFile),
     ...offersNow().map(({ title, run }) => action(title, run)),
+    action("Go through the first start again", () => go("first-run")),
     action("Keyboard shortcuts", shortcuts),
   ];
 }

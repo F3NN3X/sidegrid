@@ -1,9 +1,9 @@
 import type { PointerEvent } from "react";
 import type { Screen } from "../../formats/types.ts";
 import { MenuButton, type MenuItem } from "../../ui/menu.tsx";
+import { Picture } from "../draw/picture.tsx";
 import styles from "./cards.module.css";
 import { target } from "./carry.tsx";
-import { Picture } from "./picture.tsx";
 import { MINE } from "./server.ts";
 
 /** One of the user's screens. */

@@ -13,6 +13,8 @@ export interface Section {
   icon: IconName;
   /** It opens from this section, and has no place of its own in the dock. */
   of?: string;
+  /** It has the window for itself: the dock would lead away from it. */
+  isAlone?: boolean;
   /** Its page, which is fetched when it is opened for the first time. */
   load: () => Promise<{ default: ComponentType<SectionProps> }>;
 }
@@ -20,6 +22,14 @@ export interface Section {
 /** The sections, as the dock has them from the top. Only what does something is here. The first one is open at the start. */
 export const SECTIONS: readonly [Section, ...Section[]] = [
   { id: "screens", title: "Screens", icon: "screens", load: () => import("../screens/section.tsx") },
+  {
+    id: "first-run",
+    title: "First start",
+    icon: "screens",
+    of: "screens",
+    isAlone: true,
+    load: () => import("../first-run/section.tsx"),
+  },
   { id: "edit", title: "Edit", icon: "edit", load: () => import("../edit/section.tsx") },
   { id: "theme", title: "Theme", icon: "palette", load: () => import("../theme/section.tsx") },
   { id: "widgets", title: "Widgets", icon: "widgets", load: () => import("../widgets/section.tsx") },

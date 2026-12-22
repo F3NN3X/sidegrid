@@ -18,6 +18,8 @@ export const isMaximised = async () => (await call("plugin:window|is_maximized")
 export const close = () => call("plugin:window|close");
 /** In a browser it is a page of its own. */
 export const openSettings = () => (inApp ? call("open_settings") : window.open("?window=settings", "settings"));
+/** The studio, at its first start. */
+export const openFirstStart = () => (inApp ? call("open_first_start") : window.open("./#first-run", "studio"));
 /** The settings are saved: the app does what they say now. */
 export const settingsChanged = () => call("settings_changed");
 /** The browser's own tools for the studio. The app opens them only while the settings want more written down. */

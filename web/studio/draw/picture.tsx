@@ -1,6 +1,6 @@
 import type { ComponentProps, CSSProperties } from "react";
-import { Small } from "../draw/small.tsx";
 import styles from "./picture.module.css";
+import { Small } from "./small.tsx";
 
 /** A small picture as large as fits in a box that has a height of its own, so those beside each other are in line. */
 export function Picture({ className, ...of }: ComponentProps<typeof Small> & { className?: string }) {

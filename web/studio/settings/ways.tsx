@@ -4,6 +4,7 @@ import { addressOf, NO_ADDRESS, short } from "../files/sensor-address.ts";
 import { Licences, News, Version, Website } from "./about.tsx";
 import { Backups, BringBackup, MakeBackup } from "./backups/backups.tsx";
 import { type Control, fromList, line, lines, oneOf, onOff } from "./controls.tsx";
+import { FirstStart } from "./first-start.tsx";
 import { LANGUAGES } from "./languages.ts";
 import { Others, Port, Running } from "./network.tsx";
 import { Report } from "./report.tsx";
@@ -38,6 +39,7 @@ export const WAYS: Record<RowId, Way> = {
   open: { control: onOff(true) },
   tray: { control: onOff(true) },
   bounds: { control: onOff(true) },
+  first: { Whole: FirstStart },
   mode: {
     control: oneOf("dark", [
       { value: "dark", title: "Dark" },
