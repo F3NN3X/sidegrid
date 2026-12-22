@@ -42,6 +42,9 @@ pub struct Screen {
     /// What the user changed in its themes, by their names.
     pub changes: Map<String, Value>,
     pub may: Arc<May>,
+    /// The connections and the commands on it, as `WireOwnScreen` has them.
+    pub connections: Value,
+    pub commands: Value,
     pub pages: Vec<Page>,
     pub rules: Vec<Rule>,
     pub island: Option<Island>,
@@ -125,8 +128,9 @@ pub fn words(lacks: &BTreeMap<String, Use>) -> Value {
     Value::Object(words.collect())
 }
 
-/// Reads a screen with everything of it. None when there is none. `units` is how its numbers are written, and `runs` whether scripts may.
-fn read(store: &Store, name: &str, units: &Value, runs: bool) -> Result<Option<Screen>, Refused> {
+/// Reads a screen with everything of it. None when there is none.
+fn read(store: &Store, name: &str, values: &Values) -> Result<Option<Screen>, Refused> {
+    let runs = values.may_run();
     let found = match name.strip_prefix("mine/") {
         Some(id) => {
             let doc = Doc::new(Kind::Screens, Some(id))?;
@@ -166,6 +170,8 @@ fn read(store: &Store, name: &str, units: &Value, runs: bool) -> Result<Option<S
         worn.map(one).collect::<BTreeMap<_, _>>()
     });
     let scripts = runs.then(|| store.within(|root| scripts(root, &shown)));
+    let may = May::of(&shown, &changes);
+    let (connections, commands) = (values.connections_on(&may), values.commands_on(&may));
     let all = json!([
         doc,
         shown.widgets,
@@ -175,7 +181,9 @@ fn read(store: &Store, name: &str, units: &Value, runs: bool) -> Result<Option<S
         shown.gone,
         words(&shown.lacks),
         packages,
-        units
+        values.units(),
+        connections,
+        commands
     ]);
     let pages = doc["pages"].as_array().into_iter().flatten();
     let rules = doc["rules"].as_array().into_iter().flatten();
@@ -200,7 +208,9 @@ fn read(store: &Store, name: &str, units: &Value, runs: bool) -> Result<Option<S
     Ok(Some(Screen {
         name: name.to_string(),
         version: disk::version(all.to_string().as_bytes()),
-        may: Arc::new(May::of(&shown, &changes)),
+        may: Arc::new(may),
+        connections,
+        commands,
         pages: pages.map(one).collect(),
         rules,
         island,
@@ -346,17 +356,13 @@ impl Files {
         let is_same = |s: &Arc<Screen>| {
             // What another program holds can be free now, and no file says so.
             let waits = s.shown.lacks.values().any(|why| *why == Use::Later);
-            !waits && s.stamps.iter().all(|(file, was)| stamp(file) == *was)
+            let is_named = self.values.connections_on(&s.may) == s.connections;
+            !waits && is_named && s.stamps.iter().all(|(file, was)| stamp(file) == *was)
         };
         if !saved && old.as_ref().is_some_and(is_same) {
             return old;
         }
-        match read(
-            &self.store,
-            name,
-            &self.values.units(),
-            self.values.may_run(),
-        ) {
+        match read(&self.store, name, &self.values) {
             Ok(Some(new)) => match old {
                 // The same with new stamps: nobody has to be told.
                 Some(old) if old.version == new.version && old.stamps == new.stamps => Some(old),

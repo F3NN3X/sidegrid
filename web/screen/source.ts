@@ -1,5 +1,5 @@
 // What this display gives the engine: the live connection, and what else is asked of the server for a screen.
-import type { Source, ThemeAsked } from "../engine/source.ts";
+import type { Source, ThemeAsked, Went } from "../engine/source.ts";
 import type { Live } from "../engine/values/live.ts";
 import type { WireError, WireHistory, WireTheme } from "../formats/types.ts";
 import { ask, send } from "./server.ts";
@@ -115,10 +115,45 @@ function chosen({ version, palette, options }: ThemeAsked): string {
 /** Sends it, and says whether it was done. */
 const done = async (path: string, body: unknown, options?: RequestInit) =>
   (await send(path, body, options).catch(() => undefined))?.ok ?? false;
+/** Milliseconds an answer is waited for: a plugin's command is only answered when its server has done it. */
+const [ANSWERS, OF_PLUGIN] = [10_000, 40_000];
+
+/**
+ * Sends what a finger did, and says how it went. It goes out now or never: without a link it isn't sent, and what is on its way when the
+ * link is lost is called back, so nothing that was pressed then happens later.
+ */
+function sender(live: Live) {
+  const open = new Set<AbortController>();
+  live.onStatus((status) => {
+    if (status !== "open") for (const one of open) one.abort("lost");
+  });
+  return async (path: string, body: unknown, patience = ANSWERS, isLast = false): Promise<Went> => {
+    if (live.status() !== "open") return { isDone: false, why: "Not connected, so this wasn't sent." };
+    const mine = new AbortController();
+    // The up of a key is said also when the link ends.
+    if (!isLast) open.add(mine);
+    const timer = setTimeout(() => mine.abort("late"), patience);
+    try {
+      const answer = await send(path, body, { signal: mine.signal, keepalive: isLast });
+      if (answer.ok) return { isDone: true };
+      const { code, say } = ((await answer.json()) as WireError).error;
+      return { isDone: false, why: say, asks: code === "hold" || code === "twice" ? code : undefined };
+    } catch {
+      const { aborted, reason } = mine.signal;
+      if (!aborted) return { isDone: false, why: "Sidegrid doesn't answer, so this wasn't done." };
+      const why = reason === "lost" ? "The connection was lost" : "No answer came";
+      return { isDone: false, why: `${why}. Nobody knows if this was done.` };
+    } finally {
+      clearTimeout(timer);
+      open.delete(mine);
+    }
+  };
+}
 /** Milliseconds somebody waits for an alert to go. */
 const SOON = 2000;
 
 export function sourceOf(live: Live, wonder: Source["wonder"]): Source {
+  const say = sender(live);
   return {
     values: live,
     clock: {
@@ -143,8 +178,11 @@ export function sourceOf(live: Live, wonder: Source["wonder"]): Source {
     },
     themeFile: async ({ use, version }, file) =>
       (await ofTheme(`${parts(use)}/${parts(file)}?${chosen({ use, version })}`))?.blob(),
-    run: (command) => done("/api/do", command),
-    touch: (touch) => done("/api/touch", touch),
+    run: (command, last) => say("/api/do", command, command.do.startsWith("pkg.") ? OF_PLUGIN : ANSWERS, last),
+    touch: (touch) => say("/api/touch", touch),
+    answer: (answer) => say("/api/answer", answer),
+    connection: live.connection,
+    onLost: (listener) => live.onStatus((status) => status === "lost" && listener()),
     seen: (id) => done("/api/seen", { id }, { signal: AbortSignal.timeout(SOON) }),
   };
 }

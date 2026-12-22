@@ -1,0 +1,471 @@
+import { expect, test } from "@playwright/test";
+import { madeUpDisplay } from "./made-up-display.mjs";
+
+const card = (id, widget, at, more) => ({ id, widget: `mine/${widget}`, at, ...more });
+const widget = (view, more) => ({ format: 1, title: "Mine", icon: "cpu", view, ...more });
+const key = (button, tap, more) => ({ button, tap, ...more });
+const keys = widget({
+  row: [
+    key("Good", { do: "made.good", with: { how: "{made.word}" } }),
+    key("Bad", [{ do: "made.bad" }, { do: "made.good", with: { how: "after" } }]),
+    key("Held", { do: "made.held" }),
+    key("Twice", { do: "made.twice" }),
+    key("Deck", { do: "deck.press", with: { deck: "sidegrid-1", key: "4" } }),
+    key("More", {
+      keys: [
+        { title: "Other", tap: { do: "made.good", with: { how: "other" } } },
+        { title: "Deeper", tap: { keys: [{ title: "Deepest", tap: { do: "made.good" } }] } },
+      ],
+    }),
+    key("Long", undefined, { hold: { do: "made.good", with: { how: "long" } } }),
+  ],
+});
+const slides = widget({
+  row: [
+    { fader: "made.level", do: "made.set", with: { of: "one" }, grow: 1 },
+    { toggle: "made.on", do: "made.turn" },
+    { bar: "made.level", do: "made.set", with: { of: "{made.word}" }, grow: 3 },
+  ],
+});
+const rows = widget(
+  {
+    repeat: "made.rows",
+    as: { col: [{ text: "{item.name}" }], box: "tile", tap: { set: { open: "{item.key}" } } },
+  },
+  {
+    my: { open: "" },
+    details: {
+      open: "my.open",
+      from: "made.rows",
+      title: "About {item.name}",
+      view: { stat: "item.temp" },
+      opens: [{ id: "hot", title: "When hot", when: { value: "item.temp", above: 80 }, for: 5 }],
+    },
+  },
+);
+/** More rows than there is room for, and a text under them. */
+const many = widget({
+  col: [
+    {
+      repeat: "made.many",
+      overflow: "scroll",
+      as: { col: [{ text: "{item.name}" }], box: "tile", tap: { do: "made.good", with: { how: "{item.name}" } } },
+    },
+    { text: "Plain" },
+  ],
+});
+const screen = {
+  format: 1,
+  title: "Desk",
+  size: { width: 1000, height: 500 },
+  grid: { columns: 2, rows: 2, gap: 8, pad: 8 },
+  theme: "sidegrid/classic",
+  pages: [
+    {
+      id: "one",
+      title: "One",
+      cards: [
+        card("keys", "keys", [0, 0, 2, 1]),
+        card("slides", "slides", [0, 1, 1, 1]),
+        card("rows", "rows", [1, 1, 1, 1], { tap: { do: "made.good", with: { how: "card" } } }),
+      ],
+    },
+    { id: "two", title: "Two", cards: [card("others", "many", [0, 0, 2, 2])] },
+  ],
+};
+const row = (name, temp) => ({ id: name.toLowerCase(), name, temp });
+const LIST = { type: "list", key: "id", fields: { id: { type: "id" }, name: { type: "text" }, temp: {} } };
+const text = { how: "text" };
+const commands = {
+  "made.good": { title: "Good", with: text },
+  "made.bad": { title: "Bad" },
+  "made.held": { title: "Held", confirm: "hold" },
+  "made.twice": { title: "Twice", confirm: "twice" },
+  "made.set": { title: "Set", with: { of: "text", value: "number" } },
+  "made.turn": { title: "Turn" },
+};
+
+/** Nothing here is anybody's: the server is made up too, and only writes down what it is sent. */
+async function opened(page, { scripts = {}, ...of } = {}) {
+  let wait = 0;
+  const display = await madeUpDisplay({
+    screen: of.screen ?? screen,
+    widgets: of.widgets ?? { "mine/keys": keys, "mine/slides": slides, "mine/rows": rows, "mine/many": many },
+    scripts,
+    known: {
+      "made.word": { type: "text" },
+      "made.level": { unit: "%", min: 0, max: 100, format: "int" },
+      "made.on": { type: "bool" },
+      "made.rows": LIST,
+      "made.many": LIST,
+    },
+    values: {
+      "made.word": "word",
+      "made.level": 20,
+      "made.on": false,
+      "made.rows": [row("Cold", 20), row("Hot", 90)],
+      "made.many": Array.from({ length: 40 }, (_, i) => row(`Row ${i}`, i)),
+    },
+    more: { commands, display: { dots: true } },
+    said: async (_, { do: command }) => {
+      if (command === "made.set") await pause(wait);
+      return command === "made.bad" ? [502, { error: { code: "failed", say: "The box said no." } }] : [202];
+    },
+  });
+  await page.setViewportSize(screen.size);
+  await page.goto(display.address);
+  await expect(page.locator(".body[data-fitted]")).toHaveCount((of.screen ?? screen).pages[0].cards.length);
+  const client = await page.context().newCDPSession(page);
+  const touch = (type, ...touchPoints) => client.send("Input.dispatchTouchEvent", { type, touchPoints });
+  const at = async (locator, share = 0.5) => {
+    const { x, y, width, height } = await locator.boundingBox();
+    return { x: x + width / 2, y: y + height * share };
+  };
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  return {
+    display,
+    touch,
+    at,
+    button,
+    tap: async (locator) => {
+      await touch("touchStart", await at(locator));
+      await touch("touchEnd");
+    },
+    /** The server takes so long for what is dragged. */
+    slow: (ms) => {
+      wait = ms;
+    },
+    /** The pages a finger turned to. */
+    turned: () => display.sent.flatMap(([, { page }]) => page ?? []),
+    done: () => display.sent.filter(([path]) => path === "/api/do").map(([, body]) => body),
+    down: page.locator("[data-pressed]"),
+    words: page.locator(".words-of > p"),
+  };
+}
+
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+test("a key is down at once, does what its command asks for, and says how it went", async ({ page }) => {
+  const { display, touch, at, tap, button, done, down, words, turned } = await opened(page);
+  try {
+    // In the same frame as the finger, and not after an answer.
+    await touch("touchStart", await at(button("Good")));
+    await expect(down).toHaveCount(1);
+    expect(done()).toEqual([]);
+    await touch("touchEnd");
+    await expect.poll(done).toEqual([{ do: "made.good", with: { how: "word" } }]);
+    await expect(down).toHaveCount(0);
+
+    await tap(button("Bad"));
+    await expect(words).toHaveText("The box said no. The rest wasn't done either.");
+    await expect(words).toHaveCount(0);
+    expect(done()).toHaveLength(2);
+
+    // Let go early, and held.
+    const held = await at(button("Held"));
+    await touch("touchStart", held);
+    await pause(400);
+    await touch("touchEnd");
+    await expect(words).toHaveText("Hold to do this");
+    await pause(800);
+    expect(done()).toHaveLength(2);
+    await touch("touchStart", held);
+    await expect.poll(() => done().slice(2)).toEqual([{ do: "made.held", confirmed: true }]);
+    await touch("touchEnd");
+
+    await tap(button("Twice"));
+    await expect(words).toHaveText("Touch again to do this");
+    expect(done()).toHaveLength(3);
+    await tap(button("Twice"));
+    await expect.poll(() => done().slice(3)).toEqual([{ do: "made.twice", confirmed: true }]);
+
+    await tap(button("More"));
+    await tap(button("Other"));
+    await expect.poll(() => done().slice(4)).toEqual([{ do: "made.good", with: { how: "other" } }]);
+    const panel = page.locator(".panel");
+    await expect(panel).toHaveCount(0);
+
+    // Keys in keys go with Escape, and with their page.
+    for (const go of [() => page.keyboard.press("Escape"), () => display.show("two")]) {
+      await tap(button("More"));
+      await expect(panel.locator('[data-part="title"]')).toHaveText("More");
+      await tap(button("Deeper"));
+      await expect(panel.locator('[data-part="title"]')).toHaveText("Deeper");
+      await expect(button("Deepest")).toBeVisible();
+      await page.locator(".panel .close").focus();
+      await go();
+      await expect(panel).toHaveCount(0);
+    }
+    // A row that is scrolled out of its list lies under this text, and isn't meant.
+    await expect(page.locator('[data-card="others"] .body[data-fitted]')).toHaveCount(1);
+    await tap(page.getByText("Plain"));
+    await tap(page.getByText("Row 1", { exact: true }));
+    await expect.poll(() => done().slice(5)).toEqual([{ do: "made.good", with: { how: "Row 1" } }]);
+    display.show("one");
+    await expect(button("Good")).toBeVisible();
+
+    // A display that is all dark is only lit by a finger, whoever made it dark. That one presses nothing, also when it is lit under it.
+    display.say("power", { brightness: 0, idle: false });
+    await expect(page.locator(".veil")).toHaveCSS("opacity", "1");
+    const before = display.sent.length;
+    await touch("touchStart", await at(button("Good")));
+    await expect.poll(() => display.sent.slice(before)).toEqual([["/api/touch", {}]]);
+    display.say("power", { brightness: 100, idle: false });
+    await expect(page.locator(".veil")).toHaveCSS("opacity", "0");
+    await touch("touchEnd");
+    await tap(button("Good"));
+    await expect.poll(() => done().slice(6)).toEqual([{ do: "made.good", with: { how: "word" } }]);
+
+    // One that did something turns no page when it slides on.
+    const long = await at(button("Long"));
+    await touch("touchStart", long);
+    await expect.poll(() => done().slice(7)).toEqual([{ do: "made.good", with: { how: "long" } }]);
+    await touch("touchMove", { ...long, x: long.x - 250 });
+    await touch("touchEnd");
+    await pause(100);
+    expect(turned()).toEqual([]);
+
+    // A finger that swipes over a key, or that the browser takes away, presses nothing.
+    const from = await at(button("Good"));
+    await touch("touchStart", from);
+    for (const x of [30, 60, 90]) await touch("touchMove", { ...from, x: from.x + x });
+    await touch("touchEnd");
+    await expect.poll(() => turned().length).toBe(0);
+    await touch("touchStart", from);
+    await touch("touchCancel");
+    await expect(down).toHaveCount(0);
+    expect(done()).toHaveLength(8);
+  } finally {
+    await display.remove();
+  }
+});
+
+test("nothing stays down without a link, and what was pressed then never happens later", async ({ page }) => {
+  const { display, touch, at, tap, button, done, down, words } = await opened(page);
+  try {
+    const fader = page.locator(".fader");
+    const [low, high] = [await at(fader, 0.6), await at(fader, 0.3)];
+    const deck = await at(button("Deck"));
+    await touch("touchStart", { ...deck, id: 1 });
+    await expect.poll(done).toMatchObject([{ do: "deck.press", finger: "down", connection: "one" }]);
+    await touch("touchStart", { ...deck, id: 1 }, { ...low, id: 2 });
+    await touch("touchMove", { ...deck, id: 1 }, { ...high, id: 2 });
+    await expect(fader).toHaveAttribute("data-dragged", "");
+    display.leave();
+    await expect(down).toHaveCount(0);
+    await expect(words).toHaveText(["The connection was lost, so this wasn't done.", /connection was lost/]);
+    await expect(page.locator('[role="slider"], .fader input')).toHaveValue("20");
+    await touch("touchMove", { ...deck, id: 1 }, { ...low, id: 2 });
+    await touch("touchEnd");
+    await tap(button("Good"));
+    await expect(words.last()).toHaveText("Not connected, so this wasn't sent.");
+
+    const before = done().length;
+    display.back();
+    await expect(words).toHaveCount(0);
+    await expect(page.locator(".body[data-fitted]")).toHaveCount(3);
+    // It answers again: nothing of before comes with it.
+    await expect
+      .poll(async () => {
+        await tap(button("Twice"));
+        await pause(100);
+        await tap(button("Twice"));
+        return done().slice(before);
+      })
+      .toEqual([{ do: "made.twice", confirmed: true }]);
+
+    // Another page, with a key held.
+    await touch("touchStart", await at(button("Deck")));
+    await expect.poll(() => done().at(-1).finger).toBe("down");
+    display.show("two");
+    await expect.poll(() => done().at(-1).finger).toBe("up");
+    await expect(down).toHaveCount(0);
+    await touch("touchEnd");
+  } finally {
+    await display.remove();
+  }
+});
+
+test("a fader follows the finger, not the server, and its last value arrives", async ({ page }) => {
+  const { display, touch, at, done, slow, turned } = await opened(page);
+  try {
+    const [fader, input] = [page.locator(".fader"), page.locator(".fader input")];
+    const [low, high] = [await at(fader, 0.7), await at(fader, 0.2)];
+    await touch("touchStart", low);
+    for (let i = 1; i <= 30; i++) await touch("touchMove", { ...low, y: low.y + ((high.y - low.y) * i) / 30 });
+    // The browser hands a page its moves once a frame.
+    await pause(100);
+    const shown = Number(await input.inputValue());
+    expect(shown).toBeGreaterThan(60);
+    display.set({ "made.level": 5 });
+    await pause(200);
+    await expect(input).toHaveValue(String(shown));
+    await touch("touchEnd");
+    await expect.poll(() => done().at(-1)).toEqual({ do: "made.set", with: { of: "one", value: shown } });
+    expect(done().length).toBeLessThan(15);
+    await expect(input).toHaveValue(String(shown));
+    // Once it is over, the server says what it is.
+    await expect(input).toHaveValue("5");
+
+    const toggle = page.getByRole("switch");
+    await toggle.click();
+    await expect(toggle).toBeChecked();
+    await expect.poll(() => done().at(-1)).toEqual({ do: "made.turn" });
+
+    // A bar lies in the way a page is turned.
+    const bar = page.locator('[data-card="slides"] .bar');
+    const [{ x, width }, middle] = [await bar.boundingBox(), await at(bar)];
+    const along = (share) => ({ ...middle, x: x + width * share });
+    const drag = async (from, to) => {
+      await touch("touchStart", along(from));
+      for (let i = 1; i <= 5; i++) await touch("touchMove", along(from + ((to - from) * i) / 5));
+      await pause(100);
+    };
+    const [last, others] = [() => done().at(-1).with?.value, page.locator('[data-card="others"]')];
+    await drag(0.95, 0.1);
+    await touch("touchEnd");
+    await expect.poll(last).toBe(10);
+    await pause(100);
+    expect(turned()).toEqual([]);
+
+    // The page goes while an answer is waited for: where the finger let go is sent, and where it only was is not.
+    slow(400);
+    for (const isLetGo of [true, false]) {
+      await drag(0.2, 0.8);
+      if (isLetGo) await touch("touchEnd");
+      // What waits is still for whom it was when it was dragged there.
+      display.set({ "made.word": "other" });
+      display.show("two");
+      await expect(others).toHaveCount(1);
+      if (isLetGo) await expect.poll(() => done().at(-1).with).toEqual({ of: "word", value: 80 });
+      else {
+        await pause(600);
+        expect(last()).not.toBe(80);
+        await touch("touchEnd");
+      }
+      display.set({ "made.word": "word" });
+      display.show("one");
+      await expect(bar).toBeVisible();
+      await expect(page.locator('[data-card="slides"] .body[data-fitted]')).toHaveCount(1);
+    }
+  } finally {
+    await display.remove();
+  }
+});
+
+test("a rule of a widget opens one item once, and nothing that was so before", async ({ page }) => {
+  const { display, tap, done } = await opened(page);
+  try {
+    const details = page.getByRole("dialog", { name: "Details" });
+    const set = (...temps) => display.set({ "made.rows": [row("Cold", temps[0]), row("Hot", temps[1])] });
+    set(30, 95);
+    await pause(300);
+    await expect(details).toHaveCount(0);
+    set(85, 95);
+    await expect(details).toContainText("About Cold");
+    // Its time is over.
+    await expect(details).toHaveCount(0);
+    set(30, 95);
+    await pause(400);
+    set(90, 95);
+    await pause(600);
+    await expect(details).toHaveCount(0);
+    await tap(page.locator('[data-card="rows"] [data-part="tile"]').nth(1));
+    await expect(details).toContainText("About Hot");
+    // They are in the card, and a touch on them isn't one on it.
+    await expect(page.locator('[data-card="rows"] .details .body[data-fitted]')).toHaveCount(1);
+    await tap(details.getByText("95", { exact: true }));
+    await pause(100);
+    expect(done()).toEqual([]);
+    await tap(details.getByRole("button", { name: "Close" }));
+    await expect(details).toHaveCount(0);
+  } finally {
+    await display.remove();
+  }
+});
+
+test("what a script builds again under a finger is let go, and never sent for what is there then", async ({ page }) => {
+  const how = '{ do: "made.good", with: { how: name } }';
+  const deck = '{ do: "deck.press", with: { deck: "sidegrid-1", key: name } }';
+  const source = `const word = (w) => w.get("made.word");
+    export function view(w) {
+      const name = word(w);
+      return { col: [
+        { row: [{ button: "Deck", tap: ${deck} }, { button: "Sure " + name, tap: { do: "made.twice", with: { how: name } } },
+          { button: "Same", tap: { do: "made.twice", with: { how: name } } }] },
+        { draw: "one", grow: 1 },
+      ] };
+    }
+    export const draw = { one(g, box, w) {
+      const name = word(w);
+      return [
+        { x: 0, y: 0, w: 200, h: 80, view: { text: "Place" }, tap: ${how}, hold: ${deck} },
+        { x: 220, y: 0, w: 200, h: 80, view: { button: "Inner", tap: ${how} } },
+      ];
+    } };`;
+  const act = (id, action) => ({ type: "action", id, title: id, default: { do: action } });
+  const scripted = widget(undefined, {
+    script: "view.js",
+    reads: ["made.word"],
+    draws: ["one"],
+    settings: [act("good", "made.good"), act("twice", "made.twice"), act("deck", "deck.press")],
+  });
+  const only = [{ id: "one", title: "One", cards: [card("script", "script", [0, 0, 2, 2])] }];
+  const { display, touch, at, tap, button, done, down, words } = await opened(page, {
+    screen: { ...screen, pages: only },
+    widgets: { "mine/script": scripted },
+    scripts: { "mine/script": source },
+  });
+  try {
+    const place = page.locator(".place").first();
+    await tap(place);
+    await expect.poll(done).toEqual([{ do: "made.good", with: { how: "word" } }]);
+    await tap(button("Inner"));
+    await expect.poll(done).toHaveLength(2);
+    await touch("touchStart", await at(place));
+    await expect.poll(() => done().slice(2)).toEqual([{ do: "deck.press", with: { deck: "sidegrid-1", key: "word" } }]);
+    await touch("touchEnd");
+
+    // The key of a deck is held, and the script says that this is another key now.
+    const same = await button("Deck").elementHandle();
+    const press = (key, finger) => ({ do: "deck.press", with: { deck: "sidegrid-1", key }, finger, connection: "one" });
+    await touch("touchStart", await at(button("Deck")));
+    await expect.poll(() => done().slice(3)).toEqual([press("word", "down")]);
+    display.set({ "made.word": "other" });
+    await expect.poll(() => done().slice(4)).toEqual([press("word", "up")]);
+    await expect(down).toHaveCount(0);
+    await touch("touchEnd");
+    expect(await same.evaluate((node) => node.isConnected)).toBe(true);
+
+    // A place is another one before the finger goes. Then nothing is sent, neither for this nor for that.
+    await touch("touchStart", await at(button("Inner")));
+    await expect(down).toHaveCount(1);
+    display.set({ "made.word": "third" });
+    await expect(down).toHaveCount(0);
+    await touch("touchEnd");
+
+    // The second touch was asked for something else.
+    await tap(button("Sure third"));
+    await expect(words).toHaveText("Touch again to do this");
+    display.set({ "made.word": "fourth" });
+    await tap(button("Sure fourth"));
+    await expect(words).toHaveText("Touch again to do this");
+    await pause(100);
+    expect(done()).toHaveLength(5);
+    await tap(button("Sure fourth"));
+    await expect.poll(() => done().slice(5)).toEqual([{ do: "made.twice", with: { how: "fourth" }, confirmed: true }]);
+
+    // Also when the key looks the same.
+    await tap(button("Same"));
+    await expect(words).toHaveText("Touch again to do this");
+    display.set({ "made.word": "fifth" });
+    await expect(button("Sure fifth")).toBeVisible();
+    await tap(button("Same"));
+    await pause(100);
+    expect(done()).toHaveLength(6);
+    await tap(button("Same"));
+    await expect.poll(() => done().slice(6)).toEqual([{ do: "made.twice", with: { how: "fifth" }, confirmed: true }]);
+  } finally {
+    await display.remove();
+  }
+});

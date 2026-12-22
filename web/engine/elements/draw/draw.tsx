@@ -1,5 +1,6 @@
 import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Actions, Draw } from "../../../formats/types";
+import { both, useTouched } from "../../actions/use";
 import { MOST_PIXELS } from "../../effects/limits";
 import { Element } from "../../element";
 import type { Scope } from "../../scope";
@@ -8,7 +9,6 @@ import type { Canvas } from "../../scripts/script";
 import { Slots } from "../../scripts/slots";
 import { readable } from "../../theme/sheet";
 import { common } from "../common";
-import { usePressed } from "../press";
 
 interface Places {
   all: Placed[];
@@ -31,7 +31,8 @@ function put(node: HTMLElement, boxes: Box[]) {
 }
 
 const Place = memo(function Place({ place, scope }: { place: Placed; scope: Scope }) {
-  const { on, view, tap } = place;
+  const { on, view, tap, hold } = place;
+  const touched = useTouched({ tap: tap as Actions | undefined, hold: hold as Actions | undefined }, scope);
   // Text over a colour is written so that it can be read there.
   const start = useMemo(
     () =>
@@ -43,8 +44,9 @@ const Place = memo(function Place({ place, scope }: { place: Placed; scope: Scop
       }),
     [scope, on],
   );
+  const ref = useMemo(() => both<HTMLDivElement>(start, touched?.ref), [start, touched]);
   return (
-    <div className="place" ref={start} {...usePressed(tap as Actions | undefined, scope)}>
+    <div className="place" ref={ref} {...touched?.props}>
       {view && <Element spec={view} scope={scope} />}
     </div>
   );

@@ -2,7 +2,8 @@
 // outside reaches in, and none gets out.
 import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Page, Widget, WireLit } from "../formats/types";
+import type { Page, Widget, WireLit, WireLiveAsk } from "../formats/types";
+import { Fingers } from "./actions/fingers";
 import { Card, Place } from "./card";
 import { Loads } from "./effects/loads";
 import { useEffects } from "./effects/use";
@@ -12,7 +13,9 @@ import { type Item, place, type Size } from "./grid/place";
 import { whyGone, whyNoScript } from "./missing";
 import { inTurn } from "./over/dots";
 import { Lit } from "./over/lit";
+import { Opened } from "./over/opened";
 import { Over, type Says } from "./over/over";
+import { Panels } from "./over/panels";
 import { Rail } from "./over/rail";
 import { useSwipe } from "./over/swipe";
 import { own as ownOf } from "./own";
@@ -65,15 +68,23 @@ function useReaders(source: Source): Readers | undefined {
 function useShared(
   source: Source,
   readers: Readers | undefined,
-  { fitter, loads, lit, scripts }: Pick<Shared, "fitter" | "loads" | "lit" | "scripts">,
+  {
+    fitter,
+    loads,
+    lit,
+    scripts,
+    fingers,
+    opened,
+    sent,
+  }: Pick<Shared, "fitter" | "loads" | "lit" | "scripts" | "fingers" | "opened" | "sent">,
 ): Shared | undefined {
   return useMemo(() => {
     if (!readers) return undefined;
     const history = together((...asked) => source.history(...asked));
     const stats = new Stats(history, (key) => readers.changed(key));
     const dress: Dress = {};
-    return { source, history, stats, readers, fitter, loads, lit, scripts, dress };
-  }, [source, readers, fitter, loads, lit, scripts]);
+    return { source, history, stats, readers, fitter, loads, lit, scripts, dress, fingers, opened, sent };
+  }, [source, readers, fitter, loads, lit, scripts, fingers, opened, sent]);
 }
 
 interface Given {
@@ -88,9 +99,13 @@ interface Given {
   says?: Says & { lit?: WireLit[] };
   /** The display is dark: what moves stands still. */
   isDark?: boolean;
+  /** Nobody can press anything now, such as on a display that dimmed: what is held is let go. */
+  isShut?: boolean;
 }
 const NOTHING: Item[] = [];
 const NONE: WireLit[] = [];
+const NO_ASKS: WireLiveAsk[] = [];
+const LOST = "The connection was lost, so this wasn't done.";
 const SILENT: Says & { lit?: WireLit[] } = {};
 const LESS = "(prefers-reduced-motion: reduce)";
 
@@ -151,6 +166,38 @@ export class Stage extends Component<Given, { error?: unknown; of: unknown[] }> 
   }
 }
 
+/** Has the fingers on the stage heard, and lets go of what they hold when nothing may be held any more. */
+function useFingers(
+  root: ShadowRoot | undefined,
+  { source, fingers, opened }: Pick<Shared, "source" | "fingers" | "opened">,
+  page: string | undefined,
+  isShut: boolean,
+) {
+  useEffect(() => {
+    if (!root) return;
+    const { host } = root;
+    const typed = (event: Event) => (event as KeyboardEvent).key === "Escape" && opened.close();
+    host.addEventListener("keydown", typed);
+    const ends = [fingers.on(host), source.onLost(() => fingers.letGo(LOST))];
+    return () => {
+      host.removeEventListener("keydown", typed);
+      for (const end of ends) end();
+    };
+  }, [root, source, fingers, opened]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: with another page all that was open goes, whatever it was.
+  useLayoutEffect(
+    () => () => {
+      fingers.letGo();
+      opened.close();
+    },
+    [page, fingers, opened],
+  );
+  useLayoutEffect(() => {
+    fingers.isShut = isShut;
+    if (isShut) fingers.letGo();
+  }, [isShut, fingers]);
+}
+
 /** The page a finger gets to that swipes on, or back. */
 function next(pages: Page[], page: string | undefined, by: 1 | -1): Page | undefined {
   const all = inTurn(pages);
@@ -158,7 +205,7 @@ function next(pages: Page[], page: string | undefined, by: 1 | -1): Page | undef
   return at < 0 ? all[0] : all[at + by];
 }
 
-function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark }: Given) {
+function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut = isDark }: Given) {
   const { host, root, size } = useRoot();
   const readers = useReaders(source);
   const painter = useRef<Painter>(undefined);
@@ -170,10 +217,12 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark }: Give
       }),
     [host],
   );
-  const [loads, lit] = useMemo(() => [new Loads(), new Lit()], []);
+  const [loads, lit, fingers] = useMemo(() => [new Loads(), new Lit(), new Fingers()], []);
+  const opened = useMemo(() => new Opened(fingers), [fingers]);
+  const sent = useMemo<Shared["sent"]>(() => ({}), []);
   const scripts = useMemo(() => new Scripts(), []);
   useEffect(() => () => scripts.close(), [scripts]);
-  const shared = useShared(source, readers, { fitter, loads, lit, scripts });
+  const shared = useShared(source, readers, { fitter, loads, lit, scripts, fingers, opened, sent });
 
   const scene = useScene(source, asked, page);
   const { drawn, shown, outfit } = scene ?? { drawn: asked };
@@ -186,14 +235,15 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark }: Give
     const to = next(pages, shown?.id, by);
     if (to) void source.touch({ page: to.id });
   };
-  const hasSwipes = edges.length > 0 || display.dots === true;
-  const open = useSwipe(root?.host ?? null, edges, display.dots === true ? turn : undefined);
+  const open = useSwipe(root?.host ?? null, edges, display.dots === true ? turn : undefined, fingers.isUsed);
 
   const items = useMemo(
     () => (screen && shown && size ? place(screen, shown, size, { display, widgets: own.widgets, open }) : NOTHING),
     [screen, shown, size, display, own.widgets, open],
   );
-  const { cards, boxes, widgets, units, known } = useParts(drawn, items);
+  const { cards, boxes, widgets, units, known, sent: now } = useParts(drawn, items);
+  // Before any card is drawn with it.
+  Object.assign(sent, now);
   const dress = useDress(items, { screen, shown }, outfit);
   const places = usePlaces(items);
   const all = useMemo(
@@ -212,6 +262,8 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark }: Give
   const isStill = isDark === true || (display.effects ?? "all") !== "all";
   const stage = useComing(shown?.id, pages, outfit, isStill, stands);
   useLayoutEffect(() => lit.show(says.lit ?? NONE), [lit, says.lit]);
+  useLayoutEffect(() => opened.put(says.asks ?? NO_ASKS), [opened, says.asks]);
+  useFingers(root, { source, fingers, opened }, shown?.id, isShut === true);
 
   // Dealt out one after the other. What is pinned has the same one on every page.
   const variants = outfit?.whole.styles.get("card")?.vary?.length;
@@ -247,20 +299,27 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark }: Give
       {root &&
         shared &&
         createPortal(
-          <div
-            className="stage"
-            ref={stage}
-            data-page={shown?.id}
-            data-swiped={hasSwipes ? "" : undefined}
-            data-dark={isDark ? "" : undefined}
-          >
+          <div className="stage" ref={stage} data-page={shown?.id} data-dark={isDark ? "" : undefined}>
             {readers && <Back source={source} readers={readers} outfit={outfit} back={backOf(screen, shown)} />}
             <div className="frame" data-part="screen" />
             <div className="effects" ref={slot} />
             {places.map(({ id, item }) => (
               <Place key={id}>{item && draw(item, items.indexOf(item))}</Place>
             ))}
+            <div
+              className="panels"
+              ref={(node) => {
+                opened.host = node;
+              }}
+            />
+            {shown && <Panels {...{ units, known, shared }} />}
             {shown && size && <Over {...{ own, size, says, units, known, shared }} page={shown} />}
+            <div
+              className="words-of"
+              ref={(node) => {
+                fingers.layer = node;
+              }}
+            />
           </div>,
           root,
         )}

@@ -469,6 +469,13 @@ fn a_display_sees_and_does_only_what_its_connection_has() {
     let list = support::told(&ask("GET", "/api/values", &Value::Null)).to_string();
     assert!(list.contains(&format!("pkg.acme.box.{home}.load")) && !list.contains("Second"));
 
+    // What a key has to ask for, and what its connection is called. Nothing of the one that isn't on it.
+    let own = support::told(&ask("GET", "/api/screen", &Value::Null));
+    let command = &own["commands"][format!("pkg.acme.box.{home}.set")];
+    let [commands, shown] = ["commands", "connections"].map(|of| own[of].to_string());
+    assert_eq!(command["confirm"], "hold", "{commands}");
+    assert!(shown.contains(&*home) && !(shown + &commands).contains(&*id));
+
     let set = |connection: &str, level: i32, confirmed: bool| {
         let command = format!("pkg.acme.box.{connection}.set");
         let body = json!({ "do": command, "with": { "level": level }, "confirmed": confirmed });

@@ -1,8 +1,8 @@
 import { memo, type ReactNode, useMemo } from "react";
 import type { Column, Table } from "../../../formats/types";
+import { both, useTouched } from "../../actions/use";
 import { Element } from "../../element";
 import type { Scope } from "../../scope";
-import { usePressed } from "../press";
 import { Line } from "../text/text";
 import { List } from "./list";
 import { useStated } from "./repeat";
@@ -28,8 +28,10 @@ function useCells({ columns }: Table, scope: Scope, inside: (column: Column) => 
 }
 
 const Row = memo(function Row({ spec, scope }: { spec: Table; scope: Scope }) {
+  const [state, touched] = [useStated(spec.state, scope), useTouched(spec, scope)];
+  const ref = useMemo(() => both<HTMLDivElement>(state, touched?.ref), [state, touched]);
   return (
-    <div className="line item" data-part="row" ref={useStated(spec.state, scope)} {...usePressed(spec.tap, scope)}>
+    <div className="line item" data-part="row" ref={ref} {...touched?.props}>
       {useCells(spec, scope, ({ cell }) => (
         <Element spec={cell} scope={scope} />
       ))}

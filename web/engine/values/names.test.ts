@@ -19,6 +19,7 @@ it("asks the server only for what the screen may have, and never for what is no 
   const look = {
     live: (name: string) => asked.add(name) && held[name],
     own: () => {},
+    state: () => undefined,
     isOld: (name: string) => asked.add(name) && false,
     now: () => 0,
   };
@@ -46,6 +47,7 @@ it("finds rows by a setting, against the cases both languages share", () => {
       live: (one: string) => (values as Record<string, unknown>)[one],
       own: () => {},
       isOld: () => false,
+      state: () => undefined,
       now: () => 0,
     };
     expect(names.get(names.whole(name)(look), look), about).toEqual(is);

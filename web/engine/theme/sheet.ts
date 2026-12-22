@@ -45,7 +45,7 @@ function places(part: string, states: string[], host: string | undefined): strin
   if (isBare && part !== "button") return undefined;
   const isSaid = (state: string) => !QUIET.has(state) || state === "normal" || (isBare && state === "icon");
   const loud = said(states.filter(isSaid).filter((s) => s !== "pressed"));
-  const me = `${states.includes("odd") ? ":nth-child(even of .item)" : ""}${states.includes("pressed") ? ":active" : ""}`;
+  const me = `${states.includes("odd") ? ":nth-child(even of .item)" : ""}${states.includes("pressed") ? "[data-pressed]" : ""}`;
   if (part === "screen") return host || states.length > 0 ? undefined : [partIs(part)];
   if (part === "card") return [partIs(part) + (host ?? "") + loud];
   const inside = (node: string) => (host ? `${partIs("card")}${host} ${node}` : node);

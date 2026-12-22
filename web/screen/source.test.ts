@@ -32,7 +32,7 @@ function endless(type: string, size: number, every?: Promise<void>) {
   return read;
 }
 const never = new Promise<void>(() => {});
-const { file } = sourceOf({} as Live, () => {});
+const { file } = sourceOf({ onStatus: () => () => {} } as unknown as Live, () => {});
 
 it("lets go of what is no picture, has no end, or isn't wanted any more", async () => {
   const clip = endless("video/mp4", MEGABYTE);

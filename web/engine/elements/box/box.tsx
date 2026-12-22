@@ -1,14 +1,14 @@
 import type { Col as ColSpec, Row as RowSpec } from "../../../formats/types";
+import { both, useTouched } from "../../actions/use";
 import { Element } from "../../element";
 import type { Scope } from "../../scope";
 import { mark, states } from "../../write";
 import { BackdropLayer } from "../backdrop/backdrop";
 import { common } from "../common";
-import { usePressed } from "../press";
 
 /** Elements in a line, across or down. A tile has a surface of its own, and can be touched. */
 function Line({ spec, of, scope, name }: { spec: RowSpec | ColSpec; of: RowSpec["row"]; scope: Scope; name: string }) {
-  const { gap, align, justify, box, state, tap, backdrop } = spec;
+  const { gap, align, justify, box, state, backdrop } = spec;
   const start = (node: HTMLDivElement) => {
     const read = scope.states(state);
     return (look: Parameters<typeof read>[0]) => {
@@ -20,6 +20,7 @@ function Line({ spec, of, scope, name }: { spec: RowSpec | ColSpec; of: RowSpec[
     };
   };
   const { style, ...rest } = common(spec);
+  const touched = useTouched(spec, scope);
   return (
     <div
       className={name}
@@ -28,8 +29,8 @@ function Line({ spec, of, scope, name }: { spec: RowSpec | ColSpec; of: RowSpec[
       data-align={align}
       data-justify={justify}
       data-pictured={backdrop?.image ? "" : undefined}
-      ref={scope.write(start)}
-      {...usePressed(tap, scope)}
+      ref={both(scope.write(start), touched?.ref)}
+      {...touched?.props}
     >
       {backdrop && <BackdropLayer spec={backdrop} scope={scope} />}
       {of.map((spec, i) => (

@@ -7,9 +7,20 @@ const UNITS = { temperature: "C", wind: "m/s", clock: "24", seconds: true, date:
 
 /**
  * A server that has only what the test says, and says it when the test wants: for lists whose rows come and go, and for what comes 20 times
- * a second. The page is the built one. `known` is what each value is (WireValue), by its name.
+ * a second. The page is the built one. `known` is what each value is (WireValue), by its name, `more` what else the display is told
+ * (WireOwnScreen), and `said` answers what the page sends: a status and a body, as soon as it likes.
  */
-export async function madeUpDisplay({ screen, widgets, scripts = {}, known, values, history = {} }) {
+export async function madeUpDisplay({
+  screen,
+  widgets,
+  scripts = {},
+  known,
+  values,
+  history = {},
+  more = {},
+  said,
+  themes,
+}) {
   const open = new Set();
   let isAway = false;
   const sent = [];
@@ -28,6 +39,7 @@ export async function madeUpDisplay({ screen, widgets, scripts = {}, known, valu
     lacks: {},
     values: Object.keys(known),
     units: UNITS,
+    ...more,
   };
   const answers = {
     "/api/screen": () => own,
@@ -57,9 +69,18 @@ export async function madeUpDisplay({ screen, widgets, scripts = {}, known, valu
       request.on("data", (part) => {
         body += part;
       });
-      request.on("end", () => sent.push([pathname, JSON.parse(body)]));
-    } else request.resume();
+      request.on("end", async () => {
+        sent.push([pathname, JSON.parse(body)]);
+        if (isAway) return request.socket.destroy();
+        const [status, told = {}] = (await said?.(pathname, JSON.parse(body))) ?? [200];
+        answer.writeHead(status, { "content-type": "application/json" });
+        answer.end(JSON.stringify(told));
+      });
+      return;
+    }
+    request.resume();
     if (pathname === "/api/live") return live(answer);
+    if (pathname.startsWith("/api/themes/") && themes) return themes(pathname.slice(12), answer);
     if (pathname.startsWith("/api/")) {
       asked.push(request.url);
       const said = request.method === "POST" ? {} : answers[pathname]?.(searchParams);

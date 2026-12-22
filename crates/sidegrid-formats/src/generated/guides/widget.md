@@ -164,7 +164,7 @@ export const draw = {
 - Name what comes from a value, `{programs.web-browser.name}`, and don't paste it into a text: a window or a song can have braces in its title, which would be read as a value's name.
 - Another text, another word in `state` or another size of a place is only written. Any other change builds the card again, so keep the shape the same: give `"state": "ok"` instead of leaving it out.
 - A drawing gets `g` with `rect(x, y, w, h, o)`, `circle(x, y, r, o)`, `ellipse(x, y, rx, ry, o)`, `path([x, y, x, y], o)` and `curve([x, y, x, y], o)`, and the size of its box. `o` has `fill`, `stroke`, `width`, `alpha`, `round`, `glow`, `dash`, `turn` and `close`. Colours are roles only: `track`, `lit`, `warning`, `accent/40`. It is drawn again when its values, its size or the theme change.
-- A drawing has no text. It gives back places, at most 80: `x`, `y`, `w`, `h`, a `view`, a `tap`, and `on`, the colour it has drawn there, so that a text can be read on it.
+- A drawing has no text. It gives back places, at most 80: `x`, `y`, `w`, `h`, a `view`, a `tap`, a `hold`, and `on`, the colour it has drawn there, so that a text can be read on it.
 - What goes wrong is said on the card.
 
 ## Touch

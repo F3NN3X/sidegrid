@@ -1,25 +1,50 @@
 import type { Fader } from "../../../formats/types";
+import { both } from "../../actions/use";
 import type { Scope } from "../../scope";
+import { hasUnder } from "../../theme/under";
 import type { Look } from "../../values/readers";
 import { mark, states } from "../../write";
-import { doing } from "../command";
 import { common, isLoud, lastWord } from "../common";
+import { dragged } from "../dragged";
 import { Drawn } from "../drawn";
 import { Line } from "../text/text";
 
-/** An upright slider. It shows its value and sends no command yet: see command.ts. */
+/** Where the handle stands at its lowest and at its highest, also of one that a theme draws. */
+function endsOf(node: HTMLElement, slide: HTMLElement): [number, number] {
+  const copy = hasUnder(slide)?.drawing.firstElementChild as SVGSVGElement | null | undefined;
+  const handle = copy?.querySelector("[data-moves]") ?? slide.querySelector(".knob");
+  const of = copy ?? node;
+  const had = of.style.getPropertyValue("--share");
+  // Nothing of it is seen: it is put back before the page is drawn.
+  const at = (share: number) => {
+    of.style.setProperty("--share", String(share));
+    const { top, height } = (handle ?? slide).getBoundingClientRect();
+    return top + height / 2;
+  };
+  const ends: [number, number] = [at(0), at(1)];
+  of.style.setProperty("--share", had);
+  if (Math.abs(ends[0] - ends[1]) > 1) return ends;
+  const { top, bottom } = slide.getBoundingClientRect();
+  return [bottom, top];
+}
+
+/** An upright slider that sends its command while it is dragged. */
 export function FaderElement({ spec, scope }: { spec: Fader; scope: Scope }) {
   const own = scope.card.values?.[spec.fader]?.label ?? scope.names.info(spec.fader).label;
   // Under it stands what the widget says, or the value's own name, but never the name it has in the files.
   const label = spec.label ?? own;
+  let moved: ReturnType<typeof dragged> | undefined;
   const start = (node: HTMLDivElement) => {
     const slide = node.firstElementChild as HTMLElement;
-    const input = node.querySelector("input") as HTMLInputElement;
     const drawn = new Drawn(slide);
-    const [read, readState] = [scope.value(spec.fader, spec), scope.states(spec.state)];
+    const given = { name: spec.fader, command: spec.do, with: spec.with, isUpright: true };
+    moved = dragged(node, given, scope, () => endsOf(node, slide));
+    const { mine, show } = moved;
+    const [read, readState] = [scope.value(spec.fader, spec, mine), scope.states(spec.state)];
     const name = scope.text(label ?? lastWord(spec.fader));
     return (look: Look) => {
       const [now, given, outfit] = [read(look), readState(look), scope.worn(look)];
+      const isHeld = show(now, look, name);
       const isKnown = now.state !== "missing";
       const share = isKnown ? now.share : 0;
       const loud = given.find(isLoud);
@@ -27,19 +52,17 @@ export function FaderElement({ spec, scope }: { spec: Fader; scope: Scope }) {
       mark(node, "data-state", states(now.state || "normal", ...given));
       mark(node, "data-role", loud ?? (given.includes("off") ? "off" : now.role));
       mark(node, "data-old", now.isOld ? "" : undefined);
-      input.min = String(now.ends.low ?? 0);
-      input.max = String(now.ends.high ?? 100);
-      input.value = String(typeof now.value === "number" ? now.value : input.min);
-      mark(input, "aria-label", name(look).text);
-      mark(input, "aria-valuetext", `${now.text} ${now.unit}`.trim());
-      doing(input, isKnown ? undefined : "unavailable");
       scope.means(node, now.state, ...given);
       drawn.wear(outfit?.kit.own("fader"));
-      drawn.show(share, loud ?? (isKnown ? "normal" : "missing"), "idle");
+      drawn.show(share, loud ?? (isKnown ? "normal" : "missing"), isHeld ? "pressed" : "idle");
     };
   };
+  const ends = () => () => {
+    moved?.end();
+    moved = undefined;
+  };
   return (
-    <div className="fader" data-part="fader" {...common(spec)} ref={scope.write(start)}>
+    <div className="fader" data-part="fader" {...common(spec)} ref={both(scope.write(start), ends)}>
       <div className="slide">
         <i className="track">
           <i />
@@ -47,8 +70,8 @@ export function FaderElement({ spec, scope }: { spec: Fader; scope: Scope }) {
         <i className="knob" />
       </div>
       {label && <Line part="label" template={label} scope={scope} />}
-      {/* It isn't to be moved yet, so no finger and no key gets to it. */}
-      <input type="range" tabIndex={-1} readOnly aria-orientation="vertical" />
+      <input type="range" aria-orientation="vertical" />
+      <i className="focus" />
     </div>
   );
 }

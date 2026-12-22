@@ -17,6 +17,8 @@ const WEIGHT: Asked[] = ["again", "rows", "size"];
 export class Fitter {
   readonly #cards = new Map<HTMLElement, About>();
   readonly #asked = new Map<HTMLElement, Asked>();
+  /** Who hears what was found of a card, each time its size is. */
+  readonly #told = new Map<HTMLElement, (answer: Answer) => void>();
   /** How each card is drawn now. */
   readonly #drawn = new Map<HTMLElement, Answer>();
   /** Those whose size can't be found. It isn't looked for again until the card, its box, its theme or its parts are others. */
@@ -36,12 +38,13 @@ export class Fitter {
   }
 
   /** Takes a card, or says something else of one. Returns how to let it go. */
-  take(body: HTMLElement, about: About): () => void {
+  take(body: HTMLElement, about: About, found?: (answer: Answer) => void): () => void {
     this.#cards.set(body, about);
+    if (found) this.#told.set(body, found);
     this.#plain.delete(body);
     this.ask(body);
     return () => {
-      for (const all of [this.#cards, this.#asked, this.#drawn, this.#plain, this.#late]) all.delete(body);
+      for (const all of [this.#cards, this.#asked, this.#drawn, this.#plain, this.#late, this.#told]) all.delete(body);
     };
   }
 
@@ -123,6 +126,7 @@ export class Fitter {
     put(partsIn(body), answer);
     this.#drawn.set(body, answer);
     body.setAttribute("data-fitted", "");
+    this.#told.get(body)?.(answer);
     // The one that was used last goes last.
     this.#known.delete(key);
     this.#known.set(key, answer);

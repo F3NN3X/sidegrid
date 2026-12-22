@@ -42,6 +42,8 @@ pub async fn screen(State(shared): App, Extension(caller): Who, uri: Uri) -> Ans
         own["changes"] = screen.changes.clone().into();
         own["gone"] = value!(screen.shown.gone);
         own["lacks"] = words(&screen.shown.lacks);
+        own["connections"] = screen.connections.clone();
+        own["commands"] = screen.commands.clone();
     }
     if let Some((name, package, why)) = &told.gone {
         // It shows another one meanwhile, and says why.

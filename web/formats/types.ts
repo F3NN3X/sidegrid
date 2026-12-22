@@ -8230,7 +8230,44 @@ export interface WireOwnScreen {
    * The values it may ask for. A part that is only known while it runs is a *.
    */
   values: string[];
+  /**
+   * The connections of plugins its cards can show, in the user's order. Left out: none.
+   */
+  connections?: WireShownConnection[];
+  /**
+   * The commands a touch on it can send, by name. A connection that is only known while it runs is a *. Left out: none.
+   */
+  commands?: {
+    [k: string]: WireCommand;
+  };
   units: WireUnits;
+}
+export interface WireShownConnection {
+  id: string;
+  /**
+   * What the user calls it.
+   */
+  name: string;
+  /**
+   * What stands before its id in the names of its values, such as pkg.f3nn3x.proxmox.
+   */
+  of: string;
+}
+export interface WireCommand {
+  /**
+   * What it does, as on a key.
+   */
+  title: string;
+  /**
+   * It has to be held, or touched twice. The server refuses it otherwise.
+   */
+  confirm?: "hold" | "twice";
+  /**
+   * What it needs to know, and of which type.
+   */
+  with?: {
+    [k: string]: "text" | "number" | "bool";
+  };
 }
 /**
  * How numbers and times are written, as the settings have it. What they leave to Windows is filled in.

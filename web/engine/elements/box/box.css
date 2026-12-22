@@ -50,10 +50,9 @@
 }
 [role="button"] {
   cursor: pointer;
-  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
-[role="button"]:active {
+[role="button"][data-pressed] {
   filter: brightness(1.25);
 }
 /* Over the line a theme may have there. */

@@ -11,8 +11,10 @@ import type { Info } from "./values/reading";
 
 /** What a card is made from. Not where it lies, and not its colours: one that is only moved or painted is not built again. */
 const placed = (card: Placed): Placed => {
-  const { id, widget, connection, settings, values, hide, layout, title, icon, scale, overflow, backdrop } = card;
-  return { id, widget, connection, settings, values, hide, layout, title, icon, scale, overflow, backdrop };
+  const { id, widget, connection, connections, settings, values, hide, layout, title, icon, scale, overflow } = card;
+  const { backdrop, opens, tap, hold } = card;
+  const own = { id, widget, connection, connections, settings, values, hide, layout, title, icon, scale, overflow };
+  return { ...own, backdrop, opens, tap, hold };
 };
 
 /** What there is to draw, each part of it the same object as before unless it says something else. */
@@ -21,6 +23,7 @@ export function useParts({ own, known, units }: Drawn, items: Item[]) {
   const values = useSame(own.values);
   return {
     units: useSame(units),
+    sent: useSame({ commands: own.commands, connections: own.connections }),
     known: useMemo(() => new Known(infos, values), [infos, values]),
     widgets: useSames(() => Object.entries(own.widgets as Record<string, Widget>), own),
     cards: useSames(() => items.map(({ card }) => [card.id, placed(card)]), items),

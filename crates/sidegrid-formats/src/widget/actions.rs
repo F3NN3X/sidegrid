@@ -238,7 +238,9 @@ impl Check<'_> {
         };
         if let Some(found) = self.scope.command_entry(name) {
             self.reach.command(found, &self.scope.source_title(found.0));
-            let sent = self.sent(found.1, with, adds_value);
+            // A switch can have a command that only turns it round, which takes no value.
+            let takes = def.get("with").and_then(|with| with.get("value")).is_some();
+            let sent = self.sent(found.1, with, adds_value && takes);
             self.reach.sent.push(sent);
         }
         let needs = def.get("with").and_then(Value::as_object);

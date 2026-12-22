@@ -12695,6 +12695,71 @@
           },
           "description": "The values it may ask for. A part that is only known while it runs is a *."
         },
+        "connections": {
+          "type": "array",
+          "description": "The connections of plugins its cards can show, in the user's order. Left out: none.",
+          "items": {
+            "type": "object",
+            "title": "WireShownConnection",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "description": "What the user calls it."
+              },
+              "of": {
+                "type": "string",
+                "description": "What stands before its id in the names of its values, such as pkg.f3nn3x.proxmox."
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "of"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "commands": {
+          "type": "object",
+          "description": "The commands a touch on it can send, by name. A connection that is only known while it runs is a *. Left out: none.",
+          "additionalProperties": {
+            "type": "object",
+            "title": "WireCommand",
+            "properties": {
+              "title": {
+                "type": "string",
+                "description": "What it does, as on a key."
+              },
+              "confirm": {
+                "type": "string",
+                "enum": [
+                  "hold",
+                  "twice"
+                ],
+                "description": "It has to be held, or touched twice. The server refuses it otherwise."
+              },
+              "with": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "number",
+                    "bool"
+                  ]
+                },
+                "description": "What it needs to know, and of which type."
+              }
+            },
+            "required": [
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        },
         "units": {
           "type": "object",
           "title": "WireUnits",

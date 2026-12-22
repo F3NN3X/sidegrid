@@ -26,7 +26,7 @@ main {
   opacity: 0.5;
 }
 
-/* Over everything: how dark the display is. A touch goes through it, unless nobody was there. */
+/* Over everything: how dark the display is. A touch goes through it, unless nobody was there or nothing is seen. */
 .veil {
   position: fixed;
   inset: 0;
@@ -35,7 +35,7 @@ main {
   pointer-events: none;
   transition: opacity 0.6s;
 }
-.veil[data-idle] {
+.veil[data-shut] {
   pointer-events: auto;
 }
 

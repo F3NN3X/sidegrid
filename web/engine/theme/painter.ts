@@ -94,7 +94,15 @@ export class Painter {
       this.#changes.observe(this.#root, {
         subtree: true,
         childList: true,
-        attributeFilter: ["data-part", "data-state", "data-vary", "data-surface", "data-size", "data-dress"],
+        attributeFilter: [
+          "data-part",
+          "data-state",
+          "data-vary",
+          "data-surface",
+          "data-size",
+          "data-dress",
+          "data-pressed",
+        ],
       });
   }
 
