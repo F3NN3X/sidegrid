@@ -4,27 +4,29 @@ import type { Card, Page, Screen } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Segments } from "../../../ui/segments.tsx";
+import { wornOn } from "../../draw/one.ts";
+import { roomOn, usualSize } from "../../draw/room.ts";
 import type { Change } from "../../files/document.ts";
 import { Edge } from "../../frame/edge.tsx";
 import { say } from "../../frame/messages.tsx";
 import { type Found, find } from "../../pick/value/found.ts";
 import { ValueList } from "../../pick/value/list.tsx";
 import { useNameOf, useValues } from "../../pick/value/now.ts";
+import { search, widgetsOf } from "../../pick/widget/kinds.ts";
+import { Shelf } from "../../pick/widget/shelf.tsx";
+import { ofWidget } from "../../pick/widget/thing.ts";
 import type { DeskApi } from "../desk/api.ts";
-import { roomFor } from "../desk/cards.ts";
 import { type Editing, titleOf } from "../editing.ts";
 import { addPage, MOST_PAGES } from "../pages/changes.ts";
-import { addCard } from "../place/changes.ts";
+import { addCard, onNewPage } from "../place/changes.ts";
 import { focusCard } from "../place/drag.ts";
 import { follow } from "../place/follow.ts";
-import { cellAt, groundOf, hasLeast, isOnScreen, usualSize } from "../place/ground.ts";
+import { cellAt, groundOf, isOnScreen } from "../place/ground.ts";
 import { drop, type Lands } from "../place/rules.ts";
 import { show, shownOf } from "../place/shown.ts";
 import { canBeOn, intoCard, ofValue, putInto, type Thing } from "./adding.ts";
-import { search, widgetsOf } from "./kinds.ts";
 import styles from "./panel.module.css";
 import { focusSearch, type Picker, thePicker } from "./picker.ts";
-import { Shelf } from "./shelf.tsx";
 import { takesAny } from "./takes.ts";
 
 type Tab = "widgets" | "values";
@@ -85,6 +87,8 @@ export function PickerPanel({ edit, desk, picker, isBeside }: Props) {
   const { around, screen, page, chosen } = edit;
   const nameOf = useNameOf();
   const widgets = useMemo(() => widgetsOf(around), [around]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only what the cards wear of these two, so nothing is drawn again for a card.
+  const worn = useMemo(() => wornOn({ screen, page }), [page.theme, screen.theme, screen.cards, screen.font]);
   const all = useValues();
   const values = useMemo(() => all.filter((value) => canBeOn({ around }, value)), [all, around]);
   const found = useMemo(() => find(values, asked), [values, asked]);
@@ -136,28 +140,16 @@ export function PickerPanel({ edit, desk, picker, isBeside }: Props) {
     goOn(card.id, edit.page, { isPressed });
   };
 
-  /** Where it would lie on this page, in its usual size or else the largest there is room for. */
-  const roomOn = (doc: Screen, on: Page, { widget }: Thing) =>
-    roomFor(doc, on, usualSize(edit, desk, widget), (w, h) => hasLeast(edit, desk, widget, [0, 0, w, h]));
   const add = (thing: Thing) => {
-    const at = roomOn(screen, page, thing);
+    const at = roomOn(edit, desk, page, thing.widget);
     if (at) put(addCard(page.id, { ...thing, at }), thing, true);
     else setFull(thing);
   };
   const withPage = full && screen.pages.length < MOST_PAGES ? addPage(screen) : undefined;
   const newPage = withPage?.pages.at(-1);
-  const onNew = withPage && newPage && full && roomOn(withPage, newPage, full);
+  const onNew = withPage && newPage && full && roomOn({ ...edit, screen: withPage }, desk, newPage, full.widget);
   const addWithPage = (thing: Thing, at: NonNullable<typeof onNew>) =>
-    put(
-      (doc) => {
-        const next = addPage(doc);
-        const id = next?.pages.at(-1)?.id;
-        return next && id ? addCard(id, { ...thing, at })(next) : undefined;
-      },
-      thing,
-      true,
-      (doc) => doc.pages.at(-1),
-    );
+    put(onNewPage({ ...thing, at }), thing, true, (doc) => doc.pages.at(-1));
 
   const drag = (thing: Thing, event: PointerEvent) => {
     if (event.button !== 0) return;
@@ -261,7 +253,13 @@ export function PickerPanel({ edit, desk, picker, isBeside }: Props) {
             />
           )}
           {tab === "widgets" ? (
-            <Shelf {...{ edit, widgets, asked }} onAsk={ask} onChoose={add} onDrag={drag} />
+            <Shelf
+              {...{ around, worn, widgets, asked }}
+              name={`mine/${edit.id}`}
+              onAsk={ask}
+              onChoose={(one) => add(ofWidget(around, one))}
+              onDrag={(one, event) => drag(ofWidget(around, one), event)}
+            />
           ) : (
             <ValueList
               {...{ found, asked }}

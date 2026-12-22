@@ -1,9 +1,9 @@
 import { expect, it, vi } from "vitest";
 import type { Card, Screen, Widget } from "../../../formats/types.ts";
+import { overlapsOf } from "../../draw/cards.ts";
 import { Files } from "../../files/files.ts";
 import { madeServer, madeStorage, numbers } from "../../files/made-up.ts";
 import { Unsaved } from "../../files/unsaved.ts";
-import { overlapsOf } from "../desk/cards.ts";
 import { placeCards } from "../place/changes.ts";
 import { lyingOf } from "../place/ground.ts";
 import { type AllLand, type At, dropAll, type Ground, type Side, seekAll } from "../place/rules.ts";

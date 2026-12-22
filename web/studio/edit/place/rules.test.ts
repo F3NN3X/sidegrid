@@ -1,9 +1,9 @@
 import { expect, it, vi } from "vitest";
 import type { Screen } from "../../../formats/types.ts";
+import { goesOut, overlapsOf } from "../../draw/cards.ts";
 import { Files } from "../../files/files.ts";
 import { madeServer, madeStorage, numbers } from "../../files/made-up.ts";
 import { Unsaved } from "../../files/unsaved.ts";
-import { goesOut, overlapsOf } from "../desk/cards.ts";
 import { addCard, placeCards } from "./changes.ts";
 import {
   type At,

@@ -10,6 +10,10 @@
   flex: none;
 }
 
+.tools {
+  display: grid;
+}
+
 .all {
   flex: 1;
   min-height: 0;
@@ -107,4 +111,51 @@
 .all small,
 .none {
   color: var(--dim);
+}
+
+/* Where they are what the place is for, all that is there scrolls together. */
+.whole > .tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.whole > .tools > input {
+  flex: 0 1 280px;
+  min-width: 160px;
+}
+
+.whole > .all {
+  flex: none;
+  overflow: visible;
+}
+
+.whole h3 {
+  position: static;
+  padding: 16px 12px 8px;
+  background: none;
+}
+
+.whole ul {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 18px 16px;
+}
+
+.whole ul > .wide {
+  max-width: 760px;
+}
+
+.whole ul > li:not(.wide) {
+  --most: 190px;
+  --least: 120px;
+}
+
+.whole button[aria-pressed="true"] > span {
+  border-color: var(--pick);
+  outline: 1px solid var(--pick);
+}
+
+.whole button[aria-pressed="true"]:focus-visible > span {
+  outline: 3px solid var(--pick);
 }

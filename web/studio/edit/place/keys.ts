@@ -3,9 +3,9 @@
 import { type KeyboardEvent, useRef } from "react";
 import { flushSync } from "react-dom";
 import type { Card } from "../../../formats/types.ts";
+import { goesOut } from "../../draw/cards.ts";
 import { same } from "../../files/parts.ts";
 import { say } from "../../frame/messages.tsx";
-import { goesOut } from "../desk/cards.ts";
 import type { Placer } from "./drag.ts";
 import { groundOf } from "./ground.ts";
 import { drop, type Held, moved, resize, type Side, seek } from "./rules.ts";

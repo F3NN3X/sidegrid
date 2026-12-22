@@ -3,15 +3,15 @@
 import { flushSync } from "react-dom";
 import type { Card, Screen } from "../../../formats/types.ts";
 import type { MenuItem } from "../../../ui/menu.tsx";
+import { boxesOn } from "../../draw/boxes.ts";
+import { roomFor } from "../../draw/cards.ts";
+import { hasLeast, leastOf } from "../../draw/room.ts";
 import type { Change } from "../../files/document.ts";
 import { same } from "../../files/parts.ts";
 import { say } from "../../frame/messages.tsx";
-import { boxesOn } from "../desk/boxes.ts";
-import { roomFor } from "../desk/cards.ts";
 import { type Editing, nameOfAll } from "../editing.ts";
 import { addPage, MOST_PAGES } from "../pages/changes.ts";
 import { focusCard } from "../place/drag.ts";
-import { hasLeast, leastOf } from "../place/ground.ts";
 import {
   comeOn,
   copyCards,

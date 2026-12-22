@@ -1,6 +1,11 @@
-//! Opens a link of the studio in the user's browser: there they see whose page it is, and are often signed in already.
+//! Opens a link of the studio in the user's browser: there they see whose page it is, and are often signed in already. And the folder of
+//! a widget.
 #![allow(unsafe_code)]
-use tauri::Url;
+use crate::server::Keeper;
+use sidegrid_server::store::{Doc, Kind};
+use std::ffi::OsStr;
+use std::os::windows::ffi::OsStrExt;
+use tauri::{State, Url};
 use windows_sys::Win32::UI::Shell::ShellExecuteW;
 use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
@@ -11,13 +16,10 @@ fn is_web(url: &Url) -> bool {
         && url.password().is_none()
 }
 
-/// Opens it when it is a page. It doesn't wait for the browser.
-pub fn open(url: &Url) {
-    if !is_web(url) {
-        return;
-    }
-    let wide = |text: &str| -> Vec<u16> { text.encode_utf16().chain([0]).collect() };
-    let (verb, page) = (wide("open"), wide(url.as_str()));
+/// Has Windows show something. It doesn't wait for that. `what` it is stands in the log when it can't: its address isn't for that.
+fn show(verb: &str, target: &OsStr, what: &'static str) {
+    let wide = |text: &OsStr| -> Vec<u16> { text.encode_wide().chain([0]).collect() };
+    let (verb, target) = (wide(verb.as_ref()), wide(target));
     std::thread::spawn(move || {
         let none = std::ptr::null();
         // SAFETY: both texts end with a zero and live until the call is back; the others may be null.
@@ -25,17 +27,35 @@ pub fn open(url: &Url) {
             ShellExecuteW(
                 std::ptr::null_mut(),
                 verb.as_ptr(),
-                page.as_ptr(),
+                target.as_ptr(),
                 none,
                 none,
                 SW_SHOWNORMAL,
             )
         };
-        // Not which page: its address holds what the sign-in is known by.
         if done as usize <= 32 {
-            sidegrid_server::log::say("the browser can't be opened");
+            sidegrid_server::log::say(&format!("{what} can't be opened"));
         }
     });
+}
+
+/// Opens it when it is a page.
+pub fn open(url: &Url) {
+    if is_web(url) {
+        show("open", url.as_str().as_ref(), "the browser");
+    }
+}
+
+/// Shows the folder of one of the user's own widgets. A page only says which: no path, and nothing that Windows would start.
+#[tauri::command]
+pub fn open_widget(keeper: State<'_, Keeper>, id: &str) {
+    let Ok(widget) = Doc::new(Kind::Widgets, Some(id)) else {
+        return;
+    };
+    let whole = std::path::absolute(widget.whole(keeper.root()));
+    if let Some(folder) = whole.ok().filter(|folder| folder.is_dir()) {
+        show("explore", folder.as_os_str(), "the folder of a widget");
+    }
 }
 
 #[test]

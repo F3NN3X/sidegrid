@@ -10,9 +10,9 @@ import { Segments } from "../../ui/segments.tsx";
 import { Slider } from "../../ui/slider.tsx";
 import { Switch } from "../../ui/switch.tsx";
 import type { Doc } from "../files/document.ts";
+import { Name } from "../form/name.tsx";
 import { remove, set } from "./changes.ts";
 import { wordsOf } from "./display-card.tsx";
-import { Name } from "./name.tsx";
 
 /** What they are when nothing is said: see schemas/display.schema.json. */
 const [REST, BRIGHT] = [5, 100];

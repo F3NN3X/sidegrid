@@ -1,5 +1,5 @@
 //! What the user threw away, in `state/trash/<time>/`, for 30 days.
-use super::{Doc, Kind, disk};
+use super::{Doc, disk};
 use crate::clock;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -19,20 +19,25 @@ pub fn put(root: &Path, doc: &Doc) -> io::Result<()> {
     })
 }
 
-/// The one of this kind that was thrown away in this version: where it is, and its document. Its name can be another one's by now, so
-/// that isn't asked for.
-pub fn find(root: &Path, kind: Kind, version: &str) -> io::Result<Option<(PathBuf, Vec<u8>)>> {
+/// The one of this kind that was thrown away in this version: where it is, and its document. Several can have the same document and other
+/// files beside it, so one with this name comes first, and then the newest. Its name can be another one's by now: then it is any of them.
+pub fn find(root: &Path, asked: &Doc, version: &str) -> io::Result<Option<(PathBuf, Vec<u8>)>> {
+    let mut found = Vec::new();
     for folder in all(root).into_iter().rev() {
-        let folder = folder.join(kind.word());
+        let folder = folder.join(asked.kind.word());
         for name in disk::names(root, &folder)? {
-            let Ok(file) = Doc::new(kind, Some(&name)).map(|doc| doc.file(root)) else {
-                continue;
-            };
-            let whole = folder.join(name);
-            let bytes = disk::read(root, &whole.join(file.file_name().unwrap_or_default()))?;
-            if let Some(bytes) = bytes.filter(|bytes| disk::version(bytes) == version) {
-                return Ok(Some((whole, bytes)));
+            if let Ok(doc) = Doc::new(asked.kind, Some(&name)) {
+                found.push((folder.join(name), doc));
             }
+        }
+    }
+    // Those that are equal stay in their order.
+    found.sort_by_key(|(_, doc)| doc.id() != asked.id());
+    for (whole, doc) in found {
+        let file = doc.file(root);
+        let bytes = disk::read(root, &whole.join(file.file_name().unwrap_or_default()))?;
+        if let Some(bytes) = bytes.filter(|bytes| disk::version(bytes) == version) {
+            return Ok(Some((whole, bytes)));
         }
     }
     Ok(None)

@@ -18,9 +18,9 @@ export interface Worn {
   whole: Whole;
 }
 
-/** Why a theme of the user's own can't be used, in the server's words. It is asked only for one that is there and has no document. */
-export function useMistake(name: string): string | undefined {
-  const { is, why } = useFile("themes", name.slice("mine/".length));
+/** Why a theme or a widget of the user's own can't be used, in the server's words. It is asked only for one that is there and has no document. */
+export function useMistake(name: string, kind: "themes" | "widgets" = "themes"): string | undefined {
+  const { is, why } = useFile(kind, name.slice("mine/".length));
   return is === "broken" ? why : undefined;
 }
 

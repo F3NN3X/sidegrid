@@ -432,10 +432,15 @@ fn a_display_sees_and_does_only_what_its_connection_has() {
     });
     let new = [("If-None-Match", "*")];
     let screen = screen.to_string();
-    let done = studio
-        .server
-        .as_app("PUT", "/api/files/screens/desk", &new, screen.as_bytes());
-    assert_eq!(done.status, 201);
+    let put = |from: (&str, &str), screen: &str| {
+        let path = "/api/files/screens/desk";
+        let done = studio
+            .server
+            .as_app("PUT", path, &[from], screen.as_bytes());
+        assert!(matches!(done.status, 200 | 201), "{}", done.status);
+        done.header("etag").expect("a version").to_string()
+    };
+    let version = put(new[0], &screen);
     let key = format!("Bearer {}", studio.server.pair("displays"));
     let ask = |method: &str, path: &str, body: &Value| {
         let body = if body.is_null() {
@@ -466,6 +471,15 @@ fn a_display_sees_and_does_only_what_its_connection_has() {
     for other in [format!("{home}.other"), format!("{id}.load")] {
         assert_eq!(now(&other).status, 403, "{other}");
     }
+    // The user's own copy of the widget isn't in the package, and still shows the same, and no more.
+    let copy = json!({ "from": "acme.box/n", "title": "Own" });
+    let made = studio.ask("POST", "/api/files/widgets/own/copy", &copy);
+    assert_eq!(made.0, 201, "{}", made.1);
+    let with_copy = screen.replace("acme.box/n", "mine/own");
+    let version = put(("If-Match", &version), &with_copy);
+    assert_eq!(value(&format!("{home}.load")), 7);
+    assert_eq!(now(&format!("{home}.other")).status, 403);
+    put(("If-Match", &version), &screen);
     let list = support::told(&ask("GET", "/api/values", &Value::Null)).to_string();
     assert!(list.contains(&format!("pkg.acme.box.{home}.load")) && !list.contains("Second"));
 

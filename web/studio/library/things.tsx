@@ -6,6 +6,7 @@ import { Details, Group } from "../../ui/details.tsx";
 import type { IconName } from "../../ui/icon.tsx";
 import type { Around, Part } from "../draw/around.ts";
 import { Small } from "../draw/small.tsx";
+import { asUse, placesOf, placesOfWidget } from "../draw/used.ts";
 import { Uses } from "../draw/uses.tsx";
 import { go } from "../frame/address.ts";
 import { Thing, Things } from "./tiles.tsx";
@@ -37,19 +38,6 @@ const mine = <T,>(parts: ReadonlyMap<string, Part<T>>) =>
   [...parts.values()].filter(({ name }) => name.startsWith(MINE));
 const themeOf = (choice: Screen["theme"] | undefined) => (typeof choice === "string" ? choice : choice?.use);
 
-type Page = Screen["pages"][number];
-
-/** The user's screens that have it, and where. */
-function usesOf(around: Around, onPage: (page: Page) => boolean, onAll: (screen: Screen) => boolean): WireUse[] {
-  return mine(around.screens).flatMap(({ name, doc }) => {
-    if (!doc) return [];
-    const pages = doc.pages.filter(onPage).map(({ id, title }) => title ?? id);
-    const everywhere = onAll(doc);
-    if (pages.length === 0 && !everywhere) return [];
-    return [{ kind: "screens", id: name.slice(MINE.length), title: doc.title, pages, everywhere } as const];
-  });
-}
-
 const templates = (around: Around): Own[] =>
   mine(around.screens)
     .filter(({ doc }) => doc?.template)
@@ -61,16 +49,15 @@ function themes(around: Around): Own[] {
     name,
     title: doc?.title ?? name,
     screen: doc && starter && { ...starter, theme: name },
-    uses: usesOf(
+    uses: placesOf(
       around,
       ({ theme }) => themeOf(theme) === name,
       ({ theme }) => themeOf(theme) === name,
-    ),
+    ).map(asUse),
   }));
 }
 
 function widgets(around: Around): Own[] {
-  const has = (list: readonly object[], name: string) => list.some((one) => "widget" in one && one.widget === name);
   return mine(around.widgets).map(({ name, doc }) => ({
     name,
     title: doc?.title ?? name,
@@ -82,11 +69,7 @@ function widgets(around: Around): Own[] {
       theme: "sidegrid/classic",
       pages: [{ id: "one", title: "", cards: [{ id: "one", widget: name, at: [0, 0, 1, 1] }] }],
     },
-    uses: usesOf(
-      around,
-      ({ cards }) => has(cards, name),
-      ({ pinned = [] }) => has([...pinned, ...pinned.flatMap(({ rail = [] }) => rail)], name),
-    ),
+    uses: placesOfWidget(around, name).map(asUse),
   }));
 }
 

@@ -16,5 +16,7 @@ export const minimise = () => call("plugin:window|minimize");
 export const maximise = () => call("plugin:window|toggle_maximize");
 export const isMaximised = async () => (await call("plugin:window|is_maximized")) === true;
 export const close = () => call("plugin:window|close");
+/** Shows the folder of one of the user's own widgets in Windows. */
+export const openWidget = (id: string) => call("open_widget", { id });
 /** How far this window is with closing, when the app asked. */
 export const closing = (how: "asks" | "saves" | "done") => call("closing", { how });

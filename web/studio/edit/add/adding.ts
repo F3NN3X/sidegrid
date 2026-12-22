@@ -2,30 +2,16 @@
 import type { Card } from "../../../formats/types.ts";
 import type { Chosen } from "../../form/settings.ts";
 import type { Found } from "../../pick/value/found.ts";
+import type { Thing as Widget } from "../../pick/widget/thing.ts";
 import { onCard, put } from "../card/changes.ts";
 import type { Editing } from "../editing.ts";
 import { titleOf } from "../editing.ts";
-import type { Shown } from "./kinds.ts";
 import { takes, widgetFor } from "./takes.ts";
 
-export interface Thing extends Pick<Card, "widget" | "settings" | "connection"> {
-  title: string;
-  /** The value it was made for. */
+/** `value`: the one it was made for. */
+export interface Thing extends Widget {
   value?: Found;
 }
-
-/** A plugin's widget shows nothing before it is said which connection it is for, so it begins with the first. */
-export function connectionFor({ around }: Pick<Editing, "around">, name: string): string | undefined {
-  const [from = ""] = name.split("/");
-  const source = around.widgets.get(name)?.doc?.source ?? `pkg.${from}`;
-  return source.startsWith("pkg.") ? around.connections.find(({ of }) => of === source)?.id : undefined;
-}
-
-export const ofWidget = (edit: Pick<Editing, "around">, { name, title }: Pick<Shown, "name" | "title">): Thing => ({
-  widget: name,
-  title,
-  connection: connectionFor(edit, name),
-});
 
 /** Whether it can be on the page: the widget for it takes it. */
 export const canBeOn = ({ around }: Pick<Editing, "around">, value: Found): boolean =>

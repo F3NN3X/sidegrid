@@ -105,6 +105,35 @@ fn a_screen_that_was_thrown_away_is_put_back_with_its_picture() {
 }
 
 #[test]
+fn of_two_with_the_same_document_the_one_that_is_asked_for_is_put_back() {
+    let server = Server::start("put-back-same");
+    let body = json!({ "from": "sidegrid/clock", "title": "My Clock" });
+    let beside = |id: &str| server.root.join(format!("mine/widgets/{id}/widget.js"));
+    let throw_away = |id: &str, script: &str| {
+        let made = copy(&server, "widgets", id, &body);
+        let version = format!("\"{}\"", made["version"].as_str().expect("a version"));
+        fs::write(beside(id), script).expect("written");
+        let path = format!("/api/files/widgets/{id}");
+        let done = server.as_app("DELETE", &path, &[("If-Match", &version)], b"");
+        assert_eq!(done.status, 204);
+        version
+    };
+    let version = throw_away("one", "older");
+    assert_eq!(throw_away("one", "newer"), version);
+    assert_eq!(throw_away("two", "another"), version);
+    let back = |id: &str| {
+        let path = format!("/api/files/widgets/{id}/back");
+        let done = server.as_app("POST", &path, &[("If-Match", &version)], b"");
+        assert_eq!(done.status, 201);
+        fs::read_to_string(beside(id)).expect("its script")
+    };
+    assert_eq!(back("one"), "newer");
+    // Under a name that none of them had it is the newest.
+    assert_eq!(back("three"), "another");
+    assert_eq!(back("four"), "older");
+}
+
+#[test]
 fn what_names_a_screen_that_was_deleted_can_still_be_saved() {
     let server = Server::start("names-gone");
     let tap = |to: &str| {
