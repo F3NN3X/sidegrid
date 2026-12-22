@@ -59,6 +59,16 @@ function reach(node: SVGSVGElement, height: number) {
   node.style.setProperty("--to", (Math.min(to, height) / height).toFixed(3));
 }
 
+/** Puts an icon into its node: the theme's own, or ours. A name there is no icon for leaves it empty. */
+export function drawIcon(node: SVGSVGElement, name: string, own: Drawing | undefined, isWhole = false) {
+  if (own) node.replaceChildren(...copyOf(own).childNodes);
+  else {
+    const shapes = Object.hasOwn(icons, name) ? icons[name] : [];
+    node.replaceChildren(...(isWhole ? solid(shapes) : shapes.map(shape)));
+  }
+  node.setAttribute("viewBox", own ? `0 0 ${own.width} ${own.height}` : "0 0 24 24");
+}
+
 /**
  * An icon by its name, or by the value in "{…}". A name there is no icon for leaves its place empty. `isWhole`: as a filled shape, that
  * knows where it begins and ends.
@@ -74,12 +84,7 @@ export function Icon({ name, scope, isWhole = false }: { name: string; scope: Sc
       const isOther = mark(node, "data-icon", now);
       if (!isOther && own === drawn) return;
       drawn = own;
-      if (own) node.replaceChildren(...copyOf(own).childNodes);
-      else {
-        const shapes = Object.hasOwn(icons, now) ? icons[now] : [];
-        node.replaceChildren(...(isWhole ? solid(shapes) : shapes.map(shape)));
-      }
-      node.setAttribute("viewBox", own ? `0 0 ${own.width} ${own.height}` : "0 0 24 24");
+      drawIcon(node, now, own, isWhole);
       if (isWhole) reach(node, own?.height ?? 24);
     };
   };

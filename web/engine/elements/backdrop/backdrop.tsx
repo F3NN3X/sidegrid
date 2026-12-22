@@ -5,7 +5,7 @@ import type { Look } from "../../values/readers";
 import { mark } from "../../write";
 import { shows } from "../image/image";
 
-/** A picture from the data behind all of a card, faint so the text on it can be read. A video comes later. */
+/** A picture from the data behind all of a card or of one element, faint so the text on it can be read. A video comes later. */
 export function BackdropLayer({ spec, scope }: { spec: Backdrop; scope: Scope }) {
   const ref = useMemo(
     () => (node: HTMLDivElement | null) => {

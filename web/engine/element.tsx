@@ -3,8 +3,11 @@ import { type ComponentType, memo, type ReactNode, useLayoutEffect, useMemo } fr
 import type { Condition, ElementCommon, Element as Spec } from "../formats/types";
 import { ArtElement } from "./elements/art/art";
 import { BarElement } from "./elements/bar/bar";
+import { BlocksElement } from "./elements/blocks/blocks";
 import { Col, Row } from "./elements/box/box";
 import { ButtonElement } from "./elements/button/button";
+import { ChartElement } from "./elements/chart/chart";
+import { ClockElement } from "./elements/clock/clock";
 import { common } from "./elements/common";
 import { DividerElement } from "./elements/divider/divider";
 import { FaderElement } from "./elements/fader/fader";
@@ -18,12 +21,15 @@ import { TableElement } from "./elements/list/table";
 import { MeterElement } from "./elements/meter/meter";
 import { NumberElement } from "./elements/number/number";
 import { RangeElement } from "./elements/range/range";
+import { RingsElement } from "./elements/rings/rings";
 import { ShareElement } from "./elements/share/share";
 import { SpectrumElement } from "./elements/spectrum/spectrum";
 import { StatElement } from "./elements/stat/stat";
 import { SwatchElement } from "./elements/swatch/swatch";
 import { SymbolElement } from "./elements/symbol/symbol";
 import { TextElement } from "./elements/text/text";
+import { TimelineElement } from "./elements/timeline/timeline";
+import { ToggleElement } from "./elements/toggle/toggle";
 import { TrendElement } from "./elements/trend/trend";
 import { own } from "./own";
 import { useRead } from "./read";
@@ -59,10 +65,16 @@ const KINDS: Record<string, Kind> = {
   spectrum: SpectrumElement,
   button: ButtonElement,
   fader: FaderElement,
+  blocks: BlocksElement,
+  chart: ChartElement,
+  clock: ClockElement,
+  rings: RingsElement,
+  timeline: TimelineElement,
+  toggle: ToggleElement,
 };
 
 /** Elements there are, and that aren't drawn yet. */
-const LATER = `blocks chart clock draw rings timeline toggle video web`.split(/\s+/);
+const LATER = `draw video web`.split(/\s+/);
 const said = new Set<string>();
 
 /** The place of an element that isn't drawn yet. */

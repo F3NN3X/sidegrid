@@ -3,15 +3,9 @@ import type { Scope } from "../../scope";
 import type { Look } from "../../values/readers";
 import { mark, states } from "../../write";
 import { doing } from "../command";
-import { common, isLoud } from "../common";
+import { common, isLoud, lastWord } from "../common";
 import { Drawn } from "../drawn";
 import { Line } from "../text/text";
-
-/** The last part of a value's name, for a value that nobody gave a name: item.level is "Level". */
-const lastWord = (name: string) => {
-  const word = name.split(".").at(-1) ?? name;
-  return word.charAt(0).toUpperCase() + word.slice(1);
-};
 
 /** An upright slider. It shows its value and sends no command yet: see command.ts. */
 export function FaderElement({ spec, scope }: { spec: Fader; scope: Scope }) {

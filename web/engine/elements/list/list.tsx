@@ -16,7 +16,7 @@ const SEVERAL = "connections";
 const isSame = (a: Listed, b: Listed) => JSON.stringify(a) === JSON.stringify(b);
 
 /** A list as it is now. It is another one only when rows come, go or change places. */
-function useListed(name: string, spec: ElementList, scope: Scope): { rows: Rows; listed: Listed } {
+export function useListed(name: string, spec: ElementList, scope: Scope): { rows: Rows; listed: Listed } {
   const id = useId();
   const rows = useMemo(() => new Rows(name, spec, scope, id), [name, spec, scope, id]);
   return { rows, listed: useRead(scope, rows.read, isSame) };

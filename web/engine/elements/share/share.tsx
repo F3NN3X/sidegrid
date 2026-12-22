@@ -1,6 +1,7 @@
 import type { Share } from "../../../formats/types";
 import type { Scope } from "../../scope";
 import type { Look } from "../../values/readers";
+import { mark } from "../../write";
 import { common } from "../common";
 
 /** The most parts that are drawn: more would be thinner than a px. */
@@ -11,8 +12,9 @@ export const SERIES = 6;
 /** How a whole is shared out: one bar, a part for each item in its colour. */
 export function ShareElement({ spec, scope }: { spec: Share; scope: Scope }) {
   const start = (node: HTMLDivElement) => {
-    const read = scope.field(spec.share, spec.by);
+    const [read, readList] = [scope.field(spec.share, spec.by), scope.raw(spec.share)];
     return (look: Look) => {
+      mark(node, "data-old", readList(look).isOld ? "" : undefined);
       const all = read(look).slice(0, MOST);
       while (node.children.length > all.length) node.lastElementChild?.remove();
       while (node.children.length < all.length) node.append(document.createElement("i"));

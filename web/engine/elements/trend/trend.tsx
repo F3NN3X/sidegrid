@@ -14,7 +14,7 @@ import { Line } from "../text/text";
 const [WIDTH, HEIGHT] = [1000, 100];
 /** How many columns there are in a graph that is made of columns. */
 const COLUMNS = 48;
-const COLUMNED = new Set(["bars", "dots", "segments"]);
+export const COLUMNED = new Set(["bars", "dots", "segments"]);
 
 interface Drawn {
   points: Point[];
@@ -23,7 +23,7 @@ interface Drawn {
 }
 
 /** The ends of the scale: what the value says, or round numbers about what was read. */
-function scaleOf({ ends, how }: Shown, drawn: Drawn[]): Scale {
+export function scaleOf({ ends, how }: Pick<Shown, "ends" | "how">, drawn: Drawn[]): Scale {
   let [least, most] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
   for (const { points } of drawn)
     for (const [, value] of points) if (value !== null) [least, most] = [Math.min(least, value), Math.max(most, value)];
@@ -37,7 +37,7 @@ function scaleOf({ ends, how }: Shown, drawn: Drawn[]): Scale {
 }
 
 /** Where a reading stands in the drawing. */
-function placing({ from, to }: Drawn, { low, high }: Scale, isLog: boolean) {
+export function placing({ from, to }: Drawn, { low, high }: Scale, isLog: boolean) {
   const on = (value: number) => (isLog ? Math.sign(value) * Math.log10(Math.abs(value) + 1) : value);
   const [bottom, top] = [on(low), on(high)];
   const x = (at: number) => (((at - from) / (to - from)) * WIDTH).toFixed(1);
@@ -111,7 +111,7 @@ const leadOf = ({ points, to }: Drawn, { x, y }: Placing) => {
 };
 
 /** The three places of the scale that are named: the highest, the middle and the lowest. */
-function axis(nodes: Element[], { low, high }: Scale, { how: { way } }: Shown, scope: Scope) {
+export function axis(nodes: Element[], { low, high }: Scale, { how: { way } }: Pick<Shown, "how">, scope: Scope) {
   const named = (decimals = way.decimals) =>
     [high, (low + high) / 2, low].map((at) => joined(format(at, { ...way, decimals }, scope.units, 0)));
   // On a small scale whole numbers can be the same one three times.

@@ -1,0 +1,62 @@
+.rings {
+  position: relative;
+  min-width: 72px;
+  min-height: 72px;
+  container-type: size;
+}
+.col > .rings {
+  align-self: stretch;
+}
+.rings > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+}
+.rings .track {
+  stroke: var(--own-track);
+}
+.rings .filled {
+  stroke: var(--shape-level);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+}
+.rings .filled[data-empty] {
+  display: none;
+}
+/* What stands in the open space is as large as that has room for. */
+.rings > .middle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: calc(var(--hole) * 0.8cqmin);
+  height: calc(var(--hole) * 0.72cqmin);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.rings > .middle > * {
+  max-width: 100%;
+}
+.rings > .middle .number {
+  justify-content: center;
+  font-size: max(11px, calc(var(--hole) * 0.24cqmin));
+}
+.rings > .middle .text {
+  font-size: max(11px, calc(var(--hole) * 0.14cqmin));
+  text-align: center;
+}
+@container (max-width: 100px) or (max-height: 100px) {
+  .rings > .middle {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rings .filled {
+    transition: stroke-dashoffset 0.4s;
+  }
+}

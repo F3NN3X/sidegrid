@@ -2,12 +2,13 @@ import type { Col as ColSpec, Row as RowSpec } from "../../../formats/types";
 import { Element } from "../../element";
 import type { Scope } from "../../scope";
 import { mark, states } from "../../write";
+import { BackdropLayer } from "../backdrop/backdrop";
 import { common } from "../common";
 import { usePressed } from "../press";
 
 /** Elements in a line, across or down. A tile has a surface of its own, and can be touched. */
 function Line({ spec, of, scope, name }: { spec: RowSpec | ColSpec; of: RowSpec["row"]; scope: Scope; name: string }) {
-  const { gap, align, justify, box, state, tap } = spec;
+  const { gap, align, justify, box, state, tap, backdrop } = spec;
   const start = (node: HTMLDivElement) => {
     const read = scope.states(state);
     return (look: Parameters<typeof read>[0]) => {
@@ -26,9 +27,11 @@ function Line({ spec, of, scope, name }: { spec: RowSpec | ColSpec; of: RowSpec[
       style={gap === undefined ? style : { ...style, gap }}
       data-align={align}
       data-justify={justify}
+      data-pictured={backdrop?.image ? "" : undefined}
       ref={scope.write(start)}
       {...usePressed(tap, scope)}
     >
+      {backdrop && <BackdropLayer spec={backdrop} scope={scope} />}
       {of.map((spec, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the elements of a widget keep their order.
         <Element key={i} spec={spec} scope={scope} />

@@ -1,0 +1,22 @@
+.blocks {
+  display: flex;
+  gap: min(2px, 25cqw / var(--count));
+  height: calc(20px * var(--heading));
+  min-height: 8px;
+  container-type: inline-size;
+}
+.blocks[style*="flex"] {
+  height: auto;
+}
+.row > .blocks {
+  flex: 1;
+  align-self: center;
+}
+.blocks > i {
+  flex: 1;
+  border-radius: 2px;
+  background: var(--own-track);
+}
+.blocks > i[data-role] {
+  background: var(--shape-level);
+}

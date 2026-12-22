@@ -4,8 +4,11 @@ import effects from "./effects/effects.css?inline";
 import art from "./elements/art/art.css?inline";
 import backdrop from "./elements/backdrop/backdrop.css?inline";
 import bar from "./elements/bar/bar.css?inline";
+import blocks from "./elements/blocks/blocks.css?inline";
 import box from "./elements/box/box.css?inline";
 import button from "./elements/button/button.css?inline";
+import chart from "./elements/chart/chart.css?inline";
+import clock from "./elements/clock/clock.css?inline";
 import divider from "./elements/divider/divider.css?inline";
 import fader from "./elements/fader/fader.css?inline";
 import gauge from "./elements/gauge/gauge.css?inline";
@@ -17,12 +20,15 @@ import list from "./elements/list/list.css?inline";
 import meter from "./elements/meter/meter.css?inline";
 import number from "./elements/number/number.css?inline";
 import range from "./elements/range/range.css?inline";
+import rings from "./elements/rings/rings.css?inline";
 import share from "./elements/share/share.css?inline";
 import spectrum from "./elements/spectrum/spectrum.css?inline";
 import stat from "./elements/stat/stat.css?inline";
 import swatch from "./elements/swatch/swatch.css?inline";
 import symbol from "./elements/symbol/symbol.css?inline";
 import text from "./elements/text/text.css?inline";
+import timeline from "./elements/timeline/timeline.css?inline";
+import toggle from "./elements/toggle/toggle.css?inline";
 import trend from "./elements/trend/trend.css?inline";
 import engine from "./engine.css?inline";
 import icon from "./icons/icon.css?inline";
@@ -52,6 +58,12 @@ const ALL = [
   spectrum,
   button,
   fader,
+  rings,
+  clock,
+  blocks,
+  chart,
+  timeline,
+  toggle,
   backdrop,
   effects,
 ];

@@ -240,18 +240,27 @@ export class Scope {
 
   /** One field of every item of a list, all on one scale. */
   field(raw: string, field: string, differs: Differs = {}): Read<Reading[]> {
+    const read = this.column(raw, field, differs);
+    return (look) => read(look).all;
+  }
+
+  /** The same, with how the field is read and where its scale ends. */
+  column(
+    raw: string,
+    field: string,
+    differs: Differs = {},
+  ): Read<{ all: Reading[]; how: Manner; ends: Partial<Scale> }> {
     const whole = this.names.whole(raw);
     return (look) => {
       const name = whole(look);
       const list = this.names.get(name, look);
-      if (!Array.isArray(list)) return [];
       const how = manner(own(this.names.frame(name).fields, field) ?? {}, differs);
-      const all = list.map((item) => within(item, field.split("."), "id"));
+      const all = Array.isArray(list) ? list.map((item) => within(item, field.split("."), "id")) : [];
       const numbers = all.filter((one): one is number => typeof one === "number").map((one) => one * how.times);
       const known = endsOf(how, (bound) => this.names.get(this.names.whole(bound)(look), look));
       const ends = how.max === "auto" ? { ...known, high: Math.max(...numbers, 0) || 1 } : known;
       const scale = { ends, around: about(Math.min(...numbers, 0), Math.max(...numbers, 0)) };
-      return all.map((one) => reading(one, how, scale, this.units, 0));
+      return { all: all.map((one) => reading(one, how, scale, this.units, 0)), how, ends };
     };
   }
 
