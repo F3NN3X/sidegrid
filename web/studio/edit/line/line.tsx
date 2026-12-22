@@ -29,10 +29,11 @@ interface Props {
   screens: { id: string; title: string }[];
   onGo: (page: string, card?: string) => void;
   onTurn: (to: "undo" | "redo") => void;
+  onPreview: () => void;
 }
 
 /** Where the user is, and a way to another screen or page. */
-function Where({ id, file, screen, page, screens }: Omit<Props, "state" | "onGo" | "onTurn">) {
+function Where({ id, file, screen, page, screens }: Omit<Props, "state" | "onGo" | "onTurn" | "onPreview">) {
   const { title, size, grid, pages } = screen;
   const [isNamed, setNamed] = useState(false);
   const isRenamed = useRef(false);
@@ -79,7 +80,7 @@ function Where({ id, file, screen, page, screens }: Omit<Props, "state" | "onGo"
 }
 
 /** Edit's part of the top line. */
-export function Line({ state, onGo, onTurn, ...where }: Props) {
+export function Line({ state, onGo, onTurn, onPreview, ...where }: Props) {
   const { file, screen, id } = where;
   return (
     <InTop>
@@ -95,6 +96,9 @@ export function Line({ state, onGo, onTurn, ...where }: Props) {
       <Saved state={state} screen={state.checked ?? screen} name={`mine/${id}`} onGo={onGo} />
       <Button kind="bare" icon="undo" tip="Undo (Ctrl+Z)" disabled={!state.canUndo} onClick={() => onTurn("undo")} />
       <Button kind="bare" icon="redo" tip="Redo (Ctrl+Y)" disabled={!state.canRedo} onClick={() => onTurn("redo")} />
+      <Button icon="eye" onClick={onPreview}>
+        Preview
+      </Button>
     </InTop>
   );
 }

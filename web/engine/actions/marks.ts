@@ -54,8 +54,10 @@ export class Marks {
     const within = (at: number, long: number, room: number) => Math.min(Math.max(at, GAP), room - long - GAP);
     const above = key.top - page.top - own.height - GAP;
     const top = above >= GAP ? above : key.bottom - page.top + GAP;
-    words.style.left = `${within(key.left - page.left + (key.width - own.width) / 2, own.width, page.width)}px`;
-    words.style.top = `${within(top, own.height, page.height)}px`;
+    // Where the page is shown smaller than it is, a px of it is less than one here.
+    const by = page.width / layer.offsetWidth || 1;
+    words.style.left = `${within(key.left - page.left + (key.width - own.width) / 2, own.width, page.width) / by}px`;
+    words.style.top = `${within(top, own.height, page.height) / by}px`;
     if (lasts) {
       clearTimeout(this.#timer);
       this.#timer = setTimeout(() => this.clear(), lasts);

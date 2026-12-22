@@ -1,0 +1,57 @@
+.sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* The page under it has colours of its own, so the line has a dark one beside it. */
+.small {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 2px var(--warn),
+    0 0 0 3px rgb(0 0 0 / 0.55);
+  pointer-events: none;
+}
+
+.small > span {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  max-width: 100%;
+  padding: 1px 6px;
+  overflow: hidden;
+  background: rgb(0 0 0 / 0.8);
+  color: #ffffff;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pages.upright {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+}
+
+.pages > li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pages > li > span {
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

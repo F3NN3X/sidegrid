@@ -22,6 +22,8 @@ import { Line } from "./line/line.tsx";
 import { doneOn } from "./pages/changes.ts";
 import { Pages } from "./pages/pages.tsx";
 import { useLongPress } from "./several/long-press.ts";
+import { useLooked } from "./try/looked.ts";
+import { Preview } from "./try/preview.tsx";
 
 /** As a display that nothing was set for draws it. */
 const USUAL: AsDisplay = {};
@@ -67,6 +69,7 @@ function Opened({ id, page: asked, around, screens }: Props) {
   const { doc: screen, is, why, said, findings, checked } = state;
   const drawn = useDrawn(screen, USUAL);
   useLongPress();
+  const looked = useLooked();
   const [cards, setCards] = useState<readonly string[]>([]);
   /** The page that was shown last: it stays when the address names none, wherever it is moved to. */
   const last = useRef<string>(undefined);
@@ -128,7 +131,13 @@ function Opened({ id, page: asked, around, screens }: Props) {
   };
   return (
     <>
-      <Line {...{ id, state, file, screens, onGo }} onTurn={turn} screen={edit.screen} page={edit.page.id} />
+      <Line
+        {...{ id, state, file, screens, onGo }}
+        onTurn={turn}
+        screen={edit.screen}
+        page={edit.page.id}
+        onPreview={() => looked.onPreview(true)}
+      />
       <Layout
         isCanvas
         details={detailsOf(edit)}
@@ -136,9 +145,18 @@ function Opened({ id, page: asked, around, screens }: Props) {
           edit.chosen ? `card ${edit.chosen.id}` : `${edit.picked.length > 0 ? "several" : "page"} ${edit.page.id}`
         }
       >
-        <Desk edit={edit} />
+        <Desk edit={edit} looked={looked} />
         <Pages edit={edit} />
       </Layout>
+      {looked.isPreview && (
+        <Preview
+          edit={edit}
+          size={looked.shape}
+          trying={looked.trying}
+          onTrying={looked.onTrying}
+          onClose={() => looked.onPreview(false)}
+        />
+      )}
     </>
   );
 }

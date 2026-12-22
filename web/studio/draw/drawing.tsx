@@ -1,4 +1,5 @@
 import { memo, useMemo } from "react";
+import type { Size } from "../../engine/grid/place.ts";
 import type { Drawn, Source } from "../../engine/source.ts";
 import { Stage } from "../../engine/stage.tsx";
 import styles from "./drawing.module.css";
@@ -13,17 +14,21 @@ interface Props {
   page?: string;
   /** Left out: the values of now, as they come. */
   source?: Source;
+  /** That of a display of another shape. Left out: its own. */
+  size?: Size;
+  /** A finger on it does what it does on a display. What comes of that is for its source. */
+  isTouched?: boolean;
 }
 
 /**
- * A page of a screen as its display draws it, as many px large as the screen says. It can't be touched. Around it is a box with `--k`: how
- * much smaller it is shown.
+ * A page of a screen as its display draws it, as many px large as the screen says. It can't be touched unless that is asked for. Around it
+ * is a box with `--k`: how much smaller it is shown.
  */
-export const Drawing = memo(function Drawing({ name, drawn, page, source }: Props) {
+export const Drawing = memo(function Drawing({ name, drawn, page, source, size, isTouched }: Props) {
   const live = useMemo(() => source ?? sourceOf(name), [source, name]);
-  const { width, height } = drawn.own.screen?.size ?? { width: 0, height: 0 };
+  const { width, height } = size ?? drawn.own.screen?.size ?? { width: 0, height: 0 };
   return (
-    <div inert className={styles.drawing} style={{ width, height }}>
+    <div inert={!isTouched} className={styles.drawing} style={{ width, height }}>
       <Stage source={live} drawn={drawn} page={page} />
     </div>
   );
