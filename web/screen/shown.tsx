@@ -15,7 +15,7 @@ import type {
 } from "../formats/types.ts";
 import { type Lost, useLost } from "./lost.ts";
 import { seldom } from "./seldom.ts";
-import { ask, send } from "./server.ts";
+import { ask, follow, send } from "./server.ts";
 import { sourceOf } from "./source.ts";
 
 /** What is told of the screen and the values, unless it's the same as before: then nothing is drawn again. */
@@ -92,6 +92,7 @@ function useShown(gone: () => void) {
     connection.on("power", setPower);
     connection.on("pair", gone);
     connection.on("asks", ({ asks }) => setAsks(asks));
+    connection.on("moved", ({ to }) => follow(to));
     connection.onStatus((status) => {
       setStatus(status);
       // Nobody can answer now. What is still asked is said again when the link is back.

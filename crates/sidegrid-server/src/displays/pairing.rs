@@ -91,6 +91,11 @@ impl Pairing {
         self.waits.retain(|w| w.until > now || is_let_in(w));
     }
 
+    /// Whoever waits, waits at a port the server has left, and asks for another code where it is now.
+    pub fn forget(&mut self) {
+        self.waits.clear();
+    }
+
     /// Somebody waits from now on. Gives the code to show, and what to wait with.
     pub fn ask(&mut self, now: Instant, from: IpAddr) -> Result<(String, String), Refused> {
         self.clear(now);

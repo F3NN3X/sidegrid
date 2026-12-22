@@ -144,6 +144,62 @@ fn a_broken_file_is_put_aside_and_never_written_over() {
     let now = &store.aside()[0].now;
     let kept: Vec<_> = store.aside().iter().map(|a| scratch.text(&a.now)).collect();
     assert!(kept.iter().any(|t| t == "{ not json"), "{now}");
+
+    // Or the last ones that were right come back, and nothing is done to a file that is right.
+    let debug = br#"{"format":1,"debug":true}"#;
+    let version = store.read(&settings()).expect("read").version;
+    let from = MadeFrom::Version(version.expect("a version"));
+    store.write(&settings(), debug, &from).expect("written");
+    scratch.put("state/settings.json", "{ not json either");
+    store.last_good_back().expect("back");
+    assert_eq!(store.settings(Duration::ZERO).0.debug, Some(true));
+    assert!(!scratch.text("state/settings.json").contains("1.0"));
+    assert!(matches!(store.last_good_back(), Err(Refused::Stale(_))));
+    let kept: Vec<_> = store.aside().iter().map(|a| scratch.text(&a.now)).collect();
+    assert!(kept.iter().any(|t| t == "{ not json either"));
+
+    // Also when it was put aside at a start, and nothing was chosen since.
+    drop(store);
+    scratch.put("state/settings.json", "{ nor this");
+    let store = scratch.open();
+    assert_eq!(store.settings(Duration::ZERO).0.debug, None);
+    store.last_good_back().expect("back");
+    assert_eq!(store.settings(Duration::ZERO).0.debug, Some(true));
+}
+
+#[test]
+fn what_was_written_by_hand_is_good_too_and_a_broken_file_lets_nothing_run_again() {
+    let scratch = Scratch::new("good-by-hand");
+    let store = scratch.open();
+    let now = |store: &Store| store.settings(Duration::ZERO).0;
+    let scripts = |store: &Store| now(store).safety.and_then(|safety| safety.scripts);
+    assert_eq!(scripts(&store), None);
+    let by_hand = r#"{ "format": 1, "debug": true, "safety": { "scripts": false } }"#;
+    scratch.put("state/settings.json", by_hand);
+    assert_eq!(scripts(&store), Some(false));
+    // Broken after that, it is what was written by hand that counts.
+    scratch.put("state/settings.json", "{ not json");
+    assert_eq!(
+        (now(&store).debug, scripts(&store)),
+        (Some(true), Some(false))
+    );
+
+    // At a start it is put aside, and the rest is as usual. The studio is told the same, and whatever is saved after that keeps it.
+    drop(store);
+    let store = scratch.open();
+    assert_eq!((now(&store).debug, scripts(&store)), (None, Some(false)));
+    assert_eq!(settings_of(&scratch.0), Some(false), "for the app too");
+    let read = store.read(&settings()).expect("the usual");
+    let read: Value = serde_json::from_slice(&read.json).expect("JSON");
+    assert_eq!(read, json!({ "format": 1, "safety": { "scripts": false } }));
+    let more = |doc: &mut Value| doc["debug"] = true.into();
+    store.amend(&settings(), &more).expect("written");
+    assert_eq!(scripts(&store), Some(false));
+}
+
+fn settings_of(root: &Path) -> Option<bool> {
+    let (settings, _) = super::settings::settings(root, Duration::ZERO);
+    settings.safety.and_then(|safety| safety.scripts)
 }
 
 #[test]

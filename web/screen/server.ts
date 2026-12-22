@@ -25,6 +25,25 @@ export const send = (path: string, body: unknown, options: RequestInit = {}) =>
     body: JSON.stringify(body),
   });
 
+/** A page that is still here after that didn't get there, and goes when it is told again. */
+const STAYS = 5000;
+let went = Number.NEGATIVE_INFINITY;
+
+/** The server is at another port now. The rest of the address stays, with this display's key in it. */
+export function follow(port: number) {
+  const isHere = import.meta.env.DEV || port === Number(location.port);
+  if (isHere || performance.now() - went < STAYS) return;
+  went = performance.now();
+  location.port = String(port);
+}
+
+/** Whether this was said at a port that the server has left. It says where it is, and nothing else. */
+function isLeft(answer: Response) {
+  const place = answer.status === 421 && answer.headers.get("location");
+  if (place) follow(Number(new URL(place).port));
+  return Boolean(place);
+}
+
 /** Shows a code until somebody lets this display in, and puts its key in the address. `stop` ends it. */
 export async function pair(
   show: (code: string, pc: string) => void,
@@ -38,6 +57,10 @@ export async function pair(
     try {
       if (!waits) {
         const answer = await fetch("/api/pair", { method: "POST" });
+        if (isLeft(answer)) {
+          await pause(LOOK);
+          continue;
+        }
         const said = await answer.json();
         if (!answer.ok) {
           trouble(said.say);
@@ -56,7 +79,8 @@ export async function pair(
         sessionStorage.removeItem(WAITS);
         if (paired.as === "display") return;
         waits = undefined;
-      } else if (answer.status === 404) {
+      } else if (isLeft(answer)) await pause(LOOK);
+      else if (answer.status === 404) {
         sessionStorage.removeItem(WAITS);
         waits = undefined;
       } else await pause(LOOK);

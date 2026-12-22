@@ -5,8 +5,8 @@ use crate::connections::{LAST_TOKEN, Saved};
 use crate::displays::Displays;
 use crate::folder::{self, Taken};
 use crate::history::{History, Writer};
-use crate::http::{self, Shared, Tickets, limits::Bodies};
-use crate::listen::{Listeners, listen};
+use crate::http::{self, Here, Shared, Tickets, limits::Bodies};
+use crate::listen::{Listeners, Way, listen, nowhere};
 use crate::logic::{Logic, Parts};
 use crate::outside::Outside;
 use crate::packages::Packages;
@@ -87,11 +87,12 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         .enable_all()
         .build()
         .map_err(|e| cannot(format!("the server cannot start: {e}")))?;
-    let (listeners, guard) = runtime.block_on(listen(settings.network.as_ref()))?;
+    let (listeners, spot) = runtime.block_on(listen(settings.network.as_ref()))?;
+    let way = Way::new(spot).map_err(cannot)?;
     let run = Run {
-        port: listeners.port,
+        port: spot.port,
         pid: std::process::id(),
-        token: run_file::token().map_err(cannot)?,
+        token: way.token.to_string(),
     };
     let written = run_file::write(&root, &run);
     if let Err(e) = &written
@@ -111,7 +112,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
     let packages = Packages::open(Arc::clone(&store));
     keep_restoring(&store, &packages);
     if in_use {
-        let (store, network) = (Arc::clone(&store), settings.network);
+        let (store, network) = (Arc::clone(&store), settings.network.clone());
         std::thread::spawn(move || until_settings_are_free(&store, network.as_ref()));
     }
     let history = Arc::new(History::open(Arc::clone(&store)));
@@ -125,7 +126,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         .map_err(|e| cannot(format!("the plugins cannot start: {e}")))?;
     let _ = packages.saved.set(Arc::clone(&values.saved));
     let _ = packages.plugins.set(Arc::clone(&plugins));
-    let displays = Displays::new(Arc::clone(&store), Arc::clone(&values));
+    let displays = Displays::new(Arc::clone(&store), Arc::clone(&values), spot.port);
     let sources = Sources::start(sources, &values)
         .map_err(|e| cannot(format!("the sources cannot start: {e}")))?;
     let agents = Agents::open(Arc::clone(&store), Arc::clone(&values));
@@ -142,9 +143,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
     let outside = Outside::new(Arc::clone(&store));
     let shared = Arc::new(Shared {
         store,
-        guard,
-        token: run.token.clone(),
-        port: run.port,
+        here: Here::new(way, settings.network.as_ref()),
         started: clock::iso(clock::now()),
         app,
         stop,
@@ -159,10 +158,9 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         themes: Arc::default(),
         outside,
         tickets: Tickets::default(),
-        pc: std::env::var("COMPUTERNAME").unwrap_or_default(),
     });
     say_ready(&run, written.is_ok());
-    runtime.block_on(until_stopped(listeners, shared));
+    let served = runtime.block_on(until_stopped(listeners, shared));
     let began = sources.join().unwrap_or_else(|_| Instant::now());
     // A new token that is on its way is worth more than a fast end: the old one may work no more.
     runtime.block_on(saved.settled(began, LAST_REQUESTS));
@@ -172,7 +170,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
     run_file::remove(&root);
     log::say("stopped");
     drop(stopped);
-    Ok(())
+    served.map_err(nowhere)
 }
 
 /// Makes the backup between two versions while everything can be read. It has begun when this comes back, so no change comes first.
@@ -231,7 +229,8 @@ fn stop_with_session(stop: &Stop, tokens: Arc<OnceLock<Arc<Saved>>>) -> mpsc::Se
     stopped
 }
 
-async fn until_stopped(listeners: Listeners, shared: Arc<Shared>) {
+/// Why, when it stops because it has no port any more.
+async fn until_stopped(listeners: Listeners, shared: Arc<Shared>) -> Result<(), String> {
     let stop = shared.stop.clone();
     tokio::spawn(async move {
         if tokio::signal::ctrl_c().await.is_ok() {
@@ -250,9 +249,10 @@ async fn until_stopped(listeners: Listeners, shared: Arc<Shared>) {
     };
     let logic = Arc::clone(&shared.logic).begin(parts, shared.stop.clone());
     let logic = logic.await;
-    http::serve(listeners, shared, LAST_REQUESTS).await;
+    let served = http::serve(listeners, shared, LAST_REQUESTS).await;
     // It still writes what the alerts said.
     let _ = timeout(LAST_REQUESTS, logic).await;
+    served
 }
 
 /// The line the app waits for. Nobody may be reading it. In a folder that can't be written to, or on a full disk, there is no run.json, and only whoever
@@ -313,7 +313,11 @@ async fn look_at_ages(shared: Arc<Shared>) {
         looks += 1;
         if looks.is_multiple_of(SETTINGS_LOOK) {
             let shared = Arc::clone(&shared);
-            let _ = tokio::task::spawn_blocking(move || shared.values.read_settings()).await;
+            let look = move || {
+                shared.values.read_settings();
+                shared.look_at_names();
+            };
+            let _ = tokio::task::spawn_blocking(look).await;
         }
         if looks.is_multiple_of(NAMES_LOOK) {
             shared.values.let_go();

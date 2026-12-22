@@ -52,7 +52,7 @@ impl From<NotIn> for Wrong {
 pub async fn ask(State(shared): App, ConnectInfo(from): ConnectInfo<SocketAddr>) -> Answer {
     let (code, secret) = shared.displays.wait(from.ip()).map_err(NotIn::Pairing)?;
     let seconds = LASTS.as_secs();
-    let pair = value!({ "code": code, "secret": secret, "seconds": seconds, "pc": shared.pc });
+    let pair = value!({ "code": code, "secret": secret, "seconds": seconds, "pc": shared.here.pc });
     Ok(json(StatusCode::CREATED, &pair))
 }
 

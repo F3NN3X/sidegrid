@@ -45,6 +45,9 @@ export class Unsaved {
     }
   }
 
+  /** Whether this window keeps something by that name. */
+  readonly isOwn = (name: string) => name.startsWith("unsaved ") && name.endsWith(` ${this.#me}`);
+
   /** What windows that are closed didn't get saved. What can't be read is thrown away. */
   async left(path: string): Promise<Left[]> {
     const open = new Set((await this.#locks?.query())?.held?.map(({ name }) => name)).add(this.#me);

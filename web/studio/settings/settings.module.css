@@ -1,0 +1,263 @@
+.window {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  height: 100%;
+}
+
+@media (max-width: 640px) {
+  .window {
+    grid-template-columns: 168px minmax(0, 1fr);
+  }
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  padding: 14px 10px;
+  overflow: auto;
+  border-right: 1px solid var(--hair);
+  background: var(--tray);
+}
+
+.list > input {
+  flex: none;
+  margin-bottom: 10px;
+}
+
+.side {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.trouble {
+  width: 100%;
+  max-width: 700px;
+  max-height: 75vh;
+  margin: 0 auto;
+  padding: 16px 24px 12px;
+  overflow: auto;
+}
+
+.trouble:empty {
+  display: none;
+}
+
+.page {
+  position: relative;
+  min-width: 0;
+  overflow: auto;
+}
+
+.inner {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  max-width: 700px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 22px 24px 48px;
+}
+
+.inner > h2 {
+  font-size: 18px;
+}
+
+.tools {
+  display: flex;
+  margin-left: auto;
+}
+
+.rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: var(--tray);
+}
+
+/* The settings can't be read. */
+.rows:empty {
+  display: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 16px;
+  outline: none;
+  --control: 360px;
+  /* In a small window the control gives way, and not the name. */
+  --label: min-content;
+}
+
+.row + .row {
+  border-top: 1px solid var(--hair);
+}
+
+.row > small,
+.row label {
+  color: var(--dim);
+}
+
+.row label {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* The one that was looked for. */
+.marked {
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 2px var(--pick);
+}
+
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  justify-items: start;
+}
+
+.part > h3 {
+  font-weight: 500;
+}
+
+.part > small {
+  color: var(--dim);
+}
+
+.text {
+  width: 100%;
+  height: 260px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  cursor: text;
+  font:
+    12px / 1.5 "Geist Mono",
+    Consolas,
+    ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.whole {
+  height: auto;
+}
+
+.long {
+  height: calc(88vh - 90px);
+}
+
+.typed,
+.lines {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.typed {
+  width: 220px;
+}
+
+.typed > small,
+.lines > small {
+  color: var(--bad);
+}
+
+.lines > ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lines li {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 2px 0 10px;
+  border: 1px solid var(--hair);
+  border-radius: 9px;
+  background: var(--bar);
+}
+
+.lines li > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lines > form {
+  display: flex;
+  gap: 8px;
+  max-width: 420px;
+}
+
+.found {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.found button {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--tray);
+  cursor: default;
+  text-align: left;
+}
+
+.found button:hover {
+  border-color: var(--line-up);
+}
+
+.found button > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  align-items: baseline;
+}
+
+.found small {
+  color: var(--dim);
+}
+
+.news {
+  display: grid;
+  gap: 8px;
+  max-width: 70ch;
+}
+
+.news > h3 {
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.point {
+  padding-left: 14px;
+  text-indent: -14px;
+}
+
+.point::before {
+  display: inline-block;
+  width: 14px;
+  content: "•";
+  text-indent: 0;
+}

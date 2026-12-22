@@ -2,10 +2,12 @@
 //! time they are loaded: no route gives it out, and a page keeps it nowhere. What a page may ask of the app is in `capabilities/`.
 use crate::browser;
 use crate::closing::{self, Closing};
+use crate::login;
 use crate::places::{self, Places};
-use crate::server::Keeper;
-use sidegrid_server::log;
+use crate::server::{Keeper, Wanted};
 use sidegrid_server::run_file::Run;
+use sidegrid_server::{log, store};
+use std::time::Duration;
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::{AppHandle, LogicalSize, Manager, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
@@ -72,7 +74,7 @@ fn hand_over(origin: &str, run: &Run) -> String {
 
 /// Shows the studio, or remembers to when the server isn't there yet. With a section it goes there, else it stays where it is.
 pub fn open_studio(app: &AppHandle, section: Option<&'static str>) {
-    let Some(run) = app.state::<Keeper>().run_or_want(section) else {
+    let Some(run) = app.state::<Keeper>().run_or_want(Wanted::Studio(section)) else {
         return;
     };
     show(app, &STUDIO, section, &run);
@@ -81,18 +83,66 @@ pub fn open_studio(app: &AppHandle, section: Option<&'static str>) {
 /// Only the studio's window may ask for these two. Not on the thread of the windows: one can't be made while it waits.
 #[tauri::command(async)]
 pub fn open_settings(app: AppHandle) {
-    open_beside(&app, &SETTINGS);
+    if let Some(run) = app.state::<Keeper>().run_or_want(Wanted::Settings) {
+        show(&app, &SETTINGS, None, &run);
+    }
 }
 
 #[tauri::command(async)]
 pub fn open_help(app: AppHandle) {
-    open_beside(&app, &HELP);
+    if let Some(run) = app.state::<Keeper>().run() {
+        show(&app, &HELP, None, &run);
+    }
 }
 
-fn open_beside(app: &AppHandle, kind: &Kind) {
-    if let Some(run) = app.state::<Keeper>().run() {
-        show(app, kind, None, &run);
+/// The settings are others now, and saved: what the app itself does with them counts at once. The server can listen anew, with a new token.
+#[tauri::command(async)]
+pub fn settings_changed(app: AppHandle) {
+    login::follow(app.state::<Keeper>().root(), &app.package_info().name);
+    zoom(&app);
+    follow_server(&app);
+}
+
+/// How large everything in our own windows is, as the settings say.
+pub fn zoom(app: &AppHandle) {
+    let scale = scale(app);
+    for window in app.webview_windows().values() {
+        let _ = window.set_zoom(scale);
     }
+}
+
+fn scale(app: &AppHandle) -> f64 {
+    let (settings, _) = store::settings(app.state::<Keeper>().root(), Duration::ZERO);
+    settings.look.and_then(|look| look.zoom).unwrap_or(100.0) / 100.0
+}
+
+/// The server can be at another port than before, or have another token, and every window hears of it.
+pub fn follow_server(app: &AppHandle) {
+    let keeper = app.state::<Keeper>();
+    if keeper.look_again()
+        && let Some(run) = keeper.run()
+    {
+        server_is_there(app, &run);
+    }
+}
+
+/// Opens the browser's own tools for the studio, or for Settings when that is all there is. Only when the user wants more written down:
+/// what is in the window can be changed with them.
+#[tauri::command]
+pub fn open_tools(app: AppHandle) {
+    let (settings, _) = store::settings(app.state::<Keeper>().root(), Duration::ZERO);
+    let windows = [&STUDIO, &SETTINGS].map(|kind| app.get_webview_window(kind.label));
+    if settings.debug == Some(true)
+        && let Some(window) = windows.into_iter().flatten().next()
+    {
+        window.open_devtools();
+    }
+}
+
+/// Has the server started again. It takes as long as the server needs to stop.
+#[tauri::command(async)]
+pub fn restart_server(app: AppHandle) {
+    app.state::<Keeper>().again();
 }
 
 fn show(app: &AppHandle, kind: &Kind, section: Option<&str>, run: &Run) {
@@ -129,14 +179,31 @@ fn create(
         // It shows when it is where it belongs.
         .visible(false)
         .background_color(BACKGROUND)
+        // In a release not by a key: `open_tools` still opens them.
+        .devtools(cfg!(debug_assertions))
         // Files that are dropped on it are for the page. Tauri would keep them.
         .disable_drag_drop_handler()
         // With the data folder, so a run on a scratch folder leaves nothing in the real one.
         .data_directory(keeper.root().join("cache").join("webview"))
         // The page has the token, so the window shows nothing but our own.
         .on_navigation(move |to| {
-            let run = ours.state::<Keeper>().run();
-            run.is_some_and(|run| to.origin().ascii_serialization() == origin(&ours, &run))
+            let is_ours = || {
+                let run = ours.state::<Keeper>().run();
+                run.is_some_and(|run| to.origin().ascii_serialization() == origin(&ours, &run))
+            };
+            // A page hears first that the server went to another port.
+            is_ours() || {
+                if ours.state::<Keeper>().look_again() {
+                    let app = ours.clone();
+                    // The others are told on their own: a window can't be while this one asks.
+                    std::thread::spawn(move || {
+                        if let Some(run) = app.state::<Keeper>().run() {
+                            server_is_there(&app, &run);
+                        }
+                    });
+                }
+                is_ours()
+            }
         })
         .on_page_load(|window, load| {
             let app = window.app_handle();
@@ -152,6 +219,7 @@ fn create(
             NewWindowResponse::Deny
         })
         .build()?;
+    window.set_zoom(scale(app))?;
     places::put(&window, kind.usual, kind.least)?;
     window.show()?;
     window.set_focus()?;
@@ -168,18 +236,30 @@ fn create(
     Ok(())
 }
 
-/// The server is there, with a token of its own: a window that is open gets it and keeps what it shows. One that shows something
-/// else, as when the server was gone while it loaded, goes to its page again.
+/// What is wrong with the server, or that nothing is any more: a window that is open says it where it says that nobody answers.
+pub fn say(app: &AppHandle, wrong: Option<&str>) {
+    let detail = wrong.map_or_else(|| "undefined".to_string(), quoted);
+    let script =
+        format!("dispatchEvent(new CustomEvent('sidegrid-wrong', {{ detail: {detail} }}));");
+    for window in app.webview_windows().values() {
+        let _ = window.eval(&script);
+    }
+}
+
+/// The server is there, with a token of its own: a window that is open gets it and keeps what it shows. One that was opened at another
+/// port takes along what it keeps in the browser (web/studio/moved.ts). One that shows something else, as when the server was gone while
+/// it loaded, goes to its page again.
 pub fn server_is_there(app: &AppHandle, run: &Run) {
     let origin = origin(app, run);
     for kind in [&STUDIO, &SETTINGS, &HELP] {
         let Some(window) = app.get_webview_window(kind.label) else {
             continue;
         };
+        let to = quoted(&address(&origin, kind));
         let script = format!(
-            "{} else location.replace({});",
+            "{} else if (dispatchEvent(new CustomEvent('sidegrid-moved', {{ cancelable: true, detail: {} }}))) location.replace({to});",
             hand_over(&origin, run),
-            quoted(&address(&origin, kind)),
+            run.port,
         );
         if let Err(e) = window.eval(script) {
             log::say(&format!("a window doesn't know the server is back: {e}"));

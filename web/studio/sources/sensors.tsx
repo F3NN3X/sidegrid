@@ -1,6 +1,5 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import type {
-  Settings,
   WireSensorProgram,
   WireSensorPrograms,
   WireSensorTry,
@@ -12,7 +11,7 @@ import { Details, Group } from "../../ui/details.tsx";
 import { Field, Text } from "../../ui/field.tsx";
 import { Note } from "../../ui/note.tsx";
 import { Row, Rows } from "../../ui/rows.tsx";
-import { orNone, put } from "../files/fields.ts";
+import { addressIn, addressOf, NO_ADDRESS, short, withAddress } from "../files/sensor-address.ts";
 import { troubleOf } from "../files/trouble.ts";
 import { useFile } from "../files/use.ts";
 import { say } from "../frame/messages.tsx";
@@ -26,24 +25,7 @@ import styles from "./sensors.module.css";
 export const FORM = "sensors";
 const SOME = "A sensor program";
 const GONE = "The server doesn't answer.";
-const NO_ADDRESS = "Write where the program is, such as 192.168.1.20:39210, and nothing else.";
-
-const addressIn = (doc: Settings | undefined) => doc?.network?.data?.address;
-/** Without one Sidegrid looks for a program on this PC by itself. */
-const withAddress = (doc: Settings, address: string | undefined): Settings =>
-  put(doc, "network", orNone(put(doc.network ?? {}, "data", address ? { address } : undefined)));
-
-/** As it is shown: without what every address begins with. */
-const short = (address: string) => address.replace(/^http:\/\//, "");
-
-/** What was typed as an address. Undefined when it is none, or has something in it that is no part of where a program is. */
-export function addressOf(typed: string): string | undefined {
-  const text = typed.trim();
-  const whole = /^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `http://${text}`;
-  const url = URL.canParse(whole) ? new URL(whole) : undefined;
-  if (!url || !/^https?:$/.test(url.protocol) || /[\s@?#]/.test(text)) return undefined;
-  return `${url.origin}${url.pathname.replace(/(\/api(\/sensors)?)?\/*$/, "")}`;
-}
+const NOT_SAVED = "Not saved: the server doesn't answer. Try it again.";
 
 /** Said only once it is so: what isn't saved stays as it was, and why is said beside it. */
 async function save(file: ReturnType<typeof useFile<"settings">>["file"], address: string | undefined, words: string) {
@@ -187,14 +169,23 @@ export function SensorForm({ onDone }: { onDone: () => void }) {
   const now = addressIn(settings.doc);
   const form = useRef<HTMLFormElement>(null);
   const [said, setSaid] = useState<Pick<WireTried, "ok" | "say">>();
-  const [isTrying, setTrying] = useState(false);
-  useUnsaved(FORM, () => isTyped(form.current));
+  const [doing, setDoing] = useState<"trying" | "saving">();
+  /** What is being saved can still be lost, though it is what the settings here say by then. */
+  const isSaving = useRef(false);
+  const isOpen = useRef(false);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
+  useUnsaved(FORM, () => isSaving.current || isTyped(form.current));
   const typed = () => String(new FormData(form.current ?? undefined).get("address") ?? "").trim();
 
   const attempt = async () => {
     const address = addressOf(typed());
     if (!address) return setSaid(no(NO_ADDRESS));
-    setTrying(true);
+    setDoing("trying");
     setSaid(undefined);
     try {
       const answer = await send("POST", "/api/sensor-try", { address } satisfies WireSensorTry);
@@ -202,17 +193,31 @@ export function SensorForm({ onDone }: { onDone: () => void }) {
     } catch {
       setSaid(no(GONE));
     }
-    setTrying(false);
+    setDoing(undefined);
   };
-  const onSubmit = (event: FormEvent) => {
+  /** The form is there until it is saved. What can't be isn't tried again behind it: the user sees it here, and can. */
+  const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const address = typed() ? addressOf(typed()) : undefined;
     if (typed() && !address) return setSaid(no(NO_ADDRESS));
     const words = address
       ? `The sensors come from ${short(address)} now.`
       : "Sidegrid looks for the sensors on this PC.";
-    void save(file, address, words);
-    onDone();
+    setSaid(undefined);
+    setDoing("saving");
+    isSaving.current = true;
+    const made = file.change((doc) => withAddress(doc, address));
+    const isSaved = await made.save();
+    isSaving.current = false;
+    if (isSaved) {
+      say(words);
+      if (isOpen.current) onDone();
+      return;
+    }
+    const state = file.state();
+    made.takeBack();
+    setDoing(undefined);
+    setSaid(no(state.is === "gone" ? NOT_SAVED : (troubleOf(state) ?? "It can't be saved now.")));
   };
   return (
     <form ref={form} onSubmit={onSubmit} aria-label="Sensors of this PC">
@@ -231,13 +236,13 @@ export function SensorForm({ onDone }: { onDone: () => void }) {
               <Text name="address" defaultValue={now} placeholder="Found by itself" maxLength={300} />
             </Field>
           )}
-          {isTrying && <Note kind="status">Trying…</Note>}
+          {doing && <Note kind="status">{doing === "trying" ? "Trying…" : "Saving…"}</Note>}
           {said && <Note kind={said.ok ? "status" : "alert"}>{said.say}</Note>}
           <Buttons>
-            <Button kind="main" type="submit" disabled={!settings.doc}>
+            <Button kind="main" type="submit" disabled={!settings.doc || doing !== undefined}>
               Save
             </Button>
-            <Button disabled={isTrying} onClick={attempt}>
+            <Button disabled={doing !== undefined} onClick={attempt}>
               Try
             </Button>
           </Buttons>

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireNetwork",
+  "description": "GET /api/network, and the answer of POST /api/network: where the server listens now, and for whom.",
+  "type": "object",
+  "properties": {
+    "port": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535
+    },
+    "others": {
+      "type": "boolean",
+      "description": "Other devices on the network may connect."
+    },
+    "pc": {
+      "type": "string",
+      "description": "What Windows calls this PC. Other devices reach it by that name. Empty: Windows doesn't say."
+    },
+    "usual": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535,
+      "description": "The port when the settings name none."
+    },
+    "next": {
+      "$ref": "move.schema.json",
+      "description": "What the settings say, when that is something else: it counts once the server moves there, or starts again."
+    }
+  },
+  "required": [
+    "port",
+    "others",
+    "pc",
+    "usual"
+  ],
+  "additionalProperties": false
+}

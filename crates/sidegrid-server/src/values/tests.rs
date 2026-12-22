@@ -198,7 +198,7 @@ async fn whoever_reads_slowly_gets_one_message_with_all_it_missed() {
         (Caller::App, None),
         false,
         None,
-        Arc::clone(&writing),
+        (Arc::clone(&writing), 1),
         stop.clone(),
     )
     .expect("room");

@@ -43,6 +43,13 @@ impl Server {
         Self::by(root, command)
     }
 
+    /// On such a folder, at this port.
+    pub fn at(root: PathBuf, port: u16) -> Self {
+        let mut command = command(&root);
+        command.env("SIDEGRID_PORT", port.to_string());
+        Self::by(root, command)
+    }
+
     /// Started this way. What comes before the line that says it is ready is another program's.
     pub fn by(root: PathBuf, mut command: Command) -> Self {
         let mut child = command.spawn().expect("started");
@@ -142,8 +149,13 @@ impl Page {
 
     /// With this as its key, and this after the question mark.
     pub fn with(server: &Server, token: &str, query: &str) -> Self {
+        Self::at(server.port, token, query)
+    }
+
+    /// At a port where the server is, or was.
+    pub fn at(port: u16, token: &str, query: &str) -> Self {
         use std::io::Write;
-        let host = format!("127.0.0.1:{}", server.port);
+        let host = format!("127.0.0.1:{port}");
         let mut stream = std::net::TcpStream::connect(&host).expect("connected");
         stream.set_read_timeout(Some(PATIENCE)).expect("set");
         let ask = format!(

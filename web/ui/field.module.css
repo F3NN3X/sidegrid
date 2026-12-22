@@ -24,7 +24,7 @@
 }
 
 .across {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(var(--label, 0), 1fr) auto;
   align-items: center;
   gap: 4px 14px;
   min-height: 34px;
@@ -32,7 +32,8 @@
 
 .across > .control {
   justify-content: flex-end;
-  max-width: 200px;
+  /* What is wider says so where it is. */
+  max-width: var(--control, 200px);
 }
 
 .across > .hint {

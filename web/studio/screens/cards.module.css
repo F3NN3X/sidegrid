@@ -33,6 +33,10 @@
   width: 130px;
 }
 
+.left {
+  margin-bottom: 16px;
+}
+
 .usual {
   display: grid;
   max-width: 560px;

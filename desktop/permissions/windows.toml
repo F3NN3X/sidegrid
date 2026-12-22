@@ -12,3 +12,8 @@ commands.allow = ["open_widget"]
 identifier = "closing"
 description = "Says how far a page is with saving, when its own window is to close."
 commands.allow = ["closing"]
+
+[[permission]]
+identifier = "settings"
+description = "Has the app do what the settings say now, starts the server again, and opens the browser's tools and Sidegrid's own folders."
+commands.allow = ["settings_changed", "open_tools", "restart_server", "open_folder"]

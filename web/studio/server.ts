@@ -7,6 +7,8 @@ const waiting = new Set<() => void>();
 
 window.addEventListener("sidegrid-token", (event) => {
   token = (event as CustomEvent<string>).detail;
+  // Only a page at the server's own port is given one, and who waits asks right away.
+  isStillIts = undefined;
   for (const call of waiting) call();
 });
 
@@ -17,8 +19,15 @@ export function onServer(call: () => void): () => void {
   return () => waiting.delete(call);
 }
 
+/** Set while the server is somewhere else: whether the port here is still its own. Another program can have it after that. */
+let isStillIts: (() => Promise<boolean>) | undefined;
+export const askOnlyWhile = (how: typeof isStillIts) => {
+  isStillIts = how;
+};
+
 /** Asks the server, as the app. */
-export function ask(path: string, options: RequestInit = {}): Promise<Response> {
+export async function ask(path: string, options: RequestInit = {}): Promise<Response> {
+  if (isStillIts && !(await isStillIts())) throw new TypeError("the server is at another port");
   const headers = new Headers(options.headers);
   headers.set("Authorization", `Bearer ${token ?? ""}`);
   return fetch(path, { ...options, headers });

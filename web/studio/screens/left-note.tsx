@@ -1,0 +1,27 @@
+import type { WireDisplay } from "../../formats/types.ts";
+import { Note } from "../../ui/note.tsx";
+import styles from "./cards.module.css";
+import { PAGE } from "./let-in.tsx";
+
+/** Why displays have to be let in again though nobody sent them away, and how. */
+export function LeftNote({ displays, others }: { displays: readonly WireDisplay[]; others: boolean }) {
+  const left = displays.filter(({ paired, left }) => !paired && left !== undefined);
+  if (left.length === 0) return null;
+  const now = Number(location.port);
+  const before = left.find((display) => display.left !== now)?.left;
+  const why = before
+    ? `Sidegrid is at port ${now} now, and was at port ${before} before`
+    : "Another program had Sidegrid's port for a while";
+  const who = left.length === 1 ? "1 display has" : `${left.length} displays have`;
+  return (
+    <div className={styles.left}>
+      <Note>
+        <p>
+          {why}. For your safety {who} to be let in again: open <code>{PAGE}</code> there
+          {others && ", or with this PC's name on another device"}, choose the display here, press “Let in again”, and
+          type in the code that it shows.
+        </p>
+      </Note>
+    </div>
+  );
+}

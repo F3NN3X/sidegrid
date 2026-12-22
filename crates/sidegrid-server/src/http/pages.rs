@@ -35,6 +35,12 @@ pub fn is_worker(path: &str) -> bool {
     path.starts_with("/assets/worker/")
 }
 
+/// Whether it is a file that a page loads, and no page: those have no point in their name.
+pub fn is_part(path: &str) -> bool {
+    let last = path.rsplit('/').next().unwrap_or_default();
+    !is_api(path) && last.contains('.') && !last.ends_with(".html")
+}
+
 pub fn is_studio(path: &str) -> bool {
     path == "/studio" || path.starts_with("/studio/")
 }
@@ -83,8 +89,7 @@ pub async fn page(
         return Err(Wrong::new(StatusCode::FORBIDDEN, "studio", say));
     }
     let name = path.trim_start_matches('/');
-    let last = name.rsplit('/').next().unwrap_or_default();
-    if last.contains('.') && !last.ends_with(".html") {
+    if is_part(path) {
         let found = is_plain(name).then(|| built(name)).flatten();
         let body = found.ok_or_else(Wrong::missing)?;
         let hashed = name.starts_with(HASHED);

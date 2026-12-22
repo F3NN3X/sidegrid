@@ -30,8 +30,10 @@ pub const STATE: [&str; 5] = [
 ];
 const CONNECTIONS: &str = STATE[2];
 /// What the app writes in `state/` for itself: nobody misses it in a backup. So is what a source keeps, which goes with its connection.
-const OWN: [&str; 14] = [
+const OWN: [&str; 15] = [
     "run.json",
+    // Where the server was last, and which displays didn't come along.
+    "ports.json",
     // What the plugins noted, for the next start.
     "plugins",
     // A key belongs to this PC, and what an alert said can be private.

@@ -1,0 +1,19 @@
+# What is new in Sidegrid
+
+## 2.0, being made
+
+Sidegrid is written anew. What is there so far:
+
+- Screens, widgets and themes save by themselves, and changes to them can be undone.
+- A screen is made on a canvas: widgets are moved, resized and set beside it, several at once too.
+- Widgets, values, icons and pictures are chosen from what they look like.
+- Themes are tried, changed and made in the studio, with effects that run by themselves.
+- Pictures, videos, icons and fonts of your own are in the library.
+- Data sources shows what gives the values, and what helps when nothing does.
+- A display is let in by a code, and each has a screen of its own.
+- A widget is changed or put together from its parts, with settings and presets of its own.
+- Ctrl+K finds screens, pages, widgets, values, themes and connections, and ? lists the shortcuts.
+- Rules change the page or what a widget shows when something is so.
+- A page, a screen or a theme goes into one file, and such files are opened.
+- Settings has a window of its own, with a search over all of it.
+- The server goes to another port while it runs, and the displays that are on go along.

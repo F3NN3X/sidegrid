@@ -4,8 +4,8 @@ import styles from "./cards.module.css";
 import { target } from "./carry.tsx";
 import { Picture } from "./picture.tsx";
 
-export function wordsOf({ paired, connections }: WireDisplay): [State, string] {
-  if (!paired) return ["none", "Not let in"];
+export function wordsOf({ paired, left, connections }: WireDisplay): [State, string] {
+  if (!paired) return ["none", left === undefined ? "Not let in" : "Has to be let in again"];
   return connections === 0 ? ["none", "Not connected"] : ["ok", "Connected"];
 }
 

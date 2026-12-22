@@ -19,7 +19,9 @@ mod history;
 mod library;
 pub mod limits;
 mod live;
+mod logs;
 mod monitors;
+mod network;
 mod outside_picture;
 pub mod own;
 mod packages;
@@ -30,6 +32,7 @@ mod patient;
 mod places;
 mod plugin_picture;
 mod programs;
+mod rounds;
 mod rules;
 mod sensors;
 mod status;
@@ -43,7 +46,7 @@ use crate::app::App;
 use crate::displays::may::May;
 use crate::displays::{Caller, Displays};
 use crate::history::History;
-use crate::listen::Listeners;
+use crate::listen::Way;
 use crate::logic::Logic;
 use crate::outside::Outside;
 use crate::packages::Packages;
@@ -53,17 +56,17 @@ use crate::store::{Refused, Store};
 use crate::themes::Themes;
 use crate::values::Values;
 use answer::Wrong;
-use axum::Router;
-use axum::extract::{Request, State};
-use axum::http::{HeaderMap, HeaderName, StatusCode, Uri, header};
-use axum::middleware::{Next, from_fn_with_state};
+use axum::extract::{ConnectInfo, Request, State};
+use axum::http::{HeaderName, HeaderValue, StatusCode, Uri, header};
+use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
-use guard::Guard;
 use limits::Bodies;
+pub use network::Here;
 pub use patient::Writing;
+pub use rounds::serve;
 use serde::de::DeserializeOwned;
+use std::net::SocketAddr;
 use std::sync::Arc;
-use std::time::Duration;
 pub use ticket::Tickets;
 
 const SITE: HeaderName = HeaderName::from_static("sec-fetch-site");
@@ -71,9 +74,7 @@ const SITE: HeaderName = HeaderName::from_static("sec-fetch-site");
 /// What every route can reach.
 pub struct Shared {
     pub store: Arc<Store>,
-    pub guard: Guard,
-    pub token: String,
-    pub port: u16,
+    pub here: Here,
     pub started: String,
     pub app: Arc<App>,
     pub stop: Stop,
@@ -88,8 +89,6 @@ pub struct Shared {
     pub themes: Arc<Themes>,
     pub outside: Outside,
     pub tickets: Tickets,
-    /// What Windows calls this PC.
-    pub pc: String,
 }
 
 impl Shared {
@@ -150,40 +149,64 @@ fn asked(uri: &Uri, name: &str) -> Option<String> {
     all.find_map(|(n, value)| (n == name).then(|| value.into_owned()))
 }
 
-/// Answers until the server is to stop, and then ends what is still open.
-pub async fn serve(listeners: Listeners, shared: Arc<Shared>, last: Duration) {
-    let stop = shared.stop.clone();
-    let routes = table::router(&shared).with_state(Arc::clone(&shared));
-    // Around the router, not in it: a host that is not ours is refused before anything looks for a route.
-    let asks = Arc::clone(&shared);
-    let has_token =
-        Arc::new(move |from, headers: &HeaderMap| table::is_app(from, headers, &asks.token));
-    let all = Router::new()
-        .fallback_service(routes)
-        .layer(from_fn_with_state(shared, gate));
-    limits::serve(listeners, all, has_token, stop, last).await;
-}
-
-fn let_in(guard: &Guard, request: &Request) -> Result<(), Wrong> {
+fn let_in(shared: &Shared, request: &Request) -> Result<(), Wrong> {
+    let door = shared.here.door();
+    let from = request.extensions().get::<ConnectInfo<SocketAddr>>();
+    if !door.way.spot.others && from.is_some_and(|from| !table::is_this_pc(from.ip())) {
+        // It came by a port where others were let in.
+        let say = "Only this PC may connect now.";
+        return Err(Wrong::new(StatusCode::FORBIDDEN, "this-pc", say));
+    }
     let text = |name| {
         let value = request.headers().get(name);
         value.map(|v| v.to_str().unwrap_or("?"))
     };
     let (host, site, origin) = (text(header::HOST), text(SITE), text(header::ORIGIN));
-    guard.check(request.method(), host, site, origin)
+    door.guard.check(request.method(), host, site, origin)
+}
+
+/// What somebody is told who comes by a port that the server left: where it is now, and nothing else. None at the port where it is, for
+/// the app, which saves what it has, for what a page needs to be drawn, and for the live connection, which says it itself.
+fn elsewhere(shared: &Shared, request: &Request) -> Option<Response> {
+    let way = request.extensions().get::<Way>()?;
+    let to = shared.here.port();
+    let (path, headers) = (request.uri().path(), request.headers());
+    if way.spot.port == to || path == table::LIVE || pages::is_part(path) {
+        return None;
+    }
+    let ConnectInfo(from) = request.extensions().get::<ConnectInfo<SocketAddr>>()?;
+    if table::is_app(from.ip(), headers, &way.token) {
+        return None;
+    }
+    let name = guard::name_of(headers.get(header::HOST)?.to_str().ok()?)?;
+    let is_api = pages::is_api(path);
+    let rest = request.uri().path_and_query().filter(|_| !is_api);
+    let rest = rest.map_or("/", |rest| rest.as_str());
+    let place = HeaderValue::from_str(&format!("http://{name}:{to}{rest}")).ok()?;
+    let mut answer = if is_api {
+        let say = format!("The server is at port {to} now.");
+        Wrong::new(StatusCode::MISDIRECTED_REQUEST, "moved", say).into_response()
+    } else {
+        StatusCode::TEMPORARY_REDIRECT.into_response()
+    };
+    answer.headers_mut().insert(header::LOCATION, place);
+    Some(answer)
 }
 
 async fn gate(State(shared): State<Arc<Shared>>, request: Request, next: Next) -> Response {
     let own = Arc::clone(&shared);
-    let let_in = let_in(&shared.guard, &request);
+    let told = match let_in(&shared, &request) {
+        Err(wrong) => Some(wrong.into_response()),
+        Ok(()) => elsewhere(&shared, &request),
+    };
     let path = request.uri().path().to_string();
     let host = request.headers().get(header::HOST);
     let at_studio = host.is_some_and(|h| h.to_str().is_ok_and(guard::is_studio));
-    let mut answer = match let_in {
-        Err(wrong) => wrong.into_response(),
+    let mut answer = match told {
+        Some(answer) => answer,
         // On its own, so a panic ends this answer and not the connection, and a write goes on when whoever asked is gone. The log
         // has the text of a panic already.
-        Ok(()) => tokio::spawn(next.run(request))
+        None => tokio::spawn(next.run(request))
             .await
             .unwrap_or_else(|_| Wrong::failed().into_response()),
     };

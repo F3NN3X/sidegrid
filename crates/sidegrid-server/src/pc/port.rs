@@ -55,6 +55,12 @@ pub fn owns(port: u16, pid: u32) -> bool {
     owners(port).contains(&pid)
 }
 
+/// Whether a process other than this one listens on this port, on any address of this PC.
+pub fn is_shared(port: u16) -> bool {
+    let own = std::process::id();
+    owners(port).iter().any(|pid| *pid != own)
+}
+
 fn owners(port: u16) -> Vec<u32> {
     // The port is written the way it goes over the network.
     let is_it = |written: u32| u16::from_be(written as u16) == port;

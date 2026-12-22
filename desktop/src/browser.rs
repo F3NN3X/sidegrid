@@ -58,6 +58,19 @@ pub fn open_widget(keeper: State<'_, Keeper>, id: &str) {
     }
 }
 
+/// Shows the folder with the logs, or the one with everything. A page only says which of the two.
+#[tauri::command]
+pub fn open_folder(keeper: State<'_, Keeper>, which: &str) {
+    let folder = match which {
+        "logs" => keeper.root().join("logs"),
+        "data" => keeper.root().to_path_buf(),
+        _ => return,
+    };
+    if let Some(folder) = std::path::absolute(folder).ok().filter(|f| f.is_dir()) {
+        show("explore", folder.as_os_str(), "a folder of Sidegrid");
+    }
+}
+
 #[test]
 fn only_a_page_of_the_web_is_opened() {
     let is = |url: &str| is_web(&Url::parse(url).expect("an address"));

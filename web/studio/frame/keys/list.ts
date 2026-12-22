@@ -21,6 +21,7 @@ export const SHORTCUTS = {
   close: { keys: ["Escape"], does: "Close what is on top", in: ["all"], any: true },
   search: { keys: ["Ctrl+K"], does: "Search", in: ["all"] },
   shortcuts: { keys: ["?"], does: "Show the shortcuts", in: ["all"] },
+  settings: { keys: ["Ctrl+,"], does: "Open Settings", in: ["all"] },
   undo: { keys: ["Ctrl+Z"], does: "Undo", in: UNDOES },
   redo: { keys: ["Ctrl+Y", "Ctrl+Shift+Z"], does: "Redo", in: UNDOES },
 

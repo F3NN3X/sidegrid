@@ -45,8 +45,13 @@ pub enum Ended {
     Replaced,
 }
 
+/// `moved` has the port where the server is, once it has gone to another one.
 #[derive(Default)]
-pub struct Connections(Mutex<HashMap<String, Page>>, AtomicU64);
+pub struct Connections {
+    pages: Mutex<HashMap<String, Page>>,
+    opened: AtomicU64,
+    pub moved: watch::Sender<Option<u16>>,
+}
 
 /// Why a page doesn't listen to something else.
 pub enum NotTaken {
@@ -58,7 +63,7 @@ pub enum NotTaken {
 
 impl Connections {
     fn all(&self) -> MutexGuard<'_, HashMap<String, Page>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.pages.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Whether any page asks for a name that fits. One that asks for all there are names none of them.
@@ -166,7 +171,7 @@ impl Connections {
             new: Arc::clone(&new),
             caller,
             shows_asks,
-            number: self.1.fetch_add(1, Ordering::Relaxed),
+            number: self.opened.fetch_add(1, Ordering::Relaxed),
             ended: None,
         };
         all.insert(id.clone(), page);
@@ -180,14 +185,14 @@ impl Connections {
 
 /// A new connection that listens to these names. None when there are too many. `writing` is set while the other side takes nothing.
 /// `told` is what the display it is for is told, and `shows_asks` that its page has a place for what the coding agents ask.
-/// `files`: it is told of the files that change, which only the app is.
+/// `files`: it is told of the files that change, which only the app is. It came by this port.
 pub fn connect(
     values: &Arc<Values>,
     patterns: Vec<Pattern>,
     (caller, told): (Caller, Option<watch::Receiver<Arc<Told>>>),
     shows_asks: bool,
     files: Option<Hears>,
-    writing: Arc<Writing>,
+    line: (Arc<Writing>, u16),
     stop: Stop,
 ) -> Option<Feed> {
     let is_shut_in = caller != Caller::App;
@@ -198,5 +203,5 @@ pub fn connect(
     let told = told.map(|told| Hearing::new(told, is_shut_in, asks));
     let files = files.filter(|_| !is_shut_in);
     let hears = (told, files);
-    Some(Feed::new(Arc::clone(values), id, new, hears, writing, stop))
+    Some(Feed::new(Arc::clone(values), id, new, hears, line, stop))
 }

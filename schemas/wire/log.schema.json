@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireLog",
+  "description": "GET /api/logs/server and GET /api/logs/app: the last lines that the server or the app wrote down.",
+  "type": "object",
+  "properties": {
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The oldest first, each with its time in front."
+    }
+  },
+  "required": [
+    "lines"
+  ],
+  "additionalProperties": false
+}

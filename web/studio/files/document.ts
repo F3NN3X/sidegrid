@@ -184,6 +184,9 @@ export class Doc<T extends object> {
 
   readonly state = () => this.#state;
 
+  /** Whether something in it isn't saved yet. */
+  readonly isUnsaved = () => this.#pending.length > 0;
+
   readonly listen = (call: () => void) => {
     this.#listeners.add(call);
     if (!this.#isUsed) {

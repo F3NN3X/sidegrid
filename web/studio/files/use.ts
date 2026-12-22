@@ -1,18 +1,21 @@
 import { useSyncExternalStore } from "react";
 import { onAgain, theLive } from "../live.ts";
+import { beforeMoving } from "../moved.ts";
 import * as server from "../server.ts";
 import type { Doc, State } from "./document.ts";
 import { Files, type Kinds } from "./files.ts";
 import { Unsaved } from "./unsaved.ts";
 
 /** The documents of this window. */
-export const files = new Files(server, new Unsaved(localStorage, navigator.locks));
+const unsaved = new Unsaved(localStorage, navigator.locks);
+export const files = new Files(server, unsaved);
 
 theLive().on("files", ({ files: changed }) => {
   for (const { kind, id, file, version } of changed) if (file === undefined) files.told(kind, id, version);
 });
 onAgain(() => files.again());
 
+beforeMoving({ save: () => files.flush(), isOwn: unsaved.isOwn });
 window.addEventListener("pagehide", () => void files.flush());
 
 /** A document and how it stands, drawn again when that changes. `file` has `change`, `undo` and `redo`. */

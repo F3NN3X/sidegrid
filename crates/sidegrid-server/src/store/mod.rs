@@ -403,6 +403,13 @@ impl Store {
         }
     }
 
+    fn without_file(&self, doc: &Doc) -> Option<Value> {
+        match doc.kind {
+            Kind::Settings => Some(settings::without_file(&self.root)),
+            _ => doc.default(),
+        }
+    }
+
     fn keep_good(&self, settings: &[u8]) {
         let file = self.root.join(LAST_GOOD);
         if !matches!(disk::read(&self.root, &file), Ok(Some(kept)) if kept == settings) {
@@ -457,7 +464,7 @@ impl Store {
             self.bytes(doc)?
         };
         let Some(bytes) = bytes else {
-            let default = doc.default().ok_or(Refused::Missing)?;
+            let default = self.without_file(doc).ok_or(Refused::Missing)?;
             return Ok(Read {
                 json: default.to_string().into_bytes(),
                 version: None,
@@ -609,7 +616,10 @@ impl Store {
                         .map_err(|why| Refused::Broken(why, version.clone()))?;
                     (old, MadeFrom::Version(version))
                 }
-                None => (doc.default().ok_or(Refused::Missing)?, MadeFrom::Nothing),
+                None => (
+                    self.without_file(doc).ok_or(Refused::Missing)?,
+                    MadeFrom::Nothing,
+                ),
             };
             let mut new = old.clone();
             change(&mut new);

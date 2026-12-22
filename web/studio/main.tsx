@@ -2,6 +2,8 @@ import { createRoot } from "react-dom/client";
 import "../ui/base.css";
 // Here, not only in what is loaded below: the app gives its token as soon as this page is there.
 import "./server.ts";
+// Before anything looks at what the browser keeps.
+import "./moved.ts";
 
 /** Which of the app's windows this is (desktop/src/windows.rs). Each loads only its own part. */
 async function part() {

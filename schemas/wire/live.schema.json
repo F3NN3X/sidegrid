@@ -42,6 +42,9 @@
     },
     "files": {
       "$ref": "#/$defs/files"
+    },
+    "moved": {
+      "$ref": "#/$defs/moved"
     }
   },
   "additionalProperties": false,
@@ -513,7 +516,7 @@
               },
               "fields": {
                 "type": "array",
-                "description": "All that the tool is given. Each is shown by itself, whole and as text, so none can pass for another. A character that isn't seen is written as its code, such as \\u{202e}, and a line break as \u23ce. The page keeps each in a box of its own that cuts what sticks out, and writes it from left to right whatever its letters are.",
+                "description": "All that the tool is given. Each is shown by itself, whole and as text, so none can pass for another. A character that isn't seen is written as its code, such as \\u{202e}, and a line break as ⏎. The page keeps each in a box of its own that cuts what sticks out, and writes it from left to right whatever its letters are.",
                 "items": {
                   "type": "object",
                   "title": "WireLiveAskField",
@@ -602,6 +605,27 @@
       },
       "required": [
         "files"
+      ],
+      "additionalProperties": false
+    },
+    "moved": {
+      "type": "object",
+      "description": "The server listens at another port from now on, and soon no more at the one this connection came by. A page goes to the new one, wherever it was before. Every page hears it, a display's too, and one that connects at the old port hears only that.",
+      "properties": {
+        "from": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "to": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      },
+      "required": [
+        "from",
+        "to"
       ],
       "additionalProperties": false
     }

@@ -129,6 +129,12 @@ pub async fn put_back(State(shared): App, Path((kind, id)): Name, headers: Heade
     saved(&shared, StatusCode::CREATED, put.await?).await
 }
 
+/// The last settings that could be used, in the place of a file that can't be.
+pub async fn settings_back(State(shared): App) -> Answer {
+    let back = Arc::clone(&shared).files(|store| store.last_good_back());
+    saved(&shared, StatusCode::OK, back.await?).await
+}
+
 /// What the checker says about it, without saving it.
 pub async fn check(State(shared): App, Path((kind, id)): Name, body: Bytes) -> Answer {
     let doc = Doc::new(Kind::named(&kind)?, Some(&id))?;
