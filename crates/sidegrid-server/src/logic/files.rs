@@ -119,7 +119,7 @@ fn text(value: &Value, key: &str) -> String {
 
 /// Whether a condition asks for what only a page knows: the readings that are kept, or what its display does. Those are not looked up
 /// here, so nothing can be decided by them.
-fn is_undecided(condition: &Condition) -> bool {
+pub(super) fn is_undecided(condition: &Condition) -> bool {
     names_in(condition).iter().any(|name| only_on_a_page(name))
 }
 

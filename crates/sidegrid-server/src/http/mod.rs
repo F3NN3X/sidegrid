@@ -29,6 +29,7 @@ mod patient;
 mod places;
 mod plugin_picture;
 mod programs;
+mod rules;
 mod sensors;
 mod status;
 pub mod table;

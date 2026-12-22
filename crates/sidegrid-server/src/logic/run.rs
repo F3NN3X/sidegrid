@@ -235,6 +235,10 @@ impl Run {
                 wish.done.push(done);
                 self.read();
             }
+            Ask::Rules(screen, said) => {
+                let time = self.clock.time();
+                let _ = said.send(self.brain.rules(&screen, time));
+            }
             Ask::Act(display, acts, done) => {
                 let is_new = display.as_ref().is_some_and(|id| !self.brain.has(id));
                 let is_there = |act: &Act| match act {

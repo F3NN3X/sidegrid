@@ -1,9 +1,9 @@
 import { type PointerEvent, useState } from "react";
 import type { Box } from "../../../engine/grid/place.ts";
+import { follow } from "../../frame/follow.ts";
 import type { DeskApi } from "../desk/api.ts";
 import styles from "../desk/over.module.css";
 import type { Editing } from "../editing.ts";
-import { follow } from "../place/follow.ts";
 import { styleOf } from "../place/ghost.tsx";
 
 const touches = (a: Box, b: Box) =>

@@ -91,6 +91,11 @@ struct Open {
     back: bool,
 }
 
+/// Milliseconds a rule has to hold.
+fn long_enough(rule: &Rule) -> u64 {
+    (rule.for_.unwrap_or(HELD).max(0.0) * 1000.0) as u64
+}
+
 impl Pages {
     pub fn new(setup: Setup) -> Self {
         let page = setup
@@ -118,6 +123,26 @@ impl Pages {
 
     pub fn state(&self) -> &State {
         &self.state
+    }
+
+    /// The rules that hold now, each with when it has held long enough.
+    pub fn holding(&self) -> impl Iterator<Item = (&str, u64)> {
+        self.rules().filter_map(|rule| {
+            let (_, since) = self.held.get(rule.id.as_str())?;
+            Some((rule.id.as_str(), since + long_enough(rule)))
+        })
+    }
+
+    /// The rule that put the page there, also while an alert has another one over it. None when it is gone or shows another page by now:
+    /// while the rules wait, the page stays as it was.
+    pub fn decided(&self) -> Option<&str> {
+        let state = (&self.state.page, &self.state.why);
+        let (page, why) = self.under.as_ref().map_or(state, |(page, why)| (page, why));
+        let Why::Rule(id) = why else { return None };
+        let mut rules = self.setup.rules.iter();
+        rules
+            .any(|rule| rule.id.as_str() == id && rule.page.as_str() == page)
+            .then_some(id)
     }
 
     /// The names the rules read.
@@ -167,7 +192,7 @@ impl Pages {
             };
             for rule in self.rules() {
                 if let Some((_, since)) = self.held.get(rule.id.as_str()) {
-                    soonest(since + (rule.for_.unwrap_or(HELD).max(0.0) * 1000.0) as u64);
+                    soonest(since + long_enough(rule));
                 }
             }
             if let Some(until) = self.state.wait_until {
@@ -309,10 +334,9 @@ impl Pages {
             .rules()
             .filter(|rule| self.has(rule.page.as_str()))
             .find(|rule| {
-                let held_for = (rule.for_.unwrap_or(HELD).max(0.0) * 1000.0) as u64;
                 self.held
                     .get(rule.id.as_str())
-                    .is_some_and(|(_, since)| now >= since + held_for)
+                    .is_some_and(|(_, since)| now >= since + long_enough(rule))
             })
             .map(|rule| (rule.id.to_string(), rule.page.to_string()));
         match winner {

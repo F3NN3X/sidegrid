@@ -1,6 +1,6 @@
 import { useEffect } from "react";
+import { giveUp } from "../../frame/follow.ts";
 import { TEXTS } from "../../frame/keys.ts";
-import { giveUp } from "../place/follow.ts";
 
 /** So long a finger or a pen stays, in ms, and goes no more than so many px meanwhile. */
 const [LONG, STILL] = [500, 8];

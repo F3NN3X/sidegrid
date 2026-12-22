@@ -1,0 +1,141 @@
+import { button, LONG, range } from "../made-up.mjs";
+
+const card = (id, widget, at) => ({ id, widget: `sidegrid/${widget}`, at });
+const page = (id, title, cards) => ({ id, title, cards });
+const pages = [
+  page("main", "Main", [card("system", "system", [0, 0, 6, 12]), card("clock", "clock", [6, 0, 6, 12])]),
+  page("gaming", "Gaming", [card("cpu", "cpu", [0, 0, 6, 12]), card("gpu", "gpu", [6, 0, 6, 12])]),
+  page("music", "Music", [card("playing", "now-playing", [0, 0, 12, 12])]),
+];
+const screen = (title, rules, more) => ({
+  format: 1,
+  title,
+  size: { width: 1920, height: 550 },
+  grid: { columns: 12, rows: 12, gap: 8, pad: 8 },
+  theme: "sidegrid/classic",
+  pages,
+  rules,
+  ...more,
+});
+const load = { value: "cpu.load", above: 5 };
+const deep = {
+  any: [
+    "game.running",
+    { all: [load, { any: ["obs.streaming", { all: ["media.playing", { value: "game.name", has: "x" }] }] }] },
+  ],
+};
+const several = { all: [load, "!obs.streaming", { any: [{ value: "media.title", is: "" }, "game.running"] }] };
+const usual = [
+  { id: "game", when: "game.running", page: "gaming" },
+  { id: "hot", when: { value: "cpu.temp", above: 5 }, page: "gaming", for: 10 },
+  { id: "music", when: "media.playing", page: "music" },
+  { id: "busy", when: load, page: "main" },
+  { id: "words", when: { value: "obs.state", is: ["live", "recording"] }, page: "main", off: true },
+];
+const odd = [
+  { id: "gone", when: "game.running", page: "party" },
+  { id: "value", when: { value: "libre.no-such.thing", above: 80 }, page: "music" },
+  { id: "deep", when: deep, page: "main" },
+  { id: "several", when: several, page: "gaming" },
+  { id: "bytes", when: { value: "mem.used", above: 8_000_000_000 }, page: "music", for: 0 },
+];
+const forty = range(40).map((i) => page(`p${i}`, i % 9 === 4 ? LONG.slice(0, 40) : `Page ${i + 1}`, []));
+const many = range(60).map((i) => ({
+  id: `r${i}`,
+  when: i % 7 === 3 ? { value: "game.name", has: LONG } : { value: "cpu.temp", above: 20 + i },
+  page: `p${i % 40}`,
+}));
+const files = {
+  "screens/rules": screen("Desk", usual),
+  "screens/rules-none": screen("Kitchen", []),
+  "screens/rules-many": screen(LONG.slice(0, 58), many, { pages: forty }),
+};
+
+const now = Date.now();
+const display = (id, title, more) => ({
+  ...{ id, title, connections: 1, page: "gaming", rule: "hot", holding: [], locked: false },
+  ...{ fixed: false, off: false, starts: false, alert: false },
+  ...more,
+});
+/** What the server says of these rules, with these true. */
+const said = (rules, holds, displays, more = {}) => ({
+  rules: rules.map((rule) => ({ rule, holds: holds.includes(rule.id), lacks: [], ...more[rule.id] })),
+  displays: displays.map((one) => ({ ...one, holding: holds.map((id) => ({ id, at: now - 60_000 })) })),
+});
+const HOLDS = ["hot", "busy"];
+const answers = (...displays) => ({ "/api/rules": said(usual, HOLDS, displays) });
+const left = display("left", "Desk panel");
+const oddAnswers = {
+  "/api/files/screens/rules": screen("Desk", odd),
+  "/api/rules": said(odd, ["several"], [display("left", "Desk panel", { rule: "several" })], {
+    value: { lacks: ["libre.no-such.thing"] },
+  }),
+};
+const right = display("right", LONG, { page: "music", rule: undefined, waits: now + 200_000 });
+
+const at = (name, more) => ({
+  name,
+  at: "rules/rules",
+  answers: answers(left),
+  until: (p) => p.getByText("Shown now"),
+  ...more,
+});
+const open = (place) => (p) => p.locator('[data-part="open"]').nth(place).click();
+const seen = { until: (p) => p.locator("[data-rule]"), act: (p) => p.waitForTimeout(700) };
+
+export const states = [
+  // Those of one state are there for all of them.
+  at("usual", { files }),
+  at("open", { act: open(1) }),
+  at("no-display", { answers: answers(), until: (p) => p.getByText("True now, but no display").first() }),
+  at("two", { answers: answers(left, right) }),
+  at("on-which", {
+    answers: answers(left, right),
+    open: (p) => button(p, "Try Gaming on a display").first().click(),
+  }),
+  at("tried", {
+    answers: answers(display("left", "Desk panel", { page: "music", tried: { page: "music", until: now + 9e6 } })),
+    until: (p) => p.getByText("because you try it out"),
+  }),
+  at("touched", {
+    answers: answers(display("left", "Desk panel", { rule: undefined, waits: now + 9e6 })),
+    until: (p) => p.getByText("somebody touched").first(),
+  }),
+  at("page", { at: "rules/rules/gaming" }),
+  at("none", { at: "rules/rules-none", answers: {}, until: (p) => button(p, "New rule") }),
+  at("new", {
+    at: "rules/rules-none",
+    answers: {},
+    until: (p) => button(p, "New rule"),
+    async act(p) {
+      await button(p, "New rule").click();
+      await button(p, "Choose a value").click();
+      await p.getByRole("combobox", { name: "Search the values" }).fill("processor load");
+      await p.keyboard.press("Enter");
+      await p.getByRole("radio", { name: "Gaming" }).click();
+    },
+  }),
+  at("odd", {
+    ...seen,
+    answers: oddAnswers,
+  }),
+  at("deep", {
+    until: (p) => p.locator("[data-rule]"),
+    act: open(2),
+    answers: oddAnswers,
+  }),
+  at("several", {
+    until: (p) => p.locator("[data-rule]"),
+    act: open(3),
+    answers: oddAnswers,
+  }),
+  at("many", { at: "rules/rules-many", answers: {}, ...seen }),
+  at("gone", { answers: { "/api/rules": "gone" }, ...seen }),
+  at("edit", {
+    at: "edit/rules/gaming",
+    async act(p) {
+      await p.locator('[data-part="open"]').first().click();
+      await p.getByText("Shown by itself").scrollIntoViewIfNeeded();
+    },
+  }),
+];

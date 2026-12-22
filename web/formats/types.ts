@@ -9100,6 +9100,104 @@ export interface WireRestored {
   backup: string;
 }
 /**
+ * GET /api/rules: how the rules of one of the user's screens stand now, and what decides on each display that shows it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireRules".
+ */
+export interface WireRules {
+  /**
+   * In the order of the file.
+   */
+  rules: WireRule[];
+  /**
+   * Each display that shows the screen now.
+   */
+  displays: WireRulesDisplay[];
+}
+export interface WireRule {
+  /**
+   * As the file has it. One of another version can have more in it, or something else.
+   */
+  rule: {
+    [k: string]: unknown;
+  };
+  /**
+   * It is true now.
+   */
+  holds: boolean;
+  /**
+   * Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true.
+   */
+  never?: "page" | "unread";
+  /**
+   * The values it asks for that nobody knows now. Left out: it is never true.
+   */
+  lacks?: string[];
+}
+export interface WireRulesDisplay {
+  id: string;
+  title: string;
+  /**
+   * How many pages are connected with it now.
+   */
+  connections: number;
+  /**
+   * The page that is on it.
+   */
+  page: string;
+  /**
+   * The rule that has put its page there, also when another one lies over that now. Left out: none that is there has.
+   */
+  rule?: string;
+  /**
+   * The rules that hold.
+   */
+  holding: WireHolding[];
+  /**
+   * Its page is locked.
+   */
+  locked: boolean;
+  /**
+   * It is set to show one page.
+   */
+  fixed: boolean;
+  /**
+   * Rules don't change its page.
+   */
+  off: boolean;
+  /**
+   * The server has just started, and its sources haven't said anything yet.
+   */
+  starts: boolean;
+  /**
+   * An alert has opened another page over it.
+   */
+  alert: boolean;
+  /**
+   * Somebody touched it, so its rules wait until then, in milliseconds since 1970.
+   */
+  waits?: number;
+  tried?: WireTriedPage;
+}
+export interface WireHolding {
+  id: string;
+  /**
+   * When it has held long enough, in milliseconds since 1970.
+   */
+  at: number;
+}
+/**
+ * A page that is only tried out on it.
+ */
+export interface WireTriedPage {
+  page: string;
+  /**
+   * When it goes back by itself, in milliseconds since 1970.
+   */
+  until: number;
+}
+/**
  * The answer to a write that was done.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -9388,6 +9486,26 @@ export interface WireTried {
    * The fingerprint of the certificate the server shows, when that is why it isn't asked. The user can accept it.
    */
   certificate?: string;
+}
+/**
+ * The body of POST /api/rules/try: shows a page on one display for a moment.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireTryPage".
+ */
+export interface WireTryPage {
+  display: string;
+  show?: WirePageToTry;
+}
+/**
+ * Left out: what is tried out ends.
+ */
+export interface WirePageToTry {
+  /**
+   * Such as mine/desk. The display has to show it now.
+   */
+  screen: string;
+  page: string;
 }
 /**
  * The body of POST /api/connections, PUT /api/connections/{id} and POST /api/connection-try: what was typed.

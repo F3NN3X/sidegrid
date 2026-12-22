@@ -31,6 +31,12 @@ pub enum Act {
     /// Another screen; None: its own.
     Screen(Option<String>),
     EndWait,
+    /// Shows a page of this screen for a moment, whatever the rules say. When the display has another screen by now, nothing is done.
+    Try {
+        screen: String,
+        page: String,
+    },
+    EndTry,
     Lock,
     Next,
     Back,
@@ -248,6 +254,12 @@ impl Brain {
                 out
             }
             Act::Seen(alert) => {
+                let is_it = |desk: &&mut Desk| display.is_none_or(|id| desk.id == id);
+                let tries = self.desks.iter_mut().filter(is_it);
+                if let Some(desk) = tries.into_iter().find(|desk| desk.is_tried(alert)) {
+                    desk.end_try();
+                    return Ok(());
+                }
                 let desk = display.map(|id| self.desks.iter().find(|desk| desk.id == id));
                 if desk.is_some_and(|desk| desk.is_none_or(|desk| !desk.shows(alert))) {
                     return Err(No::Missing);
@@ -288,6 +300,8 @@ impl Brain {
                 }
                 Act::Screen(screen) => desk.show(screen.as_deref(), &self.found, now),
                 Act::EndWait if self.decides => desk.end_wait(known, now),
+                Act::Try { page, .. } => desk.try_out(page, now),
+                Act::EndTry => desk.end_try(),
                 Act::Lock => desk.lock(now),
                 Act::Next => desk.turn(true, now),
                 Act::Back => desk.turn(false, now),
@@ -296,6 +310,12 @@ impl Brain {
                 _ => {}
             }
         }
+    }
+
+    /// How the rules of this screen stand on each display that shows it now.
+    pub fn rules(&self, screen: &str, time: Time) -> Vec<Value> {
+        let its = self.desks.iter().filter(|desk| desk.name() == screen);
+        its.map(|desk| desk.stands(self.decides, time)).collect()
     }
 
     /// A Windows notification came.

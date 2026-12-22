@@ -508,3 +508,30 @@ fn editing_the_winning_rule_changes_its_target_and_removing_it_returns_home() {
     pages.replace(setup(json!([])), 8 * MIN);
     assert_eq!(at(&pages.look(8 * MIN, &on)).0, "pc");
 }
+
+#[test]
+fn a_rule_decided_only_as_long_as_it_is_there_and_shows_that_page() {
+    let on = values(&[("game.running", json!(true))]);
+    let to =
+        |page: &str| json!([{ "id": "gaming", "when": "game.running", "page": page, "for": 0 }]);
+    let hold: [fn(&mut Pages); 2] = [
+        |pages| drop(pages.touch(S)),
+        |pages| drop(pages.lock(S, true)),
+    ];
+    for hold in hold {
+        let mut pages = Pages::new(setup(to("game")));
+        pages.look(0, &on);
+        hold(&mut pages);
+        assert_eq!(pages.decided(), Some("gaming"));
+        // Another page, gone, and another rule with its id: the display stays where it is, and no rule put it there.
+        for rules in [to("music"), json!([]), to("pc")] {
+            pages.replace(setup(rules), 2 * S);
+            assert_eq!(pages.look(2 * S, &on).state.page, "game");
+            assert_eq!(pages.decided(), None);
+        }
+        pages.alert_go(3 * S, "hot", "home", true);
+        assert_eq!(pages.decided(), None, "under an alert");
+        pages.replace(setup(to("game")), 4 * S);
+        assert_eq!(pages.decided(), Some("gaming"), "as it was");
+    }
+}

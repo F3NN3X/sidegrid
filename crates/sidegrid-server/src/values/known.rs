@@ -61,6 +61,16 @@ impl Known {
         self.look(values);
     }
 
+    /// What these are at this moment. The sources read nothing more for it than they do already.
+    pub fn once(names: Vec<String>, values: &Values) -> Self {
+        let mut known = Self {
+            names,
+            ..Self::default()
+        };
+        known.look(values);
+        known
+    }
+
     /// Looks again. Whether anything is another one.
     pub fn look(&mut self, values: &Values) -> bool {
         let (names, seen, own) = (&self.names, &mut self.seen, &mut self.values);

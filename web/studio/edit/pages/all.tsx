@@ -11,9 +11,9 @@ import type { Page } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { useRested } from "../../draw/rested.ts";
 import { Small } from "../../draw/small.tsx";
+import { follow } from "../../frame/follow.ts";
 import { isTaken } from "../../frame/keys.ts";
 import type { Editing } from "../editing.ts";
-import { follow } from "../place/follow.ts";
 import styles from "./all.module.css";
 import { orderPage } from "./changes.ts";
 

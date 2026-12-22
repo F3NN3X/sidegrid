@@ -74,6 +74,16 @@ export const ICONS = {
       <path d="M9 20h6" />
     </>
   ),
+  grip: (
+    <>
+      <circle cx="9" cy="12" r="1" />
+      <circle cx="9" cy="5" r="1" />
+      <circle cx="9" cy="19" r="1" />
+      <circle cx="15" cy="12" r="1" />
+      <circle cx="15" cy="5" r="1" />
+      <circle cx="15" cy="19" r="1" />
+    </>
+  ),
   hand: (
     <>
       <path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2" />
@@ -193,6 +203,13 @@ export const ICONS = {
   right: (
     <>
       <path d="m9 18 6-6-6-6" />
+    </>
+  ),
+  rules: (
+    <>
+      <rect width="8" height="8" x="3" y="3" rx="2" />
+      <path d="M7 11v4a2 2 0 0 0 2 2h4" />
+      <rect width="8" height="8" x="13" y="13" rx="2" />
     </>
   ),
   screens: (

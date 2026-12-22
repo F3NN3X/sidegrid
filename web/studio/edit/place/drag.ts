@@ -3,10 +3,10 @@ import type { PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import type { Card } from "../../../formats/types.ts";
 import type { How } from "../../files/document.ts";
+import { follow, giveUp } from "../../frame/follow.ts";
 import { say } from "../../frame/messages.tsx";
 import type { DeskApi } from "../desk/api.ts";
 import type { Editing } from "../editing.ts";
-import { follow, giveUp } from "./follow.ts";
 import { cellAt, cellsIn, groundOf, isOnScreen } from "./ground.ts";
 import {
   type AllLand,

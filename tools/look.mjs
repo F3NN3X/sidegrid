@@ -9,7 +9,6 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
 import { build } from "vite";
 import { giveToken, ownServer } from "../tests/e2e/server.mjs";
-import { icons } from "./icons.mjs";
 import { findings } from "./look/findings.mjs";
 import { sensors } from "./look/made-up.mjs";
 
@@ -27,7 +26,6 @@ const AT_ONCE = 4;
  * What the studio is looked at in: a file per section in look/states/, which has its name.
  *   name      what the picture is called
  *   at        where it is, when that is not just the section
- *   page      a script that is looked at instead of the studio, for a part that no section has yet. `at` is what its address says
  *   files     what the user has made, by its name in the server's files. Those of all states are there for each of them
  *   before    what else lies in the server's folder, put there by a function that is given it
  *   answers   what the server is made to say, by its path. "gone": it doesn't answer. `{ events }`: a stream. A function: what it says
@@ -81,25 +79,6 @@ for (const { before } of all) before?.(server.folder);
 const browser = await chromium.launch();
 let pictures = 0;
 
-const scripts = new Map();
-/** A page of its own at the studio's address, so it may ask the server what the studio may. */
-async function alone(page, { page: input, at = "" }) {
-  if (!scripts.has(input)) {
-    const options = { write: false, rolldownOptions: { input: resolve(input) } };
-    scripts.set(input, build({ configFile: false, logLevel: "warn", plugins: [icons()], build: options }));
-  }
-  const { output } = await scripts.get(input);
-  const script = output.find((file) => file.type === "chunk").code;
-  const style = output.find((file) => file.fileName.endsWith(".css"))?.source ?? "";
-  const send = (path, contentType, body) =>
-    page.route(`**/studio/${path}`, (route) => route.fulfill({ contentType, body }));
-  await send("alone.js", "text/javascript", script);
-  await send("alone.css", "text/css", String(style));
-  const head = '<!doctype html><link rel="stylesheet" href="alone.css">';
-  await send("alone.html", "text/html", `${head}<div id="app"></div><script type="module" src="alone.js"></script>`);
-  await page.goto(server.studio(at).replace("/studio/", "/studio/alone.html"));
-}
-
 /** The studio in one state, ready to be looked at. */
 async function open(state, options) {
   const page = await browser.newPage(options);
@@ -119,8 +98,7 @@ async function open(state, options) {
         return route.fulfill(isStream ? { contentType: "text/event-stream", body: answer.events } : { json: answer });
       },
     );
-  if (state.page) await alone(page, state);
-  else await page.goto(server.studio(state.at ?? state.section));
+  await page.goto(server.studio(state.at ?? state.section));
   await giveToken(page, token);
   await state.until(page).first().waitFor();
   await state.act?.(page);
