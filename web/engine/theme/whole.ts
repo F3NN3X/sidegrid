@@ -3,6 +3,8 @@
 import type {
   Box,
   Colors,
+  EffectChanges,
+  Effects,
   ElementStyles,
   Fill,
   Motion,
@@ -45,6 +47,8 @@ export interface Whole {
   motion: Motion;
   /** The drawings, icons and scripts of the theme, for who draws with them. */
   files: Pick<WireTheme, "drawings" | "icons" | "effects" | "images">;
+  /** Its effects, what its options are for them, and which of them the user switched off. */
+  effects?: { version: string; options: WireTheme["options"]; made: Effects; off: EffectChanges["off"] };
   odd: Odd[];
   /** What of the theme isn't as it says, in a sentence each. */
   said: string[];
@@ -292,7 +296,8 @@ export function wholeOf(given: Given): Whole {
   const { fill = "screen", drawing = [] } = theme?.theme.background ?? classic.background ?? {};
   const back = filling(fill, "own", palette);
   if (!back) say("The background isn't known, so it is the screen's colour.");
-  const { drawings = {}, icons = {}, effects = {}, images = [] } = theme ?? {};
+  const { drawings = {}, icons = {}, effects = {}, images = [], version = "", options = {} } = theme ?? {};
+  const made = theme?.theme.effects;
   return {
     colors,
     palette,
@@ -302,6 +307,7 @@ export function wholeOf(given: Given): Whole {
     icons: { width: theme?.theme.icons?.width ?? classic.icons?.width ?? 2 },
     motion: { ...classic.motion, ...theme?.theme.motion },
     files: { drawings, icons, effects, images },
+    effects: made && { version, options, made, off: changes?.effects?.off },
     odd,
     said,
   };

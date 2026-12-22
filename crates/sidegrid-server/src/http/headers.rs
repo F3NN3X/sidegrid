@@ -24,9 +24,24 @@ const POLICY_UNFRAMED: &str = concat!(
     "; frame-ancestors 'self'"
 );
 
-/// `framed`: another program may show it in a frame, as a display's page may be.
-pub fn put(answer: &mut Response, framed: bool) {
-    let policy = if framed { POLICY } else { POLICY_UNFRAMED };
+/// The worker that runs the effects of themes: scripts of strangers, each shut in a sandbox. It is handed all it needs, so it may load
+/// nothing and reach nobody. The sandbox is WebAssembly, which no page of ours may run itself.
+const POLICY_WORKER: &str = "default-src 'none'; connect-src 'none'; script-src 'wasm-unsafe-eval'; base-uri 'none'; form-action 'none'";
+
+/// What an answer is, as far as its headers care.
+pub enum Kind {
+    Page,
+    /// Another program may show it in a frame, as a display's page may be.
+    Framed,
+    Worker,
+}
+
+pub fn put(answer: &mut Response, kind: Kind) {
+    let policy = match kind {
+        Kind::Framed => POLICY,
+        Kind::Page => POLICY_UNFRAMED,
+        Kind::Worker => POLICY_WORKER,
+    };
     let headers = answer.headers_mut();
     for (name, value) in [
         (header::CONTENT_SECURITY_POLICY, policy),

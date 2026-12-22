@@ -6,8 +6,12 @@ const uncurry = proto.bind.bind(proto.call);
 for (const shared of [Object.prototype, Array.prototype]) Object.defineProperty(shared, 'toJSON', { value: undefined, writable: false, configurable: false });
 // A new property on Array.prototype would be seen by every array the harness makes.
 Object.preventExtensions(Array.prototype);
+// How long a list of numbers is, is asked of what all of them share.
+Object.freeze(Object.getPrototypeOf(Float32Array.prototype));
+Object.freeze(Float32Array.prototype);
 export const K = Object.freeze({
   Arr: Array,
+  Floats: Float32Array,
   Prox: Proxy,
   Err: Error,
   Num: Number,

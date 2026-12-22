@@ -4,6 +4,9 @@ import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState } from
 import { createPortal } from "react-dom";
 import type { Page, Screen, Widget } from "../formats/types";
 import { Card, Place } from "./card";
+import type { Now } from "./effects/effects";
+import { Loads } from "./effects/loads";
+import { useEffects } from "./effects/use";
 import { Fitter } from "./fit/fit";
 import { freeInside, freeRound, type Item, place, type Size } from "./grid/place";
 import { whyGone } from "./missing";
@@ -134,13 +137,18 @@ function usePlaces(items: Item[]): { id: string; item?: Item }[] {
 }
 
 /** What all cards of a stage share, once its readers are there. */
-function useShared(source: Source, readers: Readers | undefined, fitter: Fitter): Shared | undefined {
+function useShared(
+  source: Source,
+  readers: Readers | undefined,
+  { fitter, loads }: Pick<Shared, "fitter" | "loads">,
+): Shared | undefined {
   return useMemo(() => {
     if (!readers) return undefined;
     const history = together((...asked) => source.history(...asked));
+    const stats = new Stats(history, (key) => readers.changed(key));
     const dress: Dress = {};
-    return { source, history, stats: new Stats(history, (key) => readers.changed(key)), readers, fitter, dress };
-  }, [source, readers, fitter]);
+    return { source, history, stats, readers, fitter, loads, dress };
+  }, [source, readers, fitter, loads]);
 }
 
 /** Puts the theme on: one sheet that all cards share, and those of the cards that differ. No card is built again for it. */
@@ -181,6 +189,8 @@ interface Given {
   page?: string;
   /** Hears what the page wears each time that is something else, and what of it isn't as somebody wanted it. */
   worn?: (outfit: Outfit) => void;
+  /** The alert that is shown, for the effects. */
+  alert?: Now["alert"];
 }
 const NOTHING: Item[] = [];
 
@@ -207,7 +217,7 @@ export class Stage extends Component<Given, { error?: unknown; of: unknown[] }> 
   }
 }
 
-function Whole({ source, drawn: asked, page, worn }: Given) {
+function Whole({ source, drawn: asked, page, worn, alert }: Given) {
   const { host, root, size } = useRoot();
   const readers = useReaders(source);
   const painter = useRef<Painter>(undefined);
@@ -219,7 +229,8 @@ function Whole({ source, drawn: asked, page, worn }: Given) {
       }),
     [host],
   );
-  const shared = useShared(source, readers, fitter);
+  const loads = useMemo(() => new Loads(), []);
+  const shared = useShared(source, readers, { fitter, loads });
 
   const scene = useScene(source, asked, page);
   const { drawn, shown, outfit } = scene ?? { drawn: asked };
@@ -234,6 +245,7 @@ function Whole({ source, drawn: asked, page, worn }: Given) {
     [items, own.widgets, dress, size],
   );
   painter.current = useTheme(root, outfit, dress, { shared, all, worn });
+  const slot = useEffects({ source, own, page: shown?.id, outfit, items, size, loads, alert });
   // Dealt out one after the other.
   const variants = outfit?.whole.styles.get("card")?.vary?.length;
 
@@ -264,6 +276,7 @@ function Whole({ source, drawn: asked, page, worn }: Given) {
           <div className="stage" data-page={shown?.id}>
             {readers && <Back source={source} readers={readers} outfit={outfit} back={backOf(screen, shown)} />}
             <div className="frame" data-part="screen" />
+            <div className="effects" ref={slot} />
             {places.map(({ id, item }, i) => (
               <Place key={id}>{item && draw(item, i)}</Place>
             ))}

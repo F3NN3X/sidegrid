@@ -1,4 +1,6 @@
 // How everything lies, in one sheet that all stages share. The files of the elements stand beside them, and the later ones win.
+
+import effects from "./effects/effects.css?inline";
 import art from "./elements/art/art.css?inline";
 import bar from "./elements/bar/bar.css?inline";
 import box from "./elements/box/box.css?inline";
@@ -37,6 +39,7 @@ const ALL = [
   art,
   image,
   list,
+  effects,
 ];
 
 let sheet: CSSStyleSheet | undefined;

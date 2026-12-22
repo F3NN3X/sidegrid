@@ -1,10 +1,11 @@
 // The harness of an effect check, in a module of its own: it imports the effect, which has no way to reach what is in here.
-// It stands in for what the app gives an effect (fx and g): it counts what is drawn and paints it into a small grid of light, as the
-// lab does, to judge whether the picture flashes. It uses only what the guard module kept, and answers with a text it builds
-// itself, so nothing the effect changes can change the answer.
+// It stands in for what the app gives an effect (fx and g): it counts what is drawn and paints it into a small grid, to judge whether the
+// picture flashes, by the page's own rule. It uses only what the guard module kept, and answers with a text it builds itself, so nothing
+// the effect changes can change the answer.
 import { K } from 'guard.js';
+import { Flashes, FLASH_SHARE, NUMBERS } from 'turns.js';
 import effect from 'effect.js';
-const { Arr, Prox, Err, Num, Str, create, freeze, isArray, hasOwn, indexOf, slice, charCodeAt, fromCharCode, floor, ceil, max, min, abs, hypot, cos, sin, PI, Inf } = K;
+const { Arr, Floats, Prox, Err, Num, Str, create, freeze, isArray, hasOwn, indexOf, slice, charCodeAt, fromCharCode, floor, ceil, max, min, abs, hypot, cos, sin, PI, Inf } = K;
 const WIDE = 24, HIGH = 14, CELLS = WIDE * HIGH, DT = 1000 / 30, MOST = 50;
 const SIZE = { w: 1280, h: 720 };
 const clamp = (v, low, high) => max(low, min(high, v));
@@ -22,7 +23,7 @@ const hex = (h) => {
     return v / 255;
   };
   const r = at(1), g = at(3), b = at(5);
-  return r < 0 || g < 0 || b < 0 ? null : 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return r < 0 || g < 0 || b < 0 ? null : { luma: 0.2126 * r + 0.7152 * g + 0.0722 * b, red: r - g - b };
 };
 const quote = (text) => {
   let out = '"';
@@ -79,8 +80,8 @@ export function sidegridTrial(plan) {
   const images = [];
   const imagesSeen = create(null);
   let things = 0;
-  const cell = new Arr(CELLS);
-  for (let i = 0; i < CELLS; i++) cell[i] = plan.card;
+  // What the drawing does to each cell, as turns.js reads it: its light, its red, and how much it covers.
+  let cells = new Floats(CELLS * NUMBERS);
   const clips = [];
   const colour = (c) => {
     if (typeof c !== 'string') return null;
@@ -92,10 +93,10 @@ export function sidegridTrial(plan) {
         written[written.length] = c;
       }
       const l = hex(c);
-      return l == null ? null : { luma: l, share: 1 };
+      return l == null ? null : { luma: l.luma, red: l.red, share: 1 };
     }
     const share = slash < 0 ? 1 : clamp(num(slice(c, slash + 1)), 0, 100) / 100;
-    return { luma: plan.luma[base], share };
+    return { luma: plan.luma[base], red: plan.red[base], share };
   };
   // What a paint puts on the picture: a light and how much of it.
   const made = create(null);
@@ -120,16 +121,17 @@ export function sidegridTrial(plan) {
         }
       }
     }
-    let sum = 0, n = 0, share = 0;
+    let sum = 0, red = 0, n = 0, share = 0;
     for (let i = 0; i < items.length; i++) {
       const k = colour(items[i][0]);
       if (k && k.luma != null) {
         sum += k.luma;
+        red += k.red;
         share += k.share * clamp(num(items[i][1]), 0, 1);
         n++;
       }
     }
-    return n ? { luma: sum / n, a: a * (share / n) } : null;
+    return n ? { luma: sum / n, red: red / n, a: a * (share / n) } : null;
   };
   const clipped = (x0, y0, x1, y1) => {
     if (clips.length === 0) return [x0, y0, x1, y1];
@@ -138,7 +140,10 @@ export function sidegridTrial(plan) {
     return box;
   };
   const lay = (i, k, paint) => {
-    cell[i] = cell[i] * (1 - paint.a * k) + paint.luma * paint.a * k;
+    const share = paint.a * k, at = i * NUMBERS;
+    cells[at] = cells[at] * (1 - share) + paint.luma * share;
+    cells[at + 1] = cells[at + 1] * (1 - share) + paint.red * share;
+    cells[at + 2] = cells[at + 2] * (1 - share) + share;
   };
   const cw = SIZE.w / WIDE, ch = SIZE.h / HIGH;
   // Covers the cells under a box with the share of each the shape takes up: exactly for a rectangle, by four points otherwise.
@@ -258,7 +263,7 @@ export function sidegridTrial(plan) {
         images[images.length] = s;
       }
       x = num(x); y = num(y); w = num(w); h = num(h);
-      cover(min(x, x + w), min(y, y + h), max(x, x + w), max(y, y + h), null, { luma: 0.5, a: clamp(o.alpha != null ? num(o.alpha) : 1, 0, 1) });
+      cover(min(x, x + w), min(y, y + h), max(x, x + w), max(y, y + h), null, { luma: 0.5, red: 0, a: clamp(o.alpha != null ? num(o.alpha) : 1, 0, 1) });
     },
     inside: (c, fn) => {
       if (c && typeof fn === 'function') {
@@ -301,39 +306,20 @@ export function sidegridTrial(plan) {
   effect(fx);
   const fire = [['arrive', { card: cards[0] }], ['state', { card: cards[1], to: 'danger' }], ['change', { card: cards[2], up: true }], ['page', {}], ['alert', { to: 'danger' }], ['touch', { x: 640, y: 360 }]];
   const drawn = [];
-  // As the lab judges it: a quarter of the picture changing clearly between light and dark, in turn, is a flash.
-  let ref = null, dir = 0, times = [], most = 0;
+  const flashes = new Flashes();
+  let isFlashing = false;
   for (let i = 0; i < plan.frames; i++) {
     if (i >= 10 && i < 10 + fire.length) {
       const list = handlers[fire[i - 10][0]] || [];
       for (let k = 0; k < list.length; k++) list[k](fire[i - 10][1]);
     }
     things = 0;
-    for (let k = 0; k < CELLS; k++) cell[k] = plan.card;
+    cells = new Floats(CELLS * NUMBERS);
     for (let k = 0; k < frames.length; k++) frames[k](i * DT, DT, g);
     drawn[drawn.length] = things;
-    const now = new Arr(CELLS);
-    for (let k = 0; k < CELLS; k++) now[k] = cell[k];
-    if (!ref) ref = now;
-    let up = 0, down = 0;
-    for (let k = 0; k < CELLS; k++) {
-      if (now[k] - ref[k] > 0.1) up++;
-      if (ref[k] - now[k] > 0.1) down++;
-    }
-    const way = up > CELLS / 4 ? 1 : down > CELLS / 4 ? -1 : 0;
-    if (way) {
-      ref = now;
-      if (way !== dir) {
-        dir = way;
-        times[times.length] = i * DT;
-      }
-    }
-    const kept = [];
-    for (let k = 0; k < times.length; k++) if (i * DT - times[k] < 1000) kept[kept.length] = times[k];
-    times = kept;
-    most = max(most, times.length);
+    if (flashes.see(cells, i * DT) > FLASH_SHARE) isFlashing = true;
   }
   let found = '[';
   for (let i = 0; i < problems.length; i++) found += (i ? ',' : '') + '{"kind":' + quote(problems[i].kind) + ',"name":' + quote(problems[i].name) + ',"line":' + num(problems[i].line) + '}';
-  return '{"drawn":' + numbers(drawn) + ',"flips":' + num(most) + ',"problems":' + found + '],"written":' + texts(written) + ',"images":' + texts(images) + '}';
+  return '{"drawn":' + numbers(drawn) + ',"flashes":' + (isFlashing ? 'true' : 'false') + ',"problems":' + found + '],"written":' + texts(written) + ',"images":' + texts(images) + '}';
 }

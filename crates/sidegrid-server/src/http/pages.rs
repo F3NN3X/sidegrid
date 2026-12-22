@@ -30,6 +30,11 @@ pub fn is_api(path: &str) -> bool {
     path == "/api" || path.starts_with("/api/")
 }
 
+/// The files a page runs beside itself, in a folder of their own (vite.config.ts).
+pub fn is_worker(path: &str) -> bool {
+    path.starts_with("/assets/worker/")
+}
+
 pub fn is_studio(path: &str) -> bool {
     path == "/studio" || path.starts_with("/studio/")
 }

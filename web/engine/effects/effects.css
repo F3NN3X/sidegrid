@@ -1,0 +1,40 @@
+/* The layers of the effects. Behind the cards, on them under their text, and over everything; a touch goes through all of them. */
+.stage {
+  isolation: isolate;
+}
+.effects {
+  display: contents;
+}
+.effects > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  /* All but the cards that want none. */
+  clip-path: var(--reach, none);
+}
+.effects > [data-layer="over"] {
+  z-index: 5;
+}
+.effects > .veil {
+  z-index: 6;
+}
+/* Between a card and its text there is room for a picture only while a theme has one there: each card is one piece otherwise. */
+.effects > [data-layer="cards"] {
+  z-index: 2;
+  clip-path: var(--reach-cards, none);
+}
+.stage[data-on-cards] .card {
+  z-index: auto;
+  /* What a theme draws on a card keeps it one piece, and lies below nothing then. */
+  isolation: auto;
+  --under: 0;
+}
+.stage[data-on-cards] .card > :is(.body, .trouble) {
+  position: relative;
+  z-index: 3;
+}
+.stage[data-on-cards] .card[data-floats] {
+  z-index: 4;
+}

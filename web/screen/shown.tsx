@@ -115,7 +115,9 @@ export function Shown({ gone }: { gone: () => void }) {
   return (
     <>
       {own?.screen && <Pages screen={own.screen} page={page?.page ?? undefined} />}
-      {source && own?.screen && <Stage source={source} drawn={drawn as Drawn} page={page?.page ?? undefined} />}
+      {source && own?.screen && (
+        <Stage source={source} drawn={drawn as Drawn} page={page?.page ?? undefined} alert={show} />
+      )}
       {own && !own.screen && (
         <main>
           <h1>No screen</h1>
