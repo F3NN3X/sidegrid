@@ -253,11 +253,11 @@
                   "as": { "bar": "item.load", "upright": true, "max": 100, "levels": "load" }
                 },
                 {
-                  "trend": "cpu.load",
+                  "trend": "cpus.{set.cpu}.load",
                   "roles": ["series-1"],
                   "minutes": "set.minutes",
                   "grow": 1,
-                  "if": { "all": ["set.graph", { "value": "cpu.id", "is": "{set.cpu}" }] }
+                  "if": "set.graph"
                 }
               ],
               "grow": 1,
@@ -359,12 +359,12 @@
               "drop": 7
             },
             {
-              "trend": "gpu.load",
+              "trend": "gpus.{set.gpu}.load",
               "roles": ["series-2"],
               "minutes": "set.minutes",
               "grow": 1,
               "drop": 10,
-              "if": { "all": ["set.graph", { "value": "gpu.id", "is": "{set.gpu}" }] }
+              "if": "set.graph"
             }
           ],
           "grow": 1,
@@ -444,12 +444,12 @@
               "grow": 2
             },
             {
-              "trend": "gpu.vram.load",
+              "trend": "gpus.{set.gpu}.vram-load",
               "roles": ["series-4"],
               "minutes": "set.minutes",
               "grow": 1,
               "drop": 10,
-              "if": { "all": ["set.graph", { "value": "gpu.id", "is": "{set.gpu}" }] }
+              "if": "set.graph"
             }
           ],
           "grow": 1,
@@ -514,12 +514,12 @@
             { "stat": "net.adapters.{set.adapter}.down", "label": "Download" },
             { "stat": "net.adapters.{set.adapter}.up", "label": "Upload" },
             {
-              "trend": ["net.down", "net.up"],
+              "trend": ["net.adapters.{set.adapter}.down", "net.adapters.{set.adapter}.up"],
               "roles": ["series-6", "series-3"],
               "minutes": "set.minutes",
               "grow": 1,
               "drop": 10,
-              "if": { "all": ["set.graph", { "value": "net.id", "is": "{set.adapter}" }] }
+              "if": "set.graph"
             }
           ],
           "grow": 1,
@@ -635,12 +635,11 @@
               },
               { "bar": "cpus.{set.cpu}.load", "size": "S", "drop": 1 },
               {
-                "trend": "cpu.load",
+                "trend": "cpus.{set.cpu}.load",
                 "roles": ["series-1"],
                 "minutes": "set.minutes",
                 "grow": 1,
-                "drop": 3,
-                "if": { "value": "cpu.id", "is": "{set.cpu}" }
+                "drop": 3
               }
             ],
             "grow": 1,
@@ -659,12 +658,11 @@
               },
               { "bar": "gpus.{set.gpu}.load", "size": "S", "drop": 1 },
               {
-                "trend": "gpu.load",
+                "trend": "gpus.{set.gpu}.load",
                 "roles": ["series-2"],
                 "minutes": "set.minutes",
                 "grow": 1,
-                "drop": 3,
-                "if": { "value": "gpu.id", "is": "{set.gpu}" }
+                "drop": 3
               }
             ],
             "grow": 1,
@@ -689,12 +687,11 @@
               },
               { "bar": "gpus.{set.gpu}.vram-load", "size": "S", "drop": 1 },
               {
-                "trend": "gpu.vram.load",
+                "trend": "gpus.{set.gpu}.vram-load",
                 "roles": ["series-4"],
                 "minutes": "set.minutes",
                 "grow": 1,
-                "drop": 3,
-                "if": { "value": "gpu.id", "is": "{set.gpu}" }
+                "drop": 3
               }
             ],
             "grow": 1,
@@ -714,7 +711,14 @@
                   "row": [{ "text": "{item.name}", "grow": 1 }, { "number": "item.{set.shows}", "size": "M" }],
                   "gap": 10
                 },
-                { "bar": "item.{set.shows}", "size": "S", "drop": 1 }
+                { "bar": "item.{set.shows}", "size": "S", "drop": 1 },
+                {
+                  "trend": "item.{set.shows}",
+                  "roles": ["series-5"],
+                  "minutes": "set.minutes",
+                  "grow": 1,
+                  "drop": 3
+                }
               ],
               "gap": 4
             }
@@ -744,24 +748,20 @@
                 "gap": 10
               },
               {
-                "trend": "net.down",
+                "trend": "net.adapters.{set.adapter}.down",
                 "roles": ["series-6"],
                 "minutes": "set.minutes",
                 "grow": 1,
                 "drop": 3,
-                "if": {
-                  "all": [{ "value": "set.direction", "has": "down" }, { "value": "net.id", "is": "{set.adapter}" }]
-                }
+                "if": { "value": "set.direction", "has": "down" }
               },
               {
-                "trend": "net.up",
+                "trend": "net.adapters.{set.adapter}.up",
                 "roles": ["series-3"],
                 "minutes": "set.minutes",
                 "grow": 1,
                 "drop": 3,
-                "if": {
-                  "all": [{ "value": "set.direction", "has": "up" }, { "value": "net.id", "is": "{set.adapter}" }]
-                }
+                "if": { "value": "set.direction", "has": "up" }
               }
             ],
             "grow": 1,

@@ -5,6 +5,8 @@ import type { Widget } from "../../formats/types";
 import { Known } from "./known";
 import { Names } from "./names";
 import type { Info } from "./reading";
+import { named } from "./rows";
+import { Stats } from "./stats";
 
 it("asks the server only for what the screen may have, and never for what is no name", () => {
   const infos = new Map<string, Info>([
@@ -52,4 +54,74 @@ it("finds rows by a setting, against the cases both languages share", () => {
     };
     expect(names.get(names.whole(name)(look), look), about).toEqual(is);
   }
+});
+
+it("reads the past of a row by the name the server keeps it by, also when Auto goes to another row", async () => {
+  const [settings, id] = [[{ type: "choice", id: "device", from: "gpus", auto: "gpu.id", default: "auto" }], "gpus"];
+  const known = new Known(new Map(Object.entries(pc.values as Record<string, Info>)), ["gpus", "gpu.id"]);
+  const asked: string[] = [];
+  const stats = new Stats(
+    async (name) => {
+      asked.push(name);
+      return undefined;
+    },
+    () => {},
+  );
+  const names = Names.of({ id: "a", widget: "mine/a" }, { settings } as unknown as Widget, known, new Map(), { stats });
+  const rows = [
+    { id: "One (1)", load: 5 },
+    { id: "two", load: 7 },
+  ];
+  let auto = "One (1)";
+  const look = {
+    live: (name: string) => (name === "gpus" ? rows : auto),
+    own: () => {},
+    isOld: () => false,
+    state: () => undefined,
+    now: () => 0,
+  };
+  const past = (raw: string) => names.kept(names.whole(raw)(look));
+  expect(past("gpus.{set.device}.load")).toBe("gpus.one-1.load");
+  names.get(names.whole("gpus.{set.device}.load@max")(look), look);
+  await Promise.resolve();
+  expect(names.get(names.whole("gpus.{set.device}.load@max")(look), look)).toBe(5);
+  auto = "two";
+  expect(past("gpus.{set.device}.load")).toBe("gpus.two.load");
+  names.get(names.whole("gpus.{set.device}.load@max")(look), look);
+  expect(asked).toEqual(["gpus.one-1.load", "gpus.two.load"]);
+  const row = names.in({
+    frame: names.frame(id),
+    own: "row",
+    key: "two",
+    now: () => ({ item: rows[1], n: 2, past: "two" }),
+  });
+  expect(row.kept("item.load")).toBe("gpus.two.load");
+  // One that is gone is said to be gone, so its graph has a gap.
+  expect([names.isSaid("gpus.three.load", look), names.kept("gpus..load")]).toEqual([true, undefined]);
+});
+
+it("gives a row of several connections, and the first of those written alike, the past the server has", () => {
+  const [fields, live] = [{ load: { history: true } }, new Map<string, unknown>()];
+  const infos = new Map<string, Info>();
+  for (const id of ["home", "away"]) {
+    infos.set(`pkg.a.b.${id}.disks`, { type: "list", key: "slot", fields } as unknown as Info);
+    live.set(`pkg.a.b.${id}.disks`, [{ slot: "Disk (1)" }, { slot: "disk 1" }, {}]);
+  }
+  const several = ["home", "away"].map((id) => ({ id, name: id, source: `pkg.a.b.${id}` }));
+  const card = { id: "a", widget: "a.b/w", connections: "all" } as const;
+  const names = Names.of(card, {} as Widget, new Known(infos, [...infos.keys()]), new Map(), { several });
+  const look = {
+    live: (name: string) => live.get(name),
+    own: () => {},
+    isOld: () => false,
+    state: () => "ok",
+    now: () => 0,
+  };
+  const list = names.whole("this.disks")(look);
+  const rows = named(names.get(list, look) as unknown[], names.keyOf(list));
+  const past = rows.map((one) =>
+    names.in({ frame: names.frame(list), own: "", key: one.key, now: () => one }).kept("item.load"),
+  );
+  const [home, away] = ["home", "away"].map((id) => `pkg.a.b.${id}.disks.disk-1.load`);
+  expect(past.filter((one) => one !== undefined)).toEqual([home, away]);
 });

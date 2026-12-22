@@ -63,10 +63,10 @@ What is known about a value before it has been read: its type, unit, scale and n
 | `format` | [ValueFormat](README.md#valueformat) | How a value is written. | no |
 | `states` | object of [StateWord](README.md#stateword), by name | What each word means. | no |
 | `map` | object of text, by name | What people read for each word. | no |
-| `history` | `true` or `false` | Keeps its readings, for graphs and for @min, @mean and @max. | no |
+| `history` | `true` or `false` | Keeps its readings, for graphs and for @min, @mean and @max. On a field of a list it keeps them for each item, by the item's key, such as gpus.\<key>.load. | no |
 | `together` | `sum`, `max`, `min` or `mean` | How it's joined when a widget shows several connections. | no |
 | `private` | `true` or `false` | Asks before a widget from a package may show it. For notifications, appointments and agents. | no |
-| `key` | [Id](README.md#id) | For a list: the field that names an item. | no |
+| `key` | [Id](README.md#id) | For a list: the field that names an item. It stays the same for the same item, as its readings are kept by it. | no |
 | `fields` | object of [Value](#value), by name | For a list: what each item has. | no |
 
 ## Levels

@@ -22,7 +22,7 @@ import { boardOf, boardWidgets } from "./board";
 import { at, type Frame, fileOf, given, heard, tell } from "./given";
 import { look, type Problem } from "./look";
 import "./picture.css";
-import { historyOf, knownOf, NOW, pictureOf, playedOf, SAMPLES, type Sample, valuesOf } from "./samples";
+import { historyOf, knownOf, NOW, nowOf, pictureOf, playedOf, SAMPLES, type Sample, valuesOf } from "./samples";
 import { slowIn } from "./slow";
 import { themeFile, themeOf, themes } from "./themes";
 
@@ -104,7 +104,7 @@ function sourceOf(sample: Sample, needs: string[]): Source {
   return {
     values: { listen: () => () => {}, get: (name) => values.get(name), age: () => 0 },
     clock: { now: () => NOW, every: () => () => {} },
-    history: async (name, minutes) => historyOf(name, minutes, values.get(name)),
+    history: async (name, minutes) => historyOf(name, minutes, nowOf(name, values, known)),
     wonder: () => {},
     file: async (name) => (/^(files|mine)\//.test(name) ? fileOf(name) : pictureOf(name)),
     stream: playedOf,

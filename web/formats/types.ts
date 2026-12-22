@@ -5411,7 +5411,7 @@ export interface Value {
     [k: string]: string;
   };
   /**
-   * Keeps its readings, for graphs and for @min, @mean and @max.
+   * Keeps its readings, for graphs and for @min, @mean and @max. On a field of a list it keeps them for each item, by the item's key, such as gpus.<key>.load.
    */
   history?: boolean;
   /**

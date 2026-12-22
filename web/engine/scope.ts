@@ -284,6 +284,12 @@ export class Scope {
     };
   }
 
+  /** A sensor or a list that wasn't there when the page was: by now somebody can say what it is. */
+  wonder(name: string, value: unknown) {
+    if (value !== undefined && value !== null && this.names.isLive(name) && !this.names.about(name))
+      this.source.wonder(name);
+  }
+
   /** A value, ready to draw. `mine` is what a finger set, in its place. */
   value(raw: string, differs: Differs = {}, mine?: () => unknown): Read<Shown> {
     const whole = this.names.whole(raw);
@@ -300,9 +306,7 @@ export class Scope {
       const { how } = known;
       const given = this.names.get(name, look);
       const value = mine?.() ?? given;
-      // A sensor that wasn't there when the page was: by now somebody can say what it is.
-      if (value !== undefined && value !== null && this.names.isLive(name) && !this.names.about(name))
-        this.source.wonder(name);
+      this.wonder(name, value);
       if (typeof value === "number")
         [least, most] = [Math.min(least, value * how.times), Math.max(most, value * how.times)];
       if (how.max === "auto" && how.card.max === undefined)
@@ -351,6 +355,7 @@ export class Scope {
     return (look) => {
       const name = whole(look);
       const list = this.names.get(name, look);
+      this.wonder(name, list);
       const change = own(this.card.values, `item.${field}`);
       const how = manner(own(this.names.frame(name).fields, field) ?? {}, differs, change);
       const all = Array.isArray(list) ? list.map((item) => within(item, field.split("."), "id")) : [];
@@ -448,11 +453,11 @@ export class Scope {
         );
         return { now, points, from, to };
       }
-      const value = has === undefined ? undefined : typeof now.value === "number" ? now.value : numbered(now);
+      const isUnsaid = has === undefined && !this.names.isSaid(now.name, look);
+      const value = isUnsaid ? undefined : typeof now.value === "number" ? now.value : numbered(now);
       const { isOld, how } = now;
-      const points = this.names.isLive(now.name)
-        ? readings.read({ name: now.name, value, times: how.times, isOld }, span, to)
-        : [];
+      const name = this.names.kept(now.name);
+      const points = name ? readings.read({ name, value, times: how.times, isOld }, span, to) : [];
       return { now, points, from: to - span * 60_000, to };
     };
   }

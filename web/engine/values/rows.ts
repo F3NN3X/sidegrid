@@ -15,6 +15,8 @@ interface Item {
   item: unknown;
   /** From 1, in the order they are shown in. */
   n: number;
+  /** What it is called in its history. Of those that are written alike there only the first has one, as on the server. */
+  past?: string;
 }
 
 /** Numbers by how large they are, and all else as text. What nobody knows comes last, whichever way round. */
@@ -39,12 +41,16 @@ export function sorted(items: Item[], sort: string): Item[] {
 /** Each item with the name its field gives it. Two with the same name are two all the same. */
 export function named(list: unknown[], field: string): Item[] {
   const seen = new Map<string, number>();
+  const written = new Set<string>();
   return list.map((item, i) => {
     const own = item !== null && typeof item === "object" ? within(item, [field], "id") : item;
-    const name = own === undefined || own === null || typeof own === "object" ? `#${i}` : String(own);
+    const hasOwn = own !== undefined && own !== null && typeof own !== "object";
+    const name = hasOwn ? String(own) : `#${i}`;
+    const past = hasOwn && !written.has(safe(name)) ? name : undefined;
+    if (past !== undefined) written.add(safe(past));
     const again = seen.get(name) ?? 0;
     seen.set(name, again + 1);
-    return { key: again > 0 ? `${name} #${again}` : name, item, n: i + 1 };
+    return { key: again > 0 ? `${name} #${again}` : name, item, n: i + 1, past };
   });
 }
 
@@ -85,6 +91,7 @@ export class Rows {
     const name = names.whole(this.#name)(look);
     this.#frame = names.frame(name);
     const list = names.get(name, look);
+    this.#scope.wonder(name, list);
     const all = Array.isArray(list) ? this.#choose(named(list, names.keyOf(name)), look) : [];
     const before = this.#items;
     this.#hasBegun ||= before.size > 0;

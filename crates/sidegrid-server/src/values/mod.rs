@@ -6,6 +6,7 @@ mod held;
 mod kept;
 pub mod known;
 pub mod message;
+mod pasts;
 pub mod pattern;
 mod pictures;
 pub mod plugins;
@@ -51,6 +52,8 @@ const LONGEST_LINE: usize = 300;
 /// What a source stops with when what it reads isn't on this PC, or doesn't run.
 const NOT_THERE: [&str; 2] = ["not-found", "not-running"];
 
+const FULL_OF_ROWS: &str =
+    "There are more rows in lists than can have a history, so some have none.";
 const FULL: &str = "There are more values than Sidegrid can hold, so the newest are left out.";
 
 pub struct Values {
@@ -139,9 +142,9 @@ impl Values {
     /// Changes what is held, and passes on what came of it.
     fn change(&self, change: impl FnOnce(&mut Held, Instant) -> Told) {
         let mut held = lock(&self.held);
-        let was_full = held.is_full;
+        let (was_full, had_all) = (held.is_full, !held.pasts.is_full());
         let told = change(&mut held, Instant::now());
-        let is_full = held.is_full;
+        let (is_full, has_all) = (held.is_full, !held.pasts.is_full());
         // Still in the lock, so the history gets everything in the order of time.
         if !told.keep.is_empty() {
             self.history.record(clock::millis(), &told.keep);
@@ -150,6 +153,10 @@ impl Values {
         if is_full && !was_full {
             log::say(FULL);
             self.store.note("values", Some(FULL));
+        }
+        if has_all != had_all {
+            let note = (!has_all).then_some(FULL_OF_ROWS);
+            self.store.note("history-rows", note);
         }
         if told.slow {
             self.slow.send_replace(());
@@ -277,7 +284,15 @@ impl Values {
 
     /// What every value is, as `WireValueList`.
     pub fn list(&self) -> Value {
-        let mut list = about::list(&self.readers, &lock(&self.described));
+        let described = lock(&self.described).clone();
+        let there = |pattern: &str| {
+            self.look(|held, _, _| {
+                let names = held.slots().iter().map(|slot| &*slot.name);
+                let names = names.filter(|name| about::fits(pattern, name));
+                names.map(str::to_string).collect()
+            })
+        };
+        let mut list = about::list(&self.readers, &described, there);
         let (sources, values) = self.list_of_plugins();
         for (key, more) in [("sources", sources), ("values", values)] {
             if let Some(all) = list[key].as_array_mut() {
@@ -291,8 +306,14 @@ impl Values {
         self.about.has_history(name)
     }
 
-    /// How long a reading of this name lasts.
+    /// The list, for a field of one of its rows that has a history.
+    pub fn list_of<'a>(&self, name: &'a str) -> Option<&'a str> {
+        self.about.list_of(name)
+    }
+
+    /// How long a reading of this name lasts. One of a row lasts as long as its list.
     pub fn keep(&self, name: &str) -> Option<Duration> {
+        let name = self.list_of(name).unwrap_or(name);
         let known = || self.look(|held, _, _| held.find(name).and_then(Slot::keep));
         self.about.traits(name).keep.or_else(known)
     }

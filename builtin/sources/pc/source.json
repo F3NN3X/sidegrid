@@ -139,13 +139,15 @@
           "unit": "%",
           "min": 0,
           "max": 100,
-          "levels": "load"
+          "levels": "load",
+          "history": true
         },
         "temp": {
           "unit": "°C",
           "min": 20,
           "max": 100,
-          "levels": "temp"
+          "levels": "temp",
+          "history": true
         },
         "power": {
           "unit": "W",
@@ -277,13 +279,15 @@
           "unit": "%",
           "min": 0,
           "max": 100,
-          "levels": "load"
+          "levels": "load",
+          "history": true
         },
         "temp": {
           "unit": "°C",
           "min": 20,
           "max": 100,
-          "levels": "temp"
+          "levels": "temp",
+          "history": true
         },
         "hotspot": {
           "unit": "°C",
@@ -299,7 +303,8 @@
         "power": {
           "unit": "W",
           "min": 0,
-          "max": "item.power-limit"
+          "max": "item.power-limit",
+          "history": true
         },
         "power-limit": {
           "unit": "W"
@@ -337,7 +342,8 @@
           "unit": "%",
           "min": 0,
           "max": 100,
-          "levels": "full"
+          "levels": "full",
+          "history": true
         },
         "vram-free": {
           "unit": "iB"
@@ -433,11 +439,13 @@
         },
         "down": {
           "unit": "B/s",
-          "max": "auto"
+          "max": "auto",
+          "history": true
         },
         "up": {
           "unit": "B/s",
-          "max": "auto"
+          "max": "auto",
+          "history": true
         },
         "down-total": {
           "unit": "B"
@@ -498,7 +506,8 @@
           "unit": "%",
           "min": 0,
           "max": 100,
-          "levels": "full"
+          "levels": "full",
+          "history": true
         },
         "used": {
           "unit": "B"
@@ -511,7 +520,8 @@
         },
         "temp": {
           "unit": "°C",
-          "levels": "drive-temp"
+          "levels": "drive-temp",
+          "history": true
         },
         "life": {
           "unit": "%",
@@ -536,7 +546,8 @@
         "busy": {
           "unit": "%",
           "min": 0,
-          "max": 100
+          "max": 100,
+          "history": true
         },
         "written": {
           "unit": "B"

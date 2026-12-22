@@ -1,6 +1,7 @@
 // Made-up values for everything that is declared: what a value usually is, when there is trouble, when nobody knows it, when it is long, and
 // at its largest. The same each time, so two pictures can be laid beside each other.
 import levels from "../../builtin/levels.json";
+import { within } from "../engine/values/names";
 import type { Source as SourceFile, Value, WireHistory, WireValue } from "../formats/types";
 
 export const SAMPLES = ["usual", "trouble", "missing", "long", "largest"] as const;
@@ -229,6 +230,15 @@ export const knownOf = (sources: SourceFile[]): WireValue[] =>
         }) as WireValue,
     ),
   );
+
+/** What is read now of a value that keeps its readings, by its name: also a field of a row, such as gpus.sidegrid-1.load. */
+export function nowOf(name: string, values: ReadonlyMap<string, unknown>, known: WireValue[]): unknown {
+  if (values.has(name)) return values.get(name);
+  const [field, key, ...list] = name.split(".").reverse();
+  const id = list.reverse().join(".");
+  const of = known.find((value) => value.id === id && value.fields?.[field]?.history);
+  return of && within(values.get(id), [key, field], of.key ?? "id");
+}
 
 /** Readings that go up and down on their way to what is read now. */
 export function historyOf(name: string, minutes: number, now: unknown): WireHistory | undefined {

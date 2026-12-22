@@ -81,7 +81,7 @@ A widget in the same package then reads the values as `this.cpu`, `this.name` an
 
 - Each value has a `label`, because people choose values by name, and its base `unit`: `B/s`, never "MB/s". The widget shows it in whatever size fits.
 - Say what the value ranges over with `min` and `max` (a number, or the name of another value), so a gauge or a bar knows its top. Give `levels` where a colour is worth it.
-- Keep readings for graphs with `history: true`.
+- Keep readings for graphs with `history: true`, on a value or on a field of a list. A list keeps them for each item by its `key`, for 32 items at most, and all lists of one plugin together for 128 fields of items. An item that goes keeps its place for a day, so use a `key` that stays the same.
 - Words for people belong here, as a value of their own, such as a count and its noun, so a widget never shows "1 drives". Say a state as a `word` with `states`, so it has a colour and a word.
 - A value is worked out once, here. Widgets only choose and arrange.
 - Ask as little and as seldom as the values need: `every` is in seconds, and `limit` holds the rest back.

@@ -114,11 +114,11 @@ fn a_code_lets_in_once_and_a_display_that_is_sent_away_is_gone_at_once() {
 fn a_display_is_given_only_what_its_screen_names() {
     let server = Server::start("may");
     put(&server, "/api/files/screens/open", &screen("clock.day"));
-    put(
-        &server,
-        "/api/files/screens/secret",
-        &screen("calendar.next"),
-    );
+    let mut both = screen("calendar.next");
+    let gpu = json!({ "id": "gpu", "widget": "sidegrid/gpu", "at": [1, 0, 1, 1] });
+    let cards = both["pages"][0]["cards"].as_array_mut();
+    cards.expect("cards").push(gpu);
+    put(&server, "/api/files/screens/secret", &both);
     let pair = |title: &str, screen: &str| {
         let (typed, secret) = server.wait();
         let done = server.let_in(
@@ -155,6 +155,9 @@ fn a_display_is_given_only_what_its_screen_names() {
     assert_eq!(get(&secret, "/api/values/now?names=calendar.next").0, 200);
     assert_eq!(get(&secret, "/api/values/now?names=clock.day"), no);
     assert_eq!(get(&open, "/api/history?name=cpu.load&span=15"), no);
+    // The readings of a row are for who may see its list.
+    let row = "/api/history?name=gpus.one.load&span=15";
+    assert_eq!((get(&secret, row).0, get(&open, row)), (200, no.clone()));
     assert_eq!(get(&open, "/api/screen/files/other.webp"), no);
     assert_eq!(get(&open, "/api/library/other.webp"), no);
     assert_eq!(get(&open, "/api/themes/mine/blue/x.svg"), no);
