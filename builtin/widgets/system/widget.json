@@ -4,6 +4,9 @@
   "about": "Processor, graphics card, memory, drives and network in one card: those you choose, in your order.",
   "icon": "cpu",
   "size": { "min": { "width": 220, "height": 130 }, "usual": { "width": 900, "height": 300 } },
+  "needs": { "any": ["cpus", "gpus", "mem.total", "drives", "net.adapters"] },
+  "idle": "No readings of this PC",
+  "hint": "Needs Rust Panel or InfoPanel",
   "settings": [
     {
       "type": "choice",

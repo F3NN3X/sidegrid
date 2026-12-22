@@ -125,6 +125,10 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
     const mine = own.flatMap((one) => (one.doc?.template ? [{ name: `${MINE}${one.id}`, doc: one.doc }] : []));
     return [...mine, ...others];
   }, [own, others]);
+  const widgets = useMemo(
+    () => Object.fromEntries([...(around?.widgets ?? [])].flatMap(([name, { doc }]) => (doc ? [[name, doc]] : []))),
+    [around?.widgets],
+  );
   const taken = useMemo(() => new Set(own.map((one) => one.id)), [own]);
 
   const close = () => go("screens");
@@ -132,20 +136,37 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
   const usual = settings.doc?.screen ?? FIRST;
 
   /** Has a display show this one from now on, also when somebody had it show another one for a while. Whether it does. */
-  const show = async (display: string, screen: string | undefined, title = screen && nameOf(screen)) => {
-    const its = displays?.find((one) => one.id === display);
-    if (doc?.displays.find((one) => one.id === display)?.screen !== screen) {
+  const giveTo = async (display: string, screen: string | undefined): Promise<"shown" | "not" | "gone"> => {
+    // Those of now: it can have been removed elsewhere since this was drawn, or while it is saved.
+    const its = () => file.state().doc?.displays.find((one) => one.id === display);
+    const before = its();
+    if (!before) return "gone";
+    if (before.screen !== screen) {
       file.change(give(display, screen));
       // Whatever is in the way is said above the displays.
-      if (!(await file.flush())) return false;
-    } else if (its?.screen !== screen) {
+      if (!(await file.flush())) return "not";
+    } else if (displays?.find((one) => one.id === display)?.screen !== screen) {
       const why = await showOwn(display);
       setSaid(why ?? "");
-      if (why) return false;
+      if (why) return its() ? "not" : "gone";
       void look();
     }
-    if (its && title) say(`${its.title} shows ${title}.`);
-    return true;
+    return its() ? "shown" : "gone";
+  };
+  const titleOf = (display: string) => displays?.find((one) => one.id === display)?.title ?? "The display";
+  const show = async (display: string, screen: string | undefined) => {
+    const how = await giveTo(display, screen);
+    if (how === "gone") say(`${titleOf(display)} isn't there any more.`);
+    else if (how === "shown" && screen) say(`${titleOf(display)} shows ${nameOf(screen)}.`);
+  };
+  /** Says how it went, also when nobody looks at the screens any more. */
+  const onMade = async (id: string, title: string, display?: string): Promise<boolean> => {
+    const how = display && (await giveTo(display, `${MINE}${id}`));
+    if (!display || !how) say(`${title} is made.`);
+    else if (how === "shown") say(`${title} is made, and ${titleOf(display)} shows it.`);
+    else if (how === "gone") say(`${title} is made. ${titleOf(display)} isn't there any more.`);
+    else say(`${title} is made. ${titleOf(display)} can't show it now: choose it under Screens.`);
+    return how !== "not";
   };
   const reorder = (one: string, to: string | undefined) =>
     to &&
@@ -452,15 +473,12 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
       {isMaking && (
         <NewScreen
           starts={starts}
+          widgets={widgets}
+          known={around.known}
           displays={displays}
           taken={taken}
           onClose={() => setMaking(false)}
-          onDone={async (made, title, display) => {
-            setMaking(false);
-            if (!display) say(`${title} is made.`);
-            else if (!(await show(display, `${MINE}${made}`, title))) return;
-            go("edit", made);
-          }}
+          onDone={onMade}
         />
       )}
       {asked && (

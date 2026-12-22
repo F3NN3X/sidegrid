@@ -89,13 +89,15 @@
           }
         ],
         "gap": 16,
-        "grow": 2
+        "grow": 2,
+        "if": "cpus"
       },
       {
         "trend": "cpus.{set.device}.load",
         "grow": 1,
         "id": "cpu-graph",
         "optional": "Graph",
+        "if": "cpus",
         "drop": 7
       },
       {
@@ -164,6 +166,16 @@
           ]
         },
         "drop": 4
+      },
+      {
+        "col": [
+          { "text": "No processor readings", "size": "M", "lines": 2, "align": "center" },
+          { "text": "Needs Rust Panel or InfoPanel", "style": "label", "lines": 3, "align": "center" }
+        ],
+        "gap": 4,
+        "justify": "center",
+        "grow": 1,
+        "if": "!cpus"
       }
     ]
   },
@@ -171,7 +183,7 @@
   "layouts": {
     "small": {
       "row": [
-        { "gauge": "cpus.{set.device}.load", "label": "", "grow": 1 },
+        { "gauge": "cpus.{set.device}.load", "label": "", "grow": 1, "if": "cpus" },
         {
           "col": [
             { "number": "cpus.{set.device}.temp", "size": "L", "if": "cpus.{set.device}.temp" },
@@ -179,8 +191,19 @@
           ],
           "grow": 1,
           "justify": "center",
-          "gap": 6
-        }
+          "gap": 6,
+          "if": "cpus"
+        },
+        {
+        "col": [
+          { "text": "No processor readings", "size": "M", "lines": 2, "align": "center" },
+          { "text": "Needs Rust Panel or InfoPanel", "style": "label", "lines": 3, "align": "center" }
+        ],
+        "gap": 4,
+        "justify": "center",
+        "grow": 1,
+        "if": "!cpus"
+      }
       ],
       "gap": 12
     }

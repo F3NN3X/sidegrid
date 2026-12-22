@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "title": "Games",
+  "about": "The frame rate while you play. In between, your last game and which friends are on.",
+  "size": { "width": 1920, "height": 550 },
+  "grid": { "columns": 24, "rows": 12, "gap": 10, "pad": 10 },
+  "theme": "sidegrid/classic",
+  "template": true,
+  "pages": [
+    {
+      "id": "between",
+      "title": "Between games",
+      "icon": "trophy",
+      "cards": [
+        { "id": "spotlight", "widget": "sidegrid/spotlight", "at": [0, 0, 12, 12], "settings": { "logo": false } },
+        { "id": "friends", "widget": "sidegrid/friends", "at": [12, 0, 6, 12] },
+        { "id": "clock", "widget": "sidegrid/clock", "at": [18, 0, 6, 12], "settings": { "seconds": false } }
+      ]
+    },
+    {
+      "id": "playing",
+      "title": "Playing",
+      "icon": "game",
+      "cards": [
+        {
+          "id": "fps",
+          "widget": "sidegrid/fps",
+          "at": [0, 0, 9, 12],
+          "settings": { "view": "gauge" },
+          "scale": 1.2
+        },
+        { "id": "frametime", "widget": "sidegrid/frametime", "at": [9, 0, 9, 12] },
+        { "id": "held-back", "widget": "sidegrid/held-back", "at": [18, 0, 6, 12] }
+      ]
+    }
+  ],
+  "rules": [{ "id": "game-runs", "when": "game.running", "page": "playing" }]
+}

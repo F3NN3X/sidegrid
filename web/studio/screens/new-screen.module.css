@@ -16,6 +16,23 @@
   color: var(--dim);
 }
 
+/* In sight whatever of the form is: "Make it" can be off because of what they say. */
+.notes {
+  position: sticky;
+  z-index: 2;
+  /* Over the edge of the dialog's body too, so nothing is seen below it. */
+  bottom: -20px;
+  display: grid;
+  gap: 8px;
+  margin: 0 -20px -20px;
+  padding: 8px 20px 20px;
+  background: var(--pop);
+}
+
+.notes:empty {
+  display: none;
+}
+
 .sizes,
 .own {
   display: grid;
@@ -77,28 +94,32 @@
   min-width: 0;
 }
 
-.words > *,
-.start > span:last-child {
+.words > * {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.words > small {
+.words > small,
+.start > small {
   color: var(--dim);
 }
 
 .starts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
   gap: 8px;
 }
 
 .start {
   display: grid;
-  gap: 6px;
+  align-content: start;
+  gap: 4px;
   padding: 6px 6px 8px;
-  text-align: center;
+}
+
+.start > :is(b, small) {
+  padding: 0 4px;
 }
 
 .tile:hover,
@@ -109,7 +130,8 @@
 .picture {
   display: grid;
   place-items: center;
-  height: 84px;
+  height: 128px;
+  margin-bottom: 2px;
   overflow: hidden;
   border-radius: 5px;
   background: var(--field);

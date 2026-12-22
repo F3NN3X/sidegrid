@@ -1,7 +1,7 @@
 // What the server does with whole screens: makes one, copies it, and what else only a screen has.
 import type { Screen } from "../../formats/types.ts";
 import * as whole from "../files/whole.ts";
-import { pathOf, whyNot } from "../files/whole.ts";
+import { GONE, pathOf, whyNot } from "../files/whole.ts";
 import { ask, send } from "../server.ts";
 
 export { GONE, LONGEST, MINE } from "../files/whole.ts";
@@ -29,21 +29,19 @@ const empty = (title: string, size: Size): Screen => ({
   pages: [{ id: "main", title: "Main", icon: "home", cards: [] }],
 });
 
-/** Without a size it has that of the one it is made from. */
-export const copy = (id: string, from: string, title: string, size?: Size) =>
-  whole.copy("screens", id, { from, title, size });
+export const copy = (id: string, from: string, title: string) => whole.copy("screens", id, { from, title });
 
-/** A new one of this size: empty, or a copy of `from` with everything it has. */
-export const make = (id: string, title: string, size: Size, from?: string) =>
-  from
-    ? copy(id, from, title, size)
-    : whyNot(
-        ask(pathOf("screens", id), {
-          method: "PUT",
-          headers: { "content-type": "application/json", "If-None-Match": "*" },
-          body: JSON.stringify(empty(title, size)),
-        }),
-      );
+/** An empty one of this size. Why there is none, or undefined: it is there. */
+export async function makeEmpty(id: string, title: string, size: Size, onAway: () => void) {
+  const headers = { "content-type": "application/json", "If-None-Match": "*" };
+  const not = await whyNot(
+    ask(pathOf("screens", id), { method: "PUT", headers, body: JSON.stringify(empty(title, size)) }),
+  );
+  if (not?.code !== GONE) return not?.say;
+  onAway();
+  // It can be there although no answer came. Then it is done, and a second one would be too many.
+  return (await versionWhenBack(id)) === undefined ? "The server didn't get it. Try again." : undefined;
+}
 
 export const versionOf = (id: string) => whole.versionOf("screens", id);
 export const versionWhenBack = (id: string) => whole.versionWhenBack("screens", id);

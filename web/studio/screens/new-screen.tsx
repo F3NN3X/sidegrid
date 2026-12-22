@@ -1,5 +1,5 @@
-import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
-import type { Screen, WireDisplay, WireMonitors } from "../../formats/types.ts";
+import { type FormEvent, memo, useDeferredValue, useEffect, useId, useMemo, useState } from "react";
+import type { Screen, WireDisplay, WireMonitors, WireValue } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
 import { Choice } from "../../ui/choice.tsx";
 import { Dialog } from "../../ui/dialog.tsx";
@@ -7,10 +7,16 @@ import { Field, Text } from "../../ui/field.tsx";
 import { Icon } from "../../ui/icon.tsx";
 import { Note } from "../../ui/note.tsx";
 import { NumberField } from "../../ui/number.tsx";
+import { arrange } from "../draw/arrange/arrange.ts";
+import { make } from "../draw/arrange/make.ts";
+import { ArrangeNotes } from "../draw/arrange/notes.tsx";
+import { awayWith, onTheirWay, useOnItsWay } from "../files/on-its-way.ts";
+import { go } from "../frame/address.ts";
+import { say } from "../frame/messages.tsx";
 import { ask } from "../server.ts";
 import styles from "./new-screen.module.css";
 import { Picture } from "./picture.tsx";
-import { GONE, idFor, LONGEST, make, versionWhenBack } from "./server.ts";
+import { idFor, LONGEST, makeEmpty } from "./server.ts";
 
 interface Size {
   title: string;
@@ -45,19 +51,56 @@ function Shape({ width, height }: Omit<Size, "title">) {
   return <i style={{ width: Math.max(3, width * by), height: Math.max(3, height * by) }} />;
 }
 
+interface Start {
+  name: string;
+  doc: Screen;
+}
+type Widgets = Readonly<Record<string, unknown>>;
+
+/** How far the shape of a display is from the one it was made for: 0 is the same. */
+const isOff = ({ doc }: Start, { width, height }: Omit<Size, "title">) =>
+  Math.abs(Math.log(width / height / (doc.size.width / doc.size.height)));
+
+interface TileProps {
+  start: Start;
+  width: number;
+  height: number;
+  widgets: Widgets;
+  known: readonly WireValue[];
+  isOn: boolean;
+  onChoose: (name: string) => void;
+}
+
+/** One to start with, as it would be on this display, with made-up values: on the first day nothing is connected. Arranging takes a moment, so it is done again only for another size. */
+const Tile = memo(function Tile({ start: { name, doc }, width, height, widgets, known, isOn, onChoose }: TileProps) {
+  const found = useMemo(() => arrange(doc, { width, height }, widgets), [doc, width, height, widgets]);
+  const about = useId();
+  return (
+    <label className={styles.start}>
+      <input type="radio" name="from" aria-describedby={about} checked={isOn} onChange={() => onChoose(name)} />
+      <Picture className={styles.picture} name={name} screen={"why" in found ? doc : found.screen} known={known} />
+      <b>{doc.title}</b>
+      <small id={about}>{doc.about}</small>
+    </label>
+  );
+});
+
 interface Props {
   /** What a new one can be made from, by its name. */
-  starts: { name: string; doc: Screen }[];
+  starts: Start[];
+  widgets: Widgets;
+  /** What each value is. */
+  known: readonly WireValue[];
   displays: readonly WireDisplay[];
   /** The ids there are. */
   taken: ReadonlySet<string>;
   onClose: () => void;
-  /** It is there. `display`: where it is to be shown. */
-  onDone: (id: string, title: string, display?: string) => void;
+  /** It is there, also when this is closed by then. `display`: where it is to be shown. Whether all went well: then it is opened. */
+  onDone: (id: string, title: string, display?: string) => Promise<boolean>;
 }
 
 /** A new screen begins with the size of what it is for. */
-export function NewScreen({ starts, displays, taken, onClose, onDone }: Props) {
+export function NewScreen({ starts, widgets, known, displays, taken, onClose, onDone }: Props) {
   const monitors = useMonitors();
   const sizes = [
     ...(monitors ?? []).map((one, i) => ({ ...one, id: `monitor ${i}` })),
@@ -71,40 +114,55 @@ export function NewScreen({ starts, displays, taken, onClose, onDone }: Props) {
   const [from, setFrom] = useState("");
   const [display, setDisplay] = useState("");
   const [said, setSaid] = useState("");
-  const [busy, setBusy] = useState(false);
-  /** Whether it is still shown: an answer can come long after. */
-  const isOpen = useRef(true);
-  useEffect(() => {
-    isOpen.current = true;
-    return () => {
-      isOpen.current = false;
-    };
-  }, []);
+  const { isBusy, isAway, isHeld, isOpen, begin, onAway, end } = useOnItsWay();
   const form = useId();
   const on = chosen ?? sizes[0]?.id;
   const { width, height } = sizes.find(({ id }) => id === on) ?? own;
 
-  /** As they are in this size. */
-  const sized = useMemo(
-    () => starts.map(({ name, doc }) => ({ name, doc: { ...doc, size: { width, height } } })),
-    [starts, width, height],
+  // While a size is typed the pictures come after it.
+  const [wide, high] = [useDeferredValue(width), useDeferredValue(height)];
+  /** Those made for this shape first. */
+  const sorted = useMemo(() => {
+    const size = { width: wide, height: high };
+    return starts.toSorted((a, b) => isOff(a, size) - isOff(b, size));
+  }, [starts, wide, high]);
+  const start = starts.find(({ name }) => name === from);
+  /** It was deleted elsewhere, or its package was, while this is open. */
+  const isGone = from !== "" && !start;
+  const found = useMemo(
+    () => start && arrange(start.doc, { width: wide, height: high }, widgets),
+    [start, wide, high, widgets],
   );
+  const why = found && "why" in found ? found.why : undefined;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isGone) return;
     const title = String(new FormData(event.currentTarget).get("title") ?? "").trim() || "New screen";
-    const id = idFor(title, taken);
-    setBusy(true);
+    const id = idFor(title, new Set([...taken, ...onTheirWay]));
+    const size = { width, height };
+    // The one that is shown can be of a size typed a moment ago.
+    const last = start && arrange(start.doc, size, widgets);
+    if (last && "why" in last) return setSaid(last.why);
+    begin();
     setSaid("");
-    const not = await make(id, title, { width, height }, from || undefined);
-    if (not?.code === GONE) setSaid(`${not.say} Whether it is made is known when it does.`);
-    // It can be there although no answer came. Then it is done, and a second one would be too many.
-    const isThere = !not || (not.code === GONE && (await versionWhenBack(id)) !== undefined);
+    onTheirWay.add(id);
+    const not = await (start && last
+      ? make({ from: start.name, to: id, title, size, widgets, screen: start.doc, found: last, onAway })
+      : makeEmpty(id, title, size, onAway)
+    ).finally(() => onTheirWay.delete(id));
+    if (not) {
+      if (!isOpen.current) return say(`${title} isn't made: ${not}`);
+      end();
+      return setSaid(`It isn't made: ${not}`);
+    }
+    // One that went meanwhile isn't in the list any more, which says "No display yet" then.
+    const isWell = await onDone(id, title, displays.find((one) => one.id === display)?.id);
     if (!isOpen.current) return;
-    setBusy(false);
-    if (isThere) onDone(id, title, display || undefined);
-    else setSaid(not.code === GONE ? "The server didn't get it. Try again." : not.say);
+    onClose();
+    if (isWell) go("edit", id);
   };
+  const close = () => isHeld || onClose();
   const size = (key: "width" | "height", label: string) => (
     <Field label={label}>
       <NumberField
@@ -117,12 +175,15 @@ export function NewScreen({ starts, displays, taken, onClose, onDone }: Props) {
   );
   return (
     <Dialog
+      isWide
       title="New screen"
-      onClose={onClose}
+      onClose={close}
       foot={
         <>
-          <Button onClick={onClose}>Cancel</Button>
-          <Button kind="main" type="submit" form={form} disabled={busy || !monitors}>
+          <Button onClick={onClose} disabled={isHeld}>
+            {isAway ? "Close" : "Cancel"}
+          </Button>
+          <Button kind="main" type="submit" form={form} disabled={isBusy || !monitors || isGone || why !== undefined}>
             Make it
           </Button>
         </>
@@ -176,14 +237,20 @@ export function NewScreen({ starts, displays, taken, onClose, onDone }: Props) {
               <span className={styles.picture}>
                 <Icon name="plus" />
               </span>
-              <span>Empty</span>
+              <b>Empty</b>
+              <small>A page to put your own widgets on.</small>
             </label>
-            {sized.map(({ name, doc }) => (
-              <label key={name} className={styles.start}>
-                <input type="radio" name="from" checked={from === name} onChange={() => setFrom(name)} />
-                <Picture className={styles.picture} name={name} screen={doc} />
-                <span>{doc.title}</span>
-              </label>
+            {sorted.map((one) => (
+              <Tile
+                key={one.name}
+                start={one}
+                width={wide}
+                height={high}
+                widgets={widgets}
+                known={known}
+                isOn={from === one.name}
+                onChoose={setFrom}
+              />
             ))}
           </div>
         </fieldset>
@@ -199,7 +266,17 @@ export function NewScreen({ starts, displays, taken, onClose, onDone }: Props) {
             />
           </Field>
         )}
-        {said && <Note kind="alert">{said}</Note>}
+        {(isGone || found || isAway || said) && (
+          <div className={styles.notes}>
+            {isGone && (
+              <Note kind="alert">What you chose isn't there any more. Choose something else to start with.</Note>
+            )}
+            {found && !("why" in found) && <ArrangeNotes found={found} widgets={widgets} />}
+            {why && <Note kind="alert">{why}</Note>}
+            {isAway && <Note kind="alert">{awayWith("the screen")}</Note>}
+            {said && <Note kind="alert">{said}</Note>}
+          </div>
+        )}
       </form>
     </Dialog>
   );

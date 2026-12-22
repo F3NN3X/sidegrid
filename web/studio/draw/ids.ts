@@ -1,5 +1,8 @@
 import type { Screen } from "../../formats/types.ts";
 
+/** As many pages as a screen can have, and as long as the name of one can be. */
+export const [MOST_PAGES, LONGEST_TITLE] = [60, 40];
+
 /** Longer than this no id is. */
 const LONGEST = 48;
 

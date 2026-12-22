@@ -1,7 +1,7 @@
 // Divides a page among its cards: cut in two, and each part again, until each part is one card's. So nothing lies on anything else, no room
 // is left between them, and what came first stays above or left of what came after. Of all the ways the best is taken. Pure.
 import type { Card } from "../../../formats/types.ts";
-import { goesOut, meets } from "../../draw/cards.ts";
+import { goesOut, meets } from "../cards.ts";
 
 type At = Card["at"];
 

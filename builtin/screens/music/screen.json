@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "title": "Music",
+  "about": "What is playing, with its cover and the keys for it. The volumes of this PC are on the page beside it.",
+  "size": { "width": 1920, "height": 1080 },
+  "grid": { "columns": 24, "rows": 12, "gap": 14, "pad": 14 },
+  "theme": "sidegrid/classic",
+  "template": true,
+  "pages": [
+    {
+      "id": "playing",
+      "title": "Playing",
+      "icon": "music",
+      "cards": [
+        {
+          "id": "player",
+          "widget": "sidegrid/now-playing",
+          "at": [0, 0, 24, 9],
+          "settings": { "behind": true },
+          "scale": 1.5
+        },
+        { "id": "sound", "widget": "sidegrid/sound", "at": [0, 9, 24, 3], "settings": { "names": false } }
+      ]
+    },
+    {
+      "id": "volumes",
+      "title": "Volumes",
+      "icon": "sliders",
+      "cards": [
+        { "id": "volumes", "widget": "sidegrid/volumes", "at": [0, 0, 24, 12], "settings": { "view": "strips" } }
+      ]
+    }
+  ],
+  "pinned": [
+    { "id": "rail", "name": "Pages", "edge": "right", "mode": "room", "size": 76, "rail": [{ "pages": true }] }
+  ]
+}

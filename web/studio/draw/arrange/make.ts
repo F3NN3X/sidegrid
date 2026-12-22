@@ -2,7 +2,6 @@
 
 import type { Size } from "../../../engine/grid/place.ts";
 import type { Card, Displays, Page, Pinned, Screen } from "../../../formats/types.ts";
-import { isAway } from "../../draw/around.ts";
 import type { Change } from "../../files/document.ts";
 import { files } from "../../files/use.ts";
 import {
@@ -18,11 +17,13 @@ import {
   whyNot,
 } from "../../files/whole.ts";
 import { ask } from "../../server.ts";
+import { isAway } from "../around.ts";
 import { type Arranged, arrange } from "./arrange.ts";
 
 interface Asked {
-  /** The screen it is made from, and what the new one is called, by id. */
+  /** The screen it is made from, by name. */
   from: string;
+  /** What the new one is called, by id. */
   to: string;
   title: string;
   size: Size;
@@ -36,9 +37,9 @@ interface Asked {
 
 /** Why there is none. Undefined: it is there. */
 export async function make({ from, to, title, onAway, ...asked }: Asked): Promise<string | undefined> {
-  const waits = await files.save("screens", from);
+  const waits = from.startsWith(MINE) ? await files.save("screens", from.slice(MINE.length)) : undefined;
   if (waits) return waits.is === "refused" ? "Its last changes have mistakes. Put those right first." : NOT_THERE;
-  const not = await copy("screens", to, { from: MINE + from, title });
+  const not = await copy("screens", to, { from, title });
   if (not?.code === GONE) onAway();
   // It can be there although no answer came.
   if (not && !(not.code === GONE && (await versionWhenBack("screens", to)) !== undefined)) return not.say;

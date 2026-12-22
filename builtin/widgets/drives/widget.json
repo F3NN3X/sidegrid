@@ -6,6 +6,7 @@
   "size": { "min": { "width": 200, "height": 120 }, "usual": { "width": 420, "height": 240 } },
   "needs": "drives",
   "idle": "No drives found",
+  "hint": "Needs Rust Panel or InfoPanel",
   "settings": [
     {
       "type": "choice",

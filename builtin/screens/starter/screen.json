@@ -23,7 +23,7 @@
       "icon": "game",
       "cards": [
         { "id": "fps", "widget": "sidegrid/fps", "at": [0, 0, 4, 6] },
-        { "id": "frametime", "widget": "sidegrid/frametime", "at": [4, 0, 4, 6] },
+        { "id": "frametime", "widget": "sidegrid/frametime", "at": [4, 0, 4, 6], "hide": ["rate"] },
         { "id": "game", "widget": "sidegrid/game", "at": [8, 0, 4, 6] }
       ]
     }
