@@ -83,7 +83,7 @@
 }
 
 .view {
-  left: calc(50% + (var(--dock) + var(--rim)) / 2);
+  left: calc(50% + (var(--dock) + var(--rim) + var(--beside, 0px)) / 2);
   translate: -50% 0;
 }
 

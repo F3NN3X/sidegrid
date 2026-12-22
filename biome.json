@@ -58,7 +58,8 @@
         "web/studio/widgets/**",
         "web/studio/draw/**",
         "web/studio/files/**",
-        "web/studio/form/**"
+        "web/studio/form/**",
+        "web/studio/pick/**"
       ],
       "linter": {
         "rules": {

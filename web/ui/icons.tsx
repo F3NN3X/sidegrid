@@ -140,6 +140,12 @@ export const ICONS = {
       <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
     </>
   ),
+  pin: (
+    <>
+      <path d="M12 17v5" />
+      <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+    </>
+  ),
   plus: (
     <>
       <path d="M5 12h14" />
@@ -203,15 +209,6 @@ export const ICONS = {
       <rect width="18" height="7" x="3" y="3" rx="1" />
       <rect width="9" height="7" x="3" y="14" rx="1" />
       <rect width="5" height="7" x="16" y="14" rx="1" />
-    </>
-  ),
-  theme: (
-    <>
-      <path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" />
-      <circle cx="13.5" cy="6.5" r=".5" />
-      <circle cx="17.5" cy="10.5" r=".5" />
-      <circle cx="6.5" cy="12.5" r=".5" />
-      <circle cx="8.5" cy="7.5" r=".5" />
     </>
   ),
   trash: (

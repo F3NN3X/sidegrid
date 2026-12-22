@@ -48,50 +48,13 @@
 }
 
 .pop {
-  width: 320px;
+  width: 340px;
   padding: 8px;
-}
-
-.list {
-  display: grid;
-  max-height: min(340px, 50vh);
-  margin-top: 6px;
-  overflow: auto;
-  scrollbar-width: thin;
-}
-
-.list > div {
-  display: grid;
-  min-width: 0;
-  padding: 5px 8px;
-  border-radius: 7px;
-}
-
-.list > div[data-at] {
-  background: var(--key-up);
-}
-
-.list > div[aria-selected="true"] {
-  font-weight: 600;
-}
-
-.list > div > * {
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.list small {
-  color: var(--dim);
-  font-weight: 400;
-}
-
-.list small:empty {
-  display: none;
-}
-
-.more {
-  padding: 8px 8px 2px;
-  color: var(--dim);
-  font-size: 12px;
+/* As high however many are found, so it stays on its button. */
+.box {
+  display: flex;
+  height: min(400px, 60vh);
 }

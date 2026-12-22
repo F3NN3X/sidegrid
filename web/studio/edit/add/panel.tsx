@@ -1,0 +1,310 @@
+import { type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import type { Card, Page, Screen } from "../../../formats/types.ts";
+import { Button } from "../../../ui/button.tsx";
+import { Note } from "../../../ui/note.tsx";
+import { Segments } from "../../../ui/segments.tsx";
+import type { Change } from "../../files/document.ts";
+import { Edge } from "../../frame/edge.tsx";
+import { say } from "../../frame/messages.tsx";
+import { type Found, find } from "../../pick/value/found.ts";
+import { ValueList } from "../../pick/value/list.tsx";
+import { useNameOf, useValues } from "../../pick/value/now.ts";
+import type { DeskApi } from "../desk/api.ts";
+import { roomFor } from "../desk/cards.ts";
+import { type Editing, titleOf } from "../editing.ts";
+import { addPage, MOST_PAGES } from "../pages/changes.ts";
+import { addCard } from "../place/changes.ts";
+import { focusCard } from "../place/drag.ts";
+import { follow } from "../place/follow.ts";
+import { cellAt, groundOf, hasLeast, isOnScreen, usualSize } from "../place/ground.ts";
+import { drop, type Lands } from "../place/rules.ts";
+import { show, shownOf } from "../place/shown.ts";
+import { canBeOn, intoCard, ofValue, putInto, type Thing } from "./adding.ts";
+import { search, widgetsOf } from "./kinds.ts";
+import styles from "./panel.module.css";
+import { focusSearch, type Picker, thePicker } from "./picker.ts";
+import { Shelf } from "./shelf.tsx";
+import { takesAny } from "./takes.ts";
+
+type Tab = "widgets" | "values";
+/** The one that was open last, as long as the window is there. */
+let last: Tab = "widgets";
+
+/** What the keys go on with once a card is there: its looks when it was made for a value, and else the card itself. */
+const LOOKS = 'aside [role="radiogroup"][aria-label="Looks"] [tabindex="0"]';
+
+interface Props {
+  edit: Editing;
+  desk: DeskApi;
+  picker: Picker;
+  /** The screen makes room for it. Otherwise it lies over the canvas, and goes when something beside it is pressed. */
+  isBeside: boolean;
+}
+
+/** Closes it with Escape or a press beside it. When it is beside the screen, only Escape in it does. `isBusy`: that is about the drag now. */
+function useLeave({ close }: Picker, isBeside: boolean, isBusy: boolean) {
+  useEffect(() => {
+    if (isBusy) return;
+    const isIn = (event: Event) => thePicker()?.contains(event.target as Node) === true;
+    const pressed = (event: Event) => {
+      if (!isBeside && !isIn(event) && !(event.target as Element).closest?.("[data-adds]")) close();
+    };
+    // Before anybody else on the canvas: Escape closes the top thing only.
+    const typed = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || (isBeside && !isIn(event))) return;
+      if (document.querySelector('dialog[open], [popover="auto"]:popover-open')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    };
+    window.addEventListener("pointerdown", pressed, true);
+    window.addEventListener("keydown", typed, true);
+    return () => {
+      window.removeEventListener("pointerdown", pressed, true);
+      window.removeEventListener("keydown", typed, true);
+    };
+  }, [close, isBeside, isBusy]);
+}
+
+/** Widgets and values, to be put on the page: a press puts one where there is room, and it can be dragged to where it should be. */
+export function PickerPanel({ edit, desk, picker, isBeside }: Props) {
+  const now = useRef({ edit, desk });
+  now.current = { edit, desk };
+  const { side, isPinned, close, pin } = picker;
+  const [tab, setTab] = useState(last);
+  const [asked, ask] = useState("");
+  /** The one there is no room for. */
+  const [full, setFull] = useState<Thing>();
+  const [carried, setCarried] = useState<string>();
+  /** The card that a value goes into when it is pressed, and not dragged. */
+  const [into, setInto] = useState<string>();
+  const tag = useRef<HTMLParagraphElement>(null);
+  /** The new card, until the keys go on with it. */
+  const made = useRef<{ card: string; isPressed: boolean; isValue: boolean }>(undefined);
+  const { around, screen, page, chosen } = edit;
+  const nameOf = useNameOf();
+  const widgets = useMemo(() => widgetsOf(around), [around]);
+  const all = useValues();
+  const values = useMemo(() => all.filter((value) => canBeOn({ around }, value)), [all, around]);
+  const found = useMemo(() => find(values, asked), [values, asked]);
+  const count = useMemo(() => (asked ? search(widgets, asked).length : undefined), [widgets, asked]);
+  useLeave(picker, isBeside, carried !== undefined);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what was said is of that page, so it goes with it.
+  useEffect(() => setFull(undefined), [edit.id, page.id]);
+
+  /** Goes on with a card, on whatever page it is. */
+  const goOn = (card: string, on: Page, { isPressed, isValue = false }: { isPressed: boolean; isValue?: boolean }) => {
+    const { edit } = now.current;
+    made.current = { card, isPressed, isValue };
+    if (on.id !== edit.page.id) edit.show(on.id);
+    flushSync(() => edit.choose(card));
+  };
+  useEffect(() => {
+    if (chosen === undefined || chosen.id !== made.current?.card) return;
+    const { isPressed, isValue } = made.current;
+    const looks = isPressed && isValue && document.querySelector<HTMLElement>(LOOKS);
+    made.current = undefined;
+    if (looks) looks.focus({ preventScroll: true });
+    else focusCard(chosen.id);
+    // Nobody chose where it lies, so that is to be seen. After a drag the picker comes back.
+    if (isPressed && !isBeside) close();
+  }, [chosen, isBeside, close]);
+
+  /** Does it, and goes on with the card that came: the last one of its page. */
+  const put = (change: Change<Screen>, thing: Thing, isPressed: boolean, of?: (doc: Screen) => Page | undefined) => {
+    const { file, page } = now.current.edit;
+    const before = file.state().doc;
+    file.change(change);
+    const after = file.state().doc;
+    const on = after && (of ? of(after) : after.pages.find(({ id }) => id === page.id));
+    const card = on?.cards.at(-1);
+    if (after === before || !on || !card) return;
+    setFull(undefined);
+    if (thing.value && now.current.edit.around.widgets.get(thing.widget)?.doc?.presets)
+      say(`${thing.title} is on the page. Choose on the right how it looks.`);
+    goOn(card.id, on, { isPressed, isValue: thing.value !== undefined });
+  };
+  const putIn = (card: Card, value: Found, isPressed: boolean) => {
+    const { edit } = now.current;
+    const does = intoCard(edit, card, value, nameOf);
+    if (!does) return say(`${titleOf(card, edit)} can't show this.`);
+    if ("why" in does) return say(`${does.why}.`);
+    edit.file.change(putInto(edit, card.id, value));
+    say(`${does.does}.`);
+    goOn(card.id, edit.page, { isPressed });
+  };
+
+  /** Where it would lie on this page, in its usual size or else the largest there is room for. */
+  const roomOn = (doc: Screen, on: Page, { widget }: Thing) =>
+    roomFor(doc, on, usualSize(edit, desk, widget), (w, h) => hasLeast(edit, desk, widget, [0, 0, w, h]));
+  const add = (thing: Thing) => {
+    const at = roomOn(screen, page, thing);
+    if (at) put(addCard(page.id, { ...thing, at }), thing, true);
+    else setFull(thing);
+  };
+  const withPage = full && screen.pages.length < MOST_PAGES ? addPage(screen) : undefined;
+  const newPage = withPage?.pages.at(-1);
+  const onNew = withPage && newPage && full && roomOn(withPage, newPage, full);
+  const addWithPage = (thing: Thing, at: NonNullable<typeof onNew>) =>
+    put(
+      (doc) => {
+        const next = addPage(doc);
+        const id = next?.pages.at(-1)?.id;
+        return next && id ? addCard(id, { ...thing, at })(next) : undefined;
+      },
+      thing,
+      true,
+      (doc) => doc.pages.at(-1),
+    );
+
+  const drag = (thing: Thing, event: PointerEvent) => {
+    if (event.button !== 0) return;
+    const { widget, title, value } = thing;
+    const cardOf = (id: string) => now.current.edit.page.cards.find((card) => card.id === id);
+    let lands: Lands | undefined;
+    follow(event.nativeEvent, {
+      cursor: "grabbing",
+      onBegin: () =>
+        flushSync(() => {
+          setFull(undefined);
+          setCarried(title);
+        }),
+      onMove(event) {
+        const { edit, desk } = now.current;
+        const to = desk.at(event);
+        const size = usualSize(edit, desk, widget);
+        const into = (id: string) => {
+          const card = value && cardOf(id);
+          return card && intoCard(edit, card, value, nameOf);
+        };
+        // Beside the screen it lies over the end of a page that is zoomed.
+        const isOver = isOnScreen(edit, to) && !(isBeside && thePicker()?.contains(under(event)));
+        lands = isOver ? drop(groundOf(edit, desk, widget), cellAt(edit, desk, to), { size, into }) : undefined;
+        show(lands && shownOf(edit, lands, size, title));
+        if (!tag.current) return;
+        tag.current.style.translate = `${event.clientX + 14}px ${event.clientY + 12}px`;
+        // Over the page it is said there.
+        tag.current.style.visibility = lands ? "hidden" : "";
+      },
+      onEnd(isDone) {
+        show(undefined);
+        flushSync(() => setCarried(undefined));
+        if (!isDone || !lands) return;
+        if (lands.kind === "no") return say(`${lands.why}.`);
+        const on = lands.kind === "into" ? cardOf(lands.on) : undefined;
+        if (on && value) return putIn(on, value, false);
+        const { at, others } = lands;
+        const instead = lands.kind === "replace" ? lands.on : undefined;
+        put(addCard(now.current.edit.page.id, { ...thing, at, others, instead }), thing, false);
+      },
+    });
+  };
+
+  const takesOne = chosen && takesAny(around.widgets.get(chosen.widget)?.doc) ? chosen : undefined;
+  const goesInto = takesOne && into === takesOne.id ? takesOne : undefined;
+  const isAway = carried !== undefined && !isBeside;
+  const counted = (title: string, count: number | undefined) => (count === undefined ? title : `${title} ${count}`);
+  return (
+    <>
+      <section
+        data-picker
+        data-side
+        aria-label="Add to the page"
+        className={isAway ? `${styles.panel} ${styles.away}` : styles.panel}
+        style={{ width: side.width }}
+      >
+        <div className={styles.box}>
+          <header>
+            <h2>Add</h2>
+            <Button
+              kind="bare"
+              icon="pin"
+              tip={isPinned ? "Let it lie over the screen" : "Keep it beside the screen"}
+              aria-pressed={isPinned}
+              onClick={() => pin(!isPinned)}
+            />
+            <Button kind="bare" icon="close" tip="Close (Esc)" onClick={close} />
+          </header>
+          <Segments
+            label="What to add"
+            options={[
+              { value: "widgets", title: counted("Widgets", count) },
+              { value: "values", title: counted("Values", asked ? found.length : undefined) },
+            ]}
+            value={tab}
+            onValue={(next) => {
+              last = next;
+              setTab(next);
+            }}
+          />
+          {full && (
+            <Note kind="alert">
+              <p>
+                {onNew || !withPage
+                  ? `There is no room for ${full.title} on this page. Drag it onto a card to put it there.`
+                  : `${full.title} needs more room than a page of this screen has.`}
+              </p>
+              {onNew && <Button onClick={() => addWithPage(full, onNew)}>Put it on a new page</Button>}
+            </Note>
+          )}
+          {tab === "values" && takesOne && (
+            <Segments
+              label="Where a value goes"
+              options={[
+                { value: "page", title: "On the page" },
+                { value: "card", title: `Into ${titleOf(takesOne, edit)}` },
+              ]}
+              value={goesInto ? "card" : "page"}
+              onValue={(to) => setInto(to === "card" ? takesOne.id : undefined)}
+            />
+          )}
+          {tab === "widgets" ? (
+            <Shelf {...{ edit, widgets, asked }} onAsk={ask} onChoose={add} onDrag={drag} />
+          ) : (
+            <ValueList
+              {...{ found, asked }}
+              onAsk={ask}
+              onChoose={(value) => value && (goesInto ? putIn(goesInto, value, true) : add(ofValue(edit, value)))}
+              onDrag={(value, event) => drag(ofValue(now.current.edit, value), event)}
+            />
+          )}
+        </div>
+        <Edge
+          side={{ ...side, open: true, setOpen: (isOpen) => !isOpen && close() }}
+          at="left"
+          label="Width of the picker"
+        />
+      </section>
+      {carried !== undefined && (
+        <p ref={tag} className={styles.carried}>
+          {carried}
+        </p>
+      )}
+    </>
+  );
+}
+
+const under = ({ clientX, clientY }: { clientX: number; clientY: number }) =>
+  document.elementFromPoint(clientX, clientY);
+
+/** The button that opens the picker, and closes it. */
+export function AddButton({ picker: { isOpen, open, close } }: { picker: Picker }) {
+  return (
+    <Button
+      data-adds
+      kind="bare"
+      icon="plus"
+      tip="Add widgets and values (/)"
+      aria-expanded={isOpen}
+      onClick={() => {
+        if (isOpen) return close();
+        flushSync(open);
+        focusSearch();
+      }}
+    >
+      Add
+    </Button>
+  );
+}

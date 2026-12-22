@@ -13,6 +13,7 @@ import type {
   WireParts,
   WirePartsPart,
   WireShownConnection,
+  WireSource,
   WireUnits,
   WireValue,
   WireValueList,
@@ -39,12 +40,16 @@ export interface Around {
   scripts: boolean;
   /** What each value is. */
   known: WireValue[];
+  /** What brings them. */
+  sources: WireSource[];
   /** Those of plugins, in the user's order. */
   connections: WireShownConnection[];
   /** Those of Sidegrid's own sources, such as the places of the weather. */
   places: WireShownConnection[];
   /** The packages that can't be used, and why. */
   lacks: Readonly<Record<string, WireLack>>;
+  /** What each package is called, by its id. */
+  packages: Readonly<Record<string, string>>;
 }
 
 const same = <T>(before: T, now: T): T => (JSON.stringify(before) === JSON.stringify(now) ? before : now);
@@ -125,6 +130,9 @@ async function readParts() {
     units: same(now.units, parts.units),
     scripts: parts.scripts,
     lacks: packages || !now.lacks ? same(now.lacks, Object.fromEntries(lacks)) : now.lacks,
+    packages: packages
+      ? same(now.packages, Object.fromEntries(packages.packages.map(({ id, title }) => [id, title])))
+      : (now.packages ?? {}),
   });
 }
 
@@ -132,7 +140,7 @@ async function readKnown(): Promise<string[]> {
   const mine = ++last.known;
   const list = await read<WireValueList>("/api/values");
   if (mine === last.known) {
-    if (list) put({ known: same(now.known, list.values) });
+    if (list) put({ known: same(now.known, list.values), sources: same(now.sources, list.sources) });
     else later("known", readKnown);
   }
   return list?.values.map(({ id }) => id) ?? [];

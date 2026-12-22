@@ -4,6 +4,7 @@ import { Button } from "../../ui/button.tsx";
 import { Text } from "../../ui/field.tsx";
 import { Switch } from "../../ui/switch.tsx";
 import type { How } from "../files/document.ts";
+import { ValueButton } from "../pick/value/button.tsx";
 import { OneOf, SomeOf } from "./choice.tsx";
 import { ActionControl, NumberControl, PictureControl, TYPED, ValuesControl } from "./controls.tsx";
 import { Moment } from "./draft.tsx";
@@ -12,7 +13,6 @@ import { IconChoice } from "./icon.tsx";
 import { Line } from "./line.tsx";
 import { ListControl } from "./list.tsx";
 import { defaultOf, fits, GONE, type Item, isDefault, type ListChange } from "./settings.ts";
-import { ValueButton } from "./value.tsx";
 
 /** What it is now becomes this. Undefined, as the default is of what has none: nothing is chosen any more. Or GONE. */
 export type Becomes = (now: unknown) => unknown;

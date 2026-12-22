@@ -73,6 +73,19 @@ const tiny = screen("Hall", [
   },
 ]);
 
+/** With widgets that take values, and room beside them. */
+const valued = screen("Values", [
+  {
+    id: "main",
+    title: "Main",
+    cards: [
+      card("clock", "clock", [0, 0, 4, 6]),
+      card("values", "values", [4, 0, 4, 6]),
+      card("one", "value", [0, 6, 3, 6], { value: "gpu.temp" }),
+    ],
+  },
+]);
+
 /** The page is there with its values: the clock goes. */
 const drawn = (p) => p.getByText(/^\d\d:\d\d:\d\d$/);
 const choose = (name) => (p) => p.getByRole("button", { name: new RegExp(`^${name}, `) }).click();
@@ -104,11 +117,39 @@ const pull = (side, to, at) => async (p) => {
   await p.locator(cardOf("clock")).click();
   await take(p, `[data-edge="${side}"]`, to, at);
 };
-const openList = async (p) => {
-  await rest(p);
-  // The one of the window before this one closed with that.
-  await button(p, "Add").click();
-  await p.getByLabel("Search widgets").waitFor();
+const picker = (p) => p.locator("[data-picker]");
+/** What is seen of it is drawn: one picture after the other, and then their values. */
+const tilesDrawn = async (p) => {
+  // Those that were looked for are there.
+  await p.waitForTimeout(300);
+  await p.waitForFunction(() => {
+    const { bottom } = document.querySelector("[data-picker]").getBoundingClientRect();
+    const seen = [...document.querySelectorAll("[data-widget]")].filter(
+      (one) => one.getBoundingClientRect().top < bottom,
+    );
+    return seen.every((one) => one.querySelector("[aria-hidden=true]")?.firstElementChild);
+  });
+  await p.waitForTimeout(700);
+};
+/** The picker with its widgets or its values. The one of the window before this one closed with Escape. */
+const openPicker =
+  (tab = "Widgets", asked = "") =>
+  async (p) => {
+    await rest(p);
+    // It is beside the screen, or something was chosen before it.
+    if (await picker(p).isVisible()) await button(picker(p), "Close (Esc)").click();
+    await button(p, "Add").click();
+    await picker(p)
+      .getByRole("radio", { name: new RegExp(`^${tab}`) })
+      .click();
+    await p.getByLabel(`Search the ${tab.toLowerCase()}`).fill(asked);
+    if (tab === "Values") await p.waitForTimeout(1200);
+    else await tilesDrawn(p);
+  };
+/** Takes the first value that is found to a place on the page, and holds it there. */
+const dragValue = (asked, to, at) => async (p) => {
+  await openPicker("Values", asked)(p);
+  await take(p, '[role="option"]', to, at);
 };
 const none = { widgets: [], themes: [], screens: [], commands: [], units: {}, scripts: false };
 
@@ -190,23 +231,15 @@ export const states = [
       await p.getByText(/is too small like this/).waitFor();
     },
   },
-  { name: "add", at: "edit/roomy/main", until: drawn, open: openList },
-  {
-    name: "add-nothing",
-    at: "edit/roomy/main",
-    until: drawn,
-    async open(p) {
-      await openList(p);
-      await p.getByLabel("Search widgets").fill("a widget that nobody made");
-    },
-  },
+  { name: "add", at: "edit/roomy/main", until: drawn, open: openPicker() },
+  { name: "add-found", at: "edit/roomy/main", until: drawn, open: openPicker("Widgets", "temperature") },
+  { name: "add-nothing", at: "edit/roomy/main", until: drawn, open: openPicker("Widgets", "that nobody made") },
   {
     name: "add-no-room",
     at: "edit/usual/main",
     until: drawn,
     async open(p) {
-      await openList(p);
-      await p.getByLabel("Search widgets").fill("weather");
+      await openPicker("Widgets", "weather")(p);
       await p.keyboard.press("Enter");
       await text("Put it on a new page")(p).waitFor();
     },
@@ -216,14 +249,59 @@ export const states = [
     at: "edit/roomy/main",
     until: drawn,
     async open(p) {
-      await openList(p);
-      await p.getByLabel("Search widgets").fill("weather");
-      // The list lies over what is under it, and goes when something leaves it.
-      const [x, y] = await middleOf(p, cardOf("cpu"));
-      await p.locator("[popover] li > button").first().hover();
-      await p.mouse.down();
-      await p.mouse.move(x, y, { steps: 4 });
-      await p.locator("[data-ghost]").waitFor();
+      await openPicker("Widgets", "weather")(p);
+      await take(p, "[data-widget]", cardOf("cpu"));
+    },
+  },
+  {
+    name: "add-beside",
+    at: "edit/roomy/main",
+    until: drawn,
+    async act(p) {
+      await openPicker()(p);
+      await button(p, "Keep it beside the screen").click();
+    },
+    open: tilesDrawn,
+  },
+  { name: "values", at: "edit/roomy/main", until: drawn, open: openPicker("Values") },
+  { name: "values-away", at: "edit/roomy/main", until: drawn, open: openPicker("Values", "steam") },
+  { name: "values-long", at: "edit/roomy/main", until: drawn, open: openPicker("Values", "the long one") },
+  { name: "values-nothing", at: "edit/roomy/main", until: drawn, open: openPicker("Values", "that nobody has") },
+  {
+    name: "value-free",
+    at: "edit/values/main",
+    files: { "screens/values": valued },
+    until: drawn,
+    open: dragValue("processor load", cardOf("clock"), [2.6, 0.5]),
+  },
+  { name: "value-into", at: "edit/values/main", until: drawn, open: dragValue("processor load", cardOf("values")) },
+  { name: "value-instead", at: "edit/values/main", until: drawn, open: dragValue("processor load", cardOf("one")) },
+  { name: "value-has", at: "edit/values/main", until: drawn, open: dragValue("memory load", cardOf("values")) },
+  {
+    name: "value-chosen",
+    at: "edit/values/main",
+    until: drawn,
+    async open(p) {
+      await openPicker("Values")(p);
+      await p.keyboard.press("Escape");
+      await choose("Values")(p);
+      await button(p, "Add").click();
+      await p.getByRole("radio", { name: "Into Values" }).waitFor();
+    },
+  },
+  {
+    // A screen of its own: it is really changed.
+    name: "value-dropped",
+    at: "edit/dropped/main",
+    files: { "screens/dropped": valued },
+    until: drawn,
+    async act(p) {
+      // The second window finds it there.
+      if ((await p.locator(cardOf("value")).count()) > 0) return p.locator(cardOf("value")).click();
+      await dragValue("processor load", cardOf("clock"), [2.6, 0.5])(p);
+      await p.mouse.up();
+      await p.getByRole("radio", { name: "Gauge", exact: true }).click();
+      await p.waitForTimeout(1500);
     },
   },
   { name: "none", answers: { "/api/parts": none }, until: text("You have no screen yet") },

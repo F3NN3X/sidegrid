@@ -1,8 +1,10 @@
-import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "../../../ui/button.tsx";
 import { Drawing } from "../../draw/drawing.tsx";
 import { isTaken, useKeys } from "../../frame/keys.ts";
-import { Add } from "../add/add.tsx";
+import { AddButton, PickerPanel } from "../add/panel.tsx";
+import { focusSearch, usePicker } from "../add/picker.ts";
 import type { Editing } from "../editing.ts";
 import styles from "./desk.module.css";
 import { Over, useDeskApi } from "./over.tsx";
@@ -10,6 +12,8 @@ import { useView } from "./view.ts";
 
 /** So much one turn of the wheel zooms at most. */
 const TURN = 60;
+/** What the picker leaves free beside it. */
+const RIM = 12;
 
 /** Space moves the view for as long as it is down. A button that has the focus is pressed by it, but not a card that is chosen already. */
 function useSpace(isOn: (down: boolean) => void) {
@@ -39,15 +43,28 @@ export function Desk({ edit }: { edit: Editing }) {
   const { width, height } = screen.size;
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
-  const { view, labels, isFitted, zoom, step, move, fit } = useView(box, screen.size);
+  const picker = usePicker(edit.around);
+  const wide = picker.isOpen && picker.isPinned ? picker.side.width + RIM : 0;
+  const { view, labels, beside, isFitted, zoom, step, move, fit } = useView(box, screen.size, wide);
+  useLayoutEffect(() => {
+    // What floats in the middle of the canvas goes to the middle of what is left of it.
+    document.documentElement.style.setProperty("--beside", `${beside}px`);
+    return () => {
+      document.documentElement.style.removeProperty("--beside");
+    };
+  }, [beside]);
   const [isHand, setHand] = useState(false);
   const [isSpace, setSpace] = useState(false);
   /** Where the pointer was last while it moves the view. */
   const [from, setFrom] = useState<{ x: number; y: number }>();
   const desk = useDeskApi(edit, frame);
   useSpace(setSpace);
+  const add = () => {
+    flushSync(picker.open);
+    focusSearch();
+  };
   useKeys((event) => {
-    const done = { "0": event.ctrlKey && fit, "+": () => step(1), "-": () => step(-1) }[event.key];
+    const done = { "/": add, "0": event.ctrlKey && fit, "+": () => step(1), "-": () => step(-1) }[event.key];
     if (!done || event.altKey) return;
     event.preventDefault();
     done();
@@ -121,8 +138,9 @@ export function Desk({ edit }: { edit: Editing }) {
         )}
       </div>
       <div className={`${styles.bar} ${styles.tools}`}>
-        <Add edit={edit} desk={desk} />
+        <AddButton picker={picker} />
       </div>
+      {picker.isOpen && <PickerPanel {...{ edit, desk, picker }} isBeside={beside > 0} />}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: a press on the bar leaves the focus where it was, so the keys go on with that. */}
       <div className={`${styles.bar} ${styles.view}`} onMouseDown={(event) => event.preventDefault()}>
         <Button kind="bare" icon="pointer" tip="Choose" aria-pressed={!isHand} onClick={() => setHand(false)} />

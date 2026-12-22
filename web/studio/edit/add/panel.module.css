@@ -1,0 +1,64 @@
+/* Over the canvas and Edit's own tools stay under it. */
+.panel {
+  position: absolute;
+  z-index: 5;
+  top: var(--rim);
+  bottom: 70px;
+  left: calc(var(--rim) * 2 + var(--dock));
+  max-width: calc(100% - var(--dock) - var(--rim) * 3);
+}
+
+/* It isn't seen while something is dragged, and comes back as it was. What has the focus in it keeps that. */
+.away {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: 4px 12px 0;
+  overflow: hidden;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: var(--tray);
+  box-shadow: var(--lift);
+}
+
+.box > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin: 0 -6px 0 0;
+  min-height: 40px;
+}
+
+.box > header > h2 {
+  flex: 1;
+}
+
+.box > [role] {
+  flex: none;
+  align-self: start;
+}
+
+/* What goes with the pointer from the picker to the page. */
+.carried {
+  position: fixed;
+  z-index: 9;
+  top: 0;
+  left: 0;
+  max-width: 320px;
+  padding: 5px 11px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--pick);
+  box-shadow: var(--lift);
+  color: var(--on-pick);
+  font-weight: 500;
+  pointer-events: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

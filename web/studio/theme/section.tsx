@@ -59,7 +59,7 @@ function Nothing({ title, children }: { title?: string; children?: React.ReactNo
       <Top title="Theme" />
       <Layout>
         {title ? (
-          <Empty icon="theme" title={title}>
+          <Empty icon="palette" title={title}>
             {children}
             {toScreens}
           </Empty>

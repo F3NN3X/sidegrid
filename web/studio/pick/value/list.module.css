@@ -1,0 +1,77 @@
+.values {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.values > input {
+  flex: none;
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+  scrollbar-width: thin;
+}
+
+.list > div {
+  position: relative;
+}
+
+.list [role="option"] {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: grid;
+  grid-template: 1fr 1fr / minmax(0, 1fr) auto;
+  gap: 0 10px;
+  height: 44px;
+  padding: 4px 9px;
+  border-radius: 7px;
+}
+
+/* A finger that goes up or down moves the list, and one that goes to the side takes a value along. */
+.drags [role="option"] {
+  touch-action: pan-y;
+}
+
+.list [role="option"][data-at] {
+  background: var(--key-up);
+}
+
+.list [role="option"][aria-selected="true"] {
+  background: var(--on);
+  font-weight: 600;
+}
+
+.list [role="option"] > * {
+  overflow: hidden;
+  align-self: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* None has nothing beside it. */
+.list [role="option"] > span:only-child {
+  grid-row: 1 / -1;
+}
+
+.list .now {
+  max-width: 130px;
+  font-variant-numeric: tabular-nums;
+}
+
+.list small,
+.list .away {
+  color: var(--dim);
+  font-weight: 400;
+}
+
+.none {
+  padding: 4px 9px;
+  color: var(--dim);
+}

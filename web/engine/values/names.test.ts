@@ -46,6 +46,41 @@ it("asks the server only for what the screen may have, and never for what is no 
   expect([...asked].sort()).toEqual(["cpu.load", "cpu.name", "drives", "sensors.a.b"]);
 });
 
+it("calls a value of one in a list by its row's name and the field", () => {
+  const disks = { type: "list", key: "id", fields: { id: {}, name: {}, temp: {}, rms: { label: "Average" } } } as Info;
+  const cores = { type: "list", key: "id", fields: { id: {}, load: {} } } as Info;
+  const infos = new Map([
+    ["cpu.load", { label: "Processor load" }],
+    ["pkg.acme.nas.home.disks", disks],
+    ["cores", cores],
+  ]);
+  const names = Names.of({ id: "a", widget: "mine/a" }, {} as Widget, new Known(infos, [...infos.keys()]), new Map());
+  const asked: string[] = [];
+  const called = (name: string, rows?: unknown) =>
+    names.called(name, {
+      live: (list) => {
+        asked.push(list);
+        return rows;
+      },
+    });
+  // Without a list nothing is read for it.
+  expect(called("cpu.load")).toEqual({ label: "Processor load", isThere: true });
+  expect(called("cores.0.load")).toEqual({ label: undefined, isThere: true });
+  expect(called("nobody.knows.this").label).toBeUndefined();
+  expect(asked).toEqual([]);
+
+  const disk = "pkg.acme.nas.home.disks.sda-1";
+  const rows = [{ id: "sda.1", name: "Disk C" }, { id: "sdb" }];
+  expect(called(`${disk}.temp`, rows)).toEqual({ label: "Disk C, temperature", isThere: true });
+  expect(called(`${disk}.rms@max`, rows)).toEqual({ label: "Disk C, Average", isThere: true });
+  // It has no name, it isn't there, or nobody has said yet.
+  const guessed = (row: string) => ({ label: `${row}, temperature`, isThere: false });
+  expect(called("pkg.acme.nas.home.disks.sdb.temp", rows)).toEqual(guessed("sdb"));
+  expect(called(`${disk}.temp`, [])).toEqual(guessed("sda 1"));
+  expect(called(`${disk}.temp`)).toEqual(guessed("sda 1"));
+  expect(new Set(asked)).toEqual(new Set(["pkg.acme.nas.home.disks"]));
+});
+
 it("finds rows by a setting, against the cases both languages share", () => {
   const { settings, values, cases: all, uses } = cases;
   const infos = new Map(Object.entries(pc.values as Record<string, Info>));

@@ -32,11 +32,12 @@ export type Side = "left" | "right" | "above" | "below";
 
 /**
  * What letting go would do. `free`: it takes free room. `replace`: it takes the place of `on`, which goes. `swap`: it and `on` change
- * places. `share`: `on` gives it some of its room.
+ * places. `share`: `on` gives it some of its room. `into`: it becomes a part of `on`, and no card of its own.
  */
 export type Lands =
   | { kind: "free"; at: At; others: Lying[] }
   | { kind: "replace" | "swap" | "share"; at: At; on: string; others: Lying[] }
+  | { kind: "into"; at: At; on: string; others: Lying[]; does: string }
   | { kind: "no"; at: At; why: string };
 
 /** This near to an edge of a card, as a share of its size, it is about that edge. */
@@ -151,12 +152,14 @@ interface Dropped {
   size: [number, number];
   /** Where it is held over the page. It gets just that place when it is free, and else the best one round the point. */
   over?: At;
+  /** What it does inside of a card that takes it, in words, or why that one can't now. Undefined: it has no place for such a thing. */
+  into?: (card: string) => { does: string } | { why: string } | undefined;
 }
 
 /** What letting go at a point would do: over free room, near an edge of a card, or over its middle. */
 export function drop(ground: Ground, at: Point, how: Dropped): Lands {
   const lands = landing(ground, at, how);
-  if (lands.kind === "no") return lands;
+  if (lands.kind === "no" || lands.kind === "into") return lands;
   // Where a card lies that sticks out, no other one can go.
   const isOut = [{ id: how.card, at: lands.at }, ...lands.others].some((one) =>
     goesOut(ground, one.at, ground.cards.find(({ id }) => id === one.id)?.at),
@@ -164,7 +167,7 @@ export function drop(ground: Ground, at: Point, how: Dropped): Lands {
   return isOut ? { kind: "no", at: lands.at, why: "It would stick out of the page" } : lands;
 }
 
-function landing(ground: Ground, at: Point, { card, size, over }: Dropped): Lands {
+function landing(ground: Ground, at: Point, { card, size, over, into }: Dropped): Lands {
   const { cards, pinned, works, columns, rows } = ground;
   const point = { x: between(0, at.x, columns - 0.01), y: between(0, at.y, rows - 0.01) };
   const cell: At = [Math.floor(point.x), Math.floor(point.y), 1, 1];
@@ -181,7 +184,11 @@ function landing(ground: Ground, at: Point, { card, size, over }: Dropped): Land
     return { kind: "no", at: cell, why: "There isn't room enough for it" };
   }
   const side = sideAt(on.at, point);
-  if (side) return share(ground, card, on, side, isFlat(side) ? size[0] : size[1]);
+  const taken = into?.(on.id);
+  const shared = side && share(ground, card, on, side, isFlat(side) ? size[0] : size[1]);
+  if (shared && (shared.kind === "share" || !taken)) return shared;
+  if (taken && "why" in taken) return { kind: "no", at: on.at, why: taken.why };
+  if (taken) return { kind: "into", at: on.at, on: on.id, others: [], does: taken.does };
   const own = cards.find(({ id }) => id === card)?.at;
   if (!own) {
     if (works(card, on.at)) return { kind: "replace", at: on.at, on: on.id, others: [] };
