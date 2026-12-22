@@ -1,7 +1,7 @@
 // Where a card lands. Only whole cells, never on another card or on what is pinned, and never smaller than it works. Nothing is drawn here
 // and nothing is changed: each function says what would be.
 import type { Card } from "../../../formats/types.ts";
-import { goesOut, meets } from "../desk/cards.ts";
+import { goesOut, meets } from "../../draw/cards.ts";
 
 export type At = Card["at"];
 /** In cells, with what is behind the point: 1.5 is the middle of the second. */

@@ -49,7 +49,7 @@ impl Store {
         }
         self.change(|| {
             let root = &self.root;
-            let found = trash::find(root, doc.kind, version).map_err(|e| disk::refused(&e))?;
+            let found = trash::find(root, doc, version).map_err(|e| disk::refused(&e))?;
             let (whole, bytes) = found.ok_or(Refused::Missing)?;
             let done = self.put_copy(&whole, doc, &bytes)?;
             trash::leave(root, &whole);

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "../../ui/button.tsx";
 import { Empty } from "../../ui/note.tsx";
 import { type Around, useAround } from "../draw/around.ts";
+import { overlapsOf } from "../draw/cards.ts";
 import { type AsDisplay, useDrawn } from "../draw/drawn.ts";
 import { keepOpen, lastOpen, type OwnScreen, ownOf } from "../draw/own.ts";
 import { useFile } from "../files/use.ts";
@@ -12,8 +13,8 @@ import { say } from "../frame/messages.tsx";
 import type { SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
+import { useComing } from "./add/come.ts";
 import { detailsOf } from "./card/card.tsx";
-import { overlapsOf } from "./desk/cards.ts";
 import { Desk } from "./desk/desk.tsx";
 import type { Editing } from "./editing.ts";
 import { Line } from "./line/line.tsx";
@@ -107,6 +108,8 @@ function Opened({ id, page: asked, around, screens }: Props) {
     const about = { drawn, around, findings, checked: checked ?? screen };
     return { id, file, screen, page, chosen, picked, choose, pick, show, ...about };
   }, [id, file, screen, page, cards, choose, show, drawn, around, findings, checked]);
+
+  useComing(id, edit);
 
   if (!edit) return <NotThere is={is} why={why} />;
   const onGo = (to: string, on?: string) => {

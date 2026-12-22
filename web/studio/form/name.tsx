@@ -1,5 +1,5 @@
 import { Field, Text } from "../../ui/field.tsx";
-import { LONGEST } from "./server.ts";
+import { LONGEST } from "../files/whole.ts";
 
 /** A name that is saved while it is typed. An empty one isn't: the one before it stays. */
 export function Name({ title, onName }: { title: string; onName: (title: string) => void }) {

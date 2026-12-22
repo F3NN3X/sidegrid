@@ -2,32 +2,13 @@
 import { useMemo } from "react";
 import { place } from "../../../engine/grid/place.ts";
 import type { Card, Screen, Widget } from "../../../formats/types.ts";
+import { oneCard, wornOn } from "../../draw/one.ts";
 import { useRested } from "../../draw/rested.ts";
 import type { Drawn } from "../../form/pictures.tsx";
 import { type Chosen, wear, wornOf } from "../../form/settings.ts";
 import { inWords } from "../../form/words.ts";
 import type { Editing } from "../editing.ts";
 import { put } from "./changes.ts";
-
-/** What cards on this page wear. */
-export const wornOn = ({
-  screen,
-  page,
-}: Pick<Editing, "screen" | "page">): Pick<Screen, "theme" | "cards" | "font"> => ({
-  theme: page.theme ?? screen.theme,
-  ...(screen.cards && { cards: screen.cards }),
-  ...(screen.font && { font: screen.font }),
-});
-
-/** A screen with only this card, so many px large. */
-export const oneCard = (worn: ReturnType<typeof wornOn>, card: Card, width: number, height: number): Screen => ({
-  format: 1,
-  title: "One card",
-  size: { width: Math.max(100, Math.round(width)), height: Math.max(100, Math.round(height)) },
-  grid: { columns: 1, rows: 1, gap: 0, pad: 0 },
-  ...worn,
-  pages: [{ id: "one", title: "One", cards: [{ ...card, at: [0, 0, 1, 1] }] }],
-});
 
 /** Only this card, in the px it has on its page. */
 function alone(edit: Editing, card: Card): Screen {

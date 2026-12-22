@@ -3,10 +3,11 @@ import { useSyncExternalStore } from "react";
 import type { Alerts, Displays, Settings } from "../../formats/types.ts";
 import { type Around, isAway } from "../draw/around.ts";
 import type { Doc } from "../files/document.ts";
+import { putBack } from "../files/whole.ts";
 import { ask } from "../server.ts";
 import { again, type Shown, shownOf, without } from "./changes.ts";
 import type { Own } from "./screen-card.tsx";
-import { GONE, MINE, nextId, putBack, throwAway, versionOf, versionWhenBack } from "./server.ts";
+import { GONE, MINE, throwAway, versionOf, versionWhenBack } from "./server.ts";
 
 /** A screen that was deleted, and what showed it. */
 export interface Deleted {
@@ -114,20 +115,12 @@ export async function deleteScreen(
 export async function takeBack(one: Deleted, naming: Naming): Promise<string | undefined> {
   // It isn't offered twice.
   forget(one);
-  const tried = new Set<string>();
-  for (;;) {
-    const id = nextId(one.id, tried);
-    const not = await putBack(id, one.version);
-    if (not?.code === "stale") {
-      tried.add(id);
-      continue;
-    }
-    if (not?.code === "missing") return `${one.title} can't be taken back any more.`;
-    if (not && !(not.code === GONE && (await versionWhenBack(id)) === one.version)) {
-      put([one, ...all]);
-      return `${one.title} isn't back. ${not.say}`;
-    }
-    giveBack(one, id, naming);
-    return undefined;
+  const back = await putBack("screens", one.id, one.version);
+  if ("why" in back) {
+    if (back.isGone) return `${one.title} can't be taken back any more.`;
+    put([one, ...all]);
+    return `${one.title} isn't back. ${back.why}`;
   }
+  giveBack(one, back.id, naming);
+  return undefined;
 }

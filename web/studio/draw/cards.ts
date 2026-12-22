@@ -1,6 +1,6 @@
 // What can be done with a whole card, wherever it lies.
-import type { Card, Page, Screen } from "../../../formats/types.ts";
-import type { Change } from "../../files/document.ts";
+import type { Card, Page, Screen } from "../../formats/types.ts";
+import type { Change } from "../files/document.ts";
 
 type At = Card["at"];
 

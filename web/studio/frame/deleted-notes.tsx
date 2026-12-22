@@ -1,16 +1,19 @@
 import { Button, Buttons } from "../../ui/button.tsx";
 import { Note } from "../../ui/note.tsx";
-import type { Deleted } from "./deleted.ts";
 import styles from "./deleted-notes.module.css";
 
-interface Props {
-  all: readonly Deleted[];
-  onBack: (one: Deleted) => void;
-  onClose: (one: Deleted) => void;
+interface Props<T> {
+  all: readonly T[];
+  onBack: (one: T) => void;
+  onClose: (one: T) => void;
 }
 
-/** The screens that were deleted in this window, each to take back. */
-export function DeletedNotes({ all, onBack, onClose }: Props) {
+/** What was deleted in this window, each to take back. */
+export function DeletedNotes<T extends { id: string; title: string; version: string }>({
+  all,
+  onBack,
+  onClose,
+}: Props<T>) {
   if (all.length === 0) return null;
   return (
     <Note kind="status">

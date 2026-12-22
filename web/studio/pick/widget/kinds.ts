@@ -1,7 +1,7 @@
 // The widgets there are, by kind. What a widget reads says its kind: its file doesn't. Pure.
 import type { Setting, Widget, WireValue } from "../../../formats/types.ts";
 import type { Around, Part } from "../../draw/around.ts";
-import { wordsIn } from "../../pick/value/found.ts";
+import { wordsIn } from "../value/found.ts";
 
 export interface Shown {
   /** Such as `sidegrid/cpu`. */
@@ -16,7 +16,8 @@ export interface Shown {
   text: string;
 }
 
-const [OWN, ANY, REST] = ["Your own", "Any value", "Keys, pictures and pages"];
+export const OWN = "Your own";
+const [ANY, REST] = ["Any value", "Keys, pictures and pages"];
 /** What is read, by the ids of the sources. A package is a kind of its own, after these. */
 const KINDS: readonly [string, readonly string[]][] = [
   ["This PC", ["pc", "batteries", "sensors"]],
@@ -75,6 +76,12 @@ interface Titles {
 
 type Usable = Part<Widget> & { doc: Widget };
 
+/** Whether enough of its file is as it should be to list it. What else is wrong with it is only on its own card. */
+const isWhole = (part: Part<Widget>): part is Usable => {
+  const { title, settings = [], presets = [] } = part.doc ?? {};
+  return typeof title === "string" && Array.isArray(settings) && settings.every(Boolean) && Array.isArray(presets);
+};
+
 function describe({ name, doc }: Usable, index: Index, { packages, titles }: Titles): Shown {
   const { title, about, icon, settings = [], needs, view, layouts, reads, source } = doc;
   const [from = ""] = name.split("/");
@@ -107,7 +114,7 @@ export function widgetsOf(around: Around): readonly Shown[] {
 
 function sort(around: Around): Shown[] {
   const index = new Index(around);
-  const usable = [...around.widgets.values()].filter((part): part is Usable => part.doc !== undefined);
+  const usable = [...around.widgets.values()].filter(isWhole);
   const titles = new Map(around.sources.map(({ id, title }) => [id, title]));
   const all = usable.map((part) => describe(part, index, { packages: around.packages, titles }));
   const order = [OWN, ANY, ...KINDS.map(([kind]) => kind), REST];
@@ -120,6 +127,17 @@ function sort(around: Around): Shown[] {
       a.title.localeCompare(b.title) ||
       a.name.localeCompare(b.name),
   );
+}
+
+/** Those that can't be used now, by name. */
+export const brokenOf = ({ widgets }: Pick<Around, "widgets">): string[] =>
+  [...widgets.values()].flatMap((part) => (isWhole(part) ? [] : [part.name]));
+
+export type Origin = "sidegrid" | "package" | "mine";
+/** Who made it. */
+export function originOf(name: string): Origin {
+  const [from] = name.split("/");
+  return from === "sidegrid" || from === "mine" ? from : "package";
 }
 
 /** Those with all of these words, first the ones that have them in their title. */

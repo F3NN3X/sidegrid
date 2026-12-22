@@ -8,6 +8,7 @@ import type {
   WireChanged,
   WireCommand,
   WireConnections,
+  WireError,
   WireLack,
   WirePackages,
   WirePartCommand,
@@ -185,12 +186,13 @@ async function readOne(kind: "widgets" | "themes" | "screens", id: string, isGon
     // One with a mistake in its file is listed too, so whoever uses it can say so.
     isThere = answer.status !== 404;
     try {
-      doc = answer.ok ? await answer.json() : undefined;
+      const said = await answer.json();
+      doc = answer.ok ? said : undefined;
+      // What was read, and not what was told: it can have been changed again since. One with a mistake has a version too.
+      version = answer.ok ? answer.headers.get("etag")?.replaceAll('"', "") : (said as WireError).error.version;
     } catch {
       return again();
     }
-    // What was read, and not what was told: it can have been changed again since.
-    version = doc === undefined ? undefined : answer.headers.get("etag")?.replaceAll('"', "");
   }
   const before = now[kind] as Named<never> | undefined;
   const had = before?.get(name);

@@ -1,10 +1,10 @@
 // What is done with several cards at once. Each is one change, so one undo takes all of it back, and each is done whole or not at all: it
 // looks at the page as it is then, because somebody else can have changed that since.
 import type { Card, Page, Screen } from "../../../formats/types.ts";
+import { onPage, pinnedOn } from "../../draw/cards.ts";
 import type { Change } from "../../files/document.ts";
 import { put } from "../../files/fields.ts";
 import { same } from "../../files/parts.ts";
-import { onPage, pinnedOn } from "../desk/cards.ts";
 import { idsOf, newId } from "../ids.ts";
 import { addPage } from "../pages/changes.ts";
 import { lyingOf } from "../place/ground.ts";

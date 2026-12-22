@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Around } from "../../draw/around.ts";
 import { type Side, useSide } from "../../frame/edge.tsx";
 import { keep, kept } from "../../frame/kept.ts";
-import { widgetsOf } from "./kinds.ts";
+import { widgetsOf } from "../../pick/widget/kinds.ts";
 
 const WIDTH = { name: "picker", usual: 340, least: 280, most: 620 };
 const KEPT = "picker";

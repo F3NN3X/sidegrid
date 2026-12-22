@@ -58,6 +58,7 @@ fn main() -> ExitCode {
         .invoke_handler(tauri::generate_handler![
             windows::open_settings,
             windows::open_help,
+            browser::open_widget,
             closing::closing
         ])
         .setup(move |app| {
@@ -136,7 +137,7 @@ fn a_page_only_calls_what_its_window_may() {
     const PAGE: &str = "http://studio.localhost:3932/studio/";
     const BUTTONS: [&str; 4] = ["minimize", "toggle_maximize", "is_maximized", "close"];
     let buttons = BUTTONS.map(|button| format!("plugin:window|{button}"));
-    let opens = ["open_settings", "open_help"];
+    let opens = ["open_settings", "open_help", "open_widget"];
     for window in ["studio", "settings", "help"] {
         assert!(buttons.iter().all(|cmd| may(window, PAGE, cmd)), "{window}");
         assert!(may(window, PAGE, "closing"), "{window}");

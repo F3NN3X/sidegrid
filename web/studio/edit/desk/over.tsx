@@ -1,5 +1,6 @@
 import { Fragment, memo, type RefObject, useCallback, useMemo } from "react";
 import type { Card } from "../../../formats/types.ts";
+import { boxesOn } from "../../draw/boxes.ts";
 import { useKeys } from "../../frame/keys.ts";
 import { type Editing, nameOfAll, titleOf } from "../editing.ts";
 import { roundOf, styleOf } from "../place/ghost.tsx";
@@ -7,7 +8,6 @@ import { usePlacing } from "../place/place.tsx";
 import { chooseAll, copy, duplicate, hide, lock, paste, remove, unlock } from "../several/commands.ts";
 import { placeOf, useCardMenu } from "../several/menu.tsx";
 import type { DeskApi } from "./api.ts";
-import { boxesOn } from "./boxes.ts";
 import { Label } from "./label.tsx";
 import styles from "./over.module.css";
 
