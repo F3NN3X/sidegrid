@@ -447,6 +447,110 @@ fn a_name_that_nobody_needs_makes_room() {
     assert_eq!(news["set"], json!({ "sensors.a.b7": null }));
 }
 
+/// The highest of the last minute, as a page asks for it.
+fn highest(values: &Values, name: &str) -> Value {
+    assert!(values.has_history(name), "{name}");
+    let read = values
+        .history
+        .read(name, Duration::from_secs(60), values.keep(name));
+    serde_json::to_value(read).expect("JSON")["max"].clone()
+}
+
+#[test]
+fn a_row_has_a_history_that_a_new_start_and_a_time_away_leave_alone() {
+    let (values, root) = server("rows");
+    let drives = |values: &Values, all: &[(&str, i64)]| {
+        let row = |(name, load): &(&str, i64)| json!({ "name": name, "load": load, "life": 9 });
+        let rows: Vec<Value> = all.iter().map(row).collect();
+        values.publish("sensor-api", vec![Reading::new("drives", rows)]);
+        // The next reading is of a later millisecond, or it would be the same one.
+        let at = clock::millis();
+        while clock::millis() == at {
+            std::thread::yield_now();
+        }
+    };
+    drives(&values, &[("Disk (C:)", 70), ("Backup", 5)]);
+    drives(&values, &[("Backup", 6)]);
+    drives(&values, &[("Disk (C:)", 20), ("Backup", 7)]);
+    assert_eq!(highest(&values, "drives.disk-c.load"), 70.0);
+    assert!(!values.has_history("drives.disk-c.life"));
+    assert!(values.has_history("cpu.load") && !values.has_history("cpu.one.cores.a.load"));
+
+    crate::history::Writer::start(Arc::clone(&values.history)).stop();
+    drop(values);
+    let store = Arc::new(Store::open(&root, "2.0.0"));
+    let history = Arc::new(History::open(Arc::clone(&store)));
+    let values = Values::new(store, history, &sidegrid_sources::all());
+    assert_eq!(highest(&values, "drives.disk-c.load"), 70.0);
+    drives(&values, &[("Disk (C:)", 90)]);
+    assert_eq!(highest(&values, "drives.disk-c.load"), 90.0);
+    assert_eq!(highest(&values, "drives.backup.load"), 7.0);
+    // An alert finds the row by the same name as a page.
+    let mut known = known::Known::default();
+    known.read(vec!["drives.disk-c.load".into()], &values);
+    assert_eq!(known.get("drives.disk-c.load"), Some(&json!(90)));
+    values.history.close();
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn there_is_an_end_to_the_rows_with_a_history() {
+    let about = Arc::new(About::default());
+    let list = json!({ "type": "list", "key": "id", "fields": {
+        "id": { "type": "id" }, "load": { "history": true }, "on": { "type": "bool", "history": true }, "name": { "type": "text" }
+    } });
+    let values = (0..6).map(|n| (format!("list{n}"), list.clone()));
+    let plugin = json!({ "values": values.collect::<Map<_, _>>() });
+    let packages = ["acme.one".to_string(), "acme.two".to_string()];
+    about.brings(packages.iter().map(|id| (id, &plugin)));
+    let now = Instant::now();
+    let mut held = Held::new(about, &["sensor-api"], now);
+    let mut publish = |source: &str, list: &str, from: usize, count: usize, now: Instant| {
+        if !held.has_source(source) {
+            held.come(source, now);
+        }
+        let row = |n: usize| json!({ "id": format!("k{n}"), "load": n, "on": true, "name": "x" });
+        let rows: Vec<Value> = (from..from + count).map(row).collect();
+        let list = if source == "sensor-api" {
+            list.to_string()
+        } else {
+            format!("{source}.{list}")
+        };
+        let told = held.publish(source, vec![Reading::new(list, rows)], now);
+        let (kept, went): (Vec<_>, Vec<_>) = told.keep.iter().partition(|(_, n)| n.is_some());
+        (kept.len(), went.len(), held.pasts.is_full())
+    };
+    // Two fields of 32 rows, whatever the list has.
+    assert_eq!(
+        publish("pkg.acme.one.a", "list0", 0, 500, now),
+        (64, 0, true)
+    );
+    // Keys that change all the time: the rows that went have a gap, and their places are taken for a day.
+    assert_eq!(
+        publish("pkg.acme.one.a", "list0", 500, 500, now),
+        (0, 64, true)
+    );
+    for n in 1..200 {
+        assert_eq!(
+            publish("pkg.acme.one.a", "list0", n * 1000, 500, now).0,
+            0,
+            "{n}"
+        );
+    }
+    assert_eq!(
+        publish("pkg.acme.one.a", "list0", 0, 9, now),
+        (18, 0, false)
+    );
+    // One plugin has an end, all of them have one, and this PC has its own room beside them.
+    assert_eq!(publish("pkg.acme.one.a", "list1", 0, 500, now).0, 64);
+    assert_eq!(publish("pkg.acme.one.a", "list2", 0, 500, now).0, 0);
+    assert_eq!(publish("pkg.acme.two.a", "list0", 0, 500, now).0, 64);
+    assert_eq!(publish("pkg.acme.two.a", "list1", 0, 500, now).0, 0);
+    assert_eq!(publish("sensor-api", "gpus", 0, 500, now).0, 32);
+    let later = now + Duration::from_secs(24 * 3600);
+    assert_eq!(publish("pkg.acme.one.a", "list0", 7000, 500, later).0, 46);
+}
+
 #[test]
 fn a_plugin_leaves_room_for_the_others_and_for_what_is_read_here() {
     let (mut held, now) = held();

@@ -15,8 +15,9 @@ pub struct Traits {
     /// A meter, a spectrum, or a list with a meter in it: it goes out more often.
     pub fast: bool,
     pub history: bool,
-    /// For a list: the field that names a row.
+    /// For a list: the field that names a row, and those that have a history for each row.
     pub key: Option<String>,
+    pub kept: Vec<String>,
     /// It asks before it is shown.
     pub private: bool,
     /// The base unit of a number, and of the fields of a list.
@@ -30,6 +31,10 @@ fn traits(def: &Value, keep: Option<Duration>) -> Traits {
     let mut fields = def["fields"].as_object().into_iter().flatten();
     let units = def["fields"].as_object().into_iter().flatten();
     let units = units.filter_map(|(name, field)| Some((name.clone(), unit(field)?)));
+    let has_history =
+        |def: &Value| def["history"] == true && matches!(kind(def).as_str(), "number" | "bool");
+    let kept = def["fields"].as_object().into_iter().flatten();
+    let kept = kept.filter(|(_, field)| has_history(field));
     Traits {
         private: def["private"] == true,
         unit: unit(def),
@@ -37,7 +42,8 @@ fn traits(def: &Value, keep: Option<Duration>) -> Traits {
         keep,
         fast: matches!(kind(def).as_str(), "meter" | "series")
             || fields.any(|(_, field)| kind(field) == "meter"),
-        history: def["history"] == true && matches!(kind(def).as_str(), "number" | "bool"),
+        history: has_history(def),
+        kept: kept.map(|(name, _)| name.clone()).collect(),
         key: def["key"].as_str().map(str::to_string),
     }
 }
@@ -62,11 +68,10 @@ impl Declared {
         }
     }
 
-    fn traits(&self, name: &str) -> Traits {
+    fn find(&self, name: &str) -> Option<&Traits> {
         let pattern = || self.patterns.iter().find(|(p, _)| fits(p, name));
         let own = self.names.get(name);
-        let own = own.or_else(|| pattern().map(|(_, traits)| traits));
-        own.cloned().unwrap_or_default()
+        own.or_else(|| pattern().map(|(_, traits)| traits))
     }
 }
 
@@ -150,14 +155,23 @@ impl Default for About {
 }
 
 impl About {
-    pub fn traits(&self, name: &str) -> Traits {
+    /// None for what nobody declares.
+    fn find(&self, name: &str) -> Option<Traits> {
         let Some(named) = named(name) else {
-            return self.own.traits(name);
+            return self.own.find(name).cloned();
         };
         let plugins = self.plugins.read();
         let plugins = plugins.unwrap_or_else(PoisonError::into_inner);
         let own = plugins.get(named.package);
-        own.map(|own| own.traits(named.path)).unwrap_or_default()
+        own.and_then(|own| own.find(named.path)).cloned()
+    }
+
+    pub fn traits(&self, name: &str) -> Traits {
+        self.find(name).unwrap_or_default()
+    }
+
+    pub fn declares(&self, name: &str) -> bool {
+        self.find(name).is_some()
     }
 
     /// From here on these are the plugins: each package with its plugin.json.
@@ -172,7 +186,15 @@ impl About {
     }
 
     pub fn has_history(&self, name: &str) -> bool {
-        self.traits(name).history
+        let own = self.find(name).map(|own| own.history);
+        own.unwrap_or_else(|| self.list_of(name).is_some())
+    }
+
+    /// The list, for a field of one of its rows that has a history.
+    pub fn list_of<'a>(&self, name: &'a str) -> Option<&'a str> {
+        let (list, _, field) = super::known::row_of(name)?;
+        let is_kept = self.traits(list).kept.iter().any(|kept| kept == field);
+        (is_kept && !self.declares(name)).then_some(list)
     }
 }
 
@@ -197,11 +219,22 @@ fn found_out(source: &str, value: &Described) -> Value {
     told.into()
 }
 
+/// A value as its source.json has it.
+fn declared(source: &str, name: &str, def: &Value) -> Value {
+    let mut value = def.as_object().cloned().unwrap_or_default();
+    value.insert("id".into(), name.into());
+    value.insert("source".into(), source.into());
+    value.entry("type").or_insert_with(|| "number".into());
+    value.entry("label").or_insert_with(|| name.into());
+    value.into()
+}
+
 /// The list, as `WireValueList`. `readers` are the sources that run, each with the source.json files it fills, and `described` is what
-/// they say of the names they make up.
+/// they say of the names they make up. `there` gives the names there are now that fit one with a `*`.
 pub fn list(
     readers: &[(&str, &[&str])],
     described: &HashMap<String, Arc<Vec<Described>>>,
+    there: impl Fn(&str) -> Vec<String>,
 ) -> Value {
     let (mut sources, mut values) = (Vec::new(), Vec::new());
     for (id, source) in embedded_sources() {
@@ -220,16 +253,15 @@ pub fn list(
             if name.contains('*') {
                 let made = reader.and_then(|(reader, _)| described.get(*reader));
                 let made = made.into_iter().flat_map(|all| all.iter());
-                let made = made.filter(|d| fits(name, &d.name));
-                values.extend(made.map(|d| found_out(id, d)));
+                let made: Vec<_> = made.filter(|d| fits(name, &d.name)).collect();
+                // One that its source says nothing of is what the source.json says of all of them.
+                let rest = there(name).into_iter();
+                let rest = rest.filter(|there| !made.iter().any(|d| d.name == *there));
+                values.extend(rest.map(|there| declared(id, &there, def)));
+                values.extend(made.into_iter().map(|d| found_out(id, d)));
                 continue;
             }
-            let mut value = def.as_object().cloned().unwrap_or_default();
-            value.insert("id".into(), name.as_str().into());
-            value.insert("source".into(), id.as_str().into());
-            value.entry("type").or_insert_with(|| "number".into());
-            value.entry("label").or_insert_with(|| name.as_str().into());
-            values.push(value.into());
+            values.push(declared(id, name, def));
         }
     }
     json!({ "sources": sources, "values": values })
@@ -251,12 +283,25 @@ mod tests {
             suffix: Some("mol".into()),
         };
         let described = HashMap::from([("sensor-api".to_string(), Arc::new(vec![made]))]);
-        let list = list(&[("sensor-api", &["pc", "sensors"])], &described);
+        let there = |pattern: &str| {
+            let all = ["cpu.one.cores", "sensors.libre.a"].iter();
+            let all = all.filter(|name| fits(pattern, name));
+            all.map(|name| name.to_string()).collect()
+        };
+        let list = list(&[("sensor-api", &["pc", "sensors"])], &described, there);
         let list: WireValueList = serde_json::from_value(list).expect("as the schema has it");
         let named = |name: &str| list.values.iter().find(|v| v.id == name);
         assert_eq!(named("sensors.libre.a").expect("there").source, "sensors");
         assert_eq!(named("cpu.load").expect("there").source, "pc");
         assert!(named("sensors.*.*").is_none());
+        let named_so = list.values.iter().filter(|v| v.id == "sensors.libre.a");
+        assert_eq!(named_so.count(), 1);
+        let fields = |name: &str| named(name).expect("there").fields.clone();
+        assert_eq!(
+            json!(fields("cpu.one.cores")),
+            json!(fields("cpu.cores")),
+            "the cores of each processor have units"
+        );
         let reader = |id: &str| {
             list.sources
                 .iter()

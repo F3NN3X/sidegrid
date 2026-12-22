@@ -1196,6 +1196,17 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
         ),
         mistake(
             Source,
+            vec![(
+                "/values/cpus/fields/parts",
+                Some(
+                    json!({ "type": "list", "key": "id", "fields": { "id": { "type": "id" }, "load": { "history": true } } }),
+                ),
+            )],
+            "values.cpus.fields.parts.fields.load.history",
+            "keeps no readings",
+        ),
+        mistake(
+            Source,
             vec![("/values/cpu.load/label", None)],
             "values.cpu.load",
             "needs a \"label\"",

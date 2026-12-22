@@ -102,6 +102,13 @@ export class Readings {
     const hasSlept = Math.abs(to - (this.#looked ?? to)) > SLEPT;
     this.#looked = to;
     if (hasSlept) this.#past.gap(to);
+    const drawn = `${now.name} ${minutes}`;
+    if (now.isOld && drawn !== this.#drawn) {
+      // Nothing is asked for now, and the line of another value isn't this one's.
+      this.#past = new Past(minutes * 60_000);
+      this.#latest = this.#past;
+      this.#drawn = drawn;
+    }
     if (wanted && (wanted !== this.#asked || hasSlept || to >= this.#again)) this.#question(now, minutes, wanted);
     this.#asked = wanted;
     // Until the server has said it, nobody knows whether there is one: that is no gap.

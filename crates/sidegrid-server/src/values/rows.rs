@@ -102,6 +102,13 @@ impl Rows {
         seen >= self.whole
     }
 
+    /// Each row that has a key, with it.
+    pub fn each(&self) -> impl Iterator<Item = (&str, &Value)> {
+        let has_key = |r: &&Row| !r.value[&self.field].is_null();
+        let rows = self.rows.iter().filter(has_key);
+        rows.map(|r| (r.key.as_str(), &r.value))
+    }
+
     pub fn all(&self) -> Value {
         self.rows.iter().map(|r| r.value.clone()).collect()
     }

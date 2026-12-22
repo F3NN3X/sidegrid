@@ -3,6 +3,7 @@ use super::answer::{Answer, Wrong, json};
 use super::live::not_on_it;
 use super::{Shared, asked};
 use crate::displays::Caller;
+use crate::displays::may::May;
 use axum::extract::{Extension, State};
 use axum::http::{StatusCode, Uri};
 use axum::response::IntoResponse;
@@ -17,7 +18,11 @@ const MOST: f64 = 43_200.0;
 
 pub async fn read(State(shared): App, Extension(caller): Extension<Caller>, uri: Uri) -> Answer {
     let name = asked(&uri, "name").unwrap_or_default();
-    if shared.may(&caller).is_some_and(|may| !may.value(&name)) {
+    let may = |may: Arc<May>| {
+        // One of a row is of the list: who may see that, may see it.
+        may.value(&name) || shared.values.list_of(&name).is_some_and(|l| may.value(l))
+    };
+    if shared.may(&caller).is_some_and(|its| !may(its)) {
         return Err(not_on_it());
     }
     if !shared.values.has_history(&name) {

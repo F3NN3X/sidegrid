@@ -29,11 +29,16 @@ export class Stats {
     this.#changed = changed;
   }
 
-  get(name: string, which: Which, look: Look): number | undefined {
+  /** `now` is what is read of it now. */
+  get(name: string, now: unknown, which: Which, look: Look): number | undefined {
     look.own(`stats ${name}`);
-    const now = look.live(name);
-    const one = this.#all.get(name) ?? { again: 0 };
-    this.#all.set(name, one);
+    let one = this.#all.get(name);
+    if (!one) {
+      // The rows of a list can come and go without end. What nobody has read for a whole round isn't kept.
+      for (const [other, { again }] of this.#all) if (look.now() > again + AGAIN) this.#all.delete(other);
+      one = { again: 0 };
+      this.#all.set(name, one);
+    }
     if (look.now() >= one.again) this.#question(name, one, look.now());
     const { kept } = one;
     if (!kept) return undefined;

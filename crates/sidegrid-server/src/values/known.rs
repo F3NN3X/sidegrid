@@ -13,6 +13,14 @@ pub fn row_of(name: &str) -> Option<(&str, &str, &str)> {
     Some((list, key, field))
 }
 
+/// The key of a row as it stands in a name: small letters and digits, and a dash for all that is between them. As `safe` in names.ts.
+pub fn part_of(key: &str) -> String {
+    let key = key.to_lowercase();
+    let words = key.split(|c: char| !c.is_ascii_lowercase() && !c.is_ascii_digit());
+    let words: Vec<&str> = words.filter(|word| !word.is_empty()).collect();
+    words.join("-")
+}
+
 #[derive(Default)]
 pub struct Known {
     names: Vec<String>,
@@ -98,9 +106,9 @@ fn find(held: &Held, name: &str, seen: Option<u64>) -> Option<(u64, Value)> {
             let id = slot.key().unwrap_or("id");
             let rows = value.as_array().into_iter().flatten();
             let is_it = |row: &&Value| match &row[id] {
-                Value::String(text) => text == key,
-                Value::Number(n) => n.to_string() == key,
-                _ => false,
+                Value::String(text) => text == key || part_of(text) == key,
+                Value::Null | Value::Array(_) | Value::Object(_) => false,
+                other => part_of(&other.to_string()) == key,
             };
             let mut rows = rows.filter(is_it);
             rows.next().map_or(Value::Null, |row| row[field].clone())

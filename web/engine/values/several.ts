@@ -33,11 +33,11 @@ export function joinedRows(lists: [Shown, unknown][], key: string): unknown[] | 
   const known = lists.filter((one): one is [Shown, unknown[]] => Array.isArray(one[1]));
   if (known.length === 0) return undefined;
   return known.flatMap(([{ id }, rows]) =>
-    rows.map((row) =>
-      row && typeof row === "object"
-        ? { ...row, from: id, key: `${id}.${(row as Record<string, unknown>)[key]}` }
-        : row,
-    ),
+    rows.map((row) => {
+      if (!row || typeof row !== "object") return row;
+      const own = (row as Record<string, unknown>)[key];
+      return { ...row, from: id, key: own === undefined || own === null ? undefined : `${id}.${own}` };
+    }),
   );
 }
 

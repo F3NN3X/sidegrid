@@ -92,9 +92,8 @@
         "grow": 2
       },
       {
-        "trend": "cpu.load",
+        "trend": "cpus.{set.device}.load",
         "grow": 1,
-        "if": { "value": "cpu.id", "is": "{set.device}" },
         "id": "cpu-graph",
         "optional": "Graph",
         "drop": 7

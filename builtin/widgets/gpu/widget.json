@@ -159,9 +159,8 @@
         "drop": 2
       },
       {
-        "trend": "gpu.load",
+        "trend": "gpus.{set.device}.load",
         "grow": 1,
-        "if": { "value": "gpu.id", "is": "{set.device}" },
         "id": "gpu-graph",
         "optional": "Graph",
         "drop": 7

@@ -87,6 +87,14 @@ fn value(def: &Value, at: &str, declared: &Declared<'_>, sink: &mut Sink) {
         }
         if let Some(fields) = fields {
             for (name, field) in fields {
+                if declared.fields.is_some() && field.get("history") == Some(&Value::Bool(true)) {
+                    sink.error(
+                        Rule::Meaning,
+                        &join(&join(&join(at, "fields"), name), "history"),
+                        "a list inside a list keeps no readings",
+                        "keep them in a list of its own, or leave \"history\" out",
+                    );
+                }
                 value(
                     field,
                     &join(&join(at, "fields"), name),

@@ -62,7 +62,7 @@
     },
     "history": {
       "type": "boolean",
-      "description": "Keeps its readings, for graphs and for @min, @mean and @max."
+      "description": "Keeps its readings, for graphs and for @min, @mean and @max. On a field of a list it keeps them for each item, by the item's key, such as gpus.<key>.load."
     },
     "together": {
       "type": "string",
@@ -80,7 +80,7 @@
     },
     "key": {
       "$ref": "id.schema.json",
-      "description": "For a list: the field that names an item."
+      "description": "For a list: the field that names an item. It stays the same for the same item, as its readings are kept by it."
     },
     "fields": {
       "type": "object",

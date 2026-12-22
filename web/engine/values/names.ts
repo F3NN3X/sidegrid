@@ -105,6 +105,8 @@ export interface Frame {
   lives?: Readonly<Record<string, string | undefined>>;
   /** Its rows are the connections themselves. */
   isOfConnections?: boolean;
+  /** It is a whole value, and no list inside another one: its rows can have a history. */
+  isWhole?: boolean;
 }
 
 /** One item of a list, as what is drawn for it finds it. */
@@ -114,7 +116,8 @@ export interface Row {
   own: string;
   /** What names it, for item.key. */
   key: string;
-  now(): { item: unknown; n: number };
+  /** `past` names it in its history. Undefined: it has none. */
+  now(): { item: unknown; n: number; past?: string };
 }
 
 /** What is the same for a card and all the rows on it. */
@@ -184,7 +187,8 @@ export class Names {
   frame(name: string): Frame {
     const { live, info, many } = this.#of(name);
     const lives = many && Object.fromEntries(many.map(({ from, found }) => [from.id, found.live]));
-    return { live, fields: info?.fields as Frame["fields"], lives, isOfConnections: name === SEVERAL };
+    const isWhole = many ? many.every(({ found }) => !found.within) : live === name;
+    return { live, fields: info?.fields as Frame["fields"], lives, isOfConnections: name === SEVERAL, isWhole };
   }
 
   /** The field that names the rows of a list. */
@@ -313,7 +317,7 @@ export class Names {
     if (first !== "item" && name !== "n") return undefined;
     const { live, fields, lives } = this.#row?.frame ?? {};
     const field = rest.join(".");
-    const info = first === "item" ? own(fields, field) : undefined;
+    const info = first === "item" ? own(fields, field.split("@")[0]) : undefined;
     const { several } = this.#all;
     // A connection is told by its name, and the item has its id.
     if (lives && field === "from")
@@ -368,7 +372,11 @@ export class Names {
   get(name: string, look: Look): unknown {
     const [first, ...rest] = name.split(".");
     const id = rest.join(".");
-    if (first === "item" || first === "up" || name === "n") return this.#part(first, rest, look);
+    if (first === "item" || first === "up" || name === "n") {
+      const [value, which] = name.split("@");
+      if (isWhich(which)) return this.#summary(this.kept(value), () => this.get(value, look), which, look);
+      return this.#part(first, rest, look);
+    }
     if (first === "set") return this.#setting(rest, look);
     if (first === "my") {
       look.own(this.mine(id));
@@ -383,9 +391,14 @@ export class Names {
 
   #one(found: Found, look: Look): unknown {
     if (found.live === undefined) return undefined;
-    if (found.which) return found.within ? undefined : this.#all.stats?.get(found.live, found.which, look);
+    if (found.which)
+      return this.#summary(keptOf(found), () => this.#one({ ...found, which: undefined }, look), found.which, look);
     const value = look.live(found.live);
     return found.within ? within(value, found.within.path, found.within.key) : value;
+  }
+
+  #summary(kept: string | undefined, now: () => unknown, which: Which, look: Look): number | undefined {
+    return kept === undefined ? undefined : this.#all.stats?.get(kept, now(), which, look);
   }
 
   /** The connections as items, or a field of one of them by its id. */
@@ -408,6 +421,25 @@ export class Names {
     return keep(joined, name, { of: all, rows }).rows;
   }
 
+  /** The name its readings are kept by: its own, or that of a field of a row of a list. Undefined: there can be none. */
+  kept(name: string): string | undefined {
+    const [first, ...path] = name.split(".");
+    if (first !== "item" && first !== "up") return keptOf(this.#of(name));
+    if (first === "up") return this.#up?.kept(["item", ...path].join("."));
+    const [live, row] = [this.#ofRow(name)?.live, this.#row];
+    const { past, item } = row?.now() ?? {};
+    if (live === undefined || past === undefined || !row?.frame.isWhole) return undefined;
+    // In a list of several connections its key begins with the one it is from, and the server knows it without.
+    const from = row.frame.lives ? `${(item as Record<string, unknown> | undefined)?.from}.` : "";
+    return rowName(live, [safe(past.slice(from.length)), ...path]);
+  }
+
+  /** Whether somebody has said what it is now, also when that is nothing: a row that isn't in its list is gone. */
+  isSaid(name: string, look: Look): boolean {
+    const { live, within: place } = this.#of(name);
+    return this.get(name, look) !== undefined || (!!place && live !== undefined && look.live(live) !== undefined);
+  }
+
   /** Whether the server has a value by this name itself, and not one of its own or of a list. */
   isLive = (name: string) => this.#of(name).live === name;
 
@@ -423,6 +455,11 @@ export class Names {
   about = (raw: string): Info | undefined => this.#of(this.#real(raw)).info;
   info = (raw: string): Info => this.about(raw) ?? {};
 }
+
+/** The name of a field of a row, as the server keeps its readings. */
+const rowName = (list: string, path: string[]) =>
+  path.length === 2 && path.every((part) => part !== "") ? `${list}.${path.join(".")}` : undefined;
+const keptOf = ({ live, within: place }: Found) => (live !== undefined && place ? rowName(live, place.path) : live);
 
 /** The connections a card shows, as a list. */
 const SEVERAL = "connections";

@@ -83,7 +83,7 @@ A widget in the same package then reads the values as `this.cpu`, `this.name` an
 
 - Each value has a `label`, because people choose values by name, and its base `unit`: `B/s`, never "MB/s". The widget shows it in whatever size fits.
 - Say what the value ranges over with `min` and `max` (a number, or the name of another value), so a gauge or a bar knows its top. Give `levels` where a colour is worth it.
-- Keep readings for graphs with `history: true`.
+- Keep readings for graphs with `history: true`, on a value or on a field of a list. A list keeps them for each item by its `key`, for 32 items at most, and all lists of one plugin together for 128 fields of items. An item that goes keeps its place for a day, so use a `key` that stays the same.
 - Words for people belong here, as a value of their own, such as a count and its noun, so a widget never shows "1 drives". Say a state as a `word` with `states`, so it has a colour and a word.
 - A value is worked out once, here. Widgets only choose and arrange.
 - Ask as little and as seldom as the values need: `every` is in seconds, and `limit` holds the rest back.
@@ -283,10 +283,10 @@ What is known about a value before it has been read: its type, unit, scale and n
 - `format` (ValueFormat): How a value is written.
 - `states` (object of StateWord, by name): What each word means.
 - `map` (object of text, by name): What people read for each word.
-- `history` (`true` or `false`): Keeps its readings, for graphs and for @min, @mean and @max.
+- `history` (`true` or `false`): Keeps its readings, for graphs and for @min, @mean and @max. On a field of a list it keeps them for each item, by the item's key, such as gpus.\<key>.load.
 - `together` (`sum`, `max`, `min` or `mean`): How it's joined when a widget shows several connections.
 - `private` (`true` or `false`): Asks before a widget from a package may show it. For notifications, appointments and agents.
-- `key` (Id): For a list: the field that names an item.
+- `key` (Id): For a list: the field that names an item. It stays the same for the same item, as its readings are kept by it.
 - `fields` (object of Value, by name): For a list: what each item has.
 
 ## Levels

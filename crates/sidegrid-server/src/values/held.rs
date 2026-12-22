@@ -1,5 +1,6 @@
 //! Every value there is, once: what it is now, when it was read, and in which version of the whole it last changed.
 use super::about::{About, Traits, named};
+use super::pasts::Pasts;
 use super::rows::Rows;
 use serde_json::Value;
 use sidegrid_sources::{Reading, State};
@@ -78,10 +79,12 @@ pub struct Held {
     left: u64,
     /// There was no room for a name.
     pub is_full: bool,
+    /// The rows that have a history.
+    pub pasts: Pasts,
 }
 
 /// A value as a point of its history.
-fn number(value: &Value) -> Option<f64> {
+pub fn number(value: &Value) -> Option<f64> {
     value.as_f64().or_else(|| value.as_bool().map(f64::from))
 }
 
@@ -127,6 +130,22 @@ impl Slot {
             rows.again(version);
         }
         true
+    }
+
+    /// Has the history keep what its rows are now.
+    fn keep_rows(
+        &self,
+        about: &About,
+        pasts: &mut Pasts,
+        now: Instant,
+        keep: &mut Vec<(Arc<str>, Option<f64>)>,
+    ) {
+        let fields = self.traits.kept.as_slice();
+        match &self.now {
+            Now::List(rows) => pasts.read(about, (&self.name, fields), rows, now, keep),
+            Now::One(_) if !fields.is_empty() => pasts.gone(&self.name, keep),
+            Now::One(_) => {}
+        }
     }
 
     /// How long a reading of it lasts.
@@ -200,6 +219,7 @@ impl Held {
             order: 0,
             left: 0,
             is_full: false,
+            pasts: Pasts::default(),
         }
     }
 
@@ -271,6 +291,7 @@ impl Held {
             if slot.traits.history {
                 told.keep.push((Arc::clone(&slot.name), None));
             }
+            self.pasts.gone(&slot.name, &mut told.keep);
             told.fast |= slot.traits.fast;
         }
         let source = &mut self.sources[at];
@@ -365,6 +386,7 @@ impl Held {
                 slot.put(reading.value, version);
                 new = true;
             }
+            slot.keep_rows(&self.about, &mut self.pasts, now, &mut told.keep);
             told.fast |= new && slot.traits.fast;
             // Who listens only to the slow lane doesn't know yet that it is a fast one.
             told.slow |= new && (first || !slot.traits.fast);
@@ -389,6 +411,7 @@ impl Held {
             {
                 told.keep.push((Arc::clone(&slot.name), number(value)));
             }
+            slot.keep_rows(&self.about, &mut self.pasts, now, &mut told.keep);
         }
         self.changed(&told);
         told
@@ -431,6 +454,7 @@ impl Held {
                 if slot.traits.history {
                     told.keep.push((Arc::clone(&slot.name), None));
                 }
+                self.pasts.gone(&slot.name, &mut told.keep);
             } else {
                 let down = self.sources[slot.source].down;
                 let down = down.is_some_and(|since| now.saturating_duration_since(since) >= PAUSE);
