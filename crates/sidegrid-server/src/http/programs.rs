@@ -1,5 +1,5 @@
-//! `/api/programs`: the programs the server has met by itself, and their icons for the library. A page never says where a file is, and is
-//! never told.
+//! `/api/programs`: the programs the server has met by itself, and their icons for the library. A page never says where a file
+//! is. The studio is told, since whoever lets a key start one has to see what that is.
 use super::Shared;
 use super::answer::{Answer, json};
 use crate::store::{Refused, disk};
@@ -22,6 +22,7 @@ fn id(program: &Program) -> String {
 pub async fn all() -> Answer {
     let one = |program: Program| WireProgram {
         id: id(&program),
+        run: program.path,
         title: program.title,
     };
     let programs = programs::met().into_iter().map(one).collect();

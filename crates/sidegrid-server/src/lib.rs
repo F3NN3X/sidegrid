@@ -16,6 +16,7 @@ pub mod outside;
 pub mod packages;
 pub mod pc;
 pub mod plugins;
+pub mod programs;
 pub mod run_file;
 pub mod serve;
 pub mod stop;

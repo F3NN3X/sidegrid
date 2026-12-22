@@ -430,6 +430,14 @@ How long hosts of your choice take to answer, such as your router, a server or a
 | `ping.lost` | Tries without an answer | number, % |
 | `ping.state` | Whether the host answers | word: waiting, ok, no-answer, not-found, no-network |
 
+### Programs
+
+Starts a program on this PC that you have allowed.
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `programs.start` | Start a program | program (text) |
+
 ### Sensors
 
 Every reading of the sensor API, by the source and name it has there. Each says what it is when it is read.

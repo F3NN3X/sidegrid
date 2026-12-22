@@ -913,6 +913,23 @@ fn a_backup_from_a_file_allows_nothing_and_has_no_key() {
         { "id": "wall", "title": "wall", "kind": "page" },
     ]);
     assert_eq!(read("state/displays.json")["displays"], own);
+
+    // Nor does one from elsewhere that is called like one made here allow anything, or one that was made here before.
+    let backups = scratch.0.join("backups");
+    let renamed = name.replace("-file", "-you");
+    let zip = |name: &str| backups.join(format!("{name}.zip"));
+    fs::copy(zip(&name), zip(&renamed)).expect("copied");
+    store.restore(&renamed, true).expect("restored");
+    let now = read("state/settings.json");
+    assert_eq!(now["safety"], json!({ "scripts": false }));
+    assert_eq!(now["network"]["port"], 4002, "the rest is as it was");
+    let before = r#"{ "format": 1, "debug": true, "safety": { "commands": true } }"#;
+    scratch.put("state/settings.json", before);
+    let made = store.back_up().expect("a backup").name;
+    scratch.put("state/settings.json", r#"{ "format": 1 }"#);
+    store.restore(&made, true).expect("restored");
+    let now = read("state/settings.json");
+    assert_eq!(now, json!({ "format": 1, "debug": true }));
 }
 
 #[test]

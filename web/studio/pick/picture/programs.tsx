@@ -7,7 +7,7 @@ import { GONE } from "./mine.ts";
 import styles from "./programs.module.css";
 
 /** The icon of a program, small. */
-function Sign({ id }: { id: string }) {
+export function Sign({ id }: { id: string }) {
   const [url, setUrl] = useState<string>();
   useEffect(() => {
     let [isOver, made] = [false, ""];

@@ -39,7 +39,7 @@ fn reads(root: &Path) -> impl Fn() -> Result<Option<Vec<u8>>, Refused> {
     }
 }
 
-fn usable(json: &[u8]) -> Option<Settings> {
+pub(super) fn usable(json: &[u8]) -> Option<Settings> {
     let read = |json: &[u8]| {
         let doc = text::usable(json, "Settings").ok()?;
         serde_json::from_value::<Settings>(doc).ok()

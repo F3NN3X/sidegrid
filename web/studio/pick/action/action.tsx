@@ -13,6 +13,9 @@ import { ToPackage } from "../gone.tsx";
 import { IconChoice } from "../icon/icon.tsx";
 import { Kept } from "../kept.tsx";
 import { Opener } from "../opener.tsx";
+import { ProgramChooser } from "../program/chooser.tsx";
+import { PROGRAM, START } from "../program/list.ts";
+import { ProgramStep } from "../program/step.tsx";
 import { Template, useKept } from "../template.tsx";
 import styles from "./action.module.css";
 import { listsFor, SURE, useOffered } from "./commands.ts";
@@ -96,18 +99,22 @@ function CommandStep({ step, onValue }: { step: { do: string; with?: Words }; on
           <span>{step.do}</span>
         )}
       </Line>
-      {givenTo(about, words).map(({ key, needs, isFixed }) => (
-        <WordLine
-          key={key}
-          id={key}
-          needs={needs}
-          isFixed={isFixed}
-          start={needs && startOf(needs.type, name, key)}
-          lists={listsFor(name, key, words)}
-          value={words[key]}
-          onValue={(next, how) => onValue(withWord(step, key, next), { ...how, as: how?.as && `${key} ${how.as}` })}
-        />
-      ))}
+      {givenTo(about, words).map(({ key, needs, isFixed }) =>
+        name === START && key === PROGRAM ? (
+          <ProgramStep key={key} id={String(words[key] ?? "")} onChoose={(id) => onValue(withWord(step, key, id))} />
+        ) : (
+          <WordLine
+            key={key}
+            id={key}
+            needs={needs}
+            isFixed={isFixed}
+            start={needs && startOf(needs.type, name, key)}
+            lists={listsFor(name, key, words)}
+            value={words[key]}
+            onValue={(next, how) => onValue(withWord(step, key, next), { ...how, as: how?.as && `${key} ${how.as}` })}
+          />
+        ),
+      )}
       {confirm && (
         <Note>
           <p>{SURE[confirm]} before it is done. The command asks for that, and nothing here can leave it out.</p>
@@ -290,10 +297,12 @@ function AddStep({ title, depth, onAdd }: { title: string; depth: number; onAdd:
   const screens = useScreens();
   const button = useRef<HTMLButtonElement>(null);
   const [by, setBy] = useState<Element>();
+  const [isStarting, setStarting] = useState(false);
   const [first] = Object.keys(memory);
   const items = [
     { id: "page", title: "Go to a page", off: !pages[0], onChoose: () => onAdd({ page: pages[0].id }) },
     { id: "do", title: "Do something", onChoose: () => setBy(button.current ?? undefined) },
+    { id: "program", title: "Start a program", onChoose: () => setStarting(true) },
     ...(depth === 0
       ? [
           {
@@ -328,8 +337,17 @@ function AddStep({ title, depth, onAdd }: { title: string; depth: number; onAdd:
       {by && (
         <CommandList
           by={by}
-          onChoose={({ name, about }) => onAdd(begin(name, about))}
+          onChoose={({ name, about }) => (name === START ? setStarting(true) : onAdd(begin(name, about)))}
           onClose={() => setBy(undefined)}
+        />
+      )}
+      {isStarting && (
+        <ProgramChooser
+          onClose={() => setStarting(false)}
+          onChoose={(id) => {
+            setStarting(false);
+            onAdd({ do: START, with: { [PROGRAM]: id } });
+          }}
         />
       )}
     </>

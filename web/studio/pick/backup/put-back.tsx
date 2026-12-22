@@ -69,7 +69,7 @@ export function PutBack({ backup, inside, now, onClose }: Props) {
             </tr>
           ))}
           <tr>
-            <th scope="row">Settings</th>
+            <th scope="row">Settings, except Safety</th>
             <td>{inside.settings ? "As they were" : "The usual ones"}</td>
             <td>{now && !now.settings ? "The usual ones" : "As they are"}</td>
           </tr>
@@ -102,11 +102,12 @@ function NotInIt({ backup: { why, packages, left, more } }: { backup: WireBackup
           asks for it.
         </li>
         <li>The way in for your displays. Those that are let in now stay so, and any other one needs a code again.</li>
+        <li>What is allowed on this PC. Safety stays as it is here.</li>
         {why === "file" && (
           <>
             <li>
-              What is allowed on this PC, and what starts by itself. Safety, Network, Start, updates and the programs
-              whose notifications are read stay as they are here.
+              Who gets in, and what starts by itself. Network, Start, updates and the programs whose notifications are
+              read stay as they are here.
             </li>
             <li>
               What a display may do. Whether it may press Stream Deck keys or answer an agent stays as it is here, and

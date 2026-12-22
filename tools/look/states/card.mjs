@@ -1,6 +1,6 @@
 // The panel on the right in Edit: the settings of a card, or of the page.
 import { readFileSync } from "node:fs";
-import { button, LONG, text } from "../made-up.mjs";
+import { button, LONG, programs, text } from "../made-up.mjs";
 import { hills, lay } from "./library.mjs";
 
 const card = (id, at, more) => ({ id, widget: `sidegrid/${id}`, at, ...more });
@@ -40,6 +40,15 @@ const screen = {
       card("clock", [4, 0, 3, 4]),
     ]),
     page("empty", []),
+    page("programs", [
+      card("clock", [0, 0, 3, 4], {
+        id: "programs",
+        tap: ["editor-0123456789ab", "somebodys-tool-ba9876543210"].map((program) => ({
+          do: "programs.start",
+          with: { program },
+        })),
+      }),
+    ]),
     page("touch", [
       card("clock", [0, 0, 3, 4], {
         id: "touch",
@@ -167,6 +176,30 @@ export const states = [
         .click();
     },
     open: (p) => label(p).getByLabel("What", { exact: false }).first().click(),
+  }),
+  ...[
+    ["program", /Starts Editor/],
+    ["program-stranger", /isn't allowed/],
+  ].map(([name, step]) =>
+    at("programs", {
+      name,
+      answers: programs,
+      async act(p) {
+        await unfold("Tap and hold")(p);
+        await steps(p, "When tapped").getByRole("button", { name: step }).first().click();
+      },
+      open: down,
+    }),
+  ),
+  at("programs", {
+    name: "program-chooser",
+    answers: programs,
+    async act(p) {
+      await unfold("Tap and hold")(p);
+      await button(label(p), "And then").first().click();
+      await p.getByRole("menuitem", { name: "Start a program" }).click();
+      await p.getByRole("list", { name: "Known on this PC" }).waitFor();
+    },
   }),
   at("touch", {
     name: "touch-kinds",

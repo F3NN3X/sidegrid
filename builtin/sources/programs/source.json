@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "title": "Programs",
+  "about": "Starts a program on this PC that you have allowed.",
+  "commands": {
+    "programs.start": {
+      "title": "Start a program",
+      "about": "Only one that is on your list in Settings, under Safety.",
+      "with": {
+        "program": {
+          "type": "text",
+          "about": "Its id on that list, written out: it can't come from a value."
+        }
+      }
+    }
+  }
+}

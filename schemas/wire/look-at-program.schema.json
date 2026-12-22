@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireLookAtProgram",
+  "description": "The body of POST /api/starts/look: whether this file could be started from a key. Nothing is started.",
+  "type": "object",
+  "properties": {
+    "run": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "The whole path of the program."
+    }
+  },
+  "required": ["run"],
+  "additionalProperties": false
+}

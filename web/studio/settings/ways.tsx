@@ -9,6 +9,7 @@ import { LANGUAGES } from "./languages.ts";
 import { Others, Port, Running } from "./network.tsx";
 import { Report } from "./report.tsx";
 import type { Row, RowId } from "./rows.ts";
+import { Allowed, Started } from "./safety/programs.tsx";
 import { DataFolder, Fault, Log, Tools } from "./trouble.tsx";
 
 type Way =
@@ -106,6 +107,10 @@ export const WAYS: Record<RowId, Way> = {
   backups: { Whole: Backups },
   bring: { Whole: BringBackup },
   scripts: { control: onOff(true) },
+  programs: { control: onOff(false) },
+  allowed: { Whole: Allowed },
+  trial: { control: onOff(false) },
+  starts: { Whole: Started },
   stream: { control: onOff(false) },
   agents: { control: onOff(false) },
   log: { Whole: Log },
