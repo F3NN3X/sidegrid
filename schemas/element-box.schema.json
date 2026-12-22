@@ -39,7 +39,7 @@
     },
     "tint": {
       "$ref": "value-name.schema.json",
-      "description": "A colour from the data for the tile, such as a team's."
+      "description": "A colour from the data for the tile, such as a team's. Without a box what is in it takes the colour, and nothing is behind it."
     },
     "backdrop": {
       "$ref": "backdrop.schema.json"

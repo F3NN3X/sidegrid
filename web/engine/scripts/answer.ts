@@ -92,7 +92,7 @@ function isFree({ is, holder, path }: Leaf): boolean {
   return is === "Template" || (is === "StateWord" && key === "state");
 }
 
-const NEEDS_TILE = ["tap", "hold", "tint", "backdrop"];
+const NEEDS_TILE = ["tap", "hold", "backdrop"];
 
 /** What the schemas can't say of an element, as the checker says it of a file. */
 function together({ elements }: Walk, rules: Rules) {
@@ -103,7 +103,7 @@ function together({ elements }: Walk, rules: Rules) {
     if (name === "draw" && !rules.draws.includes(String(is.draw)))
       throw new Wrong(`${at(path)} draws "${short(is.draw)}", which isn't in "draws"`);
     if ((name === "row" || name === "col") && !is.box && NEEDS_TILE.some((key) => Object.hasOwn(is, key)))
-      throw new Wrong(`${at(path)} needs "box": "tile" to be touched or tinted`);
+      throw new Wrong(`${at(path)} needs "box": "tile" to be touched or given a backdrop`);
     if (is.id !== undefined && ids.has(is.id)) throw new Wrong(`${at(path)} has an id that is there already`);
     ids.add(is.id);
   }

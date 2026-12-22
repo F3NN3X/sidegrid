@@ -114,7 +114,7 @@ What an element that holds others may have.
 | `align` | `start`, `center` or `end` | Across the direction they lie in. | no |
 | `justify` | `start`, `center`, `end` or `between` | Along the direction they lie in. | no |
 | `box` | `tile` or `plain` | A surface of its own. plain shows it only while it has a state, such as today in a month. | no |
-| `tint` | [ValueName](README.md#valuename) | A colour from the data for the tile, such as a team's. | no |
+| `tint` | [ValueName](README.md#valuename) | A colour from the data for the tile, such as a team's. Without a box what is in it takes the colour, and nothing is behind it. | no |
 | `backdrop` | [Backdrop](widget.md#backdrop) | A picture from the data, behind the content. | no |
 
 ## ElementTouch

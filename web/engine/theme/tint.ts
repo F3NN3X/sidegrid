@@ -12,8 +12,8 @@ export const TINTED = "tint";
 /** How much of it a surface takes, and a colour that surfaces are made of, in parts of the whole. */
 const [SURFACE, ROLES] = [0.3, { card: 0.3, track: 0.3, line: 0.4 }];
 
-/** What a tile has on itself then. Undefined for what is no colour. */
-export function tinted(whole: Whole, palette: Palette, tint: unknown): Rules | undefined {
+/** What a tile has on itself then, or elements without a surface of their own (`isTile` false). Undefined for what is no colour. */
+export function tinted(whole: Whole, palette: Palette, tint: unknown, isTile: boolean): Rules | undefined {
   const color = typeof tint === "string" ? writtenIn({ tint }).tint : undefined;
   if (!color) return undefined;
   // Text stands on the accent too, in the ink of the theme.
@@ -21,12 +21,12 @@ export function tinted(whole: Whole, palette: Palette, tint: unknown): Rules | u
   const own: Palette = { lit: color, accent: strong, on: strong };
   for (const [role, by] of Object.entries(ROLES)) own[role] = mix(palette[role], color, by);
   const all = { ...palette, ...own };
-  const box = whole.styles.get("tile")?.box ?? {};
+  const box = (isTile && whole.styles.get("tile")?.box) || {};
   const card = behind(whole.styles.get("card")?.box?.fill, behindCards(whole), palette);
   const under = behind(box.fill, card, all);
   // One that is a single colour is mixed with it. In a gradient and in a drawn shape are the colours above.
   const isPlain = plainOf(box.fill) !== undefined && ![box.fill].flat().some((layer) => typeof layer === "object");
-  const surface = isPlain && !isDrawn(box) ? mix(under[0], color, SURFACE) : undefined;
+  const surface = isTile && isPlain && !isDrawn(box) ? mix(under[0], color, SURFACE) : undefined;
   return {
     ...Object.fromEntries(Object.entries(own).map(([role, value]) => [`--own-${role}`, value])),
     ...readable(all, surface ? [surface] : under),

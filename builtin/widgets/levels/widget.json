@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Wave Link levels",
-  "about": "How loud each Wave Link channel is, live.",
+  "about": "How loud each Wave Link channel is, live: only to look at. With faders and mute: Wave Link mixer.",
   "icon": "volume",
   "size": { "min": { "width": 340, "height": 100 }, "usual": { "width": 420, "height": 200 } },
   "needs": "wavelink.connected",

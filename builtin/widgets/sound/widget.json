@@ -1,0 +1,183 @@
+{
+  "format": 1,
+  "title": "Sound",
+  "about": "The sound that is playing, by pitch, as large as the card. Of the output in use, or of up to four that you choose.",
+  "icon": "music",
+  "size": { "min": { "width": 120, "height": 60 }, "usual": { "width": 420, "height": 200 } },
+  "needs": "audio.outputs",
+  "idle": "No sound output",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "devices",
+      "title": "Outputs",
+      "hint": "None chosen: the one in use. At most four, one below the other.",
+      "many": true,
+      "from": "audio.outputs",
+      "default": []
+    },
+    {
+      "type": "number",
+      "id": "bands",
+      "title": "Bars",
+      "hint": "0: as many as there is room for.",
+      "step": 1,
+      "min": 0,
+      "max": 32,
+      "default": 0
+    },
+    { "type": "switch", "id": "marks", "title": "Marks where it was loudest", "default": true },
+    {
+      "type": "number",
+      "id": "gain",
+      "title": "Sensitivity",
+      "step": 0.1,
+      "min": 0.1,
+      "max": 4,
+      "default": 1
+    },
+    { "type": "switch", "id": "boost", "title": "Make quiet sound larger", "default": true },
+    {
+      "type": "number",
+      "id": "floor",
+      "title": "Bars from",
+      "unit": "dB",
+      "min": -70,
+      "max": -30,
+      "default": -60
+    },
+    {
+      "type": "number",
+      "id": "top",
+      "title": "Bars up to",
+      "unit": "dB",
+      "min": -30,
+      "max": 0,
+      "default": -12
+    },
+    {
+      "type": "number",
+      "id": "tilt",
+      "title": "Lift high pitches",
+      "hint": "dB for each octave. Music looks even with 3.",
+      "step": 0.5,
+      "unit": "dB",
+      "min": 0,
+      "max": 6,
+      "default": 3
+    },
+    {
+      "type": "number",
+      "id": "rise",
+      "title": "Time to rise",
+      "step": 0.01,
+      "unit": "s",
+      "min": 0,
+      "max": 0.5,
+      "default": 0.06
+    },
+    {
+      "type": "number",
+      "id": "fall",
+      "title": "Time to fall",
+      "step": 0.05,
+      "unit": "s",
+      "min": 0,
+      "max": 2,
+      "default": 0.3
+    },
+    {
+      "type": "switch",
+      "id": "names",
+      "title": "Names of the outputs",
+      "if": "set.devices",
+      "default": true
+    },
+    { "type": "switch", "id": "track", "title": "The track above it", "default": false }
+  ],
+  "view": {
+    "col": [
+      {
+        "heading": "{media.title}",
+        "icon": "music",
+        "note": "{media.artist}",
+        "if": { "all": ["set.track", "media.title"] },
+        "drop": 2
+      },
+      {
+        "spectrum": "audio.spectrum",
+        "grow": 1,
+        "bands": "set.bands",
+        "min": "set.floor",
+        "max": "set.top",
+        "tilt": "set.tilt",
+        "rise": "set.rise",
+        "fall": "set.fall",
+        "boost": "set.boost",
+        "gain": "set.gain",
+        "hold": 1,
+        "if": { "all": ["!set.devices", "set.marks"] }
+      },
+      {
+        "spectrum": "audio.spectrum",
+        "grow": 1,
+        "bands": "set.bands",
+        "min": "set.floor",
+        "max": "set.top",
+        "tilt": "set.tilt",
+        "rise": "set.rise",
+        "fall": "set.fall",
+        "boost": "set.boost",
+        "gain": "set.gain",
+        "hold": 0,
+        "if": { "all": ["!set.devices", "!set.marks"] }
+      },
+      {
+        "repeat": "audio.outputs",
+        "where": { "value": "item.id", "is": "{set.devices}" },
+        "limit": 4,
+        "fill": true,
+        "overflow": "cut",
+        "gap": 6,
+        "empty": "That output isn't there now",
+        "grow": 1,
+        "if": "set.devices",
+        "as": {
+          "col": [
+            { "text": "{item.name}", "style": "label", "if": "set.names", "drop": 3 },
+            {
+              "spectrum": "audio.pitch.{item.id}",
+              "grow": 1,
+              "bands": "set.bands",
+              "min": "set.floor",
+              "max": "set.top",
+              "tilt": "set.tilt",
+              "rise": "set.rise",
+              "fall": "set.fall",
+              "boost": "set.boost",
+              "gain": "set.gain",
+              "hold": 1,
+              "if": "set.marks"
+            },
+            {
+              "spectrum": "audio.pitch.{item.id}",
+              "grow": 1,
+              "bands": "set.bands",
+              "min": "set.floor",
+              "max": "set.top",
+              "tilt": "set.tilt",
+              "rise": "set.rise",
+              "fall": "set.fall",
+              "boost": "set.boost",
+              "gain": "set.gain",
+              "hold": 0,
+              "if": "!set.marks"
+            }
+          ],
+          "gap": 2
+        }
+      }
+    ],
+    "gap": 8
+  }
+}

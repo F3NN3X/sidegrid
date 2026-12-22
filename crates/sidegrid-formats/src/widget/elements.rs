@@ -651,7 +651,7 @@ impl Check<'_> {
         }
     }
 
-    /// A touch, a tint or a backdrop needs a tile to be on.
+    /// A touch or a backdrop needs a tile to be on.
     fn box_things(&mut self, kind: &str, object: &Object, at: &str) {
         if !matches!(kind, "col" | "row") || object.contains_key("box") {
             return;
@@ -659,7 +659,6 @@ impl Check<'_> {
         for (key, what) in [
             ("tap", "touched"),
             ("hold", "touched"),
-            ("tint", "tinted"),
             ("backdrop", "given a backdrop"),
         ] {
             if object.contains_key(key) {

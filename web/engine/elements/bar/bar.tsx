@@ -16,8 +16,20 @@ function update(node: HTMLElement, fills: Iterable<Element>, now: Shown, given: 
   node.style.setProperty("--share", now.share.toFixed(4));
 }
 
+/** The most of the whole that a track goes on by itself between two readings. More is a jump. */
+const JUMP = 0.05;
+/** The wave goes on by one of its lengths each time the value does, so it stands still when that does. */
+function waving(node: HTMLElement) {
+  let [last, count] = [Number.NaN, 0];
+  return (share: number) => {
+    if (share > last && share - last < JUMP) node.style.setProperty("--waves", String(++count));
+    last = share;
+  };
+}
+
 export function BarElement({ spec, scope }: { spec: Bar; scope: Scope }) {
   const { blocks, do: command } = spec;
+  const isWave = spec.wave === true && !blocks && !spec.upright;
   let moved: ReturnType<typeof dragged> | undefined;
   const start = (node: HTMLDivElement) => {
     const fills = node.querySelectorAll('[data-part="bar-fill"]');
@@ -27,8 +39,11 @@ export function BarElement({ spec, scope }: { spec: Bar; scope: Scope }) {
     const [read, readState] = [scope.value(spec.bar, spec, own?.mine), scope.states(spec.state)];
     const name = own && scope.text(scope.names.info(spec.bar).label ?? lastWord(spec.bar));
     let cells: Cells | undefined;
+    const move = isWave ? waving(node) : undefined;
     return (look: Look) => {
-      const [now, given, drawing] = [read(look), readState(look), scope.worn(look)?.kit.bar()];
+      // A wave is a line, so nothing is made of cells there.
+      const [now, given, drawing] = [read(look), readState(look), isWave ? undefined : scope.worn(look)?.kit.bar()];
+      move?.(now.share);
       own?.show(now, look, name);
       update(node, fills, now, given);
       if (drawing) cells ??= new Cells(node, spec.upright === true, blocks);
@@ -50,6 +65,7 @@ export function BarElement({ spec, scope }: { spec: Bar; scope: Scope }) {
       {...common(spec)}
       data-size={spec.size ?? "M"}
       data-upright={spec.upright ? "" : undefined}
+      data-wave={isWave ? "" : undefined}
       ref={both(scope.write(start), command ? ends : undefined)}
     >
       {blocks ? (

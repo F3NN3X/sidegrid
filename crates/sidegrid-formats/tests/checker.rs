@@ -830,6 +830,13 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
             "view.tint",
             "tints with a color",
         ),
+        // Each option of a choice that fills in a whole name is one, as it is written.
+        mistake(
+            Everything,
+            vec![("/view/tint", Some(json!("{set.league}")))],
+            "view.tint",
+            "no value called \"NHL\"",
+        ),
         mistake(
             Everything,
             vec![("/view/col/15/optional", Some(json!("Clock")))],

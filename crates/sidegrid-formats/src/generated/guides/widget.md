@@ -169,7 +169,7 @@ export const draw = {
 
 ## Touch
 
-`tap` and `hold` on an element, and a tint or a backdrop, need `"box": "tile"` on that element: only a tile has a place on the card for a finger or a colour to land. `check` says so when it is missing.
+`tap` and `hold` on an element, and a backdrop, need `"box": "tile"` on that element: only a tile has a place on the card for a finger or a picture to land. `check` says so when it is missing. A `tint` on a tile colours its surface too; without a box only what is in it takes the colour.
 
 ## Common mistakes
 
@@ -495,7 +495,7 @@ What an element that holds others may have.
 - `align` (`start`, `center` or `end`): Across the direction they lie in.
 - `justify` (`start`, `center`, `end` or `between`): Along the direction they lie in.
 - `box` (`tile` or `plain`): A surface of its own. plain shows it only while it has a state, such as today in a month.
-- `tint` (ValueName): A colour from the data for the tile, such as a team's.
+- `tint` (ValueName): A colour from the data for the tile, such as a team's. Without a box what is in it takes the colour, and nothing is behind it.
 - `backdrop` (Backdrop): A picture from the data, behind the content.
 
 ## ElementTouch
@@ -1124,7 +1124,7 @@ The words: `int`, `1`, `2`, `3`, `compact`, `signed`, `time`, `hours`, `days`, `
 
 ### ValueName
 
-The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open. A part can be filled in: this.games.{set.league}. In a screen, a plugin's value is pkg.publisher.name.connection.path, with your own connection's name; in a package's ready-made screen the connection is *, which stands for the one the app asks for when the screen is added.
+The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open. A part can be filled in: this.games.{set.league}. When a choice fills in all of it, its option none stands for no value. In a screen, a plugin's value is pkg.publisher.name.connection.path, with your own connection's name; in a package's ready-made screen the connection is *, which stands for the one the app asks for when the screen is added.
 
 ## The values Sidegrid brings
 

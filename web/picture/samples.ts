@@ -74,6 +74,10 @@ const MANY: Record<string, [number, number]> = {
   gpus: [2, 3],
   "agents.claude.limits": [2, 3],
   "wavelink.channels": [5, 8],
+  "wavelink.mixes": [2, 5],
+  "audio.channels": [6, 16],
+  "audio.outputs": [3, 6],
+  "audio.devices": [4, 10],
   "agents.claude.days": [35, 35],
   "deck.sidegrid-1.keys": [6, 32],
 };
@@ -89,6 +93,8 @@ const WORDS: Record<string, string[]> = {
 const NAMES: Record<string, string[]> = { "calendar.weekdays": ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] };
 /** The ids of rows that a widget names from the start. */
 const IDS: Record<string, string[]> = { services: ["sensor-api"] };
+/** What kind each row of a list is: the same ones are in the list of those that are measured. */
+const KINDS = ["output", "input", "output", "input", "app"];
 const LONG = "Example with a name that is longer than most of them ever are";
 /** The long ones that people really have. */
 const LONGEST: Record<string, string[]> = {
@@ -272,6 +278,9 @@ function rowsOf(name: string, value: Value, sample: Sample, known: Known): unkno
       if (sample === "long" && LONGEST[own]) return [field, textOf(own, sample, i)];
       if (field === "name" && NAMES[name]) return [field, NAMES[name][i]];
       if (field === "id" && IDS[name]?.[i]) return [field, IDS[name][i]];
+      if (field === "kind" && name.startsWith("audio.")) return [field, KINDS[Math.min(i, KINDS.length - 1)]];
+      // Most of what can be heard is.
+      if (field === "muted" && sample !== "missing") return [field, i % 4 === 2];
       return [
         field,
         sampled(named(field), { ...one, max: topOf(one) }, isName && sample === "missing" ? "usual" : sample, known, i),

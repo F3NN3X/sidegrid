@@ -88,7 +88,24 @@
 .bar[data-blocks][data-upright] > * > [data-part="bar-fill"] {
   transform: translateY(calc((1 - clamp(0, var(--own), 1)) * 105%));
 }
+/* The bar with its fill, seen through a line that waves: so it has the theme's own colours. */
+.stage.stage.stage .bar[data-wave] {
+  --long: calc(var(--size) * var(--heading) * 1.5);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16' preserveAspectRatio='none'%3E%3Cpath d='M-6 13C-2 13 2 3 6 3S14 13 18 13S26 3 30 3' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E")
+    calc(var(--waves, 0) * var(--long)) 0 / var(--long) 100% repeat-x;
+}
+/* Who comes to it with the keyboard sees where it is. */
+.stage.stage.stage .bar[data-wave]:focus-within {
+  mask: none;
+}
 @media (prefers-reduced-motion: no-preference) {
+  .bar[data-wave] {
+    transition: mask-position 1s linear;
+  }
   .bar:not([data-dragged]) [data-part="bar-fill"] {
     transition: transform 0.4s;
   }

@@ -8,8 +8,8 @@ import { mark, states } from "../../write";
 import { BackdropLayer } from "../backdrop/backdrop";
 import { common } from "../common";
 
-/** Has a tile wear the colour that a value holds. */
-function tinting(node: HTMLElement, tint: string, scope: Scope) {
+/** Has a tile, or elements without one, wear the colour that a value holds. */
+function tinting(node: HTMLElement, tint: string, isTile: boolean, scope: Scope) {
   const read = scope.raw(tint);
   let worn: unknown[] = [];
   let names: string[] = [];
@@ -18,7 +18,7 @@ function tinting(node: HTMLElement, tint: string, scope: Scope) {
     const now = [value, outfit, palette];
     if (now.every((one, i) => one === worn[i])) return;
     worn = now;
-    const rules = (outfit && palette && tinted(outfit.whole, palette, value)) ?? {};
+    const rules = (outfit && palette && tinted(outfit.whole, palette, value, isTile)) ?? {};
     for (const name of names) if (!Object.hasOwn(rules, name)) node.style.removeProperty(name);
     names = Object.keys(rules);
     for (const [name, one] of Object.entries(rules)) node.style.setProperty(name, one);
@@ -31,7 +31,7 @@ function Line({ spec, of, scope, name }: { spec: RowSpec | ColSpec; of: RowSpec[
   const { gap, align, justify, box, state, tint, backdrop } = spec;
   const start = (node: HTMLDivElement) => {
     const read = scope.states(state);
-    const wear = tint === undefined ? undefined : tinting(node, tint, scope);
+    const wear = tint === undefined ? undefined : tinting(node, tint, box === "tile", scope);
     return (look: Look) => {
       const now = read(look);
       wear?.(look);

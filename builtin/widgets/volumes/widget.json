@@ -1,0 +1,1438 @@
+{
+  "format": 1,
+  "title": "Volumes",
+  "about": "The volume of this PC's outputs, microphones and apps, to change and mute with a finger. In rows or as upright faders.",
+  "icon": "sliders",
+  "size": { "min": { "width": 220, "height": 160 }, "usual": { "width": 460, "height": 300 } },
+  "needs": "audio.channels",
+  "idle": "No sound devices",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "rows",
+      "options": [
+        { "value": "rows", "title": "Rows" },
+        { "value": "strips", "title": "Upright faders" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "show",
+      "title": "Show",
+      "if": { "any": ["!set.channels", "set.others"] },
+      "default": "channels",
+      "options": [
+        { "value": "channels", "title": "Everything" },
+        { "value": "outputs", "title": "Outputs" },
+        { "value": "inputs", "title": "Microphones" },
+        { "value": "apps", "title": "Apps" }
+      ]
+    },
+    {
+      "type": "list",
+      "id": "channels",
+      "title": "Your channels",
+      "hint": "Your own names and icons, and the order when only these are shown.",
+      "key": "channel",
+      "max": 24,
+      "fields": [
+        {
+          "type": "choice",
+          "id": "channel",
+          "title": "Channel",
+          "from": "audio.channels",
+          "default": ""
+        },
+        { "type": "text", "id": "name", "title": "Name", "default": "", "max": 40 },
+        { "type": "icon", "id": "icon", "title": "Icon", "default": "" },
+        { "type": "text", "id": "note", "title": "Line under the name", "default": "", "max": 60 }
+      ],
+      "default": []
+    },
+    {
+      "type": "switch",
+      "id": "others",
+      "title": "Also those that aren't in your list",
+      "hint": "Off: only yours, in your order. On: all of them, as they come.",
+      "if": "set.channels",
+      "default": true
+    },
+    { "type": "switch", "id": "value", "title": "Volume in percent", "default": true },
+    {
+      "type": "switch",
+      "id": "loud",
+      "title": "Sound level in dB",
+      "hint": "Apps have none.",
+      "default": false
+    },
+    { "type": "switch", "id": "names", "title": "Names", "default": true },
+    { "type": "switch", "id": "sub", "title": "Line under the name", "default": true },
+    {
+      "type": "switch",
+      "id": "icons",
+      "title": "Icons",
+      "default": true,
+      "hint": "Off, with Mute with a touch on: every key has the same speaker on it."
+    },
+    {
+      "type": "switch",
+      "id": "mute",
+      "title": "Mute with a touch",
+      "hint": "The icon is the key.",
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "badge",
+      "title": "Say whether it is live or muted",
+      "default": false
+    },
+    {
+      "type": "choice",
+      "id": "meter",
+      "title": "Sound level",
+      "hint": "Of outputs and microphones. Apps have none.",
+      "default": "beside",
+      "options": [
+        { "value": "beside", "title": "Beside the fader" },
+        { "value": "under", "title": "Under the fader" },
+        { "value": "off", "title": "Off" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "response",
+      "title": "Meter follows",
+      "if": { "value": "set.meter", "not": "off" },
+      "default": "quick",
+      "options": [
+        { "value": "quick", "title": "Quick, as on a mixer" },
+        { "value": "smooth", "title": "Slow, as a needle" },
+        { "value": "instant", "title": "At once" }
+      ]
+    },
+    {
+      "type": "number",
+      "id": "hold",
+      "title": "Loudest stays",
+      "hint": "A line where it was loudest. 0: no line.",
+      "if": { "value": "set.meter", "not": "off" },
+      "step": 0.1,
+      "unit": "s",
+      "min": 0,
+      "max": 10,
+      "default": 1.2
+    },
+    {
+      "type": "number",
+      "id": "floor",
+      "title": "Meter from",
+      "if": { "value": "set.meter", "not": "off" },
+      "unit": "dB",
+      "min": -60,
+      "max": -12,
+      "default": -60
+    },
+    {
+      "type": "number",
+      "id": "top",
+      "title": "Meter up to",
+      "if": { "value": "set.meter", "not": "off" },
+      "unit": "dB",
+      "min": -6,
+      "max": 6,
+      "default": 0
+    },
+    {
+      "type": "number",
+      "id": "amber",
+      "title": "Amber from",
+      "if": { "value": "set.meter", "not": "off" },
+      "unit": "dB",
+      "min": -60,
+      "max": 0,
+      "default": -20
+    },
+    {
+      "type": "number",
+      "id": "red",
+      "title": "Red from",
+      "if": { "value": "set.meter", "not": "off" },
+      "unit": "dB",
+      "min": -60,
+      "max": 0,
+      "default": -9
+    },
+    {
+      "type": "choice",
+      "id": "curve",
+      "title": "Meter scale",
+      "if": { "value": "set.meter", "not": "off" },
+      "default": "even",
+      "options": [
+        { "value": "even", "title": "Even" },
+        { "value": "console", "title": "More room for loud sound" }
+      ]
+    }
+  ],
+  "presets": [
+    { "id": "strips", "title": "Upright faders", "set": { "view": "strips" } },
+    { "id": "apps", "title": "Apps", "set": { "show": "apps", "sub": false } }
+  ],
+  "pick": [
+    { "below": { "height": 210 }, "use": "view" },
+    { "if": { "value": "set.view", "is": "strips" }, "use": "strips" }
+  ],
+  "view": {
+    "col": [
+      {
+        "heading": "Volumes",
+        "icon": "sliders",
+        "note": "{audio.device}",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 8
+      },
+      {
+        "repeat": "set.channels",
+        "across": "auto",
+        "wide": 285,
+        "gap": 10,
+        "where": "audio.channels.{item.channel}.id",
+        "empty": "None of those you listed is there",
+        "if": { "all": ["set.channels", "!set.others"] },
+        "as": {
+          "row": [
+            {
+              "button": "",
+              "icon": "mute",
+              "state": "off",
+              "tap": { "do": "audio.mute", "with": { "channel": "{item.channel}" } },
+              "if": { "all": ["set.mute", "audio.channels.{item.channel}.muted"] }
+            },
+            {
+              "button": "",
+              "icon": "{item.icon}",
+              "tap": { "do": "audio.mute", "with": { "channel": "{item.channel}" } },
+              "if": {
+                "all": [
+                  "set.mute",
+                  "!audio.channels.{item.channel}.muted",
+                  "set.icons",
+                  "item.icon"
+                ]
+              }
+            },
+            {
+              "button": "",
+              "icon": "speaker",
+              "tap": { "do": "audio.mute", "with": { "channel": "{item.channel}" } },
+              "if": {
+                "all": [
+                  "set.mute",
+                  "!audio.channels.{item.channel}.muted",
+                  "set.icons",
+                  "!item.icon",
+                  { "value": "audio.channels.{item.channel}.kind", "is": "output" }
+                ]
+              }
+            },
+            {
+              "button": "",
+              "icon": "mic",
+              "tap": { "do": "audio.mute", "with": { "channel": "{item.channel}" } },
+              "if": {
+                "all": [
+                  "set.mute",
+                  "!audio.channels.{item.channel}.muted",
+                  "set.icons",
+                  "!item.icon",
+                  { "value": "audio.channels.{item.channel}.kind", "is": "input" }
+                ]
+              }
+            },
+            {
+              "button": "",
+              "icon": "box",
+              "tap": { "do": "audio.mute", "with": { "channel": "{item.channel}" } },
+              "if": {
+                "all": [
+                  "set.mute",
+                  "!audio.channels.{item.channel}.muted",
+                  "set.icons",
+                  "!item.icon",
+                  { "value": "audio.channels.{item.channel}.kind", "is": "app" }
+                ]
+              }
+            },
+            {
+              "button": "",
+              "icon": "volume",
+              "tap": { "do": "audio.mute", "with": { "channel": "{item.channel}" } },
+              "if": { "all": ["set.mute", "!audio.channels.{item.channel}.muted", "!set.icons"] }
+            },
+            {
+              "symbol": "mute",
+              "state": "off",
+              "if": { "all": ["!set.mute", "set.icons", "audio.channels.{item.channel}.muted"] }
+            },
+            {
+              "symbol": "{item.icon}",
+              "if": {
+                "all": [
+                  "!set.mute",
+                  "!audio.channels.{item.channel}.muted",
+                  "set.icons",
+                  "item.icon"
+                ]
+              }
+            },
+            {
+              "symbol": "speaker",
+              "if": {
+                "all": [
+                  "!set.mute",
+                  "!audio.channels.{item.channel}.muted",
+                  "set.icons",
+                  "!item.icon",
+                  { "value": "audio.channels.{item.channel}.kind", "is": "output" }
+                ]
+              }
+            },
+            {
+              "symbol": "mic",
+              "if": {
+                "all": [
+                  "!set.mute",
+                  "!audio.channels.{item.channel}.muted",
+                  "set.icons",
+                  "!item.icon",
+                  { "value": "audio.channels.{item.channel}.kind", "is": "input" }
+                ]
+              }
+            },
+            {
+              "symbol": "box",
+              "if": {
+                "all": [
+                  "!set.mute",
+                  "!audio.channels.{item.channel}.muted",
+                  "set.icons",
+                  "!item.icon",
+                  { "value": "audio.channels.{item.channel}.kind", "is": "app" }
+                ]
+              }
+            },
+            {
+              "col": [
+                {
+                  "row": [
+                    {
+                      "symbol": "mute",
+                      "size": "XS",
+                      "state": "off",
+                      "if": {
+                        "all": ["!set.mute", "!set.icons", "audio.channels.{item.channel}.muted"]
+                      }
+                    },
+                    { "text": "{item.name}", "if": { "all": ["set.names", "item.name"] } },
+                    {
+                      "text": "{audio.channels.{item.channel}.name}",
+                      "if": { "all": ["set.names", "!item.name"] }
+                    },
+                    {
+                      "text": "{item.note}",
+                      "style": "label",
+                      "grow": 1,
+                      "align": "end",
+                      "if": { "all": ["set.sub", "item.note"] },
+                      "drop": 4
+                    },
+                    {
+                      "text": "In use",
+                      "style": "label",
+                      "grow": 1,
+                      "align": "end",
+                      "if": {
+                        "all": [
+                          "set.sub",
+                          "!item.note",
+                          { "value": "audio.channels.{item.channel}.id", "is": "{audio.id}" }
+                        ]
+                      },
+                      "drop": 4
+                    },
+                    {
+                      "text": "Output",
+                      "style": "label",
+                      "grow": 1,
+                      "align": "end",
+                      "if": {
+                        "all": [
+                          "set.sub",
+                          "!item.note",
+                          { "value": "audio.channels.{item.channel}.kind", "is": "output" },
+                          { "value": "audio.channels.{item.channel}.id", "not": "{audio.id}" }
+                        ]
+                      },
+                      "drop": 4
+                    },
+                    {
+                      "text": "Microphone",
+                      "style": "label",
+                      "grow": 1,
+                      "align": "end",
+                      "if": {
+                        "all": [
+                          "set.sub",
+                          "!item.note",
+                          { "value": "audio.channels.{item.channel}.kind", "is": "input" }
+                        ]
+                      },
+                      "drop": 4
+                    },
+                    {
+                      "text": "App",
+                      "style": "label",
+                      "grow": 1,
+                      "align": "end",
+                      "if": {
+                        "all": [
+                          "set.sub",
+                          "!item.note",
+                          { "value": "audio.channels.{item.channel}.kind", "is": "app" }
+                        ]
+                      },
+                      "drop": 4
+                    },
+                    {
+                      "text": "Muted",
+                      "style": "chip",
+                      "size": "XS",
+                      "state": "off",
+                      "if": { "all": ["set.badge", "audio.channels.{item.channel}.muted"] },
+                      "drop": 5
+                    },
+                    {
+                      "text": "Live",
+                      "style": "chip",
+                      "size": "XS",
+                      "state": "ok",
+                      "if": {
+                        "all": [
+                          "set.badge",
+                          { "value": "audio.channels.{item.channel}.muted", "is": false }
+                        ]
+                      },
+                      "drop": 5
+                    },
+                    {
+                      "number": "audio.devices.{item.channel}.peak",
+                      "size": "XS",
+                      "align": "end",
+                      "if": { "all": ["set.loud", "audio.devices.{item.channel}.peak"] },
+                      "drop": 7
+                    },
+                    {
+                      "number": "audio.channels.{item.channel}.level",
+                      "size": "S",
+                      "align": "end",
+                      "if": "set.value"
+                    }
+                  ],
+                  "gap": 8,
+                  "align": "center",
+                  "justify": "between"
+                },
+                {
+                  "row": [
+                    {
+                      "bar": "audio.channels.{item.channel}.level",
+                      "size": "M",
+                      "grow": 3,
+                      "do": "audio.level",
+                      "with": { "channel": "{item.channel}" },
+                      "state": { "off": "audio.channels.{item.channel}.muted" }
+                    },
+                    {
+                      "meter": "audio.devices.{item.channel}.meter",
+                      "grow": 2,
+                      "min": "set.floor",
+                      "max": "set.top",
+                      "levels": { "warning": "set.amber", "danger": "set.red" },
+                      "curve": "set.curve",
+                      "response": "set.response",
+                      "hold": "set.hold",
+                      "if": {
+                        "all": [
+                          { "value": "set.meter", "is": "beside" },
+                          "audio.devices.{item.channel}.id"
+                        ]
+                      },
+                      "drop": 6
+                    }
+                  ],
+                  "gap": 10,
+                  "align": "center"
+                },
+                {
+                  "meter": "audio.devices.{item.channel}.meter",
+                  "min": "set.floor",
+                  "max": "set.top",
+                  "levels": { "warning": "set.amber", "danger": "set.red" },
+                  "curve": "set.curve",
+                  "response": "set.response",
+                  "hold": "set.hold",
+                  "if": {
+                    "all": [
+                      { "value": "set.meter", "is": "under" },
+                      "audio.devices.{item.channel}.id"
+                    ]
+                  },
+                  "drop": 6
+                }
+              ],
+              "grow": 1,
+              "gap": 4,
+              "justify": "center"
+            }
+          ],
+          "gap": 10,
+          "align": "center"
+        }
+      },
+      {
+        "repeat": "audio.{set.show}",
+        "across": "auto",
+        "wide": 285,
+        "gap": 10,
+        "empty": "Nothing with a volume",
+        "if": { "any": ["!set.channels", "set.others"] },
+        "as": {
+          "row": [
+            {
+              "button": "",
+              "icon": "mute",
+              "state": "off",
+              "tap": { "do": "audio.mute", "with": { "channel": "{item.id}" } },
+              "if": { "all": ["set.mute", "item.muted"] }
+            },
+            {
+              "button": "",
+              "icon": "{set.channels.{item.id}.icon}",
+              "tap": { "do": "audio.mute", "with": { "channel": "{item.id}" } },
+              "if": {
+                "all": ["set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"]
+              }
+            },
+            {
+              "button": "",
+              "icon": "speaker",
+              "tap": { "do": "audio.mute", "with": { "channel": "{item.id}" } },
+              "if": {
+                "all": [
+                  "set.mute",
+                  "!item.muted",
+                  "set.icons",
+                  "!set.channels.{item.id}.icon",
+                  { "value": "item.kind", "is": "output" }
+                ]
+              }
+            },
+            {
+              "button": "",
+              "icon": "mic",
+              "tap": { "do": "audio.mute", "with": { "channel": "{item.id}" } },
+              "if": {
+                "all": [
+                  "set.mute",
+                  "!item.muted",
+                  "set.icons",
+                  "!set.channels.{item.id}.icon",
+                  { "value": "item.kind", "is": "input" }
+                ]
+              }
+            },
+            {
+              "button": "",
+              "icon": "box",
+              "tap": { "do": "audio.mute", "with": { "channel": "{item.id}" } },
+              "if": {
+                "all": [
+                  "set.mute",
+                  "!item.muted",
+                  "set.icons",
+                  "!set.channels.{item.id}.icon",
+                  { "value": "item.kind", "is": "app" }
+                ]
+              }
+            },
+            {
+              "button": "",
+              "icon": "volume",
+              "tap": { "do": "audio.mute", "with": { "channel": "{item.id}" } },
+              "if": { "all": ["set.mute", "!item.muted", "!set.icons"] }
+            },
+            {
+              "symbol": "mute",
+              "state": "off",
+              "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
+            },
+            {
+              "symbol": "{set.channels.{item.id}.icon}",
+              "if": {
+                "all": ["!set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"]
+              }
+            },
+            {
+              "symbol": "speaker",
+              "if": {
+                "all": [
+                  "!set.mute",
+                  "!item.muted",
+                  "set.icons",
+                  "!set.channels.{item.id}.icon",
+                  { "value": "item.kind", "is": "output" }
+                ]
+              }
+            },
+            {
+              "symbol": "mic",
+              "if": {
+                "all": [
+                  "!set.mute",
+                  "!item.muted",
+                  "set.icons",
+                  "!set.channels.{item.id}.icon",
+                  { "value": "item.kind", "is": "input" }
+                ]
+              }
+            },
+            {
+              "symbol": "box",
+              "if": {
+                "all": [
+                  "!set.mute",
+                  "!item.muted",
+                  "set.icons",
+                  "!set.channels.{item.id}.icon",
+                  { "value": "item.kind", "is": "app" }
+                ]
+              }
+            },
+            {
+              "col": [
+                {
+                  "row": [
+                    {
+                      "symbol": "mute",
+                      "size": "XS",
+                      "state": "off",
+                      "if": { "all": ["!set.mute", "!set.icons", "item.muted"] }
+                    },
+                    {
+                      "text": "{set.channels.{item.id}.name}",
+                      "if": { "all": ["set.names", "set.channels.{item.id}.name"] }
+                    },
+                    {
+                      "text": "{item.name}",
+                      "if": { "all": ["set.names", "!set.channels.{item.id}.name"] }
+                    },
+                    {
+                      "text": "{set.channels.{item.id}.note}",
+                      "style": "label",
+                      "grow": 1,
+                      "align": "end",
+                      "if": { "all": ["set.sub", "set.channels.{item.id}.note"] },
+                      "drop": 4
+                    },
+                    {
+                      "text": "In use",
+                      "style": "label",
+                      "grow": 1,
+                      "align": "end",
+                      "if": {
+                        "all": [
+                          "set.sub",
+                          "!set.channels.{item.id}.note",
+                          { "value": "item.id", "is": "{audio.id}" }
+                        ]
+                      },
+                      "drop": 4
+                    },
+                    {
+                      "text": "Output",
+                      "style": "label",
+                      "grow": 1,
+                      "align": "end",
+                      "if": {
+                        "all": [
+                          "set.sub",
+                          "!set.channels.{item.id}.note",
+                          { "value": "item.kind", "is": "output" },
+                          { "value": "item.id", "not": "{audio.id}" }
+                        ]
+                      },
+                      "drop": 4
+                    },
+                    {
+                      "text": "Microphone",
+                      "style": "label",
+                      "grow": 1,
+                      "align": "end",
+                      "if": {
+                        "all": [
+                          "set.sub",
+                          "!set.channels.{item.id}.note",
+                          { "value": "item.kind", "is": "input" }
+                        ]
+                      },
+                      "drop": 4
+                    },
+                    {
+                      "text": "App",
+                      "style": "label",
+                      "grow": 1,
+                      "align": "end",
+                      "if": {
+                        "all": [
+                          "set.sub",
+                          "!set.channels.{item.id}.note",
+                          { "value": "item.kind", "is": "app" }
+                        ]
+                      },
+                      "drop": 4
+                    },
+                    {
+                      "text": "Muted",
+                      "style": "chip",
+                      "size": "XS",
+                      "state": "off",
+                      "if": { "all": ["set.badge", "item.muted"] },
+                      "drop": 5
+                    },
+                    {
+                      "text": "Live",
+                      "style": "chip",
+                      "size": "XS",
+                      "state": "ok",
+                      "if": { "all": ["set.badge", { "value": "item.muted", "is": false }] },
+                      "drop": 5
+                    },
+                    {
+                      "number": "audio.devices.{item.id}.peak",
+                      "size": "XS",
+                      "align": "end",
+                      "if": { "all": ["set.loud", "audio.devices.{item.id}.peak"] },
+                      "drop": 7
+                    },
+                    { "number": "item.level", "size": "S", "align": "end", "if": "set.value" }
+                  ],
+                  "gap": 8,
+                  "align": "center",
+                  "justify": "between"
+                },
+                {
+                  "row": [
+                    {
+                      "bar": "item.level",
+                      "size": "M",
+                      "grow": 3,
+                      "do": "audio.level",
+                      "with": { "channel": "{item.id}" },
+                      "state": { "off": "item.muted" }
+                    },
+                    {
+                      "meter": "audio.devices.{item.id}.meter",
+                      "grow": 2,
+                      "min": "set.floor",
+                      "max": "set.top",
+                      "levels": { "warning": "set.amber", "danger": "set.red" },
+                      "curve": "set.curve",
+                      "response": "set.response",
+                      "hold": "set.hold",
+                      "if": {
+                        "all": [
+                          { "value": "set.meter", "is": "beside" },
+                          "audio.devices.{item.id}.id"
+                        ]
+                      },
+                      "drop": 6
+                    }
+                  ],
+                  "gap": 10,
+                  "align": "center"
+                },
+                {
+                  "meter": "audio.devices.{item.id}.meter",
+                  "min": "set.floor",
+                  "max": "set.top",
+                  "levels": { "warning": "set.amber", "danger": "set.red" },
+                  "curve": "set.curve",
+                  "response": "set.response",
+                  "hold": "set.hold",
+                  "if": {
+                    "all": [{ "value": "set.meter", "is": "under" }, "audio.devices.{item.id}.id"]
+                  },
+                  "drop": 6
+                }
+              ],
+              "grow": 1,
+              "gap": 4,
+              "justify": "center"
+            }
+          ],
+          "gap": 10,
+          "align": "center"
+        }
+      }
+    ],
+    "gap": 10
+  },
+  "layouts": {
+    "strips": {
+      "col": [
+        {
+          "heading": "Volumes",
+          "icon": "sliders",
+          "note": "{audio.device}",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 8
+        },
+        {
+          "repeat": "set.channels",
+          "across": "all",
+          "wide": 58,
+          "gap": 10,
+          "grow": 1,
+          "where": "audio.channels.{item.channel}.id",
+          "empty": "None of those you listed is there",
+          "if": { "all": ["set.channels", "!set.others"] },
+          "as": {
+            "col": [
+              {
+                "row": [
+                  {
+                    "symbol": "mute",
+                    "size": "XS",
+                    "state": "off",
+                    "if": {
+                      "all": ["!set.mute", "!set.icons", "audio.channels.{item.channel}.muted"]
+                    }
+                  },
+                  {
+                    "text": "{item.name}",
+                    "align": "center",
+                    "if": { "all": ["set.names", "item.name"] }
+                  },
+                  {
+                    "text": "{audio.channels.{item.channel}.name}",
+                    "align": "center",
+                    "if": { "all": ["set.names", "!item.name"] }
+                  }
+                ],
+                "gap": 4,
+                "align": "center",
+                "justify": "center"
+              },
+              {
+                "text": "{item.note}",
+                "style": "label",
+                "align": "center",
+                "if": { "all": ["set.sub", "item.note"] },
+                "drop": 4
+              },
+              {
+                "text": "In use",
+                "style": "label",
+                "align": "center",
+                "if": {
+                  "all": [
+                    "set.sub",
+                    "!item.note",
+                    { "value": "audio.channels.{item.channel}.id", "is": "{audio.id}" }
+                  ]
+                },
+                "drop": 4
+              },
+              {
+                "text": "Output",
+                "style": "label",
+                "align": "center",
+                "if": {
+                  "all": [
+                    "set.sub",
+                    "!item.note",
+                    { "value": "audio.channels.{item.channel}.kind", "is": "output" },
+                    { "value": "audio.channels.{item.channel}.id", "not": "{audio.id}" }
+                  ]
+                },
+                "drop": 4
+              },
+              {
+                "text": "Microphone",
+                "style": "label",
+                "align": "center",
+                "if": {
+                  "all": [
+                    "set.sub",
+                    "!item.note",
+                    { "value": "audio.channels.{item.channel}.kind", "is": "input" }
+                  ]
+                },
+                "drop": 4
+              },
+              {
+                "text": "App",
+                "style": "label",
+                "align": "center",
+                "if": {
+                  "all": [
+                    "set.sub",
+                    "!item.note",
+                    { "value": "audio.channels.{item.channel}.kind", "is": "app" }
+                  ]
+                },
+                "drop": 4
+              },
+              {
+                "row": [
+                  {
+                    "text": "Muted",
+                    "style": "chip",
+                    "size": "XS",
+                    "state": "off",
+                    "if": { "all": ["set.badge", "audio.channels.{item.channel}.muted"] },
+                    "drop": 5
+                  },
+                  {
+                    "text": "Live",
+                    "style": "chip",
+                    "size": "XS",
+                    "state": "ok",
+                    "if": {
+                      "all": [
+                        "set.badge",
+                        { "value": "audio.channels.{item.channel}.muted", "is": false }
+                      ]
+                    },
+                    "drop": 5
+                  }
+                ],
+                "justify": "center",
+                "if": "set.badge",
+                "drop": 5
+              },
+              {
+                "row": [
+                  {
+                    "fader": "audio.channels.{item.channel}.level",
+                    "do": "audio.level",
+                    "with": { "channel": "{item.channel}" },
+                    "state": { "off": "audio.channels.{item.channel}.muted" },
+                    "grow": 2
+                  },
+                  {
+                    "meter": "audio.devices.{item.channel}.meter",
+                    "upright": true,
+                    "grow": 1,
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "hold": "set.hold",
+                    "if": {
+                      "all": [
+                        { "value": "set.meter", "is": "beside" },
+                        "audio.devices.{item.channel}.id"
+                      ]
+                    },
+                    "drop": 6
+                  }
+                ],
+                "grow": 1,
+                "gap": 4,
+                "justify": "center"
+              },
+              {
+                "meter": "audio.devices.{item.channel}.meter",
+                "min": "set.floor",
+                "max": "set.top",
+                "levels": { "warning": "set.amber", "danger": "set.red" },
+                "curve": "set.curve",
+                "response": "set.response",
+                "hold": "set.hold",
+                "if": {
+                  "all": [
+                    { "value": "set.meter", "is": "under" },
+                    "audio.devices.{item.channel}.id"
+                  ]
+                },
+                "drop": 6
+              },
+              {
+                "number": "audio.devices.{item.channel}.peak",
+                "size": "XS",
+                "align": "center",
+                "if": { "all": ["set.loud", "audio.devices.{item.channel}.peak"] },
+                "drop": 7
+              },
+              {
+                "number": "audio.channels.{item.channel}.level",
+                "size": "S",
+                "align": "center",
+                "if": "set.value"
+              },
+              {
+                "row": [
+                  {
+                    "symbol": "mute",
+                    "state": "off",
+                    "if": {
+                      "all": ["!set.mute", "set.icons", "audio.channels.{item.channel}.muted"]
+                    }
+                  },
+                  {
+                    "symbol": "{item.icon}",
+                    "if": {
+                      "all": [
+                        "!set.mute",
+                        "!audio.channels.{item.channel}.muted",
+                        "set.icons",
+                        "item.icon"
+                      ]
+                    }
+                  },
+                  {
+                    "symbol": "speaker",
+                    "if": {
+                      "all": [
+                        "!set.mute",
+                        "!audio.channels.{item.channel}.muted",
+                        "set.icons",
+                        "!item.icon",
+                        { "value": "audio.channels.{item.channel}.kind", "is": "output" }
+                      ]
+                    }
+                  },
+                  {
+                    "symbol": "mic",
+                    "if": {
+                      "all": [
+                        "!set.mute",
+                        "!audio.channels.{item.channel}.muted",
+                        "set.icons",
+                        "!item.icon",
+                        { "value": "audio.channels.{item.channel}.kind", "is": "input" }
+                      ]
+                    }
+                  },
+                  {
+                    "symbol": "box",
+                    "if": {
+                      "all": [
+                        "!set.mute",
+                        "!audio.channels.{item.channel}.muted",
+                        "set.icons",
+                        "!item.icon",
+                        { "value": "audio.channels.{item.channel}.kind", "is": "app" }
+                      ]
+                    }
+                  }
+                ],
+                "justify": "center",
+                "if": "!set.mute",
+                "drop": 3
+              },
+              {
+                "row": [
+                  {
+                    "button": "",
+                    "icon": "mute",
+                    "state": "off",
+                    "tap": { "do": "audio.mute", "with": { "channel": "{item.channel}" } },
+                    "if": { "all": ["set.mute", "audio.channels.{item.channel}.muted"] }
+                  },
+                  {
+                    "button": "",
+                    "icon": "{item.icon}",
+                    "tap": { "do": "audio.mute", "with": { "channel": "{item.channel}" } },
+                    "if": {
+                      "all": [
+                        "set.mute",
+                        "!audio.channels.{item.channel}.muted",
+                        "set.icons",
+                        "item.icon"
+                      ]
+                    }
+                  },
+                  {
+                    "button": "",
+                    "icon": "speaker",
+                    "tap": { "do": "audio.mute", "with": { "channel": "{item.channel}" } },
+                    "if": {
+                      "all": [
+                        "set.mute",
+                        "!audio.channels.{item.channel}.muted",
+                        "set.icons",
+                        "!item.icon",
+                        { "value": "audio.channels.{item.channel}.kind", "is": "output" }
+                      ]
+                    }
+                  },
+                  {
+                    "button": "",
+                    "icon": "mic",
+                    "tap": { "do": "audio.mute", "with": { "channel": "{item.channel}" } },
+                    "if": {
+                      "all": [
+                        "set.mute",
+                        "!audio.channels.{item.channel}.muted",
+                        "set.icons",
+                        "!item.icon",
+                        { "value": "audio.channels.{item.channel}.kind", "is": "input" }
+                      ]
+                    }
+                  },
+                  {
+                    "button": "",
+                    "icon": "box",
+                    "tap": { "do": "audio.mute", "with": { "channel": "{item.channel}" } },
+                    "if": {
+                      "all": [
+                        "set.mute",
+                        "!audio.channels.{item.channel}.muted",
+                        "set.icons",
+                        "!item.icon",
+                        { "value": "audio.channels.{item.channel}.kind", "is": "app" }
+                      ]
+                    }
+                  },
+                  {
+                    "button": "",
+                    "icon": "volume",
+                    "tap": { "do": "audio.mute", "with": { "channel": "{item.channel}" } },
+                    "if": {
+                      "all": ["set.mute", "!audio.channels.{item.channel}.muted", "!set.icons"]
+                    }
+                  }
+                ],
+                "justify": "center",
+                "if": "set.mute",
+                "drop": 3
+              }
+            ],
+            "gap": 4
+          }
+        },
+        {
+          "repeat": "audio.{set.show}",
+          "across": "all",
+          "wide": 58,
+          "gap": 10,
+          "grow": 1,
+          "empty": "Nothing with a volume",
+          "if": { "any": ["!set.channels", "set.others"] },
+          "as": {
+            "col": [
+              {
+                "row": [
+                  {
+                    "symbol": "mute",
+                    "size": "XS",
+                    "state": "off",
+                    "if": { "all": ["!set.mute", "!set.icons", "item.muted"] }
+                  },
+                  {
+                    "text": "{set.channels.{item.id}.name}",
+                    "align": "center",
+                    "if": { "all": ["set.names", "set.channels.{item.id}.name"] }
+                  },
+                  {
+                    "text": "{item.name}",
+                    "align": "center",
+                    "if": { "all": ["set.names", "!set.channels.{item.id}.name"] }
+                  }
+                ],
+                "gap": 4,
+                "align": "center",
+                "justify": "center"
+              },
+              {
+                "text": "{set.channels.{item.id}.note}",
+                "style": "label",
+                "align": "center",
+                "if": { "all": ["set.sub", "set.channels.{item.id}.note"] },
+                "drop": 4
+              },
+              {
+                "text": "In use",
+                "style": "label",
+                "align": "center",
+                "if": {
+                  "all": [
+                    "set.sub",
+                    "!set.channels.{item.id}.note",
+                    { "value": "item.id", "is": "{audio.id}" }
+                  ]
+                },
+                "drop": 4
+              },
+              {
+                "text": "Output",
+                "style": "label",
+                "align": "center",
+                "if": {
+                  "all": [
+                    "set.sub",
+                    "!set.channels.{item.id}.note",
+                    { "value": "item.kind", "is": "output" },
+                    { "value": "item.id", "not": "{audio.id}" }
+                  ]
+                },
+                "drop": 4
+              },
+              {
+                "text": "Microphone",
+                "style": "label",
+                "align": "center",
+                "if": {
+                  "all": [
+                    "set.sub",
+                    "!set.channels.{item.id}.note",
+                    { "value": "item.kind", "is": "input" }
+                  ]
+                },
+                "drop": 4
+              },
+              {
+                "text": "App",
+                "style": "label",
+                "align": "center",
+                "if": {
+                  "all": [
+                    "set.sub",
+                    "!set.channels.{item.id}.note",
+                    { "value": "item.kind", "is": "app" }
+                  ]
+                },
+                "drop": 4
+              },
+              {
+                "row": [
+                  {
+                    "text": "Muted",
+                    "style": "chip",
+                    "size": "XS",
+                    "state": "off",
+                    "if": { "all": ["set.badge", "item.muted"] },
+                    "drop": 5
+                  },
+                  {
+                    "text": "Live",
+                    "style": "chip",
+                    "size": "XS",
+                    "state": "ok",
+                    "if": { "all": ["set.badge", { "value": "item.muted", "is": false }] },
+                    "drop": 5
+                  }
+                ],
+                "justify": "center",
+                "if": "set.badge",
+                "drop": 5
+              },
+              {
+                "row": [
+                  {
+                    "fader": "item.level",
+                    "do": "audio.level",
+                    "with": { "channel": "{item.id}" },
+                    "state": { "off": "item.muted" },
+                    "grow": 2
+                  },
+                  {
+                    "meter": "audio.devices.{item.id}.meter",
+                    "upright": true,
+                    "grow": 1,
+                    "min": "set.floor",
+                    "max": "set.top",
+                    "levels": { "warning": "set.amber", "danger": "set.red" },
+                    "curve": "set.curve",
+                    "response": "set.response",
+                    "hold": "set.hold",
+                    "if": {
+                      "all": [
+                        { "value": "set.meter", "is": "beside" },
+                        "audio.devices.{item.id}.id"
+                      ]
+                    },
+                    "drop": 6
+                  }
+                ],
+                "grow": 1,
+                "gap": 4,
+                "justify": "center"
+              },
+              {
+                "meter": "audio.devices.{item.id}.meter",
+                "min": "set.floor",
+                "max": "set.top",
+                "levels": { "warning": "set.amber", "danger": "set.red" },
+                "curve": "set.curve",
+                "response": "set.response",
+                "hold": "set.hold",
+                "if": {
+                  "all": [{ "value": "set.meter", "is": "under" }, "audio.devices.{item.id}.id"]
+                },
+                "drop": 6
+              },
+              {
+                "number": "audio.devices.{item.id}.peak",
+                "size": "XS",
+                "align": "center",
+                "if": { "all": ["set.loud", "audio.devices.{item.id}.peak"] },
+                "drop": 7
+              },
+              { "number": "item.level", "size": "S", "align": "center", "if": "set.value" },
+              {
+                "row": [
+                  {
+                    "symbol": "mute",
+                    "state": "off",
+                    "if": { "all": ["!set.mute", "set.icons", "item.muted"] }
+                  },
+                  {
+                    "symbol": "{set.channels.{item.id}.icon}",
+                    "if": {
+                      "all": [
+                        "!set.mute",
+                        "!item.muted",
+                        "set.icons",
+                        "set.channels.{item.id}.icon"
+                      ]
+                    }
+                  },
+                  {
+                    "symbol": "speaker",
+                    "if": {
+                      "all": [
+                        "!set.mute",
+                        "!item.muted",
+                        "set.icons",
+                        "!set.channels.{item.id}.icon",
+                        { "value": "item.kind", "is": "output" }
+                      ]
+                    }
+                  },
+                  {
+                    "symbol": "mic",
+                    "if": {
+                      "all": [
+                        "!set.mute",
+                        "!item.muted",
+                        "set.icons",
+                        "!set.channels.{item.id}.icon",
+                        { "value": "item.kind", "is": "input" }
+                      ]
+                    }
+                  },
+                  {
+                    "symbol": "box",
+                    "if": {
+                      "all": [
+                        "!set.mute",
+                        "!item.muted",
+                        "set.icons",
+                        "!set.channels.{item.id}.icon",
+                        { "value": "item.kind", "is": "app" }
+                      ]
+                    }
+                  }
+                ],
+                "justify": "center",
+                "if": "!set.mute",
+                "drop": 3
+              },
+              {
+                "row": [
+                  {
+                    "button": "",
+                    "icon": "mute",
+                    "state": "off",
+                    "tap": { "do": "audio.mute", "with": { "channel": "{item.id}" } },
+                    "if": { "all": ["set.mute", "item.muted"] }
+                  },
+                  {
+                    "button": "",
+                    "icon": "{set.channels.{item.id}.icon}",
+                    "tap": { "do": "audio.mute", "with": { "channel": "{item.id}" } },
+                    "if": {
+                      "all": ["set.mute", "!item.muted", "set.icons", "set.channels.{item.id}.icon"]
+                    }
+                  },
+                  {
+                    "button": "",
+                    "icon": "speaker",
+                    "tap": { "do": "audio.mute", "with": { "channel": "{item.id}" } },
+                    "if": {
+                      "all": [
+                        "set.mute",
+                        "!item.muted",
+                        "set.icons",
+                        "!set.channels.{item.id}.icon",
+                        { "value": "item.kind", "is": "output" }
+                      ]
+                    }
+                  },
+                  {
+                    "button": "",
+                    "icon": "mic",
+                    "tap": { "do": "audio.mute", "with": { "channel": "{item.id}" } },
+                    "if": {
+                      "all": [
+                        "set.mute",
+                        "!item.muted",
+                        "set.icons",
+                        "!set.channels.{item.id}.icon",
+                        { "value": "item.kind", "is": "input" }
+                      ]
+                    }
+                  },
+                  {
+                    "button": "",
+                    "icon": "box",
+                    "tap": { "do": "audio.mute", "with": { "channel": "{item.id}" } },
+                    "if": {
+                      "all": [
+                        "set.mute",
+                        "!item.muted",
+                        "set.icons",
+                        "!set.channels.{item.id}.icon",
+                        { "value": "item.kind", "is": "app" }
+                      ]
+                    }
+                  },
+                  {
+                    "button": "",
+                    "icon": "volume",
+                    "tap": { "do": "audio.mute", "with": { "channel": "{item.id}" } },
+                    "if": { "all": ["set.mute", "!item.muted", "!set.icons"] }
+                  }
+                ],
+                "justify": "center",
+                "if": "set.mute",
+                "drop": 3
+              }
+            ],
+            "gap": 4
+          }
+        }
+      ],
+      "gap": 8
+    }
+  }
+}

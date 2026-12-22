@@ -167,7 +167,7 @@ export const draw = {
 
 ## Touch
 
-`tap` and `hold` on an element, and a tint or a backdrop, need `"box": "tile"` on that element: only a tile has a place on the card for a finger or a colour to land. `check` says so when it is missing.
+`tap` and `hold` on an element, and a backdrop, need `"box": "tile"` on that element: only a tile has a place on the card for a finger or a picture to land. `check` says so when it is missing. A `tint` on a tile colours its surface too; without a box only what is in it takes the colour.
 
 ## Common mistakes
 

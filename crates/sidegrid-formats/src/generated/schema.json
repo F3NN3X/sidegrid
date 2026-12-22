@@ -1854,7 +1854,7 @@
         },
         "tint": {
           "$ref": "#/$defs/ValueName",
-          "description": "A colour from the data for the tile, such as a team's."
+          "description": "A colour from the data for the tile, such as a team's. Without a box what is in it takes the colour, and nothing is behind it."
         },
         "backdrop": {
           "$ref": "#/$defs/Backdrop"
@@ -2927,7 +2927,7 @@
         },
         "tint": {
           "$ref": "#/$defs/ValueName",
-          "description": "A colour from the data for the tile, such as a team's."
+          "description": "A colour from the data for the tile, such as a team's. Without a box what is in it takes the colour, and nothing is behind it."
         },
         "backdrop": {
           "$ref": "#/$defs/Backdrop"
@@ -6813,7 +6813,7 @@
         },
         "tint": {
           "$ref": "#/$defs/ValueName",
-          "description": "A colour from the data for the tile, such as a team's."
+          "description": "A colour from the data for the tile, such as a team's. Without a box what is in it takes the colour, and nothing is behind it."
         },
         "backdrop": {
           "$ref": "#/$defs/Backdrop"
@@ -10527,7 +10527,7 @@
     },
     "ValueName": {
       "title": "ValueName",
-      "description": "The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open. A part can be filled in: this.games.{set.league}. In a screen, a plugin's value is pkg.publisher.name.connection.path, with your own connection's name; in a package's ready-made screen the connection is *, which stands for the one the app asks for when the screen is added.",
+      "description": "The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open. A part can be filled in: this.games.{set.league}. When a choice fills in all of it, its option none stands for no value. In a screen, a plugin's value is pkg.publisher.name.connection.path, with your own connection's name; in a package's ready-made screen the connection is *, which stands for the one the app asks for when the screen is added.",
       "type": "string",
       "minLength": 1,
       "maxLength": 200,
