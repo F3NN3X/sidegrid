@@ -11,6 +11,55 @@
   color: var(--dim);
   font-size: 12px;
   white-space: nowrap;
+  cursor: default;
+}
+
+.status:hover {
+  border-color: var(--line-up);
+  color: var(--text);
+}
+
+.panel {
+  width: 380px;
+  max-height: min(640px, calc(100vh - 16px));
+  padding: 0;
+}
+
+.panel > p,
+.panel > div {
+  margin: 14px 16px;
+}
+
+.part {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+}
+
+.panel > * + .part {
+  border-top: 1px solid var(--hair);
+}
+
+.sources {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* What is wrong with one is a sentence, which has a line of its own. */
+.sources > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1px 9px;
+}
+
+.sources small {
+  grid-column: 2;
+  color: var(--dim);
+  overflow-wrap: anywhere;
 }
 
 .status > i {

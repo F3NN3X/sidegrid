@@ -57,6 +57,126 @@ fn all_files(from: &Path, to: &Path) {
     }
 }
 
+#[test]
+fn a_screen_that_was_thrown_away_is_put_back_with_its_picture() {
+    let server = Server::start("put-back");
+    let save = |title: &str| {
+        let mut doc = screen(&json!([]));
+        doc["title"] = title.into();
+        let doc = doc.to_string();
+        let done = server.as_app("PUT", "/api/files/screens/desk", &NEW, doc.as_bytes());
+        assert_eq!(done.status, 201);
+        done.header("etag").expect("a version").to_string()
+    };
+    let delete = |version: &str| {
+        let from = [("If-Match", version)];
+        let done = server.as_app("DELETE", "/api/files/screens/desk", &from, b"");
+        assert_eq!(done.status, 204);
+    };
+    let back = |to: &str, version: &str| {
+        let path = format!("/api/files/screens/{to}/back");
+        server.as_app("POST", &path, &[("If-Match", version)], b"")
+    };
+    let older = save("Older");
+    assert_eq!(back("desk", &older).status, 404);
+    delete(&older);
+    let version = save("Newer");
+    let beside = server.root.join("mine/screens/desk/files/a.png");
+    fs::create_dir_all(beside.parent().expect("a folder")).expect("made");
+    fs::write(&beside, b"a").expect("written");
+    delete(&version);
+    assert!(!beside.exists());
+
+    let done = back("desk", &version);
+    assert_eq!((done.status, done.header("etag")), (201, Some(&*version)));
+    assert!(beside.is_file());
+    let doc = read(&server, "mine/screens/desk/screen.json");
+    assert_eq!(doc["title"], "Newer");
+    // The one that was asked for, and not the last one. Nothing is put over one that is there: it gets another name.
+    assert_eq!(back("desk", &older).status, 409);
+    let done = back("desk-2", &older);
+    assert_eq!((done.status, done.header("etag")), (201, Some(&*older)));
+    let titles = ["desk", "desk-2"].map(|id| {
+        let doc = read(&server, &format!("mine/screens/{id}/screen.json"));
+        doc["title"].clone()
+    });
+    assert_eq!(titles, ["Newer", "Older"]);
+    assert_eq!(back("desk-3", &older).status, 404);
+}
+
+#[test]
+fn what_names_a_screen_that_was_deleted_can_still_be_saved() {
+    let server = Server::start("names-gone");
+    let tap = |to: &str| {
+        let card = json!({ "id": "a", "widget": "sidegrid/clock", "at": [0, 0, 1, 1], "tap": { "screen": to } });
+        screen(&json!([card]))
+    };
+    let save = |path: &str, doc: &Value| {
+        let doc = doc.to_string();
+        let done = server.as_app("PUT", path, &NEW, doc.as_bytes());
+        (done.status, told(&done))
+    };
+    assert_eq!(
+        copy(
+            &server,
+            "screens",
+            "hall",
+            &json!({ "from": "sidegrid/starter" })
+        )["findings"],
+        json!([])
+    );
+    let (status, said) = save("/api/files/screens/desk", &tap("mine/gone"));
+    let found = &said["findings"][0];
+    assert_eq!(
+        (status, &found["level"], &found["at"]),
+        (
+            201,
+            &json!("warning"),
+            &json!("pages[0].cards[0].tap.screen")
+        ),
+        "{said}"
+    );
+    let alert = json!({
+        "id": "hot", "title": "Hot", "severity": "info", "when": { "value": "cpu.load", "above": 90 },
+        "screens": ["mine/gone"], "go": { "screen": "mine/gone", "page": "one" }
+    });
+    let (status, said) = save(
+        "/api/files/alerts",
+        &json!({ "format": 1, "alerts": [alert] }),
+    );
+    assert_eq!(status, 201, "{said}");
+    // What isn't the user's to delete is still a mistake.
+    let (status, _) = save("/api/files/screens/other", &tap("sidegrid/gone"));
+    assert_eq!(status, 422);
+}
+
+#[test]
+fn a_copy_of_a_screen_can_be_in_another_size() {
+    let server = Server::start("sized");
+    let size = json!({ "width": 600, "height": 1024 });
+    let from = json!({ "from": "sidegrid/starter", "title": "Hall", "size": size });
+    copy(&server, "screens", "hall", &from);
+    let doc = read(&server, "mine/screens/hall/screen.json");
+    assert_eq!((&doc["size"], &doc["title"]), (&size, &json!("Hall")));
+
+    let from = json!({ "from": "sidegrid/starter", "size": { "width": 99, "height": 1024 } });
+    let path = "/api/files/screens/small/copy";
+    let body = serde_json::to_vec(&from).unwrap();
+    assert_eq!(server.as_app("POST", path, &[], &body).status, 422);
+    assert!(!server.root.join("mine/screens/small").exists());
+}
+
+#[test]
+fn the_monitors_of_this_pc_are_told() {
+    let server = Server::start("monitors");
+    let reply = server.as_app("GET", "/api/monitors", &[], b"");
+    assert_eq!(reply.status, 200);
+    let all = told(&reply);
+    // Which ones is not said here: they are those of whoever runs this.
+    let is_right = serde_json::from_value::<types::WireMonitors>(all).is_ok();
+    assert!(is_right, "not as the schema has it");
+}
+
 /// Installs a package that has the widgets, the theme and the screen of the test package.
 fn install(server: &Server, id: &str, change: impl FnOnce(&Path)) {
     let made = std::env::temp_dir().join(format!("sidegrid-made-parts-{}", std::process::id()));

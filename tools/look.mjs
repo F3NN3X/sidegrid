@@ -1,4 +1,4 @@
-// Pictures of the studio, to be looked at: node tools/look.mjs [section]
+// Pictures of the studio, to be looked at: node tools/look.mjs [section [state…]]
 // Every section in its states, in dark and light, in a small, a usual and a large window, and one at 150 %. They go to target/look/. Lists
 // what is cut off, what sticks out and text that is hard to read. It fails nothing: whether it is good is for who looks at it.
 // The server is one of its own, on a folder of its own, and every name and value is made up.
@@ -27,7 +27,8 @@ const AT_ONCE = 4;
  *   name      what the picture is called
  *   at        where it is, when that is not just the section
  *   files     what the user has made, by its name in the server's files. Those of all states are there for each of them
- *   answers   what the server is made to say, by its path. "gone": it doesn't answer. `{ events }`: a stream. Left out, it says it itself
+ *   answers   what the server is made to say, by its path. "gone": it doesn't answer. `{ events }`: a stream. A function: what it says
+ *             itself, changed. Left out, it says it itself
  *   until     what is there when it can be looked at
  *   act       what is pressed first
  *   open      what is pressed in each window, for a menu: it closes when the window gets another size
@@ -38,8 +39,10 @@ for (const file of readdirSync(STATES)) {
   const own = await import(pathToFileURL(resolve(STATES, file)));
   states.push(...own.states.map((state) => ({ section: file.replace(".mjs", ""), ...state })));
 }
-const only = process.argv[2];
-const jobs = states.filter((state) => !only || state.section === only);
+const [only, ...named] = process.argv.slice(2);
+const jobs = states.filter(
+  ({ section, name }) => (!only || section === only) && (named.length === 0 || named.includes(name)),
+);
 if (jobs.length === 0) {
   console.error(`There is no section ${only}. There are: ${[...new Set(states.map((s) => s.section))].join(", ")}.`);
   process.exit(1);
@@ -79,8 +82,12 @@ async function open(state, options) {
   for (const [path, answer] of Object.entries(state.answers ?? {}))
     await page.route(
       (url) => url.pathname === path,
-      (route) => {
+      async (route) => {
         if (answer === "gone") return route.abort();
+        if (typeof answer === "function") {
+          const own = await fetch(server.display() + path.slice(1), { headers: { authorization: `Bearer ${token}` } });
+          return route.fulfill({ json: answer(await own.json()) });
+        }
         const isStream = answer.events !== undefined;
         return route.fulfill(isStream ? { contentType: "text/event-stream", body: answer.events } : { json: answer });
       },

@@ -16,6 +16,30 @@
       "pattern": "\\S",
       "description": "What people see. Left out: as it was."
     },
+    "size": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "integer",
+          "description": "In px.",
+          "minimum": 100,
+          "maximum": 16384
+        },
+        "height": {
+          "type": "integer",
+          "description": "In px.",
+          "minimum": 100,
+          "maximum": 16384
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ],
+      "additionalProperties": false,
+      "title": "WireCopySize",
+      "description": "For a screen: the display it is for. Left out: as it was."
+    },
     "connections": {
       "type": "object",
       "additionalProperties": {

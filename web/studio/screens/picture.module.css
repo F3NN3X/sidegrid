@@ -1,0 +1,10 @@
+.box {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  container-type: size;
+}
+
+.box > div {
+  width: min(100cqw, 100cqh * var(--shape));
+}

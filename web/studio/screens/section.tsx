@@ -1,234 +1,502 @@
-import { useCallback, useState } from "react";
-import type { Displays as Document, Settings, WireDisplays, WireFiles, WireRemotes } from "../../formats/types.ts";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Displays, Screen, WireDisplay, WireRemotes } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
 import { Choice } from "../../ui/choice.tsx";
-import type { State } from "../../ui/dot.tsx";
+import { Dialog } from "../../ui/dialog.tsx";
+import { Field, Text } from "../../ui/field.tsx";
+import type { MenuItem } from "../../ui/menu.tsx";
 import { Empty, Note } from "../../ui/note.tsx";
-import { Parts } from "../../ui/parts.tsx";
 import { Row, Rows } from "../../ui/rows.tsx";
+import { Segments } from "../../ui/segments.tsx";
+import { type Around, useAround } from "../draw/around.ts";
+import { troubleOf } from "../files/trouble.ts";
+import { files, useFile } from "../files/use.ts";
+import { go } from "../frame/address.ts";
+import { look, useDisplays } from "../frame/displays.ts";
 import { useEvery } from "../frame/every.ts";
 import { Layout } from "../frame/layout.tsx";
 import { say } from "../frame/messages.tsx";
+import type { SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
-import { ask, whyNot } from "../server.ts";
+import { ask } from "../server.ts";
+import styles from "./cards.module.css";
+import { Ghost, type Target, useCarry } from "./carry.tsx";
+import { give, shownOf } from "./changes.ts";
+import { deleteScreen, forget, namedBy, takeBack, useDeleted } from "./deleted.ts";
+import { DeletedNotes } from "./deleted-notes.tsx";
+import { DisplayCard } from "./display-card.tsx";
+import { DisplayDetails } from "./display-details.tsx";
 import { LetIn, PAGE } from "./let-in.tsx";
-import styles from "./section.module.css";
+import { NewScreen } from "./new-screen.tsx";
+import { inOrder, moved, type Order, useOrder, type View } from "./order.ts";
+import { type Own, ScreenCard } from "./screen-card.tsx";
+import { ScreenDetails } from "./screen-details.tsx";
+import { copy, idFor, LONGEST, MINE, sendAway, showOwn } from "./server.ts";
 
-const EVERY = 2000;
+const EVERY = 3000;
+const FIRST = "fit";
+const ORDERS: { value: Order; title: string }[] = [
+  { value: "own", title: "My order" },
+  { value: "name", title: "By name" },
+];
+const VIEWS = [
+  { value: "grid", title: "Grid" },
+  { value: "list", title: "List" },
+] as const satisfies { value: View; title: string }[];
 
-type Display = WireDisplays["displays"][number];
-
-interface Known {
-  displays: Display[];
-  remotes: WireRemotes["remotes"];
-  /** What each display is set to show. */
-  set: Map<string, string | undefined>;
-  screens: { name: string; title: string }[];
-  others: boolean;
+/** What is to be known before a screen is deleted. */
+interface Asked {
+  own: Own;
+  /** The titles of what names it. */
+  screens: string[];
+  alerts: string[];
+  /** Its last edits have mistakes, so they aren't saved. */
+  isRefused: boolean;
 }
 
-async function get<T>(path: string): Promise<T | undefined> {
-  const answer = await ask(path);
-  if (answer.status === 404) return undefined;
-  if (!answer.ok) throw new Error(answer.statusText);
-  return (await answer.json()) as T;
-}
+const ownOf = ({ screens }: Around): Own[] =>
+  [...screens.values()]
+    .filter(({ name }) => name.startsWith(MINE))
+    .map(({ name, doc }) => {
+      const id = name.slice(MINE.length);
+      return { id, title: doc?.title ?? id, doc };
+    });
 
-async function read(): Promise<Known> {
-  const [displays, remotes, document, screens, settings] = await Promise.all([
-    get<WireDisplays>("/api/displays"),
-    get<WireRemotes>("/api/remotes"),
-    get<Document>("/api/files/displays"),
-    get<WireFiles>("/api/files/screens"),
-    get<Settings>("/api/files/settings"),
-  ]);
-  return {
-    displays: displays?.displays ?? [],
-    remotes: remotes?.remotes ?? [],
-    set: new Map(document?.displays?.map((d) => [d.id, d.screen])),
-    screens: (screens?.files ?? []).map((f) => ({ name: `mine/${f.id}`, title: f.title ?? f.id })),
-    others: settings?.network?.others === true,
-  };
-}
+/** Of packages and of Sidegrid: they can be shown, and a new one can be made from them. */
+const othersOf = ({ screens }: Around): { name: string; doc: Screen }[] =>
+  [...screens.values()].flatMap(({ name, doc }) => (doc && !name.startsWith(MINE) ? [{ name, doc }] : []));
 
-/** Has a display show another screen: the file as it is now, with that changed. */
-async function choose(id: string, screen: string): Promise<Response> {
-  const answer = await ask("/api/files/displays");
-  if (!answer.ok) return answer;
-  const document = (await answer.json()) as Document;
-  const displays = document.displays.map((display) => {
-    // Left out, it is not written: the settings say what it shows.
-    return display.id === id ? { ...display, screen: screen || undefined } : display;
-  });
-  return ask("/api/files/displays", {
-    method: "PUT",
-    headers: { "content-type": "application/json", "If-Match": answer.headers.get("etag") ?? "" },
-    body: JSON.stringify({ ...document, displays }),
-  });
-}
-
-function wordsOf(display: Display): [State, string] {
-  if (!display.paired) return ["none", "Not paired"];
-  if (display.connections === 0) return ["none", "Not connected"];
-  const page = display.pages.find((p) => p.id === display.page)?.title;
-  return ["ok", page ? `Connected, shows ${page}` : "Connected"];
-}
-
-/** The displays and the remotes: letting them in by the code they show, what each shows, and sending them away. */
-export default function Screens() {
-  const [known, setKnown] = useState<Known>();
-  const [said, setSaid] = useState("");
-  /** The form that lets one in is open: for a new one, or for the one with this id. */
-  const [letting, setLetting] = useState<true | string>();
-
-  const look = useCallback(async () => {
+function useRemotes() {
+  const [remotes, setRemotes] = useState<WireRemotes["remotes"]>([]);
+  const read = useCallback(async () => {
     try {
-      setKnown(await read());
+      const answer = await ask("/api/remotes");
+      if (answer.ok) setRemotes(((await answer.json()) as WireRemotes).remotes);
     } catch {
       // It is asked for again soon.
     }
   }, []);
-  useEvery(EVERY, look);
+  useEvery(EVERY, read);
+  return [remotes, read] as const;
+}
 
-  /** Does it, and says why when it isn't done. */
-  const act = async (doing: Promise<Response>, done?: string) => {
-    try {
-      const answer = await doing;
-      setSaid(answer.ok ? "" : await whyNot(answer));
-      if (answer.ok && done) say(done);
-    } catch {
-      setSaid("The server doesn't answer.");
+/** The displays there are. While the server is gone they are those there were. */
+function useLastDisplays(): readonly WireDisplay[] | undefined {
+  const now = useDisplays();
+  const last = useRef<readonly WireDisplay[]>(undefined);
+  if (now !== "gone" && now !== undefined) last.current = now;
+  return last.current;
+}
+
+/** What shows what: the displays with what is on them now, and all screens. The address names the one the details are about. */
+export default function Screens({ rest: [kind, id] }: SectionProps) {
+  const around = useAround();
+  const displays = useLastDisplays();
+  const [remotes, readRemotes] = useRemotes();
+  const { file, ...state } = useFile("displays");
+  const settings = useFile("settings");
+  const layout = useOrder();
+  const [typed, setTyped] = useState("");
+  const [said, setSaid] = useState("");
+  /** The form that lets one in is open: for a new one, or for the one with this id. */
+  const [letting, setLetting] = useState<true | string>();
+  const [isMaking, setMaking] = useState(false);
+  const [asked, setAsked] = useState<Asked>();
+  const deleted = useDeleted();
+
+  // By the time it is saved, the displays have it.
+  const { is, doc } = state;
+  useEffect(() => {
+    if (doc && is === "saved") void look();
+  }, [is, doc]);
+
+  const own = useMemo(() => (around ? ownOf(around) : []), [around]);
+  const others = useMemo(() => (around ? othersOf(around) : []), [around]);
+  const all = useMemo(() => inOrder(own, layout.order, layout.own), [own, layout.order, layout.own]);
+  const starts = useMemo(() => {
+    const mine = own.flatMap((one) => (one.doc?.template ? [{ name: `${MINE}${one.id}`, doc: one.doc }] : []));
+    return [...mine, ...others];
+  }, [own, others]);
+  const taken = useMemo(() => new Set(own.map((one) => one.id)), [own]);
+
+  const close = () => go("screens");
+  const nameOf = (screen: string) => around?.screens.get(screen)?.doc?.title ?? screen.split("/").pop();
+  const usual = settings.doc?.screen ?? FIRST;
+
+  /** Has a display show this one from now on, also when somebody had it show another one for a while. Whether it does. */
+  const show = async (display: string, screen: string | undefined, title = screen && nameOf(screen)) => {
+    const its = displays?.find((one) => one.id === display);
+    if (doc?.displays.find((one) => one.id === display)?.screen !== screen) {
+      file.change(give(display, screen));
+      // Whatever is in the way is said above the displays.
+      if (!(await file.flush())) return false;
+    } else if (its?.screen !== screen) {
+      const why = await showOwn(display);
+      setSaid(why ?? "");
+      if (why) return false;
+      void look();
     }
-    await look();
+    if (its && title) say(`${its.title} shows ${title}.`);
+    return true;
   };
-  const sendAway = (path: string, title: string) => act(ask(path, { method: "DELETE" }), `${title} is sent away.`);
-
-  const add = (
-    <Button kind="main" icon="plus" disabled={!known} onClick={() => setLetting(true)}>
-      Add a display
-    </Button>
+  const reorder = (one: string, to: string | undefined) =>
+    to &&
+    layout.setOwn(
+      moved(
+        all.map((screen) => screen.id),
+        one,
+        to,
+      ),
+    );
+  const search = typed.trim().toLowerCase();
+  const canOrder = layout.order === "own" && search === "";
+  const carry = useCarry(
+    (one, to) => (to.kind === "display" ? true : canOrder && to.id !== one),
+    (one, to) => (to.kind === "display" ? void show(to.id, `${MINE}${one}`) : reorder(one, to.id)),
   );
-  if (!known) {
+  const isOver = (what: Target["kind"], which: string) => carry.over?.kind === what && carry.over.id === which;
+
+  if (!around || !displays || !doc || !settings.doc) {
+    const why = is === "broken" ? state.why : settings.is === "broken" ? settings.why : undefined;
     return (
       <>
-        <Top title="Screens">{add}</Top>
-        <Layout>
-          <Waiting />
-        </Layout>
+        <Top title="Screens" />
+        <Layout>{why ? <Note kind="alert">{why}</Note> : <Waiting />}</Layout>
       </>
     );
   }
-  const { displays, remotes, others } = known;
-  const screens = known.screens.map(({ name, title }) => ({ value: name, title }));
-  const options = [{ value: "", title: "As the settings say" }, ...screens];
+
+  const hasOthers = settings.doc.network?.others === true;
+  const shownOn = (screen: string) =>
+    displays.filter((one) => one.screen === `${MINE}${screen}`).map(({ title }) => title);
+  const act = async (doing: Promise<string | undefined>, done: string): Promise<boolean> => {
+    const why = await doing;
+    setSaid(why ?? "");
+    if (!why) say(done);
+    void look();
+    void readRemotes();
+    return !why;
+  };
+
+  const duplicate = async ({ id: from, title }: Own) => {
+    const waits = await files.save("screens", from);
+    if (waits) {
+      const why = waits.is === "refused" ? "its last changes have mistakes." : "its last changes can't be saved now.";
+      return setSaid(`${title} isn't duplicated: ${why}`);
+    }
+    const next = `${title.slice(0, LONGEST - 5)} copy`;
+    const to = idFor(next, taken);
+    const made = copy(to, `${MINE}${from}`, next).then((not) => not?.say);
+    if (await act(made, `${next} is made.`)) go("screens", "screen", to);
+  };
+  const naming = { displays: file, settings: settings.file };
+  const deleteIt = (one: Own) => {
+    setAsked(undefined);
+    if (kind === "screen" && id === one.id) close();
+    const onWait = () => setSaid(`The server doesn't answer. Whether ${one.title} is deleted shows when it is back.`);
+    void act(deleteScreen(one, naming, onWait), `${one.title} is deleted.`);
+  };
+  const askToDelete = async (one: Own) => {
+    const waits = await files.save("screens", one.id);
+    const isRefused = waits?.is === "refused";
+    if (waits && !isRefused) return setSaid(`${one.title} isn't deleted: its last changes can't be saved now.`);
+    const by = await namedBy(one.id, around);
+    if (!by) return setSaid(`${one.title} isn't deleted. The server doesn't answer.`);
+    const isShown = shownOn(one.id).length > 0 || shownOf(doc, `${MINE}${one.id}`).length > 0;
+    const isNamed = by.screens.length > 0 || by.alerts.length > 0;
+    if (isShown || isNamed || isRefused || usual === `${MINE}${one.id}`) setAsked({ own: one, ...by, isRefused });
+    else deleteIt(one);
+  };
+
+  const onDisplays = (one: string): MenuItem[] =>
+    displays.map((display) => ({
+      id: display.id,
+      title: display.title,
+      on: display.screen === `${MINE}${one}`,
+      onChoose: () => void show(display.id, `${MINE}${one}`),
+    }));
+  const itemsOf = (one: Own): MenuItem[] => {
+    const at = all.indexOf(one);
+    const move = (title: string, to: Own | undefined): MenuItem => ({
+      id: title,
+      title,
+      off: !to,
+      onChoose: () => reorder(one.id, to?.id),
+    });
+    return [
+      { id: "edit", title: "Edit", icon: "edit", onChoose: () => go("edit", one.id) },
+      { id: "copy", title: "Duplicate", icon: "copy", onChoose: () => void duplicate(one) },
+      ...(displays.length > 0 ? (["line"] as const) : []),
+      ...onDisplays(one.id).map((item) => (item === "line" ? item : { ...item, title: `Show on ${item.title}` })),
+      ...(canOrder ? (["line"] as const) : []),
+      ...(canOrder ? [move("Move before", all[at - 1]), move("Move behind", all[at + 1])] : []),
+      "line",
+      { id: "delete", title: "Delete", icon: "trash", bad: true, onChoose: () => void askToDelete(one) },
+    ];
+  };
+
+  const detailsOf = () => {
+    if (kind === "screen" && id && taken.has(id)) {
+      const one = own.find((screen) => screen.id === id) as Own;
+      return (
+        <ScreenDetails
+          id={id}
+          shownOn={shownOn(id)}
+          displays={onDisplays(id)}
+          onCopy={() => void duplicate(one)}
+          onDelete={() => void askToDelete(one)}
+          onClose={close}
+        />
+      );
+    }
+    const display = kind === "display" && displays.find((one) => one.id === id);
+    const its = display && doc.displays.find((one) => one.id === id);
+    if (!display || !its) return undefined;
+    const screen = its.screen ?? display.screen;
+    const mine = screen?.startsWith(MINE) && taken.has(screen.slice(MINE.length));
+    return (
+      <DisplayDetails
+        display={display}
+        own={its}
+        file={file}
+        screens={choices}
+        pages={(screen && around.screens.get(screen)?.doc?.pages) || display.pages}
+        onShow={(next) => void show(display.id, next)}
+        onEdit={mine && screen ? () => go("edit", screen.slice(MINE.length), display.page) : undefined}
+        onSendAway={() => void act(sendAway(`/api/displays/${display.id}/key`), `${display.title} is sent away.`)}
+        onLetIn={() => setLetting(display.id)}
+        onClose={close}
+      />
+    );
+  };
+  const choices = [
+    ...all.map((one) => ({ value: `${MINE}${one.id}`, title: one.title })),
+    ...others.map(({ name, doc: { title } }) => ({ value: name, title })),
+  ];
   const live = displays.filter((display) => display.connections > 0).length;
+  const found = all.filter(({ title }) => title.toLowerCase().includes(search));
+  const troubles = [said, troubleOf(state), troubleOf(settings)].filter(
+    (one, i, list) => one && list.indexOf(one) === i,
+  );
+  const details = detailsOf();
   return (
     <>
-      <Top title="Screens" about={displays.length > 0 ? `${live} of ${displays.length} displays on` : undefined}>
-        {add}
+      <Top
+        title="Screens"
+        about={
+          displays.length > 0
+            ? `${live} of ${displays.length} ${displays.length === 1 ? "display" : "displays"} on`
+            : undefined
+        }
+      >
+        <Button icon="monitor" onClick={() => setLetting(true)}>
+          Add a display
+        </Button>
+        <Button kind="main" icon="plus" onClick={() => setMaking(true)}>
+          New screen
+        </Button>
       </Top>
-      <Layout>
-        {said && <Note kind="alert">{said}</Note>}
-        {displays.length + remotes.length === 0 ? (
-          <Empty icon="monitor" title="No display yet">
-            <p>
-              Open <code>{PAGE}</code> in a browser on this PC
-              {others && ", or with this PC's name on another device"}. It shows a code, and with that code you let it
-              in here.
-            </p>
-          </Empty>
-        ) : (
-          <Parts>
-            {displays.length > 0 && (
-              <section>
-                <h2>Displays</h2>
-                <Rows label="Displays">
-                  {displays.map((display) => {
-                    const [state, words] = wordsOf(display);
-                    return (
-                      <Row
-                        key={display.id}
-                        state={state}
-                        title={display.title}
-                        about={words}
-                        actions={
-                          <>
-                            <Choice
-                              className={styles.screen}
-                              aria-label={`Screen of ${display.title}`}
-                              value={known.set.get(display.id) ?? ""}
-                              options={options}
-                              onChange={(event) => act(choose(display.id, event.target.value))}
-                            />
-                            {display.paired ? (
-                              <Button
-                                aria-label={`Send away ${display.title}`}
-                                onClick={() => sendAway(`/api/displays/${display.id}/key`, display.title)}
-                              >
-                                Send away
-                              </Button>
-                            ) : (
-                              <Button
-                                aria-label={`Let in again ${display.title}`}
-                                onClick={() => setLetting(display.id)}
-                              >
-                                Let in again
-                              </Button>
-                            )}
-                          </>
-                        }
-                      />
-                    );
-                  })}
-                </Rows>
-              </section>
-            )}
-            {remotes.length > 0 && (
-              <section>
-                <h2>Remotes</h2>
-                <Rows label="Remotes">
-                  {remotes.map((remote) => (
-                    <Row
-                      key={remote.id}
-                      title={remote.title}
-                      about="Changes what the displays show"
-                      actions={
-                        <Button
-                          aria-label={`Send away ${remote.title}`}
-                          onClick={() => sendAway(`/api/remotes/${remote.id}`, remote.title)}
-                        >
-                          Send away
-                        </Button>
-                      }
+      <Layout details={details} detailsOf={details && `${kind} ${id}`}>
+        <div className={styles.all}>
+          {(troubles.length > 0 || deleted.length > 0) && (
+            <div className={styles.notes}>
+              {troubles.map((why) => (
+                <Note key={why} kind="alert">
+                  {why}
+                </Note>
+              ))}
+              <DeletedNotes
+                all={deleted}
+                onBack={(one) => void act(takeBack(one, naming), `${one.title} is back.`)}
+                onClose={forget}
+              />
+            </div>
+          )}
+          <section>
+            <div className={styles.head}>
+              <h2>Displays</h2>
+            </div>
+            {displays.length === 0 ? (
+              <Empty icon="monitor" title="No display yet">
+                <p>
+                  Open <code>{PAGE}</code> in a browser on this PC
+                  {hasOthers && ", or with this PC's name on another device"}. It shows a code, and with that code you
+                  let it in here.
+                </p>
+              </Empty>
+            ) : (
+              <>
+                <div className={styles.grid}>
+                  {displays.map((display) => (
+                    <DisplayCard
+                      key={display.id}
+                      display={display}
+                      screen={display.screen ? around.screens.get(display.screen)?.doc : undefined}
+                      on={kind === "display" && id === display.id}
+                      isOver={isOver("display", display.id)}
+                      onChoose={() => go("screens", "display", display.id)}
                     />
                   ))}
-                </Rows>
-              </section>
+                </div>
+                <div className={styles.usual}>
+                  <Field label="A display without a screen of its own shows" across>
+                    <Choice
+                      value={usual}
+                      options={[{ value: FIRST, title: "The first screen there is" }, ...choices]}
+                      onChange={({ target: { value } }) =>
+                        settings.file.change((now) => ({ ...now, screen: value === FIRST ? undefined : value }))
+                      }
+                    />
+                  </Field>
+                </div>
+              </>
             )}
-            <p className={styles.about}>
-              {others
-                ? "Other devices on your network can open the page of a display. It shows them a code and nothing else until you let them in. The studio opens on this PC only. What goes over the network isn't encrypted."
-                : "Only this PC can open the page of a display."}{" "}
-              The address of a display that is let in has its key: whoever has the address has the key. Letting it in
-              again gives it another one.
-            </p>
-          </Parts>
-        )}
+          </section>
+          <section>
+            <div className={styles.head}>
+              <h2>Your screens</h2>
+              {own.length > 1 && (
+                <>
+                  <Text
+                    type="search"
+                    aria-label="Search screens"
+                    placeholder="Search"
+                    value={typed}
+                    onChange={(event) => setTyped(event.target.value)}
+                  />
+                  <Choice
+                    className={styles.order}
+                    aria-label="Order"
+                    value={layout.order}
+                    options={ORDERS}
+                    onChange={(event) => layout.setOrder(event.target.value as Order)}
+                  />
+                  <Segments label="Laid out as" options={VIEWS} value={layout.view} onValue={layout.setView} />
+                </>
+              )}
+            </div>
+            {own.length === 0 ? (
+              <Empty icon="screens" title="You have no screen yet">
+                <p>A screen has the pages that a display shows. Make one in the size of what it is for.</p>
+              </Empty>
+            ) : found.length === 0 ? (
+              <p className={styles.about}>No screen is called “{typed.trim()}”.</p>
+            ) : (
+              <div className={layout.view === "grid" ? styles.grid : styles.list}>
+                {found.map((one) => (
+                  <ScreenCard
+                    key={one.id}
+                    own={one}
+                    shownOn={shownOn(one.id)}
+                    on={kind === "screen" && id === one.id}
+                    isOver={isOver("screen", one.id)}
+                    items={itemsOf(one)}
+                    onChoose={() => carry.wasCarried() || go("screens", "screen", one.id)}
+                    onOpen={() => go("edit", one.id)}
+                    onTake={(event) => carry.begin(event, one.id, one.title)}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+          {remotes.length > 0 && (
+            <section>
+              <div className={styles.head}>
+                <h2>Remotes</h2>
+              </div>
+              <Rows label="Remotes">
+                {remotes.map((remote) => (
+                  <Row
+                    key={remote.id}
+                    title={remote.title}
+                    about="Changes what the displays show"
+                    actions={
+                      <Button
+                        aria-label={`Send away ${remote.title}`}
+                        onClick={() => void act(sendAway(`/api/remotes/${remote.id}`), `${remote.title} is sent away.`)}
+                      >
+                        Send away
+                      </Button>
+                    }
+                  />
+                ))}
+              </Rows>
+            </section>
+          )}
+        </div>
       </Layout>
+      {carry.carried && <Ghost carried={carry.carried} words={wordsFor(carry.carried.title, carry.over, displays)} />}
       {letting && (
         <LetIn
-          displays={displays}
-          others={others}
+          displays={[...displays]}
+          others={hasOthers}
           which={letting === true ? undefined : letting}
           onClose={() => setLetting(undefined)}
           onDone={(what) => {
             setLetting(undefined);
             say(what);
             void look();
+            void readRemotes();
           }}
         />
       )}
+      {isMaking && (
+        <NewScreen
+          starts={starts}
+          displays={displays}
+          taken={taken}
+          onClose={() => setMaking(false)}
+          onDone={async (made, title, display) => {
+            setMaking(false);
+            if (!display) say(`${title} is made.`);
+            else if (!(await show(display, `${MINE}${made}`, title))) return;
+            go("edit", made);
+          }}
+        />
+      )}
+      {asked && (
+        <Dialog
+          title={`Delete ${asked.own.title}?`}
+          onClose={() => setAsked(undefined)}
+          foot={
+            <>
+              <Button onClick={() => setAsked(undefined)}>Keep it</Button>
+              <Button kind="bad" onClick={() => deleteIt(asked.own)}>
+                Delete
+              </Button>
+            </>
+          }
+        >
+          {wordsOf(asked, shownOn(asked.own.id), doc, usual).map((words) => (
+            <p key={words}>{words}</p>
+          ))}
+        </Dialog>
+      )}
     </>
   );
+}
+
+/** What happens when it is let go here. */
+function wordsFor(title: string, over: Target | undefined, displays: readonly WireDisplay[]): string {
+  const display = over?.kind === "display" && displays.find(({ id }) => id === over.id);
+  return display ? `Show ${title} on ${display.title}` : title;
+}
+
+/** What else changes when it is deleted. */
+function wordsOf({ own, screens, alerts, isRefused }: Asked, shownOn: string[], displays: Displays, usual: string) {
+  const name = `${MINE}${own.id}`;
+  const say = (one: string, more: string, count: number) => (count === 1 ? one : more);
+  return [
+    shownOn.length > 0
+      ? `${shownOn.join(", ")} ${say("shows", "show", shownOn.length)} it now, and will show another screen then.`
+      : usual === name
+        ? "Displays without a screen of their own show it, and will show another one then."
+        : shownOf(displays, name).length > 0 && "A display is set to show it, and will show another screen then.",
+    screens.length > 0 &&
+      `${screens.join(", ")} ${say("opens", "open", screens.length)} it with a touch, which will do nothing then.`,
+    alerts.length > 0 &&
+      `${say("This alert names", "These alerts name", alerts.length)} it, and won't open it or show on it then: ${alerts.join(", ")}.`,
+    isRefused && "Its last changes have mistakes and aren't saved. They go too.",
+  ].filter((words) => words !== false);
 }

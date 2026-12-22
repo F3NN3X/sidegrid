@@ -57,8 +57,10 @@ test("a display is let in by its code, and shows what the rules, a finger and th
   await studio.getByLabel("Code").fill(typed.toLowerCase());
   await studio.getByLabel("Name").fill("Tablet");
   await studio.getByRole("button", { name: "Let in" }).click();
-  await expect(studio.getByRole("row", { name: "Tablet" })).toContainText("Connected");
-  await studio.getByLabel("Screen of Tablet").selectOption("mine/desk");
+  await studio.getByRole("button", { name: "Tablet, settings" }).click();
+  const details = studio.getByRole("complementary", { name: "Details" });
+  await expect(details).toContainText("Connected");
+  await details.getByLabel("Screen", { exact: true }).selectOption("mine/desk");
 
   const shown = (id) => page.locator(`.stage[data-page="${id}"]`);
   await expect(shown("one")).toBeVisible();
@@ -83,6 +85,8 @@ test("a display is let in by its code, and shows what the rules, a finger and th
   await expect(alert).toContainText("It is late");
 
   await giveToken(studio, token);
-  await studio.getByRole("button", { name: "Send away" }).click();
+  await details.getByRole("button", { name: "Send away" }).click();
+  await details.getByText("Its settings stay.").waitFor();
+  await details.getByRole("button", { name: "Send away" }).click();
   await expect(page.getByRole("heading", { name: /^[A-Z]{6}$/ })).toBeVisible();
 });

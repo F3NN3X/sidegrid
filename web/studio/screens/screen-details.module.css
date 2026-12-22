@@ -1,0 +1,38 @@
+.on {
+  color: var(--dim);
+}
+
+.pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.page {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  cursor: default;
+  text-align: left;
+}
+
+.page > div {
+  border-radius: 7px;
+  outline: 1px solid var(--line);
+}
+
+.page:hover > div {
+  outline-color: var(--line-up);
+}
+
+.page > span {
+  overflow: hidden;
+  color: var(--dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

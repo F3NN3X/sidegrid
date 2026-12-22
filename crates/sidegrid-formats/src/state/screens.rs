@@ -11,7 +11,15 @@ use std::path::Path;
 ///
 /// Gives its file when it is found. A package or a `mine/` that the folder doesn't have at all is a note, not an error: the
 /// folder may be only the state of a PC, and then what lies in them is not there to be checked.
-pub(super) fn find(root: &Path, name: &str, at: &str, sink: &mut Sink) -> Option<Value> {
+///
+/// `own` is how bad it is when one of the user's own isn't there: they can delete it.
+pub(super) fn find(
+    root: &Path,
+    name: &str,
+    at: &str,
+    own: Level,
+    sink: &mut Sink,
+) -> Option<Value> {
     let (package, part) = name.split_once('/')?;
     let fits = match package.split_once('.') {
         Some((publisher, short)) => is_id(publisher) && is_id(short),
@@ -25,7 +33,7 @@ pub(super) fn find(root: &Path, name: &str, at: &str, sink: &mut Sink) -> Option
         let all: Vec<&str> = embedded_screens().keys().map(String::as_str).collect();
         let found = embedded_screens().get(part).cloned();
         if found.is_none() {
-            missing(package, part, &all, at, sink);
+            missing((package, part), &all, at, Level::Error, sink);
         }
         return found;
     }
@@ -90,15 +98,17 @@ pub(super) fn find(root: &Path, name: &str, at: &str, sink: &mut Sink) -> Option
             .map(|e| e.name)
             .collect();
         let all: Vec<&str> = all.iter().map(String::as_str).collect();
-        missing(package, part, &all, at, sink);
+        let level = if package == "mine" { own } else { Level::Error };
+        missing((package, part), &all, at, level, sink);
         return None;
     }
     // What is wrong with the screen is said when it is checked, not here.
     read_json(&file, &mut Sink::new(""))
 }
 
-fn missing(package: &str, part: &str, all: &[&str], at: &str, sink: &mut Sink) {
-    sink.error(
+fn missing((package, part): (&str, &str), all: &[&str], at: &str, level: Level, sink: &mut Sink) {
+    sink.add(
+        level,
         Rule::Names,
         at,
         format!("{package} has no screen called \"{part}\""),

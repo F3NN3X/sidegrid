@@ -65,6 +65,12 @@ export function LetIn({ displays, which, others, onClose, onDone }: Props) {
         Open <code>{PAGE}</code> on this PC{others && ", or with its name instead of localhost on another device"}. It
         shows a code of six letters.
       </p>
+      <small className={styles.lead}>
+        {others
+          ? "Another device gets nothing but that code until you let it in. What goes over the network isn't encrypted."
+          : "Only this PC can open the page of a display."}{" "}
+        Its address then has its key: whoever has the address has the key.
+      </small>
       <form id={form} className={styles.form} onSubmit={letIn}>
         <Field label="Code">
           <Text name="code" className={styles.code} maxLength={20} required />

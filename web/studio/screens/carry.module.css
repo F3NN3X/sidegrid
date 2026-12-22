@@ -1,0 +1,17 @@
+.ghost {
+  position: fixed;
+  z-index: 20;
+  top: 0;
+  left: 0;
+  max-width: 320px;
+  padding: 7px 12px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--solid);
+  box-shadow: var(--lift);
+  color: var(--on-solid);
+  font-weight: 600;
+  pointer-events: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

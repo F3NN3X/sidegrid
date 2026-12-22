@@ -15,13 +15,15 @@ interface Props {
   screen: Screen;
   /** The id of the page. Left out: the first one. */
   page?: string;
+  /** Its values change as they come, as on a display that is on now. */
+  isLive?: boolean;
 }
 
 /**
  * A small picture of a page, with the values of this moment and without effects. It is drawn when it is seen, one after the other: until its
  * turn its place is empty. Out of sight for long it is let go. It is never kept. What it is of is said beside it.
  */
-export function Small({ name, screen, page }: Props) {
+export function Small({ name, screen, page, isLive }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [isMine, setMine] = useState(false);
   const [width, setWidth] = useState(0);
@@ -43,13 +45,13 @@ export function Small({ name, screen, page }: Props) {
       className={styles.small}
       style={{ aspectRatio: `${size.width} / ${size.height}`, "--k": width / size.width } as CSSProperties}
     >
-      {isMine && width > 0 && <Still name={name} screen={screen} page={page} />}
+      {isMine && width > 0 && <Drawn name={name} screen={screen} page={page} isLive={isLive} />}
     </div>
   );
 }
 
-function Still({ name, screen, page }: Props) {
+function Drawn({ name, screen, page, isLive }: Props) {
   const drawn = useDrawn(screen, PLAIN);
-  const source = useMemo(() => stillSourceOf(name), [name]);
+  const source = useMemo(() => (isLive ? undefined : stillSourceOf(name)), [name, isLive]);
   return drawn && <Drawing name={name} drawn={drawn} page={page} source={source} />;
 }

@@ -1,0 +1,117 @@
+.form {
+  display: grid;
+  gap: 18px;
+}
+
+.set {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.set > legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--dim);
+}
+
+.sizes,
+.own {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.own {
+  margin-top: 10px;
+}
+
+.tile,
+.start {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--key);
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+}
+
+/* It lies over the whole tile, and says by its edge whether it is chosen. */
+.tile > input,
+.start > input {
+  position: absolute;
+  z-index: 1;
+  inset: -1px;
+  margin: 0;
+  border-radius: 9px;
+  appearance: none;
+}
+
+.tile > input:checked,
+.start > input:checked {
+  box-shadow: inset 0 0 0 2px var(--pick);
+}
+
+.shape {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+
+.shape > i {
+  border: 1.5px solid var(--edge);
+  border-radius: 2px;
+}
+
+.words {
+  display: grid;
+  min-width: 0;
+}
+
+.words > *,
+.start > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.words > small {
+  color: var(--dim);
+}
+
+.starts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.start {
+  display: grid;
+  gap: 6px;
+  padding: 6px 6px 8px;
+  text-align: center;
+}
+
+.tile:hover,
+.start:hover {
+  border-color: var(--line-up);
+}
+
+.picture {
+  display: grid;
+  place-items: center;
+  height: 84px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--field);
+  color: var(--dim);
+}

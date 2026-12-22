@@ -5,11 +5,14 @@ use crate::store::{Doc, Kind, Refused, Store};
 use axum::body::Bytes;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use serde_json::Value;
+use serde_json::{Value, json};
 use sidegrid_formats::copied;
 use sidegrid_formats::types::WireMakeCopy;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
+
+/// How many px a screen can have on a side, as in screen.schema.json: one that breaks it could be read by nobody.
+const SIDE: std::ops::RangeInclusive<i64> = 100..=16384;
 
 pub async fn copy(
     State(shared): State<Arc<Shared>>,
@@ -19,6 +22,15 @@ pub async fn copy(
     let kind = Kind::named(&kind)?;
     let to = Doc::new(kind, Some(&id))?;
     let asked: WireMakeCopy = said(&body)?;
+    let fits = |px: i64| SIDE.contains(&px);
+    if asked
+        .size
+        .as_ref()
+        .is_some_and(|size| !fits(size.width) || !fits(size.height))
+    {
+        let say = "A screen is 100 to 16384 px wide and high.";
+        return Err(Refused::Unusable(say.into()).into());
+    }
     let chosen = asked.connections.iter();
     let chosen: BTreeMap<_, _> = chosen
         .map(|(of, own)| (of.clone(), own.to_string()))
@@ -33,6 +45,9 @@ pub async fn copy(
             copied(root, kind.word(), (&from, to.id()), doc, (&chosen, &only));
             if let Some(title) = &asked.title {
                 doc["title"] = title.to_string().into();
+            }
+            if let Some(size) = asked.size.as_ref().filter(|_| kind == Kind::Screens) {
+                doc["size"] = json!(size);
             }
         })
     });
