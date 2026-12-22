@@ -2,16 +2,31 @@
 //! time they are loaded: no route gives it out, and a page keeps it nowhere. What a page may ask of the app is in `capabilities/`.
 use crate::browser;
 use crate::closing::{self, Closing};
+use crate::engine::{self, Engine};
+use crate::fault::{self, Fault};
 use crate::login;
 use crate::places::{self, Places};
+use crate::rescue::{self, Rescue};
 use crate::server::{Keeper, Wanted};
+use sidegrid_server::log;
 use sidegrid_server::run_file::Run;
-use sidegrid_server::{log, store};
+use sidegrid_server::store::{self, disk};
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
-use tauri::{AppHandle, LogicalSize, Manager, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{
+    AppHandle, LogicalSize, Manager, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent, Wry,
+};
 
+/// How often a window is tried, and how long is waited in between.
+const TRIES: u32 = 3;
+const AGAIN: Duration = Duration::from_millis(500);
 const BACKGROUND: tauri::window::Color = tauri::window::Color(9, 9, 11, 255);
+
+/// Held while a window is made: one at a time, and nobody makes the same one twice. Never waited for on the thread of the windows.
+#[derive(Default)]
+pub struct Making(Mutex<()>);
 
 struct Kind {
     /// Its name in `capabilities/`.
@@ -74,17 +89,18 @@ fn hand_over(origin: &str, run: &Run) -> String {
 
 /// Shows the studio, or remembers to when the server isn't there yet. With a section it goes there, else it stays where it is.
 pub fn open_studio(app: &AppHandle, section: Option<&'static str>) {
-    let Some(run) = app.state::<Keeper>().run_or_want(Wanted::Studio(section)) else {
-        return;
-    };
-    show(app, &STUDIO, section, &run);
+    match app.state::<Keeper>().run_or_want(Wanted::Studio(section)) {
+        Some(run) => show(app, &STUDIO, section, &run),
+        None => rescue::show(app),
+    }
 }
 
 /// Only the studio's window may ask for these two. Not on the thread of the windows: one can't be made while it waits.
 #[tauri::command(async)]
 pub fn open_settings(app: AppHandle) {
-    if let Some(run) = app.state::<Keeper>().run_or_want(Wanted::Settings) {
-        show(&app, &SETTINGS, None, &run);
+    match app.state::<Keeper>().run_or_want(Wanted::Settings) {
+        Some(run) => show(&app, &SETTINGS, None, &run),
+        None => rescue::show(&app),
     }
 }
 
@@ -117,7 +133,7 @@ pub fn zoom(app: &AppHandle) {
     }
 }
 
-fn scale(app: &AppHandle) -> f64 {
+pub fn scale(app: &AppHandle) -> f64 {
     let (settings, _) = store::settings(app.state::<Keeper>().root(), Duration::ZERO);
     settings.look.and_then(|look| look.zoom).unwrap_or(100.0) / 100.0
 }
@@ -152,7 +168,12 @@ pub fn restart_server(app: AppHandle) {
 }
 
 fn show(app: &AppHandle, kind: &Kind, section: Option<&str>, run: &Run) {
-    if let Some(window) = app.get_webview_window(kind.label) {
+    if make(app, kind, section, run, false) {
+        // One that can be shown says that the others can be too.
+        if app.state::<Rescue>().is_about_windows() {
+            app.state::<Keeper>().arrive(app);
+        }
+    } else if let Some(window) = app.get_webview_window(kind.label) {
         // One that was about to close is wanted again.
         app.state::<Closing>().forget(&window);
         let _ = window.unminimize();
@@ -162,26 +183,85 @@ fn show(app: &AppHandle, kind: &Kind, section: Option<&str>, run: &Run) {
             // As a press in the dock: it asks first when something isn't saved.
             let _ = window.eval(format!("location.hash = {}", quoted(section)));
         }
-    } else if let Err(e) = create(app, kind, section, run) {
-        log::say(&format!("a window cannot be opened: {e}"));
     }
 }
 
-fn create(
-    app: &AppHandle,
-    kind: &Kind,
-    section: Option<&str>,
-    run: &Run,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let mut url: Url = address(&origin(app, run), kind).parse()?;
-    url.set_fragment(section);
+/// Makes the window when it isn't there. Whether it did.
+fn make(app: &AppHandle, kind: &Kind, section: Option<&str>, run: &Run, is_down: bool) -> bool {
+    let making = app.state::<Making>();
+    let _one = making.0.lock().unwrap_or_else(PoisonError::into_inner);
+    if app.get_webview_window(kind.label).is_some() {
+        return false;
+    }
+    // Without a section it is where the user was last, also when that window is long gone.
+    let last = app.state::<Engine>().at(kind.label);
+    let section = section.or(last.as_deref());
+    let mut tries = TRIES;
+    while let Err(e) = create(app, kind, section, run, is_down) {
+        log::say(&format!("a window cannot be opened: {e}"));
+        tries -= 1;
+        if tries == 0 {
+            let say = "Windows doesn't give Sidegrid a window with a page.";
+            rescue::engine_ended(app, kind.label, Fault::new(fault::Kind::Window, say));
+            return false;
+        }
+        // An engine that ended just now can still be in the way of the next.
+        std::thread::sleep(AGAIN);
+    }
+    true
+}
+
+/// A window whose engine ended is there again. Without a server it waits for that.
+pub fn come_back(app: &AppHandle, label: &str, is_down: bool) {
+    if label == rescue::LABEL {
+        return rescue::open(app);
+    }
+    let kinds = [&STUDIO, &SETTINGS, &HELP];
+    let Some(kind) = kinds.into_iter().find(|kind| kind.label == label) else {
+        return;
+    };
     let keeper = app.state::<Keeper>();
-    let ours = app.clone();
-    let window = WebviewWindowBuilder::new(app, kind.label, WebviewUrl::External(url))
-        .title(format!("{}{}", kind.title, app.package_info().name))
+    match (keeper.run(), Wanted::of(label)) {
+        (Some(run), _) => {
+            // That this one is back doesn't make another one right that stays away.
+            make(app, kind, None, &run, is_down);
+        }
+        (None, Some(wanted)) => {
+            keeper.want(wanted);
+            rescue::show(app);
+        }
+        (None, None) => {}
+    }
+}
+
+/// Where the web engine keeps what is its own: in the data folder, so a run on a scratch folder leaves nothing in the real one. When nothing
+/// can be written there, a window is still worth more than what it keeps.
+fn web_folder(root: &Path, name: &str) -> PathBuf {
+    let folder = root.join("cache").join(name);
+    let probe = folder.join(".try");
+    let is_open = std::fs::create_dir_all(&folder)
+        .and_then(|()| std::fs::write(&probe, b""))
+        .is_ok();
+    let _ = std::fs::remove_file(&probe);
+    if is_open {
+        return folder;
+    }
+    let of = disk::version(root.to_string_lossy().to_lowercase().as_bytes());
+    std::env::temp_dir()
+        .join(format!("sidegrid-{of}"))
+        .join(name)
+}
+
+/// What every window of ours has. `web` is the name of its engine's folder: those with the same one share an engine.
+pub fn builder<'a>(
+    app: &'a AppHandle,
+    label: &str,
+    url: WebviewUrl,
+    web: &str,
+) -> WebviewWindowBuilder<'a, Wry, AppHandle> {
+    WebviewWindowBuilder::new(app, label, url)
         // The page's top line is the title bar. Windows still gives it round corners, a shadow and edges to pull.
         .decorations(false)
-        .min_inner_size(kind.least.width, kind.least.height)
         // It shows when it is where it belongs.
         .visible(false)
         .background_color(BACKGROUND)
@@ -189,8 +269,27 @@ fn create(
         .devtools(cfg!(debug_assertions))
         // Files that are dropped on it are for the page. Tauri would keep them.
         .disable_drag_drop_handler()
-        // With the data folder, so a run on a scratch folder leaves nothing in the real one.
-        .data_directory(keeper.root().join("cache").join("webview"))
+        .data_directory(web_folder(app.state::<Keeper>().root(), web))
+        // Never a window of ours: a link goes to the user's browser.
+        .on_new_window(|to, _| {
+            browser::open(&to);
+            NewWindowResponse::Deny
+        })
+}
+
+fn create(
+    app: &AppHandle,
+    kind: &Kind,
+    section: Option<&str>,
+    run: &Run,
+    is_down: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut url: Url = address(&origin(app, run), kind).parse()?;
+    url.set_fragment(section);
+    let ours = app.clone();
+    let window = builder(app, kind.label, WebviewUrl::External(url), "webview")
+        .title(format!("{}{}", kind.title, app.package_info().name))
+        .min_inner_size(kind.least.width, kind.least.height)
         // The page has the token, so the window shows nothing but our own.
         .on_navigation(move |to| {
             let is_ours = || {
@@ -219,19 +318,24 @@ fn create(
                 let _ = window.eval(hand_over(&origin(app, &run), &run));
             }
         })
-        // Never a window of ours: a link goes to the user's browser.
-        .on_new_window(|to, _| {
-            browser::open(&to);
-            NewWindowResponse::Deny
-        })
         .build()?;
+    engine::watch(&window);
     window.set_zoom(scale(app))?;
     places::put(&window, kind.usual, kind.least)?;
+    // Also one that is minimised: else it has no button in the taskbar.
     window.show()?;
-    window.set_focus()?;
+    if is_down {
+        window.minimize()?;
+    } else {
+        window.set_focus()?;
+    }
     let of = window.clone();
     window.on_window_event(move |event| match event {
-        WindowEvent::Moved(_) | WindowEvent::Resized(_) => of.state::<Places>().remember(&of),
+        WindowEvent::Moved(_) => of.state::<Places>().remember(&of),
+        WindowEvent::Resized(_) => {
+            of.state::<Places>().remember(&of);
+            engine::rest(&of);
+        }
         WindowEvent::CloseRequested { api, .. } => {
             of.state::<Places>().write();
             closing::pressed(&of, api);
@@ -239,6 +343,8 @@ fn create(
         WindowEvent::Destroyed => of.state::<Closing>().forget(&of),
         _ => {}
     });
+    // It was made like this before anybody listened.
+    engine::rest(&window);
     Ok(())
 }
 

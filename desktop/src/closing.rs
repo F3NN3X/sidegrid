@@ -1,5 +1,6 @@
 //! A window closes when its page has saved what waits. The page says how far it is, and the clock is here: one that says nothing never
 //! keeps its window open.
+use crate::rescue;
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -122,7 +123,12 @@ pub fn quit(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
         for window in app.webview_windows().values() {
-            tell(window, false);
+            // That page has nothing to save.
+            if window.label() == rescue::LABEL {
+                let _ = window.destroy();
+            } else {
+                tell(window, false);
+            }
         }
         let until = Instant::now() + SIGN + SAVE;
         while !app.webview_windows().is_empty() && Instant::now() < until {

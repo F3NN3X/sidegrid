@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use std::io;
 use std::path::{Path, PathBuf};
 
-const FOLDER: &str = "state/set-aside";
+pub const FOLDER: &str = "state/set-aside";
 const WHY: &str = "why.json";
 const BEFORE_RESTORE: &str = "-before-restore";
 /// This many are told about, the newest.

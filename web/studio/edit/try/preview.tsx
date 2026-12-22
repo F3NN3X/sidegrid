@@ -6,7 +6,7 @@ import { Segments } from "../../../ui/segments.tsx";
 import { Drawing } from "../../draw/drawing.tsx";
 import { type AsDisplay, useDrawn } from "../../draw/drawn.ts";
 import { keysOf } from "../../frame/keys/list.ts";
-import { Line } from "../../frame/top.tsx";
+import { Line } from "../../frame/title-line.tsx";
 import type { Editing } from "../editing.ts";
 import { onlySays } from "./only-says.ts";
 import styles from "./preview.module.css";

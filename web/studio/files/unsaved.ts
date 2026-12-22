@@ -87,9 +87,13 @@ export class Unsaved {
       if (!copyOf(this.#storage.getItem(place))?.isOffered) this.#storage.removeItem(place);
   }
 
-  /** What closed windows left isn't surely wanted any more, whatever version there is: it is offered, and not put on by itself. */
-  doubt() {
-    for (const place of Object.keys(this.#storage).filter((name) => name.startsWith("unsaved "))) {
+  /**
+   * What closed windows left, of one document or of all, isn't surely wanted any more, whatever version there is: it is offered, and not put
+   * on by itself.
+   */
+  doubt(path?: string) {
+    const start = path === undefined ? "unsaved " : startOf(path);
+    for (const place of Object.keys(this.#storage).filter((name) => name.startsWith(start))) {
       const copy = copyOf(this.#storage.getItem(place));
       if (copy && !this.isOwn(place))
         this.#storage.setItem(place, JSON.stringify({ ...copy, isSent: true, isOffered: true }));

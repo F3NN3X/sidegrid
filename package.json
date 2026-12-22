@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node tools/picture.mjs",
+    "build": "vite build && npm run build:rescue --silent && node tools/picture.mjs",
+    "build:rescue": "vite build --config vite.rescue.config.ts",
     "check": "node tools/check.mjs",
     "app": "tauri dev -- -- --dev",
     "app:build": "tauri build --config desktop/tauri.release.json"

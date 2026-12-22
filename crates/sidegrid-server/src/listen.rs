@@ -121,16 +121,25 @@ pub async fn listen(network: Option<&NetworkSettings>) -> Result<(Listeners, Spo
     Ok((listeners, spot))
 }
 
-/// The server has no port. The tray says it, in the few letters there are, and Settings needs the server: so it names the file.
+/// The server has no port. The app says it in the tray, and what helps on its own page.
 pub fn nowhere(why: String) -> Failed {
-    // Windows itself can keep a port, and then there is nothing to close.
-    let close = if why.starts_with("port") {
-        "Close it, or set"
-    } else {
-        "Set"
+    Failed(PORT_TAKEN, format!("{why}."))
+}
+
+/// Whether the server could have this port on this PC, or why not. It is left again at once.
+pub async fn attempt(port: u16) -> Result<(), String> {
+    let spot = Spot {
+        port,
+        others: false,
     };
-    let field = "\"port\" under \"network\" in state/settings.json";
-    Failed(PORT_TAKEN, format!("{why}. {close} {field}."))
+    // Somebody can have it on another address of this PC only.
+    if port::owner(port).is_none() {
+        return take(spot, Duration::ZERO).await.map(drop);
+    }
+    Err(match port::program_on(port) {
+        Some(program) => format!("port {port} is in use by {program}"),
+        None => format!("port {port} is in use by another program"),
+    })
 }
 
 /// Has `take` take the port for others than before, once it was left. When that can't be, it is as it was before, unless more could

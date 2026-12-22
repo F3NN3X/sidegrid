@@ -1,0 +1,12 @@
+{
+  "identifier": "rescue",
+  "description": "What only the page does that helps when the studio can't be shown. It is in the app itself, and no page of the server has any of it.",
+  "windows": ["rescue"],
+  "permissions": [
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-is-maximized",
+    "core:window:allow-close",
+    "rescue"
+  ]
+}

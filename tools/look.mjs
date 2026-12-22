@@ -2,7 +2,7 @@
 // Every section in its states, in dark and light, in a small, a usual and a large window, and one at 150 %. They go to target/look/. Lists
 // what is cut off, what sticks out and text that is hard to read. It fails nothing: whether it is good is for who looks at it.
 // The server is one of its own, on a folder of its own, and every name and value is made up.
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -35,6 +35,7 @@ const AT_ONCE = 4;
  *   at        where it is, when that is not just the section
  *   window    which of the app's other windows it is, such as "settings"
  *   isInApp   whether it is looked at as in the app, for what a browser doesn't show
+ *   app       for the page that is in the app itself: what the app says to it, by its command. `{ no }`: it isn't done, and why
  *   files     what the user has made, by its name in the server's files. Those of all states are there for each of them
  *   before    what else lies in the server's folder, put there by a function that is given it
  *   answers   what the server is made to say, by its path. "gone": it doesn't answer. `{ events }`: a stream. `{ refuses }`: no, and why. A function: what it says
@@ -63,6 +64,7 @@ if (jobs.length === 0) {
 }
 
 await build({ logLevel: "warn" });
+await build({ logLevel: "warn", configFile: "vite.rescue.config.ts" });
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 // The studio shows where its files are, and the usual folder for that has the name of who runs this in it.
@@ -108,12 +110,27 @@ async function open(state, options) {
         return route.fulfill(isStream ? { contentType: "text/event-stream", body: answer.events } : { json: answer });
       },
     );
-  // As in the app, which the windows beside the studio are always in.
-  if (state.window || state.isInApp)
+  if (state.app) {
+    await page.route("http://rescue.localhost/**", (route) => {
+      const name = new URL(route.request().url()).pathname.slice(1) || "index.html";
+      const types = { html: "text/html", js: "text/javascript", css: "text/css", woff2: "font/woff2" };
+      const contentType = types[name.split(".").pop()];
+      return route.fulfill({ contentType, body: readFileSync(join("desktop/gen/rescue", name)) });
+    });
+    await page.addInitScript((says) => {
+      const invoke = async (command) => {
+        if (says[command]?.no) throw says[command].no;
+        return says[command];
+      };
+      window.__TAURI_INTERNALS__ = { invoke };
+    }, state.app);
+    await page.goto("http://rescue.localhost/");
+  } else if (state.window || state.isInApp)
+    // As in the app, which the windows beside the studio are always in.
     await page.addInitScript("window.__TAURI_INTERNALS__ = { invoke: async () => {} }");
-  if (state.window) {
+  if (state.window && !state.app) {
     await page.goto(server.studio(state.at).replace("/studio/", `/studio/?window=${state.window}`));
-  } else await page.goto(server.studio(state.at ?? state.section));
+  } else if (!state.app) await page.goto(server.studio(state.at ?? state.section));
   await giveToken(page, token);
   await state.until(page).first().waitFor();
   await state.act?.(page);

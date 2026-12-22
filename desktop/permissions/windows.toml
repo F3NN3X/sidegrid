@@ -22,3 +22,8 @@ commands.allow = ["settings_changed", "open_first_start", "open_tools", "restart
 identifier = "settings-changed"
 description = "Has the app do what the settings say now, such as start with Windows."
 commands.allow = ["settings_changed"]
+
+[[permission]]
+identifier = "rescue"
+description = "Says what is wrong when the studio can't be shown, and does what helps: another try, one setting, the last good settings, a new beginning, the log and Sidegrid's own folders."
+commands.allow = ["rescue_state", "rescue_again", "rescue_port", "rescue_address", "rescue_settings", "rescue_reset", "rescue_log", "open_folder"]

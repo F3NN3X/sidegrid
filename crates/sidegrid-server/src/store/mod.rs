@@ -19,6 +19,7 @@ mod kind;
 mod library;
 pub mod picture;
 mod replaced;
+mod rescue;
 mod restore;
 mod script;
 mod secrets;
@@ -39,10 +40,12 @@ pub use inside::{Backup, Counts, Inside as InBackup, Package};
 pub use kind::{Doc, Kind};
 pub use library::{LARGEST_SIDE, Listed as InLibrary, Use, bare};
 pub use replaced::Copy;
+pub use rescue::{Before, Lost, lost_settings};
 pub use settings::{settings, written};
 pub use watch::{EVERY as LOOKS_EVERY, Hears, Name};
 
 use crate::{clock, log};
+use backup::Instead;
 use health::Health;
 use restore::About;
 use serde_json::Value;
@@ -216,8 +219,8 @@ impl Store {
         self.halfway.store(halfway, Ordering::SeqCst);
         self.note("restore", match found {
             restore::Found::Nothing => None,
-            restore::Found::Undone => Some("A backup could not be put back. Everything is as it was before."),
-            restore::Found::Halfway => Some("A backup is only partly put back, because another program holds a file. It goes on by itself when that file is free. Until then nothing can be saved."),
+            restore::Found::Undone => Some("A backup could not be put back, or not everything could be reset. Everything is as it was before."),
+            restore::Found::Halfway => Some("A backup is only partly put back, or not everything is reset yet, because another program holds a file. It goes on by itself when that file is free. Until then nothing can be saved."),
         });
         if halfway {
             return false;
@@ -304,21 +307,26 @@ impl Store {
         keep: Option<&str>,
         have_documents: impl FnOnce(),
     ) -> Result<Made, Refused> {
-        let made = self.pack(why, have_documents)?;
+        let made = self.pack(why, None, have_documents)?;
         if why.is_automatic() {
             backup::prune(&self.root, keep);
         }
         Ok(made)
     }
 
-    fn pack(&self, why: Why, have_documents: impl FnOnce()) -> Result<Made, Refused> {
+    fn pack(
+        &self,
+        why: Why,
+        instead: Option<Instead>,
+        have_documents: impl FnOnce(),
+    ) -> Result<Made, Refused> {
         let read = |doc: &Doc| {
             let _inside = self.enter();
             let own = self.own(doc);
             let _own = lock(&own);
             self.bytes(doc)
         };
-        backup::make(&self.root, why, &read, have_documents)
+        backup::make(&self.root, why, instead, &read, have_documents)
     }
 
     /// Says something in the status, or stops saying it.
@@ -947,7 +955,7 @@ impl Store {
         }
         let forget = |_: &Refused| restore::forget(&self.root);
         // What is saved from here on is not in this one. The restore puts it aside with the rest.
-        let made = self.pack(Why::Restore, || {}).inspect_err(forget)?;
+        let made = self.pack(Why::Restore, None, || {}).inspect_err(forget)?;
         // Everything is as it was, so it is of no use, and the others stay.
         let undo = || _ = backup::delete(&self.root, &made.name);
         let forget = |why: &Refused| {
@@ -962,11 +970,12 @@ impl Store {
         let is_from_file = backup::why(name) == Why::File;
         keys::keep(&self.root, is_from_file).inspect_err(forget)?;
         brought::settle(&self.root, is_from_file).inspect_err(forget)?;
-        let before = restore::swap(&self.root).map_err(|stopped| {
+        let before = restore::swap(&self.root, false).map_err(|stopped| {
             self.halfway.store(stopped.halfway, Ordering::SeqCst);
-            if !stopped.halfway {
-                undo();
+            if stopped.halfway {
+                return Refused::Halfway;
             }
+            undo();
             stopped.why
         })?;
         backup::prune(&self.root, Some(name));

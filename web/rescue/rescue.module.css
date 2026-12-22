@@ -1,0 +1,128 @@
+.window {
+  display: grid;
+  grid-template: var(--top) minmax(0, 1fr) / minmax(0, 1fr);
+  height: 100vh;
+  --top: 44px;
+}
+
+.page {
+  min-height: 0;
+  overflow: auto;
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: 660px;
+  margin: 0 auto;
+  padding: 26px 24px 32px;
+}
+
+.head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 14px;
+  align-items: center;
+}
+
+.head > span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--tray);
+  color: var(--warn);
+  --icon: 20px;
+}
+
+.head > h2 {
+  font-size: 18px;
+}
+
+.head > p {
+  grid-column: 2;
+  max-width: 62ch;
+  overflow-wrap: anywhere;
+}
+
+.head > p + p {
+  color: var(--dim);
+}
+
+.dim {
+  color: var(--dim);
+}
+
+.link {
+  padding: 0 8px;
+}
+
+.card {
+  padding: 14px 16px;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: var(--tray);
+}
+
+.form,
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  justify-items: start;
+}
+
+.form > * {
+  width: 100%;
+}
+
+.form input {
+  max-width: 260px;
+}
+
+.part > small {
+  color: var(--dim);
+}
+
+.wrong {
+  color: var(--bad);
+}
+
+.log {
+  width: 100%;
+  height: 170px;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  cursor: text;
+  font:
+    12px / 1.5 "Geist Mono",
+    Consolas,
+    ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.more {
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: var(--tray);
+}
+
+.inside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.inside > * {
+  padding: 14px 16px;
+  border: 0;
+  border-top: 1px solid var(--hair);
+  border-radius: 0;
+}

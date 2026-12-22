@@ -8,7 +8,7 @@ use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-const PROGRAM: &str = "sidegrid-server.exe";
+pub const PROGRAM: &str = "sidegrid-server.exe";
 const ANSWER: Duration = Duration::from_secs(5);
 /// How long the server gets to stop by itself. It can wait 10 s for a new token of a sign-in, which would be lost.
 pub const STOP: Duration = Duration::from_secs(15);
