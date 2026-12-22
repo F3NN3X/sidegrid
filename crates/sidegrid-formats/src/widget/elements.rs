@@ -143,6 +143,7 @@ impl Check<'_> {
                     kind,
                     at,
                 );
+                self.fills(object, at);
             }
             "image" => {
                 wants(&[Kind::Picture], "shows a picture", self);
@@ -274,6 +275,26 @@ impl Check<'_> {
                     "add \"max\" to the element, or to the value in its source",
                 );
             }
+        }
+    }
+
+    /// An icon that fills up has no "max" of its own: the value has to have one.
+    fn fills(&mut self, object: &Object, at: &str) {
+        let Some(name) = object.get("fill").and_then(Value::as_str) else {
+            return;
+        };
+        let here = join(at, "fill");
+        if let Some(info) = self.name(name, &here)
+            && self.require(&info, &NUMBERS, "fills by a number", "symbol", name, &here)
+            && !info.top
+            && info.kind != Kind::Any
+        {
+            self.sink.error(
+                Rule::Meaning,
+                &here,
+                format!("a symbol fills up to a top, and \"{name}\" has none"),
+                "add \"max\" to the value in its source",
+            );
         }
     }
 
@@ -444,6 +465,10 @@ impl Check<'_> {
         };
         let names: Vec<&str> = list.field_names().collect();
         for option in options {
+            // An empty one keeps the order they come in.
+            if option.is_empty() {
+                continue;
+            }
             let field = option.trim_start_matches('-');
             let field = field.strip_prefix("item.").unwrap_or(field);
             if field != "key" && !names.contains(&field) {

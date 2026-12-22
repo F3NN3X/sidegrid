@@ -24,7 +24,7 @@ export function arrange(widget: Widget, card: Placed, room: Room, names: Names, 
       isBelow &&
       (!when ||
         holds(
-          filled(when, (text) => names.whole(text)(look)),
+          filled(when, (text) => names.whole(text)(look), get),
           get,
         ))
     );

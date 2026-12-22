@@ -12,6 +12,10 @@
     "symbol": {
       "$ref": "../icon.schema.json"
     },
+    "fill": {
+      "$ref": "../value-name.schema.json",
+      "description": "Fills it from below as far as this value has come, in the value's colour. The value needs a top."
+    },
     "spin": {
       "anyOf": [
         {

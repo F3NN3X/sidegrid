@@ -62,10 +62,18 @@ function leastOfOne(node: HTMLElement, side: Side): number {
   return Number(flexGrow) > 0 ? Number.parseFloat(minHeight) || 0 : sizeOf(node, side);
 }
 
+/** A list of which as many stand side by side as there is room for, and share the height. */
+export const BESIDE = ".rows[data-fill][data-across=auto]";
+/** How much lower a line of such a list would be without these: as much as each on it. */
+function freedIn(list: Element, gone: Element[]): number {
+  const items = [...list.querySelectorAll(`:scope > ${BESIDE} > .item`)];
+  return items.length > 0 ? Math.min(...items.map((item) => freed(item, "Height", gone))) : 0;
+}
+
 /** How large it has to be at least without these. */
 function leastSize(node: HTMLElement, side: Side, gone: Element[], leastOfList: (list: HTMLElement) => number): number {
   if (gone.includes(node) || node.getClientRects().length === 0) return 0;
-  if (node.matches(".list")) return side === "Height" ? leastOfList(node) : 0;
+  if (node.matches(".list")) return side === "Height" ? leastOfList(node) - freedIn(node, gone) : 0;
   if (!node.matches(".body, .row, .col, .stat")) return leastOfOne(node, side);
   const parts = ([...node.children] as HTMLElement[]).map((part) => leastSize(part, side, gone, leastOfList));
   const style = getComputedStyle(node);

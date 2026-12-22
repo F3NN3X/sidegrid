@@ -14,6 +14,9 @@
         "kind": {
           "type": "text"
         },
+        "icon": {
+          "type": "text"
+        },
         "note": {
           "type": "text"
         },

@@ -20,7 +20,8 @@
       "description": "Left out, the value's own name."
     },
     "icon": {
-      "$ref": "../icon.schema.json"
+      "$ref": "../icon.schema.json",
+      "description": "Stands in the middle, in the place of the number and the label. A number beside it can say the value."
     }
   },
   "required": [

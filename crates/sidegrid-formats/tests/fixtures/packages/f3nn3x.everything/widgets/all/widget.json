@@ -294,6 +294,7 @@
           {
             "bar": "cpu.temp",
             "upright": true,
+            "blocks": 4,
             "max": 100,
             "levels": "temp",
             "size": "S"
@@ -318,6 +319,7 @@
           },
           {
             "symbol": "bolt",
+            "fill": "cpu.load",
             "spin": 30
           },
           {

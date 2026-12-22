@@ -14,7 +14,7 @@
         },
         "is": {
           "$ref": "#/$defs/one-or-more",
-          "description": "It is this, or one of these."
+          "description": "It is this, or one of these. A setting with several choices stands for all of them: \"{set.devices}\"."
         },
         "not": {
           "$ref": "#/$defs/one-or-more",

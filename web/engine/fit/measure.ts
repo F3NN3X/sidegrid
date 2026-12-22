@@ -1,5 +1,5 @@
 // What a card is made of for its size, and what the page says of it. Everything here only reads.
-import type { Drop, Lack } from "./room";
+import { BESIDE, type Drop, type Lack } from "./room";
 import { isAcross, itemsOf, partsOf } from "./rows";
 
 /** What a drawing and a graph keep of the size they have beside text of the normal size. */
@@ -70,7 +70,8 @@ export function partsIn(body: HTMLElement): Parts {
     drops: all("[data-drop]").map((node) => [Number(node.getAttribute("data-drop")), node]),
     drawings: all(".gauge, .trend, .heat, .meter, .bar[data-upright]"),
     lists,
-    leastRows: LEAST_ROWS,
+    // What stands side by side and shares the height is a drawing each: one that can be seen says more than two that can't.
+    leastRows: body.querySelector(`.rows:not(${BESIDE})`) ? LEAST_ROWS : 1,
     hasMessages: body.querySelector(MESSAGE) !== null,
   };
 }
@@ -168,7 +169,8 @@ export const leastOfList = (rows: number) => (list: HTMLElement) => {
 /** How many places of a field that is to be full aren't there, or aren't whole, such as the last weeks of a month. */
 export const placesLost = ({ lists }: Parts, rows: number[]) =>
   lists.reduce((lost, list, i) => {
-    if (!list.querySelector(":scope > [data-fill]")) return lost;
+    // With as many beside each other as there is room for, none has a place of its own.
+    if (!list.querySelector(":scope > [data-fill]:not([data-across=auto])")) return lost;
     const items = itemsOf(list);
     return (
       lost + items.length - rows[i] + items.filter((item) => [...item.querySelectorAll(".text")].some(isCut)).length

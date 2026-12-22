@@ -57,7 +57,6 @@
               {
                 "gauge": "cpu.load",
                 "label": "",
-                "icon": "cpu",
                 "grow": 2
               },
               {
@@ -124,7 +123,6 @@
               {
                 "gauge": "gpu.load",
                 "label": "",
-                "icon": "gpu",
                 "grow": 2
               },
               {
@@ -191,7 +189,6 @@
               {
                 "gauge": "mem.load",
                 "label": "",
-                "icon": "memory",
                 "grow": 2
               },
               {
@@ -257,7 +254,6 @@
               {
                 "gauge": "gpu.vram.load",
                 "label": "",
-                "icon": "memory",
                 "grow": 2
               },
               {
@@ -331,7 +327,6 @@
                     {
                       "gauge": "cpu.load",
                       "label": "",
-                      "icon": "cpu",
                       "grow": 2
                     },
                     {
@@ -398,7 +393,6 @@
                     {
                       "gauge": "gpu.load",
                       "label": "",
-                      "icon": "gpu",
                       "grow": 2
                     },
                     {
@@ -471,7 +465,6 @@
                     {
                       "gauge": "mem.load",
                       "label": "",
-                      "icon": "memory",
                       "grow": 2
                     },
                     {
@@ -537,7 +530,6 @@
                     {
                       "gauge": "gpu.vram.load",
                       "label": "",
-                      "icon": "memory",
                       "grow": 2
                     },
                     {

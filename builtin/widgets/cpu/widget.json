@@ -16,7 +16,6 @@
           {
             "gauge": "cpu.load",
             "label": "Load",
-            "icon": "cpu",
             "grow": 1
           },
           {

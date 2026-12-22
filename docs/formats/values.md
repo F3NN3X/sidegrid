@@ -221,7 +221,7 @@ The batteries of mice, keyboards, headsets and other devices, from Rust Panel's 
 
 | Name | What it is | Takes |
 | --- | --- | --- |
-| `batteries` | Batteries | list of items with name, kind, note, state, level |
+| `batteries` | Batteries | list of items with name, kind, icon, note, state, level |
 
 ### Appointments
 

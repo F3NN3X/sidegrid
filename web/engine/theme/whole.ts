@@ -226,8 +226,7 @@ function* later(
     if (Object.hasOwn(drawings, of)) yield { of, what: "drawing" };
   }
   const all = Object.values(drawings);
-  for (const what of ["unit", "icon"])
-    if (all.some((text) => text.includes(`data-slot="${what}"`))) yield { of: "gauge", what };
+  if (all.some((text) => text.includes('data-slot="unit"'))) yield { of: "gauge", what: "unit" };
   if (Object.keys(styles).some((key) => key.split(":").includes("pressed"))) yield { of: "pressed", what: "look" };
   if (cells) yield { of: "number", what: "cells" };
   if (ghost) yield { of: "number", what: "ghost" };

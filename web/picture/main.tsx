@@ -1,6 +1,7 @@
 // Draws a widget in several sizes, or a page of a screen, with made-up values and a clock that stands still. It asks nobody for a value.
 //   ?widget=sidegrid/cpu&sizes=200x120,480x260&theme=sidegrid/classic&samples=usual,long
 //   ?screen=sidegrid/starter&page=game
+// &settings={"columns":1} are those of the widget, and &values={"cpu.load":7} are read in the place of the made-up ones.
 //   ?desk=1 is one page with as much on it as a page has
 // The themes are those that come with Sidegrid, and the ones the checker is tried on.
 // What there is to say of the pictures is in window.pictures, when all of them are drawn.
@@ -29,6 +30,9 @@ const sources = Object.values(
 );
 const known = knownOf(sources);
 
+/** The values the query gives. */
+const own = Object.entries<unknown>(JSON.parse(new URLSearchParams(location.search).get("values") ?? "{}"));
+
 /** What is drawn when nobody says how large. */
 const USUAL = { width: 420, height: 240 };
 const LARGE = 1.8;
@@ -52,7 +56,7 @@ declare global {
 }
 
 function sourceOf(sample: Sample, needs: string[]): Source {
-  const values = valuesOf(sources, sample, needs);
+  const values = new Map([...valuesOf(sources, sample, needs), ...own]);
   return {
     values: { listen: () => () => {}, get: (name) => values.get(name), age: () => 0 },
     clock: { now: () => NOW, every: () => () => {} },

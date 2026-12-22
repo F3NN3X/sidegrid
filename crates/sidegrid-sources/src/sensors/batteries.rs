@@ -68,13 +68,28 @@ fn row(entries: &BTreeMap<&str, &Sensor>, name: &str, said: &Said) -> Value {
         () if is("low", "yes") => Some("danger"),
         () => None,
     };
+    let kind = text(entries, "kind");
     json!({
         "name": name,
-        "kind": text(entries, "kind"),
+        "kind": kind,
+        "icon": icon(kind),
         "note": note,
         "state": state,
         "level": level.map(finite),
     })
+}
+
+/// The icon that shows what a device is.
+fn icon(kind: Option<&str>) -> &'static str {
+    match kind {
+        Some("mouse") => "mouse",
+        Some("keyboard") => "keyboard",
+        Some("headset") => "headset",
+        Some("phone") => "phone",
+        Some("controller") => "game",
+        Some("microphone") => "mic",
+        _ => "battery",
+    }
 }
 
 /// What an entry says, or nothing when it is empty.
@@ -133,9 +148,9 @@ mod tests {
         assert_eq!(
             list,
             json!([
-                { "name": "Mouse", "kind": "mouse", "note": "Bluetooth", "state": "danger", "level": 12 },
-                { "name": "Mouse (2)", "kind": null, "note": "Charging", "state": "ok", "level": null },
-                { "name": "Headset", "kind": null, "note": "Not connected", "state": "off", "level": null },
+                { "name": "Mouse", "kind": "mouse", "icon": "mouse", "note": "Bluetooth", "state": "danger", "level": 12 },
+                { "name": "Mouse (2)", "kind": null, "icon": "battery", "note": "Charging", "state": "ok", "level": null },
+                { "name": "Headset", "kind": null, "icon": "battery", "note": "Not connected", "state": "off", "level": null },
             ])
         );
     }

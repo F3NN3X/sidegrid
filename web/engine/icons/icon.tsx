@@ -9,8 +9,61 @@ function shape([tag, attributes]: [string, Record<string, string>]): Element {
   return node;
 }
 
-/** An icon by its name, or by the value in "{…}". A name there is no icon for leaves its place empty. */
-export function Icon({ name, scope }: { name: string; scope: Scope }) {
+type Shape = [string, Record<string, string>];
+/** Whether it ends where it begins. */
+function isClosed([tag, { d = "" }]: Shape): boolean {
+  const start = /^M([\d.]+) ([\d.]+)/.exec(d);
+  return tag === "path" ? /z$/i.test(d) || (start !== null && d.endsWith(` ${start[1]} ${start[2]}`)) : tag !== "line";
+}
+
+let last = 0;
+/** One of our own as a whole shape: what is closed in it is filled, and the lines that lie on that are left open. */
+function solid(shapes: Shape[]): Element[] {
+  const [closed, lines] = [shapes.filter(isClosed), shapes.filter((one) => !isClosed(one))];
+  if (closed.length === 0) return shapes.map(shape);
+  const put = (tag: string, attributes: Record<string, string>, ...inside: Element[]) => {
+    const node = shape([tag, attributes]);
+    node.append(...inside);
+    return node;
+  };
+  const [clip, mask] = [`whole${++last}`, `open${last}`];
+  const all = { x: "-2", y: "-2", width: "28", height: "28" };
+  const open = { "clip-path": `url(#${clip})`, stroke: "black", "stroke-width": "1.6" };
+  return [
+    put("clipPath", { id: clip }, ...closed.map(shape)),
+    put(
+      "mask",
+      { id: mask, maskUnits: "userSpaceOnUse", ...all },
+      shape(["rect", { ...all, fill: "white", stroke: "none" }]),
+      put("g", open, ...lines.map(shape)),
+    ),
+    put("g", { mask: `url(#${mask})` }, ...lines.map(shape), put("g", { fill: "currentColor" }, ...closed.map(shape))),
+  ];
+}
+
+/** Where what is drawn begins and ends, from the top, as shares of its height: an icon has some room about it. */
+function reach(node: SVGSVGElement, height: number) {
+  const box = node.getBBox();
+  // One that isn't laid out has no size: it is measured when it gets one.
+  if (box.height === 0 && node.childElementCount > 0 && node.clientHeight === 0) {
+    const seen = new ResizeObserver(() => {
+      if (node.clientHeight === 0) return;
+      seen.disconnect();
+      reach(node, height);
+    });
+    seen.observe(node);
+  }
+  // Half of its line lies outside of a shape.
+  const [from, to] = box.height > 0 ? [box.y - 1, box.y + box.height + 1] : [0, height];
+  node.style.setProperty("--from", (Math.max(from, 0) / height).toFixed(3));
+  node.style.setProperty("--to", (Math.min(to, height) / height).toFixed(3));
+}
+
+/**
+ * An icon by its name, or by the value in "{…}". A name there is no icon for leaves its place empty. `isWhole`: as a filled shape, that
+ * knows where it begins and ends.
+ */
+export function Icon({ name, scope, isWhole = false }: { name: string; scope: Scope; isWhole?: boolean }) {
   const start = (node: SVGSVGElement) => {
     const read = scope.text(name);
     let drawn: Drawing | undefined;
@@ -22,8 +75,12 @@ export function Icon({ name, scope }: { name: string; scope: Scope }) {
       if (!isOther && own === drawn) return;
       drawn = own;
       if (own) node.replaceChildren(...copyOf(own).childNodes);
-      else node.replaceChildren(...(Object.hasOwn(icons, now) ? icons[now] : []).map(shape));
+      else {
+        const shapes = Object.hasOwn(icons, now) ? icons[now] : [];
+        node.replaceChildren(...(isWhole ? solid(shapes) : shapes.map(shape)));
+      }
       node.setAttribute("viewBox", own ? `0 0 ${own.width} ${own.height}` : "0 0 24 24");
+      if (isWhole) reach(node, own?.height ?? 24);
     };
   };
   return <svg data-part="icon" viewBox="0 0 24 24" aria-hidden="true" ref={scope.write(start)} />;

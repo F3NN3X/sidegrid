@@ -1,19 +1,334 @@
 {
   "format": 1,
   "title": "Batteries",
-  "about": "How full the batteries of your mouse, keyboard and other devices are.",
-  "icon": "bolt",
-  "size": { "min": { "width": 150, "height": 130 }, "usual": { "width": 300, "height": 220 } },
+  "about": "How full the batteries of your mouse, keyboard and other devices are. Six views.",
+  "icon": "battery",
+  "size": {
+    "min": {
+      "width": 150,
+      "height": 130
+    },
+    "usual": {
+      "width": 300,
+      "height": 220
+    }
+  },
   "needs": "batteries",
   "idle": "No device with a battery",
   "hint": "Batteries need Rust Panel's Battery plugin",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "list",
+      "options": [
+        {
+          "value": "list",
+          "title": "List"
+        },
+        {
+          "value": "ring",
+          "title": "Ring"
+        },
+        {
+          "value": "icon",
+          "title": "Filled icon"
+        },
+        {
+          "value": "blocks",
+          "title": "Blocks"
+        },
+        {
+          "value": "pills",
+          "title": "Pills"
+        },
+        {
+          "value": "single",
+          "title": "Single device"
+        }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "device",
+      "title": "Device",
+      "hint": "Auto is the one with the lowest charge.",
+      "if": {
+        "value": "set.view",
+        "is": "single"
+      },
+      "from": "batteries",
+      "auto": true,
+      "default": "auto"
+    },
+    {
+      "type": "switch",
+      "id": "icon",
+      "title": "Icon",
+      "if": {
+        "value": "set.view",
+        "not": "list"
+      },
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "charge",
+      "title": "Charge",
+      "hint": "The ring, bar or blocks.",
+      "if": {
+        "value": "set.view",
+        "not": "icon"
+      },
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "percent",
+      "title": "Percent",
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "name",
+      "title": "Name",
+      "if": {
+        "value": "set.view",
+        "not": "pills"
+      },
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "note",
+      "title": "Status",
+      "if": {
+        "value": "set.view",
+        "not": "pills"
+      },
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "bolt",
+      "title": "Charging bolt",
+      "if": {
+        "value": "set.view",
+        "not": "list"
+      },
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "heading",
+      "title": "Heading",
+      "default": true
+    },
+    {
+      "type": "choice",
+      "id": "devices",
+      "title": "Devices",
+      "hint": "None chosen shows all of them.",
+      "if": {
+        "any": [
+          {
+            "value": "set.view",
+            "not": "single"
+          },
+          {
+            "value": "set.device",
+            "is": "auto"
+          }
+        ]
+      },
+      "from": "batteries",
+      "many": true,
+      "default": []
+    },
+    {
+      "type": "switch",
+      "id": "without",
+      "title": "Leave out the chosen ones",
+      "if": {
+        "all": [
+          "set.devices",
+          {
+            "any": [
+              {
+                "value": "set.view",
+                "not": "single"
+              },
+              {
+                "value": "set.device",
+                "is": "auto"
+              }
+            ]
+          }
+        ]
+      },
+      "default": false
+    },
+    {
+      "type": "switch",
+      "id": "away",
+      "title": "Show devices that aren't connected",
+      "if": {
+        "any": [
+          {
+            "value": "set.view",
+            "not": "single"
+          },
+          {
+            "value": "set.device",
+            "is": "auto"
+          }
+        ]
+      },
+      "default": false
+    },
+    {
+      "type": "choice",
+      "id": "order",
+      "title": "Order",
+      "if": {
+        "value": "set.view",
+        "not": "single"
+      },
+      "default": "",
+      "options": [
+        {
+          "value": "",
+          "title": "As they come"
+        },
+        {
+          "value": "item.level",
+          "title": "Lowest first"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "id": "ring",
+      "title": "Ring",
+      "set": {
+        "view": "ring"
+      }
+    },
+    {
+      "id": "icon",
+      "title": "Filled icon",
+      "set": {
+        "view": "icon"
+      }
+    },
+    {
+      "id": "blocks",
+      "title": "Blocks",
+      "set": {
+        "view": "blocks"
+      }
+    },
+    {
+      "id": "pills",
+      "title": "Pills",
+      "set": {
+        "view": "pills"
+      }
+    },
+    {
+      "id": "single",
+      "title": "Single device",
+      "set": {
+        "view": "single"
+      }
+    }
+  ],
+  "pick": [
+    {
+      "if": {
+        "value": "set.view",
+        "is": "ring"
+      },
+      "use": "ring"
+    },
+    {
+      "if": {
+        "value": "set.view",
+        "is": "icon"
+      },
+      "use": "icon"
+    },
+    {
+      "if": {
+        "value": "set.view",
+        "is": "blocks"
+      },
+      "use": "blocks"
+    },
+    {
+      "if": {
+        "value": "set.view",
+        "is": "pills"
+      },
+      "use": "pills"
+    },
+    {
+      "if": {
+        "value": "set.view",
+        "is": "single"
+      },
+      "use": "single"
+    }
+  ],
   "view": {
     "col": [
       {
-        "heading": "Batteries"
+        "heading": "Batteries",
+        "if": "set.heading"
       },
       {
         "repeat": "batteries",
+        "where": {
+          "all": [
+            {
+              "any": [
+                "set.away",
+                "!item.state",
+                {
+                  "value": "item.state",
+                  "not": "off"
+                }
+              ]
+            },
+            {
+              "any": [
+                "!set.devices",
+                {
+                  "all": [
+                    "!set.without",
+                    {
+                      "value": "item.key",
+                      "is": "{set.devices}"
+                    }
+                  ]
+                },
+                {
+                  "all": [
+                    "set.without",
+                    {
+                      "value": "item.key",
+                      "not": "{set.devices}"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "sort": "set.order",
+        "empty": "No device to show",
         "grow": 1,
         "gap": 10,
         "as": {
@@ -22,29 +337,1095 @@
               "row": [
                 {
                   "text": "{item.name}",
+                  "if": "set.name",
                   "grow": 1
                 },
                 {
                   "text": "{item.note}",
                   "style": "label",
                   "state": "item.state",
+                  "if": {
+                    "all": [
+                      "set.note",
+                      "item.note"
+                    ]
+                  },
                   "drop": 1
                 },
                 {
                   "number": "item.level",
-                  "size": "S"
+                  "size": "S",
+                  "state": {
+                    "danger": {
+                      "value": "item.state",
+                      "is": "danger"
+                    }
+                  },
+                  "if": "set.percent"
                 }
               ],
-              "gap": 10
+              "gap": 10,
+              "justify": "between",
+              "if": {
+                "any": [
+                  "set.name",
+                  "set.note",
+                  "set.percent"
+                ]
+              }
             },
             {
               "bar": "item.level",
-              "size": "S"
+              "size": "S",
+              "state": {
+                "danger": {
+                  "value": "item.state",
+                  "is": "danger"
+                }
+              },
+              "if": "set.charge"
             }
           ],
           "gap": 4
         }
       }
     ]
+  },
+  "layouts": {
+    "ring": {
+      "col": [
+        {
+          "heading": "Batteries",
+          "if": "set.heading"
+        },
+        {
+          "repeat": "batteries",
+          "where": {
+            "all": [
+              {
+                "any": [
+                  "set.away",
+                  "!item.state",
+                  {
+                    "value": "item.state",
+                    "not": "off"
+                  }
+                ]
+              },
+              {
+                "any": [
+                  "!set.devices",
+                  {
+                    "all": [
+                      "!set.without",
+                      {
+                        "value": "item.key",
+                        "is": "{set.devices}"
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      "set.without",
+                      {
+                        "value": "item.key",
+                        "not": "{set.devices}"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "sort": "set.order",
+          "empty": "No device to show",
+          "grow": 1,
+          "across": "auto",
+          "wide": 96,
+          "fill": true,
+          "gap": 10,
+          "as": {
+            "col": [
+              {
+                "gauge": "item.level",
+                "state": {
+                  "danger": {
+                    "value": "item.state",
+                    "is": "danger"
+                  }
+                },
+                "icon": "{item.icon}",
+                "if": {
+                  "all": [
+                    "set.charge",
+                    "set.icon"
+                  ]
+                },
+                "grow": 1
+              },
+              {
+                "gauge": "item.level",
+                "state": {
+                  "danger": {
+                    "value": "item.state",
+                    "is": "danger"
+                  }
+                },
+                "label": "",
+                "if": {
+                  "all": [
+                    "set.charge",
+                    "!set.icon",
+                    "set.percent"
+                  ]
+                },
+                "grow": 1
+              },
+              {
+                "gauge": "item.level",
+                "state": {
+                  "danger": {
+                    "value": "item.state",
+                    "is": "danger"
+                  }
+                },
+                "icon": "{set.icon}",
+                "if": {
+                  "all": [
+                    "set.charge",
+                    "!set.icon",
+                    "!set.percent"
+                  ]
+                },
+                "grow": 1
+              },
+              {
+                "symbol": "{item.icon}",
+                "size": "L",
+                "if": {
+                  "all": [
+                    "set.icon",
+                    "!set.charge"
+                  ]
+                }
+              },
+              {
+                "row": [
+                  {
+                    "symbol": "bolt",
+                    "size": "S",
+                    "if": {
+                      "all": [
+                        "set.bolt",
+                        {
+                          "value": "item.state",
+                          "is": "ok"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "number": "item.level",
+                    "size": "M",
+                    "align": "center",
+                    "state": {
+                      "danger": {
+                        "value": "item.state",
+                        "is": "danger"
+                      }
+                    },
+                    "if": {
+                      "all": [
+                        "set.percent",
+                        {
+                          "any": [
+                            "set.icon",
+                            "!set.charge"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "gap": 4,
+                "if": {
+                  "all": [
+                    "set.percent",
+                    {
+                      "any": [
+                        "set.icon",
+                        "!set.charge"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "row": [
+                  {
+                    "symbol": "bolt",
+                    "size": "S",
+                    "if": {
+                      "all": [
+                        "set.bolt",
+                        {
+                          "value": "item.state",
+                          "is": "ok"
+                        },
+                        {
+                          "any": [
+                            "!set.percent",
+                            {
+                              "all": [
+                                "!set.icon",
+                                "set.charge"
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "text": "{item.name}"
+                  }
+                ],
+                "gap": 4,
+                "if": "set.name",
+                "drop": 2
+              },
+              {
+                "symbol": "bolt",
+                "size": "S",
+                "if": {
+                  "all": [
+                    "set.bolt",
+                    {
+                      "value": "item.state",
+                      "is": "ok"
+                    },
+                    {
+                      "any": [
+                        "!set.percent",
+                        {
+                          "all": [
+                            "!set.icon",
+                            "set.charge"
+                          ]
+                        }
+                      ]
+                    },
+                    "!set.name"
+                  ]
+                }
+              },
+              {
+                "text": "{item.note}",
+                "style": "label",
+                "state": "item.state",
+                "if": {
+                  "all": [
+                    "set.note",
+                    "item.note"
+                  ]
+                },
+                "align": "center",
+                "drop": 3
+              }
+            ],
+            "align": "center",
+            "justify": "center",
+            "gap": 2
+          }
+        }
+      ],
+      "gap": 4
+    },
+    "icon": {
+      "col": [
+        {
+          "heading": "Batteries",
+          "if": "set.heading"
+        },
+        {
+          "repeat": "batteries",
+          "where": {
+            "all": [
+              {
+                "any": [
+                  "set.away",
+                  "!item.state",
+                  {
+                    "value": "item.state",
+                    "not": "off"
+                  }
+                ]
+              },
+              {
+                "any": [
+                  "!set.devices",
+                  {
+                    "all": [
+                      "!set.without",
+                      {
+                        "value": "item.key",
+                        "is": "{set.devices}"
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      "set.without",
+                      {
+                        "value": "item.key",
+                        "not": "{set.devices}"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "sort": "set.order",
+          "empty": "No device to show",
+          "grow": 1,
+          "across": "auto",
+          "wide": 96,
+          "fill": true,
+          "gap": 10,
+          "as": {
+            "col": [
+              {
+                "symbol": "{item.icon}",
+                "fill": "item.level",
+                "size": "L",
+                "state": {
+                  "danger": {
+                    "value": "item.state",
+                    "is": "danger"
+                  }
+                },
+                "if": "set.icon"
+              },
+              {
+                "row": [
+                  {
+                    "symbol": "bolt",
+                    "size": "S",
+                    "if": {
+                      "all": [
+                        "set.bolt",
+                        {
+                          "value": "item.state",
+                          "is": "ok"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "number": "item.level",
+                    "size": "M",
+                    "align": "center",
+                    "state": {
+                      "danger": {
+                        "value": "item.state",
+                        "is": "danger"
+                      }
+                    },
+                    "if": "set.percent"
+                  }
+                ],
+                "gap": 4,
+                "if": "set.percent"
+              },
+              {
+                "row": [
+                  {
+                    "symbol": "bolt",
+                    "size": "S",
+                    "if": {
+                      "all": [
+                        "set.bolt",
+                        {
+                          "value": "item.state",
+                          "is": "ok"
+                        },
+                        "!set.percent"
+                      ]
+                    }
+                  },
+                  {
+                    "text": "{item.name}"
+                  }
+                ],
+                "gap": 4,
+                "if": "set.name",
+                "drop": 2
+              },
+              {
+                "symbol": "bolt",
+                "size": "S",
+                "if": {
+                  "all": [
+                    "set.bolt",
+                    {
+                      "value": "item.state",
+                      "is": "ok"
+                    },
+                    "!set.percent",
+                    "!set.name"
+                  ]
+                }
+              },
+              {
+                "text": "{item.note}",
+                "style": "label",
+                "state": "item.state",
+                "if": {
+                  "all": [
+                    "set.note",
+                    "item.note"
+                  ]
+                },
+                "align": "center",
+                "drop": 3
+              }
+            ],
+            "align": "center",
+            "justify": "center",
+            "gap": 2
+          }
+        }
+      ],
+      "gap": 4
+    },
+    "blocks": {
+      "col": [
+        {
+          "heading": "Batteries",
+          "if": "set.heading"
+        },
+        {
+          "repeat": "batteries",
+          "where": {
+            "all": [
+              {
+                "any": [
+                  "set.away",
+                  "!item.state",
+                  {
+                    "value": "item.state",
+                    "not": "off"
+                  }
+                ]
+              },
+              {
+                "any": [
+                  "!set.devices",
+                  {
+                    "all": [
+                      "!set.without",
+                      {
+                        "value": "item.key",
+                        "is": "{set.devices}"
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      "set.without",
+                      {
+                        "value": "item.key",
+                        "not": "{set.devices}"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "sort": "set.order",
+          "empty": "No device to show",
+          "grow": 1,
+          "across": "auto",
+          "wide": 96,
+          "fill": true,
+          "gap": 10,
+          "as": {
+            "col": [
+              {
+                "symbol": "{item.icon}",
+                "size": "L",
+                "if": "set.icon"
+              },
+              {
+                "bar": "item.level",
+                "blocks": 4,
+                "size": "S",
+                "state": {
+                  "danger": {
+                    "value": "item.state",
+                    "is": "danger"
+                  }
+                },
+                "if": "set.charge"
+              },
+              {
+                "row": [
+                  {
+                    "symbol": "bolt",
+                    "size": "S",
+                    "if": {
+                      "all": [
+                        "set.bolt",
+                        {
+                          "value": "item.state",
+                          "is": "ok"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "number": "item.level",
+                    "size": "M",
+                    "align": "center",
+                    "state": {
+                      "danger": {
+                        "value": "item.state",
+                        "is": "danger"
+                      }
+                    },
+                    "if": "set.percent"
+                  }
+                ],
+                "gap": 4,
+                "if": "set.percent"
+              },
+              {
+                "row": [
+                  {
+                    "symbol": "bolt",
+                    "size": "S",
+                    "if": {
+                      "all": [
+                        "set.bolt",
+                        {
+                          "value": "item.state",
+                          "is": "ok"
+                        },
+                        "!set.percent"
+                      ]
+                    }
+                  },
+                  {
+                    "text": "{item.name}"
+                  }
+                ],
+                "gap": 4,
+                "if": "set.name",
+                "drop": 2
+              },
+              {
+                "symbol": "bolt",
+                "size": "S",
+                "if": {
+                  "all": [
+                    "set.bolt",
+                    {
+                      "value": "item.state",
+                      "is": "ok"
+                    },
+                    "!set.percent",
+                    "!set.name"
+                  ]
+                }
+              },
+              {
+                "text": "{item.note}",
+                "style": "label",
+                "state": "item.state",
+                "if": {
+                  "all": [
+                    "set.note",
+                    "item.note"
+                  ]
+                },
+                "align": "center",
+                "drop": 3
+              }
+            ],
+            "align": "center",
+            "justify": "center",
+            "gap": 2
+          }
+        }
+      ],
+      "gap": 4
+    },
+    "pills": {
+      "col": [
+        {
+          "heading": "Batteries",
+          "if": "set.heading"
+        },
+        {
+          "repeat": "batteries",
+          "where": {
+            "all": [
+              {
+                "any": [
+                  "set.away",
+                  "!item.state",
+                  {
+                    "value": "item.state",
+                    "not": "off"
+                  }
+                ]
+              },
+              {
+                "any": [
+                  "!set.devices",
+                  {
+                    "all": [
+                      "!set.without",
+                      {
+                        "value": "item.key",
+                        "is": "{set.devices}"
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      "set.without",
+                      {
+                        "value": "item.key",
+                        "not": "{set.devices}"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "sort": "set.order",
+          "empty": "No device to show",
+          "grow": 1,
+          "across": "auto",
+          "wide": 120,
+          "gap": 6,
+          "as": {
+            "col": [
+              {
+                "row": [
+                  {
+                    "symbol": "{item.icon}",
+                    "size": "S",
+                    "if": "set.icon"
+                  },
+                  {
+                    "bar": "item.level",
+                    "blocks": 4,
+                    "size": "XS",
+                    "state": {
+                      "danger": {
+                        "value": "item.state",
+                        "is": "danger"
+                      }
+                    },
+                    "if": "set.charge"
+                  },
+                  {
+                    "symbol": "bolt",
+                    "size": "S",
+                    "if": {
+                      "all": [
+                        "set.bolt",
+                        {
+                          "value": "item.state",
+                          "is": "ok"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "number": "item.level",
+                    "size": "S",
+                    "align": "center",
+                    "state": {
+                      "danger": {
+                        "value": "item.state",
+                        "is": "danger"
+                      }
+                    },
+                    "if": "set.percent"
+                  }
+                ],
+                "box": "tile",
+                "gap": 8,
+                "align": "center",
+                "justify": "between",
+                "if": "set.charge"
+              },
+              {
+                "row": [
+                  {
+                    "symbol": "{item.icon}",
+                    "size": "S",
+                    "if": "set.icon"
+                  },
+                  {
+                    "bar": "item.level",
+                    "blocks": 4,
+                    "size": "XS",
+                    "state": {
+                      "danger": {
+                        "value": "item.state",
+                        "is": "danger"
+                      }
+                    },
+                    "if": "set.charge"
+                  },
+                  {
+                    "symbol": "bolt",
+                    "size": "S",
+                    "if": {
+                      "all": [
+                        "set.bolt",
+                        {
+                          "value": "item.state",
+                          "is": "ok"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "number": "item.level",
+                    "size": "S",
+                    "align": "center",
+                    "state": {
+                      "danger": {
+                        "value": "item.state",
+                        "is": "danger"
+                      }
+                    },
+                    "if": "set.percent"
+                  }
+                ],
+                "box": "tile",
+                "gap": 8,
+                "align": "center",
+                "justify": "center",
+                "if": "!set.charge"
+              }
+            ]
+          }
+        }
+      ],
+      "gap": 4
+    },
+    "single": {
+      "col": [
+        {
+          "heading": "Batteries",
+          "if": "set.heading"
+        },
+        {
+          "repeat": "batteries",
+          "where": {
+            "any": [
+              {
+                "value": "item.key",
+                "is": "{set.device}"
+              },
+              {
+                "all": [
+                  {
+                    "value": "set.device",
+                    "is": "auto"
+                  },
+                  {
+                    "all": [
+                      {
+                        "any": [
+                          "set.away",
+                          "!item.state",
+                          {
+                            "value": "item.state",
+                            "not": "off"
+                          }
+                        ]
+                      },
+                      {
+                        "any": [
+                          "!set.devices",
+                          {
+                            "all": [
+                              "!set.without",
+                              {
+                                "value": "item.key",
+                                "is": "{set.devices}"
+                              }
+                            ]
+                          },
+                          {
+                            "all": [
+                              "set.without",
+                              {
+                                "value": "item.key",
+                                "not": "{set.devices}"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "sort": "item.level",
+          "empty": "No device to show",
+          "grow": 1,
+          "fill": true,
+          "limit": 1,
+          "as": {
+            "row": [
+              {
+                "gauge": "item.level",
+                "state": {
+                  "danger": {
+                    "value": "item.state",
+                    "is": "danger"
+                  }
+                },
+                "icon": "{item.icon}",
+                "if": {
+                  "all": [
+                    "set.charge",
+                    "set.icon"
+                  ]
+                },
+                "grow": 1
+              },
+              {
+                "gauge": "item.level",
+                "state": {
+                  "danger": {
+                    "value": "item.state",
+                    "is": "danger"
+                  }
+                },
+                "label": "",
+                "if": {
+                  "all": [
+                    "set.charge",
+                    "!set.icon",
+                    "set.percent"
+                  ]
+                },
+                "grow": 1
+              },
+              {
+                "gauge": "item.level",
+                "state": {
+                  "danger": {
+                    "value": "item.state",
+                    "is": "danger"
+                  }
+                },
+                "icon": "{set.icon}",
+                "if": {
+                  "all": [
+                    "set.charge",
+                    "!set.icon",
+                    "!set.percent"
+                  ]
+                },
+                "grow": 1
+              },
+              {
+                "symbol": "{item.icon}",
+                "size": "L",
+                "if": {
+                  "all": [
+                    "set.icon",
+                    "!set.charge"
+                  ]
+                }
+              },
+              {
+                "col": [
+                  {
+                    "row": [
+                      {
+                        "symbol": "bolt",
+                        "size": "S",
+                        "if": {
+                          "all": [
+                            "set.bolt",
+                            {
+                              "value": "item.state",
+                              "is": "ok"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "number": "item.level",
+                        "size": "L",
+                        "align": "start",
+                        "state": {
+                          "danger": {
+                            "value": "item.state",
+                            "is": "danger"
+                          }
+                        },
+                        "if": {
+                          "all": [
+                            "set.percent",
+                            {
+                              "any": [
+                                "set.icon",
+                                "!set.charge"
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "gap": 4,
+                    "if": {
+                      "all": [
+                        "set.percent",
+                        {
+                          "any": [
+                            "set.icon",
+                            "!set.charge"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "row": [
+                      {
+                        "symbol": "bolt",
+                        "size": "S",
+                        "if": {
+                          "all": [
+                            "set.bolt",
+                            {
+                              "value": "item.state",
+                              "is": "ok"
+                            },
+                            {
+                              "any": [
+                                "!set.percent",
+                                {
+                                  "all": [
+                                    "!set.icon",
+                                    "set.charge"
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "text": "{item.name}",
+                        "size": "M"
+                      }
+                    ],
+                    "gap": 4,
+                    "if": "set.name",
+                    "drop": 2
+                  },
+                  {
+                    "row": [
+                      {
+                        "symbol": "bolt",
+                        "size": "S"
+                      }
+                    ],
+                    "if": {
+                      "all": [
+                        "set.bolt",
+                        {
+                          "value": "item.state",
+                          "is": "ok"
+                        },
+                        {
+                          "any": [
+                            "!set.percent",
+                            {
+                              "all": [
+                                "!set.icon",
+                                "set.charge"
+                              ]
+                            }
+                          ]
+                        },
+                        "!set.name"
+                      ]
+                    }
+                  },
+                  {
+                    "text": "{item.note}",
+                    "style": "label",
+                    "state": "item.state",
+                    "if": {
+                      "all": [
+                        "set.note",
+                        "item.note"
+                      ]
+                    },
+                    "drop": 3
+                  }
+                ],
+                "grow": 1,
+                "justify": "center",
+                "gap": 2,
+                "if": {
+                  "any": [
+                    "set.name",
+                    {
+                      "all": [
+                        "set.note",
+                        "item.note"
+                      ]
+                    },
+                    {
+                      "all": [
+                        "set.percent",
+                        {
+                          "any": [
+                            "set.icon",
+                            "!set.charge"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "all": [
+                        "set.bolt",
+                        {
+                          "value": "item.state",
+                          "is": "ok"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ],
+            "gap": 14,
+            "justify": "center"
+          }
+        }
+      ],
+      "gap": 4
+    }
   }
 }

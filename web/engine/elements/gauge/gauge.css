@@ -4,6 +4,15 @@
   min-height: 72px;
   container-type: size;
 }
+/* An icon can be read where a number no longer could. */
+.gauge[data-of="icon"] {
+  min-width: 48px;
+  min-height: 48px;
+}
+/* It has no width of its own, also where the others in a column stand in the middle. */
+.col > .gauge {
+  align-self: stretch;
+}
 .gauge > svg {
   position: absolute;
   inset: 0;
@@ -27,6 +36,10 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
+}
+.gauge > .middle > [data-part="icon"] {
+  width: 46%;
+  height: 46%;
 }
 .gauge .number {
   justify-content: center;

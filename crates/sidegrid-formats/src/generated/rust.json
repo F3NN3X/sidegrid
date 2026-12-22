@@ -831,6 +831,12 @@
           "type": "boolean",
           "description": "Stands instead of lies."
         },
+        "blocks": {
+          "type": "integer",
+          "description": "Made of so many blocks. The last one that is filled can be so in part.",
+          "minimum": 2,
+          "maximum": 20
+        },
         "wave": {
           "type": "boolean",
           "description": "Drawn as a wave of sound, for the place in a track."
@@ -2106,7 +2112,7 @@
             },
             "is": {
               "$ref": "#/$defs/ConditionOneOrMore",
-              "description": "It is this, or one of these."
+              "description": "It is this, or one of these. A setting with several choices stands for all of them: \"{set.devices}\"."
             },
             "not": {
               "$ref": "#/$defs/ConditionOneOrMore",
@@ -3016,7 +3022,7 @@
         },
         "sort": {
           "type": "string",
-          "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order.",
+          "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order. An empty one keeps the order they come in.",
           "pattern": "^(-?item\\.\\S+|set\\.[a-z0-9][a-z0-9-]*)$",
           "maxLength": 200
         },
@@ -3769,7 +3775,8 @@
           "description": "Left out, the value's own name."
         },
         "icon": {
-          "$ref": "#/$defs/Icon"
+          "$ref": "#/$defs/Icon",
+          "description": "Stands in the middle, in the place of the number and the label. A number beside it can say the value."
         }
       },
       "required": [
@@ -4018,6 +4025,7 @@
       "enum": [
         "alert",
         "back",
+        "battery",
         "bell",
         "bolt",
         "calendar",
@@ -4039,19 +4047,23 @@
         "globe",
         "gpu",
         "headphones",
+        "headset",
         "heat",
         "home",
+        "keyboard",
         "light",
         "list",
         "memory",
         "mic",
         "moon",
+        "mouse",
         "music",
         "mute",
         "network",
         "news",
         "next",
         "pause",
+        "phone",
         "picture",
         "play",
         "prev",
@@ -6307,7 +6319,7 @@
         },
         "sort": {
           "type": "string",
-          "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order.",
+          "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order. An empty one keeps the order they come in.",
           "pattern": "^(-?item\\.\\S+|set\\.[a-z0-9][a-z0-9-]*)$",
           "maxLength": 200
         },
@@ -8275,6 +8287,10 @@
         "symbol": {
           "$ref": "#/$defs/Icon"
         },
+        "fill": {
+          "$ref": "#/$defs/ValueName",
+          "description": "Fills it from below as far as this value has come, in the value's colour. The value needs a top."
+        },
         "spin": {
           "oneOf": [
             {
@@ -8363,7 +8379,7 @@
         },
         "sort": {
           "type": "string",
-          "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order.",
+          "description": "The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order. An empty one keeps the order they come in.",
           "pattern": "^(-?item\\.\\S+|set\\.[a-z0-9][a-z0-9-]*)$",
           "maxLength": 200
         },

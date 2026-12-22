@@ -37,6 +37,7 @@ export type Icon = IconName | string;
 export type IconName =
   | "alert"
   | "back"
+  | "battery"
   | "bell"
   | "bolt"
   | "calendar"
@@ -58,19 +59,23 @@ export type IconName =
   | "globe"
   | "gpu"
   | "headphones"
+  | "headset"
   | "heat"
   | "home"
+  | "keyboard"
   | "light"
   | "list"
   | "memory"
   | "mic"
   | "moon"
+  | "mouse"
   | "music"
   | "mute"
   | "network"
   | "news"
   | "next"
   | "pause"
+  | "phone"
   | "picture"
   | "play"
   | "prev"
@@ -1038,6 +1043,10 @@ export interface Bar {
    * Stands instead of lies.
    */
   upright?: boolean;
+  /**
+   * Made of so many blocks. The last one that is filled can be so in part.
+   */
+  blocks?: number;
   /**
    * Drawn as a wave of sound, for the place in a track.
    */
@@ -2141,6 +2150,7 @@ export interface Symbol {
         [k: string]: Condition;
       };
   symbol: Icon;
+  fill?: ValueName;
   /**
    * Turns it: a speed in rpm, or a value that is on.
    */
@@ -2660,7 +2670,7 @@ export interface Repeat {
       };
   where?: Condition;
   /**
-   * The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order.
+   * The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order. An empty one keeps the order they come in.
    */
   sort?: string;
   /**
@@ -2731,7 +2741,7 @@ export interface Table {
       };
   where?: Condition;
   /**
-   * The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order.
+   * The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order. An empty one keeps the order they come in.
    */
   sort?: string;
   /**
@@ -3971,7 +3981,7 @@ export interface ElementCommon {
 export interface ElementList {
   where?: Condition;
   /**
-   * The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order.
+   * The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order. An empty one keeps the order they come in.
    */
   sort?: string;
   /**

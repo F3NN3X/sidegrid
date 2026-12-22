@@ -148,7 +148,7 @@ Something that is true or not. A name alone: there is one, and it isn't empty, o
 What a value is, held against something. More than one of these: all of them.
 
 - `value` (ValueName, needed): The name of a value: this.cpu, cpu.load, item.name, set.hot, my.open.
-- `is` (text, number or `true` or `false` or list of text, number or `true` or `false`): It is this, or one of these.
+- `is` (text, number or `true` or `false` or list of text, number or `true` or `false`): It is this, or one of these. A setting with several choices stands for all of them: "{set.devices}".
 - `not` (text, number or `true` or `false` or list of text, number or `true` or `false`): It is none of these.
 - `above` (number, `auto` or ValueName): More than this.
 - `below` (number, `auto` or ValueName): Less than this.
@@ -565,6 +565,7 @@ An icon by itself.
 It starts with the word `symbol`.
 
 - `symbol` (IconName or text, needed): An icon by itself.
+- `fill` (ValueName): Fills it from below as far as this value has come, in the value's colour. The value needs a top.
 - `spin` (number (0 to 6000) or ValueName): Turns it: a speed in rpm, or a value that is on.
 
 It also takes everything in ElementCommon.
@@ -587,7 +588,7 @@ It starts with the word `gauge`.
 
 - `gauge` (ValueName, needed): The theme's gauge. The value needs a top.
 - `label` (Template): Left out, the value's own name.
-- `icon` (IconName or text): An icon's name, or "{item.kind}" for one that follows a value.
+- `icon` (IconName or text): Stands in the middle, in the place of the number and the label. A number beside it can say the value.
 
 It also takes everything in ElementCommon and ElementReading.
 
@@ -611,6 +612,7 @@ It starts with the word `bar`.
 
 - `bar` (ValueName, needed): How full something is. The value needs a top.
 - `upright` (`true` or `false`): Stands instead of lies.
+- `blocks` (whole number (2 to 20)): Made of so many blocks. The last one that is filled can be so in part.
 - `wave` (`true` or `false`): Drawn as a wave of sound, for the place in a track.
 
 It also takes everything in ElementCommon, ElementReading and ElementCommand.
@@ -754,7 +756,7 @@ It also takes everything in ElementCommon and ElementList.
 How a list is chosen from, and what happens when it's too long.
 
 - `where` (Condition): Only the items this holds for.
-- `sort` (text): The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order.
+- `sort` (text): The field to sort by, such as item.name. A minus in front turns it round: -item.temp. Or a choice setting whose values are such fields: set.order. An empty one keeps the order they come in.
 - `limit` (whole number (1 to 200) or ValueName): At most this many.
 - `overflow` (`more`, `turn`, `scroll` or `cut`): What happens to the ones there's no room for: say how many (more), show them in turn, scroll, or leave them out. A card can choose another. more when left out.
 - `every` (number (3 to 120)): With turn: seconds until the next ones.
@@ -949,7 +951,7 @@ More about one item of a list. The app decides whether it opens in the card or o
 
 The icons that come with Sidegrid. A theme may redraw any of them.
 
-The words: `alert`, `back`, `bell`, `bolt`, `calendar`, `camera`, `chat`, `clear`, `clock`, `close`, `cloud`, `cpu`, `disk`, `down`, `drizzle`, `drop`, `fan`, `file`, `fog`, `game`, `globe`, `gpu`, `headphones`, `heat`, `home`, `light`, `list`, `memory`, `mic`, `moon`, `music`, `mute`, `network`, `news`, `next`, `pause`, `picture`, `play`, `prev`, `rain`, `record`, `scene`, `server`, `sliders`, `snow`, `storm`, `sun`, `timer`, `train`, `trophy`, `up`, `volume`, `weather`, `wind`.
+The words: `alert`, `back`, `battery`, `bell`, `bolt`, `calendar`, `camera`, `chat`, `clear`, `clock`, `close`, `cloud`, `cpu`, `disk`, `down`, `drizzle`, `drop`, `fan`, `file`, `fog`, `game`, `globe`, `gpu`, `headphones`, `headset`, `heat`, `home`, `keyboard`, `light`, `list`, `memory`, `mic`, `moon`, `mouse`, `music`, `mute`, `network`, `news`, `next`, `pause`, `phone`, `picture`, `play`, `prev`, `rain`, `record`, `scene`, `server`, `sliders`, `snow`, `storm`, `sun`, `timer`, `train`, `trophy`, `up`, `volume`, `weather`, `wind`.
 
 ### Id
 
