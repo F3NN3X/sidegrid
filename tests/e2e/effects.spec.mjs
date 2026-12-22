@@ -203,10 +203,20 @@ test("effects are drawn shut in, one that does harm is stopped by name, and noth
   };
   const client = await page.context().newCDPSession(page);
   await client.send("Performance.enable");
-  const left = async () => {
+  const count = async () => {
     await client.send("HeapProfiler.collectGarbage");
     const { metrics } = await client.send("Performance.getMetrics");
     return ["Nodes", "JSEventListeners"].map((name) => metrics.find((one) => one.name === name).value);
+  };
+  // What the last change left goes a moment later, and much later on a slow PC: it counts once it stands still.
+  const left = async () => {
+    const all = [];
+    const isStill = async () => {
+      all.push(String(await count()));
+      return all.length > 3 && new Set(all.slice(-4)).size === 1;
+    };
+    await expect.poll(isStill, { intervals: [500], timeout: 60_000 }).toBe(true);
+    return all.at(-1);
   };
   for (let i = 0; i <= 8; i++) await change(i);
   const before = await left();
