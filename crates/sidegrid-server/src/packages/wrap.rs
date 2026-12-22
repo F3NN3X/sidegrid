@@ -28,6 +28,8 @@ pub struct Wrapped {
     pub files: BTreeMap<String, Vec<u8>>,
     /// What the shared files are called that parts of it came from: those aren't by who gives this away.
     pub from: BTreeSet<String>,
+    /// The fonts in it, each with whose it is and its licence.
+    pub credits: BTreeSet<String>,
 }
 
 /// A name for a folder or a package, from a title.
@@ -149,6 +151,9 @@ impl Wrapped {
         });
         if !self.from.is_empty() {
             manifest["about"] = came_from(&self.from).into();
+        }
+        if !self.credits.is_empty() {
+            manifest["credits"] = json!(self.credits);
         }
         let root = store.root();
         let made = disk::new_name(&root.join(MADE).join("package"));

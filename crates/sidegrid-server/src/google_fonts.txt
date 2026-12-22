@@ -1,0 +1,1933 @@
+# scripts latin vietnamese cyrillic greek japanese devanagari hebrew arabic korean thai khmer telugu tamil chinese-traditional gujarati bengali kannada gurmukhi chinese-simplified
+Roboto|s|123456789|abcd
+Google Sans|s|4567|abcdfghjklmopqr
+Inter|s|123456789|abcd
+Open Sans|s|345678|abcdg
+Montserrat|s|123456789|abc
+Poppins|s|123456789|af
+Noto Sans JP|s|123456789|abce
+Lato|s|13479|a
+Arimo|s|4567|abcdg
+Roboto Condensed|s|123456789|abcd
+Roboto Mono|m|1234567|abcd
+Noto Sans|s|123456789|abcdf
+Oswald|s|234567|abc
+DM Sans|s|123456789|a
+Nunito|s|23456789|abc
+Playfair Display|r|456789|abc
+Raleway|s|123456789|abc
+Nunito Sans|s|23456789|abc
+Manrope|s|2345678|abcd
+Roboto Slab|r|123456789|abcd
+Rubik|s|3456789|acgh
+Plus Jakarta Sans|s|2345678|ab
+Outfit|s|123456789|a
+Noto Sans KR|s|123456789|abci
+Figtree|s|3456789|a
+JetBrains Mono|m|12345678|abcd
+Kanit|s|123456789|abj
+Merriweather|r|3456789|abc
+Ubuntu|s|3457|acd
+Archivo|s|123456789|ab
+Work Sans|s|123456789|ab
+Lora|r|4567|abc
+Bebas Neue|s|4|a
+Archivo Black|s|4|a
+IBM Plex Sans|s|1234567|abcd
+Noto Sans TC|s|123456789|abcn
+Prompt|s|123456789|abj
+Barlow|s|123456789|ab
+Saira|s|123456789|ab
+Jost|s|123456789|ac
+Mulish|s|23456789|abc
+Cormorant Garamond|r|34567|abc
+PT Sans|s|47|ac
+Source Sans 3|s|23456789|abcd
+Black Ops One|d|4|ab
+Smooch Sans|s|123456789|ab
+Space Grotesk|s|34567|ab
+Quicksand|s|34567|ab
+Inconsolata|m|23456789|ab
+IBM Plex Mono|m|1234567|abc
+PT Serif|r|47|ac
+Fraunces|r|123456789|ab
+Fira Sans|s|123456789|abcd
+Share Tech|s|4|a
+Inter Tight|s|123456789|abcd
+Bricolage Grotesque|s|2345678|ab
+Anton|s|4|ab
+Lobster Two|d|47|a
+Titillium Web|s|234679|a
+Karla|s|2345678|a
+Barlow Condensed|s|123456789|ab
+Instrument Serif|r|4|a
+Google Sans Flex|s|123456789|ab
+Heebo|s|123456789|ag
+Changa One|d|4|a
+Geist|s|123456789|abc
+Schibsted Grotesk|s|456789|a
+Libre Baskerville|r|4567|a
+Noto Serif|r|123456789|abcd
+EB Garamond|r|45678|abcd
+Fjalla One|s|4|ab
+Roboto Flex|s|123456789|abcd
+Public Sans|s|123456789|ab
+Noto Sans SC|s|123456789|abcs
+Sora|s|12345678|a
+Dancing Script|h|4567|ab
+Caveat|h|4567|ac
+Zeyada|h|4|a
+Noto Serif JP|r|23456789|abce
+Cairo|s|23456789|ah
+Assistant|s|2345678|ag
+Josefin Sans|s|1234567|ab
+Source Serif 4|r|23456789|abcd
+Newsreader|r|2345678|ab
+Source Code Pro|m|23456789|abcd
+DM Serif Display|r|4|a
+Libre Franklin|s|123456789|abc
+Urbanist|s|123456789|a
+Instrument Sans|s|4567|a
+Alfa Slab One|d|4|ab
+Hind Siliguri|s|34567|ap
+Lexend|s|123456789|ab
+Bitter|r|123456789|abc
+Cabin|s|4567|ab
+Fredoka|s|34567|ag
+Nanum Gothic|s|478|ai
+Noto Sans Khmer|s|123456789|ak
+Red Hat Display|s|3456789|a
+Bungee|d|4|ab
+Geist Mono|m|123456789|abc
+Dosis|s|2345678|ab
+M PLUS Rounded 1c|s|1345789|abcdeg
+Onest|s|123456789|abc
+Epilogue|s|123456789|ab
+Cinzel|r|456789|a
+Exo 2|s|123456789|abc
+Merriweather Sans|s|345678|ab
+DM Mono|m|345|a
+Rajdhani|s|34567|af
+Hind|s|34567|af
+Tajawal|s|2345789|ah
+Oxygen|s|347|a
+Hanken Grotesk|s|123456789|ab
+Barlow Semi Condensed|s|123456789|ab
+Mukta|s|2345678|af
+Pacifico|h|4|abc
+Noto Sans Arabic|s|123456789|ah
+Anek Telugu|s|12345678|al
+Bodoni Moda|r|456789|a
+Overpass|s|123456789|abc
+Crimson Text|r|467|ab
+Chakra Petch|s|34567|abj
+Orbitron|s|456789|a
+Noto Sans Telugu|s|123456789|al
+Noto Sans Thai|s|123456789|aj
+Zen Kaku Gothic New|s|34579|ace
+Ramabhadra|s|4|al
+Teko|s|34567|af
+Maven Pro|s|456789|ab
+Arvo|r|47|a
+Slabo 27px|r|4|a
+IBM Plex Sans Arabic|s|1234567|ah
+Patrick Hand|h|4|ab
+Space Mono|m|47|ab
+Baloo 2|d|45678|abf
+Unbounded|s|23456789|abc
+Lobster|d|4|abc
+PT Sans Narrow|s|47|ac
+M PLUS 1p|s|1345789|abcdeg
+Great Vibes|h|4|abc
+Be Vietnam Pro|s|123456789|ab
+Faustina|r|345678|ab
+Albert Sans|s|123456789|a
+Comfortaa|d|34567|abcd
+Abel|s|4|a
+Gravitas One|d|4|a
+IBM Plex Serif|r|1234567|abc
+Domine|r|4567|a
+Frank Ruhl Libre|r|3456789|ag
+Almarai|s|3478|ah
+Archivo Narrow|s|4567|ab
+Cormorant|r|34567|abc
+Marcellus|r|4|a
+Lilita One|d|4|a
+Exo|s|123456789|ab
+Noto Serif TC|r|23456789|abcn
+Amiri|r|47|ah
+Asap|s|123456789|ab
+Lexend Deca|s|123456789|ab
+Geologica|s|123456789|abcd
+Abril Fatface|d|4|a
+Questrial|s|4|ab
+Noto Serif KR|r|23456789|abci
+Play|s|47|abcd
+League Spartan|s|123456789|ab
+Varela Round|s|4|abg
+ABeeZee|s|4|a
+Zen Maru Gothic|s|34579|acde
+Noto Serif SC|r|23456789|abcs
+Playfair|r|3456789|abc
+Saira Condensed|s|123456789|ab
+Nanum Myeongjo|r|478|ai
+Syne|s|45678|ad
+Noto Sans Devanagari|s|123456789|af
+Permanent Marker|h|4|a
+Zilla Slab|r|34567|a
+Google Sans Code|m|345678|ab
+Shadows Into Light|h|4|a
+Indie Flower|h|4|a
+Luckiest Guy|d|4|a
+Tenor Sans|s|4|ac
+Atkinson Hyperlegible|s|47|a
+Crimson Pro|r|23456789|ab
+Sarabun|s|12345678|abj
+Kalam|h|347|af
+Noto Kufi Arabic|s|123456789|ah
+Spectral|r|2345678|abc
+LINE Seed JP|s|1478|ace
+Sofia Sans|s|123456789|acd
+Alegreya Sans|s|1345789|abcd
+Noto Sans Myanmar|s|123456789|a
+Alata|s|4|ab
+Noto Naskh Arabic|r|4567|ah
+Literata|r|23456789|abcd
+Shippori Mincho|r|45678|ae
+Readex Pro|s|234567|abh
+Montserrat Alternates|s|123456789|abc
+DM Serif Text|r|4|a
+Noto Sans Tamil|s|123456789|am
+Rowdies|d|347|ab
+News Cycle|s|47|abcd
+Rethink Sans|s|45678|a
+Satisfy|h|4|a
+Courier Prime|m|47|a
+Roboto Serif|r|123456789|abc
+Comic Neue|h|347|a
+Noto Nastaliq Urdu|r|4567|ah
+Vollkorn|r|456789|abcd
+Red Hat Text|s|34567|a
+Libre Caslon Text|r|47|a
+Fira Code|m|34567|acd
+Chivo|s|123456789|ab
+Prata|r|4|abc
+Press Start 2P|d|4|acd
+Fira Sans Condensed|s|123456789|abcd
+Catamaran|s|123456789|am
+Yellowtail|h|4|a
+Golos Text|s|456789|ac
+Baskervville|r|4567|a
+Hind Madurai|s|34567|am
+Alexandria|s|123456789|abh
+Tinos|r|47|abcdg
+Bree Serif|r|4|a
+Alegreya|r|456789|abcd
+Yanone Kaffeesatz|s|234567|abc
+Hammersmith One|s|4|a
+Righteous|d|4|a
+Amatic SC|h|47|abcg
+Nanum Gothic Coding|h|47|ai
+Noto Sans Bengali|s|123456789|ap
+Cardo|r|47|adg
+Aleo|r|123456789|ab
+Allura|h|4|ab
+Special Elite|d|4|a
+Antonio|s|1234567|a
+Sanchez|r|4|a
+Khand|s|34567|af
+Acme|s|4|a
+Signika|s|34567|ab
+Russo One|s|4|ac
+Lexend Giga|s|123456789|ab
+Rubik Mono One|s|4|ac
+Gothic A1|s|123456789|abcdi
+Pinyon Script|h|4|ab
+Encode Sans|s|123456789|ab
+Noto Sans Mono|s|123456789|abcd
+VT323|m|4|ab
+Kaushan Script|h|4|a
+Bangers|d|4|ab
+Viga|s|4|a
+IBM Plex Sans Condensed|s|1234567|ab
+Oleo Script|d|47|a
+Dela Gothic One|d|4|abcde
+Zen Old Mincho|r|45679|acde
+TikTok Sans|s|3456789|abcd
+Commissioner|s|123456789|abcd
+Titan One|d|4|a
+Share Tech Mono|m|4|a
+Kumbh Sans|s|123456789|a
+Yantramanav|s|134579|af
+Patua One|d|4|a
+Cormorant Infant|r|34567|abc
+Cantarell|s|47|a
+Courgette|h|4|a
+Old Standard TT|r|47|abc
+Host Grotesk|s|345678|a
+Noticia Text|r|47|ab
+BIZ UDPGothic|s|47|ace
+Black Han Sans|s|4|ai
+Sawarabi Mincho|r|4|ae
+Sacramento|h|4|a
+Libre Barcode 39|d|4|a
+Crete Round|r|4|a
+Jua|s|4|ai
+Oxanium|d|2345678|a
+Noto Sans Display|s|123456789|abcd
+STIX Two Text|r|4567|abcd
+Noto Sans Hebrew|s|123456789|ag
+Changa|s|2345678|ah
+Grenze Gotisch|d|123456789|ab
+Gilda Display|r|4|a
+Annie Use Your Telescope|h|4|a
+Vazirmatn|s|123456789|ah
+Philosopher|s|47|abc
+Advent Pro|s|123456789|acd
+Gabarito|d|456789|a
+Antic Slab|r|4|a
+Andada Pro|r|45678|ab
+Libre Caslon Display|r|4|a
+Radio Canada|s|34567|ab
+League Gothic|s|4|ab
+Quattrocento|r|47|a
+Francois One|s|4|ab
+Asap Condensed|s|23456789|ab
+Encode Sans Condensed|s|123456789|ab
+IBM Plex Sans Thai|s|1234567|aj
+Playfair Display SC|r|479|abc
+Bai Jamjuree|s|234567|abj
+Biryani|s|2346789|af
+Gelasio|r|4567|ab
+Fugaz One|d|4|a
+Krub|s|234567|abj
+Sofia Sans Condensed|s|123456789|acd
+Unna|r|47|a
+Noto Sans HK|s|123456789|abc
+Sen|s|45678|a
+Gruppo|s|4|a
+PT Mono|m|4|ac
+Cinzel Decorative|d|479|a
+Delius|h|4|a
+Manjari|s|147|a
+Nanum Pen Script|h|4|ai
+Sawarabi Gothic|s|4|abce
+Creepster|d|4|a
+Homemade Apple|h|4|a
+Playball|d|4|ab
+Didact Gothic|s|4|acd
+Alex Brush|h|4|ab
+Architects Daughter|h|4|a
+Atkinson Hyperlegible Next|s|2345678|a
+PT Sans Caption|s|47|ac
+Passion One|d|479|a
+Tangerine|h|47|a
+Josefin Slab|r|1234567|a
+Kosugi Maru|s|4|ace
+Quattrocento Sans|s|47|a
+Rokkitt|r|123456789|ab
+Forum|d|4|ac
+Abhaya Libre|r|45678|a
+M PLUS 1|s|123456789|abe
+Istok Web|s|47|ac
+Gloria Hallelujah|h|4|a
+Amaranth|s|47|a
+El Messiri|s|4567|ach
+Quantico|s|47|a
+Martel|r|2346789|af
+Actor|s|4|a
+Signika Negative|s|34567|ab
+Ubuntu Condensed|s|4|acd
+Noto Serif Display|r|123456789|abcd
+Rammetto One|d|4|a
+Pixelify Sans|d|4567|ac
+Poiret One|d|4|ac
+Chelsea Market|d|4|a
+Audiowide|d|4|a
+Sorts Mill Goudy|r|4|a
+Shippori Mincho B1|r|45678|ae
+Radio Canada Big|s|4567|a
+Mona Sans|s|23456789|ab
+Funnel Sans|s|345678|a
+Michroma|s|4|a
+Libre Bodoni|r|4567|ab
+Angkor|d|4|ak
+Corinthia|h|47|ab
+Yeseva One|d|4|abc
+Reenie Beanie|h|4|a
+Neuton|r|23478|a
+Parisienne|h|4|a
+Sofia Sans Extra Condensed|s|123456789|acd
+Staatliches|d|4|a
+Paytone One|s|4|ab
+Mrs Saint Delafield|h|4|a
+Akshar|s|34567|af
+Arsenal|s|47|abc
+Ubuntu Mono|m|47|acd
+Metal Mania|d|4|a
+Goldman|d|47|ab
+Belleza|s|4|a
+Fira Mono|m|457|acd
+Unica One|d|4|ab
+Merienda|h|3456789|ab
+Lexend Zetta|s|123456789|ab
+Concert One|d|4|a
+Gloock|r|4|a
+Cookie|h|4|a
+Anek Latin|s|12345678|ab
+Gochi Hand|h|4|a
+Tilt Warp|d|4|ab
+Noto Sans Malayalam|s|123456789|a
+Averia Serif Libre|d|347|a
+Monda|s|4567|ab
+GFS Didot|r|4|abd
+Zen Kaku Gothic Antique|s|34579|ace
+Gantari|s|123456789|a
+Lusitana|r|47|a
+Pathway Gothic One|s|4|a
+Cousine|m|47|abcdg
+Anek Bangla|s|12345678|ap
+Cabin Condensed|s|4567|ab
+Mate|r|4|a
+Besley|r|456789|a
+Calistoga|d|4|ab
+Volkhov|r|47|a
+Alumni Sans|s|123456789|abc
+Noto Serif Bengali|r|123456789|ap
+Arapey|r|4|a
+Azeret Mono|m|123456789|a
+Petrona|r|123456789|ab
+Silkscreen|d|47|a
+Tiro Devanagari Hindi|r|4|af
+Italiana|s|4|a
+Mitr|s|234567|abj
+Anonymous Pro|m|47|acd
+Mr Dafoe|h|4|a
+IBM Plex Sans KR|s|1234567|ai
+Klee One|h|46|ace
+Fira Sans Extra Condensed|s|123456789|abcd
+Rock Salt|h|4|a
+Caveat Brush|h|4|a
+Proza Libre|s|45678|a
+Do Hyeon|s|4|ai
+Young Serif|r|4|a
+Blinker|s|12346789|a
+Carlito|s|47|abcd
+Ms Madi|h|4|ab
+Tektur|d|456789|abcd
+Vidaloka|r|4|a
+Lalezar|s|4|abh
+Wix Madefor Display|s|45678|abc
+Funnel Display|d|345678|a
+Chango|d|4|a
+Saira Semi Condensed|s|123456789|ab
+Reem Kufi|s|4567|abh
+Italianno|h|4|ab
+Noto Sans Georgian|s|123456789|a
+Handlee|h|4|a
+IBM Plex Sans JP|s|1234567|ace
+Berkshire Swash|h|4|a
+Carter One|d|4|a
+Eczar|r|45678|adf
+Khula|s|34678|af
+Racing Sans One|d|4|a
+REM|s|123456789|ab
+Parkinsans|s|345678|a
+Andika|s|47|abc
+Georama|s|123456789|ab
+Julius Sans One|s|4|a
+Noto Sans Symbols|s|123456789|a
+Afacad|s|4567|ab
+Itim|h|4|abj
+Damion|h|4|a
+Kaisei Decol|r|457|ace
+Rye|d|4|a
+Mada|s|23456789|ah
+Amita|h|47|af
+Eater|d|4|a
+Monoton|d|4|a
+Knewave|d|4|a
+Balsamiq Sans|d|47|ac
+Reddit Sans|s|23456789|ab
+Mukta Malar|s|2345678|am
+Coda|d|48|a
+Alice|r|4|ac
+Bad Script|h|4|abc
+Anuphan|s|1234567|abj
+Noto Sans Gujarati|s|123456789|ao
+Secular One|s|4|ag
+Pangolin|h|4|abc
+Varela|s|4|a
+Chewy|d|4|a
+Shrikhand|d|4|ao
+Squada One|d|4|a
+Overpass Mono|m|34567|abc
+Sriracha|h|4|abj
+Wix Madefor Text|s|45678|abc
+Bevan|r|4|ab
+Big Shoulders|d|123456789|ab
+Syncopate|s|47|a
+Marck Script|h|4|ac
+Nothing You Could Do|h|4|a
+Fustat|s|2345678|ah
+Lemonada|d|34567|abh
+Taviraj|r|123456789|abj
+Cuprum|s|4567|abc
+Familjen Grotesk|s|4567|ab
+Sofia|h|4|a
+Alegreya Sans SC|s|1345789|abcd
+Saira Extra Condensed|s|123456789|ab
+Gowun Batang|r|47|abi
+Covered By Your Grace|h|4|a
+Economica|s|47|a
+Ultra|r|4|a
+Geo|s|4|a
+Fahkwang|s|234567|abj
+Krona One|s|4|a
+Murecho|s|123456789|acde
+Spline Sans Mono|m|34567|a
+Lateef|r|2345678|ah
+Hachi Maru Pop|h|4|ace
+Marcellus SC|r|4|a
+Gowun Dodum|s|4|abi
+Hind Vadodara|s|34567|ao
+Tomorrow|s|123456789|a
+Aboreto|d|4|a
+Chivo Mono|m|123456789|ab
+Cutive Mono|m|4|a
+Bellefair|r|4|ag
+Aclonica|s|4|a
+Noto Sans Kannada|s|123456789|aq
+Rampart One|d|4|ace
+Qwigley|h|4|ab
+Mountains of Christmas|d|47|a
+Baloo Bhaijaan 2|d|45678|abh
+Adamina|r|4|a
+Pirata One|d|4|a
+Dongle|s|347|abi
+Basic|s|4|a
+Spline Sans|s|34567|a
+Potta One|d|4|abe
+Cedarville Cursive|h|4|a
+Belanosima|s|467|a
+M PLUS 2|s|123456789|abe
+Gudea|s|47|a
+Ma Shan Zheng|h|4|as
+Stardos Stencil|d|47|a
+La Belle Aurore|h|4|a
+Sarala|s|47|af
+Jersey 25|d|4|a
+Noto Sans Sinhala|s|123456789|a
+IM Fell English|r|4|a
+Kameron|r|4567|a
+Bentham|r|4|a
+Zalando Sans Expanded|s|23456789|ab
+Grandstander|d|123456789|ab
+Pathway Extreme|s|123456789|ab
+Pragati Narrow|s|47|af
+Caprasimo|d|4|a
+MuseoModerno|d|123456789|ab
+Fragment Mono|m|4|a
+Palanquin|s|1234567|af
+Rufina|r|47|a
+Castoro|r|4567|a
+Niramit|s|234567|abj
+Ovo|r|4|a
+UnifrakturMaguntia|d|4|a
+Leckerli One|h|4|a
+Cutive|r|4|a
+Martian Mono|m|12345678|ac
+Charm|h|47|abj
+Pattaya|s|4|abcj
+Inria Serif|r|347|a
+Noto Sans Gurmukhi|s|123456789|ar
+Limelight|d|4|a
+Yuji Mai|r|4|ace
+Oooh Baby|h|4|ab
+Ruda|s|456789|abc
+Baloo Bhai 2|d|45678|abo
+Anaheim|s|45678|ab
+Mochiy Pop One|s|4|ae
+Sansita|s|4789|a
+Ropa Sans|s|4|a
+Pontano Sans|s|34567|a
+Six Caps|s|4|a
+Londrina Solid|d|1349|a
+Trirong|r|123456789|abj
+Baloo Da 2|d|45678|abp
+Zalando Sans|s|23456789|ab
+DotGothic16|s|4|ace
+Pridi|r|234567|abj
+ZCOOL KuaiLe|s|4|as
+BIZ UDGothic|s|47|ace
+Charis SIL|r|47|abc
+Jura|s|34567|abcd
+Just Another Hand|h|4|a
+Afacad Flux|s|123456789|ab
+Sofia Sans Semi Condensed|s|123456789|acd
+Petit Formal Script|h|4|a
+Libre Barcode 128|d|4|a
+Oranienbaum|r|4|ac
+Science Gothic|s|123456789|abc
+Whisper|h|4|ab
+Allison|h|4|ab
+Cal Sans|s|4|ab
+Hind Guntur|s|34567|al
+Special Gothic Expanded One|s|4|a
+Kiwi Maru|r|345|ace
+Spinnaker|s|4|a
+Barriecito|d|4|ab
+BenchNine|s|347|a
+Karma|r|34567|af
+Cormorant SC|r|34567|abc
+Boogaloo|d|4|a
+Noto Serif Devanagari|r|123456789|af
+Sintony|s|47|a
+Rozha One|r|4|af
+Suez One|r|4|ag
+Darker Grotesque|s|3456789|ab
+Shantell Sans|d|345678|abc
+Nixie One|d|4|a
+Bowlby One SC|d|4|a
+Shadows Into Light Two|h|4|a
+Days One|s|4|ac
+Martel Sans|s|2346789|af
+K2D|s|12345678|abj
+Yrsa|r|34567|ab
+Cabin Sketch|d|47|a
+Tiro Bangla|r|4|ap
+Aldrich|s|4|a
+Bubblegum Sans|d|4|a
+Noto Sans Ethiopic|s|123456789|a
+Platypi|r|345678|ab
+Inclusive Sans|s|34567|ab
+Noto Sans Meetei Mayek|s|123456789|a
+Vina Sans|d|4|ab
+Noto Sans Lao|s|123456789|a
+Graduate|r|4|a
+Red Hat Mono|m|34567|a
+Corben|d|47|a
+Share|s|47|a
+Doto|s|123456789|a
+Aref Ruqaa|r|47|ah
+Mali|h|234567|abj
+Yatra One|d|4|af
+ZCOOL XiaoWei|s|4|as
+Fredericka the Great|d|4|a
+Neucha|h|4|ac
+Anybody|d|123456789|ab
+Cantata One|r|4|a
+Faster One|d|4|a
+Sevillana|d|4|a
+Glory|s|12345678|ab
+Alef|s|47|ag
+Kantumruy Pro|s|1234567|ak
+Antic Didone|r|4|a
+Cormorant Unicase|r|34567|abc
+Vujahday Script|h|4|ab
+David Libre|r|457|abg
+Ubuntu Sans|s|12345678|acd
+Averia Libre|d|347|a
+Caladea|r|47|a
+Lexend Exa|s|123456789|ab
+Style Script|h|4|ab
+Nanum Brush Script|h|4|ai
+Palanquin Dark|s|4567|af
+Livvic|s|12345679|ab
+Nova Square|d|4|a
+Noto Sans Oriya|s|123456789|a
+Sunflower|s|357|ai
+Mandali|s|4|al
+Alegreya SC|r|45789|abcd
+KoHo|s|234567|abj
+Kreon|r|34567|a
+Reddit Sans Condensed|s|23456789|ab
+Hahmlet|r|123456789|abi
+Zalando Sans SemiExpanded|s|23456789|ab
+Bowlby One|d|4|a
+Sedgwick Ave Display|h|4|ab
+Armata|s|4|a
+Herr Von Muellerhoff|h|4|a
+IM Fell English SC|r|4|a
+Special Gothic|s|4567|a
+Electrolize|s|4|a
+Gaegu|h|347|ai
+Fondamento|h|4|a
+IBM Plex Sans Hebrew|s|1234567|ag
+Yusei Magic|s|4|ae
+Halant|r|34567|af
+Norican|h|4|a
+B612 Mono|m|47|a
+DynaPuff|d|4567|a
+Markazi Text|r|4567|abh
+ADLaM Display|d|4|a
+Bitcount Grid Double|d|123456789|a
+Noto Sans Armenian|s|123456789|a
+BIZ UDPMincho|r|47|ace
+Yuji Syuku|r|4|ace
+Bona Nova SC|r|47|abcdg
+Grand Hotel|h|4|a
+Alatsi|s|4|ab
+Sometype Mono|m|4567|a
+Sigmar One|d|4|ab
+Hina Mincho|r|4|abce
+PT Serif Caption|r|4|ac
+Hepta Slab|r|123456789|ab
+Hedvig Letters Serif|r|4|a
+Chonburi|d|4|abj
+Rakkas|d|4|ah
+Square Peg|h|4|ab
+Kosugi|s|4|ace
+Nobile|s|457|ac
+Goudy Bookletter 1911|r|4|a
+Iceland|d|4|a
+Niconne|h|4|a
+Trocchi|r|4|a
+Anton SC|s|4|ab
+Qwitcher Grypen|h|47|ab
+Ephesis|h|4|ab
+B612|s|47|a
+Inria Sans|s|347|a
+STIX Two Math|r|4|
+Radley|r|4|a
+Fjord One|r|4|a
+Metrophobic|s|4|ab
+Arizonia|h|4|ab
+Judson|r|47|ab
+Ysabeau Office|s|123456789|abcd
+Anek Devanagari|s|12345678|af
+Glegoo|r|47|af
+Enriqueta|r|4567|a
+Rouge Script|h|4|a
+Trade Winds|d|4|a
+Monsieur La Doulaise|h|4|a
+Chiron GoRound TC|s|23456789|abcn
+Allerta Stencil|s|4|a
+Jersey 10|d|4|a
+Noto Sans Ol Chiki|s|4567|a
+Kristi|h|4|a
+Libre Barcode 39 Text|d|4|a
+Koulen|d|4|ak
+Rosario|s|34567|ab
+BioRhyme|r|2345678|a
+Mouse Memoirs|s|4|a
+Lexend Peta|s|123456789|ab
+Podkova|r|45678|abc
+Sniglet|d|48|a
+Bagel Fat One|d|4|ai
+Brygada 1918|r|4567|abcd
+Comic Relief|d|47|acd
+Aoboshi One|r|4|ae
+Cormorant Upright|r|34567|ab
+Lustria|r|4|a
+Ibarra Real Nova|r|4567|a
+Hurricane|h|4|ab
+Candal|s|4|a
+Libre Barcode 39 Extended Text|d|4|a
+MonteCarlo|h|4|ab
+Oxygen Mono|m|4|a
+Arbutus Slab|r|4|a
+Zen Kurenaido|s|4|acde
+Special Gothic Condensed One|s|4|a
+LXGW WenKai TC|h|347|abcdn
+Athiti|s|234567|abj
+Bayon|s|4|ak
+Seaweed Script|d|4|a
+Farro|s|3457|a
+Noto Sans Thai Looped|s|123456789|aj
+Montagu Slab|r|1234567|ab
+Rubik Doodle Shadow|d|4|acg
+Rancho|h|4|a
+AR One Sans|s|4567|ab
+Kodchasan|s|234567|abj
+Noto Serif Thai|r|123456789|aj
+Meow Script|h|4|ab
+RocknRoll One|s|4|ae
+Schoolbell|h|4|a
+Zen Antique|r|4|acde
+Red Rose|d|34567|ab
+Zain|s|234789|ah
+Coming Soon|h|4|a
+Caudex|r|47|abd
+Marmelad|s|4|abc
+Scheherazade New|r|4567|ah
+Megrim|d|4|a
+Irish Grover|d|4|a
+Sansita Swashed|d|3456789|ab
+Amiko|s|467|af
+Quintessential|h|4|a
+Zen Dots|d|4|a
+Pompiere|d|4|a
+Almendra|r|47|a
+Calligraffitti|h|4|a
+Agbalumo|d|4|ab
+Hi Melody|h|4|ai
+Libertinus Serif|r|467|abcdg
+Nokora|s|123456789|ak
+Allerta|s|4|a
+Akatab|s|456789|a
+Telex|s|4|a
+Finlandica Text|s|123456789|abc
+Scada|s|47|ac
+Turret Road|d|234578|a
+Atkinson Hyperlegible Mono|s|2345678|a
+Zen Antique Soft|r|4|acde
+Sarina|d|4|a
+Inknut Antiqua|r|3456789|af
+Amiri Quran|r|4|ah
+Prosto One|d|4|ac
+Syne Mono|m|4|a
+Average Sans|s|4|a
+Gabriela|r|4|ac
+Baloo Thambi 2|d|45678|abm
+Anek Tamil|s|12345678|am
+Gotu|s|4|abf
+Fanwood Text|r|4|a
+Overlock|d|479|a
+Shippori Antique|s|4|ae
+Love Ya Like A Sister|d|4|a
+Meddon|h|4|a
+ZCOOL QingKe HuangYou|s|4|as
+Atma|d|34567|ap
+Encode Sans Semi Condensed|s|123456789|ab
+Orelega One|d|4|ac
+Yesteryear|h|4|a
+Piazzolla|r|123456789|abcd
+Borel|h|4|ab
+Gayathri|s|147|a
+Wallpoet|d|4|a
+Birthstone|h|4|ab
+Recursive|s|3456789|ab
+Cherry Bomb One|d|4|abe
+Gluten|d|123456789|ab
+Mozilla Text|s|234567|a
+Asta Sans|s|345678|ai
+Beth Ellen|h|4|a
+Noto Serif Georgian|r|123456789|a
+Monomaniac One|s|4|ae
+Phudu|d|3456789|ab
+Just Me Again Down Here|h|4|a
+Hanuman|r|123456789|ak
+Encode Sans Expanded|s|123456789|ab
+Spectral SC|r|2345678|abc
+Flow Circular|d|4|abc
+Karantina|d|347|ag
+Metamorphous|d|4|a
+Germania One|d|4|a
+Noto Sans Symbols 2|s|4|a
+Federo|s|4|a
+Mukta Vaani|s|2345678|ao
+Voltaire|s|4|ab
+Tiny5|d|123456789|abcd
+Maitree|r|234567|abj
+Mansalva|h|4|abd
+Libertinus Math|d|4|
+Croissant One|d|4|a
+Dawning of a New Day|h|4|a
+Lacquer|d|4|a
+Sulphur Point|s|347|a
+Kaisei Opti|r|457|ace
+Poetsen One|d|4|a
+Stack Sans Text|s|234567|a
+Amarante|d|4|a
+Protest Revolution|d|4|ab
+Gamja Flower|h|4|ai
+Mr De Haviland|h|4|a
+Grenze|r|123456789|ab
+Bungee Inline|d|4|ab
+Song Myung|r|4|ai
+Finger Paint|d|4|a
+Capriola|s|4|a
+Mallanna|s|4|al
+Rochester|h|4|a
+Baloo Tamma 2|d|45678|abq
+Battambang|d|13479|ak
+Mukta Mahee|s|2345678|ar
+Alkatra|d|4567|afp
+Bungee Shade|d|4|ab
+Padauk|s|47|a
+Poltawski Nowy|r|4567|ab
+Xanh Mono|m|4|ab
+Lekton|m|47|a
+Numans|s|4|a
+Aguafina Script|h|4|a
+Over the Rainbow|h|4|a
+Balthazar|r|4|a
+Frijole|d|4|a
+Train One|d|4|ace
+Quando|r|4|a
+Skranji|d|47|a
+Federant|d|4|a
+Marvel|s|47|a
+Miriam Libre|s|4567|ag
+Galada|d|4|ap
+Alike|r|4|a
+Major Mono Display|m|4|ab
+UnifrakturCook|d|7|a
+Arya|s|47|af
+Asul|r|47|a
+Coustard|r|49|a
+Della Respira|r|4|a
+Anta|s|4|a
+Kadwa|r|47|af
+Fuzzy Bubbles|h|47|ab
+Moon Dance|h|4|ab
+Imbue|r|123456789|ab
+Copse|r|4|a
+Grape Nuts|h|4|ab
+Jockey One|s|4|a
+Waiting for the Sunrise|h|4|a
+Fauna One|r|4|a
+Laila|r|34567|af
+Modak|d|4|af
+Ruwudu|r|4567|ah
+Huninn|s|4|abcn
+IBM Plex Sans Thai Looped|s|1234567|aj
+Yomogi|h|4|abce
+Sour Gummy|s|123456789|a
+Sail|d|4|a
+Bellota Text|d|347|abc
+Cambay|s|47|af
+Vollkorn SC|r|4679|abc
+Jaldi|s|47|af
+Momo Signature|s|4|ab
+Rasa|r|34567|abo
+Original Surfer|d|4|a
+Cambo|r|4|a
+Carrois Gothic|s|4|a
+Fuggles|h|4|ab
+Kufam|s|456789|abh
+Nova Mono|m|4|ad
+Clicker Script|h|4|a
+Contrail One|d|4|a
+Kurale|r|4|acf
+Teachers|s|45678|a
+MedievalSharp|d|4|a
+Bitcount Single|d|123456789|a
+Charmonman|h|47|abj
+Reggae One|d|4|ace
+Stack Sans Headline|s|234567|a
+Average|r|4|a
+Beau Rivage|h|4|ab
+Montez|h|4|a
+Carattere|h|4|ab
+Magra|s|47|a
+Aladin|d|4|a
+Mogra|d|4|ao
+Protest Riot|d|4|ab
+Rubik Glitch|d|4|acg
+Rubik Dirt|d|4|acg
+Libre Barcode 128 Text|d|4|a
+Lily Script One|d|4|a
+Delicious Handrawn|h|4|a
+Happy Monkey|d|4|a
+Sumana|r|47|af
+Luxurious Script|h|4|ab
+Atomic Age|d|4|a
+Give You Glory|h|4|a
+Stick No Bills|s|2345678|a
+Baloo Chettan 2|d|45678|ab
+Encode Sans Semi Expanded|s|123456789|ab
+Gafata|s|4|a
+Sekuya|d|4|a
+Coiny|d|4|abm
+Arima|d|1234567|abdm
+Vibur|h|4|a
+Alkalami|r|4|ah
+Poly|r|4|a
+Rosarivo|r|4|a
+Timmana|s|4|al
+Raleway Dots|d|4|a
+Gurajada|s|4|al
+Vesper Libre|r|4579|af
+Sarpanch|s|456789|af
+Abyssinica SIL|r|4|a
+Kenia|d|4|a
+Oregano|d|4|a
+Freehand|d|4|ak
+SUSE|s|123456789|ab
+Imprima|s|4|a
+Bokor|d|4|ak
+IM Fell DW Pica|r|4|a
+New Rocker|d|4|a
+Euphoria Script|h|4|a
+Bona Nova|r|47|abcdg
+Rambla|s|47|a
+Supermercado One|d|4|a
+Freeman|d|4|ab
+Oleo Script Swash Caps|d|47|a
+Bakbak One|d|4|af
+Protest Strike|d|4|ab
+Uncial Antiqua|d|4|a
+Scope One|r|4|a
+Harmattan|s|4567|ah
+Buenard|r|4567|a
+Sue Ellen Francisco|h|4|a
+TASA Orbiter|s|45678|a
+Tilt Neon|d|4|ab
+Noto Sans Warang Citi|s|4|a
+Reddit Mono|m|23456789|ab
+Tienne|r|479|a
+National Park|s|2345678|ab
+Ruslan Display|d|4|ac
+Inder|s|4|a
+Alan Sans|s|3456789|ah
+Kelly Slab|d|4|ac
+Imperial Script|h|4|ab
+Kalnia|r|1234567|a
+WindSong|h|45|ab
+Suranna|r|4|al
+Mochiy Pop P One|s|4|ae
+Vast Shadow|r|4|a
+M PLUS 1 Code|m|1234567|abe
+Rubik Bubbles|d|4|acg
+Salsa|d|4|a
+Shojumaru|d|4|a
+Ballet|h|4|ab
+Baloo Paaji 2|d|45678|abr
+Noto Serif Tamil|r|123456789|am
+Elsie|d|49|a
+Licorice|h|4|ab
+Baloo Bhaina 2|d|45678|ab
+Playwrite US Trad|h|1234|
+Kaisei Tokumin|r|4578|ace
+Crafty Girls|h|4|a
+Life Savers|d|478|a
+Dynalight|d|4|a
+Holtwood One SC|r|4|a
+Brawler|r|47|a
+Allan|d|47|a
+Expletus Sans|d|4567|a
+Gulzar|r|4|ah
+Anek Malayalam|s|12345678|a
+Jomhuria|d|4|ah
+Kranky|d|4|a
+Kode Mono|m|4567|a
+Mina|s|47|ap
+Meie Script|h|4|a
+Fenix|r|4|a
+Antic|s|4|a
+Anek Kannada|s|12345678|aq
+Gasoek One|s|4|ai
+Poller One|d|4|a
+League Script|h|4|a
+Bilbo Swash Caps|h|4|a
+Viaoda Libre|d|4|abc
+Noto Serif Hebrew|r|123456789|ag
+Peralta|r|4|a
+Codystar|d|34|a
+Ledger|r|4|ac
+Solway|r|34578|a
+Patrick Hand SC|h|4|ab
+Cherry Cream Soda|d|4|a
+McLaren|d|4|a
+Libertinus Sans|s|47|abcd
+IBM Plex Sans Devanagari|s|1234567|af
+Edu TAS Beginner|h|4567|a
+Mohave|s|34567|a
+Baloo Tammudu 2|d|45678|abl
+BBH Hegarty|s|4|a
+Waterfall|h|4|ab
+Macondo|d|4|a
+Tiro Devanagari Sanskrit|r|4|af
+Elms Sans|s|123456789|ab
+Prociono|r|4|a
+Ysabeau SC|s|123456789|abcd
+Homenaje|s|4|a
+Cactus Classical Serif|r|4|abcn
+Noto Serif HK|r|23456789|abc
+Noto Serif Telugu|r|123456789|al
+Slackey|d|4|a
+Molengo|s|4|a
+Nata Sans|s|123456789|abc
+Gentium Book Plus|r|47|abcd
+Sree Krushnadevaraya|r|4|al
+Averia Sans Libre|d|347|a
+Voces|s|4|a
+Caesar Dressing|d|4|a
+Headland One|r|4|a
+Noto Sans Math|s|4|
+Alike Angular|r|4|a
+Geostar Fill|d|4|a
+Noto Serif Kannada|r|123456789|aq
+Duru Sans|s|4|a
+Long Cang|h|4|as
+NTR|s|4|al
+Stack Sans Notch|s|234567|a
+Carme|s|4|a
+Moul|d|4|ak
+Kavoon|d|4|a
+Zhi Mang Xing|h|4|as
+Redressed|h|4|a
+Montaga|r|4|a
+Rubik Wet Paint|d|4|acg
+Yuji Boku|r|4|ace
+Ranchers|d|4|a
+Mozilla Headline|s|234567|a
+Birthstone Bounce|h|45|ab
+Qahiri|s|4|ah
+IM Fell Double Pica|r|4|a
+Asimovian|s|4|ab
+Unkempt|d|47|a
+Gugi|d|4|ai
+Boldonse|d|4|a
+Spicy Rice|d|4|a
+Walter Turncoat|h|4|a
+Mooli|s|4|a
+Mirza|r|4567|ah
+BhuTuka Expanded One|r|4|ar
+Truculenta|s|123456789|ab
+Henny Penny|d|4|a
+Tenali Ramakrishna|s|4|al
+Delius Swash Caps|h|4|a
+Varta|s|34567|ab
+East Sea Dokdo|h|4|ai
+Slabo 13px|r|4|a
+Thasadith|s|47|abj
+Agdasima|s|47|a
+Faculty Glyphic|s|4|a
+Fontdiner Swanky|d|4|a
+Baumans|d|4|a
+Trispace|s|12345678|ab
+Miniver|d|4|a
+Nova Round|d|4|a
+Bigshot One|d|4|a
+Darumadrop One|d|4|ae
+Siemreap|s|4|k
+Jolly Lodger|d|4|a
+Medula One|d|4|a
+Amethysta|r|4|a
+Bruno Ace SC|d|4|a
+Puritan|s|47|a
+Hubot Sans|s|23456789|ab
+Bonheur Royale|h|4|ab
+Dangrek|d|4|ak
+Doppio One|s|4|a
+Ribeye|d|4|a
+Chicle|d|4|a
+Zen Tokyo Zoo|d|4|a
+Noto Serif Malayalam|r|123456789|a
+Short Stack|h|4|a
+Lavishly Yours|h|4|ab
+Lemon|d|4|a
+Iceberg|d|4|a
+Cherry Swash|d|47|a
+Anek Gujarati|s|12345678|ao
+Noto Serif Khmer|r|123456789|ak
+Handjet|d|123456789|abcdgh
+Crushed|d|4|a
+Julee|h|4|a
+Beiruti|s|23456789|abh
+Jersey 15|d|4|a
+Nosifer|d|4|a
+Rationale|s|4|a
+Fasthand|d|4|ak
+Sedgwick Ave|h|4|ab
+Asar|r|4|af
+Eagle Lake|h|4|a
+Solitreo|h|4|ag
+Bellota|d|347|abc
+Poor Story|d|4|ai
+Denk One|s|4|ab
+Hedvig Letters Sans|s|4|a
+Habibi|r|4|a
+Esteban|r|4|a
+Comme|s|123456789|a
+Dokdo|d|4|ai
+Geom|s|3456789|ad
+Shanti|s|4|a
+Noto Music|s|4|a
+Joan|r|4|a
+Convergence|s|4|a
+Carrois Gothic SC|s|4|a
+Kulim Park|s|23467|a
+Noto Sans Elbasan|s|4|a
+Sunshiney|h|4|a
+Road Rage|d|4|ab
+Noto Serif Tibetan|r|123456789|a
+Chau Philomene One|s|4|a
+The Girl Next Door|h|4|a
+Chocolate Classical Sans|s|4|abcn
+Monofett|m|4|a
+Wire One|s|4|a
+Noto Serif Gujarati|r|123456789|ao
+Sancreek|d|4|a
+Genos|s|123456789|ab
+Marhey|d|34567|ah
+Single Day|d|4|ai
+Goblin One|d|4|a
+Edu NSW ACT Cursive|h|4567|a
+Unlock|d|4|a
+Gentium Plus|r|47|abcd
+Baskervville SC|r|4567|a
+Vend Sans|s|34567|a
+Khmer|s|4|k
+Orienta|s|4|a
+Maiden Orange|r|4|a
+Overlock SC|d|4|a
+Stick|s|4|ace
+Akaya Kanadaka|d|4|aq
+Notable|s|4|a
+Pavanam|s|4|am
+Mynerve|h|4|abd
+Emilys Candy|d|4|a
+Macondo Swash Caps|d|4|a
+Momo Trust Display|s|4|ab
+Margarine|d|4|a
+Risque|d|4|a
+Story Script|s|4|ab
+Stint Ultra Condensed|r|4|a
+Mea Culpa|h|4|ab
+Artifika|r|4|a
+Koh Santepheap|r|13479|ak
+Loved by the King|h|4|a
+Bodoni Moda SC|r|456789|a
+Mako|s|4|a
+Chathura|s|13478|al
+Cascadia Code|s|234567|abcdgh
+Cute Font|d|4|ai
+Smooch|h|4|ab
+Sono|s|2345678|ab
+Wendy One|s|4|a
+Climate Crisis|d|4|ac
+The Nautigal|h|47|ab
+Noto Serif Khojki|r|4567|a
+Noto Sans Coptic|s|4|a
+Madimi One|s|4|a
+Rubik Spray Paint|d|4|acg
+Liu Jian Mao Cao|h|4|as
+Ancizar Serif|r|3456789|ad
+Comforter|h|4|abc
+Momo Trust Sans|s|2345678|ab
+Tourney|d|123456789|ab
+Joti One|d|4|a
+Noto Sans Samaritan|s|4|a
+Galindo|d|4|a
+Delius Unicase|h|47|a
+Kapakana|h|34|ae
+Victor Mono|m|1234567|abcd
+Dorsa|s|4|a
+Akaya Telivigala|d|4|al
+Autour One|d|4|a
+Kavivanar|h|4|am
+Iosevka Charon|m|3457|abcd
+Lovers Quarrel|h|4|ab
+Nova Slim|d|4|a
+SN Pro|s|23456789|abc
+Mystery Quest|d|4|a
+Gemunu Libre|s|2345678|a
+Strait|s|4|a
+Badeen Display|d|4|ah
+Tillana|d|45678|af
+Emblema One|d|4|a
+Zilla Slab Highlight|r|47|a
+Ceviche One|d|4|a
+Devonshire|h|4|a
+Jaro|s|4|ab
+Sonsie One|d|4|a
+Jomolhari|r|4|a
+Ysabeau|s|123456789|abcd
+Noto Sans Mongolian|s|4|a
+Odibee Sans|d|4|a
+IM Fell French Canon|r|4|a
+BIZ UDMincho|r|47|ace
+Noto Serif Armenian|r|123456789|a
+Modern Antiqua|d|4|a
+Kripa|s|123456789|abf
+Content|d|47|k
+Sansation|s|347|acd
+Yeon Sung|d|4|ai
+Libre Barcode 39 Extended|d|4|a
+Freckle Face|d|4|a
+Shippori Antique B1|s|4|ae
+IM Fell Great Primer|r|4|a
+Katibeh|d|4|ah
+IM Fell DW Pica SC|r|4|a
+Seymour One|s|4|ac
+Tiro Devanagari Marathi|r|4|af
+Engagement|h|4|a
+Chela One|d|4|a
+Stylish|s|4|ai
+Nerko One|h|4|a
+Braah One|s|4|abr
+Fruktur|d|4|ab
+Londrina Outline|d|4|a
+Barrio|d|4|a
+Manuale|r|345678|ab
+Lexend Mega|s|123456789|ab
+Edu AU VIC WA NT Hand|h|4567|a
+Passions Conflict|h|4|ab
+Big Shoulders Stencil|d|123456789|ab
+Inika|r|47|a
+Moderustic|s|345678|acd
+Playwrite NO|h|1234|
+Fascinate Inline|d|4|a
+Spirax|d|4|a
+Milonga|d|4|a
+Akronim|d|4|a
+Stoke|r|34|a
+Miranda Sans|s|4567|a
+Gupter|r|457|a
+Stalemate|h|4|a
+Nova Flat|d|4|a
+Ruthie|h|4|ab
+Wittgenstein|r|456789|a
+Tauri|s|4|a
+Gwendolyn|h|47|ab
+Kdam Thmor Pro|s|4|ak
+Winky Sans|s|3456789|a
+Playwrite IN|h|1234|
+Pliant|s|123456789|acd
+Rubik Moonrocks|d|4|acg
+Noto Sans Tagalog|s|4|a
+Simonetta|d|49|a
+Fresca|s|4|a
+Alumni Sans Pinstripe|s|4|abc
+Redacted|d|4|a
+Donegal One|r|4|a
+Edu VIC WA NT Hand|h|4567|a
+Noto Sans Bhaiksuki|s|4|a
+Suwannaphum|r|13479|ak
+Playwrite CU|h|1234|
+Englebert|s|4|a
+Shalimar|h|4|ab
+Ramaraja|r|4|al
+Stint Ultra Expanded|r|4|a
+Chilanka|h|4|a
+Mate SC|r|4|a
+Montserrat Underline|s|123456789|abc
+Playwrite DE Grund|h|1234|
+Kaisei HarunoUmi|r|457|ace
+Noto Sans Gothic|s|4|a
+Metal|d|4|ak
+Linden Hill|r|4|a
+Junge|r|4|a
+Anek Odia|s|12345678|a
+Rum Raisin|s|4|a
+Playwrite FR Trad Guides|h|4|
+Jacques Francois|r|4|a
+Princess Sofia|h|4|a
+Cantora One|s|4|a
+Monomakh|d|4|ac
+Castoro Titling|d|4|a
+Akt|s|123456789|abcd
+Playwrite IS|h|1234|
+Srisakdi|d|47|abj
+Manufacturing Consent|d|4|a
+Asset|d|4|a
+Konkhmer Sleokchher|d|4|ak
+Noto Sans Tai Viet|s|4|a
+Noto Serif Gurmukhi|r|123456789|ar
+Swanky and Moo Moo|h|4|a
+Sura|r|47|af
+Chiron Hei HK|s|23456789|abcdn
+Girassol|d|4|a
+Iansui|h|4|an
+Kotta One|r|4|a
+Lugrasimo|h|4|a
+Paprika|d|4|a
+Jacques Francois Shadow|d|4|a
+Gorditas|d|47|a
+Galdeano|s|4|a
+Sigmar|d|4|ab
+Elsie Swash Caps|d|49|a
+Dhurjati|s|4|al
+Fascinate|d|4|a
+Playwrite NZ Guides|h|4|
+Port Lligat Slab|r|4|a
+Texturina|r|123456789|ab
+Noto Sans Thaana|s|123456789|a
+IM Fell Great Primer SC|r|4|a
+Cagliostro|s|4|a
+Liter|s|4|ac
+Ojuju|s|2345678|ab
+Condiment|h|4|a
+Keania One|d|4|a
+Luxurious Roman|d|4|ab
+Nova Oval|d|4|a
+Flamenco|d|34|a
+Festive|h|4|ab
+Text Me One|s|4|a
+Bpmf Huninn|s|4|an
+Smokum|d|4|a
+Gidugu|s|4|al
+Jacquard 24|d|4|a
+Libre Barcode EAN13 Text|d|4|a
+Romanesco|h|4|a
+Arsenal SC|s|47|abc
+Water Brush|h|4|ab
+Babylonica|h|4|ab
+Griffy|d|4|a
+Noto Sans Linear A|s|4|a
+Yaldevi|s|234567|a
+Bilbo|h|4|ab
+Ysabeau Infant|s|123456789|abcd
+New Tegomin|r|4|ae
+Playwrite FR Moderne|h|1234|
+Averia Gruesa Libre|d|4|a
+Comforter Brush|h|4|abc
+Estedad|s|123456789|abh
+IM Fell French Canon SC|r|4|a
+Almendra SC|r|4|a
+Updock|h|4|ab
+Noto Sans Tifinagh|s|4|a
+Jacquard 12|d|4|a
+Lexend Tera|s|123456789|ab
+GFS Neohellenic|s|47|abd
+Send Flowers|h|4|ab
+Fleur De Leah|h|4|ab
+Mr Bedfort|h|4|a
+Plaster|d|4|a
+Belgrano|r|4|a
+Neonderthaw|h|4|ab
+Gideon Roman|d|4|ab
+Triodion|d|4|ac
+Gveret Levin|h|4|ag
+Almendra Display|d|4|a
+Playwrite AU NSW|h|1234|
+Dekko|h|4|af
+Glass Antiqua|d|4|a
+Noto Serif Lao|r|123456789|a
+Odor Mean Chey|r|4|ak
+Benne|r|4|aq
+Noto Sans Runic|s|4|a
+Island Moments|h|4|ab
+Marko One|r|4|a
+Encode Sans SC|s|123456789|ab
+IM Fell Double Pica SC|r|4|a
+Passero One|d|4|a
+Miltonian|d|4|a
+Bubbler One|s|4|a
+Arbutus|r|4|a
+Noto Sans Canadian Aboriginal|s|123456789|a
+Meera Inimai|s|4|am
+Bigelow Rules|d|4|a
+Epunda Sans|s|3456789|a
+Farsan|d|4|abo
+Hanalei Fill|d|4|a
+Ruluko|s|4|a
+UoqMunThenKhung|r|4|acn
+Felipa|h|4|a
+Butcherman|d|4|a
+Intel One Mono|m|34567|ab
+Noto Sans Javanese|s|4567|a
+Nuosu SIL|s|4|a
+Orbit|s|4|ai
+Underdog|d|4|ac
+Stalinist One|d|4|ac
+Smythe|d|4|a
+Kite One|s|4|a
+Noto Rashi Hebrew|r|123456789|ag
+Noto Serif Sinhala|r|123456789|a
+Bruno Ace|d|4|a
+Astloch|d|47|a
+Erica One|d|4|a
+Clarity City|s|123456789|a
+LXGW WenKai Mono TC|m|347|abcdn
+Bungee Outline|d|4|ab
+Playwrite AU VIC Guides|h|4|
+Ewert|d|4|a
+Sixtyfour|m|4|a
+Tilt Prism|d|4|ab
+New Amsterdam|s|4|a
+Dai Banna SIL|r|34567|a
+Petemoss|h|4|ab
+SUSE Mono|s|12345678|ab
+Tiro Tamil|r|4|am
+Ravi Prakash|d|4|al
+Offside|d|4|a
+Noto Sans Lao Looped|s|123456789|a
+Wellfleet|r|4|a
+Piedra|d|4|a
+Libre Caslon Condensed|r|4567|a
+Bitcount Prop Single|d|123456789|a
+Jersey 20|d|4|a
+Inspiration|h|4|ab
+Oi|d|4|abcdhm
+Ubuntu Sans Mono|m|4567|acd
+Chiron Sung HK|r|23456789|abcd
+Buda|d|3|a
+Playwrite VN Guides|h|4|
+Londrina Shadow|d|4|a
+Vampiro One|d|4|a
+Noto Serif Ethiopic|r|123456789|a
+Tulpen One|d|4|a
+BBH Bartle|s|4|a
+Purple Purse|d|4|a
+Lakki Reddy|h|4|al
+Rubik Vinyl|d|4|acg
+Sahitya|r|47|af
+Port Lligat Sans|s|4|a
+Noto Sans Osmanya|s|4|a
+Miss Fajardose|h|4|a
+Dr Sugiyama|h|4|a
+Noto Sans Nag Mundari|s|4567|a
+Praise|h|4|ab
+Grey Qo|h|4|ab
+Cossette Titre|s|47|a
+Anek Gurmukhi|s|12345678|ar
+Cascadia Mono|s|234567|abcdgh
+TASA Explorer|s|45678|a
+Miltonian Tattoo|d|4|a
+Trykker|r|4|a
+Rubik Pixels|d|4|acg
+Playwrite PL|h|1234|
+Bacasime Antique|r|4|a
+Playwrite IE|h|1234|
+Sirin Stencil|d|4|a
+Caramel|h|4|ab
+Winky Rough|s|3456789|a
+Sedan|r|4|a
+Lunasima|s|47|abcdg
+Playwrite AU SA|h|1234|
+Rubik Distressed|d|4|acg
+Kumar One|d|4|ao
+Snippet|s|4|a
+Geist Pixel|d|4|a
+Hubballi|s|4|aq
+Cossette Texte|s|47|a
+Nova Cut|d|4|a
+Kedebideri|s|456789|a
+Hind Mysuru|s|34567|aq
+Playwrite DK Uloopet|h|1234|
+Shizuru|d|4|ae
+Preahvihear|s|4|ak
+Tuffy|s|47|acd
+Twinkle Star|h|4|ab
+Jim Nightshade|h|4|a
+Edu NSW ACT Foundation|h|4567|a
+Diplomata SC|d|4|a
+Tiro Telugu|r|4|al
+Nova Script|d|4|a
+Lancelot|d|4|a
+Ancizar Sans|s|123456789|ad
+Mrs Sheppards|h|4|a
+Playwrite BE VLG|h|1234|
+Micro 5|d|4|a
+Diphylleia|r|4|ai
+WDXL Lubrifont JP N|s|4|ace
+Edu SA Hand|h|4567|a
+Kolker Brush|h|4|ab
+Sedan SC|r|4|a
+Iosevka Charon Mono|m|3457|abcd
+WDXL Lubrifont SC|s|4|acs
+Ranga|d|47|af
+Menbere|s|1234567|ab
+Noto Sans Lisu|s|4567|a
+Noto Sans Adlam|s|4567|a
+Sofadi One|d|4|a
+Edu SA Beginner|h|4567|a
+Tiro Kannada|r|4|aq
+Noto Sans Pahawh Hmong|s|4|a
+Bungee Hairline|d|4|ab
+Playwrite AU QLD|h|1234|
+Valley Sans|s|123456789|a
+Bonbon|h|4|a
+Snowburst One|d|4|a
+Noto Sans Mayan Numerals|s|4|a
+Amarna|s|1234567|a
+Chenla|d|4|k
+Peddana|r|4|al
+BioRhyme Expanded|r|23478|a
+My Soul|h|4|ab
+Lisu Bosa|r|23456789|a
+Rubik Iso|d|4|acg
+Kirang Haerang|d|4|ai
+BBH Bogle|s|4|a
+Love Light|h|4|ab
+Noto Serif Myanmar|r|123456789|
+Playwrite MX Guides|h|4|
+Uchen|r|4|a
+Noto Sans Sora Sompeng|s|4567|a
+Sankofa Display|s|4|ab
+M PLUS U|s|123456789|abe
+Noto Sans Syloti Nagri|s|4|a
+Alumni Sans Collegiate One|s|4|abc
+Gidole|s|4|abcd
+Isometra|r|4|a
+Noto Sans Anatolian Hieroglyphs|s|4|a
+Bahiana|d|4|a
+Flavors|d|4|a
+Playwrite AT|h|1234|
+Datatype|m|123456789|a
+Playwrite CA|h|1234|
+Kings|h|4|ab
+Noto Sans NKo|s|4|a
+Oldenburg|d|4|a
+Tiro Gurmukhi|r|4|ar
+Tsukimi Rounded|s|34567|ae
+Bitcount Grid Single|d|123456789|a
+Black And White Picture|d|4|ai
+Grechen Fuemen|h|4|ab
+Revalia|d|4|a
+Playwrite US Modern|h|1234|
+Alumni Sans SC|s|123456789|abc
+Noto Sans Tai Le|s|4|a
+Bitcount Prop Double|d|123456789|a
+Ga Maamli|d|4|ab
+Cause|h|123456789|a
+Noto Sans Cherokee|s|123456789|a
+Explora|h|4|ab
+Londrina Sketch|d|4|a
+Rubik Storm|d|4|acg
+Vibes|d|4|ah
+Jacquarda Bastarda 9|d|4|a
+Noto Serif Dives Akuru|r|4|a
+Butterfly Kids|h|4|a
+Playwrite HR Lijeva|h|1234|
+Protest Guerrilla|d|4|ab
+Blaka|d|4|ah
+Noto Sans Hanunoo|s|4|a
+Noto Sans Marchen|s|4|a
+Redacted Script|d|347|a
+Playwrite HR|h|1234|
+Syne Tactile|d|4|a
+Chokokutai|d|4|abe
+Noto Sans Vithkuqi|s|4567|a
+Langar|d|4|ar
+Moulpali|s|4|ak
+Rubik Gemstones|d|4|acg
+Tai Heritage Pro|r|47|ab
+Ponomar|d|4|ac
+Asap Sharp|s|123456789|ab
+Noto Sans Sunuwar|s|4|a
+Flow Block|d|4|abc
+Playwrite GB S|h|1234|
+Rhodium Libre|r|4|af
+Noto Sans Tangsa|s|4567|a
+Rubik Burned|d|4|acg
+Noto Sans Shavian|s|4|a
+Aubrey|d|4|a
+Edu VIC WA NT Beginner|h|4567|a
+Noto Sans Cypro Minoan|s|4|a
+Noto Serif Tangut|r|4|a
+LXGW Marker Gothic|s|4|abcdn
+Bpmf Iansui|h|4|an
+Lumanosimo|h|4|a
+Noto Sans Elymaic|s|4|a
+Sassy Frass|h|4|ab
+Ole|h|4|ab
+Noto Serif Balinese|r|4|a
+WDXL Lubrifont TC|s|4|acn
+Libertinus Mono|m|4|a
+Slackside One|h|4|ae
+Tac One|s|4|ab
+Lilex|m|1234567|abcd
+Are You Serious|h|4|ab
+Noto Serif Old Uyghur|r|4|a
+Rubik Scribble|d|4|acg
+Playwrite RO|h|1234|
+Noto Sans Egyptian Hieroglyphs|s|4|a
+Playwrite AR|h|1234|
+Noto Sans Multani|s|4|a
+Workbench|m|4|a
+Splash|h|4|ab
+Noto Sans Old Permic|s|4|a
+Noto Sans Takri|s|4|a
+Namdhinggo|r|45678|a
+Annapurna SIL|r|47|af
+Noto Sans Old Italic|s|4|a
+Gajraj One|d|4|af
+Agu Display|d|4|ab
+Noto Serif Todhri|r|4|a
+Phetsarath|s|47|
+Idiqlat|r|234|a
+Rubik Microbe|d|4|acg
+Rubik Glitch Pop|d|4|acg
+Noto Serif Oriya|r|4567|a
+Noto Sans Cuneiform|s|4|a
+Noto Sans Kaithi|s|4|a
+Rubik Broken Fax|d|4|acg
+Playwrite HU|h|1234|
+Libertinus Serif Display|d|4|abcd
+Noto Sans Carian|s|4|a
+Noto Sans Batak|s|4|a
+Noto Sans Ugaritic|s|4|a
+Narnoor|s|45678|a
+Noto Sans Imperial Aramaic|s|4|a
+Noto Sans Old Turkic|s|4|a
+Noto Sans Nandinagari|s|4|a
+Padyakke Expanded One|r|4|aq
+Bahianita|d|4|ab
+Ingrid Darling|h|4|ab
+Estonia|h|4|ab
+Grandiflora One|r|4|ai
+Playwrite DE LA|h|1234|
+Suravaram|r|4|al
+Tirra|s|456789|a
+Combo|d|4|a
+Rubik Beastly|d|4|acg
+Bitcount|d|123456789|a
+Parastoo|r|4567|abh
+M PLUS Code Latin|s|1234567|ab
+Zen Loop|d|4|a
+Firjar|s|12345678|ah
+Hibur Mono|m|4|a
+Noto Serif Yezidi|r|4567|a
+Playwrite ZA|h|1234|
+Epunda Slab|r|3456789|a
+Noto Sans Syriac|s|123456789|a
+Linefont|d|123456789|
+Redaction 20|r|47|a
+Geostar|d|4|a
+Noto Serif Toto|r|4567|a
+Cherish|h|4|ab
+Matemasie|s|4|a
+Savate|s|23456789|a
+Noto Sans Balinese|s|4567|a
+Ribeye Marrow|d|4|a
+Playwrite ES|h|1234|
+Noto Serif Ahom|r|4|a
+Noto Sans Glagolitic|s|4|a
+Ruge Boogie|h|4|ab
+Kumar One Outline|d|4|ao
+Danfo|r|4|ab
+Scoutie Sans|s|2345678|ab
+Alumni Sans Inline One|d|4|ab
+Palette Mosaic|d|4|ae
+Noto Sans Grantha|s|4|a
+Rock 3D|d|4|ae
+Diplomata|d|4|a
+Noto Sans Chakma|s|4|a
+Sirivennela|s|4|al
+Tagesschrift|d|4|a
+Noto Sans Yi|s|4|a
+Karla Tamil Upright|s|47|m
+Playwrite IT Moderna|h|1234|
+Geomini|s|2345678|a
+Noto Sans Syriac Western|s|123456789|a
+Noto Traditional Nushu|s|34567|a
+Playwrite PT|h|1234|
+Noto Serif Dogra|r|4|a
+Playwrite GB J|h|1234|
+Playwrite AU TAS|h|1234|
+Playwrite NL|h|1234|
+Noto Sans Gunjala Gondi|s|4567|a
+Noto Serif Vithkuqi|r|4567|a
+Playwrite DE SAS|h|1234|
+Noto Sans Old Hungarian|s|4|a
+Noto Sans Old Persian|s|4|a
+Noto Sans Brahmi|s|4|a
+Playwrite NZ Basic|h|1234|
+Tapestry|h|4|ab
+Flow Rounded|d|4|abc
+Noto Sans Indic Siyaq Numbers|s|4|a
+Edu AU VIC WA NT Guides|h|4567|a
+Xmind|s|123456789|acd
+Rubik Lines|d|4|acg
+Bytesized|s|4|a
+Rubik Marker Hatch|d|4|acg
+Strichpunkt Sans|s|456789|a
+Noto Sans Avestan|s|4|a
+Moirai One|d|4|ai
+Noto Sans New Tai Lue|s|4567|a
+Playwrite US Modern Guides|h|4|
+Finlandica Headline|s|123456789|abc
+Rubik Maze|d|4|acg
+Jaini Purva|d|4|af
+Rubik Maps|d|4|acg
+Noto Sans Medefaidrin|s|4567|a
+Noto Sans Vai|s|4|a
+Exile|d|4|a
+Hanalei|d|4|a
+Alien Block|d|4|a
+Noto Sans Khojki|s|4|a
+Big Shoulders Inline|d|123456789|ab
+Playwrite ID|h|1234|
+Jaini|d|4|af
+Playwrite MX|h|1234|
+Edu QLD Beginner|h|4567|a
+Labrada|r|123456789|ab
+Noto Sans Syriac Eastern|s|123456789|a
+Saira Stencil|d|123456789|ab
+Noto Sans Tai Tham|s|4567|a
+Noto Sans Nabataean|s|4|a
+Rubik Doodle Triangles|d|4|acg
+Ponnala|d|4|al
+Agrave Pro|h|1234567|a
+Blaka Hollow|d|4|ah
+Puppies Play|h|4|ab
+Noto Serif Ottoman Siyaq|r|4|a
+Shafarik|d|4|ac
+Playwrite VN|h|1234|
+Noto Sans Adlam Unjoined|s|4567|a
+Alyamama|r|3456789|adh
+Noto Sans Buginese|s|4|a
+Edu AU VIC WA NT Dots|h|4567|a
+Edu QLD Hand|h|4567|ab
+Yuji Hentaigana Akari|h|4|ae
+Playwrite BE WAL|h|1234|
+Noto Sans Wancho|s|4|a
+Noto Sans Chorasmian|s|4|a
+Allkin|d|4|
+Pochaevsk|d|4|ac
+Edu AU VIC WA NT Pre|h|4567|a
+Noto Sans Newa|s|4|a
+Trochut|d|47|a
+Noto Serif NP Hmong|r|4567|a
+Tiny5 Duo|d|123456789|abcd
+Maname|r|4|ab
+Noto Sans Cypriot|s|4|a
+Moo Lah Lah|d|4|ab
+Noto Sans Sharada|s|4|a
+Taprom|d|4|ak
+Matangi|s|3456789|af
+Playwrite ES Deco|h|1234|
+Playwrite BR|h|1234|
+Noto Sans Sundanese|s|4567|a
+Mingzat|s|4|a
+Noto Sans Duployan|s|47|a
+Rubik Puddles|d|4|acg
+Playwrite AU VIC|h|1234|
+Karla Tamil Inclined|s|47|m
+Noto Sans Bamum|s|4567|a
+Noto Sans Caucasian Albanian|s|4|a
+Caacupe One|d|4|a
+Redaction|r|47|a
+Rubik 80s Fade|d|4|acg
+Noto Sans Cham|s|123456789|a
+Noto Serif Makasar|r|4|a
+Noto Sans Old North Arabian|s|4|a
+Edu AU VIC WA NT Arrows|h|4567|a
+Yuji Hentaigana Akebono|h|4|ae
+Edu NSW ACT Hand Pre|h|4567|a
+Playwrite NZ|h|1234|
+Playwrite FR Trad|h|1234|
+Noto Sans Osage|s|4|a
+Wavefont|d|123456789|
+Montenegrin Gothic One|r|4|a
+Noto Sans Pau Cin Hau|s|4|a
+Yarndings 20 Charted|d|4|a
+Noto Sans Mahajani|s|4|a
+Redaction 70|d|47|a
+Playwrite SK|h|1234|
+Noto Sans Inscriptional Pahlavi|s|4|a
+Noto Sans Deseret|s|4|a
+Noto Serif Hentaigana|r|23456789|a
+Noto Sans Lydian|s|4|a
+Warnes|d|4|a
+Yuyu Short|h|4|a
+BJCree|r|4567|a
+Playwrite CL|h|1234|
+Playwrite CO|h|1234|
+Noto Sans Zanabazar Square|s|4|a
+Noto Sans Tagbanwa|s|4|a
+Noto Sans Phoenician|s|4|a
+Noto Sans Mende Kikakui|s|4|a
+Yuyu|h|4|a
+Noto Serif Grantha|r|4|a
+Kanchenjunga|s|4567|a
+Noto Sans SignWriting|s|4|a
+Libertinus Keyboard|d|4|a
+Noto Sans Sogdian|s|4|a
+Noto Serif Khitan Small Script|r|4|a
+Noto Sans NKo Unjoined|s|4567|a
+Noto Sans Inscriptional Parthian|s|4|a
+Noto Sans Siddham|s|4|a
+Playwrite IT Trad|h|1234|
+Jacquard 12 Charted|d|4|a
+Noto Sans Limbu|s|4|a
+Kay Pho Du|r|4567|a
+Playwrite DK Loopet|h|1234|
+Redaction 100|d|47|a
+Betania Patmos|h|4|a
+Playwrite US Trad Guides|h|4|
+Playwrite PE|h|1234|
+Jersey 15 Charted|d|4|a
+Redaction 50|d|47|a
+Jersey 20 Charted|d|4|a
+Noto Sans Old South Arabian|s|4|a
+Micro 5 Charted|d|4|a
+Noto Sans Kawi|s|4567|a
+Yarndings 20|d|4|a
+Noto Sans Tirhuta|s|4|a
+Noto Sans Miao|s|4|a
+Noto Sans Palmyrene|s|4|a
+Yarndings 12|d|4|a
+Noto Sans Meroitic|s|4|a
+Jersey 25 Charted|d|4|a
+Jacquard 24 Charted|d|4|a
+Noto Sans Hatran|s|4|a
+Playwrite TZ|h|1234|
+Yarndings 12 Charted|d|4|a
+Noto Sans Soyombo|s|4|a
+Noto Sans Saurashtra|s|4|a
+Playwrite BE WAL Guides|h|4|
+Noto Sans Hanifi Rohingya|s|4567|a
+Noto Sans Rejang|s|4|a
+Playwrite CZ|h|1234|
+Ramsina|r|4|a
+Noto Sans Buhid|s|4|a
+Bpmf Zihi Kai Std|s|4|an
+Betania Patmos In GDL|h|4|a
+Redaction 35|d|47|a
+Noto Sans Linear B|s|4|a
+Noto Sans Ogham|s|4|a
+Playwrite BR Guides|h|4|
+Noto Sans Lepcha|s|4|a
+Betania Patmos GDL|h|4|a
+Noto Sans Nushu|s|4|a
+Noto Sans Tamil Supplement|s|4|a
+Playwrite DE VA|h|1234|
+Noto Sans Masaram Gondi|s|4|a
+Edu VIC WA NT Hand Pre|h|4567|a
+Noto Sans Kharoshthi|s|4|a
+Noto Sans Psalter Pahlavi|s|4|a
+Playwrite AU SA Guides|h|4|
+Noto Sans Khudawadi|s|4|a
+Noto Sans Old Sogdian|s|4|a
+Noto Sans PhagsPa|s|4|a
+Playwrite NL Guides|h|4|
+Jacquarda Bastarda 9 Charted|d|4|a
+Playwrite CL Guides|h|4|
+Playwrite PT Guides|h|4|
+Noto Sans Mandaic|s|4|a
+Playwrite ID Guides|h|4|
+Noto Sans Modi|s|4|a
+Noto Sans Manichaean|s|4|a
+Playwrite DE Grund Guides|h|4|
+Playwrite IN Guides|h|4|
+Playwrite PL Guides|h|4|
+Playwrite DK Uloopet Guides|h|4|
+Playwrite PE Guides|h|4|
+Playwrite SK Guides|h|4|
+Playwrite AU NSW Guides|h|4|
+Noto Sans Mro|s|4|a
+Redaction 10|r|47|a
+Noto Sans Lycian|s|4|
+Noto Sans Kayah Li|s|4567|a
+Playwrite GB J Guides|h|4|
+Playwrite AU TAS Guides|h|4|
+Playwrite IS Guides|h|4|
+Playwrite ES Deco Guides|h|4|
+Playwrite DK Loopet Guides|h|4|
+Playwrite CA Guides|h|4|
+Playwrite AU QLD Guides|h|4|
+Playwrite DE LA Guides|h|4|
+Playwrite GB S Guides|h|4|
+Playwrite FR Moderne Guides|h|4|
+Playwrite NZ Basic Guides|h|4|
+Playwrite DE VA Guides|h|4|
+Playwrite IT Moderna Guides|h|4|
+Playwrite BE VLG Guides|h|4|
+Playwrite HR Lijeva Guides|h|4|
+Playwrite IT Trad Guides|h|4|
+Playwrite DE SAS Guides|h|4|
+Playwrite NO Guides|h|4|
+Playwrite IE Guides|h|4|
+Playwrite CZ Guides|h|4|
+Playwrite AT Guides|h|4|
+Playwrite NG Modern Guides|h|4|
+Playwrite HU Guides|h|4|
+Playwrite ES Guides|h|4|
+Playwrite HR Guides|h|4|
+Playwrite NG Modern|h|1234|
+Playwrite CO Guides|h|4|
+Jersey 10 Charted|d|4|a
+Betania Patmos In|h|4|a
+Noto Sans Bassa Vah|s|4567|a
+Playwrite AR Guides|h|4|
+Playwrite TZ Guides|h|4|
+Playwrite CU Guides|h|4|
+Playwrite RO Guides|h|4|
+Playwrite ZA Guides|h|4|

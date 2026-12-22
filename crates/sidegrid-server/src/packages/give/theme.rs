@@ -2,15 +2,18 @@
 use super::super::Not;
 use super::super::wrap::{object, short};
 use super::{Line, Made, Making, OF_YOURS, text};
-use crate::store::{Kind, bare, built_in_files};
+use crate::store::{Face, Kind, bare, built_in_files};
 use serde_json::{Value, json};
 use sidegrid_formats::names::is_package;
 use sidegrid_formats::private::{Cleaner, is_given, is_path, is_private_script};
-use sidegrid_formats::{LARGEST_IN_PACKAGE, baked};
-use std::collections::BTreeSet;
+use sidegrid_formats::{LARGEST_IN_PACKAGE, MOST_FONTS, baked};
+use std::collections::{BTreeMap, BTreeSet};
 
 const CLASSIC: &str = "sidegrid/classic";
-const FONT: &str = "own-font.woff2";
+/// So long a line about a font in what a package says of itself can be.
+const LONGEST_CREDIT: usize = 200;
+/// The weights that a theme needs most, when there isn't room for all.
+const WANTED: [u16; 5] = [400, 700, 300, 600, 500];
 
 fn is_called(name: &str, ending: &str) -> bool {
     let own = name.rsplit_once('.').map(|(_, own)| own.to_lowercase());
@@ -21,6 +24,97 @@ fn is_called(name: &str, ending: &str) -> bool {
 fn is_of_others(name: &str) -> bool {
     let package = name.split('/').next().unwrap_or_default();
     is_package(package) && !is_given(name)
+}
+
+/// A font as it goes along: its files, by their names in the theme's `fonts/`, and those as a theme lists them.
+#[derive(Default)]
+struct Given {
+    files: Vec<(String, Vec<u8>)>,
+    listed: Vec<Value>,
+    /// What is said of it, when there is any of it.
+    line: Option<Line>,
+    /// What the package says of whose it is.
+    credits: BTreeSet<String>,
+}
+
+fn called(faces: &[Face], font: &str) -> String {
+    let family = faces.first().map(|face| face.about.family.as_str());
+    let name = family.filter(|name| !name.is_empty()).unwrap_or(font);
+    format!("Your font “{name}”")
+}
+
+/// Such as `weights 400, 700`.
+fn weights(faces: &[Face]) -> String {
+    let one = |face: &Face| {
+        let slant = if face.about.slant { " slanted" } else { "" };
+        format!("{}{slant}", face.about.weights().replace(' ', " to "))
+    };
+    let all: Vec<_> = faces.iter().map(one).collect();
+    let word = if all.len() == 1 { "weight" } else { "weights" };
+    format!("{word} {}", all.join(", "))
+}
+
+/// How many files of each font there is room for. Each has one before any has another. `wants`: how many places one file of it takes, and how
+/// many files it has.
+fn shares(mut room: usize, wants: &[(usize, usize)]) -> Vec<usize> {
+    let mut all = vec![0; wants.len()];
+    loop {
+        let before = room;
+        for (own, (places, has)) in all.iter_mut().zip(wants) {
+            if *own < *has && *places <= room {
+                *own += 1;
+                room -= places;
+            }
+        }
+        if room == before {
+            return all;
+        }
+    }
+}
+
+/// The fonts of the library that parts of the theme were given.
+fn fonts_of(changes: &Value) -> BTreeSet<String> {
+    let all = changes["styles"]
+        .as_object()
+        .into_iter()
+        .flat_map(|all| all.values());
+    let own = all.filter_map(|style| style["text"]["font"].as_str()?.strip_prefix("mine/"));
+    own.map(str::to_string).collect()
+}
+
+/// Has the parts name a font as the theme does from now on. What isn't in it is taken away.
+fn rename(changes: &mut Value, names: &BTreeMap<String, String>) {
+    let all = changes.get_mut("styles").and_then(Value::as_object_mut);
+    for style in all.into_iter().flat_map(|all| all.values_mut()) {
+        let Some(text) = style.get_mut("text").and_then(Value::as_object_mut) else {
+            continue;
+        };
+        let own = text.get("font").and_then(Value::as_str);
+        let Some(own) = own.and_then(|font| font.strip_prefix("mine/")) else {
+            continue;
+        };
+        match names.get(own) {
+            Some(name) => _ = text.insert("font".into(), name.as_str().into()),
+            None => _ = text.remove("font"),
+        }
+    }
+}
+
+/// How the names of the user's fonts begin in this theme. One that was exported before has such names already, and keeps its own files.
+fn unused(fonts: &[Value]) -> String {
+    let is_taken = |mark: &String| {
+        let begins = |key: &str| {
+            let mut names = fonts.iter().filter_map(|one| one[key].as_str());
+            names.any(|name| name.starts_with(&format!("{mark}-")))
+        };
+        begins("name") || begins("file")
+    };
+    let mut marks = (2..).map(|n| format!("own{n}"));
+    let mut mark = "own".to_string();
+    while is_taken(&mark) {
+        mark = marks.next().unwrap_or_default();
+    }
+    mark
 }
 
 impl Making<'_> {
@@ -105,14 +199,58 @@ impl Making<'_> {
         if let Some(own) = made.themes.get(&key) {
             return Some(format!("mine/{own}"));
         }
-        let of_font = font.and_then(|font| self.font(made, font));
+        let mut changed = changes.clone().unwrap_or_default();
+        let whole = font.map(|font| self.free(made, font)).unwrap_or_default();
+        let of_parts: Vec<_> = fonts_of(&changed)
+            .into_iter()
+            .map(|font| (self.free(made, &font), font))
+            .collect();
+        let own = theme["fonts"].as_array().map_or(&[][..], Vec::as_slice);
+        // The font of all text is listed once for each name that the theme has for one, and those are body and mono at least.
+        let places: BTreeSet<&str> = own
+            .iter()
+            .filter_map(|one| one["name"].as_str())
+            .chain(["body", "mono"])
+            .collect();
+        let taken = if whole.is_empty() { own.len() } else { 0 };
+        let mut wants = vec![(places.len().min(MOST_FONTS), whole.len())];
+        wants.extend(of_parts.iter().map(|(faces, _)| (1, faces.len())));
+        let shares = shares(MOST_FONTS.saturating_sub(taken), &wants);
+        let mark = unused(own);
+        let whole = self.font(
+            made,
+            font.unwrap_or_default(),
+            whole,
+            (&format!("{mark}-font"), shares[0]),
+        );
+        let has_font = !whole.listed.is_empty();
+        let mut parts = Vec::new();
+        let mut names = BTreeMap::new();
+        let mut inside: Vec<_> = whole.line.into_iter().collect();
+        let (mut files, mut credits) = (whole.files, whole.credits);
+        for (at, (faces, name)) in of_parts.into_iter().enumerate() {
+            let id = format!("{mark}-{}", at + 1);
+            let file = format!("{mark}-font-{}", at + 2);
+            let mut given = self.font(made, &name, faces, (&file, shares[at + 1]));
+            if given.listed.is_empty() {
+                continue;
+            }
+            given
+                .listed
+                .iter_mut()
+                .for_each(|one| one["name"] = id.as_str().into());
+            parts.append(&mut given.listed);
+            files.append(&mut given.files);
+            credits.append(&mut given.credits);
+            inside.extend(given.line);
+            names.insert(name, id);
+        }
+        rename(&mut changed, &names);
         // It is Sidegrid's own, as it is.
-        if package == "sidegrid" && changes.is_none() && of_font.is_none() && !self.wanted.is_theme
-        {
+        if package == "sidegrid" && changes.is_none() && !has_font && !self.wanted.is_theme {
             return None;
         }
         let mut theme = theme.clone();
-        let mut changed = changes.clone().unwrap_or_default();
         let mut cleaner = Cleaner::new(&self.own, &self.known, &self.parts);
         if is_given(name) {
             cleaner.clean("Theme", &mut theme);
@@ -134,17 +272,17 @@ impl Making<'_> {
         let own = format!("theme-{}", made.themes.len() + 1);
         made.themes.insert(key, own.clone());
         let folder = format!("themes/{own}");
-        let mut theme = baked(&theme, &changed, of_font.is_some().then_some(FONT));
+        let mut theme = baked(&theme, &changed, &whole.listed, &parts);
         if self.wanted.is_theme {
             theme["title"] = self.title.as_str().into();
         }
-        self.beside_theme(made, &mut theme, name, &folder, of_font.is_some());
-        if let Some(bytes) = of_font {
-            made.all
-                .files
-                .insert(format!("{folder}/fonts/{FONT}"), bytes);
-            made.inside.push(Line("Your font".into(), None));
+        self.beside_theme(made, &mut theme, name, &folder, has_font);
+        for (file, bytes) in files {
+            let file = format!("{folder}/fonts/{file}");
+            made.all.files.insert(file, bytes);
         }
+        made.inside.append(&mut inside);
+        made.all.credits.append(&mut credits);
         let changed = if changes.is_some() {
             ", with your changes"
         } else {
@@ -156,18 +294,89 @@ impl Making<'_> {
         Some(format!("mine/{own}"))
     }
 
-    fn font(&self, made: &mut Made, font: &str) -> Option<Vec<u8>> {
-        let bytes = self.store.of_library(&format!("{font}.woff2")).ok();
-        let bytes = bytes
-            .and_then(|bytes| bare(&bytes).ok())
-            .filter(|(ending, bytes)| {
-                *ending == "woff2" && bytes.len() as u64 <= LARGEST_IN_PACKAGE
-            });
-        if bytes.is_none() {
-            let why = "It isn't there any more, or it can't be read, or it is larger than 20 MB.";
-            made.say("Your font".into(), why);
+    /// The files of a font of the user's library that others may have, those first that are needed most. What stays here is said.
+    fn free(&self, made: &mut Made, font: &str) -> Vec<Face> {
+        const WHY: &str = "Nothing in it says that others may have it.";
+        let all = self.store.font(font).unwrap_or_default();
+        let called = called(&all, font);
+        if all.is_empty() {
+            made.say(called, "It isn't there any more, or it can't be read.");
+            return all;
         }
-        bytes.map(|(_, bytes)| bytes)
+        let (mut free, held): (Vec<_>, Vec<_>) =
+            all.into_iter().partition(|face| face.about.is_free);
+        if free.is_empty() {
+            let why = format!("{WHY} The theme's own is in its place.");
+            made.say(called, &why);
+        } else if !held.is_empty() {
+            made.say(format!("{called}, {}", weights(&held)), WHY);
+        }
+        let far = |face: &Face| {
+            let (from, to) = face.about.weight;
+            let near = |weight: &u16| (from..=to).contains(weight);
+            WANTED.iter().position(near).unwrap_or(WANTED.len())
+        };
+        // One that leans is made by the browser when it isn't there.
+        free.sort_by_key(|face| (face.about.slant, far(face)));
+        free
+    }
+
+    /// These files as they go along, each with its licence beside it. `font`: what it is named by. `file`: what its files are called.
+    /// `most`: so many of them there is room for.
+    fn font(
+        &self,
+        made: &mut Made,
+        font: &str,
+        mut faces: Vec<Face>,
+        (file, most): (&str, usize),
+    ) -> Given {
+        let called = called(&faces, font);
+        let over = faces.split_off(most.min(faces.len()));
+        if !over.is_empty() {
+            let why = "The theme has as many files of fonts as it can have.";
+            made.say(format!("{called}, {}", weights(&over)), why);
+        }
+        let mut given = Given::default();
+        let (mut notices, mut licences) = (BTreeSet::new(), BTreeSet::new());
+        for face in faces {
+            let about = &face.about;
+            let slant = if about.slant { "-slant" } else { "" };
+            let own = match given.listed.is_empty() {
+                true => file.to_string(),
+                false => format!("{file}-w{}{slant}", about.weights().replace(' ', "-")),
+            };
+            let bytes = self.store.of_library(&face.name).ok();
+            let bytes = bytes.filter(|bytes| bytes.len() as u64 <= LARGEST_IN_PACKAGE);
+            let (Some(bytes), Some(notice)) = (bytes, about.notice()) else {
+                let why = "It can't be read, or it is larger than 20 MB.";
+                made.say(format!("{called}, {}", weights(&[face])), why);
+                continue;
+            };
+            let mut one = json!({ "file": format!("{own}.woff2"), "weight": about.weights() });
+            if about.slant {
+                one["slant"] = true.into();
+            }
+            given.listed.push(one);
+            given.files.push((format!("{own}.woff2"), bytes));
+            // Most often it is the same for all of them.
+            if notices.insert(notice.clone()) {
+                given
+                    .files
+                    .push((format!("{own}.txt"), notice.into_bytes()));
+            }
+            let licence = about.licence.as_deref().unwrap_or_default();
+            let by = about.by.as_deref().unwrap_or_default();
+            let credit = format!("{}, {licence}. {by}", about.family);
+            let credit = credit.trim().chars().take(LONGEST_CREDIT).collect();
+            given.credits.insert(credit);
+            licences.insert(licence.to_string());
+        }
+        given.line = (!given.listed.is_empty()).then(|| {
+            let licences: Vec<_> = licences.into_iter().collect();
+            let about = format!("With its licence: {}.", licences.join(", "));
+            Line(called, Some(about))
+        });
+        given
     }
 
     /// Why a file of a theme of the user's own stays here.
@@ -285,4 +494,13 @@ impl Making<'_> {
     pub fn file_name(&self) -> String {
         short(&self.title, "shared")
     }
+}
+
+#[test]
+fn a_theme_that_was_exported_before_keeps_its_own_fonts() {
+    let mine = |name: &str, file: &str| serde_json::json!({ "name": name, "file": file });
+    assert_eq!(unused(&[mine("body", "geist.woff2")]), "own");
+    assert_eq!(unused(&[mine("body", "own-font-2.woff2")]), "own2");
+    let twice = [mine("own-1", "a.woff2"), mine("mono", "own2-font.woff2")];
+    assert_eq!(unused(&twice), "own3");
 }

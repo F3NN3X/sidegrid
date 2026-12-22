@@ -2,9 +2,9 @@
 use super::answer::Wrong;
 use super::{
     Shared, agents, alerts, backups, connections, control, copies, copy, decks, display, drafts,
-    export, files, first_start, history, library, live, logs, monitors, network, outside_picture,
-    own, packages, pages, pair, parts, plugin_picture, programs, report, reset, rules, sensors,
-    starts, status, ticket, uses, values,
+    export, files, first_start, fonts, history, library, live, logs, monitors, network,
+    outside_picture, own, packages, pages, pair, parts, plugin_picture, programs, report, reset,
+    rules, sensors, starts, status, ticket, uses, values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -130,6 +130,9 @@ const LIBRARY: &str = "/api/library";
 const LIBRARY_FILE: &str = "/api/library/{name}";
 const LIBRARY_SMALL: &str = "/api/library/{name}/small";
 const LIBRARY_BACK: &str = "/api/library/{name}/back";
+const FONTS: &str = "/api/fonts";
+const FONT: &str = "/api/fonts/{name}";
+const FONT_FILE: &str = "/api/fonts/{name}/{file}";
 const PROGRAM_ICON: &str = "/api/programs/{id}/icon";
 const THEME: &str = "/api/themes/{package}/{theme}";
 const THEME_FILE: &str = "/api/themes/{package}/{theme}/{*file}";
@@ -163,6 +166,7 @@ pub fn table() -> Vec<Route> {
         route(Method::DELETE, LIBRARY_FILE, ThisPc, library::delete),
         route(Method::GET, LIBRARY_SMALL, ThisPc, library::small),
         route(Method::POST, LIBRARY_BACK, ThisPc, library::put_back),
+        route(Method::POST, FONTS, ThisPc, fonts::get),
         route(Method::GET, "/api/programs", ThisPc, programs::all),
         route(Method::GET, PROGRAM_ICON, ThisPc, programs::icon),
         route(Method::POST, PROGRAM_ICON, ThisPc, programs::add),
@@ -247,6 +251,8 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, "/api/screen", Display, display::screen),
         route(Method::GET, SCREEN_FILE, Display, display::file),
         route(Method::GET, LIBRARY_FILE, Display, library::one),
+        route(Method::GET, FONT, Display, fonts::faces),
+        route(Method::GET, FONT_FILE, Display, fonts::face),
         route(Method::GET, THEME, Display, display::theme),
         route(Method::GET, THEME_FILE, Display, display::theme_file),
         route(Method::GET, WIDGET_FILE, Display, display::widget_file),

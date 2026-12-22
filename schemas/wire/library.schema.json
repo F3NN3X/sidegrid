@@ -49,6 +49,51 @@
             "type": "string",
             "description": "Every file with this word here has the same bytes. Left out: there is no other one like it."
           },
+          "font": {
+            "type": "object",
+            "title": "WireLibraryFont",
+            "description": "What a font says of itself. Of a font with several files only the first is in the list, for all of them.",
+            "properties": {
+              "family": {
+                "type": "string",
+                "description": "What it is called with all its weights. Empty: it does not say."
+              },
+              "google": {
+                "type": "boolean",
+                "description": "It was fetched from Google."
+              },
+              "faces": {
+                "type": "array",
+                "items": {
+                  "$ref": "font-face.schema.json"
+                }
+              },
+              "licence": {
+                "type": "string",
+                "description": "Its licence by its name, or what it says itself. Left out: it says nothing."
+              },
+              "by": {
+                "type": "string",
+                "description": "Whose it is, as it says itself."
+              },
+              "free": {
+                "type": "boolean",
+                "description": "Its licence lets it be given to others, so it goes along in a file."
+              },
+              "lacks": {
+                "type": "string",
+                "description": "The letters it does not have, of those that are needed."
+              }
+            },
+            "required": [
+              "family",
+              "google",
+              "faces",
+              "free",
+              "lacks"
+            ],
+            "additionalProperties": false
+          },
           "problem": {
             "type": "string",
             "description": "Why it can't be used, in a sentence."

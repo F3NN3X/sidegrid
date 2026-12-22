@@ -117,7 +117,9 @@ export function waitsIn(changes: ThemeChanges, theme: Theme): Waits[] {
   });
   const ofFonts = Object.entries(changes.styles ?? {}).flatMap(([part, { text }]): Waits[] => {
     const font = text?.font;
-    if (font === undefined || ["body", "mono"].includes(font) || fonts.some(({ name }) => name === font)) return [];
+    // One of the user's own is in the library, whatever the theme has.
+    const isOwn = font === undefined || font.startsWith("mine/") || ["body", "mono"].includes(font);
+    if (isOwn || fonts.some(({ name }) => name === font)) return [];
     return [{ what: `the font ${quoted(font)}`, drop: setStyle(part, "text", "font", undefined) }];
   });
   const off = changes.effects?.off ?? [];

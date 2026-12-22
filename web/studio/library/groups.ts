@@ -28,7 +28,7 @@ export const KINDS: Group[] = [
   kind("picture", "Pictures", "image", "PNG, JPEG and WebP: backgrounds, photos, logos."),
   kind("video", "Videos", "film", "MP4 and WebM, up to 70 MB."),
   kind("icon", "Icons", "shapes", "SVG: they stay sharp in any size."),
-  kind("font", "Fonts", "font", "WOFF2."),
+  kind("font", "Fonts", "font", "WOFF2, TTF and OTF, and those you get from Google in Theme."),
 ];
 /** What nothing can show. It is only listed when there is any. */
 export const OTHER = kind("other", "Can't be used", "alert", "");

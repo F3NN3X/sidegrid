@@ -19,6 +19,7 @@ import { countOf, dropAll, dropWaiting, effectsOf, setEffect, setOrnament, waits
 import { type Choice as Chose, listed, othersWith, paletteOf, settingsOf, wearersOf } from "./choice.ts";
 import { Colors } from "./colors.tsx";
 import type { Theming } from "./editing.ts";
+import { ScreenFont, ThemeFont } from "./font.tsx";
 import { Palettes } from "./palettes.tsx";
 import styles from "./panel.module.css";
 import { isPart, PARTS, type PartName } from "./parts.ts";
@@ -82,6 +83,7 @@ export function Panel(props: Props) {
         </Group>
       )}
       {theme && !isTried && <Changes {...props} theme={theme} />}
+      {theme && !isTried && <ScreenFont theming={theming} />}
       {theme && !isTried && (
         <Group>
           <Buttons>
@@ -287,6 +289,7 @@ function Changes({ theming, theme, onPart }: Props & { theme: Theme }) {
             onChange={({ target }) => isPart(target.value) && onPart(target.value)}
           />
         </Line>
+        <ThemeFont theming={theming} />
       </Group>
       <Colors theming={theming} />
       {effects.length > 0 && (
@@ -347,7 +350,7 @@ function Files({ theming: { around, choice } }: { theming: Theming }) {
           <li key={name}>{name}</li>
         ))}
       </ul>
-      <small className={styles.about}>Drawings, fonts and scripts can't be changed here.</small>
+      <small className={styles.about}>Drawings, scripts and the theme's own fonts can't be changed here.</small>
     </Fold>
   );
 }

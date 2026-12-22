@@ -10,6 +10,7 @@ use std::fs;
 use std::io::Cursor;
 use support::{Server, code, told};
 
+const FONT: &[u8] = include_bytes!("../../../web/ui/fonts/geist.woff2");
 const NEW: [(&str, &str); 1] = [("If-None-Match", "*")];
 
 /// Left red, right blue.
@@ -202,7 +203,7 @@ fn what_is_used_goes_only_when_that_was_told_and_comes_back() {
     put(&server, "/api/files/library", &tags);
 
     // A font is named without its ending, also by what was changed in a theme.
-    let font = added(&server, "Barlow.woff2", b"wOF2\0\x01\0\0\0\0\0\x0c");
+    let font = added(&server, "Barlow.woff2", FONT);
     let changes = json!({ "format": 1, "theme": "sidegrid/classic", "font": "Barlow" });
     put(&server, "/api/files/changes/sidegrid%2Fclassic", &changes);
     assert_eq!(
@@ -464,4 +465,55 @@ fn a_display_gets_only_the_files_its_screen_names() {
     assert_eq!(as_app("/api/library/run.svg"), 422);
     assert_eq!(as_app("/api/library/..%2F..%2Fstate%2Fsettings.json"), 404);
     assert_eq!(as_app("/api/library/desk.png/small"), 200);
+}
+
+#[test]
+fn a_font_that_goes_takes_no_file_of_another_one_with_it() {
+    const USUAL: &[u8] = include_bytes!("../../../tests/fixtures/fonts/rajdhani-400.ttf");
+    const BOLD: &[u8] = include_bytes!("../../../tests/fixtures/fonts/rajdhani-700.ttf");
+    // The usual one with other numbers in the table that says how heavy and how wide it is.
+    let with = |at: usize, to: u16| {
+        let mut font = USUAL.to_vec();
+        let row = font.windows(4).position(|own| own == b"OS/2").expect("it");
+        let from: [u8; 4] = font[row + 8..row + 12].try_into().expect("four");
+        let at = u32::from_be_bytes(from) as usize + at;
+        font[at..at + 2].copy_from_slice(&to.to_be_bytes());
+        font
+    };
+    let server = Server::start("library-fonts");
+    let add = |name: &str, font: &[u8]| added(&server, name, font);
+    add("normal.ttf", USUAL);
+    add("normal-bold.ttf", BOLD);
+    add("cond.ttf", &with(6, 3));
+    let screen = screen(&json!({ "font": "normal" }));
+    put(&server, "/api/files/screens/desk", &screen);
+    let files = |name: &str| {
+        let own = listed(&server, name);
+        let all = own["font"]["faces"].as_array().cloned();
+        let file = |face: Value| face["file"].as_str().expect("a name").to_string();
+        all.map(|all| all.into_iter().map(file).collect::<Vec<_>>())
+    };
+    let delete = |name: &str| {
+        let own = listed(&server, name);
+        let version = format!("\"{}\"", own["version"].as_str().expect("one"));
+        let told = own["told"].as_str().map(|told| format!("?told={told}"));
+        let path = format!("/api/library/{name}{}", told.unwrap_or_default());
+        let done = server.as_app("DELETE", &path, &[("If-Match", version.as_str())], b"");
+        assert_eq!(done.status, 204, "{}", String::from_utf8_lossy(&done.body));
+    };
+    assert_eq!(files("cond.woff2").expect("it"), ["cond.woff2"]);
+    let both = ["normal.woff2", "normal-bold.woff2"];
+    assert_eq!(files("normal.woff2").expect("it"), both);
+    delete("cond.woff2");
+    assert_eq!(files("normal.woff2").expect("it"), both);
+
+    // Another one of the same name and weight: nobody can say whose the bold is, so each is by itself, and what is drawn with it is said.
+    add("a.ttf", &with(8, 4));
+    assert_eq!(files("a.woff2").expect("it"), ["a.woff2"]);
+    assert_eq!(
+        listed(&server, "normal-bold.woff2")["uses"][0]["kind"],
+        "screens"
+    );
+    delete("a.woff2");
+    assert_eq!(files("normal.woff2").expect("it"), both);
 }

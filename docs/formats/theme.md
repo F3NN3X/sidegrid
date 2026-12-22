@@ -285,7 +285,7 @@ How text looks. The app decides how large it is.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `font` | text | A name from fonts, or mono. | no |
+| `font` | text | A name from fonts, or mono. What you change in a theme can also name a font of your library, as mine/ and its name there. | no |
 | `weight` | number (100 to 900) or `{option}` | 100 to 900. | no |
 | `case` | `upper`, `lower` or `normal` | — | no |
 | `spacing` | number (-0.2 to 2) or `{option}` | Between the letters, in em. | no |

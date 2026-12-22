@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireFontFace",
+  "description": "One file of a font.",
+  "type": "object",
+  "properties": {
+    "file": {
+      "type": "string",
+      "description": "Its name in the library."
+    },
+    "weight": {
+      "type": "string",
+      "description": "400, or 100 900 for one with every weight."
+    },
+    "slant": {
+      "type": "boolean",
+      "description": "Its letters lean."
+    }
+  },
+  "required": ["file", "weight", "slant"],
+  "additionalProperties": false
+}

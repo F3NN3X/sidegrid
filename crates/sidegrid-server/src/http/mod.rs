@@ -13,6 +13,7 @@ mod drafts;
 mod export;
 mod files;
 mod first_start;
+mod fonts;
 mod frames;
 pub mod guard;
 mod headers;

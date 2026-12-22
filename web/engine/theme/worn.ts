@@ -14,8 +14,7 @@ export interface Scene {
 function wantedOf({ themes, changes, screen }: WireOwnScreen, choice: ThemeChoice): Wanted {
   const { use, palette, options } = typeof choice === "string" ? { use: choice } : choice;
   const changed = ownOf(changes, use) as Wanted["changes"];
-  const font = screen?.font ?? changed?.font;
-  return { use, version: ownOf(themes, use), palette, options, changes: changed, font };
+  return { use, version: ownOf(themes, use), palette, options, changes: changed, font: screen?.font };
 }
 
 /**

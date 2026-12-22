@@ -2,6 +2,8 @@ import { Button, Buttons } from "../../ui/button.tsx";
 import { Details, Group } from "../../ui/details.tsx";
 import { Note } from "../../ui/note.tsx";
 import { Uses } from "../draw/uses.tsx";
+import { Facts } from "../pick/font/facts.tsx";
+import { idOf } from "../pick/font/mine.ts";
 import styles from "./file-details.module.css";
 import type { File } from "./files.ts";
 import { Player, Preview } from "./picture.tsx";
@@ -60,6 +62,11 @@ export function FileDetails({ files, same, isBusy, onChoose, onDelete }: Props) 
         </p>
         {remove}
       </Group>
+      {file.font && !file.problem && (
+        <Group>
+          <Facts font={{ id: idOf(file.name), title: file.font.family || file.name, about: file.font }} />
+        </Group>
+      )}
       <Group title={file.uses.length > 0 ? "Used in" : undefined}>
         {file.uses.length > 0 ? <Uses uses={file.uses} open /> : <p className={styles.facts}>Nothing uses it.</p>}
       </Group>

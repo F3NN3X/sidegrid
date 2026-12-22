@@ -1,0 +1,119 @@
+.both {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 780px) {
+  .both {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.from,
+.beside,
+.facts {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+
+[data-over] > .from {
+  outline: 2px dashed var(--pick);
+  outline-offset: 6px;
+  border-radius: 8px;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rows {
+  display: grid;
+  grid-auto-rows: max-content;
+  gap: 2px;
+  height: min(380px, 44vh);
+  padding: 2px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.rows > [role="radio"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  cursor: default;
+}
+
+.rows > [role="radio"]:hover {
+  background: var(--key-up);
+}
+
+.rows > [role="radio"][aria-checked="true"] {
+  border-color: var(--pick);
+  background: var(--on);
+}
+
+.rows > [role="radio"] > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rows small,
+.add small,
+.facts small,
+.none {
+  color: var(--dim);
+}
+
+.facts > button {
+  justify-self: start;
+}
+
+.rows > button:not([role]) {
+  justify-self: start;
+  margin: 6px 0;
+}
+
+.none {
+  padding: 12px 4px;
+}
+
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.page {
+  position: relative;
+  min-width: 0;
+}
+
+.sample {
+  overflow: hidden;
+  font-size: 26px;
+  line-height: 1.35;
+}
+
+.name {
+  font-size: 22px;
+}

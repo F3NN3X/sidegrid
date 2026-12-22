@@ -9,6 +9,7 @@ Sidegrid is written anew. What is there so far:
 - Widgets, values, icons and pictures are chosen from what they look like.
 - Themes are tried, changed and made in the studio, with effects that run by themselves.
 - Pictures, videos, icons and fonts of your own are in the library.
+- A theme, a part of it or a screen has a font of your own or one of Google's. This PC gets it when you ask for it, and keeps it with its licence; displays never ask Google.
 - Data sources shows what gives the values, and what helps when nothing does.
 - There are screens to start with: for this PC, games, music, streaming, a home server and a quiet clock.
 - The first start leads to a screen with live values on a display in five steps. Settings and Ctrl+K open it again.

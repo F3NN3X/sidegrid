@@ -6,6 +6,7 @@ mod clock;
 pub mod connections;
 pub mod displays;
 pub mod folder;
+mod google_fonts;
 pub mod history;
 pub mod http;
 pub mod listen;

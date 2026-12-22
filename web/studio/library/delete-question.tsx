@@ -22,6 +22,7 @@ export function DeleteQuestion({ files, unsure, isAgain, isBusy, onYes, onNo }: 
   const used = files.filter(({ uses }) => uses.length > 0);
   const others = files.length - used.length;
   const [first] = files;
+  const isFont = used.every(({ kind }) => kind === "font");
   const what = files.length === 1 ? first?.name : count(files.length, "file");
   return (
     <Dialog
@@ -39,8 +40,10 @@ export function DeleteQuestion({ files, unsure, isAgain, isBusy, onYes, onNo }: 
       {isAgain && <Note kind="alert">What uses it has changed in the meantime. This is how it is now.</Note>}
       {used.length > 0 && (
         <p>
-          {used.length === 1 ? "It is used here." : "They are used here."} Those places stay empty until you choose
-          something else for them.
+          {used.length === 1 ? "It is used here." : "They are used here."}{" "}
+          {isFont
+            ? "The text there is drawn in the theme's own font until you choose another."
+            : "Those places stay empty until you choose something else for them."}
         </p>
       )}
       {used.map((file) => (

@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { drawnWith } from "../../screen/source.ts";
 import { Icon, type IconName } from "../../ui/icon.tsx";
 import { wait } from "../draw/turns.ts";
+import { idOf } from "../pick/font/mine.ts";
+import { lettersOf, Sample } from "../pick/font/sample.tsx";
 import { ask } from "../server.ts";
 import { type File, pathOf } from "./files.ts";
 import styles from "./picture.module.css";
@@ -20,7 +22,7 @@ export const ICONS: Record<File["kind"], IconName> = {
 
 /** The bytes, with an address in this page for them. Undefined: not there yet. None: there is nothing to show. */
 function useBytes(read: ((stop: AbortSignal) => Promise<Blob | undefined>) | undefined, of: string) {
-  const [got, setGot] = useState<{ bytes: Blob; url: string } | null>();
+  const [got, setGot] = useState<{ url: string } | null>();
   // biome-ignore lint/correctness/useExhaustiveDependencies: `of` says what is read.
   useEffect(() => {
     setGot(undefined);
@@ -32,7 +34,7 @@ function useBytes(read: ((stop: AbortSignal) => Promise<Blob | undefined>) | und
       .then((bytes) => {
         if (stop.signal.aborted) return;
         made = bytes && URL.createObjectURL(bytes);
-        setGot(bytes && made ? { bytes, url: made } : null);
+        setGot(made ? { url: made } : null);
       });
     return () => {
       stop.abort();
@@ -42,39 +44,14 @@ function useBytes(read: ((stop: AbortSignal) => Promise<Blob | undefined>) | und
   return got;
 }
 
-let fonts = 0;
-
-/** The letters of a font. It is given its bytes: this page may load no font from an address of its own making. */
-function Letters({ bytes }: { bytes: Blob }) {
-  const box = useRef<HTMLSpanElement>(null);
-  const [isBroken, setBroken] = useState(false);
-  useEffect(() => {
-    const family = `library-${++fonts}`;
-    let font: FontFace | undefined;
-    let isGone = false;
-    const load = async () => {
-      const made = await new FontFace(family, await bytes.arrayBuffer()).load();
-      if (isGone) return;
-      font = made;
-      document.fonts.add(made);
-      box.current?.style.setProperty("font-family", `"${family}"`);
-    };
-    load().catch(() => setBroken(true));
-    return () => {
-      isGone = true;
-      if (font) document.fonts.delete(font);
-    };
-  }, [bytes]);
-  return isBroken ? <Icon name="alert" /> : <span ref={box}>Ag 123</span>;
-}
-
 /** How a file looks, small. It is fetched when it can be seen, and let go when it is long out of sight. */
 export function Preview({ file: { name, kind, version, problem } }: { file: File }) {
   const box = useRef<HTMLSpanElement>(null);
   const [isMine, setMine] = useState(false);
   useLayoutEffect(() => wait(box.current as HTMLSpanElement, setMine), []);
   const [isBroken, setBroken] = useState(false);
-  const isShown = !problem && kind !== "video" && kind !== "other";
+  const isFont = kind === "font" && !problem;
+  const isShown = !problem && (kind === "picture" || kind === "icon");
   // A picture is made small by the server. The others are small, or can't be made so.
   const path = kind === "picture" ? `mine/${name}/small` : `mine/${name}`;
   const got = useBytes(isMine && isShown ? (stop) => fetched(path, stop) : undefined, `${isMine} ${version} ${path}`);
@@ -86,15 +63,12 @@ export function Preview({ file: { name, kind, version, problem } }: { file: File
       aria-label={isLost ? `${KINDS[kind]}, it can't be read` : KINDS[kind]}
       className={`${styles.preview} ${styles[kind]}`}
     >
-      {!isShown || isLost ? (
+      {isFont ? (
+        <Sample of={lettersOf(idOf(name))}>Ag 123</Sample>
+      ) : !isShown || isLost ? (
         <Icon name={problem || isLost ? "alert" : ICONS[kind]} />
       ) : (
-        got &&
-        (kind === "font" ? (
-          <Letters bytes={got.bytes} />
-        ) : (
-          <img src={got.url} alt="" draggable={false} onError={() => setBroken(true)} />
-        ))
+        got && <img src={got.url} alt="" draggable={false} onError={() => setBroken(true)} />
       )}
       {isLost && <small>It can't be read</small>}
     </span>

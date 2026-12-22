@@ -27,8 +27,8 @@ impl May {
     /// `changes` is what the user changed in the themes the screen wears, by their names: that can name a font of the library.
     pub fn of(shown: &Shown, changes: &Map<String, Value>) -> Self {
         let uses = &shown.uses;
-        let changed = changes.values().filter_map(|c| c["font"].as_str());
-        let fonts = uses.fonts.iter().map(String::as_str).chain(changed);
+        let mut fonts = uses.fonts.clone();
+        changes.values().for_each(|one| changed(one, &mut fonts));
         let (open, names): (Vec<_>, Vec<_>) =
             uses.values.iter().cloned().partition(|n| n.contains('*'));
         Self {
@@ -38,7 +38,7 @@ impl May {
             screens: uses.screens.clone(),
             files: uses.files.clone(),
             pictures: uses.pictures.clone(),
-            fonts: fonts.map(str::to_lowercase).collect(),
+            fonts: fonts.iter().map(|font| font.to_lowercase()).collect(),
             themes: shown.themes.keys().cloned().collect(),
             widgets: shown.widgets.keys().cloned().collect(),
         }
@@ -120,7 +120,12 @@ impl May {
     pub fn library(&self, name: &str) -> bool {
         let font = name.rsplit_once('.').filter(|(_, end)| *end == "woff2");
         self.files.contains(&format!("mine/{name}"))
-            || font.is_some_and(|(font, _)| self.fonts.contains(&font.to_lowercase()))
+            || font.is_some_and(|(font, _)| self.font(font))
+    }
+
+    /// A font of the library, by the name it has without its ending.
+    pub fn font(&self, name: &str) -> bool {
+        self.fonts.contains(&name.to_lowercase())
     }
 
     /// A picture from the internet, by its address just as it is written.
@@ -135,6 +140,17 @@ impl May {
     pub fn widget(&self, name: &str) -> bool {
         self.widgets.contains(name)
     }
+}
+
+/// The fonts of the library that are named anywhere in what was changed in a theme. One of the theme's own has no `mine/` in front.
+fn changed(value: &Value, found: &mut BTreeSet<String>) {
+    let all = value["font"].as_str().into_iter();
+    let parts = value["styles"]
+        .as_object()
+        .into_iter()
+        .flat_map(|all| all.values());
+    let parts = parts.filter_map(|style| style["text"]["font"].as_str()?.strip_prefix("mine/"));
+    found.extend(all.chain(parts).map(str::to_string));
 }
 
 /// The same value, also when a number is written as text or the other way round.

@@ -34,6 +34,8 @@ export interface Theming {
   isLost: boolean;
   /** Changes the theme on every screen that wears it. */
   setChanges: (change: Change<ThemeChanges>, how?: How) => void;
+  /** Changes the screen itself. */
+  setScreen: (change: Change<Screen>, how?: How) => void;
   /** Changes the palette and the options, of what is tried or of what is worn. */
   setChoice: (to: (choice: Choice) => Choice, how?: How) => void;
 }

@@ -12,6 +12,8 @@ name = "sidegrid-server"
 path = "src/main.rs"
 
 [dependencies]
+# Fonts are packed with it (WOFF2). It is in the app already, below Tauri (BSD-3-Clause AND MIT).
+brotli = "9"
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 getrandom = "0.4"

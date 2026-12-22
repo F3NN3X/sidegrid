@@ -1,13 +1,13 @@
 // What a display gives the engine: the live connection, and what else is asked of the server for a screen.
 import type { Playable, Source, ThemeAsked, Went } from "../engine/source.ts";
 import type { Live } from "../engine/values/live.ts";
-import type { WireError, WireHistory, WireStreamAddress, WireTheme } from "../formats/types.ts";
+import type { WireError, WireFont, WireHistory, WireStreamAddress, WireTheme } from "../formats/types.ts";
 import { frameOf } from "./frame.ts";
 import { ask, send } from "./server.ts";
 
 /** How the server is asked, with whatever says who asks. */
 type Ask = typeof ask;
-type Asked = "history" | "file" | "video" | "stream" | "theme" | "themeFile";
+type Asked = "history" | "file" | "video" | "stream" | "theme" | "themeFile" | "font";
 
 /** Where a file is that a screen names, or the picture that a value has now: the server says that as the way to it. */
 function address(name: string, beside: string): string | undefined {
@@ -25,7 +25,7 @@ const [LARGEST, LONGEST] = [20 * 1024 * 1024, 30_000];
 /** The largest video the library takes, and how long none of it can come before it is given up. */
 const [LARGEST_VIDEO, SILENT] = [70 * 1024 * 1024, 30_000];
 
-const DRAWN = /^(image\/|font\/woff2)/;
+const DRAWN = /^image\//;
 /** All of an answer, as long as it is of this kind and there is an end to it. `came` hears of each part. */
 async function whole(
   { headers, body }: Response,
@@ -97,9 +97,7 @@ async function stream(ask: Ask, name: string, stop: AbortSignal): Promise<Playab
 
 async function file(ask: Ask, path: string | undefined, stop?: AbortSignal): Promise<Blob | undefined> {
   if (path === undefined || stop?.aborted) return undefined;
-  const load = () => loaded(ask, path, stop);
-  // All text waits for a font, and those are on the PC itself.
-  return path.endsWith(".woff2") ? load() : inTurn(load, stop);
+  return inTurn(() => loaded(ask, path, stop), stop);
 }
 
 async function loaded(ask: Ask, path: string, stop?: AbortSignal): Promise<Blob | undefined> {
@@ -145,9 +143,9 @@ async function video(ask: Ask, path: string | undefined, stop: AbortSignal): Pro
   }
 }
 
-/** Asks for something of a theme. It fails when the server is busy or not well, and will be again. With 422 it says why there is none. */
-async function ofTheme(ask: Ask, path: string): Promise<Response | undefined> {
-  const answer = await ask(`/api/themes/${path}`);
+/** Asks for something that is worn. It fails when the server is busy or not well, and will be again. With 422 it says why there is none. */
+async function worn(ask: Ask, path: string, options?: RequestInit): Promise<Response | undefined> {
+  const answer = await ask(`/api/${path}`, options);
   if (answer.status >= 500 || answer.status === 429) throw new Error(`the server says ${answer.status}`);
   return answer.ok || answer.status === 422 ? answer : undefined;
 }
@@ -182,12 +180,20 @@ export function drawnWith(ask: Ask, beside: string): Pick<Source, Asked> {
     video: (name, stop) => video(ask, address(name, beside), stop),
     stream: (name, stop) => stream(ask, name, stop),
     async theme(asked) {
-      const answer = await ofTheme(ask, `${parts(asked.use)}?${chosen(asked)}`);
+      const answer = await worn(ask, `themes/${parts(asked.use)}?${chosen(asked)}`);
       if (answer?.status === 422) return { why: ((await answer.json()) as WireError).error.say };
       return (await answer?.json()) as WireTheme | undefined;
     },
     themeFile: async ({ use, version }, file) =>
-      (await ofTheme(ask, `${parts(use)}/${parts(file)}?${chosen({ use, version })}`))?.blob(),
+      (await worn(ask, `themes/${parts(use)}/${parts(file)}?${chosen({ use, version })}`))?.blob(),
+    async font(name) {
+      const path = `fonts/${parts(name)}`;
+      // One that never answers is asked again.
+      const get = (path: string) => worn(ask, path, { signal: AbortSignal.timeout(LONGEST) });
+      const found = (await (await get(path))?.json()) as WireFont | undefined;
+      const read = (file: string) => async () => (await get(`${path}/${parts(file)}`))?.blob();
+      return (found?.faces ?? []).map((face) => ({ ...face, read: read(face.file) }));
+    },
   };
 }
 

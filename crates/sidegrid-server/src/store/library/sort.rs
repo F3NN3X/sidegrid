@@ -81,11 +81,13 @@ pub fn why_not(bytes: &[u8]) -> String {
         Some(b"qt  ") => "a QuickTime video. Save it as MP4",
         _ if is(b"GIF8") => "a GIF. Save it as MP4 or WebM, or one picture of it as PNG",
         _ if is(b"wOF2") => "a collection of fonts. Save each as a WOFF2 of its own",
-        _ if is(b"wOFF") || is(b"OTTO") || is(b"ttcf") || is(&[0, 1, 0, 0]) => {
-            "a font in another format. Save it as WOFF2"
+        _ if super::font::is_open(bytes) => {
+            "a font as programs have it. Choose it under Add files, and it is made right for a display"
         }
+        _ if is(b"wOFF") => "a font in an old format. Save it as WOFF2, TTF or OTF",
+        _ if is(b"ttcf") => "a collection of fonts. Save each as a TTF of its own",
         _ => {
-            return "This is nothing the library can have: a picture is PNG, JPEG, WebP or SVG, a video MP4 or WebM, and a font WOFF2.".into();
+            return "This is nothing the library can have: a picture is PNG, JPEG, WebP or SVG, a video MP4 or WebM, and a font WOFF2, TTF or OTF.".into();
         }
     };
     format!("This is {what}.")
