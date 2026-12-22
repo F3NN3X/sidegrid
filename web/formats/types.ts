@@ -224,7 +224,7 @@ export type Request = string | RequestOptions;
  */
 export type Auth = BearerAuth | BasicAuth | HeaderAuth | QueryAuth;
 /**
- * When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit.
+ * When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit. Without any of them it never has a colour.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "Levels".

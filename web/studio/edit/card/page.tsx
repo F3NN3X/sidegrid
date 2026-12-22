@@ -1,0 +1,80 @@
+import type { Screen } from "../../../formats/types.ts";
+import { Details, Group } from "../../../ui/details.tsx";
+import { NumberField } from "../../../ui/number.tsx";
+import { Draft } from "../../form/draft.tsx";
+import { IconChoice } from "../../form/icon.tsx";
+import { Line } from "../../form/line.tsx";
+import type { Editing } from "../editing.ts";
+import { LONGEST_TITLE } from "../pages/changes.ts";
+import { onPage, put, setGrid, takenBy } from "./changes.ts";
+import styles from "./shown.module.css";
+
+/** What a grid has when it doesn't say, and the most of each. */
+const USUAL = 8;
+const MOST = { columns: 96, rows: 96, gap: 60, pad: 200 };
+
+/** With no card chosen it is about the page, and the grid that all pages of the screen have. */
+export function PagePanel({ edit: { file, screen, page } }: { edit: Editing }) {
+  const { id, title, icon, cards } = page;
+  const taken = takenBy(screen);
+  const isUsed = taken.columns > 1 || taken.rows > 1;
+  const grid = (key: keyof Screen["grid"], label: string, min: number) => (
+    <Line label={label} onReset={reset(key)}>
+      <NumberField
+        value={screen.grid[key] ?? USUAL}
+        min={min}
+        max={MOST[key]}
+        // There is no half a column, and nobody sees half a px.
+        onValue={(value) => value !== undefined && file.change(setGrid(key, Math.round(value)), { as: `grid ${key}` })}
+      />
+    </Line>
+  );
+  const reset = (key: keyof Screen["grid"]) =>
+    key === "columns" || key === "rows" || (screen.grid[key] ?? USUAL) === USUAL
+      ? undefined
+      : () => file.change(setGrid(key, undefined));
+  return (
+    <Details title={title} about={`Page, ${cards.length} ${cards.length === 1 ? "widget" : "widgets"}`}>
+      <Group>
+        <Line isWide label="Name">
+          <Draft
+            value={title}
+            maxLength={LONGEST_TITLE}
+            wrong={(typed) => (typed.trim() ? undefined : "A page has a name.")}
+            onValue={(next) =>
+              file.change(
+                onPage(id, (now) => ({ ...now, title: next })),
+                { as: `${id} title`, isTyped: true },
+              )
+            }
+          />
+        </Line>
+        <Line isWide label="Icon">
+          <IconChoice
+            value={icon ?? ""}
+            none="None"
+            letters={title}
+            onValue={(next, isTyped) =>
+              file.change(
+                onPage(id, (now) => put(now, "icon", next || undefined)),
+                { as: isTyped ? `${id} icon` : undefined, isTyped },
+              )
+            }
+          />
+        </Line>
+        {cards.length > 0 && <small className={styles.none}>Choose a widget on the page to change it.</small>}
+      </Group>
+      <Group title="Grid of the whole screen">
+        {grid("columns", "Columns", taken.columns)}
+        {grid("rows", "Rows", taken.rows)}
+        {isUsed && (
+          <small className={styles.none}>
+            {`Widgets take ${taken.columns} columns and ${taken.rows} rows, so there can't be fewer.`}
+          </small>
+        )}
+        {grid("gap", "Between widgets, in px", 0)}
+        {grid("pad", "Round the page, in px", 0)}
+      </Group>
+    </Details>
+  );
+}

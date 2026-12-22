@@ -1,0 +1,93 @@
+.ordered {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.ordered > button {
+  justify-self: start;
+}
+
+.ordered > ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ordered > ul[hidden] {
+  display: none;
+}
+
+.ordered li {
+  min-width: 0;
+  border: 1px solid var(--hair);
+  border-radius: 9px;
+  background: var(--bar);
+}
+
+.ordered li > div:first-child {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 36px;
+  padding: 1px 2px 1px 10px;
+}
+
+.ordered li > div:first-child > button[data-by] {
+  width: 26px;
+  min-height: 28px;
+  --icon: 14px;
+}
+
+.open {
+  display: flex;
+  flex: 1;
+  align-self: stretch;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: default;
+  text-align: left;
+}
+
+.open > svg {
+  color: var(--dim);
+  --icon: 14px;
+}
+
+.words {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.words > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.words > span {
+  flex: 0 1 auto;
+}
+
+.words > small {
+  flex: 1 1 0;
+  color: var(--dim);
+}
+
+.inside {
+  display: grid;
+  gap: 10px;
+  padding: 8px 10px 12px;
+  border-top: 1px solid var(--hair);
+}

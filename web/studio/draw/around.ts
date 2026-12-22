@@ -41,6 +41,8 @@ export interface Around {
   known: WireValue[];
   /** Those of plugins, in the user's order. */
   connections: WireShownConnection[];
+  /** Those of Sidegrid's own sources, such as the places of the weather. */
+  places: WireShownConnection[];
   /** The packages that can't be used, and why. */
   lacks: Readonly<Record<string, WireLack>>;
 }
@@ -56,7 +58,7 @@ function put(more: Partial<Around>) {
   const names = Object.keys(next) as (keyof Around)[];
   if (names.every((name) => next[name] === now[name])) return;
   now = next;
-  if (now.widgets && now.known && now.connections && now.lacks) whole = now as Around;
+  if (now.widgets && now.known && now.connections && now.places && now.lacks) whole = now as Around;
   for (const call of listeners) call();
 }
 
@@ -142,9 +144,12 @@ async function readConnections() {
   if (mine !== last.connections) return;
   if (!list) return later("connections", readConnections);
   // One of a plugin says the package it belongs to, and its kind.
-  const all = list.connections.filter((one) => one.for.includes("/"));
-  const shown = all.map(({ id, title, for: of }) => ({ id, name: title, of: `pkg.${of.split("/")[0]}` }));
-  put({ connections: same(now.connections, shown) });
+  const isOfPlugin = (one: { for: string }) => one.for.includes("/");
+  const shown = (isPlugin: boolean) =>
+    list.connections
+      .filter((one) => isOfPlugin(one) === isPlugin)
+      .map(({ id, title, for: of }) => ({ id, name: title, of: isPlugin ? `pkg.${of.split("/")[0]}` : of }));
+  put({ connections: same(now.connections, shown(true)), places: same(now.places, shown(false)) });
 }
 
 /** One of the user's own was changed, by whoever: only that is read. */

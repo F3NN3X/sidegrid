@@ -72,7 +72,7 @@ What is known about a value before it has been read: its type, unit, scale and n
 
 ## Levels
 
-When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit.
+When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit. Without any of them it never has a colour.
 
 It is one of:
 

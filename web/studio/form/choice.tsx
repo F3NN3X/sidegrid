@@ -1,0 +1,105 @@
+import { useCallback } from "react";
+import type { Names } from "../../engine/values/names.ts";
+import type { Look } from "../../engine/values/readers.ts";
+import type { ChoiceSetting } from "../../formats/types.ts";
+import { Choice } from "../../ui/choice.tsx";
+import { Segments } from "../../ui/segments.tsx";
+import { Tick } from "../../ui/switch.tsx";
+import { useFormAround, useRead } from "./around.tsx";
+import styles from "./choice.module.css";
+import type { ListChange } from "./settings.ts";
+
+type Scalar = string | number;
+interface Option {
+  value: Scalar;
+  title: string;
+}
+
+const AUTO = "auto";
+/** So few letters in all have room beside each other. */
+const [FEW, LETTERS] = [3, 14];
+
+/** What a row of a list is called. */
+function titleOf(row: Record<string, unknown>, key: Scalar): string {
+  const name = [row.name, row.title, row.label].find((one) => typeof one === "string" && one !== "");
+  return String(name ?? key);
+}
+
+/** The rows of a list as something to choose from. Undefined: nobody has said yet which there are. */
+export function rowsOf(names: Names, from: string, look: Look): Option[] | undefined {
+  const list = names.whole(from)(look);
+  const key = names.keyOf(list);
+  const all = names.get(list, look);
+  if (!Array.isArray(all)) return undefined;
+  return all.flatMap((row): Option[] => {
+    const value = row?.[key];
+    return typeof value === "string" || typeof value === "number" ? [{ value, title: titleOf(row, value) }] : [];
+  });
+}
+
+/** Those a choice takes its options from. `isKnown`: somebody has said which there are. `now`: the one that Auto is. */
+function useRows({ from, auto }: ChoiceSetting): { rows: Option[]; now?: string; isKnown: boolean } {
+  const { names } = useFormAround();
+  const read = useCallback(
+    (look: Look) => {
+      if (from === undefined) return { rows: [], isKnown: true };
+      const rows = rowsOf(names, from, look);
+      const own = typeof auto === "string" ? names.get(names.whole(auto)(look), look) : undefined;
+      return { rows: rows ?? [], now: rows?.find(({ value }) => value === own)?.title, isKnown: rows !== undefined };
+    },
+    [names, from, auto],
+  );
+  return useRead(read);
+}
+
+/** What there is to choose from. What is chosen and isn't there stays among them as long as nobody has said that it is gone. */
+function useOptions(setting: ChoiceSetting, chosen: Scalar[]): Option[] {
+  const { rows, now, isKnown } = useRows(setting);
+  const { auto, options = [], default: usual } = setting;
+  const all: Option[] = [...options, ...rows];
+  const has = (value: Scalar) => all.some((one) => one.value === value);
+  if (auto && !has(AUTO)) all.unshift({ value: AUTO, title: now ? `Auto, now ${now}` : "Auto" });
+  if (!setting.many && !Array.isArray(usual) && !has(usual))
+    all.unshift({ value: usual, title: usual === "" ? "None" : String(usual) });
+  if (!isKnown) for (const value of chosen) if (!has(value)) all.push({ value, title: String(value) });
+  return all;
+}
+
+/** One of several: beside each other when they are few and short, and otherwise from a list. */
+export function OneOf(props: { setting: ChoiceSetting; value?: Scalar; onValue: (value: Scalar) => void }) {
+  const { setting, value = "", onValue } = props;
+  const options = useOptions(setting, value === "" ? [] : [value]);
+  const shown = options.map((one) => ({ value: String(one.value), title: one.title }));
+  const choose = (text: string) => onValue(options.find((one) => String(one.value) === text)?.value ?? text);
+  const isShort = options.length <= FEW && options.reduce((sum, { title }) => sum + title.length, 0) <= LETTERS;
+  if (isShort && setting.options && options.some((one) => one.value === value))
+    return <Segments options={shown} value={String(value)} onValue={choose} />;
+  return <Choice options={shown} value={String(value)} onChange={({ target }) => choose(target.value)} />;
+}
+
+/** Any number of them, in the order they are chosen in. */
+export function SomeOf(props: { setting: ChoiceSetting; value: Scalar[]; onChange: (change: ListChange) => void }) {
+  const { setting, value, onChange } = props;
+  const options = useOptions(setting, value);
+  const gone = value.filter((one) => !options.some((option) => option.value === one));
+  const tick = (one: Scalar, isOn: boolean) =>
+    onChange((now) => {
+      const others = now.filter((other) => other !== one);
+      return isOn ? [...others, one] : others;
+    });
+  const all = [...options, ...gone.map((one) => ({ value: one, title: `${one} isn't there any more` }))];
+  return (
+    <div className={styles.ticks}>
+      {all.map((one) => (
+        <Tick
+          key={String(one.value)}
+          checked={value.includes(one.value)}
+          onChange={({ target }) => tick(one.value, target.checked)}
+        >
+          {one.title}
+        </Tick>
+      ))}
+      {all.length === 0 && <small>There is nothing to choose from now.</small>}
+    </div>
+  );
+}

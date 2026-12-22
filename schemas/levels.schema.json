@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Levels",
-  "description": "When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit.",
+  "description": "When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit. Without any of them it never has a colour.",
   "anyOf": [
     {
       "type": "string",
@@ -32,8 +32,7 @@
           "description": "Low is what's bad: each level starts at its number and goes down."
         }
       },
-      "additionalProperties": false,
-      "minProperties": 1
+      "additionalProperties": false
     }
   ]
 }

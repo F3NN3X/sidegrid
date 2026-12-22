@@ -1,0 +1,65 @@
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+.wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pictures > button {
+  display: grid;
+  align-content: end;
+  gap: 5px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  cursor: default;
+}
+
+.pictures > button > span {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--desk);
+}
+
+/* What is too large to be seen whole begins at its left edge. */
+.pictures > button > span > span {
+  display: block;
+  width: min(max(100%, var(--least)), var(--most));
+  margin: 0 auto;
+}
+
+.pictures > button:hover > span {
+  border-color: var(--line-up);
+}
+
+.pictures > button[aria-checked="true"] {
+  color: var(--text);
+}
+
+.pictures > button[aria-checked="true"] > span {
+  border-color: var(--pick);
+  box-shadow: 0 0 0 1px var(--pick);
+}
+
+.pictures > button:focus-visible {
+  outline: none;
+}
+
+.pictures > button:focus-visible > span {
+  outline: 2px solid var(--pick);
+  outline-offset: 2px;
+}
+
+.pictures > button > b {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

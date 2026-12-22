@@ -1242,7 +1242,7 @@
           "type": "string",
           "description": "Another title. Empty for none.",
           "maxLength": 80,
-          "pattern": "\\S"
+          "pattern": "^$|\\S"
         },
         "icon": {
           "$ref": "#/$defs/AnyIcon"
@@ -4656,7 +4656,7 @@
     },
     "Levels": {
       "title": "Levels",
-      "description": "When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit.",
+      "description": "When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit. Without any of them it never has a colour.",
       "oneOf": [
         {
           "type": "string",
@@ -4687,8 +4687,7 @@
               "description": "Low is what's bad: each level starts at its number and goes down."
             }
           },
-          "additionalProperties": false,
-          "minProperties": 1
+          "additionalProperties": false
         }
       ]
     },

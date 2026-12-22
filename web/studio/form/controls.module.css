@@ -1,0 +1,30 @@
+.number {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dim);
+}
+
+.number > input {
+  width: 76px;
+  color: var(--text);
+}
+
+.picture {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.picture > p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.picture > p > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
