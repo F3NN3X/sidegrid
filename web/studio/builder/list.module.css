@@ -96,3 +96,29 @@ button.line[aria-selected="true"]:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Where a part goes when it is let go. The widget under it has colours of its own, so it has a dark rim. */
+.lands {
+  position: fixed;
+  z-index: 8;
+  border-radius: 2px;
+  background: #6ea8ff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6);
+  pointer-events: none;
+}
+
+.into {
+  background: color-mix(in srgb, #6ea8ff 28%, transparent);
+  box-shadow:
+    0 0 0 2px #6ea8ff,
+    0 0 0 3px rgb(0 0 0 / 0.55);
+}
+
+.head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}

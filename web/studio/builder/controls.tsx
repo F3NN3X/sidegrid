@@ -20,9 +20,11 @@ import { IconChoice } from "../pick/icon/icon.tsx";
 import { ValueButton } from "../pick/value/button.tsx";
 import { useNameOf } from "../pick/value/now.ts";
 import { COLOURS, type Control, type Field, ROLES } from "./fields.ts";
+import { LONGEST } from "./limits.ts";
 import styles from "./panel.module.css";
 import { type Spec, settingsIn } from "./parts.ts";
 import { type InfoOf, withValue } from "./put.ts";
+import { settingOf, tieOf } from "./settings.ts";
 import type { Fields } from "./words.ts";
 
 /** What a field changes of its part. Undefined: nothing. */
@@ -39,15 +41,18 @@ interface Props {
   /** The titles of settings, and the way to one of them. */
   settingTitle: (id: string) => string | undefined;
   onSetting: (id: string) => void;
+  /** Lets each card choose it. Undefined: there are as many settings as there can be. */
+  onTie?: (field: Field) => void;
+  /** What a setting is as long as no card chose anything. */
+  usualOf: (id: string) => unknown;
 }
 
-const LONGEST = 2000;
 const TALL: readonly Control["is"][] = ["value", "values", "text", "condition", "action", "roles"];
 const NONE = "";
 
 /** One thing that can be said of a part, with what is said of it now. What the control has no way to show is told as it stands, and stays. */
 export function FieldLine(props: Props) {
-  const { field, spec, setSpec, settingTitle, onSetting } = props;
+  const { field, spec, setSpec, settingTitle, onSetting, onTie, usualOf } = props;
   const { key, title, hint, control, isNeeded } = field;
   const value = spec[key];
   const isMap = key === "state" && typeof value === "object";
@@ -55,6 +60,10 @@ export function FieldLine(props: Props) {
   const led = settingsIn({ [key]: value }).filter((id) => settingTitle(id) !== undefined);
   // What a condition or an action has in it says itself how it is taken away.
   const hasOwnWay = control.is === "condition" || control.is === "action" || control.is === "switch";
+  const tied = settingOf(value);
+  const usual = tied === undefined ? undefined : usualOf(tied);
+  const canUntie = usual !== undefined && !Array.isArray(usual) && !(usual === "" && isNeeded);
+  const canTie = onTie && tieOf(field, value) !== undefined;
   const isTall = TALL.includes(control.is) || isMap || key === "size";
   return (
     <Line
@@ -63,6 +72,7 @@ export function FieldLine(props: Props) {
       isTall={isTall}
       isWide={!isTall && control.is !== "switch" && control.is !== "number"}
       onReset={value === undefined || isNeeded || hasOwnWay ? undefined : back}
+      more={canTie ? { icon: "tag", tip: "Let each card choose this", onPress: () => onTie(field) } : undefined}
     >
       <div className={styles.control}>
         <Inside {...props} value={value} />
@@ -71,6 +81,15 @@ export function FieldLine(props: Props) {
             {`By its setting “${settingTitle(id)}”`}
           </Button>
         ))}
+        {canUntie && (
+          <Button
+            kind="bare"
+            className={styles.led}
+            onClick={() => setSpec((now) => put(now as Record<string, unknown>, key, usual) as Spec)}
+          >
+            The same on every card
+          </Button>
+        )}
       </div>
     </Line>
   );
@@ -331,7 +350,7 @@ function TextWithValues({ value, fields, written, isNeeded, onValue }: TextProps
     <>
       <Draft
         value={now}
-        maxLength={LONGEST}
+        maxLength={LONGEST.text}
         wrong={(typed) => wrongIn(typed, isThere)}
         onValue={(next) => onValue(next || isNeeded ? next : undefined, { as: "typed", isTyped: true })}
       />

@@ -1,5 +1,7 @@
 // The parts of a widget: what is in what, where each stands in the file, and a change to one of them that leaves the others as they are.
 import { marks } from "../../engine/elements/common.ts";
+import { own } from "../../engine/own.ts";
+import type { Info } from "../../engine/values/reading.ts";
 import type { Element, Widget } from "../../formats/types.ts";
 import type { Change } from "../files/document.ts";
 import { inWords } from "../form/words.ts";
@@ -129,6 +131,15 @@ export function listOf(widget: Widget, at: string): string | undefined {
   return at.startsWith("details/") ? widget.details?.from : undefined;
 }
 
+const NO_FIELDS = {};
+/** Of one in a list, `item.from` is the connection it is from and `item.key` what it is known by, whatever its list calls so. */
+const TAKEN = ["from", "key"];
+/** What each one of a list has that a part can say something by. */
+export const fieldsIn = (all: Readonly<Record<string, Info>> = NO_FIELDS): Readonly<Record<string, Info>> =>
+  TAKEN.some((id) => own(all, id))
+    ? Object.fromEntries(Object.entries(all).filter(([id]) => !TAKEN.includes(id)))
+    : all;
+
 function replaced(here: unknown, [step, ...rest]: string[], to: (spec: Spec) => Spec | undefined): unknown {
   if (step === undefined) return isSpec(here) ? to(here) : undefined;
   if (typeof here !== "object" || here === null) return undefined;
@@ -143,11 +154,15 @@ export const onPart =
   (widget) =>
     replaced(widget, at.split("/"), (spec) => (kindOf(spec) === kind ? to(spec) : undefined)) as Widget | undefined;
 
-/** The settings of the widget that a text or a part says something by, each once. What stands in a part is a part of its own. */
-export function settingsIn(value: unknown): string[] {
+/** A part as its file has it, without those that stand in it: each of them is a part of its own. */
+export function ownText(value: unknown): string {
   const inside = isSpec(value) ? new Set(insideOf(value).map(([, spec]) => spec)) : new Set();
-  const text = JSON.stringify(value, (_, one) => (inside.has(one) ? undefined : one)) ?? "";
-  return [...new Set([...text.matchAll(/\bset\.([a-z0-9][a-z0-9-]*)/g)].map(([, id]) => id as string))];
+  return JSON.stringify(value, (_, one) => (inside.has(one) ? undefined : one)) ?? "";
+}
+
+/** The settings of the widget that a text or a part says something by, each once. */
+export function settingsIn(value: unknown): string[] {
+  return [...new Set([...ownText(value).matchAll(/\bset\.([a-z0-9][a-z0-9-]*)/g)].map(([, id]) => id as string))];
 }
 
 /** Those that the engine draws say where they stand. What comes from a script stands nowhere, and says only what it is. */

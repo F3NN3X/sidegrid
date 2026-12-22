@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Field } from "../../ui/field.tsx";
-import { Icon } from "../../ui/icon.tsx";
+import { Icon, type IconName } from "../../ui/icon.tsx";
 import styles from "./line.module.css";
 
 interface Props {
@@ -12,12 +12,14 @@ interface Props {
   isWide?: boolean;
   /** Takes back what was changed. Undefined: nothing was. */
   onReset?: () => void;
+  /** What else can be done with it, behind its name. */
+  more?: { icon: IconName; tip: string; onPress: () => void };
   children: ReactNode;
 }
 
 /** One setting: its name, its control, and what puts it back to how it was before anybody changed it. */
-export function Line({ label, hint, isTall, isWide, onReset, children }: Props) {
-  const mark = onReset && (
+export function Line({ label, hint, isTall, isWide, onReset, more, children }: Props) {
+  const reset = onReset && (
     <button
       type="button"
       className={styles.reset}
@@ -32,6 +34,22 @@ export function Line({ label, hint, isTall, isWide, onReset, children }: Props) 
     >
       <Icon name="undo" />
     </button>
+  );
+  const mark = (reset || more) && (
+    <>
+      {reset}
+      {more && (
+        <button
+          type="button"
+          className={styles.reset}
+          aria-label={`${more.tip}: ${label}`}
+          data-tip={more.tip}
+          onClick={more.onPress}
+        >
+          <Icon name={more.icon} />
+        </button>
+      )}
+    </>
   );
   return (
     <div className={styles.line}>

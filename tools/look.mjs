@@ -109,7 +109,10 @@ async function take(page, name) {
   // What moves has come to rest, and the fonts are there.
   await page.evaluate(async () => {
     await document.fonts.ready;
-    const ends = document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity);
+    // What is in a card is asked by itself: the page says nothing of it.
+    const roots = [document, ...[...document.querySelectorAll(".host")].flatMap(({ shadowRoot }) => shadowRoot ?? [])];
+    const all = roots.flatMap((root) => root.getAnimations());
+    const ends = all.filter((a) => a.effect?.getComputedTiming().endTime !== Infinity);
     await Promise.allSettled(ends.map((a) => a.finished));
   });
   await page.screenshot({ path: `${OUT}/${name}.png` });
@@ -164,7 +167,11 @@ async function put([name, file]) {
 let token;
 try {
   token = await server.start();
-  await Promise.all(all.flatMap((state) => Object.entries(state.files ?? {})).map(put));
+  const files = all.flatMap((state) => Object.entries(state.files ?? {}));
+  const isScreen = ([name]) => name.startsWith("screens/");
+  // What a screen has on it is there before it.
+  await Promise.all(files.filter((one) => !isScreen(one)).map(put));
+  await Promise.all(files.filter(isScreen).map(put));
   const waiting = [...jobs];
   const one = async () => {
     for (let state = waiting.shift(); state; state = waiting.shift()) await look(state);

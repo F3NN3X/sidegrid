@@ -1,5 +1,6 @@
 // What can be said of each kind of part, in the words of docs/formats/elements.md. What a part has and isn't here is shown as it stands.
 import type { Only } from "../pick/value/found.ts";
+import { MOST } from "./limits.ts";
 
 export type Control =
   | { is: "value"; only?: Only }
@@ -22,6 +23,8 @@ export interface Field {
   control: Control;
   /** It can't be without. */
   isNeeded?: boolean;
+  /** Its file takes a setting there too, so that each card can choose it. A value, a text, an icon and an action always do. */
+  byCard?: boolean;
 }
 export interface Fields {
   title: string;
@@ -33,6 +36,7 @@ const need = (key: string, title: string, control: Control, hint?: string): Fiel
   ...f(key, title, control, hint),
   isNeeded: true,
 });
+const byCard = (field: Field): Field => ({ ...field, byCard: true });
 const choice = (options: Readonly<Record<string, string>>): Control => ({
   is: "choice",
   options: Object.entries(options).map(([value, title]) => ({ value, title })),
@@ -51,8 +55,8 @@ const align = f("align", "Where it stands", ALIGN);
 const upright = f("upright", "Stands instead of lies", SWITCH);
 const label = f("label", "Name", TEXT, "Left out, the value's own name.");
 const icon = f("icon", "Icon", ICON);
-const spin = f("spin", "Turns", { is: "number", min: 0, max: 6000 }, "A speed in rpm, or a value that is on.");
-const minutes = f("minutes", "Minutes back", MINUTES);
+const spin = byCard(f("spin", "Turns", { is: "number", min: 0, max: 6000 }, "A speed in rpm, or a value that is on."));
+const minutes = byCard(f("minutes", "Minutes back", MINUTES));
 const size = f(
   "size",
   "Size",
@@ -65,8 +69,8 @@ const fit = f("fit", "How it lies", choice({ contain: "All of it", cover: "Fills
 
 /** How a value is read, when it differs from what the value itself says. */
 const reading = [
-  f("min", "Lowest", { is: "number", min: -1e9, max: 1e9 }, "Where its scale begins."),
-  f("max", "Highest", { is: "number", min: -1e9, max: 1e9 }, "Where its scale ends."),
+  byCard(f("min", "Lowest", { is: "number", min: -1e9, max: 1e9 }, "Where its scale begins.")),
+  byCard(f("max", "Highest", { is: "number", min: -1e9, max: 1e9 }, "Where its scale ends.")),
 ];
 const format = f(
   "format",
@@ -98,7 +102,7 @@ const format = f(
 );
 const list = [
   f("where", "Only those for which", { is: "condition", none: "All of them are here." }),
-  f("limit", "At most", { is: "number", min: 1, max: 200 }),
+  byCard(f("limit", "At most", { is: "number", min: 1, max: 200 })),
   f(
     "overflow",
     "When there's no room for all",
@@ -169,7 +173,7 @@ const OF: Readonly<Record<string, Kind>> = {
   lamp: { shows: [need("lamp", "Value", value(...PLAIN))], looks: [size, colour] },
   gauge: { shows: [need("gauge", "Value", value("number")), label, icon], looks: [colour, ...reading, format] },
   rings: {
-    shows: [need("rings", "Values", { is: "values", least: 1, most: 4 }, "The first is the outermost.")],
+    shows: [need("rings", "Values", { is: "values", least: 1, most: MOST.rings }, "The first is the outermost.")],
     looks: [f("roles", "Colours", { is: "roles", of: "rings" }), colour, ...reading],
   },
   bar: {
@@ -193,7 +197,7 @@ const OF: Readonly<Record<string, Kind>> = {
   meter: { shows: [need("meter", "Value", value("meter"))], looks: [upright] },
   spectrum: { shows: [need("spectrum", "Value", value("series"))] },
   trend: {
-    shows: [need("trend", "Values", { is: "values", least: 1, most: 6 }), minutes],
+    shows: [need("trend", "Values", { is: "values", least: 1, most: MOST.lines }), minutes],
     looks: [
       f("roles", "Colours", { is: "roles", of: "trend" }),
       colour,
@@ -225,7 +229,7 @@ const OF: Readonly<Record<string, Kind>> = {
     shows: [need("timeline", "List", value(...LIST)), ...list.filter(({ key }) => key === "where" || key === "empty")],
     looks: [upright, colour],
   },
-  clock: { shows: [need("clock", "Time", value("time")), f("seconds", "A hand for the seconds", SWITCH)] },
+  clock: { shows: [need("clock", "Time", value("time")), byCard(f("seconds", "A hand for the seconds", SWITCH))] },
   image: {
     shows: [need("image", "Picture", value("picture")), f("letters", "Letters of, without a picture", TEXT)],
     looks: [
@@ -242,7 +246,10 @@ const OF: Readonly<Record<string, Kind>> = {
   },
   art: { shows: [need("art", "Weather", value("word"))], looks: [size] },
   web: {
-    shows: [need("web", "Address", TEXT), f("every", "Loads again after minutes", { is: "number", min: 0, max: 1440 })],
+    shows: [
+      need("web", "Address", TEXT),
+      byCard(f("every", "Loads again after minutes", { is: "number", min: 0, max: 1440 })),
+    ],
   },
   button: {
     shows: [need("button", "Text", TEXT, "Empty when it only has an icon."), icon],
@@ -254,7 +261,7 @@ const OF: Readonly<Record<string, Kind>> = {
 };
 
 const WHEN: readonly Field[] = [
-  f("if", "Only while", { is: "condition", none: "It is always here." }),
+  byCard(f("if", "Only while", { is: "condition", none: "It is always here." })),
   f("grow", "Its share of the room left", { is: "number", min: 0, max: 20 }),
   f(
     "drop",

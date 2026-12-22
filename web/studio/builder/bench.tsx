@@ -1,10 +1,12 @@
-import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
+import { type PointerEvent, type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Card, Widget } from "../../formats/types.ts";
-import { Button } from "../../ui/button.tsx";
+import { Button, Buttons } from "../../ui/button.tsx";
 import { Choice } from "../../ui/choice.tsx";
+import { Group } from "../../ui/details.tsx";
 import { type State as Color, Dot } from "../../ui/dot.tsx";
 import { Icon } from "../../ui/icon.tsx";
+import { Note } from "../../ui/note.tsx";
 import { Segments } from "../../ui/segments.tsx";
 import type { Around } from "../draw/around.ts";
 import { type AsDisplay, useDrawn } from "../draw/drawn.ts";
@@ -16,26 +18,36 @@ import { MINE } from "../files/whole.ts";
 import { FormProvider } from "../form/around.tsx";
 import type { Chosen } from "../form/settings.ts";
 import { go } from "../frame/address.ts";
-import { isKey, keysOf } from "../frame/keys/list.ts";
+import { isKey, keysOf, type ShortcutId } from "../frame/keys/list.ts";
 import { TEXTS, useKeys } from "../frame/keys.ts";
 import { Layout } from "../frame/layout.tsx";
+import { say } from "../frame/messages.tsx";
 import { useOffers } from "../frame/search/offers.ts";
 import { InTop } from "../frame/top.tsx";
 import { CalledHere } from "../pick/value/now.ts";
 import { originOf } from "../pick/widget/kinds.ts";
+import { AddDialog } from "./add.tsx";
+import { Arrangements } from "./arrangements.tsx";
 import canvas from "./canvas.module.css";
-import { Canvas, type Seen, Trail } from "./canvas.tsx";
+import { type Arranged, Canvas, type Seen, Trail } from "./canvas.tsx";
+import { Carried, carry } from "./carry.tsx";
+import type { Field } from "./fields.ts";
+import { useGate } from "./gate.tsx";
+import { arrangementOf, arrangementsOf, calledOf, placeOf, VIEW } from "./layouts.ts";
 import styles from "./list.module.css";
+import { add, copy, type Goal, goalOf, isNot, listAt, move, type Not, type Placed, remove, type Step } from "./move.ts";
+import { OwnSettings, Presets } from "./own-settings.tsx";
 import panel from "./panel.module.css";
 import { PartPanel, useWrong, WholePanel } from "./panel.tsx";
-import { FROM_SCRIPT, lineOf, listOf, type Part, partAt, pressed, register } from "./parts.ts";
+import { FROM_SCRIPT, lineOf, listOf, nameOf, type Part, partAt, pressed, register } from "./parts.ts";
 import { sourceFor, writtenAs } from "./put.ts";
 import { seatOf } from "./seat.ts";
-import { placeNow } from "./still.ts";
+import { tie } from "./settings.ts";
+import { onSeen, placeNow } from "./still.ts";
 import { Tree } from "./tree.tsx";
 import { Values } from "./values.tsx";
 import { useCalled, useFields } from "./words.ts";
-import type { Work } from "./work.ts";
+import { IS_GONE, type Work } from "./work.ts";
 
 /** The part that is chosen. */
 interface Kept {
@@ -57,6 +69,15 @@ function followed({ at, widget, under, id }: Kept, now: Widget): Kept | undefine
 const PLAIN: AsDisplay = { effects: "none" };
 const NOTHING: readonly Seen[] = [];
 const VALUES = 'nav input[type="search"]';
+const STEPS: readonly (Step & ShortcutId)[] = ["earlier", "later", "out", "into"];
+const lineIn = (at: string) => document.querySelector<HTMLElement>(`nav [data-line="${CSS.escape(at)}"]`);
+
+/** Where the choice is after one went: at the next one there, the one before it, or what it was in. */
+function after(widget: Widget, at: string): string | undefined {
+  const { box, way, number } = listAt(at) ?? {};
+  const all = box === undefined ? [] : [at, `${box}/${way}/${Number(number) - 1}`, box];
+  return all.find((one) => partAt(widget, one));
+}
 
 export interface BenchProps {
   work: Work;
@@ -72,7 +93,8 @@ export interface BenchProps {
 }
 
 /** The widget in three sizes, its parts on the left, and what can be said of the chosen one on the right. */
-export function Bench({ work, around, from, saved, trouble, tools, onSave }: BenchProps) {
+export function Bench({ work: given, around, from, saved, trouble, tools, onSave }: BenchProps) {
+  const { work, question } = useGate(given, around);
   const { name, widget, isMine } = work;
   // Before anything of it is drawn.
   useMemo(() => register(widget), [widget]);
@@ -90,10 +112,14 @@ export function Bench({ work, around, from, saved, trouble, tools, onSave }: Ben
   const [tried, setTried] = useState<{ of: Card; chosen: Chosen | undefined }>();
   const chosenSettings =
     tried && tried.of.id === seat.card.id ? tried.chosen : (seat.card.settings as Chosen | undefined);
+  /** The arrangement that every size shows, because the user asked for it. Otherwise each has its own. */
+  const [asked, showArrangement] = useState<string>();
+  const shown = asked !== undefined && arrangementsOf(widget).includes(asked) ? asked : undefined;
   const card = useMemo((): Card => {
     const { settings: _, ...rest } = seat.card;
-    return { ...rest, ...(chosenSettings && { settings: chosenSettings as Card["settings"] }) };
-  }, [seat, chosenSettings]);
+    const settings = chosenSettings && { settings: chosenSettings as Card["settings"] };
+    return { ...rest, ...settings, ...(shown && { layout: shown }) };
+  }, [seat, chosenSettings, shown]);
   const onChosen = useCallback(
     (to: (now: Chosen | undefined) => Chosen | undefined) =>
       setTried((now) => {
@@ -111,6 +137,12 @@ export function Bench({ work, around, from, saved, trouble, tools, onSave }: Ben
   const [tab, setTab] = useState<"parts" | "values">("parts");
   const [target, setTarget] = useState<string>();
   const [seen, setSeen] = useState<readonly Seen[]>(NOTHING);
+  const [arranged, setArranged] = useState<Arranged>({ by: {}, shown: [] });
+  const onDrawn = useCallback((all: readonly Seen[], arranged: Arranged) => {
+    setSeen(all);
+    setArranged(arranged);
+  }, []);
+  const [isAdding, setAdding] = useState(false);
   const [isTold, setTold] = useState(false);
   const part = widget.script ? undefined : partAt(widget, choice?.at);
   const line = part ? lineOf(widget, part.at) : [];
@@ -133,6 +165,84 @@ export function Bench({ work, around, from, saved, trouble, tools, onSave }: Ben
     },
     [widget],
   );
+  /** Does something with the parts as they were seen, on what is there by now, and the choice goes along. */
+  const arrange = (does: (now: Widget, find: (at: string) => string | undefined) => Placed | Not | undefined) => {
+    const seen = work.widget;
+    let done: Placed | Not | undefined;
+    const isInList = document.activeElement?.closest('[role="tree"]') != null;
+    const then = () => {
+      if (!done || isNot(done)) return;
+      const { at, widget } = done;
+      const id = at !== undefined && placeNow(seen, choice?.at ?? "", widget) === at ? choice?.id : ++count.current;
+      flushSync(() => setChoice(at === undefined ? undefined : { at, widget, id: id ?? 0 }));
+      if (isInList && at !== undefined) lineIn(at)?.focus();
+    };
+    const change = (now: Widget) => {
+      done = does(now, (at) => placeNow(seen, at, now));
+      return done && !isNot(done) ? done.widget : undefined;
+    };
+    work.change(change, { isWhole: true }, { then });
+    if (!done) say(IS_GONE);
+    else if (isNot(done)) say(`${done.why}.`);
+  };
+  const put = (at: string, goal: Goal) =>
+    arrange((now, find) => {
+      const [own, to] = [find(at), find(goal.at)];
+      return own === undefined || to === undefined ? undefined : move(now, own, { ...goal, at: to });
+    });
+  const step = (at: string, by: Step) => {
+    const goal = goalOf(widget, at, by);
+    if (isNot(goal)) say(`${goal.why}.`);
+    else put(at, goal);
+  };
+  const takeAway = (at: string) =>
+    arrange((now, find) => {
+      const own = find(at);
+      const gone = own === undefined ? undefined : remove(now, own);
+      return !gone || isNot(gone) ? gone : { ...gone, at: after(gone.widget, own as string) };
+    });
+  const copyIt = (at: string) =>
+    arrange((now, find) => {
+      const own = find(at);
+      return own === undefined ? undefined : copy(now, own);
+    });
+  /** Each card can choose this field of the chosen part from now on. */
+  const onTie = (field: Field) => {
+    if (!part) return;
+    const { at, spec } = part;
+    const called =
+      field.control.is === "condition"
+        ? `Show ${nameOf(spec).toLowerCase()}`
+        : `${nameOf(spec)}: ${field.title.toLowerCase()}`;
+    work.change(
+      (now) => {
+        const place = placeNow(widget, at, now);
+        const own = partAt(now, place)?.spec;
+        const tied = own && tie(now, own, field, called);
+        const next = tied && onSeen(now, place as string, () => tied.spec)(now);
+        return next && { ...next, settings: tied.settings as Widget["settings"] };
+      },
+      { isWhole: true },
+    );
+    say(`Each card can choose “${called}” now.`);
+  };
+  // A drag goes on while the widget changes: it asks here, each time, for how it is by then.
+  const now = useRef({ widget, choose, put });
+  now.current = { widget, choose, put };
+  /** Something came down on a part: let go there it is a press, and otherwise the part goes along. */
+  const hold = (next: string, event: PointerEvent, onStill?: () => void) => {
+    const isInChosen = part && listAt(part.at) && next.startsWith(`${part.at}/`);
+    carry(event, isInChosen ? part.at : next, {
+      now: () => now.current.widget,
+      onStill,
+      onBegin: (at) => now.current.choose(at),
+      onDrop: (at, goal) => now.current.put(at, goal),
+    });
+  };
+  const onHold = (next: string | undefined, event: PointerEvent) => {
+    if (next === undefined || next.startsWith(FROM_SCRIPT)) onPress(next);
+    else hold(next, event, () => onPress(next));
+  };
   const toValues = () => {
     flushSync(() => setTab("values"));
     document.querySelector<HTMLElement>(VALUES)?.focus();
@@ -155,6 +265,16 @@ export function Bench({ work, around, from, saved, trouble, tools, onSave }: Ben
     save();
   }, "dialog");
   useKeys((event) => {
+    const isAtDetails = (event.target as Element).closest?.("aside") !== null;
+    if (part && !isAtDetails) {
+      const by = STEPS.find((id) => isKey(event, id));
+      const isCopy = isKey(event, "copyPart");
+      if (by || isCopy || isKey(event, "deletePart")) {
+        event.preventDefault();
+        if (by) return step(part.at, by);
+        return isCopy ? copyIt(part.at) : takeAway(part.at);
+      }
+    }
     const does = isKey(event, "redo") ? work.redo : isKey(event, "undo") ? work.undo : undefined;
     if (does) {
       does();
@@ -162,6 +282,9 @@ export function Bench({ work, around, from, saved, trouble, tools, onSave }: Ben
     } else if (isKey(event, "back")) {
       if (tab === "values") toParts();
       else if (part) setChoice(undefined);
+    } else if (isKey(event, "addPart") && !widget.script) {
+      event.preventDefault();
+      setAdding(true);
     } else if (isKey(event, "findValue") && !widget.script) {
       event.preventDefault();
       toValues();
@@ -182,6 +305,9 @@ export function Bench({ work, around, from, saved, trouble, tools, onSave }: Ben
   );
   const settings = { chosen: chosenSettings, onChosen };
   const source = sourceFor(name, widget);
+  const own = part && arrangementOf(part.at);
+  const isAway = own !== undefined && arranged.shown.length > 0 && !arranged.shown.includes(own);
+  const root = placeOf(shown ?? arranged.now ?? VIEW);
   const inTop = (
     <InTop>
       <Button kind="bare" className={top.screens} onClick={leave}>
@@ -234,15 +360,24 @@ export function Bench({ work, around, from, saved, trouble, tools, onSave }: Ben
             }}
           >
             {!widget.script && (
-              <Segments
-                label="What is listed"
-                options={[
-                  { value: "parts", title: "Parts" },
-                  { value: "values", title: "Values" },
-                ]}
-                value={tab}
-                onValue={setTab}
-              />
+              <div className={styles.head}>
+                <Segments
+                  label="What is listed"
+                  options={[
+                    { value: "parts", title: "Parts" },
+                    { value: "values", title: "Values" },
+                  ]}
+                  value={tab}
+                  onValue={setTab}
+                />
+                <Button
+                  icon="plus"
+                  tip={`Add a part beside the chosen one, or into it (${keysOf("addPart")})`}
+                  onClick={() => setAdding(true)}
+                >
+                  Add
+                </Button>
+              </div>
             )}
             <Listed work={work} part={part}>
               {tab === "values" && !widget.script ? (
@@ -258,6 +393,7 @@ export function Bench({ work, around, from, saved, trouble, tools, onSave }: Ben
                   {...{ widget, seen }}
                   chosen={part?.at}
                   onChoose={choose}
+                  onHold={(at, event) => hold(at, event)}
                   onEnter={() => document.querySelector<HTMLElement>('aside[aria-label="Details"]')?.focus()}
                 />
               )}
@@ -272,10 +408,57 @@ export function Bench({ work, around, from, saved, trouble, tools, onSave }: Ben
                   {...{ work, part, fields, ...settings }}
                   written={(id) => writtenAs(id, source, card.connection)}
                   onClose={() => setChoice(undefined)}
-                  {...{ wrong, trouble }}
-                />
+                  {...{ wrong, trouble, onTie }}
+                >
+                  <Group>
+                    {isAway && (
+                      <Note>
+                        <p>{`It is in the arrangement “${calledOf(own)}”, which isn't shown now.`}</p>
+                        <Button onClick={() => showArrangement(own)}>Show it</Button>
+                      </Note>
+                    )}
+                    <Buttons>
+                      <Button
+                        icon="copy"
+                        tip={`A copy beside it (${keysOf("copyPart")})`}
+                        onClick={() => copyIt(part.at)}
+                      >
+                        Copy
+                      </Button>
+                      <Button
+                        icon="trash"
+                        tip={`With all that is in it (${keysOf("deletePart")})`}
+                        onClick={() => takeAway(part.at)}
+                      >
+                        Delete
+                      </Button>
+                      <Button
+                        kind="bare"
+                        icon="up"
+                        tip={`Earlier (${keysOf("earlier")})`}
+                        onClick={() => step(part.at, "earlier")}
+                      />
+                      <Button
+                        kind="bare"
+                        icon="down"
+                        tip={`Later (${keysOf("later")})`}
+                        onClick={() => step(part.at, "later")}
+                      />
+                    </Buttons>
+                  </Group>
+                </PartPanel>
               ) : (
-                <WholePanel {...{ work, whose, wrong, trouble, ...settings }} />
+                <WholePanel {...{ work, whose, wrong, trouble, ...settings }}>
+                  {!widget.script && (
+                    <Arrangements
+                      {...{ work, arranged, shown }}
+                      isOnPage={seat.on !== undefined}
+                      onShow={showArrangement}
+                    />
+                  )}
+                  <OwnSettings work={work} onChoose={choose} />
+                  <Presets work={work} {...settings} />
+                </WholePanel>
               )
             }
           </Listed>
@@ -283,10 +466,10 @@ export function Bench({ work, around, from, saved, trouble, tools, onSave }: Ben
         detailsOf={part ? `part ${choice?.id}` : "widget"}
       >
         <Canvas
-          {...{ name, widget, seat, card, target, onPress }}
+          {...{ name, widget, seat, card, target, onHold }}
           on={MINE + (on ?? "none")}
           chosen={part?.at}
-          onSeen={setSeen}
+          onSeen={onDrawn}
           before={
             isMine &&
             !isTold &&
@@ -300,6 +483,12 @@ export function Bench({ work, around, from, saved, trouble, tools, onSave }: Ben
           }
         >
           {!widget.script && <Trail line={line} onChoose={choose} />}
+          {shown && (
+            <div className={canvas.wears}>
+              <small>{`Every size shows “${calledOf(shown)}”`}</small>
+              <Button onClick={() => showArrangement(undefined)}>As on a card</Button>
+            </div>
+          )}
           {screens.length > 0 && (
             <div className={canvas.wears}>
               <small>In the theme of</small>
@@ -313,6 +502,26 @@ export function Bench({ work, around, from, saved, trouble, tools, onSave }: Ben
           )}
         </Canvas>
       </Layout>
+      {isAdding && (
+        <AddDialog
+          {...{ widget, around, root }}
+          worn={seat.worn}
+          on={MINE + (on ?? "none")}
+          // Beside one that nobody sees it would seem that nothing happens.
+          chosen={isAway ? undefined : part}
+          onAdd={(goal, made) => {
+            setAdding(false);
+            setTab("parts");
+            arrange((now, find) => {
+              const at = find(goal.at);
+              return at === undefined ? undefined : add(now, { ...goal, at }, made);
+            });
+          }}
+          onClose={() => setAdding(false)}
+        />
+      )}
+      <Carried />
+      {question}
     </FormProvider>
   );
 }

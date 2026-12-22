@@ -17,7 +17,7 @@ import type { Widget, WireUnits, WireValue } from "../../../formats/types.ts";
 import { clock } from "../../../screen/source.ts";
 import { useAround } from "../../draw/around.ts";
 import { theLive } from "../../live.ts";
-import { allOf, type Found, hasNames, type Only } from "./found.ts";
+import { allOf, type Found, hasNames, isOffered, type Only } from "./found.ts";
 import { written } from "./written.ts";
 
 const NONE: readonly never[] = [];
@@ -61,12 +61,19 @@ function useRows(lists: readonly WireValue[]): ReadonlyMap<string, readonly unkn
   return rows;
 }
 
+/** What can be chosen in here instead of every value there is, such as only the settings of a widget. */
+export const Offered = createContext<readonly Found[] | undefined>(undefined);
+
 /** Every value there is to choose. The same list as long as nothing of it is another. */
 export function useValues(only?: Only): readonly Found[] {
+  const offered = useContext(Offered);
   const { known = NONE, sources = NONE } = useAround() ?? {};
   const rows = useRows(useMemo(() => known.filter(hasNames), [known]));
   const answers = useAnswers();
-  return useMemo(() => allOf({ known, sources, rows, answers, only }), [known, sources, rows, answers, only]);
+  return useMemo(
+    () => offered?.filter(({ type }) => isOffered(type, only)) ?? allOf({ known, sources, rows, answers, only }),
+    [offered, known, sources, rows, answers, only],
+  );
 }
 
 /** Reads values by their names as a card does. */

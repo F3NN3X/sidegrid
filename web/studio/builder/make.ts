@@ -3,9 +3,11 @@ import type { Screen, Widget } from "../../formats/types.ts";
 import type { Around } from "../draw/around.ts";
 import type { Change, Doc, State } from "../files/document.ts";
 import { idOf, makeOwn } from "../files/own.ts";
+import { settled } from "../files/settled.ts";
 import { troubleOf } from "../files/trouble.ts";
 import { files } from "../files/use.ts";
 import { MINE } from "../files/whole.ts";
+import { fitted } from "./lost.ts";
 
 /** The card that the user came from. */
 export interface From {
@@ -28,45 +30,34 @@ export function cardFrom(around: Around, widget: string, from: { screen?: string
 const shows = (screen: Screen | undefined, id: string, widget: string) =>
   screen?.pages.some(({ cards }) => cards.some((card) => card.id === id && card.widget === widget)) === true;
 
-/** The card shows this widget from now on, unless somebody gave it another one meanwhile. */
+/** The card shows this widget from now on, unless somebody gave it another one meanwhile. What it chose and that one hasn't goes. */
 const onCard =
-  (id: string, from: string, to: string): Change<Screen> =>
+  (id: string, from: string, to: string, widget: Widget): Change<Screen> =>
   (screen) => {
     if (!shows(screen, id, from)) return undefined;
     const pages = screen.pages.map((page) => ({
       ...page,
-      cards: page.cards.map((card) => (card.id === id && card.widget === from ? { ...card, widget: to } : card)),
+      cards: page.cards.map((card) =>
+        card.id === id && card.widget === from ? fitted({ ...card, widget: to }, widget) : card,
+      ),
     }));
     return { ...screen, pages: pages as Screen["pages"] };
   };
 
-/** How it stands once the server has said something: read, saved or refused. While it can't, it is waited for. */
-function settled<T extends object>(file: Doc<T>, onAway: () => void): Promise<State<T>> {
-  return new Promise((done) => {
-    let stop = () => {};
-    const look = () => {
-      const now = file.state();
-      if (now.is === "gone" || now.is === "waiting") return onAway();
-      if (now.is === "reading" || now.is === "saving") return;
-      done(now);
-      // It can be there at once, before anybody knows how to stop.
-      queueMicrotask(() => stop());
-    };
-    stop = file.listen(look);
-    look();
-  });
-}
-
 /** Changes the file as the server has it, and not as it was held here since it was last looked at. How it stands then. */
 async function changed<T extends object>(file: Doc<T>, change: Change<T>, onAway: () => void): Promise<State<T>> {
+  const waits = () => {
+    onAway();
+    return true;
+  };
   // It is only read again while somebody listens.
   const stop = file.listen(() => {});
   try {
     await file.flush();
-    const read = await settled(file, onAway);
+    const read = await settled(file, { waits });
     if (!read.doc) return read;
     file.change(change);
-    return await settled(file, onAway);
+    return await settled(file, { waits });
   } finally {
     stop();
   }
@@ -107,8 +98,8 @@ export async function make({ from, title, whole, card, around, onAway }: Asked):
     troubleOf(now),
     isLost && "Something you changed isn't in it: the widget it was made from is another one by now.",
   ];
-  if (card) {
-    const screen = await changed(files.open("screens", card.screen), onCard(card.card, from, name), onAway);
+  if (card && now.doc) {
+    const screen = await changed(files.open("screens", card.screen), onCard(card.card, from, name, now.doc), onAway);
     const isShown = troubleOf(screen) === undefined && shows(screen.doc, card.card, name);
     trouble.push(!isShown && `The card on ${card.page} still shows the one before.`);
   }

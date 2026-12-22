@@ -1,5 +1,6 @@
 import {
   type CSSProperties,
+  type PointerEvent,
   type ReactNode,
   useCallback,
   useEffect,
@@ -8,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { arrange } from "../../engine/arrange.ts";
 import type { Size } from "../../engine/grid/place.ts";
 import type { Drawn } from "../../engine/source.ts";
 import type { Card, Widget } from "../../formats/types.ts";
@@ -16,7 +18,9 @@ import { Drawing } from "../draw/drawing.tsx";
 import { type AsDisplay, useDrawn } from "../draw/drawn.ts";
 import { oneCard } from "../draw/one.ts";
 import { grown, largeOf, STEPS, sizesOf } from "../draw/sizes.ts";
+import { useFormAround } from "../form/around.tsx";
 import styles from "./canvas.module.css";
+import { calledOf } from "./layouts.ts";
 import { FROM_SCRIPT, KINDS, nameOf, type Part, partAt } from "./parts.ts";
 import type { Seat } from "./seat.ts";
 
@@ -32,7 +36,15 @@ const WORDS = 126;
 /** With less than this there is room for one at a time. */
 const NARROW = 620;
 
-type Which = "small" | "page" | "large";
+export type Which = "small" | "page" | "large";
+export interface Arranged {
+  /** Which arrangement each size has now, also one that isn't on show. */
+  by: Partial<Record<Which, string>>;
+  /** Those that are on show, in any size. */
+  shown: readonly string[];
+  /** The one that is meant where nothing else says which: that of the page, or of the only size there is room for. */
+  now?: string;
+}
 type Place = { left: number; top: number; width: number; height: number };
 
 /** A part that is drawn from a script stands nowhere in the file. */
@@ -41,17 +53,23 @@ export interface Seen {
   depth: number;
 }
 
-const isSeen = (node: Element) => node.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+export const isSeen = (node: Element) => node.checkVisibility({ opacityProperty: true, visibilityProperty: true });
 const rootIn = (frame: Element | null) => frame?.querySelector(".host")?.shadowRoot ?? undefined;
 const drawnIn = (root: ShadowRoot | undefined) => [...(root?.querySelectorAll<HTMLElement>("[data-at]") ?? [])];
 
-/** Where the smallest part under this place of the window stands in the file. */
-function under(frame: Element | null, x: number, y: number): HTMLElement | undefined {
+/** The smallest part under this place of the window, of those that are meant. */
+export function under(
+  frame: Element | null,
+  x: number,
+  y: number,
+  isMeant: (node: HTMLElement) => boolean = () => true,
+): HTMLElement | undefined {
   let found: { node: HTMLElement; size: number } | undefined;
   for (const node of drawnIn(rootIn(frame))) {
     const { left, top, width, height } = node.getBoundingClientRect();
     if (x < left || y < top || x > left + width || y > top + height || width * height === 0) continue;
-    if ((!found || width * height <= found.size) && isSeen(node)) found = { node, size: width * height };
+    if ((!found || width * height <= found.size) && isMeant(node) && isSeen(node))
+      found = { node, size: width * height };
   }
   return found?.node;
 }
@@ -94,17 +112,20 @@ interface ViewProps {
   size: Size;
   k: number;
   place: { left: number; top: number } | undefined;
+  /** Which of its arrangements it has in this size. */
+  arrangement: string | undefined;
   chosen: string | undefined;
   /** Where something that is dragged would go. */
   target: string | undefined;
-  onPress: (at: string | undefined) => void;
+  /** The pointer came down on it, or beside every part. */
+  onHold: (at: string | undefined, event: PointerEvent) => void;
   onSeen: (which: Which, seen: readonly Seen[]) => void;
 }
 
 /** The widget in one size. A press chooses a part of it, and what is chosen has a line round it wherever it is drawn. */
 function View(props: ViewProps) {
-  const { which, title, caption, on, name, widget, seat, card, size, k, place, chosen, target, onPress, onSeen } =
-    props;
+  const { which, title, caption, on, name, widget, seat, card, size, k, place, arrangement } = props;
+  const { chosen, target, onHold, onSeen } = props;
   const drawn = useOne(name, widget, seat, card, size);
   const frame = useRef<HTMLDivElement>(null);
   const [isTooSmall, setTooSmall] = useState(false);
@@ -184,8 +205,8 @@ function View(props: ViewProps) {
           setOver((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next));
         }}
         onPointerLeave={() => setOver(undefined)}
-        onPointerDown={({ button, clientX, clientY }) =>
-          button === 0 && onPress(under(frame.current, clientX, clientY)?.dataset.at)
+        onPointerDown={(event) =>
+          event.button === 0 && onHold(under(frame.current, event.clientX, event.clientY)?.dataset.at, event)
         }
       >
         <div className={styles.inside}>{drawn && <Drawing name={on} drawn={drawn} />}</div>
@@ -199,7 +220,10 @@ function View(props: ViewProps) {
       </div>
       <figcaption className={styles.caption} data-too-small={isTooSmall || undefined}>
         <span>{isTooSmall ? `${title}: too small` : caption}</span>
-        <small>{`${Math.round(width)} × ${Math.round(height)}`}</small>
+        <small>
+          {`${Math.round(width)} × ${Math.round(height)}`}
+          {widget.layouts && arrangement && `, ${calledOf(arrangement)}`}
+        </small>
       </figcaption>
     </figure>
   );
@@ -290,9 +314,9 @@ function arranged(room: Size, sizes: readonly Size[]): Laid {
   return { k, at };
 }
 
-interface Props extends Pick<ViewProps, "on" | "name" | "widget" | "seat" | "card" | "chosen" | "target" | "onPress"> {
-  /** All that is drawn now, in any of the sizes. */
-  onSeen: (seen: readonly Seen[]) => void;
+interface Props extends Pick<ViewProps, "on" | "name" | "widget" | "seat" | "card" | "chosen" | "target" | "onHold"> {
+  /** All that is drawn now, in any of the sizes, and which arrangement each of them shows. */
+  onSeen: (seen: readonly Seen[], arranged: Arranged) => void;
   /** Over the sizes, and under them. */
   before?: ReactNode;
   children?: ReactNode;
@@ -327,7 +351,15 @@ export function Canvas({ onSeen, before, children, ...view }: Props) {
       { which: "large", title: "Large", caption: "Large", size: largeOf(page) },
     ] as const;
   }, [width, height, on, least]);
+  const { names, readers } = useFormAround();
   const isNarrow = room !== undefined && room.width < NARROW;
+  // Its room and its settings say which, and not what is drawn: with nothing to show no part of it is.
+  const arrangements = useMemo((): Arranged => {
+    const of = (size: Size) => readers.once((look) => arrange(widget, card, size, names, look))?.name;
+    const by = Object.fromEntries(all.map((one) => [one.which, of(one.size)])) as Arranged["by"];
+    const now = by[isNarrow ? which : "page"];
+    return { by, now, shown: (isNarrow ? [now] : Object.values(by)).filter((one) => one !== undefined) };
+  }, [all, widget, card, names, readers, isNarrow, which]);
   const shown = isNarrow ? all.filter((one) => one.which === which) : all;
   const laid =
     room &&
@@ -341,27 +373,33 @@ export function Canvas({ onSeen, before, children, ...view }: Props) {
   const tell = useCallback(
     (from: Which, now: readonly Seen[]) => {
       seen.current.set(from, now);
-      const every = [...new Map([...seen.current.values()].flat().map((one) => [one.at, one])).values()];
+      // What isn't there any more shows nothing.
+      const there = [...seen.current].filter(([one]) => !isNarrow || one === which).flatMap(([, all]) => all);
+      const every = [...new Map(there.map((one) => [one.at, one])).values()];
       // What a script draws has no place, so there it is what one of the sizes shows.
       const next = widget.script ? now : every;
-      const text = JSON.stringify(next);
+      const text = JSON.stringify([next, arrangements]);
       if (text === told.current) return;
       told.current = text;
-      onSeen(next);
+      onSeen(next, arrangements);
     },
-    [onSeen, widget],
+    [onSeen, widget, arrangements, isNarrow, which],
   );
-  useEffect(() => {
-    // What isn't there any more shows nothing.
-    if (isNarrow) for (const one of seen.current.keys()) if (one !== which) seen.current.delete(one);
-  }, [isNarrow, which]);
   return (
     <div className={styles.canvas}>
       {before}
       <div ref={box} className={styles.sizes}>
         {laid &&
           shown.map((one, i) => (
-            <View key={one.which} {...view} {...one} k={laid.k} place={laid.at[i]} onSeen={tell} />
+            <View
+              key={one.which}
+              {...view}
+              {...one}
+              k={laid.k}
+              place={laid.at[i]}
+              arrangement={arrangements.by[one.which]}
+              onSeen={tell}
+            />
           ))}
       </div>
       <Probe key={round} {...view} widget={still} card={stillCard} onFound={setLeast} />
@@ -384,7 +422,7 @@ export function Canvas({ onSeen, before, children, ...view }: Props) {
 export function Trail({ line, onChoose }: { line: readonly Part[]; onChoose: (at: string) => void }) {
   return (
     <nav className={styles.trail} aria-label="Where the part is">
-      {line.length === 0 && <span>Press a part to change it. Press again for what it lies in.</span>}
+      {line.length === 0 && <span>Press a part to change it, or drag it. Press again for what it lies in.</span>}
       {line.map(({ at, spec }, i) => (
         <span key={at}>
           {i > 0 && <i aria-hidden="true">›</i>}

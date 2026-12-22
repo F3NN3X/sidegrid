@@ -18,6 +18,8 @@ export interface Found {
   from: string;
   /** Nobody gives the values of its source now. */
   isAway: boolean;
+  /** What it is now, when the server has no value by this name. */
+  now?: string;
 }
 
 /** Sidegrid's own sources in the order they are looked for. The connections of plugins come after them, and at last what has no meaning. */

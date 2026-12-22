@@ -7,6 +7,8 @@ export interface Copy {
   /** Some of it was sent, and no answer had come yet: it can have been in the file, and taken out again since. */
   isSent: boolean;
   parts: Part[];
+  /** It is put back whole or not at all. */
+  isWhole?: boolean;
 }
 
 /** What a window that is closed kept. */

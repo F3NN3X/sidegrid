@@ -129,7 +129,8 @@ export function ValueList({ found, asked, onAsk, chosen, none, onChoose, onDrag 
 
 /** What it is called, what it is now, and where it is from. Drawn again only when that is something else. */
 const Told = memo(function Told({ line, reads }: { line: Found; reads: Reads }) {
-  const now = useNow(line.id, reads);
+  const live = useNow(line.id, reads);
+  const now = line.now ?? live;
   const isNone = line.isAway || now === "";
   return (
     <>

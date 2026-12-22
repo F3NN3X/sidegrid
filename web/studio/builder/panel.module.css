@@ -102,3 +102,41 @@
   gap: 8px;
   color: var(--dim);
 }
+
+.arrangements {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.arrangements > li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.arrangements > li > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.arrangements b {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arrangements small {
+  color: var(--dim);
+}
+
+.uses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}

@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useEffect, useMemo, useRef } from "react";
+import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef } from "react";
 import type { Widget } from "../../formats/types.ts";
 import { isPlain } from "../frame/keys/list.ts";
 import type { Seen } from "./canvas.tsx";
@@ -13,10 +13,12 @@ interface Props {
   onChoose: (at: string) => void;
   /** On to what can be said of the chosen one. */
   onEnter: () => void;
+  /** The pointer came down on one: it can be taken along. */
+  onHold: (at: string, event: PointerEvent) => void;
 }
 
 /** Every part of the widget, also those that show nothing now. The keys go through them. */
-export function Tree({ widget, chosen, seen, onChoose, onEnter }: Props) {
+export function Tree({ widget, chosen, seen, onChoose, onEnter, onHold }: Props) {
   const own = useRef<HTMLDivElement>(null);
   const said = useSaid(widget);
   const parts = partsOf(widget);
@@ -87,6 +89,7 @@ export function Tree({ widget, chosen, seen, onChoose, onEnter }: Props) {
           data-tip={[says, !isShown.has(at) && "It shows nothing now"].filter(Boolean).join(". ") || undefined}
           className={styles.line}
           style={{ paddingLeft: 10 + Math.min(depth, 9) * 14 }}
+          onPointerDown={(event) => event.button === 0 && onHold(at, event)}
           onClick={() => onChoose(at)}
         >
           {of && hasSeveral && <small className={styles.of}>{of}</small>}
