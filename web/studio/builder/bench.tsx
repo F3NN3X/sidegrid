@@ -14,10 +14,12 @@ import top from "../draw/line.module.css";
 import { oneCard } from "../draw/one.ts";
 import { lastOpen, ownOf } from "../draw/own.ts";
 import { placesOfWidget } from "../draw/used.ts";
+import { whoseIs } from "../draw/whose.ts";
 import { MINE } from "../files/whole.ts";
 import { FormProvider } from "../form/around.tsx";
 import type { Chosen } from "../form/settings.ts";
 import { go } from "../frame/address.ts";
+import { FileMenu } from "../frame/export/file-menu.tsx";
 import { isKey, keysOf, type ShortcutId } from "../frame/keys/list.ts";
 import { TEXTS, useKeys } from "../frame/keys.ts";
 import { Layout } from "../frame/layout.tsx";
@@ -26,7 +28,6 @@ import { useOffers } from "../frame/search/offers.ts";
 import { InTop } from "../frame/top.tsx";
 import { useUnsaved } from "../frame/unsaved.tsx";
 import { CalledHere } from "../pick/value/now.ts";
-import { originOf } from "../pick/widget/kinds.ts";
 import { AddDialog } from "./add.tsx";
 import { Arrangements } from "./arrangements.tsx";
 import canvas from "./canvas.module.css";
@@ -329,12 +330,7 @@ export function Bench(props: BenchProps) {
   const { width, height, worn } = seat;
   const screen = useMemo(() => oneCard(worn, card, width, height), [worn, card, width, height]);
   const drawn = useDrawn(screen, PLAIN);
-  const whose =
-    originOf(name) === "mine"
-      ? "Yours"
-      : originOf(name) === "sidegrid"
-        ? "Of Sidegrid"
-        : `From ${around.packages[name.split("/")[0] ?? ""] ?? name}`;
+  const whose = whoseIs(name, around);
   const pages = places.map(({ title, pages, isEverywhere }) =>
     isEverywhere ? `${title}, on every page` : `${title} (${pages.map((page) => page.title).join(", ")})`,
   );
@@ -357,6 +353,7 @@ export function Bench(props: BenchProps) {
           <small>{whose}</small>
         </span>
       </h1>
+      <FileMenu exports={isMine ? [{ title: "Export this widget…", what: { kind: "widget", name } }] : []} />
       <span className={top.space} />
       {tools}
       <p className={panel.saved} role="status" aria-label="How it is saved">
@@ -379,7 +376,7 @@ export function Bench(props: BenchProps) {
         tip={`Its file as text, beside the sizes (${keysOf("file")})`}
         onClick={() => (isFile ? onFile(false) : toFile())}
       >
-        File
+        As text
       </Button>
       <Button kind="bare" icon="undo" tip={`Undo (${keysOf("undo")})`} disabled={!steps.canUndo} onClick={steps.undo} />
       <Button kind="bare" icon="redo" tip={`Redo (${keysOf("redo")})`} disabled={!steps.canRedo} onClick={steps.redo} />

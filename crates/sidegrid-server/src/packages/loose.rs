@@ -1,8 +1,8 @@
 //! A file that somebody opens and that is no package: a screen, a theme or a widget by itself is put into one, and is then looked at, asked
 //! about and installed as any other. All else is told what it is.
 use super::Not;
-use super::offer::wrong;
-use super::wrap::{Wrapped, errors, short};
+use super::offer::errors;
+use super::wrap::{Wrapped, short};
 use crate::store::Store;
 use serde_json::{Value, json};
 use sidegrid_formats::Known;
@@ -98,8 +98,8 @@ pub fn package<'a>(store: &Store, bytes: &'a [u8]) -> Result<(Cow<'a, [u8]>, Vec
     match wrapped.pack(store, &title, NOBODY)? {
         Ok((_, bytes)) => Ok((bytes.into(), left)),
         Err(report) => {
-            debug_assert!(errors(&report).next().is_some());
-            Err(wrong(report))
+            let (errors, more) = errors(report);
+            Err(Not::Loose(kind, errors, more))
         }
     }
 }

@@ -2,17 +2,10 @@ import type { PointerEvent } from "react";
 import type { Screen } from "../../formats/types.ts";
 import { MenuButton, type MenuItem } from "../../ui/menu.tsx";
 import { Picture } from "../draw/picture.tsx";
+import type { Own } from "../files/deleted-screens.ts";
 import styles from "./cards.module.css";
 import { target } from "./carry.tsx";
 import { MINE } from "./server.ts";
-
-/** One of the user's screens. */
-export interface Own {
-  id: string;
-  title: string;
-  /** Left out: its file can't be read now. */
-  doc?: Screen;
-}
 
 /** Its size and how much is in it. */
 export const sizeOf = ({ size, pages }: Screen) =>

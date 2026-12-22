@@ -251,5 +251,14 @@ const listen = (call: () => void) => {
   return () => listeners.delete(call);
 };
 
+/**
+ * The same with the screens as the server has them now: what was told of one just before can be on its way. Undefined when it
+ * can't say.
+ */
+export async function withScreensNow(around: Around): Promise<Around | undefined> {
+  const parts = await read<WireParts>("/api/parts");
+  return parts && { ...around, screens: named(parts.screens, around.screens) };
+}
+
 /** Undefined until all of it is there. */
 export const useAround = () => useSyncExternalStore(listen, () => whole);

@@ -7,6 +7,7 @@ use axum::body::Bytes;
 use axum::extract::{Path, State};
 use axum::http::{StatusCode, Uri};
 use axum::response::IntoResponse;
+use sidegrid_formats::Rule;
 use sidegrid_formats::types::{WireInstall, WirePackageFolder};
 use std::sync::Arc;
 
@@ -30,6 +31,19 @@ impl From<Not> for Wrong {
                 let say =
                     "This isn't a package, or something in it is wrong. Nothing was installed.";
                 no(StatusCode::UNPROCESSABLE_ENTITY, "package", say)
+                    .with(findings)
+                    .and_more(more)
+            }
+            Not::Loose(kind, findings, more) => {
+                let is_alone = findings.iter().all(|f| f.rule == Rule::Complete);
+                let why = match is_alone {
+                    true => "Files that belong to it aren't with it",
+                    false => "Something in it is wrong",
+                };
+                let say = format!(
+                    "This is the {kind}.json of a {kind}, by itself. {why}, so nothing was installed. Open the .sidegrid file of this {kind} instead. If you have its whole folder, put that in mine\\{kind}s in Sidegrid's data folder."
+                );
+                no(StatusCode::UNPROCESSABLE_ENTITY, "package", &say)
                     .with(findings)
                     .and_more(more)
             }

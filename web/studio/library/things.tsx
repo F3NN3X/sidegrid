@@ -6,7 +6,7 @@ import { Details, Group } from "../../ui/details.tsx";
 import type { IconName } from "../../ui/icon.tsx";
 import type { Around, Part } from "../draw/around.ts";
 import { Small } from "../draw/small.tsx";
-import { asUse, placesOf, placesOfWidget } from "../draw/used.ts";
+import { asUse, placesOfTheme, placesOfWidget } from "../draw/used.ts";
 import { Uses } from "../draw/uses.tsx";
 import { go } from "../frame/address.ts";
 import { Thing, Things } from "./tiles.tsx";
@@ -36,7 +36,6 @@ export interface OwnGroup {
 
 const mine = <T,>(parts: ReadonlyMap<string, Part<T>>) =>
   [...parts.values()].filter(({ name }) => name.startsWith(MINE));
-const themeOf = (choice: Screen["theme"] | undefined) => (typeof choice === "string" ? choice : choice?.use);
 
 const templates = (around: Around): Own[] =>
   mine(around.screens)
@@ -49,11 +48,7 @@ function themes(around: Around): Own[] {
     name,
     title: doc?.title ?? name,
     screen: doc && starter && { ...starter, theme: name },
-    uses: placesOf(
-      around,
-      ({ theme }) => themeOf(theme) === name,
-      ({ theme }) => themeOf(theme) === name,
-    ).map(asUse),
+    uses: placesOfTheme(around, name).map(asUse),
   }));
 }
 
@@ -114,15 +109,26 @@ export function OwnThings(props: { group: OwnGroup; all: Own[]; chosen?: string;
   );
 }
 
-export function OwnDetails({ group, own, onClose }: { group: OwnGroup; own: Own; onClose: () => void }) {
+interface DetailsProps {
+  group: OwnGroup;
+  own: Own;
+  /** Left out: it isn't deleted here. */
+  onDelete?: () => void;
+  onClose: () => void;
+}
+
+export function OwnDetails({ group, own, onDelete, onClose }: DetailsProps) {
   const isTemplate = group.id === "templates";
   return (
     <Details title={own.title} about={own.name} onClose={onClose}>
       <Group>
         {own.screen && <Small name={own.name} screen={own.screen} />}
-        {isTemplate && (
+        {onDelete && (
           <Buttons>
-            <Button onClick={() => go("edit", own.name.slice(MINE.length))}>Open in Edit</Button>
+            {isTemplate && <Button onClick={() => go("edit", own.name.slice(MINE.length))}>Open in Edit</Button>}
+            <Button icon="trash" onClick={onDelete}>
+              Delete
+            </Button>
           </Buttons>
         )}
       </Group>

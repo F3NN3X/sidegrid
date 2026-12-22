@@ -44,3 +44,7 @@ When a font is deleted, the theme's own is drawn.
 You see the theme on your page each time the agent saves. Press **Keep it** to put it on your screen. To go on later with a theme of your own, choose it, press **Keep it** if your screen doesn't wear it yet, and then **Go on with an agent**.
 
 To give a theme to somebody else, see [Files and backups](files-and-backups.md).
+
+## Delete one of your own
+
+Press **File**, then **Delete this theme…**. Sidegrid says which screens wear it: they are drawn in Classic then. What you changed in it goes too. **Take it back**, over the list, brings back both, as long as the studio window is open.

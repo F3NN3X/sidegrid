@@ -138,8 +138,29 @@ const own = {
   template: true,
   pages: [{ id: "main", title: "Main", cards: [{ id: "clock", widget: "sidegrid/clock", at: [0, 0, 6, 6] }] }],
 };
-const things = { "screens/library-one": own, "screens/library-two": { ...own, title: LONG.slice(0, 60) } };
-const things_ = { answers: usual, files: things, until: (p) => p.locator("main .stage") };
+const neon = {
+  format: 1,
+  title: "Neon",
+  colors: { screen: "#101418", card: "#1a2027", text: "#f1f4f7", accent: "#4fb3a5" },
+};
+/** Presses the one with this name, and then Delete. */
+const deleteOwn = (title) => async (p) => {
+  await p.locator("main").getByRole("button", { name: title }).first().click();
+  await button(p, "Delete").click();
+};
+/** It isn't deleted for real: the others are to see it. */
+const kept = (kind) => (p) =>
+  p.route(`**/api/files/${kind}/*`, (route) =>
+    route.request().method() === "DELETE" ? route.fulfill({ status: 204 }) : route.fallback(),
+  );
+const things = {
+  "themes/library-neon": neon,
+  "changes/mine%2Flibrary-neon": { format: 1, theme: "mine/library-neon", colors: { "": { accent: "#ff8800" } } },
+  "screens/library-hall": { ...own, title: "Hall", theme: "mine/library-neon", template: undefined },
+  "screens/library-one": own,
+  "screens/library-two": { ...own, title: LONG.slice(0, 60) },
+};
+const things_ = { answers: usual, until: (p) => p.locator("main .stage") };
 
 export const states = [
   { name: "none", answers: answers([]), until: text("Nothing is here yet") },
@@ -207,7 +228,26 @@ export const states = [
       });
     },
   },
-  { name: "templates", at: "library/templates", ...things_ },
-  { name: "themes", at: "library/themes", answers: usual, until: text("No themes yet") },
+  { name: "templates", at: "library/templates", ...things_, files: things },
+  { name: "widgets-none", at: "library/widgets", answers: usual, until: text("No widgets yet") },
+  { name: "themes", at: "library/themes", ...things_ },
+  { name: "themes-delete", at: "library/themes", ...things_, act: deleteOwn(/^Neon/) },
+  {
+    ...{ name: "themes-deleted", at: "library/themes", ...things_ },
+    async act(p) {
+      await kept("themes")(p);
+      await deleteOwn(/^Neon/)(p);
+      await p.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+      await button(p, "Take it back: Neon").waitFor();
+    },
+  },
+  {
+    ...{ name: "templates-deleted", at: "library/templates", ...things_ },
+    async act(p) {
+      await kept("screens")(p);
+      await deleteOwn(/^Desk/)(p);
+      await button(p, "Take it back: Desk").waitFor();
+    },
+  },
   { name: "gone", answers: { "/api/library": "gone" }, until: text("The library can't be read") },
 ];

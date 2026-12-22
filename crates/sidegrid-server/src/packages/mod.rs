@@ -56,6 +56,8 @@ pub enum Not {
     Ask,
     /// What is wrong in it, and how much more there is.
     Package(Vec<Finding>, usize),
+    /// The same of a screen, a theme or a widget that was opened without what lies beside it: which of them.
+    Loose(&'static str, Vec<Finding>, usize),
     /// The same of something of the user's own that they give away.
     Export(Vec<Finding>, usize),
     Say(String),

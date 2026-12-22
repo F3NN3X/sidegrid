@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Displays, Screen, WireDisplay, WireRemotes } from "../../formats/types.ts";
+import type { Screen, WireDisplay, WireRemotes } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
 import { Choice } from "../../ui/choice.tsx";
-import { Dialog } from "../../ui/dialog.tsx";
 import { Field, Text } from "../../ui/field.tsx";
 import type { MenuItem } from "../../ui/menu.tsx";
 import { Empty, Note } from "../../ui/note.tsx";
 import { Row, Rows } from "../../ui/rows.tsx";
 import { Segments } from "../../ui/segments.tsx";
 import { type Around, useAround } from "../draw/around.ts";
+import { whoseIs } from "../draw/whose.ts";
+import { forget, useDeleted } from "../files/deleted.ts";
+import type { Own } from "../files/deleted-screens.ts";
 import { troubleOf } from "../files/trouble.ts";
 import { files, useFile } from "../files/use.ts";
 import { go, replace } from "../frame/address.ts";
@@ -20,19 +22,19 @@ import { say } from "../frame/messages.tsx";
 import type { SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
+import { useScreenDeletion } from "../pick/delete/screen.tsx";
 import { LetIn, PAGE } from "../pick/display/let-in.tsx";
 import { startsOf, widgetsOf } from "../pick/screen/starts.tsx";
 import { ask } from "../server.ts";
 import styles from "./cards.module.css";
 import { Ghost, type Target, useCarry } from "./carry.tsx";
-import { give, shownOf } from "./changes.ts";
-import { deleteScreen, forget, namedBy, takeBack, useDeleted } from "./deleted.ts";
+import { give } from "./changes.ts";
 import { DisplayCard } from "./display-card.tsx";
 import { DisplayDetails } from "./display-details.tsx";
 import { LeftNote } from "./left-note.tsx";
 import { NewScreen } from "./new-screen.tsx";
 import { inOrder, moved, type Order, useOrder, type View } from "./order.ts";
-import { type Own, ScreenCard } from "./screen-card.tsx";
+import { ScreenCard } from "./screen-card.tsx";
 import { ScreenDetails } from "./screen-details.tsx";
 import { copy, idFor, LONGEST, MINE, sendAway, showOwn } from "./server.ts";
 
@@ -46,16 +48,6 @@ const VIEWS = [
   { value: "grid", title: "Grid" },
   { value: "list", title: "List" },
 ] as const satisfies { value: View; title: string }[];
-
-/** What is to be known before a screen is deleted. */
-interface Asked {
-  own: Own;
-  /** The titles of what names it. */
-  screens: string[];
-  alerts: string[];
-  /** Its last edits have mistakes, so they aren't saved. */
-  isRefused: boolean;
-}
 
 const ownOf = ({ screens }: Around): Own[] =>
   [...screens.values()]
@@ -104,8 +96,7 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
   /** The form that lets one in is open: for a new one, or for the one with this id. */
   const [letting, setLetting] = useState<true | string>();
   const [isMaking, setMaking] = useState(false);
-  const [asked, setAsked] = useState<Asked>();
-  const deleted = useDeleted();
+  const deleted = useDeleted("screens");
   // Asked for from somewhere else.
   useEffect(() => {
     if (kind !== "new") return;
@@ -180,6 +171,22 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
   );
   const isOver = (what: Target["kind"], which: string) => carry.over?.kind === what && carry.over.id === which;
 
+  const act = async (doing: Promise<string | undefined>, done: string): Promise<boolean> => {
+    const why = await doing;
+    setSaid(why ?? "");
+    if (!why) say(done);
+    void look();
+    void readRemotes();
+    return !why;
+  };
+  const deletion = useScreenDeletion({
+    onSaid: setSaid,
+    act,
+    onGoing: (gone) => {
+      if (kind === "screen" && id === gone) close();
+    },
+  });
+
   if (!around || !displays || !doc || !settings.doc) {
     const why = is === "broken" ? state.why : settings.is === "broken" ? settings.why : undefined;
     return (
@@ -193,15 +200,6 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
   const hasOthers = settings.doc.network?.others === true;
   const shownOn = (screen: string) =>
     displays.filter((one) => one.screen === `${MINE}${screen}`).map(({ title }) => title);
-  const act = async (doing: Promise<string | undefined>, done: string): Promise<boolean> => {
-    const why = await doing;
-    setSaid(why ?? "");
-    if (!why) say(done);
-    void look();
-    void readRemotes();
-    return !why;
-  };
-
   const duplicate = async ({ id: from, title }: Own) => {
     const waits = await files.save("screens", from);
     if (waits) {
@@ -213,25 +211,6 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
     const made = copy(to, `${MINE}${from}`, next).then((not) => not?.say);
     if (await act(made, `“${next}” is made.`)) go("screens", "screen", to);
   };
-  const naming = { displays: file, settings: settings.file };
-  const deleteIt = (one: Own) => {
-    setAsked(undefined);
-    if (kind === "screen" && id === one.id) close();
-    const onWait = () => setSaid(`The server doesn't answer. Whether “${one.title}” is deleted shows when it is back.`);
-    void act(deleteScreen(one, naming, onWait), `“${one.title}” is deleted.`);
-  };
-  const askToDelete = async (one: Own) => {
-    const waits = await files.save("screens", one.id);
-    const isRefused = waits?.is === "refused";
-    if (waits && !isRefused) return setSaid(`“${one.title}” isn't deleted: its last changes can't be saved now.`);
-    const by = await namedBy(one.id, around);
-    if (!by) return setSaid(`“${one.title}” isn't deleted. The server doesn't answer.`);
-    const isShown = shownOn(one.id).length > 0 || shownOf(doc, `${MINE}${one.id}`).length > 0;
-    const isNamed = by.screens.length > 0 || by.alerts.length > 0;
-    if (isShown || isNamed || isRefused || usual === `${MINE}${one.id}`) setAsked({ own: one, ...by, isRefused });
-    else deleteIt(one);
-  };
-
   const onDisplays = (one: string): MenuItem[] =>
     displays.map((display) => ({
       id: display.id,
@@ -255,7 +234,7 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
       ...(canOrder ? (["line"] as const) : []),
       ...(canOrder ? [move("Move before", all[at - 1]), move("Move behind", all[at + 1])] : []),
       "line",
-      { id: "delete", title: "Delete", icon: "trash", bad: true, onChoose: () => void askToDelete(one) },
+      { id: "delete", title: "Delete", icon: "trash", bad: true, onChoose: () => void deletion.remove(one, around) },
     ];
   };
 
@@ -268,7 +247,7 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
           shownOn={shownOn(id)}
           displays={onDisplays(id)}
           onCopy={() => void duplicate(one)}
-          onDelete={() => void askToDelete(one)}
+          onDelete={() => void deletion.remove(one, around)}
           onClose={close}
         />
       );
@@ -294,8 +273,14 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
     );
   };
   const choices = [
-    ...all.map((one) => ({ value: `${MINE}${one.id}`, title: one.title })),
-    ...others.map(({ name, doc: { title } }) => ({ value: name, title })),
+    ...all.map((one) => ({
+      value: `${MINE}${one.id}`,
+      title: one.doc?.template ? `${one.title} (a template)` : one.title,
+    })),
+    ...others.map(({ name, doc: { title } }) => {
+      const whose = whoseIs(name, around);
+      return { value: name, title: `${title} (${whose.charAt(0).toLowerCase()}${whose.slice(1)})` };
+    }),
   ];
   const live = displays.filter((display) => display.connections > 0).length;
   const found = all.filter(({ title }) => title.toLowerCase().includes(search));
@@ -329,11 +314,7 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
                   {why}
                 </Note>
               ))}
-              <DeletedNotes
-                all={deleted}
-                onBack={(one) => void act(takeBack(one, naming), `“${one.title}” is back.`)}
-                onClose={forget}
-              />
+              <DeletedNotes all={deleted} onBack={deletion.takeBack} onClose={forget} />
             </div>
           )}
           <section>
@@ -476,24 +457,7 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
           onDone={onMade}
         />
       )}
-      {asked && (
-        <Dialog
-          title={`Delete “${asked.own.title}”?`}
-          onClose={() => setAsked(undefined)}
-          foot={
-            <>
-              <Button onClick={() => setAsked(undefined)}>Keep it</Button>
-              <Button kind="bad" onClick={() => deleteIt(asked.own)}>
-                Delete
-              </Button>
-            </>
-          }
-        >
-          {wordsOf(asked, shownOn(asked.own.id), doc, usual).map((words) => (
-            <p key={words}>{words}</p>
-          ))}
-        </Dialog>
-      )}
+      {deletion.question}
     </>
   );
 }
@@ -502,22 +466,4 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
 function wordsFor(title: string, over: Target | undefined, displays: readonly WireDisplay[]): string {
   const display = over?.kind === "display" && displays.find(({ id }) => id === over.id);
   return display ? `Show “${title}” on ${display.title}` : title;
-}
-
-/** What else changes when it is deleted. */
-function wordsOf({ own, screens, alerts, isRefused }: Asked, shownOn: string[], displays: Displays, usual: string) {
-  const name = `${MINE}${own.id}`;
-  const say = (one: string, more: string, count: number) => (count === 1 ? one : more);
-  return [
-    shownOn.length > 0
-      ? `${shownOn.join(", ")} ${say("shows", "show", shownOn.length)} it now, and will show another screen then.`
-      : usual === name
-        ? "Displays without a screen of their own show it, and will show another one then."
-        : shownOf(displays, name).length > 0 && "A display is set to show it, and will show another screen then.",
-    screens.length > 0 &&
-      `${screens.join(", ")} ${say("opens", "open", screens.length)} it with a touch, which will do nothing then.`,
-    alerts.length > 0 &&
-      `${say("This alert names", "These alerts name", alerts.length)} it, and won't open it or show on it then: ${alerts.join(", ")}.`,
-    isRefused && "Its last changes have mistakes and aren't saved. They go too.",
-  ].filter((words) => words !== false);
 }

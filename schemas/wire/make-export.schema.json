@@ -1,14 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireMakeExport",
-  "description": "POST /api/export: puts a screen, a page or a theme of the user's own into a package, with all of theirs that it uses.",
+  "description": "POST /api/export: puts a screen, a page, a theme or a widget of the user's own into a package, with all of theirs that it uses.",
   "type": "object",
   "properties": {
     "kind": {
       "type": "string",
       "enum": [
         "screen",
-        "theme"
+        "theme",
+        "widget"
       ]
     },
     "name": {

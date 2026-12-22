@@ -144,6 +144,27 @@ export const states = [
     },
   },
   {
+    name: "open-alone",
+    at,
+    until,
+    act: async (p) => {
+      const widget = { format: 1, title: "Drawn", icon: "cpu", script: "view.js", reads: ["cpu.load"] };
+      await drop(p, "widget.json", JSON.stringify(widget));
+      await p.getByRole("alert").waitFor();
+      await text("What is wrong")(p).click();
+    },
+  },
+  {
+    name: "export-widget",
+    at: "widgets/open/mine%2Fgiven",
+    files: { "widgets/given": { format: 1, title: "My load", icon: "cpu", view: { number: "cpu.load", size: "XL" } } },
+    until: (p) => button(p, "Export this widget…"),
+    act: async (p) => {
+      await button(p, "Export this widget…").click();
+      await p.getByRole("region", { name: "In the file" }).waitFor();
+    },
+  },
+  {
     name: "open-old",
     at,
     until,

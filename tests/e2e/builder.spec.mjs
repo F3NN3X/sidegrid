@@ -281,7 +281,7 @@ test("a gauge is made from nothing, put on a page, and its card chooses what it 
   // Its file: what can't be read isn't saved, and stays when the user goes away and comes back.
   await studio.goto(pc.server.studio("builder/mine/engine-room"));
   await giveToken(studio, token);
-  await studio.getByRole("button", { name: "File", exact: true }).click();
+  await studio.getByRole("button", { name: "As text" }).click();
   const file = studio.getByLabel("The widget's file");
   const before = await own();
   const text = await file.inputValue();

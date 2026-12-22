@@ -122,6 +122,11 @@ const openNote = async (p) => {
   await open(p);
 };
 const usually = { answers: usual, until, open };
+/** Two that are called Desk: a template, and a package's. */
+const desks = (all) => {
+  const { screens, ...others } = parts({ "desk-template": { ...own.desk, template: true } })(all);
+  return { ...others, screens: [...screens, { name: "acme.desks/desk", version: "1", doc: own.desk, files: [] }] };
+};
 
 export const states = [
   { name: "none", answers: none, until: text("No display yet") },
@@ -155,6 +160,18 @@ export const states = [
     },
     // Those that the edge of the dialog hides are never drawn.
     open: (p) => p.locator("label", { hasText: "Quiet clock" }).locator(".host").waitFor(),
+  },
+  {
+    ...{ name: "new-mixed", ...usually, answers: { ...usual, "/api/parts": desks } },
+    act: async (p) => {
+      await button(p, "New screen").click();
+      await text("Example 27")(p).waitFor();
+    },
+    open: async (p) => {
+      const last = p.locator("label", { hasText: "Desk" }).last();
+      await last.scrollIntoViewIfNeeded();
+      await last.locator(".host").waitFor();
+    },
   },
   {
     name: "deleted",

@@ -3,6 +3,7 @@ use super::answer::{Answer, json};
 use super::packages::files;
 use super::{Shared, said};
 use crate::packages::Wanted;
+use crate::store::Kind;
 use axum::body::Bytes;
 use axum::extract::{Path, State};
 use axum::http::{StatusCode, header};
@@ -17,7 +18,11 @@ pub async fn make(State(shared): App, body: Bytes) -> Answer {
     let wanted = Wanted {
         page: asked.page.map(|page| page.to_string()),
         name: asked.name.to_string(),
-        is_theme: asked.kind == WireMakeExportKind::Theme,
+        kind: match asked.kind {
+            WireMakeExportKind::Screen => Kind::Screens,
+            WireMakeExportKind::Theme => Kind::Themes,
+            WireMakeExportKind::Widget => Kind::Widgets,
+        },
         title: asked.title.map(|title| title.to_string()),
         author: asked.author.map(|author| author.to_string()),
     };

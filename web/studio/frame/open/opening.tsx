@@ -12,6 +12,7 @@ import { offerFile, type Said, useOffer, whyNot } from "./offer.ts";
 import styles from "./package-question.module.css";
 import { PackageQuestion } from "./package-question.tsx";
 import { takeFocus, UseScreen } from "./use-screen.tsx";
+import { UseWidget } from "./use-widget.tsx";
 import { Why } from "./why.tsx";
 
 /** The most the server takes. Of one that is larger it only says so when all of it was sent. */
@@ -72,6 +73,7 @@ function OfPackage({ file, about, onClose }: OneProps) {
     onClose();
   };
   const screens = done?.inside.screens ?? [];
+  const alone = done && widgetAlone(done);
   const isAsking = offer && offer.ask !== "no" && !done;
   return (
     <Dialog
@@ -99,7 +101,8 @@ function OfPackage({ file, about, onClose }: OneProps) {
           onNo={close}
         />
       )}
-      {done && screens.length === 0 && (
+      {done && alone && <UseWidget offer={done} {...alone} onDone={onClose} />}
+      {done && !alone && screens.length === 0 && (
         <p>
           {done.inside.widgets.length > 0
             ? "Its widgets are among the others now, in Edit and under Widgets."
@@ -112,6 +115,13 @@ function OfPackage({ file, about, onClose }: OneProps) {
         ))}
     </Dialog>
   );
+}
+
+/** The widget that is all there is in a file somebody gave. */
+function widgetAlone({ id, inside: { widgets, themes, screens, plugin } }: WireOffer) {
+  const [own, ...more] = widgets;
+  const isAlone = own && ![more, themes, screens].some(({ length }) => length > 0) && !plugin;
+  return isAlone && id.startsWith("shared.") ? { name: `${id}/${own.id}`, title: own.title } : undefined;
 }
 
 const inWords = (bytes: number) =>

@@ -16,6 +16,7 @@ import { say } from "../frame/messages.tsx";
 import type { SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
+import { useThemeDeletion } from "../pick/delete/theme.tsx";
 import { Themes } from "../pick/theme/themes.tsx";
 import { Agent } from "./agent.tsx";
 import { Canvas } from "./canvas.tsx";
@@ -118,6 +119,8 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
   }, [brought, id, asked]);
 
   const last = useRef<string>(undefined);
+  // One that was only tried is seen no more. What wears it is drawn in Classic, and the details say so.
+  const deletion = useThemeDeletion((name) => tried?.use === name && leave());
   const byId = (page?: string) => screen?.pages.find((one) => one.id === page);
   const page = byId(asked) ?? byId(last.current) ?? screen?.pages[0];
   const where: Where = scope ?? (page?.theme === undefined ? "screen" : "page");
@@ -273,6 +276,11 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
           redo: !tried && steps.can("redo", changes.file),
         }}
         onTurn={turn}
+        onDelete={
+          choice.use.startsWith("mine/") && around.themes.has(choice.use)
+            ? () => void deletion.remove(choice.use, theming.title, around)
+            : undefined
+        }
       />
       <Layout
         isCanvas
@@ -281,6 +289,7 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
             <div className={styles.first}>
               <Button onClick={() => setAsks("new")}>Make one with an agent</Button>
             </div>
+            {deletion.notes}
             <Themes
               themes={around.themes}
               name={`mine/${id}`}
@@ -324,6 +333,7 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
           )}
         </Canvas>
       </Layout>
+      {deletion.question}
       {asks === "copy" && (
         <Copy
           theming={theming}

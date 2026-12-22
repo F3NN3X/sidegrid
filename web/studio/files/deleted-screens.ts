@@ -1,22 +1,17 @@
-// Deletes screens and takes them back. What was deleted is kept for as long as the window is open, wherever the user goes meanwhile.
-import { useSyncExternalStore } from "react";
-import type { Alerts, Displays, Settings } from "../../formats/types.ts";
-import { type Around, isAway } from "../draw/around.ts";
-import type { Doc } from "../files/document.ts";
-import { putBack } from "../files/whole.ts";
+// Deletes screens and takes them back, with what the displays showed of them.
+import type { Alerts, Displays, Screen, Settings } from "../../formats/types.ts";
+import { type Around, isAway, withScreensNow } from "../draw/around.ts";
 import { ask } from "../server.ts";
-import { again, type Shown, shownOf, without } from "./changes.ts";
-import type { Own } from "./screen-card.tsx";
-import { GONE, MINE, throwAway, versionOf, versionWhenBack } from "./server.ts";
+import { type Deleted, remember, type Shown, takeBack } from "./deleted.ts";
+import type { Change, Doc } from "./document.ts";
+import { GONE, MINE, throwAway, versionOf, versionWhenBack } from "./whole.ts";
 
-/** A screen that was deleted, and what showed it. */
-export interface Deleted {
+/** One of the user's screens. */
+export interface Own {
   id: string;
   title: string;
-  version: string;
-  shown: Shown[];
-  /** Displays without a screen of their own showed it. */
-  wasUsual: boolean;
+  /** Left out: its file can't be read now. */
+  doc?: Screen;
 }
 
 /** The files that name a screen for the displays. */
@@ -25,22 +20,27 @@ export interface Naming {
   settings: Doc<Settings>;
 }
 
-/** The newest first. */
-let all: readonly Deleted[] = [];
-const listeners = new Set<() => void>();
+export const shownOf = ({ displays }: Displays, screen: string): Shown[] =>
+  displays.filter((one) => one.screen === screen).map(({ id, page }) => ({ id, screen, page }));
 
-function put(now: readonly Deleted[]) {
-  all = now;
-  for (const call of listeners) call();
-}
+/** Nobody is given a screen that isn't there. */
+const without =
+  (screen: string): Change<Displays> =>
+  (doc) => ({
+    ...doc,
+    displays: doc.displays.map((one) => (one.screen === screen ? { ...one, screen: undefined, page: undefined } : one)),
+  });
 
-const listen = (call: () => void) => {
-  listeners.add(call);
-  return () => listeners.delete(call);
-};
-
-export const useDeleted = () => useSyncExternalStore(listen, () => all);
-export const forget = (one: Deleted) => put(all.filter((other) => other !== one));
+/** They show again what they showed. One that was given something else since keeps that. */
+const again =
+  (shown: Shown[]): Change<Displays> =>
+  (doc) => ({
+    ...doc,
+    displays: doc.displays.map((one) => {
+      const its = one.screen === undefined && shown.find(({ id }) => id === one.id);
+      return its ? { ...one, ...its } : one;
+    }),
+  });
 
 /** What has a name of its own for a screen, a widget and a theme: one can be called as the other. */
 const OTHERS = ["widget", "theme", "use"];
@@ -51,12 +51,12 @@ const has = (value: unknown, name: string): boolean =>
   Object.entries(value).some(([key, one]) => (one === name ? !OTHERS.includes(key) : has(one, name)));
 
 /** By their titles, the user's other screens and the alerts that name it. Undefined: the server doesn't answer. */
-export async function namedBy(id: string, { screens }: Around) {
+export async function namedBy(id: string, around: Around) {
   const name = `${MINE}${id}`;
-  const answer = await ask("/api/files/alerts").catch(() => undefined);
-  if (isAway(answer)) return undefined;
+  const [answer, now] = await Promise.all([ask("/api/files/alerts").catch(() => undefined), withScreensNow(around)]);
+  if (isAway(answer) || !now) return undefined;
   const { alerts = [] } = answer.ok ? ((await answer.json()) as Alerts) : {};
-  const others = [...screens.values()].filter((one) => one.name.startsWith(MINE) && one.name !== name);
+  const others = [...now.screens.values()].filter((one) => one.name.startsWith(MINE) && one.name !== name);
   return {
     screens: others.flatMap(({ doc }) => (doc && has(doc, name) ? [doc.title] : [])),
     alerts: alerts.filter((alert) => has(alert, name)).map(({ title }) => title),
@@ -64,7 +64,7 @@ export async function namedBy(id: string, { screens }: Around) {
 }
 
 /** Has the displays show it again, where they weren't given something else since. */
-function giveBack({ shown, wasUsual }: Deleted, id: string, { displays, settings }: Naming) {
+function giveBack({ shown = [], wasUsual }: Deleted, id: string, { displays, settings }: Naming) {
   const screen = `${MINE}${id}`;
   if (shown.length > 0) displays.change(again(shown.map((one) => ({ ...one, screen }))));
   if (wasUsual) settings.change((now) => (now.screen ? undefined : { ...now, screen }));
@@ -72,24 +72,27 @@ function giveBack({ shown, wasUsual }: Deleted, id: string, { displays, settings
 
 /** Deletes it. Why not, or undefined when it is. `onWait`: no answer came, and whether it is deleted shows when the server is back. */
 export async function deleteScreen(
-  { id, title }: Own,
+  { id, title, doc: screen }: Own,
   naming: Naming,
   onWait: () => void,
 ): Promise<string | undefined> {
   const { displays, settings } = naming;
   const name = `${MINE}${id}`;
-  const { version, why } = await versionOf(id);
+  const { version, why } = await versionOf("screens", id);
   if (why) return `“${title}” isn't deleted. ${why}`;
   const doc = displays.state().doc;
+  const shown = doc ? shownOf(doc, name) : [];
   const one: Deleted = {
+    kind: "screens",
     id,
     title,
     version: version ?? "",
-    shown: doc ? shownOf(doc, name) : [],
+    shown,
+    isTemplate: screen?.template === true,
     wasUsual: settings.state().doc?.screen === name,
   };
   // First nobody is given it any more: the file of the displays can't name one that isn't there.
-  if (one.shown.length > 0) displays.change(without(name));
+  if (shown.length > 0) displays.change(without(name));
   if (one.wasUsual) settings.change((now) => (now.screen === name ? { ...now, screen: undefined } : undefined));
   const isFree = (await Promise.all([displays.flush(), settings.flush()])).every(Boolean);
   if (!isFree) {
@@ -98,29 +101,23 @@ export async function deleteScreen(
   }
   // Another window was first, and has it to take back.
   if (version === undefined) return undefined;
-  const not = await throwAway(id, version);
+  const not = await throwAway("screens", id, version);
   if (not) {
     if (not.code === GONE) onWait();
     // A display that is given one that is gone can't be changed any more, so this has to be known.
-    if ((await versionWhenBack(id)) !== undefined) {
+    if ((await versionWhenBack("screens", id)) !== undefined) {
       giveBack(one, id, naming);
       return `“${title}” isn't deleted. ${not.say}`;
     }
   }
-  put([one, ...all]);
+  remember(one);
   return undefined;
 }
 
 /** Takes it back, under another name when its own is taken by now. Why not, or undefined when it is there. */
-export async function takeBack(one: Deleted, naming: Naming): Promise<string | undefined> {
-  // It isn't offered twice.
-  forget(one);
-  const back = await putBack("screens", one.id, one.version);
-  if ("why" in back) {
-    if (back.isGone) return `“${one.title}” can't be taken back any more.`;
-    put([one, ...all]);
-    return `“${one.title}” isn't back. ${back.why}`;
-  }
+export async function takeScreenBack(one: Deleted, naming: Naming): Promise<string | undefined> {
+  const back = await takeBack(one);
+  if ("why" in back) return back.why;
   giveBack(one, back.id, naming);
   return undefined;
 }

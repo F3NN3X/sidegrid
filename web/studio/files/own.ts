@@ -8,10 +8,13 @@ import { copy, GONE, idFor, MINE, type Not, pathOf, versionWhenBack, whyNot } fr
 
 export const idOf = (name: string) => name.slice(MINE.length);
 
-/** Changes that are typed and not saved yet go with it. Why they can't, or undefined. One with mistakes stays as it was saved last. */
-export async function saved(name: string): Promise<string | undefined> {
+/**
+ * Changes that are typed and not saved yet go with it: to a widget, or to a theme. Why they can't, or undefined. One with mistakes stays as
+ * it was saved last.
+ */
+export async function saved(name: string, kind: "widgets" | "changes" = "widgets"): Promise<string | undefined> {
   if (!name.startsWith(MINE)) return undefined;
-  const waits = await files.save("widgets", idOf(name));
+  const waits = await files.save(kind, kind === "widgets" ? idOf(name) : name);
   return waits && waits.is !== "refused" ? "Its last changes can't be saved now." : undefined;
 }
 

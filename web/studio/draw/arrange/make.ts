@@ -152,6 +152,8 @@ async function makeEmpty({
 export interface Start {
   name: string;
   doc: Screen;
+  /** Whose it is, in words. Left out where all are Sidegrid's. */
+  whose?: string;
 }
 
 interface New extends Pick<Asked, "title" | "size" | "widgets" | "theme" | "onAway"> {

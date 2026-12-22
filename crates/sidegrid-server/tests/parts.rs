@@ -105,6 +105,67 @@ fn a_screen_that_was_thrown_away_is_put_back_with_its_picture() {
 }
 
 #[test]
+fn a_theme_goes_and_comes_back_with_what_was_changed_in_it() {
+    let server = Server::start("put-back-theme");
+    let theme = json!({ "format": 1, "title": "Neon", "colors": {
+        "screen": "#101418", "card": "#1a2027", "text": "#f1f4f7", "accent": "#4fb3a5"
+    } });
+    let changed = |color: &str| json!({ "format": 1, "theme": "mine/neon", "colors": { "": { "accent": color } } });
+    let put = |path: &str, doc: &Value| {
+        let path = format!("/api/files/{path}");
+        let done = server.as_app("PUT", &path, &NEW, doc.to_string().as_bytes());
+        (
+            done.status,
+            done.header("etag").unwrap_or_default().to_string(),
+        )
+    };
+    let changes = "changes/mine%2Fneon";
+    let (status, version) = put("themes/neon", &theme);
+    assert_eq!((status, put(changes, &changed("#ff8800")).0), (201, 201));
+    let from = [("If-Match", version.as_str())];
+    let delete = || {
+        server
+            .as_app("DELETE", "/api/files/themes/neon", &from, b"")
+            .status
+    };
+    assert_eq!(delete(), 204);
+    assert!(
+        !server
+            .root
+            .join("mine/changes/mine")
+            .join("neon.json")
+            .exists()
+    );
+    // Another window was changing it. It keeps what it has, and offers it.
+    assert_eq!(put(changes, &changed("#00ff00")).0, 409);
+
+    let back = |id: &str| {
+        let path = format!("/api/files/themes/{id}/back");
+        server.as_app("POST", &path, &from, b"").status
+    };
+    assert_eq!(back("neon"), 201);
+    let kept = read(&server, "mine/changes/mine/neon.json");
+    assert_eq!(kept, changed("#ff8800"));
+
+    // Another one has its name by then, with changes of its own.
+    assert_eq!(delete(), 204);
+    let mut other = theme.clone();
+    other["title"] = "Other".into();
+    assert_eq!(put("themes/neon", &other).0, 201);
+    assert_eq!(put(changes, &changed("#0000ff")).0, 201);
+    assert_eq!((back("neon"), back("neon-2")), (409, 201));
+    let mut moved = changed("#ff8800");
+    moved["theme"] = "mine/neon-2".into();
+    assert_eq!(read(&server, "mine/changes/mine/neon-2.json"), moved);
+    assert_eq!(
+        read(&server, "mine/changes/mine/neon.json"),
+        changed("#0000ff")
+    );
+    let trash = fs::read_dir(server.root.join("state/trash"));
+    assert_eq!(trash.map_or(0, Iterator::count), 0);
+}
+
+#[test]
 fn of_two_with_the_same_document_the_one_that_is_asked_for_is_put_back() {
     let server = Server::start("put-back-same");
     let body = json!({ "from": "sidegrid/clock", "title": "My Clock" });

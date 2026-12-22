@@ -31,6 +31,16 @@ export const placesOf = (
     return [{ id, title: doc.title, isTemplate: doc.template === true, isEverywhere, pages }];
   });
 
+const isWorn = (choice: Screen["theme"] | undefined, theme: string) =>
+  (typeof choice === "string" ? choice : choice?.use) === theme;
+
+export const placesOfTheme = (around: Screens, name: string): Place[] =>
+  placesOf(
+    around,
+    ({ theme }) => isWorn(theme, name),
+    ({ theme }) => isWorn(theme, name),
+  );
+
 const has = (list: readonly object[], widget: string) => list.some((one) => "widget" in one && one.widget === widget);
 
 export const placesOfWidget = (around: Screens, widget: string): Place[] =>

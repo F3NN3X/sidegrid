@@ -27,10 +27,12 @@ interface Props {
   theme: string;
   can: Record<"undo" | "redo", boolean>;
   onTurn: (to: "undo" | "redo") => void;
+  /** Left out: it isn't the user's. */
+  onDelete?: () => void;
 }
 
 /** Theme's part of the top line. */
-export function Line({ id, screen, page, screens, own, changes, theme, can, onTurn }: Props) {
+export function Line({ id, screen, page, screens, own, changes, theme, can, onTurn, onDelete }: Props) {
   const items: MenuItem[] = [
     ...screens.map((one) => ({
       id: `screen ${one.id}`,
@@ -65,7 +67,15 @@ export function Line({ id, screen, page, screens, own, changes, theme, can, onTu
         <Icon name="right" />
       </span>
       <At title={screen.title} about={screen.pages.find((one) => one.id === page)?.title ?? ""} items={items} />
-      <FileMenu exports={[{ title: "Export this theme…", what: { kind: "theme", name: theme } }]} />
+      <FileMenu
+        exports={[{ title: "Export this theme…", what: { kind: "theme", name: theme } }]}
+        items={
+          onDelete && [
+            "line",
+            { id: "delete", title: "Delete this theme…", icon: "trash", bad: true, onChoose: onDelete },
+          ]
+        }
+      />
       <span className={styles.space} />
       {olds.map(({ file: { file }, what }) => (
         <Old key={what} what={what} onTake={() => file.takeOld()} onDrop={() => file.dropOld()} />

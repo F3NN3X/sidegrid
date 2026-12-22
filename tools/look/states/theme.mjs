@@ -119,6 +119,12 @@ const ask = (name) => async (p) => {
   await button(p, name).first().click();
   await p.getByRole("dialog").waitFor();
 };
+const askToDelete = async (p) => {
+  await rest(p);
+  await button(p, "File").click();
+  await p.getByRole("menuitem", { name: "Delete this theme…" }).click();
+  await p.getByRole("dialog").waitFor();
+};
 const at = (id) => `theme/theme-${id}/main`;
 
 export const states = [
@@ -134,6 +140,20 @@ export const states = [
         await details(p).getByText(name, { exact: true }).click();
     },
     open: (p) => details(p).evaluate((node) => node.scrollTo(0, 1e5)),
+  },
+  { name: "menu", at: at("neon"), until: drawn, act: rest, open: (p) => button(p, "File").click() },
+  { name: "delete", at: at("neon"), until: drawn, act: askToDelete },
+  {
+    ...{ name: "deleted", at: at("neon"), until: drawn },
+    async act(p) {
+      // It isn't deleted for real: the others are to see it.
+      await p.route("**/api/files/themes/*", (route) =>
+        route.request().method() === "DELETE" ? route.fulfill({ status: 204 }) : route.fallback(),
+      );
+      await askToDelete(p);
+      await p.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+      await p.getByRole("button", { name: /^Take it back/ }).waitFor();
+    },
   },
   { name: "trying", at: at("desk"), until: drawn, act: pick(/^Anime/i) },
   { name: "trying-own-background", at: at("neon"), until: drawn, act: pick(/^Plain/) },

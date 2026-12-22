@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Now playing",
-  "about": "The track with its cover, how far it is, and keys for the music: a player for touch. Four looks.",
+  "about": "The track with its cover, how far it is, and keys for the music: a player for touch. Four presets.",
   "icon": "music",
   "needs": "media.title",
   "idle": "Nothing is playing",
@@ -10,7 +10,7 @@
     {
       "type": "choice",
       "id": "look",
-      "title": "Look",
+      "title": "Preset",
       "default": "card",
       "options": [
         { "value": "card", "title": "Card" },

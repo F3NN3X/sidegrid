@@ -6,6 +6,7 @@ import type { Around } from "../../draw/around.ts";
 import { arrange } from "../../draw/arrange/arrange.ts";
 import type { Start } from "../../draw/arrange/make.ts";
 import { Picture } from "../../draw/picture.tsx";
+import { whoseIs } from "../../draw/whose.ts";
 import { MINE } from "../../files/whole.ts";
 import styles from "./screen.module.css";
 import type { Size } from "./sizes.tsx";
@@ -13,10 +14,12 @@ import type { Size } from "./sizes.tsx";
 type Widgets = Readonly<Record<string, unknown>>;
 
 /** The user's own templates, and the screens of packages and of Sidegrid. */
-export function startsOf({ screens }: Around): Start[] {
-  const all = [...screens.values()].flatMap(({ name, doc }) => (doc ? [{ name, doc }] : []));
+export function startsOf(around: Around): Start[] {
+  const all = [...around.screens.values()].flatMap(({ name, doc }) => (doc ? [{ name, doc }] : []));
   const isMine = ({ name }: Start) => name.startsWith(MINE);
-  return [...all.filter((one) => isMine(one) && one.doc.template), ...all.filter((one) => !isMine(one))];
+  const starts = [...all.filter((one) => isMine(one) && one.doc.template), ...all.filter((one) => !isMine(one))];
+  const isMixed = starts.some(({ name }) => !name.startsWith("sidegrid/"));
+  return isMixed ? starts.map((one) => ({ ...one, whose: whoseIs(one.name, around) })) : starts;
 }
 
 export const widgetsOf = ({ widgets }: Around): Widgets =>
@@ -37,7 +40,15 @@ interface TileProps {
 }
 
 /** One to start with, as it would be on this display, with made-up values: on the first day nothing is connected. Arranging takes a moment, so it is done again only for another size. */
-const Tile = memo(function Tile({ start: { name, doc }, width, height, widgets, known, isOn, onChoose }: TileProps) {
+const Tile = memo(function Tile({
+  start: { name, doc, whose },
+  width,
+  height,
+  widgets,
+  known,
+  isOn,
+  onChoose,
+}: TileProps) {
   const found = useMemo(() => arrange(doc, { width, height }, widgets), [doc, width, height, widgets]);
   const about = useId();
   return (
@@ -45,7 +56,7 @@ const Tile = memo(function Tile({ start: { name, doc }, width, height, widgets, 
       <input type="radio" name="from" aria-describedby={about} checked={isOn} onChange={() => onChoose(name)} />
       <Picture className={styles.picture} name={name} screen={"why" in found ? doc : found.screen} known={known} />
       <b>{doc.title}</b>
-      <small id={about}>{doc.about}</small>
+      <small id={about}>{[whose, doc.about].filter(Boolean).join(". ")}</small>
     </label>
   );
 });

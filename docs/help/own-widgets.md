@@ -30,14 +30,14 @@ You see it at **Smallest that works**, **Usual** and **Large**. In place of **Us
 
 ## Settings and presets
 
-Settings are what each card chooses for itself. Press **Let each card choose this** beside a field, or **Add a setting**. A **preset** is a set of choices to take with one press: choose under **Try its settings**, then press **Make a preset**. In Edit presets are under **Looks**.
+Settings are what each card chooses for itself. Press **Let each card choose this** beside a field, or **Add a setting**. A **preset** is a set of choices to take with one press: choose under **Try its settings**, then press **Make a preset**. In Edit they are under **Presets**.
 
 ## Its file as text
 
-Press **File**, or `Ctrl+E`, to see the widget's file beside it. Change the text and press **Save the text**. What is wrong in it is listed with its line.
+Press **As text**, or `Ctrl+E`, to see the widget's file beside it. Change the text and press **Save the text**. What is wrong in it is listed with its line.
 
 ## Use it, take it along, delete it
 
-Your own widgets are under **Your own** in [Widgets](studio:widgets). To take one to another PC, put it on a page and [export that page](files-and-backups.md#give-away-a-page-screen-or-theme): the file carries the widget. A widget has no file of its own to export.
+Your own widgets are under **Your own** in [Widgets](studio:widgets). To take one to another PC, choose it, press **Export this widget…**, and [open the file](files-and-backups.md#bring-in-a-file) there. A page or a screen that you export has its widgets with it.
 
 To delete one, choose it under Widgets and press **Delete**.

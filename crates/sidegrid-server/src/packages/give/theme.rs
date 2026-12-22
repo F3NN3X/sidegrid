@@ -246,8 +246,9 @@ impl Making<'_> {
             names.insert(name, id);
         }
         rename(&mut changed, &names);
+        let is_alone = self.wanted.kind == Kind::Themes;
         // It is Sidegrid's own, as it is.
-        if package == "sidegrid" && changes.is_none() && !has_font && !self.wanted.is_theme {
+        if package == "sidegrid" && changes.is_none() && !has_font && !is_alone {
             return None;
         }
         let mut theme = theme.clone();
@@ -273,7 +274,7 @@ impl Making<'_> {
         made.themes.insert(key, own.clone());
         let folder = format!("themes/{own}");
         let mut theme = baked(&theme, &changed, &whole.listed, &parts);
-        if self.wanted.is_theme {
+        if is_alone {
             theme["title"] = self.title.as_str().into();
         }
         self.beside_theme(made, &mut theme, name, &folder, has_font);
@@ -288,7 +289,12 @@ impl Making<'_> {
         } else {
             ""
         };
-        let what = self.part(made, "theme", name, &title);
+        let what = self.part(
+            made,
+            "theme",
+            name,
+            if is_alone { &self.title } else { &title },
+        );
         made.inside.push(Line(format!("{what}{changed}"), None));
         made.all.docs.insert(format!("{folder}/theme.json"), theme);
         Some(format!("mine/{own}"))
