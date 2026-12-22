@@ -12,6 +12,7 @@ import { Layout } from "../frame/layout.tsx";
 import { say } from "../frame/messages.tsx";
 import type { SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
+import { leave } from "../frame/unsaved.tsx";
 import { Waiting } from "../frame/waiting.tsx";
 import { useComing } from "./add/come.ts";
 import { detailsOf } from "./card/card.tsx";
@@ -66,10 +67,19 @@ function Opened({ id, page: asked, around, screens }: Props) {
   const { doc: screen, is, why, said, findings, checked } = state;
   const drawn = useDrawn(screen, USUAL);
   useLongPress();
-  const [cards, pick] = useState<readonly string[]>([]);
-  const choose = useCallback((card: string | undefined) => pick(card === undefined ? [] : [card]), []);
+  const [cards, setCards] = useState<readonly string[]>([]);
   /** The page that was shown last: it stays when the address names none, wherever it is moved to. */
   const last = useRef<string>(undefined);
+  /** The panel of the page goes for a card on it, with what is half made there. Going to another page asks by itself. */
+  const pick = useCallback(
+    (next: readonly string[]) => {
+      const on = file.state().doc?.pages.find(({ id }) => id === last.current);
+      if (on?.cards.some(({ id }) => next.includes(id))) leave(() => setCards(next));
+      else setCards(next);
+    },
+    [file],
+  );
+  const choose = useCallback((card: string | undefined) => pick(card === undefined ? [] : [card]), [pick]);
   const byId = (page?: string) => screen?.pages.find((one) => one.id === page);
   const page = byId(asked) ?? byId(last.current) ?? screen?.pages[0];
   const shown = page?.id;
@@ -106,8 +116,8 @@ function Opened({ id, page: asked, around, screens }: Props) {
     const picked = page.cards.filter((one) => cards.includes(one.id));
     const chosen = picked.length === 1 ? picked[0] : undefined;
     const about = { drawn, around, findings, checked: checked ?? screen };
-    return { id, file, screen, page, chosen, picked, choose, pick, show, ...about };
-  }, [id, file, screen, page, cards, choose, show, drawn, around, findings, checked]);
+    return { id, file, is, screen, page, chosen, picked, choose, pick, show, ...about };
+  }, [id, file, is, screen, page, cards, choose, pick, show, drawn, around, findings, checked]);
 
   useComing(id, edit);
 

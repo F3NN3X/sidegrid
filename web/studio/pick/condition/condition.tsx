@@ -86,7 +86,7 @@ const typeOf = (names: Names, value: string) => {
 };
 
 /** What is known of each value a condition can be about. */
-function useTell(): Tell {
+export function useTell(): Tell {
   const { names, readers } = useFormAround();
   const nameOf = useNameOf();
   const { units } = useAround() ?? {};
@@ -468,6 +468,8 @@ interface Props {
   none?: ReactNode;
   /** It is for what happens once, such as an alert: then a value can be asked whether it changes. */
   isMoment?: boolean;
+  /** It belongs to something that always has one and says itself whether it is true: neither is here, and nothing takes all of it away. */
+  isPart?: boolean;
   onChange: OnChange;
 }
 
@@ -485,7 +487,8 @@ export function ConditionChooser(props: Props) {
   );
 }
 
-function Whole({ value, none, isMoment = false, onChange, box }: Props & { box: RefObject<HTMLDivElement | null> }) {
+function Whole(props: Props & { box: RefObject<HTMLDivElement | null> }) {
+  const { value, none, isMoment = false, isPart = false, onChange, box } = props;
   const tell = useTell();
   const away = useRef<HTMLButtonElement>(null);
   const start = useRef<HTMLDivElement>(null);
@@ -516,20 +519,22 @@ function Whole({ value, none, isMoment = false, onChange, box }: Props & { box: 
   return (
     <>
       <Part condition={value} depth={0} onLast={() => focusAfter(0)} {...{ tell, isMoment, onChange }} />
-      <p className={styles.foot}>
-        <Truth condition={value} of={isSeveral ? "All in all" : undefined} />
-        {(isOne || isSeveral) && (
-          <Button
-            ref={away}
-            onClick={() => {
-              focusAfter(0);
-              onChange(() => undefined);
-            }}
-          >
-            Take it away
-          </Button>
-        )}
-      </p>
+      {!isPart && (
+        <p className={styles.foot}>
+          <Truth condition={value} of={isSeveral ? "All in all" : undefined} />
+          {(isOne || isSeveral) && (
+            <Button
+              ref={away}
+              onClick={() => {
+                focusAfter(0);
+                onChange(() => undefined);
+              }}
+            >
+              Take it away
+            </Button>
+          )}
+        </p>
+      )}
       {isOne && (
         <div className={styles.add}>
           <ValueButton

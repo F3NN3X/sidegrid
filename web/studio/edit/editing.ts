@@ -1,7 +1,7 @@
 import type { Drawn } from "../../engine/source.ts";
 import type { Card, Page, Screen, WireFinding } from "../../formats/types.ts";
 import type { Around } from "../draw/around.ts";
-import type { Doc } from "../files/document.ts";
+import type { Doc, State } from "../files/document.ts";
 
 /** What is being edited: every part of Edit is given this. Another object only when something of it is another. */
 export interface Editing {
@@ -9,6 +9,8 @@ export interface Editing {
   id: string;
   /** Its document: `change` is seen at once, saved by itself, and can be undone. A change finds its place by id. */
   file: Doc<Screen>;
+  /** How it stands: saved, on its way, or not. */
+  is: State<Screen>["is"];
   /** As it is here, saved or not. */
   screen: Screen;
   /** The page that is shown. */

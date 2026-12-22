@@ -13962,6 +13962,164 @@
       ],
       "additionalProperties": false
     },
+    "WireRules": {
+      "title": "WireRules",
+      "description": "GET /api/rules: how the rules of one of the user's screens stand now, and what decides on each display that shows it.",
+      "type": "object",
+      "properties": {
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireRule",
+            "properties": {
+              "rule": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "As the file has it. One of another version can have more in it, or something else."
+              },
+              "holds": {
+                "type": "boolean",
+                "description": "It is true now."
+              },
+              "never": {
+                "type": "string",
+                "enum": [
+                  "page",
+                  "unread"
+                ],
+                "description": "Why it is never true. page: it asks for what only a display knows. unread: it can't be read. Left out: it can be true."
+              },
+              "lacks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The values it asks for that nobody knows now. Left out: it is never true."
+              }
+            },
+            "required": [
+              "rule",
+              "holds"
+            ],
+            "additionalProperties": false
+          },
+          "description": "In the order of the file."
+        },
+        "displays": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireRulesDisplay",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "connections": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "How many pages are connected with it now."
+              },
+              "page": {
+                "type": "string",
+                "description": "The page that is on it."
+              },
+              "rule": {
+                "type": "string",
+                "description": "The rule that has put its page there, also when another one lies over that now. Left out: none that is there has."
+              },
+              "holding": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "title": "WireHolding",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "integer",
+                      "description": "When it has held long enough, in milliseconds since 1970."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "at"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "The rules that hold."
+              },
+              "locked": {
+                "type": "boolean",
+                "description": "Its page is locked."
+              },
+              "fixed": {
+                "type": "boolean",
+                "description": "It is set to show one page."
+              },
+              "off": {
+                "type": "boolean",
+                "description": "Rules don't change its page."
+              },
+              "starts": {
+                "type": "boolean",
+                "description": "The server has just started, and its sources haven't said anything yet."
+              },
+              "alert": {
+                "type": "boolean",
+                "description": "An alert has opened another page over it."
+              },
+              "waits": {
+                "type": "integer",
+                "description": "Somebody touched it, so its rules wait until then, in milliseconds since 1970."
+              },
+              "tried": {
+                "type": "object",
+                "title": "WireTriedPage",
+                "description": "A page that is only tried out on it.",
+                "properties": {
+                  "page": {
+                    "type": "string"
+                  },
+                  "until": {
+                    "type": "integer",
+                    "description": "When it goes back by itself, in milliseconds since 1970."
+                  }
+                },
+                "required": [
+                  "page",
+                  "until"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "connections",
+              "page",
+              "holding",
+              "locked",
+              "fixed",
+              "off",
+              "starts",
+              "alert"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Each display that shows the screen now."
+        }
+      },
+      "required": [
+        "rules",
+        "displays"
+      ],
+      "additionalProperties": false
+    },
     "WireSaved": {
       "title": "WireSaved",
       "description": "The answer to a write that was done.",
@@ -14433,6 +14591,39 @@
       "required": [
         "ok",
         "say"
+      ],
+      "additionalProperties": false
+    },
+    "WireTryPage": {
+      "title": "WireTryPage",
+      "description": "The body of POST /api/rules/try: shows a page on one display for a moment.",
+      "type": "object",
+      "properties": {
+        "display": {
+          "type": "string"
+        },
+        "show": {
+          "type": "object",
+          "title": "WirePageToTry",
+          "description": "Left out: what is tried out ends.",
+          "properties": {
+            "screen": {
+              "type": "string",
+              "description": "Such as mine/desk. The display has to show it now."
+            },
+            "page": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "screen",
+            "page"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "display"
       ],
       "additionalProperties": false
     },

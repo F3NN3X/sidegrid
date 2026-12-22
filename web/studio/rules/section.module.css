@@ -1,0 +1,26 @@
+.middle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: 1000px;
+}
+
+.head {
+  display: grid;
+  gap: 4px;
+}
+
+.head > p,
+.last {
+  color: var(--dim);
+}
+
+.pages {
+  padding: 14px 8px 4px;
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.space {
+  flex: 1;
+}

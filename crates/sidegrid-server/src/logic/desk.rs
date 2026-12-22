@@ -3,6 +3,7 @@
 use super::brain::{Act, No};
 use super::files::{Found, Screen};
 use super::look::View;
+use super::tried::Tried;
 use crate::values::known::Known;
 use serde_json::{Value, json};
 use sidegrid_formats::installed::Use;
@@ -38,6 +39,8 @@ pub struct Desk {
     away: Option<Away>,
     pub(super) screen: Option<Arc<Screen>>,
     pub pages: Pages,
+    /// A page that is only tried out. It lies over all that decides, and changes nothing of it.
+    pub(super) tried: Option<Tried>,
     pub stage: Stage,
     pub(super) island: island::Machine,
     pub(super) hidden: bool,
@@ -62,6 +65,7 @@ impl Desk {
             away: None,
             screen: None,
             pages: Pages::new(Setup::new(Vec::new(), Vec::new())),
+            tried: None,
             stage: Stage::new("", false),
             island: island::Machine::new(no_island()),
             hidden: false,
@@ -72,7 +76,7 @@ impl Desk {
     }
 
     /// The name of the screen it shows. Empty when there is none.
-    fn name(&self) -> &str {
+    pub(super) fn name(&self) -> &str {
         self.screen.as_ref().map_or("", |screen| &screen.name)
     }
 
@@ -135,6 +139,9 @@ impl Desk {
         let name = |s: &Option<Arc<Screen>>| s.as_ref().map(|s| s.name.clone());
         let is_other = name(&screen) != name(&self.screen);
         self.screen = screen;
+        if new || is_other || !self.has_tried() {
+            self.tried = None;
+        }
         if new || is_other {
             self.pages = Pages::new(self.setup());
         } else {
@@ -156,8 +163,7 @@ impl Desk {
         let has_island = self.display["island"] != false
             && !self.hidden
             && self.screen.as_ref().is_some_and(|screen| {
-                let page = &self.pages.state().page;
-                let page = screen.pages.iter().find(|p| p.id == *page);
+                let page = screen.pages.iter().find(|p| p.id == self.page());
                 screen.island.as_ref().is_some_and(|i| i.off != Some(true))
                     && page.is_none_or(|p| p.island)
             });
@@ -175,6 +181,7 @@ impl Desk {
             return;
         };
         let is_fixed = self.display["page"].is_string();
+        self.tried = None;
         match go.screen.as_ref().filter(|s| *s != self.name()) {
             Some(screen) if !is_fixed && found.screens.contains_key(screen) => {
                 let open = Open {
@@ -247,7 +254,10 @@ impl Desk {
         if self.brightness.or(own) == Some(0.0) {
             self.brightness = (own == Some(0.0)).then_some(100.0);
         }
-        self.pages.touch(now);
+        // Whoever tries a page out may touch it: the rules don't wait for that.
+        if self.tried.is_none() {
+            self.pages.touch(now);
+        }
     }
 
     /// Whether it can do this while it shows this screen. A screen that is chosen takes the place of that one.
@@ -269,6 +279,11 @@ impl Desk {
                 let own = self.own.as_ref().and_then(|own| found.screens.get(own));
                 *screen = own.or_else(|| found.screens.get(&found.usual)).cloned();
             }
+            Act::Try { screen: of, page } => {
+                if screen.as_ref().is_none_or(|s| s.name != *of) || !has(page) {
+                    return Err(No::Missing);
+                }
+            }
             Act::Page { .. } | Act::Next | Act::Back => {
                 if matches!(act, Act::Page { page, .. } if !has(page)) {
                     return Err(No::Missing);
@@ -289,6 +304,7 @@ impl Desk {
 
     pub fn choose(&mut self, page: &str, by: Why, now: u64) {
         self.stay(now);
+        self.tried = None;
         self.pages.choose(now, page, by);
     }
 
@@ -297,8 +313,8 @@ impl Desk {
         let Some(screen) = self.screen.clone().filter(|s| !s.pages.is_empty()) else {
             return;
         };
-        let (count, page) = (screen.pages.len(), &self.pages.state().page);
-        let at = screen.pages.iter().position(|p| p.id == *page).unwrap_or(0);
+        let (count, page) = (screen.pages.len(), self.page());
+        let at = screen.pages.iter().position(|p| p.id == page).unwrap_or(0);
         let to = if on { at + 1 } else { at + count - 1 } % count;
         self.choose(&screen.pages[to].id, Why::Key, now);
     }
@@ -307,6 +323,7 @@ impl Desk {
     pub fn show(&mut self, screen: Option<&str>, found: &Found, now: u64) {
         self.touched = now;
         self.away = None;
+        self.tried = None;
         let other = screen.filter(|s| self.own.as_deref() != Some(*s));
         self.chosen = other.map(str::to_string);
         self.fit(found, now, false);

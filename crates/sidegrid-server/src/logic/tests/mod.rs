@@ -194,6 +194,47 @@ fn a_display_shows_a_screen_as_long_as_there_is_one() {
     assert_eq!(desk.act(page_two), Err(No::Fixed));
 }
 
+/// It goes back by itself to where the rules have it by then, and a finger on it doesn't have them wait.
+#[test]
+fn a_page_that_is_tried_out_changes_nothing_for_after_it() {
+    let world = World::new("tried", &timer());
+    world.display(&json!({ "screen": "mine/desk" }));
+    let when = json!({ "value": "timer.state", "is": "running" });
+    let rules = json!([{ "id": "runs", "when": when, "page": "three", "for": 0 }]);
+    world.screen("desk", "Desk", &rules);
+    let mut desk = Desk::new(&world);
+    let second = Duration::from_secs(1);
+    let tries = |page: &str| Act::Try {
+        screen: "mine/desk".into(),
+        page: page.into(),
+    };
+    assert_eq!(desk.act(tries("none")), Err(No::Missing));
+    assert_eq!(desk.act(tries("two")), Ok(()));
+    assert_eq!(desk.act(Act::Touch), Ok(()));
+    world.timer("running");
+    let told = desk.at(second * 30, 720);
+    assert_eq!(page(&told), "two");
+    let note = event(&told, "alert")["show"]["id"]
+        .as_str()
+        .expect("a note");
+    let told = desk.at(second * 32, 720);
+    assert_eq!(page(&told), "three");
+    assert!(event(&told, "alert").get("show").is_none());
+
+    // A press on what it says ends it too, and that of another time doesn't.
+    assert_eq!(desk.act(tries("two")), Ok(()));
+    assert_eq!(
+        desk.act(Act::Seen(note.replace("tried", "none"))),
+        Err(No::Missing)
+    );
+    let told = desk.at(second * 2, 720);
+    let note = event(&told, "alert")["show"]["id"]
+        .as_str()
+        .expect("a note");
+    assert_eq!(desk.act(Act::Seen(note.into())), Ok(()));
+    assert_eq!(page(&desk.at(second * 30, 720)), "three");
+}
+
 /// Nobody could get it back from the display otherwise.
 #[test]
 fn a_touch_lights_a_display_that_is_all_dark() {

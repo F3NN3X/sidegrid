@@ -1,0 +1,180 @@
+.all,
+.notes,
+.pages {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.notes:empty {
+  display: none;
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rule {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--tray);
+}
+
+aside .rule {
+  background: var(--bar);
+}
+
+/* Its page is on a display because of it. */
+.rule[data-shown] {
+  border-color: var(--good);
+}
+
+.rule[data-carried] {
+  opacity: 0.45;
+}
+
+.rule[data-mark]::before {
+  position: absolute;
+  top: -7px;
+  right: 0;
+  left: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--pick);
+  content: "";
+}
+
+.rule[data-mark="after"]::before {
+  top: auto;
+  bottom: -7px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-width: 0;
+  padding: 8px 8px 8px 4px;
+}
+
+.grip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  min-width: 42px;
+  min-height: 36px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--dim);
+  cursor: grab;
+  touch-action: none;
+  --icon: 16px;
+}
+
+.grip:hover {
+  color: var(--text);
+}
+
+.picture {
+  display: grid;
+  flex: none;
+  align-content: center;
+  width: 92px;
+  min-height: 32px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--desk);
+  color: var(--warn);
+}
+
+.picture > svg {
+  justify-self: center;
+}
+
+.words {
+  display: grid;
+  flex: 1 1 200px;
+  gap: 3px;
+  min-width: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--dim);
+  cursor: default;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.words b {
+  color: var(--text);
+}
+
+.more > small {
+  color: var(--dim);
+}
+
+.words > small {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.words > small > span,
+.words > small > span > span {
+  display: block;
+}
+
+.rule[data-shown] .words > small {
+  color: var(--text);
+}
+
+.rule[data-idle] .words b {
+  color: var(--dim);
+}
+
+.does {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.inside,
+.new {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px;
+}
+
+.inside {
+  border-top: 1px solid var(--hair);
+}
+
+.new {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--tray);
+}
+
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}

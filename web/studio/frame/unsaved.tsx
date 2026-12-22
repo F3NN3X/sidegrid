@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "../../ui/button.tsx";
 import { Dialog } from "../../ui/dialog.tsx";
+import { giveUp } from "./follow.ts";
 
 /** Who has something that can be lost: whether it has, asked when it matters. Nothing that is typed is kept here. */
 const unsaved = new Map<string, () => boolean>();
@@ -65,6 +66,10 @@ export function LeaveQuestion() {
       ask = () => {};
     };
   }, []);
+  // The press that led to it can go on, and would drag what lies behind it.
+  useEffect(() => {
+    if (question) giveUp();
+  }, [question]);
   if (!question) return null;
   const answer = (then?: () => void) => {
     // Gone before anything else goes: whoever had the focus before can then have it again.

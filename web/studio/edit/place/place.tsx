@@ -1,12 +1,12 @@
 import { type ComponentProps, type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { Box } from "../../../engine/grid/place.ts";
 import type { Card } from "../../../formats/types.ts";
+import { giveUp } from "../../frame/follow.ts";
 import { say } from "../../frame/messages.tsx";
 import type { DeskApi } from "../desk/api.ts";
 import { type Editing, nameOfAll, titleOf } from "../editing.ts";
 import { placeCards } from "./changes.ts";
 import { move, moveAll, type Placer, pull, stay } from "./drag.ts";
-import { giveUp } from "./follow.ts";
 import { Edges, Ghost, TooSmall } from "./ghost.tsx";
 import { useHeld } from "./keys.ts";
 import { useHeldAll } from "./keys-all.ts";

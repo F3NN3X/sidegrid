@@ -106,6 +106,7 @@ impl Desk {
                 next: None,
             }
         };
+        self.tried = self.tried.take().filter(|tried| tried.until > now);
         self.stand();
         let stage = self.stage.update(now, showing, open);
         let island = if decides {
@@ -118,7 +119,8 @@ impl Desk {
             }
         };
         let (brightness, idle, dims) = self.power(now);
-        let mut next = [pages.next, stage.next, island.next, dims]
+        let tried = self.tried.as_ref().map(|tried| tried.until);
+        let mut next = [pages.next, stage.next, island.next, dims, tried]
             .into_iter()
             .flatten()
             .min();
@@ -128,7 +130,11 @@ impl Desk {
             next = Some(next.map_or(now + AGAIN, |next| next.min(now + AGAIN)));
         }
         let card = stage.card.as_ref();
+        // An alert is more than the note that a page is only tried out.
+        let note = self.tried.as_ref().filter(|_| card.is_none());
+        let note = note.map(|tried| (tried.note(), tried.until));
         let shown = card.iter().map(|staged| staged.alert.id.clone());
+        let shown = shown.chain(note.iter().map(|(note, _)| note.id.clone()));
         self.shown = shown
             .chain(stage.island.iter().map(|a| a.id.clone()))
             .collect();
@@ -159,6 +165,9 @@ impl Desk {
         if let Some(staged) = card {
             alert["show"] = told::shown(&staged.alert, time.wall(staged.alert.started));
         }
+        if let Some((note, _)) = &note {
+            alert["show"] = told::shown(note, time.wall(note.started));
+        }
         let mut says = json!({ "hidden": self.hidden });
         if let Some(show) = &island.show {
             says["show"] = json!({
@@ -173,6 +182,11 @@ impl Desk {
         let mut page = json!({ "page": state.page, "why": by, "locked": state.locked });
         if let Some(rule) = rule {
             page["rule"] = rule.into();
+        }
+        let mut own = own;
+        if let Some(tried) = &self.tried {
+            page = json!({ "page": tried.page, "why": "key", "locked": state.locked });
+            own.insert("screen.page", tried.page.clone().into());
         }
         if let Some(until) = state.wait_until {
             page["waits"] = time.wall(until).into();
@@ -211,6 +225,7 @@ impl Desk {
             ],
             ends: card
                 .and_then(|staged| staged.left)
+                .or(note.map(|(_, until)| until.saturating_sub(now)))
                 .map(|left| time.at + Duration::from_millis(left)),
             may,
             screen: self.screen.clone(),

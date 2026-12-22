@@ -5,6 +5,7 @@ mod carried;
 mod desk;
 mod files;
 mod history;
+mod judged;
 mod keeper;
 mod look;
 mod run;
@@ -13,9 +14,11 @@ mod start;
 mod tests;
 mod time;
 pub mod told;
+mod tried;
 
 pub use brain::{Act, MOST_MUTED, No};
 pub use files::{SCRIPT, script, words};
+pub use judged::judged;
 
 use crate::displays::Displays;
 use crate::stop::Stop;
@@ -45,6 +48,8 @@ enum Ask {
     Act(Option<String>, Vec<Act>, Done),
     /// Something was saved.
     Saved(oneshot::Sender<()>),
+    /// How the rules of this screen stand.
+    Rules(String, oneshot::Sender<Vec<Value>>),
 }
 
 /// What it reads and writes.
@@ -112,6 +117,15 @@ impl Logic {
         let (done, wait) = oneshot::channel();
         let ask = async { self.ask.send(Ask::Saved(done)).await.is_ok() && wait.await.is_ok() };
         timeout(PATIENCE, ask).await.unwrap_or(false)
+    }
+
+    /// How the rules of this screen stand on each display that shows it now.
+    pub async fn rules(&self, screen: &str) -> Result<Vec<Value>, No> {
+        let (say, said) = oneshot::channel();
+        let ask = Ask::Rules(screen.to_string(), say);
+        self.ask.try_send(ask).map_err(|_| No::Busy)?;
+        let said = timeout(PATIENCE, said).await;
+        said.ok().and_then(Result::ok).ok_or(No::Busy)
     }
 
     /// What a display is told, now and from now on. None when there is no such display.

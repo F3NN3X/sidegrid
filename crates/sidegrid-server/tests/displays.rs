@@ -262,6 +262,85 @@ fn a_name_of_the_users_own_reaches_a_display_and_goes_away_again() {
 }
 
 #[test]
+fn the_rules_say_which_one_decides_and_a_page_is_tried_on_one_display() {
+    let server = Server::start("rules");
+    let mut desk = screen("clock.day");
+    let always = desk["rules"][0].clone();
+    let rule = |id: &str, more: Value| {
+        let mut rule = always.clone();
+        rule["id"] = id.into();
+        for (key, value) in more.as_object().into_iter().flatten() {
+            rule[key] = value.clone();
+        }
+        rule
+    };
+    let never = json!({ "value": "clock.day", "above": 9000 });
+    let rules = json!([
+        rule("off", json!({ "off": true, "page": "one" })),
+        rule("no", json!({ "when": never, "page": "one" })),
+        rule("soon", json!({ "for": 3600, "page": "one" })),
+        always,
+        rule("late", json!({ "page": "one" })),
+    ]);
+    desk["rules"] = rules.clone();
+    put(&server, "/api/files/screens/desk", &desk);
+    let keys = ["left", "right"].map(|title| {
+        let (typed, secret) = server.wait();
+        let with = json!({ "title": title, "screen": "mine/desk" });
+        assert_eq!(server.let_in("displays", &typed, &with).status, 201);
+        let paired = told(&server.fetch(&secret));
+        paired["key"].as_str().expect("a key").to_string()
+    });
+    let mut page = Page::with(&server, &format!("Bearer {}", keys[0]), "names=");
+    assert!(page.until("\"page\":\"two\"").is_some(), "the rule holds");
+    let now = || told(&server.as_app("GET", "/api/rules?screen=mine/desk", &[], b""));
+    let said = now();
+    let each = said["rules"].as_array().expect("rules");
+    let as_written: Vec<_> = each.iter().map(|one| one["rule"].clone()).collect();
+    assert_eq!(json!(as_written), rules, "as the file has them");
+    let holds: Vec<_> = each.iter().map(|one| one["holds"] == true).collect();
+    assert_eq!(holds, [true, false, true, true, true]);
+    let left = &said["displays"][0];
+    assert_eq!(
+        (&left["rule"], &left["page"]),
+        (&json!("always"), &json!("two"))
+    );
+    let holding = left["holding"].as_array().expect("those that hold");
+    let holding: Vec<_> = holding.iter().map(|one| &one["id"]).collect();
+    assert_eq!(holding, ["soon", "always", "late"]);
+
+    let files = || {
+        let read = |file: &str| fs::read(server.root.join(file)).expect("the file");
+        [
+            read("state/displays.json"),
+            read("mine/screens/desk/screen.json"),
+        ]
+    };
+    let before = files();
+    let tries = |body: Value| {
+        let body = body.to_string();
+        server
+            .as_app("POST", "/api/rules/try", &[], body.as_bytes())
+            .status
+    };
+    let show =
+        |screen: &str| json!({ "display": "left", "show": { "screen": screen, "page": "one" } });
+    assert_eq!(tries(show("mine/other")), 404);
+    assert_eq!(tries(show("mine/desk")), 204);
+    assert!(page.until("\"page\":\"one\"").is_some());
+    assert!(page.until("One is only tried out").is_some(), "it says so");
+    let pages = || {
+        let said = now();
+        [0, 1].map(|i| said["displays"][i]["page"].clone())
+    };
+    assert_eq!(pages(), ["one", "two"]);
+    assert_eq!(now()["displays"][0]["rule"], "always", "under it");
+    assert_eq!(tries(json!({ "display": "left" })), 204);
+    assert_eq!(pages(), ["two", "two"]);
+    assert_eq!(files(), before);
+}
+
+#[test]
 fn a_remote_changes_the_displays_and_reads_nothing() {
     let server = Server::start("remote");
     put(&server, "/api/files/screens/desk", &screen("clock.day"));
