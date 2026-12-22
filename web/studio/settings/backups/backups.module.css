@@ -1,0 +1,42 @@
+.counts {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.counts :is(td, th) {
+  padding: 5px 0 5px 12px;
+  border-bottom: 1px solid var(--hair);
+  font-weight: 400;
+  text-align: right;
+}
+
+.counts :is(td, th):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.counts thead th {
+  color: var(--dim);
+}
+
+.not {
+  display: grid;
+  gap: 6px;
+}
+
+.not > h3 {
+  font-weight: 500;
+}
+
+.not ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+
+.not ul ul {
+  margin-top: 6px;
+}

@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireBackups",
-  "description": "The backups there are, the newest first.",
+  "description": "GET /api/backups: the backups there are, the newest first.",
   "type": "object",
   "properties": {
     "backups": {
       "type": "array",
       "items": {
-        "type": "object",
         "title": "WireBackupFile",
+        "type": "object",
         "properties": {
           "name": {
             "type": "string",
@@ -18,14 +18,88 @@
             "type": "integer",
             "minimum": 0,
             "description": "How large the file is."
+          },
+          "made": {
+            "type": "string",
+            "description": "When it was made, such as 2026-01-31T18:30:00Z."
+          },
+          "why": {
+            "type": "string",
+            "enum": [
+              "you",
+              "update",
+              "restore",
+              "file",
+              "unknown"
+            ],
+            "description": "you: the user made it. update: before another version changed anything. restore: before another one was put back. file: it was brought here. unknown: it doesn't say. Only those before an update or a restore go by themselves: the last ten stay."
+          },
+          "program": {
+            "type": "string",
+            "description": "The version of Sidegrid that made it. Left out: it doesn't say."
+          },
+          "inside": {
+            "$ref": "backup-counts.schema.json",
+            "description": "What is in it. Left out: it can't be used."
+          },
+          "packages": {
+            "type": "array",
+            "items": {
+              "title": "WireBackupPackage",
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Of the package."
+                },
+                "title": {
+                  "type": "string"
+                },
+                "here": {
+                  "type": "boolean",
+                  "description": "It is on this PC now."
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "here"
+              ],
+              "additionalProperties": false
+            },
+            "description": "What was installed when it was made. A backup has only their names."
+          },
+          "left": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What wasn't put in it, the first twenty. The keys never are, and nothing is said of them here."
+          },
+          "more": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "How many more there are of those."
+          },
+          "problem": {
+            "type": "string",
+            "description": "Why it can't be used, in a sentence. Left out: nothing is known against it."
           }
         },
         "required": [
           "name",
-          "bytes"
+          "bytes",
+          "made",
+          "why",
+          "packages",
+          "left"
         ],
         "additionalProperties": false
       }
+    },
+    "now": {
+      "$ref": "backup-counts.schema.json",
+      "description": "What there is now, and would be replaced. Left out: it can't be read, or is more than a backup can hold."
     }
   },
   "required": [

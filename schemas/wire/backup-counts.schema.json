@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireBackupCounts",
+  "description": "How much there is of what a backup has.",
+  "type": "object",
+  "properties": {
+    "screens": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "widgets": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Of the user's own."
+    },
+    "themes": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The same."
+    },
+    "changes": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many themes the user changed something about."
+    },
+    "files": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Pictures, videos, icons and fonts in the library."
+    },
+    "displays": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "connections": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Without their keys."
+    },
+    "alerts": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "settings": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "screens",
+    "widgets",
+    "themes",
+    "changes",
+    "files",
+    "displays",
+    "connections",
+    "alerts",
+    "settings"
+  ],
+  "additionalProperties": false
+}

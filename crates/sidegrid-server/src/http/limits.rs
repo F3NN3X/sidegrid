@@ -34,7 +34,7 @@ const BODY: Duration = Duration::from_secs(30);
 const FAREWELL: Duration = Duration::from_millis(250);
 const KB: usize = 1024;
 /// Whoever sends a body and stops for this long gives up its place.
-const STALL: Duration = Duration::from_secs(10);
+pub const STALL: Duration = Duration::from_secs(10);
 /// What all large bodies together may take, in KB: the file of a package is up to 70 MB. They never take the room of the others.
 const LARGE_BODIES: usize = 80 * KB;
 const BODIES: usize = 24 * KB;

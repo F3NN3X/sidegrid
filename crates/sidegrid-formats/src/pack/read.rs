@@ -18,6 +18,8 @@ use zip::{CompressionMethod, System, ZipArchive};
 
 const PREFIX: &str = "sidegrid-unpack-";
 const LOCK: &str = ".lock";
+/// The list of its files that a zip has at its end is read whole. No package and no backup has a longer one.
+const LONGEST_LIST: u32 = 32 * 1024 * 1024;
 /// A folder with no lock in it is one that is just being made, until it is this old.
 const YOUNG: Duration = Duration::from_secs(3600);
 
@@ -374,6 +376,12 @@ fn end_record<R: Read + Seek>(
     if directory == u32::MAX || directory_size == u32::MAX || entries == usize::from(u16::MAX) {
         return Err(vec![why(
             format!("the file is a zip64 file, which a {} never is", limits.what),
+            "pack the package again with sidegrid pack",
+        )]);
+    }
+    if directory_size > LONGEST_LIST {
+        return Err(vec![why(
+            "the list of the files in it is too long",
             "pack the package again with sidegrid pack",
         )]);
     }

@@ -9,10 +9,14 @@ export interface Copy {
   parts: Part[];
   /** It is put back whole or not at all. */
   isWhole?: boolean;
+  /** It is from before a backup was put back, and stays until the user takes or drops it, also when the document goes. */
+  isOffered?: boolean;
 }
 
-/** What a window that is closed kept. */
+/** What a window that is closed kept, or what is only offered since a backup was put back. */
 export interface Left extends Copy {
+  /** Where it is in the browser. Left out: it is only in the page. */
+  place?: string;
   /** Whether it is still in the browser: another window can have taken or dropped it. */
   isThere: () => boolean;
   /** Takes it out of the browser. */
@@ -24,7 +28,7 @@ export interface Left extends Copy {
  * so what a closed window left is told from what another one is still working on.
  */
 export class Unsaved {
-  readonly #me = Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(36)).join("");
+  readonly #me = newName();
   readonly #storage: Storage;
   readonly #locks: LockManager | undefined;
 
@@ -45,6 +49,24 @@ export class Unsaved {
     }
   }
 
+  /** Keeps it in a place of its own, for whichever window has the document open then. */
+  offer(path: string, copy: Copy): Left {
+    const place = `${startOf(path)}${newName()}`;
+    // It can have been sent, so no window puts it on by itself.
+    const offered = { ...copy, isSent: true, isOffered: true };
+    try {
+      this.#storage.setItem(place, JSON.stringify(offered));
+      return this.#leftAt(place, offered);
+    } catch {
+      return { ...copy, isThere: () => true, forget: () => {} };
+    }
+  }
+
+  #leftAt(place: string, copy: Copy): Left {
+    const forget = () => this.#storage.removeItem(place);
+    return { ...copy, place, isThere: () => this.#storage.getItem(place) !== null, forget };
+  }
+
   /** Whether this window keeps something by that name. */
   readonly isOwn = (name: string) => name.startsWith("unsaved ") && name.endsWith(` ${this.#me}`);
 
@@ -53,16 +75,25 @@ export class Unsaved {
     const open = new Set((await this.#locks?.query())?.held?.map(({ name }) => name)).add(this.#me);
     const closed = this.#places(path).filter((place) => !open.has(place.slice(startOf(path).length)));
     return closed.flatMap((place) => {
-      const forget = () => this.#storage.removeItem(place);
       const copy = copyOf(this.#storage.getItem(place));
-      if (!copy) forget();
-      return copy ? [{ ...copy, isThere: () => this.#storage.getItem(place) !== null, forget }] : [];
+      if (!copy) this.#storage.removeItem(place);
+      return copy ? [this.#leftAt(place, copy)] : [];
     });
   }
 
   /** The document is gone, and what any window had of it isn't for another one that gets its name. */
   clear(path: string) {
-    for (const place of this.#places(path)) this.#storage.removeItem(place);
+    for (const place of this.#places(path))
+      if (!copyOf(this.#storage.getItem(place))?.isOffered) this.#storage.removeItem(place);
+  }
+
+  /** What closed windows left isn't surely wanted any more, whatever version there is: it is offered, and not put on by itself. */
+  doubt() {
+    for (const place of Object.keys(this.#storage).filter((name) => name.startsWith("unsaved "))) {
+      const copy = copyOf(this.#storage.getItem(place));
+      if (copy && !this.isOwn(place))
+        this.#storage.setItem(place, JSON.stringify({ ...copy, isSent: true, isOffered: true }));
+    }
   }
 
   #places(path: string) {
@@ -70,6 +101,7 @@ export class Unsaved {
   }
 }
 
+const newName = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(36)).join("");
 const startOf = (path: string) => `unsaved ${path} `;
 
 function copyOf(text: string | null): Copy | undefined {

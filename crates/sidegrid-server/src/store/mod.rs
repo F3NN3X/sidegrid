@@ -6,11 +6,13 @@
 mod aside;
 mod backup;
 mod beside;
+mod brought;
 mod copy;
 mod days;
 pub mod disk;
 mod drafts;
 mod health;
+mod inside;
 mod keys;
 mod kind;
 mod library;
@@ -28,16 +30,17 @@ mod versions;
 mod watch;
 
 pub use aside::Aside;
-pub use backup::{KEPT_BY_SOURCE, Made, TOLD};
+pub use backup::{KEPT_BY_SOURCE, Made, TOLD, Why};
 pub use beside::{Beside, all as beside};
 pub use copy::built_in_files;
+pub use inside::{Backup, Counts, Inside as InBackup, Package};
 pub use kind::{Doc, Kind};
 pub use library::{LARGEST_SIDE, Listed as InLibrary, Use, bare};
 pub use replaced::Copy;
 pub use settings::{settings, written};
 pub use watch::{EVERY as LOOKS_EVERY, Hears, Name};
 
-use crate::log;
+use crate::{clock, log};
 use health::Health;
 use restore::About;
 use serde_json::Value;
@@ -47,6 +50,7 @@ use sidegrid_formats::{
 };
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
+use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
@@ -95,6 +99,8 @@ pub struct Read {
     pub json: Vec<u8>,
     /// None when there is no file, and this is what is used without one.
     pub version: Option<String>,
+    /// Which backup was put back last.
+    pub restored: Option<String>,
 }
 
 #[derive(Debug)]
@@ -148,6 +154,8 @@ pub struct Store {
     notes: Mutex<BTreeMap<&'static str, String>>,
     watch: Arc<Watch>,
     library: Mutex<library::Library>,
+    /// Another word for each backup that was put back.
+    restored: Mutex<Option<String>>,
 }
 
 /// A document with its bytes. None: another program holds it.
@@ -182,9 +190,14 @@ impl Store {
             notes: Mutex::default(),
             watch: Arc::default(),
             library: Mutex::default(),
+            restored: Mutex::default(),
         };
-        if store.found(&restore::finish(root, MARK_PATIENCE)) && !store.is_new_program() {
-            versions::settle(root, program, || store.make_backup(None, || {}));
+        let found = restore::finish(root, MARK_PATIENCE);
+        *lock(&store.restored) = restore::last(root);
+        if store.found(&found) && !store.is_new_program() {
+            versions::settle(root, program, || {
+                store.make_backup(Why::Update, None, || {})
+            });
             store.look_through();
         }
         store
@@ -241,6 +254,7 @@ impl Store {
         let _alone = self.gate.write().unwrap_or_else(PoisonError::into_inner);
         if self.found(&restore::finish(&self.root, Duration::ZERO)) {
             self.look_through();
+            self.has_restored();
         }
         true
     }
@@ -256,25 +270,48 @@ impl Store {
         let alone = self.changes.write().unwrap_or_else(PoisonError::into_inner);
         ready();
         if !self.halfway.load(Ordering::SeqCst) && self.is_new_program() {
-            let make = || self.make_backup(None, || drop(alone));
+            let make = || self.make_backup(Why::Update, None, || drop(alone));
             versions::settle(&self.root, &self.program, make);
             let _alone = self.gate.write().unwrap_or_else(PoisonError::into_inner);
             self.look_through();
         }
     }
 
+    /// All the documents can be others now. A change that was made to one before that isn't for it any more. For whoever has the gate for
+    /// itself.
+    fn has_restored(&self) {
+        let last = restore::last(&self.root);
+        *lock(&self.restored) = last.or_else(|| Some(clock::millis().to_string()));
+        self.watch.restored();
+    }
+
+    /// Which backup was put back last.
+    pub fn restored(&self) -> Option<String> {
+        lock(&self.restored).clone()
+    }
+
+    /// Makes one. When nobody asked for it, the oldest of those goes. `keep` is one that stays.
     fn make_backup(
         &self,
+        why: Why,
         keep: Option<&str>,
         have_documents: impl FnOnce(),
     ) -> Result<Made, Refused> {
+        let made = self.pack(why, have_documents)?;
+        if why.is_automatic() {
+            backup::prune(&self.root, keep);
+        }
+        Ok(made)
+    }
+
+    fn pack(&self, why: Why, have_documents: impl FnOnce()) -> Result<Made, Refused> {
         let read = |doc: &Doc| {
             let _inside = self.enter();
             let own = self.own(doc);
             let _own = lock(&own);
             self.bytes(doc)
         };
-        backup::make(&self.root, keep, &read, have_documents)
+        backup::make(&self.root, why, &read, have_documents)
     }
 
     /// Says something in the status, or stops saying it.
@@ -457,6 +494,7 @@ impl Store {
 
     pub fn read(&self, doc: &Doc) -> Result<Read, Refused> {
         let _inside = self.enter();
+        let restored = self.restored();
         // Not between the two moves of a write.
         let bytes = {
             let own = self.own(doc);
@@ -468,6 +506,7 @@ impl Store {
             return Ok(Read {
                 json: default.to_string().into_bytes(),
                 version: None,
+                restored,
             });
         };
         let version = disk::version(&bytes);
@@ -482,6 +521,7 @@ impl Store {
         Ok(Read {
             json,
             version: Some(version),
+            restored,
         })
     }
 
@@ -593,7 +633,26 @@ impl Store {
 
     /// Writes the document.
     pub fn write(&self, doc: &Doc, json: &[u8], from: &MadeFrom) -> Result<Saved, Refused> {
+        self.write_knowing(doc, json, from, None)
+    }
+
+    /// The same for a page, which says which backup it knows was put back last, or an empty word. A change that was made before another one
+    /// was isn't for what is there now, also when that is the same version again.
+    pub fn write_knowing(
+        &self,
+        doc: &Doc,
+        json: &[u8],
+        from: &MadeFrom,
+        knows: Option<&str>,
+    ) -> Result<Saved, Refused> {
         let _inside = self.enter_to_change()?;
+        let restored = self.restored();
+        if let (Some(knows), Some(restored)) = (knows, restored)
+            && knows != restored
+        {
+            let now = self.bytes(doc)?;
+            return Err(Refused::Stale(now.as_deref().map(disk::version)));
+        }
         self.change(|| self.save(doc, json, from, None))
     }
 
@@ -818,20 +877,41 @@ impl Store {
         self.change(|| drafts::remove(&self.root, doc))
     }
 
-    /// The backups there are, the newest first, with their sizes.
-    pub fn backups(&self) -> Result<Vec<(String, u64)>, Refused> {
-        backup::all(&self.root).map_err(|e| disk::refused(&e))
+    /// The backups there are, the newest first, and how much there is now of what one has.
+    pub fn backups(&self) -> Result<(Vec<Backup>, Option<Counts>), Refused> {
+        let _inside = self.enter();
+        Ok((inside::all(&self.root)?, inside::now(&self.root)))
+    }
+
+    /// The file of a backup, open to be read, and how long it is.
+    pub fn backup_file(&self, name: &str) -> Result<(File, u64), Refused> {
+        let file = backup::find(&self.root, name)?;
+        let open = File::open(file).and_then(|file| Ok((file.metadata()?.len(), file)));
+        let (bytes, file) = open.map_err(|e| disk::refused(&e))?;
+        Ok((file, bytes))
+    }
+
+    pub fn delete_backup(&self, name: &str) -> Result<(), Refused> {
+        let _one = lock(&self.making);
+        self.change(|| backup::delete(&self.root, name))
+    }
+
+    /// Takes in a backup from a file, and gives what it is called here. Nothing is put back by that.
+    pub fn take_in_backup(&self, from: impl std::io::Read) -> Result<String, Refused> {
+        self.can_change()?;
+        self.change(|| brought::take_in(&self.root, from))
     }
 
     /// Whoever saves meanwhile doesn't wait for it.
     pub fn back_up(&self) -> Result<Made, Refused> {
         let _one = lock(&self.making);
         self.can_change()?;
-        self.change(|| self.make_backup(None, || {}))
+        self.change(|| self.make_backup(Why::You, None, || {}))
     }
 
     /// Puts a backup in the place of everything the user has, after making a backup of that. When the backup doesn't have all there
-    /// was, it only goes on with `accept`. The keys are in no backup and stay as they are, so they alone are nothing to ask about.
+    /// was, it only goes on with `accept`. The keys are in no backup and stay as they are, so they alone are nothing to ask about. What
+    /// may be done with this PC stays too when the backup came from a file.
     pub fn restore(&self, name: &str, accept: bool) -> Result<Restored, Refused> {
         let _one = lock(&self.making);
         self.can_change()?;
@@ -843,18 +923,33 @@ impl Store {
         }
         let forget = |_: &Refused| restore::forget(&self.root);
         // What is saved from here on is not in this one. The restore puts it aside with the rest.
-        let made = self.make_backup(Some(name), || {}).inspect_err(forget)?;
+        let made = self.pack(Why::Restore, || {}).inspect_err(forget)?;
+        // Everything is as it was, so it is of no use, and the others stay.
+        let undo = || _ = backup::delete(&self.root, &made.name);
+        let forget = |why: &Refused| {
+            forget(why);
+            undo();
+        };
         let _change = self.change_alone().inspect_err(forget)?;
         let _alone = self.gate.write().unwrap_or_else(PoisonError::into_inner);
         for doc in replaced::marked(&self.root) {
             replaced::recover(&self.root, &doc).inspect_err(forget)?;
         }
-        keys::keep(&self.root).inspect_err(forget)?;
+        let is_from_file = backup::why(name) == Why::File;
+        keys::keep(&self.root, is_from_file).inspect_err(forget)?;
+        if is_from_file {
+            brought::settle(&self.root).inspect_err(forget)?;
+        }
         let before = restore::swap(&self.root).map_err(|stopped| {
             self.halfway.store(stopped.halfway, Ordering::SeqCst);
+            if !stopped.halfway {
+                undo();
+            }
             stopped.why
         })?;
+        backup::prune(&self.root, Some(name));
         self.look_through();
+        self.has_restored();
         Ok(Restored {
             before,
             backup: made.name,

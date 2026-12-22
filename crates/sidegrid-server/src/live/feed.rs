@@ -76,6 +76,9 @@ fn changed(to: &mut Vec<u8>, files: &mut Hears) {
         }
         told
     };
+    if files.was_restored() {
+        event(to, "restored", &json!({}));
+    }
     let all: Vec<Value> = files.changed().into_iter().map(one).collect();
     if !all.is_empty() {
         event(to, "files", &json!({ "files": all }));

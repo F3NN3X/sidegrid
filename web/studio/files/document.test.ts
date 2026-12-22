@@ -83,6 +83,69 @@ it("saves one at a time, and all that came meanwhile with the next", async () =>
   expect(titles(server.doc)).toEqual(["20", "New"]);
 });
 
+it("puts nothing of before on what a backup brought back, also when it is the same version", async () => {
+  const files = new Files(server, new Unsaved(storage, undefined));
+  const doc = files.open("screens", "desk");
+  await stands(doc, "saved");
+  server.refuses = () => true;
+  doc.change(named("one", "Mine"));
+  await stands(doc, "refused");
+  server.refuses = () => false;
+  server.restored = "1";
+  files.restored();
+  await soon(() => expect(doc.state().hasOld).toBe(true));
+  expect(titles(doc.state().doc)).toEqual(["First", "Second"]);
+  expect([doc.state().is, doc.state().canUndo, server.saves]).toEqual(["saved", false, 0]);
+  doc.takeOld();
+  await stands(doc, "saved");
+  expect(titles(server.doc)).toEqual(["Mine", "Second"]);
+  // Nobody told this one: it hears it with its next save.
+  server.restored = "2";
+  doc.change(named("one", "Late"));
+  await soon(() => expect(doc.state().hasOld).toBe(true));
+  expect(titles(server.doc)).toEqual(["Mine", "Second"]);
+  // The page is loaded again: what was offered still is, until somebody takes it.
+  const again = await opened();
+  expect([again.state().hasOld, titles(again.state().doc)]).toEqual([true, ["Mine", "Second"]]);
+  again.takeOld();
+  await stands(again, "saved");
+  expect(titles(server.doc)).toEqual(["Late", "Second"]);
+  expect(Object.keys(storage)).toEqual([]);
+});
+
+it("saves what has no file after a backup is back, and doesn't go on without a pause when it is refused", async () => {
+  vi.useFakeTimers();
+  server.doc = undefined;
+  const files = new Files(server, new Unsaved(storage, undefined));
+  const doc = files.open("changes", "sidegrid/classic", start as never) as unknown as Doc<Screen>;
+  await vi.advanceTimersByTimeAsync(10);
+  // A read that doesn't say that a backup was put back, whatever the reason.
+  const { ask } = server;
+  server.ask = async (path, how) => {
+    const { restored } = server;
+    if (!how?.method || how.method === "GET") server.restored = "";
+    const asked = ask(path, how);
+    await undefined;
+    server.restored = restored;
+    return asked;
+  };
+  server.restored = "1";
+  doc.change(named("one", "Mine"));
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(server.sent).toBeLessThan(6);
+  expect(doc.state().is).toBe("waiting");
+  server.ask = ask;
+  await vi.advanceTimersByTimeAsync(5000);
+  // The file is told to be gone too.
+  files.told("changes", "sidegrid/classic");
+  await vi.advanceTimersByTimeAsync(10);
+  expect(doc.state()).toMatchObject({ is: "saved", hasOld: true });
+  doc.takeOld();
+  await vi.advanceTimersByTimeAsync(10);
+  expect(titles(server.doc)).toEqual(["Mine", "Second"]);
+  expect(Object.keys(storage)).toEqual([]);
+});
+
 it("does what waits again when the save before it was stale", async () => {
   const doc = await opened();
   const { letGo, hasCome } = held();

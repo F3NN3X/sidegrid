@@ -2,11 +2,13 @@
 import type { ComponentType } from "react";
 import { addressOf, NO_ADDRESS, short } from "../files/sensor-address.ts";
 import { Licences, News, Version, Website } from "./about.tsx";
+import { Backups, BringBackup, MakeBackup } from "./backups/backups.tsx";
 import { type Control, fromList, line, lines, oneOf, onOff } from "./controls.tsx";
 import { LANGUAGES } from "./languages.ts";
 import { Others, Port, Running } from "./network.tsx";
+import { Report } from "./report.tsx";
 import type { Row, RowId } from "./rows.ts";
-import { DataFolder, Fault, Log, Summary, Tools } from "./trouble.tsx";
+import { DataFolder, Fault, Log, Tools } from "./trouble.tsx";
 
 type Way =
   /** With `isTall` the control has the whole width, under its name. */
@@ -98,13 +100,16 @@ export const WAYS: Record<RowId, Way> = {
       },
     }),
   },
+  backup: { Whole: MakeBackup },
+  backups: { Whole: Backups },
+  bring: { Whole: BringBackup },
   scripts: { control: onOff(true) },
   stream: { control: onOff(false) },
   agents: { control: onOff(false) },
   log: { Whole: Log },
   debug: { control: onOff(false) },
   tools: { Whole: Tools },
-  summary: { Whole: Summary },
+  report: { Whole: Report },
   folder: { Whole: DataFolder },
   fault: { Whole: Fault },
   version: { Whole: Version },

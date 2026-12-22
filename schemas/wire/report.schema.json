@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireReport",
+  "description": "GET /api/report: how the server is doing, for whoever helps. Only what is on a list can be in it: no name, address, key or place of the user.",
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string",
+      "description": "Lines of text."
+    }
+  },
+  "required": [
+    "text"
+  ],
+  "additionalProperties": false
+}

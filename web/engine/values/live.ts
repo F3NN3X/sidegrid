@@ -15,9 +15,19 @@ export type LiveStatus = "connecting" | "open" | "lost";
 export type Listener = (name: string, value: unknown) => void;
 /**
  * What the server says to a display, beside the values: all of them when it connects, and each again when it changes. The studio hears
- * `files` and `moved` alone.
+ * `files`, `moved` and `restored` alone.
  */
-export type DisplayEvent = "page" | "screen" | "alert" | "island" | "power" | "pair" | "asks" | "files" | "moved";
+export type DisplayEvent =
+  | "page"
+  | "screen"
+  | "alert"
+  | "island"
+  | "power"
+  | "pair"
+  | "asks"
+  | "files"
+  | "moved"
+  | "restored";
 
 export interface LiveOptions {
   /** The address of the connection, with its display: /api/live?display=desk. */

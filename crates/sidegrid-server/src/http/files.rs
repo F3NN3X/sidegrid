@@ -2,15 +2,19 @@
 //! made from, or `If-None-Match: *` when it is new.
 use super::Shared;
 use super::answer::{Answer, Wrong, findings, json, raw_json};
-use crate::store::{Doc, Kind, MadeFrom, Read, Saved};
+use crate::store::{Doc, Kind, MadeFrom, Saved, Store};
 use axum::body::Bytes;
 use axum::extract::{Path, State};
-use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use sidegrid_formats::types::{
     WireChecked, WireFile, WireFiles, WireGuide, WirePicture, WireSaved,
 };
 use std::sync::Arc;
+
+/// Which backup was put back last, in the answer to a read, also when there is no such file. Whoever saves can say which one it knows of, and is told `stale` when there
+/// was another one since.
+const RESTORED: HeaderName = HeaderName::from_static("sidegrid-restored");
 
 type App = State<Arc<Shared>>;
 type Name = Path<(String, String)>;
@@ -39,8 +43,21 @@ fn made_from(headers: &HeaderMap) -> Result<MadeFrom, Wrong> {
 }
 
 async fn read(shared: Arc<Shared>, doc: Doc) -> Answer {
-    let Read { json, version } = shared.files(move |store| store.read(&doc)).await?;
-    Ok(versioned(raw_json(StatusCode::OK, json), version))
+    // Asked before it is read: when one is put back in between, it is only read once more.
+    let look = move |store: &Store| Ok((store.restored(), store.read(&doc)));
+    let (restored, read) = shared.files(look).await?;
+    let (mut answer, restored) = match read {
+        Ok(read) => {
+            let answer = versioned(raw_json(StatusCode::OK, read.json), read.version);
+            (answer, read.restored)
+        }
+        Err(why) => (Wrong::from(why).into_response(), restored),
+    };
+    let restored = restored.and_then(|r| HeaderValue::try_from(r).ok());
+    if let Some(restored) = restored {
+        answer.headers_mut().insert(RESTORED, restored);
+    }
+    Ok(answer)
 }
 
 async fn write(shared: Arc<Shared>, doc: Doc, headers: &HeaderMap, body: Bytes) -> Answer {
@@ -49,7 +66,10 @@ async fn write(shared: Arc<Shared>, doc: Doc, headers: &HeaderMap, body: Bytes) 
         MadeFrom::Nothing => StatusCode::CREATED,
         MadeFrom::Version(_) => StatusCode::OK,
     };
-    let write = Arc::clone(&shared).files(move |store| store.write(&doc, &body, &from));
+    let knows = headers.get(RESTORED).and_then(|v| v.to_str().ok());
+    let knows = knows.map(str::to_string);
+    let write = Arc::clone(&shared)
+        .files(move |store| store.write_knowing(&doc, &body, &from, knows.as_deref()));
     saved(&shared, status, write.await?).await
 }
 

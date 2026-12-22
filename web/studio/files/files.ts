@@ -72,6 +72,12 @@ export class Files {
     this.#open.get(path)?.told(version);
   }
 
+  /** A backup was put back: nothing of before is put on what is there now by itself. */
+  restored() {
+    this.#unsaved.doubt();
+    this.again();
+  }
+
   /** Nobody could tell for a while: all of them are read again. */
   again() {
     // No file ever has this version, so each looks which one it has.

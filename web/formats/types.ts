@@ -7606,13 +7606,46 @@ export interface WireBackup {
   left: string[];
 }
 /**
- * The backups there are, the newest first.
+ * How much there is of what a backup has.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireBackupCounts".
+ */
+export interface WireBackupCounts {
+  screens: number;
+  /**
+   * Of the user's own.
+   */
+  widgets: number;
+  /**
+   * The same.
+   */
+  themes: number;
+  /**
+   * How many themes the user changed something about.
+   */
+  changes: number;
+  /**
+   * Pictures, videos, icons and fonts in the library.
+   */
+  files: number;
+  displays: number;
+  /**
+   * Without their keys.
+   */
+  connections: number;
+  alerts: number;
+  settings: boolean;
+}
+/**
+ * GET /api/backups: the backups there are, the newest first.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireBackups".
  */
 export interface WireBackups {
   backups: WireBackupFile[];
+  now?: WireBackupCounts;
 }
 export interface WireBackupFile {
   /**
@@ -7623,6 +7656,46 @@ export interface WireBackupFile {
    * How large the file is.
    */
   bytes: number;
+  /**
+   * When it was made, such as 2026-01-31T18:30:00Z.
+   */
+  made: string;
+  /**
+   * you: the user made it. update: before another version changed anything. restore: before another one was put back. file: it was brought here. unknown: it doesn't say. Only those before an update or a restore go by themselves: the last ten stay.
+   */
+  why: "you" | "update" | "restore" | "file" | "unknown";
+  /**
+   * The version of Sidegrid that made it. Left out: it doesn't say.
+   */
+  program?: string;
+  inside?: WireBackupCounts;
+  /**
+   * What was installed when it was made. A backup has only their names.
+   */
+  packages: WireBackupPackage[];
+  /**
+   * What wasn't put in it, the first twenty. The keys never are, and nothing is said of them here.
+   */
+  left: string[];
+  /**
+   * How many more there are of those.
+   */
+  more?: number;
+  /**
+   * Why it can't be used, in a sentence. Left out: nothing is known against it.
+   */
+  problem?: string;
+}
+export interface WireBackupPackage {
+  /**
+   * Of the package.
+   */
+  id: string;
+  title: string;
+  /**
+   * It is on this PC now.
+   */
+  here: boolean;
 }
 /**
  * POST /api/check/<kind>/<id>: what the checker says about a document that isn't saved. With an error among them a save would be refused.
@@ -8251,6 +8324,7 @@ export interface WireLive {
   asks?: WireLiveAsks;
   files?: WireLiveFiles;
   moved?: WireLiveMoved;
+  restored?: WireLiveRestored;
 }
 /**
  * The first event: who this connection is, for POST /api/live/<connection>/names, and how it speaks. The first values and sources events follow with everything there is.
@@ -8632,6 +8706,13 @@ export interface WireLiveMoved {
   from: number;
   to: number;
 }
+/**
+ * A backup was put back: every file can be another one now, and a change that wasn't saved before isn't for what is there. Only the app and the studio hear it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLiveRestored".
+ */
+export interface WireLiveRestored {}
 /**
  * GET /api/logs/server and GET /api/logs/app: the last lines that the server or the app wrote down.
  *
@@ -9256,6 +9337,18 @@ export interface WireRemovedConnection {
    * What, in a sentence.
    */
   say: string;
+}
+/**
+ * GET /api/report: how the server is doing, for whoever helps. Only what is on a list can be in it: no name, address, key or place of the user.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireReport".
+ */
+export interface WireReport {
+  /**
+   * Lines of text.
+   */
+  text: string;
 }
 /**
  * The answer to a backup that was put back.

@@ -1,5 +1,6 @@
-//! Backups: what the user made and set in one zip in `backups/`, the last ten. The number in front of the name says the order they were
-//! made in, whatever the clock said.
+//! Backups: what the user made and set in one zip in `backups/`. The number in front of the name says the order they were made in,
+//! whatever the clock said, and the word at its end why. Of those that Sidegrid makes by itself the last ten stay. Any other one only
+//! the user deletes.
 use super::{Doc, Kind, Refused, disk, secrets, text};
 use crate::clock;
 use crate::packages::for_backup;
@@ -8,6 +9,7 @@ use sidegrid_formats::{Limits, belongs, check_archive, name_problem};
 use std::fs::File;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
@@ -17,6 +19,8 @@ pub const ABOUT: &str = "backup.json";
 pub const FORMAT: u64 = 1;
 const FOLDER: &str = "backups";
 const KEPT: usize = 10;
+/// Held while one is given its name.
+static NAMES: Mutex<()> = Mutex::new(());
 /// This many names are said when something is refused.
 pub const TOLD: usize = 20;
 
@@ -30,7 +34,7 @@ pub const STATE: [&str; 5] = [
 ];
 const CONNECTIONS: &str = STATE[2];
 /// What the app writes in `state/` for itself: nobody misses it in a backup. So is what a source keeps, which goes with its connection.
-const OWN: [&str; 15] = [
+const OWN: [&str; 16] = [
     "run.json",
     // Where the server was last, and which displays didn't come along.
     "ports.json",
@@ -50,6 +54,8 @@ const OWN: [&str; 15] = [
     "replaced",
     "replacing",
     "last-good",
+    // Which backup was put back last here.
+    "restored",
 ];
 
 /// How the file is called in which a source keeps something, with its id after it.
@@ -76,17 +82,105 @@ pub const LIMITS: Limits = Limits {
 /// Kept free for what is only written while a backup is made.
 const ROOM: u64 = 16 * 1024 * 1024;
 
+/// Why there is a backup.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Why {
+    /// The user wanted one.
+    You,
+    /// Another version of the program came.
+    Update,
+    /// Another one was put back.
+    Restore,
+    /// It was brought here from a file.
+    File,
+    /// Its name doesn't say.
+    Unknown,
+}
+
+const WHYS: [(Why, &str); 4] = [
+    (Why::You, "you"),
+    (Why::Update, "update"),
+    (Why::Restore, "restore"),
+    (Why::File, "file"),
+];
+
+impl Why {
+    /// Only these go by themselves.
+    pub fn is_automatic(self) -> bool {
+        matches!(self, Self::Update | Self::Restore)
+    }
+}
+
 pub struct Made {
     pub name: String,
     /// What is on this PC and not in it.
     pub left: Vec<String>,
 }
 
-/// The number a name begins with. None for a name that is not given here.
-fn number(name: &str) -> Option<u64> {
-    let (number, stamp) = name.split_once('-')?;
+/// What the name of a backup says: its number, when it was made here, and why. None for a name that is not given here.
+fn read(name: &str) -> Option<(u64, &str, Why)> {
+    let (number, rest) = name.split_once('-')?;
+    let end = |(why, word): &(Why, &str)| {
+        let stamp = rest.strip_suffix(word)?.strip_suffix('-')?;
+        Some((stamp, *why))
+    };
+    let (stamp, why) = WHYS.iter().find_map(end).unwrap_or((rest, Why::Unknown));
     let digits = number.len() >= 6 && number.bytes().all(|b| b.is_ascii_digit());
-    (digits && clock::is_stamp(stamp)).then(|| number.parse().ok())?
+    (digits && clock::is_stamp(stamp)).then_some((number.parse().ok()?, stamp, why))
+}
+
+fn number(name: &str) -> Option<u64> {
+    read(name).map(|(number, ..)| number)
+}
+
+pub fn why(name: &str) -> Why {
+    read(name).map_or(Why::Unknown, |(.., why)| why)
+}
+
+/// When it was made or brought here, by its name.
+pub fn since(name: &str) -> &str {
+    read(name).map_or("", |(_, stamp, _)| stamp)
+}
+
+fn file(root: &Path, name: &str) -> PathBuf {
+    root.join(FOLDER).join(format!("{name}.zip"))
+}
+
+/// The name of the next one.
+fn next(root: &Path, why: Why) -> Result<String, Refused> {
+    let last = all(root).map_err(|e| disk::refused(&e))?;
+    let last = last.first().and_then(|(name, _)| number(name));
+    let word = WHYS.iter().find(|(one, _)| *one == why);
+    let word = word.map(|(_, word)| *word).unwrap_or_default();
+    let stamp = clock::stamp(clock::now());
+    let number = last.unwrap_or(0).saturating_add(1);
+    Ok(format!("{number:06}-{stamp}-{word}"))
+}
+
+pub fn delete(root: &Path, name: &str) -> Result<(), Refused> {
+    let file = find(root, name)?;
+    disk::remove(root, &file).map_err(|e| disk::refused(&e))
+}
+
+/// Makes a backup of what `write` writes in a new file. It has a name, and counts, only when that had nothing against it.
+pub fn put<T>(
+    root: &Path,
+    why: Why,
+    write: impl FnOnce(File, &Path) -> Result<T, Refused>,
+) -> Result<(String, T), Refused> {
+    let refused = |e: io::Error| disk::refused(&e);
+    let new = disk::make_new(root, &file(root, "backup"), b"").map_err(refused)?;
+    let made = File::create(&new).map_err(refused).and_then(|out| {
+        let made = write(out, &new)?;
+        // One that is brought here can come while another one is made.
+        let _one = super::lock(&NAMES);
+        let name = next(root, why)?;
+        disk::take(root, &new, &file(root, &name)).map_err(refused)?;
+        Ok((name, made))
+    });
+    made.inspect_err(|_| {
+        let _ = disk::remove(root, &new);
+    })
 }
 
 /// The backups there are, the newest first, with their sizes.
@@ -106,7 +200,7 @@ pub fn all(root: &Path) -> io::Result<Vec<(String, u64)>> {
 }
 
 pub fn find(root: &Path, name: &str) -> Result<PathBuf, Refused> {
-    let file = root.join(FOLDER).join(format!("{name}.zip"));
+    let file = file(root, name);
     if number(name).is_none() || !file.is_file() {
         return Err(Refused::Missing);
     }
@@ -128,6 +222,9 @@ fn is_known(name: &str) -> bool {
         _ => false,
     }
 }
+
+/// Why a file can't be put back, for the user: nobody can do anything with what is wrong in it.
+pub const DAMAGED: &str = "This file is damaged or no backup, so it can't be put back.";
 
 /// Every known file below this folder, by its name from the data folder down, and the names of the others.
 fn gather(
@@ -161,8 +258,8 @@ fn gather(
     Ok(())
 }
 
-/// Everything there is to put in a backup, and the names of what is not. None when it is too much.
-fn listed(root: &Path) -> Result<(Vec<String>, Vec<String>), Refused> {
+/// Everything there is to put in a backup, and the names of what is not. Refused when it is too much.
+pub fn listed(root: &Path) -> Result<(Vec<String>, Vec<String>), Refused> {
     let (mut files, mut left) = (Vec::new(), Vec::new());
     for folder in ["mine", "state"] {
         gather(root, folder, &mut left, &mut files).map_err(|e| disk::refused(&e))?;
@@ -267,38 +364,28 @@ pub fn told(why: Vec<(String, String)>) -> String {
     told.join("; ")
 }
 
-/// Makes a backup, and takes away the oldest when there are more than ten. `keep` is one that stays whatever its age. One is made at
-/// a time.
+/// Makes a backup. One is made at a time.
 pub fn make(
     root: &Path,
-    keep: Option<&str>,
+    why: Why,
     read: ReadDoc<'_>,
     have_documents: impl FnOnce(),
 ) -> Result<Made, Refused> {
-    let refused = |e: io::Error| disk::refused(&e);
-    let before = all(root).map_err(refused)?;
-    let last = before.first().and_then(|(name, _)| number(name));
-    let number = last.unwrap_or(0) + 1;
-    let name = format!("{number:06}-{}", clock::stamp(clock::now()));
-    let file = |name: &str| root.join(FOLDER).join(format!("{name}.zip"));
-    let new = disk::make_new(root, &file(&name), b"").map_err(refused)?;
-    let made = File::create(&new)
-        .map_err(refused)
-        .and_then(|out| pack(root, out, read, have_documents))
-        .and_then(|left| {
-            // Whether it can be put back, looked at as it is then, before it counts as a backup.
-            check_archive(&new, &LIMITS).map_err(|why| Refused::Failed(told(why)))?;
-            disk::take(root, &new, &file(&name)).map_err(refused)?;
-            Ok(left)
-        });
-    let left = made.inspect_err(|_| {
-        let _ = disk::remove(root, &new);
+    let (name, left) = put(root, why, |out, new| {
+        let left = pack(root, out, read, have_documents)?;
+        // Whether it can be put back, looked at as it is then, before it counts as a backup.
+        check_archive(new, &LIMITS).map_err(|why| Refused::Failed(told(why)))?;
+        Ok(left)
     })?;
-    // The one just made is not among them.
-    for (old, _) in before.into_iter().skip(KEPT - 1) {
-        if Some(old.as_str()) != keep {
-            let _ = disk::remove(root, &file(&old));
-        }
-    }
     Ok(Made { name, left })
+}
+
+/// Of those that Sidegrid makes by itself, takes the oldest away when there are more than ten. `keep` is one that stays whatever its age.
+pub fn prune(root: &Path, keep: Option<&str>) {
+    let all = all(root).unwrap_or_default();
+    let old = all.iter().map(|(name, _)| name.as_str());
+    let old = old.filter(|name| why(name).is_automatic());
+    for old in old.skip(KEPT).filter(|old| Some(*old) != keep) {
+        let _ = disk::remove(root, &file(root, old));
+    }
 }

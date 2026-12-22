@@ -45,6 +45,9 @@
     },
     "moved": {
       "$ref": "#/$defs/moved"
+    },
+    "restored": {
+      "$ref": "#/$defs/restored"
     }
   },
   "additionalProperties": false,
@@ -627,6 +630,11 @@
         "from",
         "to"
       ],
+      "additionalProperties": false
+    },
+    "restored": {
+      "type": "object",
+      "description": "A backup was put back: every file can be another one now, and a change that wasn't saved before isn't for what is there. Only the app and the studio hear it.",
       "additionalProperties": false
     }
   }

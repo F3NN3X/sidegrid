@@ -15,10 +15,10 @@ export const start = {
 export const cardsOf = (doc?: Screen) => doc?.pages.flatMap(({ cards }) => cards.map(({ id }) => id)) ?? [];
 
 /** An answer whose body is there at once, so made-up time doesn't run past it. */
-export const answer = (status: number, body?: unknown, tag?: string) =>
+export const answer = (status: number, body?: unknown, tag?: string, restored?: string) =>
   ({
     status,
-    headers: new Headers(tag ? { etag: `"${tag}"` } : {}),
+    headers: new Headers({ ...(tag && { etag: `"${tag}"` }), ...(restored && { "sidegrid-restored": restored }) }),
     text: async () => (body === undefined ? "" : JSON.stringify(body)),
   }) as Response;
 
@@ -36,6 +36,8 @@ export function madeServer() {
     sent: 0,
     saves: 0,
     isGone: false,
+    /** The backup that was put back last. */
+    restored: "",
     next: undefined as ((save: () => Response) => Response | Promise<Response>) | undefined,
     refuses: (_doc: Screen) => false,
     onChange: (_version?: string) => {},
@@ -64,14 +66,18 @@ export function madeServer() {
       if (server.isGone) throw new TypeError("Failed to fetch");
       if (method === "GET")
         return server.doc
-          ? answer(200, server.doc, server.version())
-          : answer(404, { error: { code: "missing", say: "" } });
+          ? answer(200, server.doc, server.version(), server.restored)
+          : answer(404, { error: { code: "missing", say: "" } }, undefined, server.restored);
       server.sent += 1;
       // One that sends without a pause would never let a test end.
       if (server.sent > 1000) return new Promise(() => {});
       const save = () => {
-        if (!server.doc || new Headers(headers).get("if-match") !== `"${server.version()}"`)
-          return answer(409, { error: { code: "stale", say: "" } });
+        const given = new Headers(headers);
+        const isOther = given.get("sidegrid-restored") !== server.restored;
+        const isSame = server.doc
+          ? given.get("if-match") === `"${server.version()}"`
+          : given.get("if-none-match") === "*";
+        if (isOther || !isSame) return answer(409, { error: { code: "stale", say: "" } });
         const doc = JSON.parse(body as string) as Screen;
         if (server.refuses(doc)) return answer(422, { error: { code: "wrong", say: "It has mistakes in it." } });
         server.saves += 1;
