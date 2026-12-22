@@ -5,9 +5,10 @@ import { Field, Text } from "../../ui/field.tsx";
 import { Note } from "../../ui/note.tsx";
 import type { Around } from "../draw/around.ts";
 import { IS_AWAY, useOnItsWay } from "../files/on-its-way.ts";
-import { LONGEST } from "../files/whole.ts";
+import { LONGEST, MINE } from "../files/whole.ts";
 import { say } from "../frame/messages.tsx";
 import type { Draft } from "./draft.ts";
+import { fitted } from "./lost.ts";
 import { type From, make } from "./make.ts";
 import { sourceFor } from "./put.ts";
 import type { Work } from "./work.ts";
@@ -50,6 +51,8 @@ export function SaveQuestion({ work, draft, around, card, onMade, onClose }: Pro
     if (isOpen.current) onMade(made.name);
   };
   const close = () => isHeld || onClose();
+  const own = card && around.screens.get(MINE + card.screen)?.doc?.pages.flatMap(({ cards }) => cards);
+  const its = own?.find(({ id }) => id === card?.card);
   const source = sourceFor(from, widget);
   const plugin = source.startsWith("pkg.") && around.packages[source.slice("pkg.".length)];
   return (
@@ -70,6 +73,7 @@ export function SaveQuestion({ work, draft, around, card, onMade, onClose }: Pro
       <p>
         {`${was} stays as it is. You get a widget of your own with what you changed.`}
         {card && ` The card on ${card.page} that you came from shows yours then.`}
+        {its && fitted(its, widget) !== its && " What it chose for something that you took away goes with that."}
         {plugin && ` It goes on showing the values of ${plugin}, so that has to stay installed.`}
       </p>
       <Field label="Its name">

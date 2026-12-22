@@ -1,0 +1,41 @@
+.parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 10px;
+}
+
+.parts > button {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 8px 10px;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: var(--bar);
+  cursor: default;
+  text-align: left;
+}
+
+.parts > button:hover {
+  background: var(--key-up);
+}
+
+.parts > button > :first-child {
+  margin-bottom: 6px;
+  border-radius: 6px;
+}
+
+.none {
+  aspect-ratio: 220 / 124;
+  background: var(--field);
+}
+
+.parts b {
+  font-weight: 500;
+}
+
+.parts small,
+.others {
+  color: var(--dim);
+}

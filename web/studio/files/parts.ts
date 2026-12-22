@@ -207,10 +207,16 @@ export interface Put<T> {
 
 /**
  * The document with these parts in it. `careful` leaves what somebody else changed since, and otherwise a field is set all the same.
- * What comes, goes or moves does so whole and only where all is as it was: so a card is never lost, and never there twice.
+ * What comes, goes or moves does so whole and only where all is as it was: so a card is never lost, and never there twice. `isWhole`: that
+ * goes for all of it, as something without an id went from one place to another.
  */
-export function put<T>(parts: Part[], doc: T, careful: boolean): Put<T> {
+export function put<T>(parts: Part[], doc: T, careful: boolean, isWhole = false): Put<T> {
   const done = { doc, hasOthers: false, hasGone: false };
+  if (isWhole) {
+    const stands = parts.map((part) => stand(doc, part));
+    if (stands.some((is) => is !== "do" && is !== "done"))
+      return { doc, hasOthers: !stands.includes("gone"), hasGone: stands.includes("gone") };
+  }
   const left = new Set<Part>();
   for (const move of moves(parts)) {
     const stands = move.map((part) => stand(doc, part));

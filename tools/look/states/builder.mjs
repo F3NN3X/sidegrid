@@ -25,7 +25,92 @@ const gauge = {
     ],
   },
 };
+const LIST = "Load of the graphics card below the desk";
+/** With settings of its own, presets and arrangements, on two screens that have chosen something. */
+const ready = {
+  ...gauge,
+  title: "My choices",
+  settings: [
+    { id: "what", type: "value", title: "What the gauge shows", default: "cpu.load", only: ["number"] },
+    {
+      id: "way",
+      type: "choice",
+      title: "How it says the rest",
+      hint: "Below the gauge.",
+      options: [
+        { value: "words", title: "In words" },
+        { value: "graph", title: "As a graph" },
+        { value: "none", title: LIST },
+      ],
+      default: "words",
+    },
+    {
+      id: "lines",
+      type: "list",
+      title: "Lines",
+      fields: [
+        { id: "name", type: "text", title: "Name", default: "" },
+        { id: "is", type: "value", title: "Value", default: "gpu.load" },
+      ],
+      default: [{ name: "One", is: "gpu.load" }],
+      max: 6,
+    },
+  ],
+  presets: [
+    { id: "calm", title: "Calm", set: { way: "none" } },
+    { id: "all", title: LIST, set: { way: "graph", what: "gpu.load" } },
+  ],
+  view: {
+    col: [
+      { gauge: "{set.what}", grow: 1, max: 100 },
+      { text: "It is {cpu.temp} now", if: { value: "set.way", is: "words" } },
+      { trend: "{set.what}", grow: 1, if: { value: "set.way", is: "graph" } },
+    ],
+  },
+  layouts: {
+    low: { row: [{ gauge: "cpu.load", max: 100 }, { number: "cpu.temp" }] },
+    "very-wide-and-lit": { number: "cpu.load" },
+  },
+  pick: [{ use: "low", below: { width: 260, height: 180 } }],
+};
+const many = (count, make) => Array.from({ length: count }, (_, i) => make(i + 1));
+/** As much of everything as a widget can have. */
+const full = {
+  ...gauge,
+  title: "My everything",
+  settings: many(60, (n) => ({ id: `s${n}`, type: "switch", title: `Setting ${n}`, default: true })),
+  presets: many(24, (n) => ({ id: `p${n}`, title: `Preset ${n}`, set: { s1: false } })),
+  layouts: Object.fromEntries(many(12, (n) => [`way-${n}`, { number: "cpu.load" }])),
+  pick: many(12, (n) => ({ use: `way-${n}`, below: { width: 20 + n } })),
+};
+/** A list that the cards fill in, and a part that says something by one of its fields. */
+const lines = {
+  ...gauge,
+  title: "My lines",
+  settings: [{ ...ready.settings[2], default: [] }],
+  view: { repeat: "set.lines", as: { text: "{item.name}" } },
+};
+const plain = { ...gauge, title: "My greeting", view: { col: [{ text: "Hello" }, { gauge: "cpu.load", grow: 1 }] } };
+const hall = (settings) =>
+  screen("Hall", "sidegrid/classic", [
+    { id: "main", title: "Main", cards: [card("greeting", "mine/look-plain", [0, 0, 4, 6], settings)] },
+  ]);
 const files = {
+  "widgets/look-full": full,
+  "widgets/look-lines": lines,
+  "screens/look-shop": screen("Shop", "sidegrid/classic", [
+    {
+      id: "main",
+      title: "Main",
+      cards: [card("list", "mine/look-lines", [0, 0, 4, 6], { lines: [{ name: "Milk" }, { name: "Bread" }] })],
+    },
+  ]),
+  "widgets/look-plain": plain,
+  "screens/look-hall": hall(),
+  "widgets/look-ready": ready,
+  "screens/look-shelf": screen("Shelf", "sidegrid/classic", [
+    { id: "main", title: "Main", cards: [card("mine", "mine/look-ready", [0, 0, 4, 6], { way: "graph" })] },
+  ]),
   "widgets/look-built": gauge,
   "widgets/look-title": { ...gauge, title: LONG.slice(0, 60) },
   "themes/look-chalk": {
@@ -77,6 +162,32 @@ const drawn = (p) =>
 const usual = { until: (p) => p.locator("main figure"), open: drawn };
 const pick = (name) => (p) => p.getByRole("tree").getByRole("treeitem", { name }).first().click();
 const from = "builder/sidegrid/cpu/look-bench/cpu";
+const READY = "builder/mine/look-ready/look-shelf/mine";
+/** Unfolds a line of a list on the right. */
+async function unfold(p, group, title) {
+  const line = p
+    .getByRole("region", { name: group, exact: true })
+    .getByRole("button", { name: new RegExp(`^${title}`) })
+    .first();
+  await line.click();
+  await line.scrollIntoViewIfNeeded();
+}
+/** The line that is unfolded stands at the top. */
+const atTop = (group) => (p) =>
+  p
+    .getByRole("region", { name: group, exact: true })
+    .locator("li:has(> div > [aria-expanded=true])")
+    .first()
+    .evaluate((line) => line.scrollIntoView({ block: "start" }));
+/** The button that adds one more, and what is under it. */
+const end = (name) => (p) => button(p, name).evaluate((node) => node.scrollIntoView({ block: "center" }));
+const setting = (title) => ({ act: (p) => unfold(p, "Its settings", title), open: atTop("Its settings") });
+
+const question = (p) => p.getByRole("dialog");
+const toDelete = async (p) => {
+  await button(p, "Remove How it says the rest").click();
+  await question(p).waitFor();
+};
 
 export const states = [
   { name: "usual", files, before, at: from, ...usual },
@@ -137,6 +248,162 @@ export const states = [
       },
     },
     act: pick(/^Gauge/),
+  },
+  {
+    name: "add",
+    at: from,
+    ...usual,
+    async act(p) {
+      await pick(/^Gauge/)(p);
+      await p.keyboard.press("Insert");
+      await p.getByRole("dialog").locator("button .host").nth(9).waitFor();
+    },
+  },
+  {
+    name: "drag",
+    at: "builder/mine/look-built/look-bench/own",
+    until: usual.until,
+    act: drawn,
+    // Given up when the window gets another size: let go, the part would lie there.
+    async open(p) {
+      await p.keyboard.press("Escape");
+      await p.mouse.up();
+      // It is drawn anew in the new size, with the same words in it.
+      await p.evaluate(() => {
+        window.drawn = undefined;
+      });
+      await drawn(p);
+      const frame = p.locator('[data-size-of="page"]');
+      const [own, to] = await Promise.all(
+        ["view/col/1/row/0", "view/col/0"].map((at) => frame.locator(`[data-at="${at}"]`).first().boundingBox()),
+      );
+      await p.mouse.move(own.x + 8, own.y + own.height / 2);
+      await p.mouse.down();
+      await p.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 });
+      await p.mouse.move(to.x + to.width - 12, to.y + to.height / 2, { steps: 5 });
+    },
+  },
+  { name: "ready", at: READY, ...usual },
+  { name: "setting-choice", at: READY, ...usual, ...setting("How it says the rest") },
+  { name: "setting-list", at: READY, ...usual, ...setting("Lines") },
+  { name: "setting-value", at: READY, ...usual, ...setting("What the gauge shows") },
+  {
+    name: "presets",
+    at: READY,
+    ...usual,
+    act: (p) => unfold(p, "Its presets", "Calm"),
+    open: (p) => p.getByRole("button", { name: "Try it" }).scrollIntoViewIfNeeded(),
+  },
+  { name: "delete-setting", at: READY, ...usual, act: (p) => button(p, "Remove How it says the rest").click() },
+  {
+    name: "arrangement",
+    at: READY,
+    ...usual,
+    async act(p) {
+      await button(p, "Show").nth(1).click();
+      await unfold(p, "Arrangements", "Low");
+    },
+  },
+  {
+    name: "field-used",
+    at: "builder/mine/look-lines/look-shop/list",
+    ...usual,
+    async act(p) {
+      await unfold(p, "Its settings", "Lines");
+      await button(p, "Remove Name").click();
+      await button(p, "Take it out").click();
+      await question(p).getByRole("alert").waitFor();
+    },
+  },
+  {
+    name: "delete-away",
+    at: READY,
+    ...usual,
+    async act(p) {
+      await toDelete(p);
+      await p.route("**/api/files/**", (route) => route.abort());
+      await button(p, "Delete it").click();
+      await question(p).getByRole("alert").waitFor();
+    },
+  },
+  {
+    name: "delete-refused",
+    at: READY,
+    ...usual,
+    async act(p) {
+      await toDelete(p);
+      const error = { code: "busy", say: "Another program holds the file. Try again in a moment.", findings: [] };
+      await p.route("**/api/files/screens/look-shelf", (route) =>
+        route.request().method() === "PUT" ? route.fulfill({ status: 503, json: { error } }) : route.continue(),
+      );
+      await button(p, "Delete it").click();
+      await question(p).getByRole("alert").waitFor();
+    },
+  },
+  {
+    name: "undo-asks",
+    at: "builder/mine/look-plain/look-hall/greeting",
+    ...usual,
+    // The card has chosen what is made here only now.
+    answers: {
+      "/api/parts": (parts) => ({
+        ...parts,
+        screens: parts.screens.map((one) =>
+          one.name === "mine/look-hall" ? { ...one, doc: hall({ "text-text": "Good morning" }) } : one,
+        ),
+      }),
+    },
+    async act(p) {
+      // It is only said to be saved, so it can be made again for the next picture.
+      await p.route("**/api/files/widgets/look-plain", (route) =>
+        route.request().method() === "PUT"
+          ? route.fulfill({ json: { version: "made-up", findings: [] } })
+          : route.continue(),
+      );
+      await pick(/^Text/)(p);
+      await button(p, "Let each card choose this: Text").click();
+      await button(p, "Undo (Ctrl+Z)").click();
+      await question(p).waitFor();
+    },
+  },
+  { name: "full-arrangements", at: "builder/mine/look-full", ...usual, open: end("Add an arrangement") },
+  { name: "full-settings", at: "builder/mine/look-full", ...usual, open: end("Add a setting") },
+  { name: "full-presets", at: "builder/mine/look-full", ...usual, open: end("Make a preset") },
+  { name: "idle", at: "builder/sidegrid/now-playing", ...usual },
+  {
+    name: "one-size",
+    at: READY,
+    ...usual,
+    act: (p) =>
+      p
+        .getByRole("treeitem", { name: /^Gauge/ })
+        .first()
+        .click(),
+    // Only a small window has so little room.
+    async open(p) {
+      if (p.viewportSize().width <= 960) await p.getByRole("radio", { name: "Smallest" }).click();
+    },
+  },
+  {
+    name: "arrangement-setting",
+    at: READY,
+    ...usual,
+    act: (p) => button(p, "Add an arrangement").click(),
+    async open(p) {
+      await question(p).getByRole("button", { name: "Choose a value" }).click();
+      await p.getByRole("listbox", { name: "Values" }).getByRole("option").first().waitFor();
+    },
+  },
+  { name: "add-arrangement", at: READY, ...usual, act: (p) => button(p, "Add an arrangement").click() },
+  {
+    name: "not-shown",
+    at: READY,
+    ...usual,
+    act: (p) =>
+      p
+        .getByRole("treeitem", { name: /^Value/ })
+        .last()
+        .click(),
   },
   { name: "gone", at: "builder/acme.rack/rack", until: (p) => p.getByText("This widget isn't there") },
   {

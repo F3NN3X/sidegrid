@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Setting, Widget, WireChecked, WireFinding } from "../../formats/types.ts";
 import { Details, Group } from "../../ui/details.tsx";
 import { Field, Text } from "../../ui/field.tsx";
@@ -9,13 +9,14 @@ import { idOf } from "../files/own.ts";
 import { Form } from "../form/form.tsx";
 import { Line } from "../form/line.tsx";
 import { Name } from "../form/name.tsx";
-import { type Chosen, GONE } from "../form/settings.ts";
+import { type Chosen, defaultOf, GONE } from "../form/settings.ts";
 import { inWords } from "../form/words.ts";
 import { IconChoice } from "../pick/icon/icon.tsx";
 import { originOf } from "../pick/widget/kinds.ts";
-import { send } from "../server.ts";
+import { send, whyNot } from "../server.ts";
 import { FieldLine, type SetSpec } from "./controls.tsx";
-import { fieldsOf, othersIn } from "./fields.ts";
+import { fieldsOf, othersIn, type Field as PartField } from "./fields.ts";
+import { LONGEST, MOST } from "./limits.ts";
 import styles from "./panel.module.css";
 import { kindOf, lineOf, nameOf, type Part, settingsIn } from "./parts.ts";
 import { sourceFor } from "./put.ts";
@@ -69,10 +70,26 @@ interface PartProps extends Omit<SettingsProps, "title" | "settings"> {
   wrong: readonly WireFinding[];
   trouble: string | undefined;
   onClose: () => void;
+  /** Lets each card choose a field of it. */
+  onTie: (field: PartField) => void;
+  /** What can be done with all of it, and what else there is to know. */
+  children?: ReactNode;
 }
 
 /** All that can be said of one part: first what the widget's settings say of it, and then its own. */
-export function PartPanel({ work, part, fields, written, wrong, trouble, chosen, onChosen, onClose }: PartProps) {
+export function PartPanel({
+  work,
+  part,
+  fields,
+  written,
+  wrong,
+  trouble,
+  chosen,
+  onChosen,
+  onClose,
+  onTie,
+  children,
+}: PartProps) {
   const { widget } = work;
   const { at, spec } = part;
   const kind = kindOf(spec);
@@ -97,6 +114,7 @@ export function PartPanel({ work, part, fields, written, wrong, trouble, chosen,
           </Note>
         </Group>
       )}
+      {children}
       <Tried
         title="From the widget's settings"
         settings={settings.filter(({ id }) => its.includes(id))}
@@ -109,6 +127,11 @@ export function PartPanel({ work, part, fields, written, wrong, trouble, chosen,
               key={field.key}
               {...{ field, spec, fields, written, setSpec, settingTitle }}
               onSetting={(id) => goTo(settingTitle(id) ?? "")}
+              onTie={settings.length < MOST.settings ? onTie : undefined}
+              usualOf={(id) => {
+                const own = settings.find((one) => one.id === id);
+                return own && defaultOf(own);
+              }}
             />
           ))}
         </Group>
@@ -136,13 +159,15 @@ export function PartPanel({ work, part, fields, written, wrong, trouble, chosen,
 const partOf = (widget: Widget, { at }: WireFinding): Part | undefined =>
   lineOf(widget, at.replace(/\[(\d+)\]/g, ".$1").replaceAll(".", "/")).at(-1);
 
-async function mistakesIn({ name, isMine }: Work, widget: Widget): Promise<WireFinding[]> {
+/** It throws when the server can't say. */
+export async function mistakesIn({ name, isMine }: Work, widget: Widget): Promise<WireFinding[]> {
   // As the copy of it will say, so its own values are found.
   const source = isMine || originOf(name) !== "package" ? undefined : sourceFor(name, widget);
   const doc = source && /[{"]this\./.test(JSON.stringify(widget)) ? { ...widget, source } : widget;
   const id = isMine ? idOf(name) : "new";
   const answer = await send("POST", `/api/check/widgets/${encodeURIComponent(id)}`, doc);
-  const { findings = [] } = (await answer.json()) as Partial<WireChecked>;
+  if (!answer.ok) throw new Error(await whyNot(answer));
+  const { findings } = (await answer.json()) as WireChecked;
   return findings.filter(({ level }) => level === "error");
 }
 
@@ -178,12 +203,12 @@ interface WholeProps extends Omit<SettingsProps, "title" | "settings"> {
   wrong: readonly WireFinding[];
   /** Why it isn't saved. */
   trouble: string | undefined;
+  /** Its arrangements, settings and presets. */
+  children?: ReactNode;
 }
 
-const LONGEST_ABOUT = 200;
-
 /** What can be said of the widget itself, when no part of it is chosen. */
-export function WholePanel({ work, whose, wrong, trouble, chosen, onChosen }: WholeProps) {
+export function WholePanel({ work, whose, wrong, trouble, chosen, onChosen, children }: WholeProps) {
   const { widget, change } = work;
   const set = (key: "title" | "about" | "icon", value: string | undefined, how?: How) =>
     change((now) => put(now, key, value) as Widget, how);
@@ -231,7 +256,7 @@ export function WholePanel({ work, whose, wrong, trouble, chosen, onChosen }: Wh
         <Field label="What it shows, in a sentence">
           <Text
             value={widget.about ?? ""}
-            maxLength={LONGEST_ABOUT}
+            maxLength={LONGEST.about}
             onChange={({ target }) => set("about", target.value || undefined, { as: "about", isTyped: true })}
           />
         </Field>
@@ -245,7 +270,8 @@ export function WholePanel({ work, whose, wrong, trouble, chosen, onChosen }: Wh
           />
         </Line>
       </Group>
-      <Tried title="Its settings" settings={settings} {...{ chosen, onChosen }} />
+      <Tried title="Try its settings" settings={settings} {...{ chosen, onChosen }} />
+      {children}
     </Details>
   );
 }

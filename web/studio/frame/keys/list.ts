@@ -59,6 +59,13 @@ export const SHORTCUTS = {
 
   save: { keys: ["Ctrl+S"], does: "Save as yours", in: ["builder"] },
   findValue: { keys: ["/"], does: "Find a value", in: ["builder"] },
+  addPart: { keys: ["Insert"], does: "Add a part", in: ["builder"] },
+  copyPart: { keys: ["Ctrl+D"], does: "A copy of the part beside it", in: ["builder"] },
+  deletePart: { keys: ["Delete"], does: "Delete the part", in: ["builder"] },
+  earlier: { keys: ["Alt+ArrowUp"], does: "Move the part up in the list", in: ["builder"] },
+  later: { keys: ["Alt+ArrowDown"], does: "Move the part down in the list", in: ["builder"] },
+  out: { keys: ["Alt+ArrowLeft"], does: "Move the part out of what it lies in", in: ["builder"] },
+  into: { keys: ["Alt+ArrowRight"], does: "Put the part together with the one beside it", in: ["builder"] },
   back: { keys: ["Escape"], does: "Go back a step", in: ["builder", "theme"] },
 
   allFiles: { keys: ["Ctrl+A"], does: "Choose all", in: ["library"] },
@@ -79,22 +86,29 @@ interface Held {
 export function isKey(event: Held & { key: string }, id: ShortcutId): boolean {
   const { keys, any }: Shortcut = SHORTCUTS[id];
   return keys.some((written) => {
-    const [, held = "", name = ""] = /^((?:(?:Ctrl|Shift)\+)*)(.+)$/.exec(written) ?? [];
+    const [, held = "", name = ""] = /^((?:(?:Ctrl|Shift|Alt)\+)*)(.+)$/.exec(written) ?? [];
     if (event.key.toLowerCase() !== (name === "Space" ? " " : name.toLowerCase())) return false;
     if (any) return true;
-    if (event.ctrlKey !== held.includes("Ctrl") || event.altKey || event.metaKey) return false;
+    if (event.ctrlKey !== held.includes("Ctrl") || event.altKey !== held.includes("Alt") || event.metaKey) return false;
     // A sign such as ? or / needs Shift on some keyboards and not on others.
     const isShiftSaid = /^([a-z]|Arrow\w+)$/i.test(name);
     return isShiftSaid ? event.shiftKey === held.includes("Shift") : event.shiftKey || !held.includes("Shift");
   });
 }
 
-const SHORT: Record<string, string> = { Delete: "Del", Escape: "Esc", ArrowLeft: "←", ArrowRight: "→" };
+const SHORT: Record<string, string> = {
+  Delete: "Del",
+  Escape: "Esc",
+  ArrowLeft: "←",
+  ArrowRight: "→",
+  ArrowUp: "↑",
+  ArrowDown: "↓",
+};
 
 /** The keys of a shortcut as they are written for who reads. */
 export function keysOf(id: ShortcutId): string {
   const { keys, as }: Shortcut = SHORTCUTS[id];
-  return as ?? (keys[0] ?? "").replace(/Delete|Escape|ArrowLeft|ArrowRight/, (name) => SHORT[name] ?? name);
+  return as ?? (keys[0] ?? "").replace(/Delete|Escape|Arrow(Left|Right|Up|Down)/, (name) => SHORT[name] ?? name);
 }
 
 // What is held down with a press of the pointer, or with a key that only goes through a list.

@@ -6,7 +6,7 @@ import type { Info } from "../../engine/values/reading.ts";
 import type { Setting, Widget } from "../../formats/types.ts";
 import { useFormAround, useRead } from "../form/around.tsx";
 import { inWords } from "../form/words.ts";
-import { kindOf, type Spec } from "./parts.ts";
+import { fieldsIn, kindOf, type Spec } from "./parts.ts";
 
 export type Fields = Readonly<Record<string, Info>>;
 const NO_FIELDS: Fields = {};
@@ -16,7 +16,7 @@ export function useFields(list: string | undefined): Fields {
   const { names } = useFormAround();
   return useRead(
     useCallback(
-      (look) => (list && (names.frame(names.whole(list)(look)).fields as Fields)) || NO_FIELDS,
+      (look) => fieldsIn((list && (names.frame(names.whole(list)(look)).fields as Fields)) || undefined),
       [names, list],
     ),
   );

@@ -17,6 +17,8 @@ export interface How {
   as?: string;
   /** It is typed: it is saved after a moment without another one. */
   isTyped?: boolean;
+  /** Something without an id goes from one place to another: it is undone whole or not at all. */
+  isWhole?: boolean;
 }
 
 /** A change that was made, for whoever has to see first whether it can stay. */
@@ -68,6 +70,7 @@ const SAY: Record<About, string> = {
 /** What one change made different. */
 interface Step {
   parts: Part[];
+  isWhole?: boolean;
   /** Steps with the same number are undone together. */
   group: number;
   /** What clashed before it: that can come back with it. */
@@ -209,12 +212,12 @@ export class Doc<T extends object> {
   }
 
   /** Changes it here at once, and saves it. */
-  change(change: Change<T>, { as = "", isTyped = false }: How = {}): Made {
+  change(change: Change<T>, { as = "", isTyped = false, isWhole }: How = {}): Made {
     const at = Date.now();
     const goesOn = as !== "" && as === this.#last.as && at - this.#last.at < APART;
     this.#last = { as, at };
     if (!goesOn) this.#group += 1;
-    const step = this.#do(change, this.#done);
+    const step = this.#do(change, this.#done, isWhole);
     if (step) {
       this.#undone = [];
       this.#due = isTyped ? at + TYPING : 0;
@@ -233,13 +236,20 @@ export class Doc<T extends object> {
     this.#done.splice(at, 1);
     this.#last.as = "";
     // Its parts are looked at only then: they are others once the file was read again. And nothing is kept to undo this.
-    this.#do((doc) => this.#put(back(step.parts), doc, true), []);
+    this.#do((doc) => this.#put(back(step.parts), doc, true, step.isWhole), []);
     this.#due = 0;
     this.#go();
   }
 
   redo() {
     this.#turn(this.#undone, this.#done);
+  }
+
+  /** What `undo` or `redo` would make of it now. Undefined: there is nothing to do so with. */
+  wouldBe(way: "undo" | "redo"): T | undefined {
+    const from = way === "undo" ? this.#done : this.#undone;
+    const steps = lastOf(from).toReversed();
+    return this.#now && steps.length > 0 ? this.#turned(steps, this.#now).doc : undefined;
   }
 
   /** The file has this version now, and none when it is gone. */
@@ -263,9 +273,9 @@ export class Doc<T extends object> {
     this.#tell();
   }
 
-  #putOn({ parts }: Copy) {
+  #putOn({ parts, isWhole }: Copy) {
     this.#group += 1;
-    this.#do((doc) => this.#put(parts, doc, true), this.#done);
+    this.#do((doc) => this.#put(parts, doc, true, isWhole), this.#done, isWhole);
   }
 
   /** Saves what waits, without waiting for more. Whether everything is saved then. */
@@ -276,13 +286,13 @@ export class Doc<T extends object> {
   }
 
   /** The step it was. Undefined: it changed nothing. */
-  #do(change: Change<T>, steps: Step[]): Step | undefined {
+  #do(change: Change<T>, steps: Step[], isWhole?: boolean): Step | undefined {
     const before = this.#now;
     const next = before && change(before);
     const parts = next ? diff(before, next) : [];
     if (!before || parts.length === 0) return undefined;
     this.#now = next;
-    const step = { parts, group: this.#group, had: this.clashesOf(before) };
+    const step: Step = { parts, group: this.#group, had: this.clashesOf(before), isWhole };
     this.#pending.push({ change, step });
     steps.push(step);
     const [oldest] = steps;
@@ -293,25 +303,39 @@ export class Doc<T extends object> {
 
   /** Takes the last steps back. That is a change too, and its own step goes to the other list. */
   #turn(from: Step[], to: Step[]) {
-    const last = from.at(-1);
-    if (!last) return;
-    const steps = from.splice(from.findIndex(({ group }) => group === last.group)).reverse();
+    const steps = from.splice(from.length - lastOf(from).length).reverse();
+    if (steps.length === 0) return;
     this.#last.as = "";
     this.#group += 1;
-    this.#do((doc) => {
-      let now = doc;
-      for (const { parts } of steps) now = this.#put(back(parts), now, true);
-      const known = [...this.clashesOf(doc), ...steps.flatMap(({ had }) => had)];
-      if (this.clashesOf(now, doc).every((one) => known.includes(one))) return now;
-      this.#say("left");
-      return doc;
-    }, to);
+    this.#do(
+      (doc) => {
+        const { doc: now, said } = this.#turned(steps, doc);
+        if (said) this.#say(said);
+        return now;
+      },
+      to,
+      steps.some(({ isWhole }) => isWhole),
+    );
     this.#due = 0;
     this.#go();
   }
 
-  #put(parts: Part[], doc: T, careful: boolean): T {
-    const done = put(parts, doc, careful);
+  /** The document with these taken back, the last one first, and what has to be said of that. */
+  #turned(steps: readonly Step[], doc: T): { doc: T; said?: About } {
+    let now = doc;
+    let said: About | undefined;
+    for (const { parts, isWhole } of steps) {
+      const done = put(back(parts), now, true, isWhole);
+      if (done.hasGone) said = "dropped";
+      if (done.hasOthers) said = "left";
+      now = done.doc;
+    }
+    const known = [...this.clashesOf(doc), ...steps.flatMap(({ had }) => had)];
+    return this.clashesOf(now, doc).every((one) => known.includes(one)) ? { doc: now, said } : { doc, said: "left" };
+  }
+
+  #put(parts: Part[], doc: T, careful: boolean, isWhole?: boolean): T {
+    const done = put(parts, doc, careful, isWhole);
     if (done.hasGone) this.#say("dropped");
     if (done.hasOthers) this.#say("left");
     return done.doc;
@@ -327,7 +351,10 @@ export class Doc<T extends object> {
 
   #copy(): Copy | undefined {
     const parts = this.#pending.length > 0 ? diff(this.#saved?.doc, this.#now) : [];
-    return parts.length > 0 ? { from: this.#saved?.version, isSent: this.#sent !== undefined, parts } : undefined;
+    const isWhole = this.#pending.some(({ step }) => step.isWhole) || undefined;
+    return parts.length > 0
+      ? { from: this.#saved?.version, isSent: this.#sent !== undefined, parts, ...(isWhole && { isWhole }) }
+      : undefined;
   }
 
   #keep() {
@@ -514,8 +541,8 @@ export class Doc<T extends object> {
       // Perhaps it was saved and changed again. Only what sets a place to what it was set to can be done twice.
       else
         for (const one of this.#pending.slice(0, count)) {
-          const { parts } = one.step;
-          one.change = (now) => this.#put(parts, now, false);
+          const { parts, isWhole } = one.step;
+          one.change = (now) => this.#put(parts, now, false, isWhole);
         }
     }
     this.#sent = undefined;
@@ -585,5 +612,11 @@ export class Doc<T extends object> {
     if (!late && saved.copy) this.#say("copy");
   }
 }
+
+/** The steps that are taken back together next, in their order. */
+const lastOf = (steps: readonly Step[]) => {
+  const last = steps.at(-1);
+  return last ? steps.slice(steps.findIndex(({ group }) => group === last.group)) : [];
+};
 
 const whyOf = ({ body }: Answer) => (body as Partial<WireError> | undefined)?.error?.say;

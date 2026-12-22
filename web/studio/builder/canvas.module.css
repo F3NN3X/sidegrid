@@ -57,6 +57,9 @@
 }
 
 .caption > small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font:
     11px / 1.5 "Geist Mono",
     Consolas,

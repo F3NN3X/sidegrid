@@ -3,6 +3,7 @@ import type { Info } from "../../engine/values/reading.ts";
 import type { Widget } from "../../formats/types.ts";
 import type { Found, Only } from "../pick/value/found.ts";
 import { fieldsOf } from "./fields.ts";
+import { MOST } from "./limits.ts";
 import { kindOf, type Spec } from "./parts.ts";
 
 type Dropped = Pick<Found, "type">;
@@ -73,7 +74,7 @@ export function putInto(spec: Spec, { type }: Dropped, name: string, infoOf?: In
   if (typeof now === "string") return withValue(spec, kind, name, infoOf);
   if (!Array.isArray(now) || kind === "range") return { why: "Choose which of its values it is, in its details" };
   if (now.includes(name)) return { why: "It shows this value already" };
-  if (now.length >= (kind === "rings" ? 4 : 6)) return { why: "It has as many values as it can" };
+  if (now.length >= (kind === "rings" ? MOST.rings : MOST.lines)) return { why: "It has as many values as it can" };
   return { ...spec, [kind]: [...now, name] };
 }
 
