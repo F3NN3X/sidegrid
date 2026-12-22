@@ -4,17 +4,91 @@ import type { Live } from "../engine/values/live.ts";
 import type { WireError, WireHistory, WireTheme } from "../formats/types.ts";
 import { ask, send } from "./server.ts";
 
-/** Where a file is that a screen names. */
+/** Where a file is that a screen names, or the picture that a value has now: the server says that as the way to it. */
 function address(name: string): string | undefined {
-  const [from, own] = [name.slice(0, name.indexOf("/")), encodeURIComponent(name.slice(name.indexOf("/") + 1))];
+  if (/^\/api\/(plugin-)?picture\/[\w-]+$/.test(name)) return name;
+  const [from, own] = [name.slice(0, name.indexOf("/")), parts(name.slice(name.indexOf("/") + 1))];
   if (from === "files") return `/api/screen/files/${own}`;
   return from === "mine" ? `/api/library/${own}` : undefined;
 }
 
-async function asked(path: string | undefined): Promise<Response | undefined> {
-  // Without an answer the place stays empty. What is live comes by itself when the server is back.
-  const answer = path === undefined ? undefined : await ask(path).catch(() => undefined);
-  return answer?.ok ? answer : undefined;
+/** No picture is larger than this, and none takes longer: a browser has only a few connections to one server. */
+const [LARGEST, LONGEST] = [20 * 1024 * 1024, 30_000];
+
+/** All of an answer, as long as it is a picture or a font and there is an end to it. */
+async function whole({ headers, body }: Response): Promise<Blob | undefined> {
+  const type = headers.get("content-type") ?? "";
+  if (!body || !/^(image\/|font\/woff2)/.test(type) || Number(headers.get("content-length") ?? 0) > LARGEST)
+    return undefined;
+  const reader = body.getReader();
+  const all: Uint8Array<ArrayBuffer>[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return new Blob(all, { type });
+    size += value.length;
+    if (size > LARGEST) return undefined;
+    all.push(value);
+  }
+}
+
+/** How many files are asked for at a time. The others wait, so there is always a connection left for the page itself. */
+const AT_ONCE = 3;
+let asked = 0;
+const waiting: (() => void)[] = [];
+
+/** Runs it when it is its turn. One that isn't wanted any more leaves the line, and gives nothing. */
+async function inTurn<T>(run: () => Promise<T>, stop?: AbortSignal): Promise<T | undefined> {
+  if (asked >= AT_ONCE) {
+    const isWanted = await new Promise<boolean>((done) => {
+      const go = () => {
+        stop?.removeEventListener("abort", leave);
+        done(true);
+      };
+      const leave = () => {
+        waiting.splice(waiting.indexOf(go), 1);
+        done(false);
+      };
+      waiting.push(go);
+      stop?.addEventListener("abort", leave, { once: true });
+    });
+    if (!isWanted) return undefined;
+  } else asked++;
+  try {
+    return await run();
+  } finally {
+    // Its place goes to the next one.
+    const next = waiting.shift();
+    if (next) next();
+    else asked--;
+  }
+}
+
+async function file(name: string, stop?: AbortSignal): Promise<Blob | undefined> {
+  const path = address(name);
+  if (path === undefined || stop?.aborted) return undefined;
+  // All text waits for a font, and those are on the PC itself.
+  return path.endsWith(".woff2") ? loaded(path, stop) : inTurn(() => loaded(path, stop), stop);
+}
+
+async function loaded(path: string, stop?: AbortSignal): Promise<Blob | undefined> {
+  // What isn't wanted, or is taking too long, is let go of with its connection.
+  const mine = new AbortController();
+  const end = () => mine.abort();
+  if (stop?.aborted) return undefined;
+  stop?.addEventListener("abort", end);
+  const timer = setTimeout(end, LONGEST);
+  try {
+    const answer = await ask(path, { signal: mine.signal });
+    return answer.ok ? await whole(answer) : undefined;
+  } catch {
+    // Without an answer the place stays empty. What is live comes by itself when the server is back.
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+    stop?.removeEventListener("abort", end);
+    end();
+  }
 }
 
 /** Asks for something of a theme. It fails when the server is busy or not well, and will be again. With 422 it says why there is none. */
@@ -55,7 +129,7 @@ export function sourceOf(live: Live, wonder: Source["wonder"]): Source {
       return answer.ok ? ((await answer.json()) as WireHistory) : undefined;
     },
     wonder,
-    file: async (name) => (await asked(address(name)))?.blob(),
+    file,
     async theme(asked) {
       const answer = await ofTheme(`${parts(asked.use)}?${chosen(asked)}`);
       if (answer?.status === 422) return { why: ((await answer.json()) as WireError).error.say };

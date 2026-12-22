@@ -33,6 +33,19 @@
   fill: var(--shape-level);
   opacity: 0.14;
 }
+/* A theme says whether it is there, and how the line ends: see sheet.ts. */
+.trend .grid {
+  display: none;
+  fill: none;
+  stroke: var(--own-track);
+  vector-effect: non-scaling-stroke;
+}
+.trend .lead {
+  fill: none;
+  stroke: var(--shape-level);
+  stroke-width: 7;
+  vector-effect: non-scaling-stroke;
+}
 .trend .axis {
   display: flex;
   flex-direction: column;

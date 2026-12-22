@@ -6,6 +6,7 @@ import { CardError, Element, While } from "./element";
 import { Line } from "./elements/text/text";
 import type { Box } from "./grid/place";
 import { Scope, type Shared, type Told } from "./scope";
+import { Steady } from "./steady";
 import type { Known } from "./values/known";
 import { Names, type Placed } from "./values/names";
 import { mark } from "./write";
@@ -25,6 +26,7 @@ interface Given {
 /** What the values on a card mean, all together: the card is as bad as the worst of them. */
 class Meaning {
   readonly #all = new Map<Element, string>();
+  readonly #steady = new Steady<string | undefined>(() => this.#show());
   #card: Element | undefined;
 
   /** The card that shows it, or none any more. */
@@ -46,12 +48,9 @@ class Meaning {
 
   #show() {
     const all = new Set(this.#all.values());
-    if (this.#card)
-      mark(
-        this.#card,
-        "data-state",
-        WORST.find((one) => all.has(one)),
-      );
+    // Several values that each hold still can still turn it more often than one.
+    const worst = this.#steady.take(WORST.find((one) => all.has(one)));
+    if (this.#card) mark(this.#card, "data-state", worst);
   }
 }
 const WORST = ["danger", "warning"];
@@ -210,7 +209,7 @@ function versionOf(widget: Widget): number {
 const [PAD, PAD_SHARE] = [14, 0.12];
 
 /** `dress` is the number of its sheet, when it has something for itself: see cardSheet in theme/sheet.ts. `vary`: its variant in the theme. */
-export const Card = memo(function Card({ floats, dress, vary, ...given }: CardProps) {
+export const Card = memo(function Card({ floats, dress, vary, surface, ...given }: CardProps) {
   const { box } = given;
   const most = Math.max(PAD, Math.round(Math.min(box.width, box.height) * PAD_SHARE));
   return (
@@ -221,10 +220,11 @@ export const Card = memo(function Card({ floats, dress, vary, ...given }: CardPr
       data-floats={floats ? "" : undefined}
       data-dress={dress}
       data-vary={vary}
+      data-surface={surface}
       style={{ ...box, "--most-pad": `${most}px` } as CSSProperties}
     >
       <Guard {...given}>{(failed) => <Body {...given} failed={failed} />}</Guard>
     </section>
   );
 });
-type CardProps = Given & { box: Box; floats: boolean; dress?: number; vary?: number };
+type CardProps = Given & { box: Box; floats: boolean; dress?: number; vary?: number; surface?: "plain" | "none" };

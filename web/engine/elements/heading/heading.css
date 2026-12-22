@@ -8,6 +8,28 @@
 .heading > .text {
   --size: 14px;
 }
+/* A theme says whether they are there. The number is that of the card on its page: see engine.css. */
+.heading > :is([data-part="index"], [data-part="rule"]) {
+  display: none;
+  flex: none;
+}
+.heading > [data-part="index"]::before {
+  content: counter(card, decimal-leading-zero);
+}
+.heading > [data-part="rule"] {
+  flex: 1 0 8px;
+  height: 1px;
+}
+.heading > .mark {
+  width: 1.35em;
+  height: 1.35em;
+  flex: none;
+  object-fit: contain;
+}
+.heading > .mark[data-empty],
+.heading > .mark:not([data-empty]) + :is([data-part="icon"], .letters) {
+  display: none;
+}
 .heading > .letters {
   display: grid;
   place-items: center;

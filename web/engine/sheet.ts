@@ -1,10 +1,12 @@
 // How everything lies, in one sheet that all stages share. The files of the elements stand beside them, and the later ones win.
+import art from "./elements/art/art.css?inline";
 import bar from "./elements/bar/bar.css?inline";
 import box from "./elements/box/box.css?inline";
 import divider from "./elements/divider/divider.css?inline";
 import gauge from "./elements/gauge/gauge.css?inline";
 import heading from "./elements/heading/heading.css?inline";
 import heat from "./elements/heat/heat.css?inline";
+import image from "./elements/image/image.css?inline";
 import list from "./elements/list/list.css?inline";
 import meter from "./elements/meter/meter.css?inline";
 import number from "./elements/number/number.css?inline";
@@ -32,6 +34,8 @@ const ALL = [
   trend,
   heat,
   meter,
+  art,
+  image,
   list,
 ];
 

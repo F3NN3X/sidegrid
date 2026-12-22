@@ -1,0 +1,168 @@
+/* What a theme draws on a part, in a root of its own under what the part holds. */
+/* Those of the part itself win. */
+:host {
+  position: relative;
+  isolation: isolate;
+}
+.under {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  /* Its size is the part's, and what is in it lays nothing else out. */
+  contain: layout size style;
+  font: inherit;
+  font-style: normal;
+}
+.under i {
+  font-style: normal;
+}
+.surface,
+.fill,
+.outside,
+.inside,
+.lines,
+.ornaments {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.frame {
+  position: absolute;
+  display: block;
+  border: 0 solid transparent;
+}
+svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ornament {
+  position: absolute;
+  display: block;
+  white-space: nowrap;
+  line-height: 1;
+}
+.ornament[data-hidden] {
+  visibility: hidden;
+}
+.ornament > .words {
+  display: block;
+}
+.ornament[data-sized] > .words {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+/* A drawing that fills its place, or that something goes round in, is cut at the edges of it. Any other can reach out. */
+svg[data-cut] {
+  overflow: hidden;
+}
+
+/* The marks of a drawing. How far the value has come is --share. */
+[data-show] {
+  display: none;
+}
+[data-now~="normal"] [data-show~="normal"],
+[data-now~="ok"] [data-show~="ok"],
+[data-now~="on"] [data-show~="on"],
+[data-now~="off"] [data-show~="off"],
+[data-now~="warning"] [data-show~="warning"],
+[data-now~="danger"] [data-show~="danger"],
+[data-now~="missing"] [data-show~="missing"],
+[data-now~="lit"] [data-show~="lit"],
+[data-now~="part"] [data-show~="part"],
+[data-now~="unlit"] [data-show~="unlit"],
+[data-now~="peak"] [data-show~="peak"],
+[data-now~="pressed"] [data-show~="pressed"],
+[data-now~="idle"] [data-show~="idle"] {
+  display: inline;
+}
+[data-none] :is([data-stroke], [data-fill]) {
+  visibility: hidden;
+}
+/* All loops of the same length are at the same place of it: see begun in drawing.ts. Of a stream its dashes go: see stream.ts. */
+@media (prefers-reduced-motion: no-preference) {
+  .moves :is([data-stroke], [data-fill], [data-moves]) {
+    transition: 0.4s;
+    transition-property: stroke-dasharray, clip-path, transform;
+  }
+  [data-loop] {
+    animation: var(--round) ease-in-out var(--begun) infinite;
+  }
+  [data-run] {
+    animation: loop-run var(--round) linear var(--begun) infinite;
+  }
+  [data-loop="spin"] {
+    animation-name: loop-spin;
+  }
+  [data-loop="sway"] {
+    animation-name: loop-sway;
+  }
+  [data-loop="bob"] {
+    animation-name: loop-bob;
+  }
+  [data-loop="drift"] {
+    animation-name: loop-drift;
+  }
+  [data-loop="pulse"] {
+    animation-name: loop-pulse;
+  }
+  [data-loop="breathe"] {
+    animation-name: loop-breathe;
+  }
+  [data-loop="spin"],
+  [data-loop="drift"] {
+    animation-timing-function: linear;
+  }
+  [data-still] :is([data-loop], [data-run]) {
+    animation: none;
+  }
+}
+@keyframes loop-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes loop-sway {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+@keyframes loop-bob {
+  0%,
+  100% {
+    transform: translateY(-3%);
+  }
+  50% {
+    transform: translateY(3%);
+  }
+}
+@keyframes loop-drift {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes loop-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes loop-breathe {
+  50% {
+    transform: scale(1.06);
+  }
+}
+/* As far as RUN in stream.ts. */
+@keyframes loop-run {
+  to {
+    transform: translateX(240px);
+  }
+}

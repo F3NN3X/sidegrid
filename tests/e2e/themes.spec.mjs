@@ -24,6 +24,28 @@ const worse = {
 };
 const svg = (inside) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">${inside}</svg>`;
 
+/** Drawings as no checker lets them through either: each alone would run something, ask somebody, or fill the page. */
+const wicked = {
+  gauge: svg('<script>window.ran = 1</script><path data-stroke="value" stroke="level" d="M0 0h9"/>'),
+  bar: svg('<g data-repeat="x" onclick="window.ran = 1"><path fill="level" d="M0 0h9v9"/></g>'),
+  card: svg('<foreignObject width="9" height="9"><p xmlns="http://www.w3.org/1999/xhtml">In</p></foreignObject>'),
+  asks: svg('<image href="http://out.test/d.png" width="9" height="9"/>'),
+  uses: svg('<use href="http://out.test/e#f"/>'),
+  fills: svg('<path fill="url(http://out.test/g#h)" d="M0 0h9v9"/>'),
+  styled: svg('<path style="fill:url(http://out.test/i)" d="M0 0h9v9"/>'),
+  sheet: svg("<style>@import 'http://out.test/j'</style>"),
+  huge: svg('<rect width="1e300" height="9" fill="text"/>'),
+  many: svg('<path d="M0 0h9"/>'.repeat(6000)),
+  animated: svg('<animate attributeName="href" to="javascript:window.ran=1"/>'),
+  no: "<svg",
+};
+/** Two that are fine, and call something by the same name. */
+const same = (color) =>
+  svg(`<clipPath id="a"><path d="M0 0h9v9"/></clipPath><path clip-path="url(#a)" fill="${color}" d="M0 0h9v9"/>`);
+const drawings = { ...wicked, "same-1": same("text"), "same-2": same("accent") };
+worse.background.drawing = Object.keys(drawings);
+worse.styles.tile = { box: { fill: { image: "bad.png" } } };
+
 const card = (id, widget, at) => ({ id, widget: `sidegrid/${widget}`, at });
 const cards = [
   card("glance", "glance", [0, 0, 12, 2]),
@@ -103,8 +125,12 @@ test("a display wears its pages' themes, changes them without building a card ag
   await page.route("**/api/themes/mine/odd?*", async (route) => {
     const answer = await route.fetch();
     const whole = await answer.json();
-    await route.fulfill({ response: answer, json: { ...whole, theme: { ...whole.theme, ...worse } } });
+    const theme = { ...whole.theme, ...worse };
+    await route.fulfill({ response: answer, json: { ...whole, theme, drawings, images: ["bad.png"] } });
   });
+  await page.route("**/images/bad.png?*", (route) =>
+    route.fulfill({ contentType: "image/png", body: "<script>window.ran = 1</script>" }),
+  );
   await page.setViewportSize(screen.size);
   await put(screen);
   await page.goto(pc.server.display());
@@ -147,6 +173,21 @@ test("a display wears its pages' themes, changes them without building a card ag
   await page.getByRole("button", { name: "Odd" }).click();
   await expect(page.locator('[data-card="cpu-3"] .body[data-fitted]')).toHaveCount(1);
   await expect.poll(() => said.some((line) => line.includes("fake.woff2 is no font"))).toBe(true);
+  await expect.poll(() => said.some((line) => line.includes("bad.png is no picture"))).toBe(true);
+  for (const name of Object.keys(wicked))
+    expect(said.filter((line) => line.includes(`The drawing ${name} isn't drawn`)).length, name).toBeGreaterThan(0);
+  const drawn = await page.locator(".back").evaluate((node) => {
+    const all = [...node.shadowRoot.querySelectorAll("svg")];
+    return {
+      count: all.length,
+      ids: new Set(all.map((one) => one.querySelector("clipPath").id)).size,
+      isOwn: all.every((one) =>
+        one.querySelector("[clip-path]").getAttribute("clip-path").includes(one.querySelector("clipPath").id),
+      ),
+      ran: window.ran,
+    };
+  });
+  expect(drawn).toEqual({ count: 2, ids: 2, isOwn: true, ran: undefined });
   expect(said.filter((line) => /^error|Content Security Policy|Refused/.test(line))).toEqual([]);
   expect(outside).toEqual([]);
 

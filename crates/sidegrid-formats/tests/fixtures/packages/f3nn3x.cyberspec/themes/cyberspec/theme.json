@@ -25,7 +25,7 @@
     { "name": "mono", "file": "jetbrains-mono-500.woff2", "weight": "100 900" }, { "name": "titles", "file": "kode-mono-600.woff2", "weight": "100 900" }
   ],
   "options": [
-    { "id": "caption", "title": "Caption above each card", "default": "MB-RX // REV 3 // NODE 3F:A2" },
+    { "id": "caption", "title": "Caption at the top of each card", "default": "MB-RX // REV 3 // NODE 3F:A2" },
     { "id": "deck", "title": "Text on the frame", "default": "CYBERSPEC // DECK 07" },
     { "id": "now", "title": "What's on now", "default": "lit", "choices": [{ "value": "lit", "title": "Lit" }, { "value": "accent", "title": "Accent" }, { "value": "warning", "title": "Yellow, like the original" }] },
     { "id": "scan", "title": "Scan lines", "default": 0.1, "choices": [{ "value": 0.1, "title": "Faint" }, { "value": 0.22, "title": "Strong" }, { "value": 0.4, "title": "Old screen" }] }
@@ -43,7 +43,7 @@
       "decor": [
         { "name": "hatched-band", "at": "tl", "x": 0, "y": 0, "w": 9, "h": "100%", "fill": { "pattern": "hatch", "color": "accent/45", "size": 6, "width": 2 }, "corners": ["square", "square", "square", "cut 9"] },
         { "name": "tab", "at": "tl", "x": 0, "y": -5, "w": 56, "h": 5, "fill": "accent" },
-        { "name": "caption", "at": "tl", "x": 64, "y": -13, "text": "{caption}", "font": "mono", "size": 11, "color": "label", "min": [290, 120] },
+        { "name": "caption", "at": "tl", "x": 64, "y": 2, "text": "{caption}", "font": "mono", "size": 11, "color": "label", "min": [290, 120] },
         { "name": "reticle", "at": "tr", "x": 22, "y": 8, "w": 14, "h": 14, "drawing": "reticle", "min": [260, 160] },
         { "name": "ruler", "at": "br", "x": 10, "y": 3, "w": 88, "h": 5, "fill": { "pattern": "columns", "color": "accent/50", "size": 8 }, "min": [260, 160] }
       ] } },

@@ -1,8 +1,32 @@
+import { useMemo } from "react";
 import type { AnyIcon, Heading } from "../../../formats/types";
 import { Icon } from "../../icons/icon";
 import type { Scope } from "../../scope";
+import { valueIn } from "../../theme/pictures";
+import { mark } from "../../write";
 import { common } from "../common";
+import { shows } from "../image/image";
 import { Line } from "../text/text";
+
+/** A picture where an icon stands. Its name can follow a value. */
+function Picture({ name, scope }: { name: string; scope: Scope }) {
+  const ref = useMemo(
+    () => (node: HTMLImageElement | null) => {
+      if (!node) return undefined;
+      const shown = shows(node, scope.source, (isThere) => mark(node, "data-empty", isThere ? undefined : ""));
+      const inside = valueIn(name);
+      const read = inside === undefined ? undefined : scope.raw(inside);
+      const stop = scope.add((look) => shown.show(read ? textOf(read(look).value) : name));
+      return () => {
+        stop();
+        shown.end();
+      };
+    },
+    [name, scope],
+  );
+  return <img className="mark" alt="" data-empty="" ref={ref} />;
+}
+const textOf = (value: unknown) => (typeof value === "string" ? value : undefined);
 
 /** An icon by its name, or a few letters. */
 function Mark({ icon, scope }: { icon: AnyIcon; scope: Scope }) {
@@ -13,18 +37,23 @@ function Mark({ icon, scope }: { icon: AnyIcon; scope: Scope }) {
     </span>
   );
 }
-/** A picture has a dot, a slash or a value in its name, and an icon never has. Pictures come later: until then it is the widget's own. */
-const isPicture = (icon: AnyIcon | undefined) => typeof icon === "string" && /[./{]/.test(icon);
+/** A picture has a dot, a slash or a value in its name, and an icon that a card has never has. */
+const isPicture = (icon: AnyIcon | undefined): icon is string => typeof icon === "string" && /[./{]/.test(icon);
 
 export function HeadingElement({ spec, scope }: { spec: Heading; scope: Scope }) {
   // What a card says itself goes in place of what its widget has there.
   const card = spec === scope.heading ? scope.card : undefined;
-  const icon = isPicture(card?.icon) ? spec.icon : (card?.icon ?? spec.icon);
+  // Until its picture is there, the widget's own icon is.
+  const picture = isPicture(card?.icon) ? card.icon : undefined;
+  const icon = picture === undefined ? (card?.icon ?? spec.icon) : spec.icon;
   const title = card?.title ?? spec.heading;
   return (
     <div className="heading" data-part="heading" {...common(spec)}>
+      {picture !== undefined && <Picture name={picture} scope={scope} />}
       {icon && <Mark icon={icon} scope={scope} />}
+      {title && <span data-part="index" />}
       {title && <Line part="title" template={title} state={spec.state} scope={scope} />}
+      {title && <span data-part="rule" />}
       {spec.note && <Line part="note" template={spec.note} isExtra scope={scope} />}
     </div>
   );

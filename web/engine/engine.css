@@ -75,13 +75,58 @@
   opacity: 0.45;
 }
 
+/* What is drawn at its real size has nothing of it left to the sheet: see theme/painter.ts. */
+.stage.stage.stage.stage [data-drawn] {
+  background: none;
+  box-shadow: none;
+  outline: none;
+  border-radius: 0;
+  backdrop-filter: none;
+}
+
+/* What lies under everything. */
+.back,
+.back > .own {
+  position: absolute;
+  inset: 0;
+}
+.back {
+  overflow: hidden;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .back > [data-motion="drift"] {
+    animation: drift 60s ease-in-out infinite alternate;
+  }
+  .back > [data-motion="zoom"] {
+    animation: zoom 40s ease-in-out infinite alternate;
+  }
+}
+@keyframes drift {
+  from {
+    transform: scale(1.08) translate(-2%, -2%);
+  }
+  to {
+    transform: scale(1.08) translate(2%, 2%);
+  }
+}
+@keyframes zoom {
+  to {
+    transform: scale(1.1);
+  }
+}
+
 /* The edge of the whole page, under the cards. */
 .frame {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
+.stage {
+  counter-reset: card;
+}
 .card {
+  counter-increment: card;
   position: absolute;
   z-index: 0;
 }

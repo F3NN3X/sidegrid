@@ -20,7 +20,9 @@ export interface Problem {
     | "dropped"
     // Of the theme and no card: what of it is wrong, and what is drawn in a plain way for now.
     | "theme"
-    | "plain";
+    | "plain"
+    // Of a widget or a screen: what of it isn't drawn yet.
+    | "later";
   /** Of what was dropped: which element it is, and its number. */
   of: string;
   /** Of a text that was cut: how much of it can be seen, from 0 to 1. */
@@ -91,9 +93,13 @@ const COLOR = /(?:rgba?|color|color-mix)\((?:[^()]|\([^()]*\))*\)/g;
 /** The pictures of a background, the top one first. */
 const imagesOf = (all: string) => all.split(/, (?=[a-z-]*gradient\()/);
 
+/** What a node is filled with: with a shape that is drawn, that is drawn too. */
+const filledBy = (node: Element) =>
+  (node.hasAttribute("data-drawn") ? node.shadowRoot?.querySelector(".surface > .fill") : undefined) ?? node;
+
 /** The colours there are behind it: several where it stands on a gradient. */
 function behind(node: Element): Color[] {
-  const { backgroundColor, backgroundImage, backgroundSize } = getComputedStyle(node);
+  const { backgroundColor, backgroundImage, backgroundSize } = getComputedStyle(filledBy(node));
   const own = painted(backgroundColor);
   let under =
     own[3] >= 0.999 ? [own] : (node.parentElement ? behind(node.parentElement) : [BLACK]).map((c) => over(own, c));

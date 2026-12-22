@@ -39,8 +39,40 @@
   font-size: max(11px, 8.5cqmin);
   max-width: 62cqmin;
 }
+/* What a theme draws is as large as fits, and has places for the texts in its own px: see gauge.tsx. */
+.gauge[data-drawing] > svg {
+  display: none;
+}
+.gauge[data-drawing] > .middle {
+  display: block;
+  --one: min(100cqw / var(--w), 100cqh / var(--h));
+}
+.gauge .middle > [data-slotted] {
+  position: absolute;
+  left: calc(50cqw + (var(--x) - var(--w) / 2) * var(--one));
+  top: calc(50cqh + (var(--y) - var(--h) / 2) * var(--one));
+  width: calc(var(--width) * var(--one));
+  height: calc(var(--height) * var(--one));
+}
+.gauge .middle > [data-slotted="none"] {
+  display: none;
+}
+.gauge .middle > .number[data-slotted] {
+  font-size: max(
+    11px,
+    min(var(--height) * 0.82 * var(--one), var(--width) * var(--one) / (var(--length, 4) * var(--digit, 0.6)))
+  );
+}
+.gauge .middle > .text[data-slotted] {
+  display: grid;
+  align-content: center;
+  justify-content: center;
+  max-width: none;
+  font-size: max(11px, var(--height) * 0.8 * var(--one));
+}
 @container (max-width: 95px) or (max-height: 95px) {
-  .gauge .middle > .text {
+  .gauge .middle > .text,
+  .gauge .middle > .text[data-slotted] {
     display: none;
   }
 }

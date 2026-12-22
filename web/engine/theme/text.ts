@@ -3,7 +3,7 @@ import type { TextStyle } from "../../formats/types";
 import { own } from "../own";
 import { glowing, type Rules, shadowing } from "./box";
 import type { Palette } from "./colors";
-import { type Form, filling, paint, plainOf, within } from "./paint";
+import { type Form, filling, type Pictures, paint, plainOf, within } from "./paint";
 
 /** The CSS names of a theme's fonts, by the names it has for them. */
 export type Families = ReadonlyMap<string, string>;
@@ -22,6 +22,7 @@ const WITHIN = new Set(["number", "decimals"]);
 interface Where {
   form: Form;
   palette: Palette;
+  pictures?: Pictures;
   families: Families;
   part: string;
   /** It has a surface of its own, or is no text, so it is written in one colour. */
@@ -32,7 +33,7 @@ interface Where {
 export function textRules(
   text: TextStyle,
   fields: Iterable<string>,
-  { form, palette, families, part, isPlain }: Where,
+  { form, palette, pictures, families, part, isPlain }: Where,
 ): Rules {
   const has = new Set(fields);
   const rules: Rules = {};
@@ -40,9 +41,9 @@ export function textRules(
     if (value !== undefined) rules[name] = value;
   };
   if (has.has("fill") && text.fill) {
-    const fill = filling(text.fill, form, palette);
+    const fill = filling(text.fill, form, palette, { pictures });
     const plain = plainOf(text.fill);
-    if (fill && fill.images.length > 0 && !fill.isOdd && !isPlain) {
+    if (fill && fill.images.length > 0 && !isPlain) {
       put("background-image", fill.images.map(([image]) => image).join(", "));
       put("background-clip", "text");
       put("color", fill.color);
@@ -70,7 +71,9 @@ export function textRules(
     const flat = falls.map(({ x = 0, y = 0, blur = 0, color }) => {
       const sizes = [within(x, -200, 200), within(y, -200, 200), within(blur, 0, 200)];
       const found = paint(color, "own", palette);
-      return found && !sizes.includes(undefined) ? `${sizes.map((size) => `${size}px`).join(" ")} ${found}` : undefined;
+      if (!found || sizes.includes(undefined)) return undefined;
+      const [right, down, soft] = sizes as number[];
+      return `${fallen(right)} ${fallen(down)} ${soft}px ${found}`;
     });
     const all = [...flat.filter((one) => one !== undefined), ...(glowing(text.glow, palette) ?? [])];
     put("text-shadow", all.join(", ") || "none");
@@ -85,6 +88,25 @@ export function textRules(
   }
   return rules;
 }
+
+/** How far a shadow falls from its text, in em at most: under small letters it would fill them. */
+const FALL = 0.08;
+const fallen = (far: number) => {
+  if (far === 0) return "0px";
+  return far > 0 ? `min(${far}px, ${FALL}em)` : `max(${far}px, -${FALL}em)`;
+};
+
+const canvas = typeof OffscreenCanvas === "undefined" ? null : new OffscreenCanvas(1, 1).getContext("2d");
+/** How wide a digit of the numbers in a gauge is, against their size. */
+export function digitOf(text: TextStyle, families: Families): number {
+  const family = familyOf(typeof text.font === "string" ? text.font : "body", families) ?? "system-ui";
+  if (!canvas) return USUAL;
+  canvas.font = `${within(text.weight, 100, 900) ?? 400} 100px ${family}`;
+  const [digit, capital] = [canvas.measureText("0").width, canvas.measureText("H").actualBoundingBoxAscent];
+  // Digits are made as high as those of the usual font: see elementRules in sheet.ts.
+  return digit > 0 && capital > 0 ? (digit / 100) * (families.size > 0 ? 70 / capital : 1) : USUAL;
+}
+const USUAL = 0.6;
 
 const FINE: Record<string, (text: TextStyle, palette: Palette) => boolean> = {
   font: ({ font }) => typeof font === "string",

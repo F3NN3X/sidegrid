@@ -1,0 +1,111 @@
+/* The room it has. What is shown in it has its own shape, as large as fits. */
+.picture {
+  display: grid;
+  place-items: center;
+  container-type: size;
+  min-width: 24px;
+  min-height: 24px;
+}
+.picture[data-align="start"] {
+  justify-items: start;
+}
+.picture[data-align="end"] {
+  justify-items: end;
+}
+.col > .picture {
+  align-self: stretch;
+}
+/* Beside others it is as wide as it is high, or takes what is left. When there is no room for that it is narrower. */
+.row > .picture {
+  flex: 0 1 auto;
+  aspect-ratio: var(--ratio);
+}
+.row > .picture:not([data-shaped]) {
+  flex: 1 1 0;
+}
+/* Without a size of its own it is as high as there is room beside it, or takes what is left under it. */
+.row > .picture:not([data-size]) {
+  align-self: stretch;
+  max-width: 45%;
+}
+.col > .picture:not([data-size]) {
+  flex: 1 1 0;
+}
+.picture[data-size] {
+  --size: 28px;
+  height: calc(var(--size) * var(--text));
+}
+.row > .picture[data-size] {
+  align-self: center;
+}
+.picture[data-size="XS"] {
+  --size: 16px;
+}
+.picture[data-size="S"] {
+  --size: 20px;
+}
+.picture[data-size="L"] {
+  --size: 44px;
+}
+.picture[data-size="XL"] {
+  --size: 80px;
+}
+.picture[data-size="XXL"] {
+  --size: 120px;
+}
+.picture > .shown {
+  display: grid;
+  width: 100%;
+  height: 100%;
+}
+.picture[data-shaped] > .shown {
+  width: min(100cqw, 100cqh * (var(--ratio)));
+  height: min(100cqh, 100cqw / (var(--ratio)));
+}
+.picture[data-look="disc"] > .shown {
+  border-radius: 50%;
+}
+/* The picture has the shape of the box round it: painter.ts says it for those that aren't only round. */
+.picture .view {
+  position: relative;
+  container-type: size;
+  overflow: hidden;
+  border-radius: inherit;
+  clip-path: var(--clip, none);
+}
+.picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.picture[data-fit="contain"] img {
+  object-fit: contain;
+}
+.picture[data-align="start"] img {
+  object-position: left;
+}
+.picture[data-align="end"] img {
+  object-position: right;
+}
+.picture:not([data-there]) img {
+  display: none;
+}
+.picture .letters {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: max(11px, 36cqmin);
+  font-weight: 600;
+  color: var(--text-label);
+}
+.picture[data-there] .letters {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .picture[data-spins] .view {
+    animation: round var(--round, 2s) linear infinite;
+  }
+}

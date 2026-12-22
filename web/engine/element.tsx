@@ -1,6 +1,7 @@
 // One element of a widget: which one it is, and whether it is there now.
 import { type ComponentType, memo, type ReactNode, useLayoutEffect, useMemo } from "react";
 import type { Condition, ElementCommon, Element as Spec } from "../formats/types";
+import { ArtElement } from "./elements/art/art";
 import { BarElement } from "./elements/bar/bar";
 import { Col, Row } from "./elements/box/box";
 import { common } from "./elements/common";
@@ -8,6 +9,7 @@ import { DividerElement } from "./elements/divider/divider";
 import { GaugeElement } from "./elements/gauge/gauge";
 import { HeadingElement } from "./elements/heading/heading";
 import { HeatElement } from "./elements/heat/heat";
+import { ImageElement } from "./elements/image/image";
 import { RepeatElement } from "./elements/list/repeat";
 import { TableElement } from "./elements/list/table";
 import { MeterElement } from "./elements/meter/meter";
@@ -43,13 +45,14 @@ const KINDS: Record<string, Kind> = {
   range: RangeElement,
   heat: HeatElement,
   meter: MeterElement,
+  image: ImageElement,
+  art: ArtElement,
 };
 
 /** Elements there are, and that aren't drawn yet. */
-const LATER =
-  `art blocks button chart clock draw fader image lamp rings share spectrum swatch timeline toggle video web`.split(
-    /\s+/,
-  );
+const LATER = `blocks button chart clock draw fader lamp rings share spectrum swatch timeline toggle video web`.split(
+  /\s+/,
+);
 const said = new Set<string>();
 
 /** The place of an element that isn't drawn yet. */

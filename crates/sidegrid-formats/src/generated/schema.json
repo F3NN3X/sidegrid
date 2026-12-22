@@ -12396,6 +12396,10 @@
           "type": "boolean",
           "description": "It brings a plugin or a script, and nobody has signed it."
         },
+        "moves": {
+          "type": "boolean",
+          "description": "A theme in it has something that moves, so it may flash: a loop in a drawing, or an effect."
+        },
         "ask": {
           "type": "string",
           "enum": [
@@ -12506,6 +12510,7 @@
         "version",
         "author",
         "code",
+        "moves",
         "ask",
         "asks",
         "others"

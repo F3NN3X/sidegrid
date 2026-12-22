@@ -1,5 +1,14 @@
 // Colours and fills as CSS. Everything is made of checked numbers and names: nothing of a theme is ever put into a sheet as it was written.
-import type { Color, Fill, FillLayer, Gradient, GradientStop, Pattern } from "../../formats/types";
+import type {
+  Color,
+  DrawingFill,
+  Fill,
+  FillLayer,
+  Gradient,
+  GradientStop,
+  ImageFill,
+  Pattern,
+} from "../../formats/types";
 import { own } from "../own";
 import { luminance, mix, type Palette, READ } from "./colors";
 
@@ -68,23 +77,26 @@ function gradient(layer: Gradient, painted: Painter): string | undefined {
   return turned === undefined ? undefined : `linear-gradient(${turned}deg, ${stops.join(", ")})`;
 }
 
+/** A picture for a background: how large it is, and where, when it is there once and no tile. */
+export type Image = [image: string, size: string, at?: "center"];
+
 /** A pattern as pictures for a background, each with the size of its tile. */
-function pattern(layer: Pattern, painted: Painter): [image: string, size: string][] | undefined {
+function pattern(layer: Pattern, painted: Painter): Image[] | undefined {
   const [color, size] = [painted(layer.color), within(layer.size ?? 8, 1, 400)];
   const width = within(layer.width ?? 1, 0, Math.min(size ?? 0, 100));
   if (!color || size === undefined || width === undefined) return undefined;
-  const stripes = (angle: number): [string, string][] => [
+  const stripes = (angle: number): Image[] => [
     [
       `repeating-linear-gradient(${angle}deg, transparent 0 ${size - width}px, ${color} ${size - width}px ${size}px)`,
       "auto",
     ],
   ];
   const tile = `${size}px ${size}px`;
-  const edge = (angle: number): [string, string] => [
+  const edge = (angle: number): Image => [
     `linear-gradient(${angle}deg, ${color} ${width}px, transparent ${width}px)`,
     tile,
   ];
-  const all: Record<Pattern["pattern"], () => [string, string][]> = {
+  const all: Record<Pattern["pattern"], () => Image[]> = {
     hatch: () => stripes(135),
     lines: () => stripes(180),
     columns: () => stripes(90),
@@ -97,29 +109,45 @@ function pattern(layer: Pattern, painted: Painter): [image: string, size: string
   return own(all, layer.pattern)?.();
 }
 
+/** The pictures and the drawings of a theme as CSS. Undefined for one that isn't there. */
+export type Pictures = (layer: ImageFill | DrawingFill) => string | undefined;
+
+/** A picture as a layer: once over all of the box, or as a tile that wide. */
+function picture(layer: ImageFill | DrawingFill, pictures: Pictures | undefined): Image[] | undefined {
+  const { size = "drawing" in layer ? "auto" : "cover" } = layer;
+  const wide = typeof size === "string" ? size : within(size, 4, 4000);
+  if (wide === undefined || (typeof wide === "string" && !["cover", "contain", "auto"].includes(wide)))
+    return undefined;
+  const image = pictures?.(layer);
+  if (!image) return [];
+  if (typeof wide === "number") return [[image, `${wide}px auto`]];
+  return [wide === "auto" ? [image, wide] : [image, wide, "center"]];
+}
+
 export interface Painted {
   color: string;
   /** The top one first. */
-  images: [image: string, size: string][];
-  /** It has a picture or a drawing in it, which isn't drawn here. */
-  isOdd: boolean;
+  images: Image[];
 }
 
 const layersOf = (fill: Fill): FillLayer[] => (fill === null ? [] : ([fill].flat() as FillLayer[]));
 
-/** A fill as CSS. Undefined when something in it is none. `solid` is put round each of its colours. */
+/**
+ * A fill as CSS. Undefined when something in it is none. `solid` is put round each of its colours. A picture that isn't there is left out,
+ * and what is under it is seen.
+ */
 export function filling(
   fill: Fill,
   form: Form,
   palette: Palette,
-  solid = (color: string) => color,
+  { solid = (color) => color, pictures }: { solid?: (color: string) => string; pictures?: Pictures } = {},
 ): Painted | undefined {
   const painted: Painter = (color) => {
     const found = paint(color, form, palette);
     return found && solid(found);
   };
   const [layers, images]: [FillLayer[], Painted["images"]] = [layersOf(fill), []];
-  let [color, isOdd] = ["transparent", false];
+  let color = "transparent";
   for (const [i, layer] of layers.entries()) {
     if (typeof layer === "string") {
       const found = painted(layer);
@@ -135,10 +163,27 @@ export function filling(
       const all = pattern(layer, painted);
       if (!all) return undefined;
       images.push(...all);
-    } else if ("image" in layer || "drawing" in layer) isOdd = true;
-    else return undefined;
+    } else if ("image" in layer || "drawing" in layer) {
+      const all = picture(layer, pictures);
+      if (!all) return undefined;
+      images.push(...all);
+    } else return undefined;
   }
-  return { color, images, isOdd };
+  return { color, images };
+}
+
+/** The properties of a background that is filled so. */
+export function backgroundRules({ color, images }: Painted): Record<string, string> {
+  const rules: Record<string, string> = {
+    "background-color": color,
+    "background-image": images.map(([image]) => image).join(", ") || "none",
+  };
+  if (images.length === 0) return rules;
+  const each = (of: (image: Image) => string) => images.map(of).join(", ");
+  rules["background-size"] = each(([, size]) => size);
+  rules["background-repeat"] = each(([, , at]) => (at ? "no-repeat" : "repeat"));
+  rules["background-position"] = each(([, , at]) => at ?? "0 0");
+  return rules;
 }
 
 /** The one colour that says most of a fill: the lowest plain one. */

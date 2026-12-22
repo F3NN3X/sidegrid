@@ -18,7 +18,7 @@ export interface Item {
 /** What a grid has between its cells and round them when it doesn't say. */
 const GAP = 8;
 
-type Size = Pick<Box, "width" | "height">;
+export type Size = Pick<Box, "width" | "height">;
 
 /** The part of the display the screen takes: all of it, or with `keep` as much as its own shape allows, in the middle. */
 function area(screen: Screen, { width, height }: Size): Box {
@@ -91,6 +91,37 @@ export function place(screen: Screen, page: Page, display: Size): Item[] {
   const cards = page.cards.filter((card) => !card.off).map((card) => ({ card, box: cells(card.at), floats: false }));
   return [...cards, ...placed, ...edges];
 }
+
+/** How far it is on each side to what is next there. */
+export type Free = Record<"left" | "top" | "right" | "bottom", number>;
+
+/** Of each box, how far it is from it to the next one, or to the edge of the page. */
+export const freeRound = (boxes: Box[], { width, height }: Size): Free[] =>
+  boxes.map((one) => {
+    const [right, bottom] = [one.left + one.width, one.top + one.height];
+    const free = { left: one.left, top: one.top, right: width - right, bottom: height - bottom };
+    for (const other of boxes) {
+      const [x, y] = [other.left + other.width, other.top + other.height];
+      if (other === one) continue;
+      if (other.top < bottom && y > one.top) {
+        if (x <= one.left) free.left = Math.min(free.left, one.left - x);
+        if (other.left >= right) free.right = Math.min(free.right, other.left - right);
+      }
+      if (other.left < right && x > one.left) {
+        if (y <= one.top) free.top = Math.min(free.top, one.top - y);
+        if (other.top >= bottom) free.bottom = Math.min(free.bottom, other.top - bottom);
+      }
+    }
+    return free;
+  });
+
+/** How far it is from each edge of the page to the first box. */
+export const freeInside = (boxes: Box[], { width, height }: Size): Free => ({
+  left: Math.min(width, ...boxes.map(({ left }) => left)),
+  top: Math.min(height, ...boxes.map(({ top }) => top)),
+  right: Math.min(width, ...boxes.map((one) => width - one.left - one.width)),
+  bottom: Math.min(height, ...boxes.map((one) => height - one.top - one.height)),
+});
 
 /** Gives the box of a place on the grid. */
 function grid(screen: Screen, free: Box, scale: number): (at: Card["at"]) => Box {

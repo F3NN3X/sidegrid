@@ -1,5 +1,6 @@
 import icons from "virtual:icons";
 import type { Scope } from "../scope";
+import { copyOf, type Drawing } from "../theme/drawing";
 import { mark } from "../write";
 
 function shape([tag, attributes]: [string, Record<string, string>]): Element {
@@ -12,10 +13,17 @@ function shape([tag, attributes]: [string, Record<string, string>]): Element {
 export function Icon({ name, scope }: { name: string; scope: Scope }) {
   const start = (node: SVGSVGElement) => {
     const read = scope.text(name);
+    let drawn: Drawing | undefined;
     return (look: Parameters<typeof read>[0]) => {
       const now = read(look).text;
-      if (mark(node, "data-icon", now))
-        node.replaceChildren(...(Object.hasOwn(icons, now) ? icons[now] : []).map(shape));
+      // A theme can have its own for any of them.
+      const own = scope.worn(look)?.kit.icon(now);
+      const isOther = mark(node, "data-icon", now);
+      if (!isOther && own === drawn) return;
+      drawn = own;
+      if (own) node.replaceChildren(...copyOf(own).childNodes);
+      else node.replaceChildren(...(Object.hasOwn(icons, now) ? icons[now] : []).map(shape));
+      node.setAttribute("viewBox", own ? `0 0 ${own.width} ${own.height}` : "0 0 24 24");
     };
   };
   return <svg data-part="icon" viewBox="0 0 24 24" aria-hidden="true" ref={scope.write(start)} />;

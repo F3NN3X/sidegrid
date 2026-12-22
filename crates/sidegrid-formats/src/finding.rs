@@ -195,6 +195,8 @@ pub struct Report {
     pub findings: Vec<Finding>,
     /// What the package may do, worked out from its files.
     pub access: Vec<crate::access::Access>,
+    /// Whether a theme in it has something that moves: a loop in a drawing, or an effect.
+    pub moves: bool,
 }
 
 impl Report {
@@ -242,6 +244,9 @@ impl Report {
                 ));
             }
             text.push('\n');
+        }
+        if self.moves {
+            text.push_str("This theme has moving parts and may contain flashing.\n\n");
         }
         let plural = |n: usize, word: &str| format!("{n} {word}{}", if n == 1 { "" } else { "s" });
         text.push_str(&format!(

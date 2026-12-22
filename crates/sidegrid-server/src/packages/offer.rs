@@ -166,7 +166,7 @@ pub fn look(store: &Store, bytes: &[u8], changed: Option<&str>) -> Result<(Offer
     let name = keys::new().ok_or_else(|| Refused::Failed("no random numbers".into()))?;
     let mut told = json!({
         "offer": name, "id": id, "title": new.title, "version": new.version, "author": new.author,
-        "code": has_code(&new),
+        "code": has_code(&new), "moves": report.moves,
         "ask": match ask { Ask::No => "no", Ask::Yes => "yes", Ask::Hold => "hold" },
         "asks": sentences(&asks),
         "others": others.iter().map(told_of).collect::<Vec<_>>(),

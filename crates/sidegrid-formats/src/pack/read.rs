@@ -228,6 +228,7 @@ fn unpacked(
             package: package.to_string(),
             findings: sink.findings,
             access: Vec::new(),
+            moves: false,
         }
     };
     let scratch = scratch().map_err(|why| refused(vec![(why, String::new())]))?;

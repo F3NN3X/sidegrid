@@ -269,6 +269,7 @@ pub fn check_with(root: &Path, extra: &[(&str, Value)], given: &[Known], setup: 
         plugin_doc: None,
         manifest: Value::Null,
         access: Vec::new(),
+        moves: false,
     };
     let ((), in_time) = limit::within(setup.within, || run.package(kind, &name));
     if !in_time {
@@ -288,6 +289,7 @@ pub fn check_with(root: &Path, extra: &[(&str, Value)], given: &[Known], setup: 
         package,
         findings: run.findings,
         access: run.access,
+        moves: run.moves,
     }
 }
 
@@ -389,6 +391,7 @@ struct Run<'a> {
     plugin_doc: Option<Value>,
     manifest: Value,
     access: Vec<Access>,
+    moves: bool,
 }
 
 impl Run<'_> {
@@ -581,14 +584,16 @@ impl Run<'_> {
         for (theme, doc) in themes.iter().take_while(|_| !limit::is_over()) {
             let dir = self.root.join("themes").join(theme);
             let classic = kind == Root::Builtin && theme == "classic";
-            for sink in theme_files::check(self.root, &dir, doc, self.setup, classic) {
+            let (sinks, moves) = theme_files::check(self.root, &dir, doc, self.setup, classic);
+            self.moves |= moves;
+            for sink in sinks {
                 self.take(sink);
             }
         }
         if kind == Root::Builtin {
             self.icons(&top);
         }
-        self.svg_pictures(&top);
+        self.pictures(&top);
         if kind == Root::Mine {
             self.changes(&top);
         }
@@ -712,8 +717,8 @@ impl Run<'_> {
         }
     }
 
-    /// The SVGs that are pictures but not part of a theme: the package's icon, and what lies in a widget's or a screen's `files/`.
-    fn svg_pictures(&mut self, top: &[Entry]) {
+    /// The pictures that aren't part of a theme: the package's icon, and what lies in a widget's or a screen's `files/`.
+    fn pictures(&mut self, top: &[Entry]) {
         let mut found: Vec<Entry> = top
             .iter()
             .filter(|e| e.name == "icon.svg" && !e.folder && !e.link)
@@ -726,7 +731,7 @@ impl Run<'_> {
                 .and_then(|e| entries(&e.path).ok())
                 .unwrap_or_default();
             for part in parts.iter().filter(|p| p.folder && !p.link) {
-                files_svg(&part.path.join("files"), 0, &mut found);
+                files_pictures(&part.path.join("files"), 0, &mut found);
             }
         }
         for entry in found.into_iter().take_while(|_| !limit::is_over()) {
@@ -1057,7 +1062,7 @@ impl Run<'_> {
 
 /// `LICENSE-<name>.txt`: the notice of work of others that the package holds.
 /// The `.svg` files in a folder and in the folders in it, not following links.
-fn files_svg(dir: &Path, depth: usize, into: &mut Vec<Entry>) {
+fn files_pictures(dir: &Path, depth: usize, into: &mut Vec<Entry>) {
     if depth > DEEPEST {
         return;
     }
@@ -1067,8 +1072,11 @@ fn files_svg(dir: &Path, depth: usize, into: &mut Vec<Entry>) {
         .filter(|e| !e.link && !e.hidden)
     {
         if entry.folder {
-            files_svg(&entry.path, depth + 1, into);
-        } else if entry.name.ends_with(".svg") {
+            files_pictures(&entry.path, depth + 1, into);
+        } else if [".svg", ".png", ".webp"]
+            .iter()
+            .any(|end| entry.name.ends_with(end))
+        {
             into.push(entry);
         }
     }

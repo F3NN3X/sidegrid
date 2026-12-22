@@ -1,9 +1,9 @@
 // What a page costs, as Chromium says it.
 
-/** Time to settle, and the time that is measured, in ms. */
-const [SETTLE, MEASURED] = [5000, 10_000];
-/** How much slower the PC is made for a change of theme: a display's own PC is often a small one. */
-const SLOWER = 4;
+/** Time to settle, and to get used to another speed, in ms. */
+const [SETTLE, CHANGED] = [5000, 2000];
+/** As fast as this PC is, and that many times slower: a display's own PC is often a small one. */
+export const SPEEDS = [1, 4];
 const VIEW = { width: 1920, height: 550 };
 
 export const pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -67,43 +67,72 @@ export async function opened(browser, address, { first, sensors }) {
   return { context, page, devtools, load, metrics };
 }
 
-/** What a page costs while nobody touches it. */
-export async function idle(browser, address, from) {
-  const { context, page, load, metrics } = await opened(browser, address, from);
+/** What a page costs while nobody touches it, at each speed. `picture` is where it is saved how the page looked. */
+export async function idle(browser, address, from, theme, { seconds, picture }) {
+  const { context, page, devtools, load, metrics } = await opened(browser, address, from);
+  await from.worn(page, theme);
   await pause(SETTLE);
-  const before = await metrics();
-  await pause(MEASURED);
-  const after = await metrics();
-  const firstAt = await page.evaluate(() => window.firstAt);
+  const all = [];
+  for (const rate of SPEEDS) {
+    if (rate !== 1) {
+      await devtools.send("Emulation.setCPUThrottlingRate", { rate });
+      await pause(CHANGED);
+    }
+    const before = await metrics();
+    await pause(seconds * 1000);
+    const after = await metrics();
+    const each = (name) => (after[name] - before[name]) / seconds;
+    all.push({
+      "work, ms a second": each("TaskDuration") * 1000,
+      "of it script": each("ScriptDuration") * 1000,
+      "of it styles": each("RecalcStyleDuration") * 1000,
+      "layouts a second": each("LayoutCount"),
+      ...(rate === 1 && {
+        "memory, MB": after.JSHeapUsedSize / 1024 / 1024,
+        requests: load.requests,
+        "scripts, KB": load.script / 1024,
+        "first widget, ms": await page.evaluate(() => window.firstAt),
+      }),
+    });
+  }
+  await devtools.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+  await page.screenshot({ path: picture });
   await context.close();
-  const each = (name) => (after[name] - before[name]) / (MEASURED / 1000);
-  return {
-    "work, ms a second": each("TaskDuration") * 1000,
-    "of it script": each("ScriptDuration") * 1000,
-    "layouts a second": each("LayoutCount"),
-    "memory, MB": after.JSHeapUsedSize / 1024 / 1024,
-    requests: load.requests,
-    "scripts, KB": load.script / 1024,
-    "first widget, ms": firstAt,
-  };
+  return all;
 }
 
-/** How long it takes from asking for another theme until it is drawn. `wear` asks for the first or the second, `worn` waits for it. */
-export async function themes(browser, address, { theme: { wear, worn }, ...from }, times) {
+/** How long it takes from asking for the other of two themes until it is drawn, at each speed. */
+export async function themes(browser, address, { wear, worn, fits, ...from }, names, times) {
   const { context, page, devtools } = await opened(browser, address, from);
+  await worn(page, names[0]);
   await pause(3000);
-  await devtools.send("Emulation.setCPUThrottlingRate", { rate: SLOWER });
-  const took = [];
-  for (let i = 1; i <= times; i++) {
-    const start = performance.now();
-    await wear(i % 2);
-    await worn(page, i % 2);
-    await frames(page);
-    took.push(performance.now() - start);
-    await pause(1000);
+  const all = [];
+  for (const rate of SPEEDS) {
+    await devtools.send("Emulation.setCPUThrottlingRate", { rate });
+    const took = Object.fromEntries(names.map((name) => [name, []]));
+    for (let i = 1; i <= times * names.length; i++) {
+      const theme = names[i % names.length];
+      const start = performance.now();
+      await wear(theme, ["heavy"]);
+      await worn(page, theme);
+      await frames(page);
+      took[theme].push(performance.now() - start);
+      const before = await fits?.(page);
+      await pause(1000);
+      if (before !== (await fits?.(page)))
+        console.log(`After the end of the change to ${theme} sizes were found again.`);
+    }
+    all.push(
+      Object.fromEntries(
+        Object.entries(took).flatMap(([name, each]) => [
+          [`to ${name}, ms`, middle(each)],
+          [`to ${name}, at most`, Math.max(...each)],
+        ]),
+      ),
+    );
   }
   await context.close();
-  return { "theme change, ms": middle(took), "at most": Math.max(...took) };
+  return all;
 }
 
 export const middles = (runs) =>

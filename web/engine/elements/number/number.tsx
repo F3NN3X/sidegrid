@@ -62,7 +62,7 @@ export function figure(node: Element, scope: Scope, isBare = false): (now: Shown
     [of, knew] = [now.name, knows];
     const [text, own] = now.widest();
     const isOther = [put(room, text, now), say(roomUnit, isBare ? "" : own)].includes(true);
-    mark(node, "data-length", String(text.length + (isBare ? 0 : own.length / 2)));
+    mark(node, "data-length", String(text.length + (isBare ? 0 : own.length / 2 + 0.3)));
     if (!isFirst && isAnother) scope.reshaped();
     else if (!isFirst && isOther) scope.learnt();
   };

@@ -74,6 +74,7 @@ pub fn check_state(root: &Path) -> Report {
         package: "state".to_string(),
         findings,
         access: Vec::new(),
+        moves: false,
     }
 }
 
