@@ -1,4 +1,4 @@
-import { button, LONG } from "../made-up.mjs";
+import { button, LONG, programs } from "../made-up.mjs";
 
 const window = "settings";
 const has = (words) => (p) => p.getByText(words).first();
@@ -137,6 +137,56 @@ export const states = [
     },
   }),
   group("safety", "Safety", { answers }),
+  group("safety", "Safety", {
+    name: "programs",
+    answers: { ...answers, ...programs },
+    act: (p) => has("On no key")(p).waitFor(),
+  }),
+  group("safety", "Safety", {
+    name: "programs-started",
+    answers: { ...answers, ...programs },
+    act: (p) => p.getByRole("region", { name: "What keys started" }).waitFor(),
+    open: (p) => p.getByRole("heading", { name: "What keys started" }).evaluate((own) => own.scrollIntoView()),
+  }),
+  group("safety", "Safety", {
+    name: "programs-remove",
+    answers: { ...answers, ...programs },
+    act: async (p) => {
+      await has("On no key")(p).waitFor();
+      await button(p, "Remove Editor").click();
+    },
+    open: (p) => button(p, "Keep").scrollIntoViewIfNeeded(),
+  }),
+  group("safety", "Safety", {
+    name: "programs-change",
+    answers: { ...answers, ...programs },
+    act: async (p) => {
+      await button(p, "Change Editor").click();
+      await p.getByLabel("Started with").fill('--open\nD:\\Work & notes\\to do.txt\n\nsay "100%" ');
+    },
+  }),
+  group("safety", "Safety", {
+    name: "programs-yes",
+    answers: { ...answers, ...programs },
+    act: async (p) => {
+      await p.route("**/api/starts/look", (route) => route.fulfill({ status: 204 }));
+      await button(p, "Change Editor").click();
+      await p.getByLabel("Started with").fill('--open\nD:\\Work & notes\\to do.txt\n\nsay "100%" ');
+      await button(p, "Go on").click();
+      await button(p, "Allow it").waitFor();
+    },
+  }),
+  group("safety", "Safety", {
+    name: "programs-refused",
+    answers,
+    act: async (p) => {
+      await button(p, "Allow a program").click();
+      await p.getByLabel("The program").fill("C:\\Tools\\nightly.bat");
+      await button(p, "Go on").click();
+      await p.getByRole("dialog").getByRole("alert").waitFor();
+    },
+    open: (p) => p.getByRole("dialog").getByRole("alert").scrollIntoViewIfNeeded(),
+  }),
   group("trouble", "Troubleshoot", {
     answers: { ...answers, "/api/logs/server": { lines }, "/api/status": status },
   }),

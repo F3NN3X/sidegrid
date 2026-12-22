@@ -935,7 +935,7 @@ impl Store {
 
     /// Puts a backup in the place of everything the user has, after making a backup of that. When the backup doesn't have all there
     /// was, it only goes on with `accept`. The keys are in no backup and stay as they are, so they alone are nothing to ask about. What
-    /// may be done with this PC stays too when the backup came from a file.
+    /// is allowed on this PC stays too, and who gets in when the backup came from a file.
     pub fn restore(&self, name: &str, accept: bool) -> Result<Restored, Refused> {
         let _one = lock(&self.making);
         self.can_change()?;
@@ -961,9 +961,7 @@ impl Store {
         }
         let is_from_file = backup::why(name) == Why::File;
         keys::keep(&self.root, is_from_file).inspect_err(forget)?;
-        if is_from_file {
-            brought::settle(&self.root).inspect_err(forget)?;
-        }
+        brought::settle(&self.root, is_from_file).inspect_err(forget)?;
         let before = restore::swap(&self.root).map_err(|stopped| {
             self.halfway.store(stopped.halfway, Ordering::SeqCst);
             if !stopped.halfway {

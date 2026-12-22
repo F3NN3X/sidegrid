@@ -8726,6 +8726,18 @@ export interface WireLog {
   lines: string[];
 }
 /**
+ * The body of POST /api/starts/look: whether this file could be started from a key. Nothing is started.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLookAtProgram".
+ */
+export interface WireLookAtProgram {
+  /**
+   * The whole path of the program.
+   */
+  run: string;
+}
+/**
  * POST /api/files/<kind>/<id>/copy: makes a screen, a widget or a theme of the user's own from another one, with all its files. Answered as a save is, and refused when there is one with this id.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -9304,9 +9316,13 @@ export interface WirePrograms {
 }
 export interface WireProgram {
   /**
-   * What its icon is asked for by. It says nothing of where the program is.
+   * What its icon is asked for by.
    */
   id: string;
+  /**
+   * Where it is. Only the studio on this PC is told.
+   */
+  run: string;
   title: string;
 }
 /**
@@ -9560,6 +9576,47 @@ export interface WireSignIn {
    * What to do, in a sentence.
    */
   say: string;
+}
+/**
+ * GET /api/starts: what keys started on this PC, and which programs of the list can't be started now.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireStarts".
+ */
+export interface WireStarts {
+  /**
+   * The newest first.
+   */
+  starts: WireStart[];
+  /**
+   * Why one of the list can't be started now, by its id.
+   */
+  lacks: {
+    [k: string]: string;
+  };
+}
+export interface WireStart {
+  /**
+   * In milliseconds since 1970.
+   */
+  at: number;
+  /**
+   * The id that was asked for.
+   */
+  program: string;
+  /**
+   * What it was called. Left out: it wasn't on the list.
+   */
+  title?: string;
+  /**
+   * What the display was called. Left out: it was the studio on this PC.
+   */
+  display?: string;
+  /**
+   * tried: it was only written down. failed: say says why. off: it is switched off. unknown: it isn't on the list.
+   */
+  came: "started" | "tried" | "failed" | "off" | "unknown";
+  say?: string;
 }
 /**
  * How the server is doing.

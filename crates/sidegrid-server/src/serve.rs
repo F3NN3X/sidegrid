@@ -12,6 +12,7 @@ use crate::outside::Outside;
 use crate::packages::Packages;
 use crate::pc::{process::Process, session};
 use crate::plugins::Plugins;
+use crate::programs::Programs;
 use crate::run_file::{self, Run};
 use crate::stop::Stop;
 use crate::store::{LOOKS_EVERY, Store};
@@ -141,6 +142,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         began
     });
     let outside = Outside::new(Arc::clone(&store));
+    let programs = Arc::new(Programs::new(Arc::clone(&store)));
     let shared = Arc::new(Shared {
         store,
         here: Here::new(way, settings.network.as_ref()),
@@ -155,6 +157,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         packages,
         plugins,
         agents: Arc::new(agents),
+        programs,
         themes: Arc::default(),
         outside,
         tickets: Tickets::default(),

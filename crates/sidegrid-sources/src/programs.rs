@@ -1,7 +1,7 @@
 //! The programs whose files are known already, since a source looked at them: what made a sound, and what is in the list of programs.
 //! Nothing is searched for.
 
-/// A program, and where its file is. The server tells nobody where.
+/// A program, and where its file is. The server tells only the studio on this PC.
 pub struct Program {
     pub title: String,
     pub path: String,

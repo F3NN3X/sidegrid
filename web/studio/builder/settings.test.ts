@@ -16,7 +16,7 @@ const FILES = import.meta.glob<string>("../../../builtin/widgets/*/widget.json",
   import: "default",
   query: "?raw",
 });
-const SOURCES = import.meta.glob<{ values: Record<string, object> }>("../../../builtin/sources/*/source.json", {
+const SOURCES = import.meta.glob<{ values?: Record<string, object> }>("../../../builtin/sources/*/source.json", {
   eager: true,
   import: "default",
 });
@@ -90,7 +90,7 @@ it.each(widgets)("%s: gets as many arrangements as a file can have, and no more"
 });
 
 it("gives a new part in a list something that each one there has", () => {
-  const known = Object.values(SOURCES).flatMap(({ values }) =>
+  const known = Object.values(SOURCES).flatMap(({ values = {} }) =>
     Object.entries(values).map(([id, value]) => ({ type: "number", ...value, id }) as unknown as WireValue),
   );
   const lists = known.filter(({ type }) => type === "list");

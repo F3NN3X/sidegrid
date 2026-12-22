@@ -12,13 +12,17 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "What its icon is asked for by. It says nothing of where the program is."
+            "description": "What its icon is asked for by."
+          },
+          "run": {
+            "type": "string",
+            "description": "Where it is. Only the studio on this PC is told."
           },
           "title": {
             "type": "string"
           }
         },
-        "required": ["id", "title"],
+        "required": ["id", "run", "title"],
         "additionalProperties": false
       }
     }

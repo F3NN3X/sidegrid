@@ -1,0 +1,122 @@
+.exact {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  cursor: text;
+  font-size: 12px;
+}
+
+.exact code {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.exact ol {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 22px;
+  color: var(--dim);
+}
+
+/* Also where it stands in a list of steps, which gives each of its own a box. */
+.exact ol > li,
+.list ul > li {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* Where one begins and ends is seen, also when it ends in a space. */
+.exact li > code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--on);
+  box-decoration-break: clone;
+  color: var(--text);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.list > h3 {
+  font-weight: 500;
+}
+
+.list > small,
+.none {
+  color: var(--dim);
+}
+
+.area {
+  width: 100%;
+  min-height: 68px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  resize: vertical;
+  white-space: pre;
+}
+
+.list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: default;
+  text-align: left;
+}
+
+.list button:hover {
+  background: var(--key-up);
+}
+
+.list button[aria-current] {
+  background: var(--on);
+}
+
+.list img,
+.list svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.list button > span {
+  display: grid;
+  min-width: 0;
+}
+
+.list b,
+.list button small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list b {
+  font-weight: 500;
+}
+
+.list button small {
+  color: var(--dim);
+}

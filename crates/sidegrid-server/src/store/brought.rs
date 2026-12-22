@@ -1,4 +1,4 @@
-//! A backup that comes from a file, as from another PC. Nothing in it is trusted because it says so.
+//! What a backup may not bring, above all one that comes from a file, as from another PC. Nothing in it is trusted because it says so.
 use super::backup::{self, LIMITS, Why};
 use super::{Refused, disk, inside, restore, secrets, text};
 use serde_json::{Value, json};
@@ -9,8 +9,10 @@ use std::path::Path;
 
 const CONNECTIONS: &str = "state/connections.json";
 const SETTINGS: &str = "state/settings.json";
-/// What of the settings says what is allowed on this PC, who gets in, and what starts or is fetched by itself.
-const OURS: [&str; 5] = ["safety", "network", "notices", "start", "updates"];
+/// What of the settings says what is allowed on this PC. It comes from no backup.
+const SAFETY: &str = "safety";
+/// And what says who gets in, and what starts or is fetched by itself. It doesn't come from a file.
+const OURS: [&str; 4] = ["network", "notices", "start", "updates"];
 
 /// Puts it with the others once all of it was looked at. Refused, nothing of it stays. Gives its name.
 pub fn take_in(root: &Path, from: impl Read) -> Result<String, Refused> {
@@ -67,41 +69,65 @@ fn settle_connections(new: &mut Value, now: &Value) {
     }
 }
 
-/// What was unpacked of such a one may not say what is allowed on this PC, or that a connection has a key here. For whoever lets nobody
-/// else change the files.
-pub fn settle(root: &Path) -> Result<(), Refused> {
+/// What was unpacked may not say what is allowed on this PC, whatever its name says of where it was made. One from a file may not say who
+/// gets in either, or that a connection has a key here. For whoever lets nobody else change the files.
+pub fn settle(root: &Path, is_from_file: bool) -> Result<(), Refused> {
+    if is_from_file {
+        connections(root)?;
+    }
+    settings(root, is_from_file)
+}
+
+fn read(root: &Path, file: &Path) -> Result<Option<Vec<u8>>, Refused> {
+    disk::read(root, file).map_err(|e| disk::refused(&e))
+}
+
+fn connections(root: &Path) -> Result<(), Refused> {
     let refused = |e: io::Error| disk::refused(&e);
-    let read = |file: &Path| disk::read(root, file).map_err(refused);
     let file = restore::new(root, CONNECTIONS);
-    if let Some(found) = read(&file)? {
-        match secrets::blanked(root, &found) {
-            Some((blank, _)) => {
-                let mut new: Value = serde_json::from_slice(&blank).unwrap_or_default();
-                let now = read(&root.join(CONNECTIONS))?;
-                let now = now.and_then(|now| serde_json::from_slice(text::without_mark(&now)).ok());
-                settle_connections(&mut new, &now.unwrap_or_default());
-                let new = text::tidy(new.to_string().as_bytes());
-                disk::write(root, &file, &new).map_err(refused)?;
-            }
-            None => fs::remove_file(&file).map_err(refused)?,
-        }
-    }
-    let file = restore::new(root, SETTINGS);
-    let now = read(&root.join(SETTINGS))?;
-    let now: Value = now
-        .and_then(|now| serde_json::from_slice(text::without_mark(&now)).ok())
-        .unwrap_or_else(|| super::settings::without_file(root));
-    let new = read(&file)?.and_then(|new| serde_json::from_slice(text::without_mark(&new)).ok());
-    // Also when it has none that can be used: this PC keeps its own then too.
-    let mut new = new
-        .filter(Value::is_object)
-        .unwrap_or_else(|| json!({ "format": 1 }));
-    for name in OURS {
-        new[name] = now[name].clone();
-    }
-    if let Some(new) = new.as_object_mut() {
-        new.retain(|name, value| !OURS.contains(&name.as_str()) || is_set(value));
-    }
+    let Some(found) = read(root, &file)? else {
+        return Ok(());
+    };
+    let Some((blank, _)) = secrets::blanked(root, &found) else {
+        return fs::remove_file(&file).map_err(refused);
+    };
+    let mut new: Value = serde_json::from_slice(&blank).unwrap_or_default();
+    let now = read(root, &root.join(CONNECTIONS))?;
+    let now = now.and_then(|now| serde_json::from_slice(text::without_mark(&now)).ok());
+    settle_connections(&mut new, &now.unwrap_or_default());
     let new = text::tidy(new.to_string().as_bytes());
     disk::write(root, &file, &new).map_err(refused)
+}
+
+fn settings(root: &Path, is_from_file: bool) -> Result<(), Refused> {
+    let file = restore::new(root, SETTINGS);
+    let found = read(root, &root.join(SETTINGS))?;
+    let is_usable = found.as_deref().and_then(super::settings::usable).is_some();
+    let now = found.and_then(|now| serde_json::from_slice(text::without_mark(&now)).ok());
+    let now = now.filter(Value::is_object);
+    let mut now = now.unwrap_or_else(|| super::settings::without_file(root));
+    if !is_usable {
+        // What holds while the file can't be used, and not what makes it so.
+        now[SAFETY] = super::settings::without_file(root)[SAFETY].clone();
+    }
+    let new = read(root, &file)?;
+    let new = new.and_then(|new| serde_json::from_slice(text::without_mark(&new)).ok());
+    let new = new.filter(Value::is_object);
+    if !is_from_file && new.as_ref().unwrap_or(&Value::Null)[SAFETY] == now[SAFETY] {
+        return Ok(());
+    }
+    // Also when it has none that can be used: this PC keeps its own then too.
+    let mut new = new.unwrap_or_else(|| json!({ "format": 1 }));
+    let stays = [SAFETY].into_iter();
+    let stays: Vec<_> = stays
+        .chain(OURS.into_iter().filter(|_| is_from_file))
+        .collect();
+    for name in &stays {
+        new[*name] = now[*name].clone();
+    }
+    if let Some(new) = new.as_object_mut() {
+        new.retain(|name, value| !stays.contains(&name.as_str()) || is_set(value));
+    }
+    let new = text::tidy(new.to_string().as_bytes());
+    disk::write(root, &file, &new).map_err(|e| disk::refused(&e))
 }

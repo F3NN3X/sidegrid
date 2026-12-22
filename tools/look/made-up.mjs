@@ -28,3 +28,43 @@ const more = Object.fromEntries(
 );
 /** What the stand-in for the sensor program says: those of a PC that never was, and 300 more. */
 export const sensors = { ...JSON.parse(readFileSync(PC, "utf8")).sensors, ...more };
+
+const program = (id, title, run, more) => ({ id, title, run, ...more });
+/** What the server says where a key may start two programs. */
+export const programs = {
+  "/api/files/settings": {
+    format: 1,
+    safety: {
+      approved: [
+        program("editor-0123456789ab", "Editor", "C:\\Program Files\\Editor\\editor.exe", {
+          with: ["--open", "D:\\Work & notes\\to do.txt"],
+        }),
+        program("long-0123456789ab", `${LONG}`.slice(0, 60), `D:\\Tools\\${"another folder\\".repeat(8)}recorder.exe`),
+      ],
+    },
+  },
+  "/api/programs": {
+    programs: [
+      program("a1", "Browser", "C:\\Program Files\\Browser\\browser.exe"),
+      program("a2", "Editor", "C:\\Program Files\\Editor\\editor.exe"),
+      program("a3", "Music", "C:\\Users\\you\\AppData\\Local\\Music\\music.exe"),
+    ],
+  },
+  "/api/starts": {
+    lacks: { "long-0123456789ab": "There is no such program on this PC now." },
+    starts: [
+      ["started", "Desk"],
+      ["failed", "Desk", { say: "This program only runs as administrator, and Sidegrid starts nothing that way." }],
+      ["tried", undefined],
+      ["off", LONG],
+      ["unknown", "Tablet", { title: undefined, program: "somebodys-tool-ba9876543210" }],
+    ].map(([came, display, more], n) => ({
+      at: Date.UTC(2026, 11, 22, 18, 40 - n, 7),
+      program: "editor-0123456789ab",
+      title: "Editor",
+      came,
+      display,
+      ...more,
+    })),
+  },
+};

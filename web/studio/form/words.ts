@@ -2,6 +2,7 @@
 import { own } from "../../engine/own.ts";
 import type { Actions } from "../../formats/types.ts";
 import { commandOf } from "../pick/action/steps.ts";
+import { calledBy, PROGRAM, START } from "../pick/program/list.ts";
 import type { FormAround } from "./around.tsx";
 
 const SHORT: Record<string, string> = { cpu: "CPU", gpu: "GPU", usb: "USB", wifi: "Wi-Fi", prev: "Previous" };
@@ -13,7 +14,7 @@ type One = Exclude<Actions, string | unknown[]>;
 
 const quoted = (id: string) => (id.includes("{") ? `the one that ${id.replace(/[{}]/g, "")} says` : undefined);
 
-function doneBy(action: One, { pages, screens, can, names }: FormAround): string {
+function doneBy(action: One, { pages, screens, can, names, programs }: FormAround): string {
   if ("page" in action) {
     const { page } = action;
     const title = quoted(page) ?? pages.find(({ id }) => id === page)?.title;
@@ -26,6 +27,11 @@ function doneBy(action: One, { pages, screens, can, names }: FormAround): string
   }
   if ("keys" in action) return `opens ${action.keys.length} more ${action.keys.length === 1 ? "key" : "keys"}`;
   if ("do" in action) {
+    if (action.do === START) {
+      const id = String(action.with?.[PROGRAM] ?? "");
+      if (id === "") return "starts a program that isn't chosen yet";
+      return `starts ${programs.get(id) ?? `“${calledBy(id)}”, which isn't allowed`}`;
+    }
     const title = commandOf(can, names.command(action.do) ?? action.do)?.command.title;
     return title === undefined ? `does “${action.do}”, which nobody can do now` : `does “${title}”`;
   }

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireStarts",
+  "description": "GET /api/starts: what keys started on this PC, and which programs of the list can't be started now.",
+  "type": "object",
+  "properties": {
+    "starts": {
+      "type": "array",
+      "description": "The newest first.",
+      "items": {
+        "type": "object",
+        "title": "WireStart",
+        "properties": {
+          "at": {
+            "type": "integer",
+            "description": "In milliseconds since 1970."
+          },
+          "program": {
+            "type": "string",
+            "description": "The id that was asked for."
+          },
+          "title": {
+            "type": "string",
+            "description": "What it was called. Left out: it wasn't on the list."
+          },
+          "display": {
+            "type": "string",
+            "description": "What the display was called. Left out: it was the studio on this PC."
+          },
+          "came": {
+            "type": "string",
+            "enum": ["started", "tried", "failed", "off", "unknown"],
+            "description": "tried: it was only written down. failed: say says why. off: it is switched off. unknown: it isn't on the list."
+          },
+          "say": {
+            "type": "string"
+          }
+        },
+        "required": ["at", "program", "came"],
+        "additionalProperties": false
+      }
+    },
+    "lacks": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Why one of the list can't be started now, by its id."
+    }
+  },
+  "required": ["starts", "lacks"],
+  "additionalProperties": false
+}

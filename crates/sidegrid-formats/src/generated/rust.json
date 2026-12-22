@@ -13378,6 +13378,22 @@
       ],
       "additionalProperties": false
     },
+    "WireLookAtProgram": {
+      "title": "WireLookAtProgram",
+      "description": "The body of POST /api/starts/look: whether this file could be started from a key. Nothing is started.",
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "The whole path of the program."
+        }
+      },
+      "required": [
+        "run"
+      ],
+      "additionalProperties": false
+    },
     "WireMakeCopy": {
       "title": "WireMakeCopy",
       "description": "POST /api/files/<kind>/<id>/copy: makes a screen, a widget or a theme of the user's own from another one, with all its files. Answered as a save is, and refused when there is one with this id.",
@@ -14328,7 +14344,11 @@
             "properties": {
               "id": {
                 "type": "string",
-                "description": "What its icon is asked for by. It says nothing of where the program is."
+                "description": "What its icon is asked for by."
+              },
+              "run": {
+                "type": "string",
+                "description": "Where it is. Only the studio on this PC is told."
               },
               "title": {
                 "type": "string"
@@ -14336,6 +14356,7 @@
             },
             "required": [
               "id",
+              "run",
               "title"
             ],
             "additionalProperties": false
@@ -14727,6 +14748,71 @@
       "required": [
         "page",
         "say"
+      ],
+      "additionalProperties": false
+    },
+    "WireStarts": {
+      "title": "WireStarts",
+      "description": "GET /api/starts: what keys started on this PC, and which programs of the list can't be started now.",
+      "type": "object",
+      "properties": {
+        "starts": {
+          "type": "array",
+          "description": "The newest first.",
+          "items": {
+            "type": "object",
+            "title": "WireStart",
+            "properties": {
+              "at": {
+                "type": "integer",
+                "description": "In milliseconds since 1970."
+              },
+              "program": {
+                "type": "string",
+                "description": "The id that was asked for."
+              },
+              "title": {
+                "type": "string",
+                "description": "What it was called. Left out: it wasn't on the list."
+              },
+              "display": {
+                "type": "string",
+                "description": "What the display was called. Left out: it was the studio on this PC."
+              },
+              "came": {
+                "type": "string",
+                "enum": [
+                  "started",
+                  "tried",
+                  "failed",
+                  "off",
+                  "unknown"
+                ],
+                "description": "tried: it was only written down. failed: say says why. off: it is switched off. unknown: it isn't on the list."
+              },
+              "say": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "program",
+              "came"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "lacks": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Why one of the list can't be started now, by its id."
+        }
+      },
+      "required": [
+        "starts",
+        "lacks"
       ],
       "additionalProperties": false
     },

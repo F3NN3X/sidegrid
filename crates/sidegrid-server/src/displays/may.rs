@@ -1,5 +1,6 @@
 //! What a display may see and do: what the screen it shows names, and nothing else. It is worked out when the screen is read, and every
 //! request and every message is held against it.
+use crate::programs::START;
 use crate::values::about::{fits, named};
 use crate::values::known::row_of;
 use crate::values::pattern::Pattern;
@@ -90,7 +91,8 @@ impl May {
             }
             let is_it = |(key, given): (&String, &Given)| match (given, with.get(key)) {
                 (_, None) => false,
-                (Given::Any, Some(_)) => true,
+                // A program is started only when the screen itself says which: not a row, a value or a script.
+                (Given::Any, Some(_)) => command != START,
                 (Given::This(wanted), Some(value)) => same(wanted, value),
             };
             fits(&sent.command, command)

@@ -37,6 +37,7 @@ mod report;
 mod rounds;
 mod rules;
 mod sensors;
+mod starts;
 mod status;
 pub mod table;
 mod ticket;
@@ -53,6 +54,7 @@ use crate::logic::Logic;
 use crate::outside::Outside;
 use crate::packages::Packages;
 use crate::plugins::Plugins;
+use crate::programs::Programs;
 use crate::stop::Stop;
 use crate::store::{Refused, Store};
 use crate::themes::Themes;
@@ -88,6 +90,7 @@ pub struct Shared {
     pub packages: Arc<Packages>,
     pub plugins: Arc<Plugins>,
     pub agents: Arc<Agents>,
+    pub programs: Arc<Programs>,
     pub themes: Arc<Themes>,
     pub outside: Outside,
     pub tickets: Tickets,

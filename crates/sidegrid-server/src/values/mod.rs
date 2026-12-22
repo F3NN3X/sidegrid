@@ -45,7 +45,7 @@ use tokio::sync::{Mutex as Taken, mpsc, watch};
 
 /// What the server itself says, as a source of its own.
 const APP: &str = "app";
-const FILLS: &[&str] = &["services", "alerts", "app"];
+const FILLS: &[&str] = &["services", "alerts", "programs", "app"];
 /// So many notifications can wait for the alerts to look at them.
 const NOTICES: usize = 32;
 /// A line that a source writes in the log is never longer.

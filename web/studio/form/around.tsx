@@ -10,6 +10,7 @@ import type { Page, Screen, Widget, WirePartCommand, WireValue } from "../../for
 import { clock } from "../../screen/source.ts";
 import { type Around, useAround } from "../draw/around.ts";
 import { same } from "../files/parts.ts";
+import { useFile } from "../files/use.ts";
 import { theLive } from "../live.ts";
 
 export interface FormAround {
@@ -22,6 +23,8 @@ export interface FormAround {
   screens: Around["screens"];
   /** What can be done. */
   can: readonly WirePartCommand[];
+  /** What the programs are called that a key may start, by their ids. */
+  programs: ReadonlyMap<string, string>;
   /** How large the display is, in px. */
   size: Screen["size"];
   /** What the widget remembers, as it starts out. */
@@ -57,6 +60,9 @@ export function FormProvider({ card, widget = NO_WIDGET, drawn, pages = NO_PAGES
   const size = own.screen?.size ?? USUAL;
   const { screens, can } = useAround() ?? NOTHING;
   const { my: memory = NOTHING.memory } = widget;
+  const { doc: settings } = useFile("settings");
+  const approved = settings?.safety?.approved;
+  const programs = useMemo(() => new Map(approved?.map(({ id, title }) => [id, title])), [approved]);
   const readers = useMemo(() => new Readers(theLive(), clock), []);
   useEffect(() => () => readers.close(), [readers]);
   const infos = useMemo(() => new Known(new Map(known.map((one) => [one.id, one as Info])), values), [known, values]);
@@ -65,8 +71,8 @@ export function FormProvider({ card, widget = NO_WIDGET, drawn, pages = NO_PAGES
     return Names.of(card, widget, infos, new Map(Object.entries(widget.my ?? {})), { several });
   }, [card, widget, infos, connections]);
   const around = useMemo(
-    () => ({ names, known, pages, screens, can, size, memory, readers }),
-    [names, known, pages, screens, can, size, memory, readers],
+    () => ({ names, known, pages, screens, can, programs, size, memory, readers }),
+    [names, known, pages, screens, can, programs, size, memory, readers],
   );
   return <Shared value={around}>{children}</Shared>;
 }
