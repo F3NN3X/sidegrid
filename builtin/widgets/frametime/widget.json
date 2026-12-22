@@ -64,10 +64,13 @@
       "if": { "value": "set.detail", "is": "frametime" }
     }
   ],
-  "pick": [{ "below": { "width": 300, "height": 170 }, "use": "small" }],
+  "pick": [
+    { "below": { "width": 300, "height": 170 }, "use": "small" },
+    { "below": { "height": 150 }, "use": "small" }
+  ],
   "view": {
     "col": [
-      { "heading": "Frame time", "icon": "clock", "id": "heading", "optional": "Heading" },
+      { "heading": "Frame time", "icon": "clock", "id": "heading", "optional": "Heading", "drop": 7 },
       { "text": "{game.name}", "style": "label", "if": "game.name", "id": "name", "optional": "Game", "drop": 6 },
       {
         "row": [
@@ -184,7 +187,7 @@
       "col": [
         {
           "number": "game.frametime",
-          "size": "L",
+          "size": "M",
           "if": {
             "any": [
               { "value": "set.detail", "is": "frametime" },

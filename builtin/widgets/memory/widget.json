@@ -54,7 +54,11 @@
       }
     ]
   },
-  "pick": [{ "below": { "width": 280, "height": 170 }, "use": "small" }],
+  "pick": [
+    { "below": { "width": 280, "height": 170 }, "use": "small" },
+    { "below": { "width": 260, "height": 300 }, "use": "view" },
+    { "below": { "width": 260 }, "use": "narrow" }
+  ],
   "layouts": {
     "small": {
       "col": [
@@ -63,6 +67,44 @@
         { "bar": "mem.load", "size": "M", "levels": "full" }
       ],
       "gap": 6
+    },
+    "narrow": {
+      "col": [
+        {
+          "heading": "Memory",
+          "icon": "memory",
+          "note": "{mem.free} free",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 5
+        },
+        { "number": "mem.load", "size": "L" },
+        { "trend": "mem.load", "minutes": 10, "grow": 1, "id": "memory-graph", "optional": "Graph", "drop": 3 },
+        {
+          "col": [
+            { "text": "In use", "style": "label" },
+            { "text": "{mem.used of mem.total}" },
+            { "bar": "mem.used", "size": "M" }
+          ],
+          "gap": 2,
+          "if": { "value": "mem.used", "above": -1 },
+          "id": "memory-used",
+          "optional": "In use",
+          "drop": 1
+        },
+        {
+          "col": [
+            { "text": "Page file", "style": "label" },
+            { "text": "{page.used of page.total}" },
+            { "bar": "page.used", "size": "S" }
+          ],
+          "gap": 2,
+          "if": "page.total",
+          "id": "page-file",
+          "optional": "Page file",
+          "drop": 2
+        }
+      ]
     }
   }
 }

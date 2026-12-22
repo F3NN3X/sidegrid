@@ -8,6 +8,11 @@
   "backdrop": {
     "image": "media.cover"
   },
+  "pick": [
+    { "below": { "width": 170 }, "use": "narrow" },
+    { "below": { "height": 150 }, "use": "view" },
+    { "below": { "width": 240 }, "use": "narrow" }
+  ],
   "view": {
     "row": [
       {
@@ -52,5 +57,31 @@
       }
     ],
     "gap": 14
+  },
+  "layouts": {
+    "narrow": {
+      "col": [
+        { "image": "media.cover", "letters": "{media.title}", "style": "cover", "grow": 1, "drop": 3 },
+        { "text": "{media.title}", "style": "title", "size": "M", "lines": 2 },
+        {
+          "text": "{media.artist}",
+          "style": "label",
+          "if": "media.artist",
+          "id": "artist",
+          "optional": "Artist",
+          "drop": 1
+        },
+        {
+          "bar": "media.position",
+          "size": "S",
+          "if": "media.length",
+          "id": "progress",
+          "optional": "Progress",
+          "drop": 2
+        }
+      ],
+      "justify": "center",
+      "gap": 6
+    }
   }
 }

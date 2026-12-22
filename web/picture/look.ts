@@ -67,7 +67,7 @@ function clips(box: DOMRect, node: Element, card: Element): boolean {
 }
 
 /** The part of it that can be seen: a text that was cut has a place for all of its letters. */
-function seenOf({ node, box }: ReturnType<typeof textsIn>[number], card: Element): DOMRect {
+function seenOf({ node, box }: { node: Element; box: DOMRect }, card: Element): DOMRect {
   let { left, right, top, bottom } = box;
   for (let at: Element | null = node; at && at !== card; at = at.parentElement) {
     if (getComputedStyle(at).overflow === "visible") continue;
@@ -223,10 +223,11 @@ export function placed(card: Element, texts = textsIn(card)): Problem[] {
   const said: Problem[] = [];
   for (const node of card.querySelectorAll(".body *")) {
     if (!isSeen(node) || node.closest("svg, [data-part=bar], .heat") !== null) continue;
-    const { left, right, top, bottom, width } = node.getBoundingClientRect();
-    if (width > 0 && (left < own.left - 1 || right > own.right + 1 || top < own.top - 1 || bottom > own.bottom + 1))
-      if (!clips(new DOMRect(left, top, right - left, bottom - top), node, card))
-        said.push({ what: "sticks out", of: `${node.className} ${node.textContent?.slice(0, 30)}` });
+    // Only what can be seen of it: the box of a letter is taller than the letter, and a number hides that.
+    const { left, right, top, bottom, width, height } = seenOf({ node, box: node.getBoundingClientRect() }, card);
+    const isOut = left < own.left - 1 || right > own.right + 1 || top < own.top - 1 || bottom > own.bottom + 1;
+    if (width > 0 && height > 0 && isOut)
+      said.push({ what: "sticks out", of: `${node.className} ${node.textContent?.slice(0, 30)}` });
   }
   for (const text of texts) said.push(...lookForAll(text, card));
   const parts = texts.map((text) => ({ text: text.text, box: seenOf(text, card) }));

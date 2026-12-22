@@ -50,7 +50,7 @@
       },
       {
         "row": [
-          { "gauge": "cpus.{set.device}.load", "label": "Load", "grow": 1 },
+          { "gauge": "cpus.{set.device}.load", "label": "Load", "grow": 2 },
           {
             "col": [
               {
@@ -83,7 +83,7 @@
                 "drop": 6
               }
             ],
-            "grow": 1,
+            "grow": 3,
             "justify": "center",
             "gap": 6
           }

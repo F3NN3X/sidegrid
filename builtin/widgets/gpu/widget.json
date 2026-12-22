@@ -68,7 +68,7 @@
       },
       {
         "row": [
-          { "gauge": "gpus.{set.device}.load", "label": "Load", "grow": 1 },
+          { "gauge": "gpus.{set.device}.load", "label": "Load", "grow": 2 },
           {
             "col": [
               {
@@ -133,7 +133,7 @@
                 "drop": 12
               }
             ],
-            "grow": 1,
+            "grow": 3,
             "justify": "center",
             "gap": 4
           }

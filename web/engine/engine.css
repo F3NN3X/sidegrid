@@ -23,7 +23,7 @@
   box-sizing: border-box;
   min-width: 0;
 }
-.stage .body :is([data-dropped], [data-empty]) {
+.stage .body :is([data-dropped], [data-bare], [data-empty]) {
   display: none;
 }
 

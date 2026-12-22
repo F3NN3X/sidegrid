@@ -155,9 +155,54 @@
   ],
   "pick": [
     { "below": { "width": 320, "height": 220 }, "use": "small" },
+    {
+      "below": { "width": 430, "height": 300 },
+      "if": {
+        "any": [
+          { "value": "set.sections", "has": "GPU memory" },
+          { "value": "set.sections", "has": "Drives" },
+          { "value": "set.sections", "has": "Network" }
+        ]
+      },
+      "use": "small"
+    },
     { "if": { "value": "set.view", "is": "graphs" }, "use": "graphs" },
     { "if": { "value": "set.view", "is": "gauges" }, "use": "gauges" },
-    { "below": { "width": 600, "height": 260 }, "use": "graphs" },
+    { "below": { "width": 600, "height": 350 }, "use": "graphs" },
+    { "below": { "width": 760, "height": 230 }, "use": "graphs" },
+    {
+      "below": { "width": 600, "height": 760 },
+      "if": {
+        "any": [
+          { "value": "set.sections", "has": "GPU memory" },
+          { "value": "set.sections", "has": "Drives" },
+          { "value": "set.sections", "has": "Network" }
+        ]
+      },
+      "use": "graphs"
+    },
+    {
+      "below": { "width": 860, "height": 350 },
+      "if": {
+        "any": [
+          { "value": "set.sections", "has": "GPU memory" },
+          { "value": "set.sections", "has": "Drives" },
+          { "value": "set.sections", "has": "Network" }
+        ]
+      },
+      "use": "graphs"
+    },
+    {
+      "below": { "height": 230 },
+      "if": {
+        "any": [
+          { "value": "set.sections", "has": "GPU memory" },
+          { "value": "set.sections", "has": "Drives" },
+          { "value": "set.sections", "has": "Network" }
+        ]
+      },
+      "use": "graphs"
+    },
     { "below": { "height": 170 }, "use": "graphs" }
   ],
   "view": {
@@ -592,7 +637,11 @@
                   "row": [
                     { "symbol": "down", "size": "S", "if": { "value": "item", "is": "down" } },
                     { "symbol": "up", "size": "S", "if": { "value": "item", "is": "up" } },
-                    { "number": "net.adapters.{set.adapter}.down", "size": "M", "if": { "value": "item", "is": "down" } },
+                    {
+                      "number": "net.adapters.{set.adapter}.down",
+                      "size": "M",
+                      "if": { "value": "item", "is": "down" }
+                    },
                     { "number": "net.adapters.{set.adapter}.up", "size": "M", "if": { "value": "item", "is": "up" } }
                   ],
                   "gap": 4

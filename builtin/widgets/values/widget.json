@@ -68,12 +68,12 @@
   ],
   "pick": [
     {
-      "below": { "width": 340, "height": 200 },
+      "below": { "width": 340 },
       "if": { "all": [{ "value": "set.view", "is": "graphs" }, { "value": "set.columns", "above": 1 }] },
       "use": "small-graphs"
     },
     {
-      "below": { "width": 340, "height": 200 },
+      "below": { "width": 340 },
       "if": { "all": [{ "value": "set.view", "is": "tiles" }, { "value": "set.columns", "above": 1 }] },
       "use": "small-tiles"
     },
@@ -117,7 +117,10 @@
           "if": {
             "all": [
               "set.bars",
-              { "value": "item", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
+              {
+                "value": "item",
+                "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"]
+              },
               { "value": "{item}", "above": -1000000000000000 }
             ]
           },
@@ -170,7 +173,10 @@
             "if": {
               "all": [
                 "set.bars",
-                { "value": "item", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
+                {
+                  "value": "item",
+                  "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"]
+                },
                 { "value": "{item}", "above": -1000000000000000 }
               ]
             },
@@ -226,7 +232,10 @@
             "drop": 1,
             "if": {
               "all": [
-                { "value": "item", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
+                {
+                  "value": "item",
+                  "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"]
+                },
                 { "value": "{item}", "above": -1000000000000000 }
               ]
             }
@@ -282,7 +291,10 @@
             "if": {
               "all": [
                 "set.bars",
-                { "value": "item", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
+                {
+                  "value": "item",
+                  "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"]
+                },
                 { "value": "{item}", "above": -1000000000000000 }
               ]
             },
@@ -339,7 +351,10 @@
             "grow": 1,
             "if": {
               "all": [
-                { "value": "item", "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"] },
+                {
+                  "value": "item",
+                  "not": ["now", "calendar.next.at", "game.since", "obs.since", "obs.recording-since", "screen.saved"]
+                },
                 { "value": "{item}", "above": -1000000000000000 }
               ]
             }

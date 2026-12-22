@@ -35,9 +35,7 @@
       "id": "third",
       "title": "Third ring",
       "hint": "At first it fills as your next appointment comes near. Empty is no ring.",
-      "only": [
-        "number"
-      ],
+      "only": ["number"],
       "default": "calendar.next.near"
     },
     {
@@ -45,9 +43,7 @@
       "id": "value",
       "title": "Inner ring",
       "hint": "Empty is no ring.",
-      "only": [
-        "number"
-      ],
+      "only": ["number"],
       "default": ""
     }
   ],
@@ -67,29 +63,12 @@
       }
     }
   ],
-  "pick": [
-    {
-      "below": {
-        "width": 300
-      },
-      "use": "rings"
-    }
-  ],
+  "pick": [{ "below": { "width": 340 }, "use": "rings" }],
   "view": {
     "row": [
       {
-        "rings": [
-          "clock.day",
-          "clock.{set.span}",
-          "{set.third}",
-          "{set.value}"
-        ],
-        "roles": [
-          "series-1",
-          "series-2",
-          "series-3",
-          "series-4"
-        ],
+        "rings": ["clock.day", "clock.{set.span}", "{set.third}", "{set.value}"],
+        "roles": ["series-1", "series-2", "series-3", "series-4"],
         "when": [
           true,
           true,
@@ -202,10 +181,7 @@
                 "set.third",
                 {
                   "value": "set.third",
-                  "not": [
-                    "calendar.next.near",
-                    "clock.minute"
-                  ]
+                  "not": ["calendar.next.near", "clock.minute"]
                 }
               ]
             },
@@ -294,18 +270,8 @@
   },
   "layouts": {
     "rings": {
-      "rings": [
-        "clock.day",
-        "clock.{set.span}",
-        "{set.third}",
-        "{set.value}"
-      ],
-      "roles": [
-        "series-1",
-        "series-2",
-        "series-3",
-        "series-4"
-      ],
+      "rings": ["clock.day", "clock.{set.span}", "{set.third}", "{set.value}"],
+      "roles": ["series-1", "series-2", "series-3", "series-4"],
       "when": [
         true,
         true,

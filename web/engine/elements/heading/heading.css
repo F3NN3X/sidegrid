@@ -43,5 +43,11 @@
   --size: 12px;
   margin-inline-start: auto;
   padding-inline-start: 0.5em;
-  flex: 0 1000 auto;
+  flex: 0 100000 auto;
+}
+/* While its size is looked for, one with a value in it has the room it is given and not that of what it says now. */
+[data-sought] .heading > [data-part="note"][data-live] {
+  box-sizing: content-box;
+  flex: none;
+  width: var(--room);
 }

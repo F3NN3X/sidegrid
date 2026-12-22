@@ -1,7 +1,8 @@
-import { useMemo } from "react";
+import { type CSSProperties, useMemo } from "react";
 import type { AnyIcon, Heading } from "../../../formats/types";
 import { Icon } from "../../icons/icon";
 import type { Scope } from "../../scope";
+import { slotted } from "../../scripts/slots";
 import { valueIn } from "../../theme/pictures";
 import { mark } from "../../write";
 import { common } from "../common";
@@ -40,6 +41,18 @@ function Mark({ icon, scope }: { icon: AnyIcon; scope: Scope }) {
 /** A picture has a dot, a slash or a value in its name, and an icon that a card has never has. */
 const isPicture = (icon: AnyIcon | undefined): icon is string => typeof icon === "string" && /[./{]/.test(icon);
 
+/** How many digits wide the room is that a value in a note is given, how many there are of a list, and all that a script says. */
+const [VALUE, COUNT, SAID] = [8, 3, 12];
+/**
+ * It goes before anything a widget says may go, so that the title is whole. What it says can be another any moment, so whether it has room
+ * is told from a room that stays the same: see the sheet. What is longer than what the title leaves is cut.
+ */
+const noteOf = (note: string) => {
+  const filled = note.replace(/\{[^}]*\}/g, (value) => "0".repeat(value.endsWith(":count}") ? COUNT : VALUE));
+  const wide = slotted(note) === undefined ? filled.length : SAID;
+  return { "data-drop": 21, style: { "--room": `${wide}ch` } as CSSProperties };
+};
+
 export function HeadingElement({ spec, scope }: { spec: Heading; scope: Scope }) {
   // What a card says itself goes in place of what its widget has there.
   const card = spec === scope.heading ? scope.card : undefined;
@@ -54,7 +67,7 @@ export function HeadingElement({ spec, scope }: { spec: Heading; scope: Scope })
       {title && <span data-part="index" />}
       {title && <Line part="title" template={title} state={spec.state} scope={scope} />}
       {title && <span data-part="rule" />}
-      {spec.note && <Line part="note" template={spec.note} isExtra scope={scope} />}
+      {spec.note && <Line part="note" template={spec.note} isExtra scope={scope} rest={noteOf(spec.note)} />}
     </div>
   );
 }

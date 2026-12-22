@@ -71,7 +71,14 @@
   "pick": [{ "below": { "width": 300, "height": 150 }, "use": "small" }],
   "view": {
     "col": [
-      { "heading": "What holds it back", "icon": "bolt", "note": "{game.fps}", "id": "heading", "optional": "Heading" },
+      {
+        "heading": "What holds it back",
+        "icon": "bolt",
+        "note": "{game.fps}",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 1
+      },
       {
         "col": [
           {
@@ -227,7 +234,7 @@
             "if": "game.why",
             "id": "why",
             "optional": "Why",
-            "drop": 4
+            "drop": 5
           }
         ],
         "grow": 1,
@@ -238,7 +245,7 @@
         "col": [
           {
             "row": [
-              { "text": "Graphics card", "style": "label", "grow": 1 },
+              { "text": "Graphics card", "style": "label", "lines": 2, "grow": 1 },
               { "number": "gpu.load", "size": "S", "levels": { "lit": 1000 } }
             ],
             "gap": 8
@@ -254,13 +261,13 @@
         "if": { "value": "gpu.load", "above": -1 },
         "id": "gpu",
         "optional": "Graphics card",
-        "drop": 1
+        "drop": 2
       },
       {
         "col": [
           {
             "row": [
-              { "text": "Busiest core", "style": "label", "grow": 1 },
+              { "text": "Busiest core", "style": "label", "lines": 2, "grow": 1 },
               { "number": "cpu.peak", "size": "S", "levels": { "lit": 1000 } }
             ],
             "gap": 8
@@ -276,13 +283,13 @@
         "if": { "value": "cpu.peak", "above": -1 },
         "id": "cpu",
         "optional": "Busiest core",
-        "drop": 2
+        "drop": 3
       },
       {
         "col": [
           {
             "row": [
-              { "text": "Graphics memory", "style": "label", "grow": 1 },
+              { "text": "Graphics memory", "style": "label", "lines": 2, "grow": 1 },
               { "number": "gpu.vram.load", "size": "S", "levels": { "lit": 1000 } }
             ],
             "gap": 8
@@ -298,7 +305,7 @@
         "if": { "value": "gpu.vram.load", "above": -1 },
         "id": "memory",
         "optional": "Graphics memory",
-        "drop": 3
+        "drop": 4
       }
     ],
     "gap": 8

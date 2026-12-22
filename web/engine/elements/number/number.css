@@ -1,7 +1,7 @@
 .number {
   --size: 24px;
   display: grid;
-  align-content: center;
+  align-content: safe center;
   justify-content: start;
   font-size: max(13px, calc(var(--size) * var(--number)));
   line-height: 1.2;

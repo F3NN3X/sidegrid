@@ -21,6 +21,7 @@ import {
   type Parts,
   partsIn,
   placesLost,
+  shareSeen,
   shortIn,
   tallIn,
 } from "./measure";
@@ -53,6 +54,8 @@ export interface Answer {
   tall: string[];
   /** What stays at this size when the rest grows, by its holder (see measure.ts). */
   held: [holder: string, size: number][];
+  /** Its labels were made smaller already so that they are whole. */
+  isTight?: boolean;
   /** There is no size at which it all has room. */
   isTooSmall?: boolean;
   /** It is still looked for. Until it is found, a message takes one line, however long it is. */
@@ -84,9 +87,13 @@ function staysOf(held: Answer["held"], under: Parts["under"]): Map<string, numbe
 /** Draws a card as the answer says. It writes and never reads, so a remembered answer costs the page one layout. */
 export function put(parts: Parts, answer: Answer) {
   const { size, gone, rows, lines, small, tall, held, isTooSmall, isSought } = answer;
-  const { body, texts, under, headings, drops, lists } = parts;
+  const { body, texts, under, headings, drops, holders, lists } = parts;
   for (const [name, scale] of Object.entries(scales(size))) body.style.setProperty(`--${name}`, scale.toFixed(3));
   for (const [order, node] of drops) mark(node, "data-dropped", gone.includes(order) ? "" : undefined);
+  for (const box of holders) {
+    const isBare = [...box.children].every((one) => one.matches("[data-dropped], [data-bare]"));
+    mark(box, "data-bare", isBare ? "" : undefined);
+  }
   const stays = staysOf(held, under);
   const stay = (node: HTMLElement, holder: string, name = "--text") => {
     const own = stays.get(holder);
@@ -174,8 +181,10 @@ interface Base {
   answer: Answer;
   /** How many px of its texts can't be seen also at this size. */
   off: number;
-  /** How much of it can't be seen that should be: labels that are cut, and places of a field. */
+  /** How much of it can't be seen that should be: labels that are cut, boxes of which all went, and places of a field. */
   lost: number;
+  /** How many of those are boxes of which all went. */
+  bare: number;
   /** Something on it says nothing any more. */
   isPoor: boolean;
   /** The least each drawing keeps of its size. */
@@ -188,6 +197,20 @@ interface Mended {
   way: "done" | "beside" | "other";
 }
 
+/** The size at which each of the labels would be whole, told from how much of it is cut now. */
+function wholeAt(parts: Parts, groups: string[], held: Answer["held"], least: Answer["held"]): Answer["held"] {
+  return groups.map((group, i) => {
+    const [holder, now] = held[i];
+    return isLabel(group) ? [holder, Math.max(now * shareSeen(parts, group), least[i][1])] : held[i];
+  });
+}
+
+/** Whether it is or has the list in which this name stands: a list isn't given up for one name that is cut. */
+const isListOf = (node: Element, name: Element) => {
+  const list = name.matches("[data-live]") ? name.closest(".list") : null;
+  return list !== null && node.contains(list);
+};
+
 /**
  * What to try next at this size, told from how it looks now: smaller texts, and without what makes room for the rest. Nothing when it has
  * no room at this size.
@@ -195,7 +218,11 @@ interface Mended {
 function mended(parts: Parts, answer: Answer, rows: number[]): Mended | undefined {
   const { size, gone, small } = answer;
   const drops = parts.drops.filter(([order]) => !gone.includes(order));
-  const lacks = inAll([...lacksIn(parts, true), ...shortIn(parts, rows)], parts.body, leastOfList(parts.leastRows));
+  const { body, leastRows } = parts;
+  const lacks = inAll([...lacksIn(parts, true), ...shortIn(parts, rows)], body, {
+    rows: leastRows,
+    of: leastOfList(leastRows),
+  });
   const more = lacks.length > 0 ? shed(lacks, drops) : [];
   if (!more) return undefined;
   const cut = [...cutIn(parts)];
@@ -205,12 +232,25 @@ function mended(parts: Parts, answer: Answer, rows: number[]): Mended | undefine
   const smaller = { ...answer, small: all, held: added.length > 0 ? heldAt(all, size) : answer.held };
   const isSmaller = added.some((group) => canShrink(parts, group));
   if (more.length > 0 || isSmaller) return { next: { ...smaller, gone: [...gone, ...more] }, way: "other" };
-  // They are a step smaller already: labels can be the smallest there is, and after that what is beside them goes.
-  if (labelsCut(parts) > 0 && cut.some((group) => isLabel(group) && canShrink(parts, group)))
-    return { next: { ...smaller, held: heldAt(all, size, SMALLEST) }, way: "other" };
-  const beside = cutsIn(parts, cut).flatMap((lack) => shed([lack], drops) ?? []);
+  // They are a step smaller already: labels can be as small as they have to, then the smallest there is, and after that what is beside them
+  // goes. Each is tried once, as a label in a gauge has the size the gauge gives it.
+  const least = heldAt(all, size, SMALLEST);
+  const isLeast = least.every(([, own], i) => own === smaller.held[i]?.[1]);
+  if (!isLeast && labelsCut(parts) > 0 && cut.some((group) => isLabel(group) && canShrink(parts, group))) {
+    const whole = answer.isTight ? least : wholeAt(parts, all, smaller.held, least);
+    return { next: { ...smaller, held: whole, isTight: true }, way: "other" };
+  }
+  const beside = cutsIn(parts, cut).flatMap((lack) => {
+    const may = drops.filter(([, node]) => !isListOf(node, lack.node));
+    return shed([lack], may) ?? [];
+  });
   return { next: { ...smaller, gone: [...gone, ...new Set(beside)] }, way: beside.length > 0 ? "beside" : "done" };
 }
+
+/** How many boxes have nothing left in them, and how many tables went. */
+const bareIn = ({ holders, lists }: Parts) =>
+  holders.filter((box) => box.matches("[data-bare]")).length +
+  lists.filter((list) => list.matches(".table[data-dropped]")).length;
 
 const pxOf = (cuts: ReturnType<typeof cutsIn>) => cuts.reduce((sum, { by }) => sum + by, 0);
 
@@ -239,13 +279,14 @@ function* mend(
     const rows = yield* look(parts, answer);
     const found = mended(parts, answer, rows);
     const cuts = cutsIn(parts, [...cutIn(parts)]);
-    const places = placesLost(parts, rows);
+    const [labels, places, bare] = [labelsCut(parts), placesLost(parts, rows), bareIn(parts)];
     const most = isFewer ? fewerAcross(parts, !found) : undefined;
     const base = {
       low,
       high,
       off: pxOf(cuts),
-      lost: labelsCut(parts) + places,
+      lost: labels + bare + places,
+      bare,
       isPoor: places > 0 || isUseless(parts),
       short: cuts.length,
       answer: { ...answer, rows, tall: tallIn(parts) },
@@ -259,11 +300,12 @@ function* mend(
       continue;
     }
     if (!found) return undefined;
-    // What went to make room for a text, and didn't, comes back.
-    if (before && base.short >= before.short) return before;
+    // What went to make room for a text, and didn't, comes back: but first more may go for a label that is cut.
+    const isInVain = before !== undefined && base.short >= before.short;
+    if (isInVain && !(labels > 0 && found.way === "beside")) return before;
     answer = found.next;
     if (found.way === "done") return { ...base, answer: { ...base.answer, small: answer.small, held: answer.held } };
-    before = found.way === "beside" ? base : undefined;
+    if (!isInVain) before = found.way === "beside" ? base : undefined;
   }
 }
 
@@ -341,8 +383,9 @@ function* bestOf(parts: Parts, scale: number): Generator<void, Base | undefined>
     const had = good;
     const base = yield* mend(parts, low, high, had?.answer.small ?? []);
     if (base && (!had || base.lost < had.lost)) good = base;
-    // One in which something is cut is made smaller once, for when that shows more of it.
-    if (had || good?.lost === 0) break;
+    // One in which something is cut is made smaller once, for when that shows more of it, and one with a box of which all went until some
+    // of it stays.
+    if ((had && !good?.bare) || good?.lost === 0) break;
     high = low;
   }
   return good;
@@ -352,9 +395,11 @@ function* bestOf(parts: Parts, scale: number): Generator<void, Base | undefined>
 function* grow(parts: Parts, { low, high, answer, off, least }: Base, scale: number): Generator<void, Answer> {
   const held = new Map(answer.held);
   let [good, bad, tall] = [low, high, answer.tall];
+  // Those that had their room at the size that is good.
+  let roomy: string[] = [];
   let isAgain = false;
   while (bad / good > CLOSE) {
-    const size = Math.sqrt(good * bad);
+    const [size, tried] = [Math.sqrt(good * bad), tall];
     put(parts, { ...answer, size, tall, held: [...held] });
     yield;
     const now = [...cutIn(parts)];
@@ -366,8 +411,15 @@ function* grow(parts: Parts, { low, high, answer, off, least }: Base, scale: num
     // A text that has no more room stays at the size it had, and it is looked at once more with that.
     isAgain = isRoomy && !isAgain && more.length > 0;
     if (isAgain) for (const group of more) held.set(holderOf(group), textIn(group, good));
-    else if (fits) good = size;
+    else if (fits) [good, roomy] = [size, tried];
     else bad = size;
+    yield;
+  }
+  // Labels that got the room of two lines after that are looked at once more.
+  if (tall.length > roomy.length) {
+    put(parts, { ...answer, size: good, tall, held: [...held] });
+    yield;
+    if (lacksIn(parts, false).length > 0) tall = roomy;
     yield;
   }
   return { ...answer, size: good * Math.min(scale, 1), tall, held: [...held] };

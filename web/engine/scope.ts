@@ -12,7 +12,7 @@ import type {
 import type { Fingers } from "./actions/fingers";
 import type { Loads } from "./effects/loads";
 import type { Fitter } from "./fit/fit";
-import { holds } from "./logic/condition";
+import { holds, namesIn } from "./logic/condition";
 import { filled } from "./logic/filled";
 import type { Lit } from "./over/lit";
 import type { Opened } from "./over/opened";
@@ -180,12 +180,12 @@ export class Scope {
 
   /**
    * The same card, for one item of a list. What a value changes in it never asks for another size: a row takes the size there is. Only
-   * the rows a list begins with say what they learnt, once each, as the rest of the card does.
+   * the rows a list begins with or grew by say what they learnt, once each, as the rest of the card does.
    */
-  in(row: Row, isFirst: boolean): Scope {
+  in(row: Row, isMore: boolean): Scope {
     const told = this.#told;
     const given = { ...this.#given, names: this.names.in(row), heading: undefined };
-    const learnt = isFirst ? told.learnt : () => {};
+    const learnt = isMore ? told.learnt : () => {};
     return new Scope(given, this.#shared, { ...told, reshaped: told.added, learnt });
   }
 
@@ -483,6 +483,13 @@ export class Scope {
       );
       return steady(isSo, look);
     };
+  }
+
+  /** Whether nobody knows yet what a condition asks for, or a part of it. */
+  lacks(when: Condition): Read<boolean> {
+    const all = namesIn(when);
+    return (look) =>
+      all.some((name) => (this.names.get(this.names.whole(name)(look), look) ?? undefined) === undefined);
   }
 
   /** What `state` of an element says it means now. */
