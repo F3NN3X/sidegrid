@@ -1,50 +1,354 @@
 {
   "format": 1,
   "title": "Values",
-  "about": "Several values side by side, one tile each.",
-  "icon": "memory",
-  "size": { "min": { "width": 420, "height": 90 }, "usual": { "width": 480, "height": 180 } },
+  "about": "Several values of your choice, as tiles, as rows, or as tiles with a graph.",
+  "icon": "list",
+  "size": { "min": { "width": 180, "height": 120 }, "usual": { "width": 480, "height": 180 } },
   "settings": [
     {
       "type": "values",
       "id": "values",
       "title": "Values",
-      "default": [
-        "cpu.temp",
-        "gpu.temp",
-        "mem.load",
-        "net.down"
-      ]
+      "max": 60,
+      "default": ["cpu.temp", "gpu.temp", "mem.load", "net.down"]
+    },
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "auto",
+      "options": [
+        { "value": "auto", "title": "Auto" },
+        { "value": "tiles", "title": "Tiles" },
+        { "value": "rows", "title": "Rows" },
+        { "value": "graphs", "title": "Tiles with a graph" }
+      ],
+      "hint": "Auto is rows on a narrow card, and tiles on others."
     },
     {
       "type": "number",
       "id": "columns",
-      "title": "In a row",
+      "title": "Tiles in a row",
       "min": 1,
       "max": 8,
-      "default": 4
+      "default": 2,
+      "if": { "value": "set.view", "not": "rows" },
+      "hint": "For tiles. Fewer where there is no room for so many."
+    },
+    {
+      "type": "switch",
+      "id": "bars",
+      "title": "Bars",
+      "default": true,
+      "if": { "value": "set.view", "not": "graphs" }
+    },
+    {
+      "type": "number",
+      "id": "most",
+      "title": "At most",
+      "hint": "0 shows all of them.",
+      "min": 0,
+      "max": 60,
+      "default": 0
+    },
+    {
+      "type": "number",
+      "id": "minutes",
+      "title": "Minutes in the graph",
+      "min": 1,
+      "max": 1440,
+      "default": 5,
+      "if": { "value": "set.view", "is": "graphs" }
     }
+  ],
+  "presets": [
+    { "id": "tiles", "title": "Tiles", "set": { "view": "tiles" } },
+    { "id": "rows", "title": "Rows", "set": { "view": "rows" } },
+    { "id": "graphs", "title": "Tiles with a graph", "set": { "view": "graphs" } }
+  ],
+  "pick": [
+    {
+      "below": { "width": 340, "height": 200 },
+      "if": { "all": [{ "value": "set.view", "is": "graphs" }, { "value": "set.columns", "above": 1 }] },
+      "use": "small-graphs"
+    },
+    {
+      "below": { "width": 340, "height": 200 },
+      "if": { "all": [{ "value": "set.view", "is": "tiles" }, { "value": "set.columns", "above": 1 }] },
+      "use": "small-tiles"
+    },
+    { "if": { "value": "set.view", "is": "rows" }, "use": "rows" },
+    { "if": { "value": "set.view", "is": "graphs" }, "use": "graphs" },
+    { "below": { "width": 340 }, "use": "rows", "if": { "value": "set.view", "is": "auto" } }
   ],
   "view": {
     "repeat": "set.values",
+    "limit": "set.most",
     "fill": true,
     "gap": 8,
     "grow": 1,
+    "empty": "No values chosen",
+    "across": "set.columns",
     "as": {
       "col": [
-        {
-          "text": "{item:label}",
-          "style": "label", "lines": 2
-        },
+        { "text": "{item:label}", "style": "label", "lines": 2 },
         {
           "number": "{item}",
-          "size": "L"
+          "size": "L",
+          "if": {
+            "any": [
+              { "value": "{item}", "above": -1000000000000000 },
+              { "value": "{item}", "is": [true, false] },
+              { "value": "{item}", "missing": true }
+            ]
+          }
+        },
+        {
+          "text": "{{item}}",
+          "style": "title",
+          "size": "M",
+          "lines": 2,
+          "state": "{item}",
+          "if": { "value": "{item}", "has": "" }
+        },
+        {
+          "bar": "{item}",
+          "size": "S",
+          "if": {
+            "all": [
+              "set.bars",
+              { "value": "item", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+              { "value": "{item}", "above": -1000000000000000 }
+            ]
+          },
+          "drop": 1
         }
       ],
       "box": "tile",
       "justify": "center",
       "gap": 2
+    }
+  },
+  "layouts": {
+    "rows": {
+      "repeat": "set.values",
+      "limit": "set.most",
+      "fill": true,
+      "gap": 6,
+      "grow": 1,
+      "empty": "No values chosen",
+      "as": {
+        "col": [
+          {
+            "row": [
+              { "text": "{item:label}", "grow": 1, "lines": 2 },
+              {
+                "number": "{item}",
+                "size": "S",
+                "if": {
+                  "any": [
+                    { "value": "{item}", "above": -1000000000000000 },
+                    { "value": "{item}", "is": [true, false] },
+                    { "value": "{item}", "missing": true }
+                  ]
+                }
+              },
+              {
+                "text": "{{item}}",
+                "align": "end",
+                "state": "{item}",
+                "grow": 1,
+                "if": { "value": "{item}", "has": "" }
+              }
+            ],
+            "gap": 10,
+            "align": "center"
+          },
+          {
+            "bar": "{item}",
+            "size": "S",
+            "if": {
+              "all": [
+                "set.bars",
+                { "value": "item", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+                { "value": "{item}", "above": -1000000000000000 }
+              ]
+            },
+            "drop": 1
+          }
+        ],
+        "gap": 3,
+        "justify": "center"
+      }
     },
-    "across": "set.columns"
+    "graphs": {
+      "repeat": "set.values",
+      "limit": "set.most",
+      "fill": true,
+      "gap": 8,
+      "grow": 1,
+      "empty": "No values chosen",
+      "across": "set.columns",
+      "as": {
+        "col": [
+          {
+            "row": [
+              { "text": "{item:label}", "lines": 2, "grow": 1 },
+              {
+                "number": "{item}",
+                "size": "M",
+                "if": {
+                  "any": [
+                    { "value": "{item}", "above": -1000000000000000 },
+                    { "value": "{item}", "is": [true, false] },
+                    { "value": "{item}", "missing": true }
+                  ]
+                }
+              },
+              {
+                "text": "{{item}}",
+                "style": "title",
+                "size": "M",
+                "lines": 2,
+                "state": "{item}",
+                "if": { "value": "{item}", "has": "" },
+                "align": "end",
+                "grow": 1
+              }
+            ],
+            "gap": 8,
+            "align": "center"
+          },
+          {
+            "trend": "{item}",
+            "minutes": "set.minutes",
+            "grow": 1,
+            "drop": 1,
+            "if": {
+              "all": [
+                { "value": "item", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+                { "value": "{item}", "above": -1000000000000000 }
+              ]
+            }
+          }
+        ],
+        "box": "tile",
+        "justify": "center",
+        "gap": 2
+      }
+    },
+    "small-tiles": {
+      "repeat": "set.values",
+      "limit": "set.most",
+      "fill": true,
+      "gap": 6,
+      "grow": 1,
+      "empty": "No values chosen",
+      "across": "auto",
+      "wide": 150,
+      "as": {
+        "col": [
+          {
+            "row": [
+              { "text": "{item:label}", "lines": 2, "grow": 1 },
+              {
+                "number": "{item}",
+                "size": "S",
+                "if": {
+                  "any": [
+                    { "value": "{item}", "above": -1000000000000000 },
+                    { "value": "{item}", "is": [true, false] },
+                    { "value": "{item}", "missing": true }
+                  ]
+                }
+              },
+              {
+                "text": "{{item}}",
+                "style": "title",
+                "size": "S",
+                "lines": 2,
+                "state": "{item}",
+                "if": { "value": "{item}", "has": "" },
+                "align": "end",
+                "grow": 1
+              }
+            ],
+            "gap": 8,
+            "align": "center"
+          },
+          {
+            "bar": "{item}",
+            "size": "S",
+            "if": {
+              "all": [
+                "set.bars",
+                { "value": "item", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+                { "value": "{item}", "above": -1000000000000000 }
+              ]
+            },
+            "drop": 1
+          }
+        ],
+        "box": "tile",
+        "justify": "center",
+        "gap": 2
+      }
+    },
+    "small-graphs": {
+      "repeat": "set.values",
+      "limit": "set.most",
+      "fill": true,
+      "gap": 6,
+      "grow": 1,
+      "empty": "No values chosen",
+      "across": "auto",
+      "wide": 150,
+      "as": {
+        "col": [
+          {
+            "row": [
+              { "text": "{item:label}", "lines": 2, "grow": 1 },
+              {
+                "number": "{item}",
+                "size": "S",
+                "if": {
+                  "any": [
+                    { "value": "{item}", "above": -1000000000000000 },
+                    { "value": "{item}", "is": [true, false] },
+                    { "value": "{item}", "missing": true }
+                  ]
+                }
+              },
+              {
+                "text": "{{item}}",
+                "style": "title",
+                "size": "S",
+                "lines": 2,
+                "state": "{item}",
+                "if": { "value": "{item}", "has": "" },
+                "align": "end",
+                "grow": 1
+              }
+            ],
+            "gap": 8,
+            "align": "center"
+          },
+          {
+            "trend": "{item}",
+            "minutes": "set.minutes",
+            "grow": 1,
+            "if": {
+              "all": [
+                { "value": "item", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+                { "value": "{item}", "above": -1000000000000000 }
+              ]
+            }
+          }
+        ],
+        "box": "tile",
+        "justify": "center",
+        "gap": 2
+      }
+    }
   }
 }

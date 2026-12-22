@@ -145,6 +145,8 @@ test("a display wears its pages' themes, changes them without building a card ag
   // The other page's theme was made ready while nothing else happened.
   await expect.poll(() => asked.some((url) => url.includes("/api/themes/mine/anime?"))).toBe(true);
 
+  // Every card has its sizes before they are counted.
+  await expect(page.locator("[data-card] .body:not([data-fitted])")).toHaveCount(0);
   // Another theme, while the values go on: the same nodes, and one search for sizes.
   const [all, ran] = [await cpu.evaluate(mark), await fits(page)];
   pc.now.load = 61;

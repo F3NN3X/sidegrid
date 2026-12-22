@@ -1,0 +1,120 @@
+{
+  "format": 1,
+  "title": "Drive speed",
+  "about": "How fast the drives read and write now, all together and each by itself, or one of them.",
+  "icon": "disk",
+  "size": { "min": { "width": 180, "height": 100 }, "usual": { "width": 420, "height": 340 } },
+  "needs": "drives",
+  "idle": "No drives found",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "drive",
+      "title": "Drive",
+      "hint": "Auto is all of them together.",
+      "from": "drives",
+      "auto": true,
+      "default": "auto"
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "heading": "Drive speed",
+        "icon": "disk",
+        "if": { "value": "set.drive", "is": "auto" },
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 1
+      },
+      {
+        "heading": "{drives.{set.drive}.name}",
+        "icon": "disk",
+        "if": { "all": [{ "value": "set.drive", "not": "auto" }, "drives.{set.drive}.name"] },
+        "id": "one-heading",
+        "optional": "Name of the drive",
+        "drop": 1
+      },
+      {
+        "row": [
+          { "stat": "drives.read", "label": "Reading", "size": "L", "over": true, "grow": 1 },
+          { "stat": "drives.write", "label": "Writing", "size": "L", "over": true, "grow": 1 }
+        ],
+        "gap": 16,
+        "if": { "value": "set.drive", "is": "auto" }
+      },
+      {
+        "row": [
+          { "stat": "drives.{set.drive}.read", "label": "Reading", "size": "L", "over": true, "grow": 1 },
+          { "stat": "drives.{set.drive}.write", "label": "Writing", "size": "L", "over": true, "grow": 1 }
+        ],
+        "gap": 16,
+        "if": { "all": [{ "value": "set.drive", "not": "auto" }, "drives.{set.drive}.name"] }
+      },
+      {
+        "col": [
+          {
+            "trend": ["drives.read", "drives.write"],
+            "names": ["Reading", "Writing"],
+            "roles": ["series-1", "series-2"],
+            "grow": 1,
+            "if": { "value": "set.drive", "is": "auto" }
+          },
+          {
+            "trend": ["drives.{set.drive}.read", "drives.{set.drive}.write"],
+            "names": ["Reading", "Writing"],
+            "roles": ["series-1", "series-2"],
+            "grow": 1,
+            "if": { "all": [{ "value": "set.drive", "not": "auto" }, "drives.{set.drive}.name"] }
+          }
+        ],
+        "grow": 1,
+        "id": "graph",
+        "optional": "Graph",
+        "drop": 3,
+        "if": { "any": [{ "value": "set.drive", "is": "auto" }, "drives.{set.drive}.name"] }
+      },
+      {
+        "table": "drives",
+        "grow": 1,
+        "if": { "value": "set.drive", "is": "auto" },
+        "id": "each",
+        "optional": "Each drive",
+        "drop": 2,
+        "columns": [
+          { "cell": { "text": "{item.name}" }, "grow": 1 },
+          {
+            "id": "busy",
+            "optional": "How busy",
+            "drop": 4,
+            "cell": { "bar": "item.busy", "size": "S", "if": { "value": "item.busy", "above": -1 } },
+            "grow": 1
+          },
+          { "head": "Reading", "cell": { "number": "item.read" }, "align": "end" },
+          { "head": "Writing", "cell": { "number": "item.write" }, "align": "end" }
+        ]
+      },
+      {
+        "row": [
+          { "text": "Busy", "style": "label" },
+          { "bar": "drives.{set.drive}.busy", "size": "S", "grow": 1 },
+          { "number": "drives.{set.drive}.busy", "size": "S" }
+        ],
+        "gap": 10,
+        "align": "center",
+        "if": { "all": [{ "value": "set.drive", "not": "auto" }, { "value": "drives.{set.drive}.busy", "above": -1 }] },
+        "id": "one-busy",
+        "optional": "Busy",
+        "drop": 2
+      },
+      {
+        "col": [{ "text": "This drive is not there now", "align": "center", "lines": 3, "style": "label" }],
+        "justify": "center",
+        "grow": 1,
+        "if": {
+          "all": [{ "value": "set.drive", "not": "auto" }, { "value": "drives.{set.drive}.name", "missing": true }]
+        }
+      }
+    ]
+  }
+}

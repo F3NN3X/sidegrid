@@ -235,7 +235,9 @@ export class Names {
       const name = this.#real(raw);
       return () => name;
     }
-    const isAll = parts.length === 1;
+    // {item} stands for a whole name, also when its lowest or highest is asked for: {item}@max.
+    const [, after] = parts;
+    const isAll = parts.length === 1 || (parts.length === 2 && typeof after === "string" && after.startsWith("@"));
     const one = (part: Piece, look: Look) => {
       if (typeof part === "string") return part;
       const value = this.get(this.whole(part.name)(look), look);

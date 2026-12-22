@@ -1,0 +1,111 @@
+{
+  "format": 1,
+  "title": "Lowest and highest",
+  "about": "What values are now, with their lowest, average and highest of the last day.",
+  "icon": "chart",
+  "size": { "min": { "width": 220, "height": 100 }, "usual": { "width": 520, "height": 240 } },
+  "settings": [
+    {
+      "type": "values",
+      "id": "values",
+      "title": "Values",
+      "max": 24,
+      "default": ["cpu.load", "cpu.temp", "gpu.load", "gpu.temp", "power.total"]
+    }
+  ],
+  "pick": [{ "below": { "width": 330 }, "use": "small" }],
+  "layouts": {
+    "small": {
+      "repeat": "set.values",
+      "grow": 1,
+      "gap": 8,
+      "empty": "No values chosen",
+      "as": {
+        "col": [
+          { "text": "{item:label}" },
+          {
+            "text": "Since the page opened",
+            "style": "label",
+            "size": "XS",
+            "if": {
+              "all": [
+                { "value": "{item}@mean", "missing": true },
+                { "value": "{item}@max", "above": -1000000000000000 }
+              ]
+            }
+          },
+          {
+            "row": [
+              {
+                "row": [{ "text": "Low", "style": "label" }, { "number": "{item}@min", "size": "S" }],
+                "gap": 6,
+                "align": "center",
+                "grow": 1
+              },
+              {
+                "row": [{ "text": "High", "style": "label" }, { "number": "{item}@max", "size": "S" }],
+                "gap": 6,
+                "align": "center",
+                "grow": 1
+              }
+            ],
+            "gap": 10
+          }
+        ],
+        "gap": 1
+      }
+    }
+  },
+  "view": {
+    "col": [
+      { "heading": "Last 24 hours", "icon": "chart", "id": "heading", "optional": "Heading", "drop": 3 },
+      {
+        "table": "set.values",
+        "grow": 1,
+        "empty": "No values chosen",
+        "columns": [
+          {
+            "head": "Value",
+            "cell": {
+              "col": [
+                { "text": "{item:label}" },
+                {
+                  "text": "Since the page opened",
+                  "style": "label",
+                  "size": "XS",
+                  "if": {
+                    "all": [
+                      { "value": "{item}@mean", "missing": true },
+                      { "value": "{item}@max", "above": -1000000000000000 }
+                    ]
+                  },
+                  "lines": 2
+                }
+              ],
+              "gap": 0
+            },
+            "grow": 1
+          },
+          {
+            "id": "now",
+            "optional": "Now",
+            "drop": 1,
+            "head": "Now",
+            "cell": { "number": "{item}", "size": "S" },
+            "align": "end"
+          },
+          { "head": "Low", "cell": { "number": "{item}@min", "size": "S" }, "align": "end" },
+          {
+            "id": "mean",
+            "optional": "Average",
+            "drop": 2,
+            "head": "Average",
+            "cell": { "number": "{item}@mean", "size": "S" },
+            "align": "end"
+          },
+          { "head": "High", "cell": { "number": "{item}@max", "size": "S" }, "align": "end" }
+        ]
+      }
+    ]
+  }
+}

@@ -33,6 +33,14 @@ it("asks the server only for what the screen may have, and never for what is no 
   expect(["cpu.load", "drives.c.temp"].map(read)).toEqual([5, 40]);
   for (const raw of ["{set.value}", "{cpu.name}", "cpu.load@max", "gpu.load", "sensors.a.{cpu.none}", "*"])
     expect(read(raw), raw).toBeUndefined();
+  // A chosen value's name stays whole in front of @max.
+  const chosen = Names.of(
+    { id: "a", widget: "mine/a", settings: { value: "cpu.load" } } as never,
+    { settings } as unknown as Widget,
+    known,
+    new Map(),
+  );
+  expect(chosen.whole("{set.value}@max")(look)).toBe("cpu.load@max");
   read("sensors.a.b");
   expect([...asked].sort()).toEqual(["cpu.load", "cpu.name", "drives", "sensors.a.b"]);
 });

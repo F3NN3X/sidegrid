@@ -9,67 +9,82 @@
 ```json
 {
   "format": 1,
-  "title": "Value",
-  "about": "One value, any way you like: a number, a gauge, a bar or a graph.",
-  "icon": "cpu",
-  "size": { "min": { "width": 120, "height": 90 }, "usual": { "width": 240, "height": 150 } },
-  "settings": [
-    { "type": "value", "id": "value", "title": "Value", "default": "cpu.load" },
-    { "type": "text", "id": "name", "title": "Name", "default": "" },
-    {
-      "type": "choice",
-      "id": "style",
-      "title": "Show as",
-      "default": "number",
-      "options": [
-        { "value": "number", "title": "Number" },
-        { "value": "gauge", "title": "Gauge" },
-        { "value": "bar", "title": "Bar" },
-        { "value": "graph", "title": "Graph" }
-      ]
-    },
-    {
-      "type": "number",
-      "id": "minutes",
-      "title": "Minutes in the graph",
-      "min": 1,
-      "max": 30,
-      "default": 5
-    }
-  ],
-  "presets": [
-    { "id": "gauge", "title": "Gauge", "set": { "style": "gauge" } },
-    { "id": "graph", "title": "Graph", "set": { "style": "graph" } }
-  ],
+  "title": "Fans",
+  "about": "How fast each fan turns. The icons turn with them.",
+  "icon": "fan",
+  "size": { "min": { "width": 190, "height": 100 }, "usual": { "width": 380, "height": 220 } },
+  "needs": "fans",
+  "idle": "No fans found",
+  "settings": [{ "type": "switch", "id": "spin", "title": "Turn the icons", "default": true }],
+  "pick": [{ "below": { "width": 300, "height": 160 }, "use": "list" }],
   "view": {
     "col": [
-      { "text": "{set.value:label}", "style": "label", "if": "!set.name" },
-      { "text": "{set.name}", "style": "label", "if": "set.name" },
       {
-        "gauge": "{set.value}",
-        "label": "",
-        "grow": 1,
-        "if": { "value": "set.style", "is": "gauge" }
+        "heading": "Fans",
+        "icon": "fan",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 2
       },
       {
-        "number": "{set.value}",
-        "size": "XXL",
+        "repeat": "fans",
+        "across": "auto",
+        "wide": 150,
+        "fill": true,
+        "gap": 8,
         "grow": 1,
-        "if": { "value": "set.style", "not": "gauge" }
-      },
-      { "bar": "{set.value}", "size": "M", "if": { "value": "set.style", "is": "bar" } },
-      {
-        "trend": "{set.value}",
-        "minutes": "set.minutes",
-        "grow": 1,
-        "if": { "value": "set.style", "is": "graph" }
+        "as": {
+          "row": [
+            { "symbol": "fan", "size": "L", "spin": "item.speed", "if": "set.spin" },
+            { "symbol": "fan", "size": "L", "if": "!set.spin" },
+            {
+              "col": [
+                { "text": "{item.name}", "style": "label" },
+                { "number": "item.speed", "size": "M" },
+                {
+                  "bar": "item.duty",
+                  "size": "S",
+                  "if": { "value": "item.duty", "above": -1 },
+                  "drop": 1
+                }
+              ],
+              "grow": 1,
+              "justify": "center",
+              "gap": 2
+            }
+          ],
+          "gap": 10,
+          "align": "center",
+          "box": "tile"
+        }
       }
     ]
+  },
+  "layouts": {
+    "list": {
+      "repeat": "fans",
+      "grow": 1,
+      "gap": 6,
+      "as": {
+        "row": [
+          {
+            "row": [
+              { "symbol": "fan", "size": "S", "spin": "item.speed", "if": "set.spin" },
+              { "symbol": "fan", "size": "S", "if": "!set.spin" }
+            ],
+            "drop": 1
+          },
+          { "text": "{item.name}", "grow": 1 },
+          { "number": "item.speed", "size": "S" }
+        ],
+        "gap": 8
+      }
+    }
   }
 }
 ```
 
-From `builtin/widgets/value/widget.json`.
+From `builtin/widgets/fans/widget.json`.
 
 Back to [the index](README.md).
 

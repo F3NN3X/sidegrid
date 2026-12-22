@@ -1,0 +1,100 @@
+{
+  "format": 1,
+  "title": "Status tracker",
+  "about": "How values have been lately, one block for each stretch of time, green when all was well.",
+  "icon": "check",
+  "size": { "min": { "width": 200, "height": 100 }, "usual": { "width": 420, "height": 240 } },
+  "settings": [
+    {
+      "type": "list",
+      "id": "tracks",
+      "title": "Values",
+      "max": 12,
+      "fields": [
+        {
+          "type": "value",
+          "id": "value",
+          "title": "Value",
+          "default": "",
+          "only": ["number", "word", "bool", "text"]
+        },
+        { "type": "text", "id": "name", "title": "Name", "hint": "Empty takes the value's own.", "default": "" },
+        {
+          "type": "text",
+          "id": "well",
+          "title": "The word that means well",
+          "hint": "For a value that is a word, or on and off. A number goes by its limits.",
+          "default": ""
+        }
+      ],
+      "default": [
+        { "value": "cpu.peak", "name": "", "well": "" },
+        { "value": "gpu.load", "name": "", "well": "" },
+        { "value": "mem.load", "name": "", "well": "" },
+        { "value": "services.sensor-api.state", "name": "Sensors", "well": "ok" }
+      ]
+    },
+    { "type": "number", "id": "minutes", "title": "Minutes", "min": 5, "max": 1440, "step": 5, "default": 30 }
+  ],
+  "view": {
+    "repeat": "set.tracks",
+    "fill": true,
+    "grow": 1,
+    "gap": 8,
+    "empty": "No values chosen",
+    "as": {
+      "col": [
+        {
+          "row": [
+            { "text": "{item.value:label}", "grow": 1, "if": "!item.name" },
+            { "text": "{item.name}", "grow": 1, "if": "item.name" },
+            {
+              "number": "{item.value}",
+              "size": "S",
+              "if": {
+                "any": [
+                  { "value": "{item.value}", "above": -1000000000000000 },
+                  { "value": "{item.value}", "is": [true, false] },
+                  { "value": "{item.value}", "missing": true }
+                ]
+              }
+            },
+            {
+              "text": "{{item.value}}",
+              "align": "end",
+              "state": "{item.value}",
+              "grow": 1,
+              "if": { "value": "{item.value}", "has": "" }
+            }
+          ],
+          "gap": 8
+        },
+        {
+          "text": "Say which word means well",
+          "style": "label",
+          "size": "XS",
+          "if": { "all": ["!item.well", { "value": "{item.value}", "has": "" }] }
+        },
+        {
+          "blocks": "{item.value}",
+          "minutes": "set.minutes",
+          "grow": 1,
+          "if": {
+            "all": [
+              "!item.well",
+              {
+                "any": [
+                  { "value": "{item.value}", "above": -1000000000000000 },
+                  { "value": "{item.value}", "is": [true, false] },
+                  { "value": "{item.value}", "missing": true }
+                ]
+              }
+            ]
+          }
+        },
+        { "blocks": "{item.value}", "minutes": "set.minutes", "grow": 1, "if": "item.well", "well": "{item.well}" }
+      ],
+      "gap": 3
+    }
+  }
+}

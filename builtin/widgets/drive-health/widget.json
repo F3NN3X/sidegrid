@@ -1,0 +1,165 @@
+{
+  "format": 1,
+  "title": "Drive health",
+  "about": "What each drive has left, how warm it is, how long it has been on and how much was written.",
+  "icon": "heart",
+  "size": { "min": { "width": 220, "height": 130 }, "usual": { "width": 460, "height": 240 } },
+  "needs": "drives",
+  "idle": "No drives found",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "list",
+      "options": [{ "value": "list", "title": "All drives" }, { "value": "one", "title": "One drive" }]
+    },
+    {
+      "type": "choice",
+      "id": "drive",
+      "title": "Drive",
+      "hint": "Auto is the one with the least left.",
+      "from": "drives",
+      "auto": true,
+      "default": "auto",
+      "if": { "value": "set.view", "is": "one" }
+    }
+  ],
+  "presets": [{ "id": "one", "title": "One drive", "set": { "view": "one" } }],
+  "pick": [{ "if": { "value": "set.view", "is": "one" }, "use": "one" }],
+  "view": {
+    "col": [
+      { "heading": "Drive health", "icon": "heart", "id": "heading", "optional": "Heading", "drop": 6 },
+      {
+        "table": "drives",
+        "where": {
+          "any": [
+            { "value": "item.life", "above": -1 },
+            { "value": "item.temp", "above": -1 },
+            { "value": "item.hours", "above": -1 },
+            { "value": "item.written", "above": -1 }
+          ]
+        },
+        "sort": "item.life",
+        "empty": "No drive says how it is",
+        "grow": 1,
+        "columns": [
+          { "head": "Drive", "cell": { "text": "{item.name}" }, "grow": 1 },
+          {
+            "id": "bar",
+            "optional": "Bar",
+            "drop": 5,
+            "cell": { "bar": "item.life", "size": "S", "if": { "value": "item.life", "above": -1 } },
+            "grow": 1
+          },
+          { "head": "Left", "cell": { "number": "item.life" }, "align": "end" },
+          {
+            "id": "temp",
+            "optional": "Temperature",
+            "drop": 1,
+            "head": "Temp",
+            "cell": { "number": "item.temp", "state": { "danger": { "value": "item.temp", "above": "item.limit" } } },
+            "align": "end"
+          },
+          {
+            "id": "written",
+            "optional": "Written",
+            "drop": 3,
+            "head": "Written",
+            "cell": { "number": "item.written" },
+            "align": "end"
+          },
+          {
+            "id": "hours",
+            "optional": "On for",
+            "drop": 2,
+            "head": "On for",
+            "cell": { "number": "item.hours" },
+            "align": "end"
+          }
+        ]
+      }
+    ]
+  },
+  "layouts": {
+    "one": {
+      "col": [
+        {
+          "repeat": "drives",
+          "where": {
+            "all": [
+              { "any": [{ "value": "set.drive", "is": "auto" }, { "value": "item.key", "is": "{set.drive}" }] },
+              {
+                "any": [
+                  { "value": "item.life", "above": -1 },
+                  { "value": "item.temp", "above": -1 },
+                  { "value": "item.hours", "above": -1 },
+                  { "value": "item.written", "above": -1 }
+                ]
+              }
+            ]
+          },
+          "sort": "item.life",
+          "limit": 1,
+          "overflow": "cut",
+          "fill": true,
+          "grow": 1,
+          "empty": "No readings",
+          "as": {
+            "row": [
+              { "gauge": "item.life", "label": "Left", "grow": 1, "if": { "value": "item.life", "above": -1 } },
+              {
+                "col": [
+                  { "text": "{item.name}", "style": "title", "id": "name", "optional": "Name", "drop": 4 },
+                  {
+                    "stat": "item.temp",
+                    "label": "Temp",
+                    "state": { "danger": { "value": "item.temp", "above": "item.limit" } },
+                    "if": { "value": "item.temp", "above": -1 }
+                  },
+                  {
+                    "stat": "item.spare",
+                    "label": "Spare",
+                    "if": { "value": "item.spare", "above": -1 },
+                    "id": "spare",
+                    "optional": "Spare",
+                    "drop": 3
+                  },
+                  {
+                    "stat": "item.written",
+                    "label": "Written",
+                    "if": { "value": "item.written", "above": -1 },
+                    "id": "written",
+                    "optional": "Written",
+                    "drop": 2
+                  },
+                  {
+                    "stat": "item.hours",
+                    "label": "On for",
+                    "if": { "value": "item.hours", "above": -1 },
+                    "id": "hours",
+                    "optional": "On for",
+                    "drop": 1
+                  }
+                ],
+                "grow": 1,
+                "justify": "center",
+                "gap": 6
+              }
+            ],
+            "gap": 16
+          },
+          "if": { "any": [{ "value": "set.drive", "is": "auto" }, "drives.{set.drive}.name"] }
+        },
+        {
+          "col": [{ "text": "This drive is not there now", "align": "center", "lines": 3, "style": "label" }],
+          "justify": "center",
+          "grow": 1,
+          "if": {
+            "all": [{ "value": "set.drive", "not": "auto" }, { "value": "drives.{set.drive}.name", "missing": true }]
+          }
+        }
+      ]
+    }
+  }
+}

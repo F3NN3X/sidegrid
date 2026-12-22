@@ -1,0 +1,84 @@
+{
+  "format": 1,
+  "title": "Network adapters",
+  "about": "Each network adapter of this PC with its speed and its addresses, which can be left out.",
+  "icon": "link",
+  "size": { "min": { "width": 260, "height": 80 }, "usual": { "width": 460, "height": 180 } },
+  "needs": "net.cards",
+  "idle": "No network adapters",
+  "settings": [
+    { "type": "switch", "id": "off", "title": "Show those that aren't connected", "default": false },
+    {
+      "type": "switch",
+      "id": "hide",
+      "title": "Hide addresses",
+      "hint": "For a display that others can see.",
+      "default": false
+    }
+  ],
+  "presets": [{ "id": "private", "title": "Without addresses", "set": { "hide": true } }],
+  "pick": [{ "if": "set.hide", "use": "private" }],
+  "view": {
+    "col": [
+      { "heading": "Network adapters", "icon": "network", "id": "heading", "optional": "Heading", "drop": 5 },
+      {
+        "table": "net.cards",
+        "where": { "any": ["set.off", { "value": "item.state", "is": "Up" }] },
+        "empty": "Nothing is connected",
+        "grow": 1,
+        "columns": [
+          { "cell": { "lamp": "item.state" } },
+          { "cell": { "text": "{item.name}" }, "grow": 1 },
+          {
+            "cell": {
+              "row": [
+                { "text": "{item.ip4}", "if": { "all": ["item.ip4", { "value": "item.state", "is": "Up" }] } },
+                { "text": "{item.state}", "style": "label", "if": { "value": "item.state", "not": "Up" } }
+              ]
+            },
+            "align": "end"
+          },
+          {
+            "id": "speed",
+            "optional": "Speed",
+            "drop": 3,
+            "cell": { "number": "item.speed", "if": { "value": "item.speed", "above": -1 } },
+            "align": "end"
+          },
+          {
+            "id": "ip6",
+            "optional": "IPv6 address",
+            "drop": 4,
+            "cell": { "text": "{item.ip6}", "style": "label", "if": "item.ip6" },
+            "align": "end"
+          }
+        ]
+      }
+    ]
+  },
+  "layouts": {
+    "private": {
+      "col": [
+        { "heading": "Network adapters", "icon": "network", "id": "heading", "optional": "Heading", "drop": 5 },
+        {
+          "table": "net.cards",
+          "where": { "any": ["set.off", { "value": "item.state", "is": "Up" }] },
+          "empty": "Nothing is connected",
+          "grow": 1,
+          "columns": [
+            { "cell": { "lamp": "item.state" } },
+            { "cell": { "text": "{item.name}" }, "grow": 1 },
+            { "cell": { "text": "{item.state}", "style": "label" }, "align": "end" },
+            {
+              "id": "speed",
+              "optional": "Speed",
+              "drop": 3,
+              "cell": { "number": "item.speed", "if": { "value": "item.speed", "above": -1 } },
+              "align": "end"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,50 +1,286 @@
 {
   "format": 1,
   "title": "Drives",
-  "about": "Each drive with how full it is, the free space and the temperature.",
-  "icon": "server",
-  "size": { "min": { "width": 340, "height": 110 }, "usual": { "width": 420, "height": 240 } },
+  "about": "How full each drive is and how much is free. As a list, as bars, as blocks, or one drive by itself.",
+  "icon": "disk",
+  "size": { "min": { "width": 200, "height": 120 }, "usual": { "width": 420, "height": 240 } },
   "needs": "drives",
   "idle": "No drives found",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "list",
+      "options": [
+        { "value": "list", "title": "List" },
+        { "value": "bars", "title": "Bars" },
+        { "value": "blocks", "title": "Blocks" },
+        { "value": "one", "title": "One drive" }
+      ]
+    },
+    {
+      "type": "choice",
+      "id": "drive",
+      "title": "Drive",
+      "hint": "Auto is the fullest one.",
+      "from": "drives",
+      "auto": true,
+      "default": "auto",
+      "if": { "value": "set.view", "is": "one" }
+    },
+    {
+      "type": "choice",
+      "id": "drives",
+      "title": "Drives",
+      "hint": "None chosen shows all of them.",
+      "from": "drives",
+      "many": true,
+      "default": [],
+      "if": { "value": "set.view", "not": "one" }
+    },
+    {
+      "type": "choice",
+      "id": "order",
+      "title": "Order",
+      "default": "-item.load",
+      "options": [{ "value": "-item.load", "title": "Fullest first" }, { "value": "item.name", "title": "By name" }],
+      "if": { "value": "set.view", "not": "one" }
+    },
+    {
+      "type": "list",
+      "id": "icons",
+      "title": "Icons",
+      "hint": "Your own icon or picture for a drive.",
+      "key": "drive",
+      "max": 24,
+      "if": { "value": "set.view", "not": "one" },
+      "fields": [
+        { "type": "choice", "id": "drive", "title": "Drive", "from": "drives", "default": "" },
+        { "type": "icon", "id": "icon", "title": "Icon", "default": "" },
+        { "type": "picture", "id": "picture", "title": "Picture" }
+      ],
+      "default": []
+    }
+  ],
+  "presets": [
+    { "id": "bars", "title": "Bars", "set": { "view": "bars" } },
+    { "id": "blocks", "title": "Blocks", "set": { "view": "blocks" } },
+    { "id": "one", "title": "One drive", "set": { "view": "one" } }
+  ],
+  "pick": [
+    { "below": { "width": 330 }, "if": { "value": "set.view", "is": "list" }, "use": "small" },
+    { "if": { "value": "set.view", "is": ["bars", "blocks"] }, "use": "rows" },
+    { "below": { "height": 150 }, "if": { "value": "set.view", "is": "one" }, "use": "small-one" },
+    { "if": { "value": "set.view", "is": "one" }, "use": "one" }
+  ],
   "view": {
     "col": [
       {
         "heading": "Drives",
-        "icon": "server",
-        "note": "{drives:count} drives"
+        "icon": "disk",
+        "note": "{drives:count} in all",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 5
       },
       {
         "table": "drives",
+        "where": { "any": ["!set.drives", { "value": "item.key", "is": "{set.drives}" }] },
+        "sort": "set.order",
+        "empty": "No drive to show",
         "grow": 1,
         "columns": [
           {
+            "id": "icon",
+            "optional": "Icon",
+            "drop": 3,
             "cell": {
-              "text": "{item.name}"
-            },
-            "grow": 1
-          },
-          {
-            "cell": {
-              "bar": "item.load",
-              "size": "S"
-            },
-            "grow": 1
-          },
-          {
-            "cell": {
-              "text": "{item.free} free",
-              "style": "label"
-            },
-            "align": "end",
-            "drop": 1
-          },
-          {
-            "cell": {
-              "number": "item.temp"
+              "row": [
+                {
+                  "image": "set.icons.{item.key}.picture",
+                  "size": "S",
+                  "ratio": "1/1",
+                  "if": "set.icons.{item.key}.picture"
+                },
+                {
+                  "symbol": "{set.icons.{item.key}.icon}",
+                  "size": "S",
+                  "if": { "all": ["set.icons.{item.key}.icon", "!set.icons.{item.key}.picture"] }
+                },
+                {
+                  "symbol": "disk",
+                  "size": "S",
+                  "if": { "all": ["!set.icons.{item.key}.icon", "!set.icons.{item.key}.picture"] }
+                }
+              ]
             }
+          },
+          { "cell": { "text": "{item.name}" }, "grow": 1 },
+          { "id": "bar", "optional": "Bar", "drop": 2, "cell": { "bar": "item.load", "size": "S" }, "grow": 1 },
+          { "cell": { "text": "{item.free} free", "if": { "value": "item.free", "above": -1 } }, "align": "end" },
+          {
+            "id": "temp",
+            "optional": "Temperature",
+            "drop": 4,
+            "cell": { "number": "item.temp", "if": { "value": "item.temp", "above": -1 } },
+            "align": "end"
           }
         ]
       }
     ]
+  },
+  "layouts": {
+    "small": {
+      "col": [
+        { "heading": "Drives", "icon": "disk", "id": "heading", "optional": "Heading", "drop": 1 },
+        {
+          "table": "drives",
+          "where": { "any": ["!set.drives", { "value": "item.key", "is": "{set.drives}" }] },
+          "sort": "set.order",
+          "empty": "No drive to show",
+          "grow": 1,
+          "columns": [
+            { "cell": { "text": "{item.name}" }, "grow": 1 },
+            {
+              "cell": { "text": "{item.free} free", "style": "label", "if": { "value": "item.free", "above": -1 } },
+              "align": "end"
+            }
+          ]
+        }
+      ]
+    },
+    "rows": {
+      "col": [
+        { "heading": "Drives", "icon": "disk", "id": "heading", "optional": "Heading", "drop": 3 },
+        {
+          "repeat": "drives",
+          "where": { "any": ["!set.drives", { "value": "item.key", "is": "{set.drives}" }] },
+          "sort": "set.order",
+          "empty": "No drive to show",
+          "grow": 1,
+          "fill": true,
+          "gap": 10,
+          "as": {
+            "row": [
+              {
+                "row": [
+                  {
+                    "image": "set.icons.{item.key}.picture",
+                    "size": "M",
+                    "ratio": "1/1",
+                    "if": "set.icons.{item.key}.picture"
+                  },
+                  {
+                    "symbol": "{set.icons.{item.key}.icon}",
+                    "size": "M",
+                    "if": { "all": ["set.icons.{item.key}.icon", "!set.icons.{item.key}.picture"] }
+                  },
+                  {
+                    "symbol": "disk",
+                    "size": "M",
+                    "if": { "all": ["!set.icons.{item.key}.icon", "!set.icons.{item.key}.picture"] }
+                  }
+                ],
+                "id": "icon",
+                "optional": "Icon",
+                "drop": 2
+              },
+              {
+                "col": [
+                  {
+                    "row": [
+                      { "text": "{item.name}", "grow": 1 },
+                      {
+                        "text": "{item.used of item.total}",
+                        "style": "label",
+                        "if": { "all": [{ "value": "item.used", "above": -1 }, { "value": "item.total", "above": -1 }] },
+                        "id": "used",
+                        "optional": "Used",
+                        "drop": 1
+                      }
+                    ],
+                    "gap": 10
+                  },
+                  { "bar": "item.load", "size": "S", "if": { "value": "set.view", "is": "bars" } },
+                  { "bar": "item.load", "size": "M", "blocks": 12, "if": { "value": "set.view", "is": "blocks" } }
+                ],
+                "gap": 4,
+                "grow": 1,
+                "justify": "center"
+              }
+            ],
+            "gap": 12,
+            "align": "center"
+          }
+        }
+      ]
+    },
+    "small-one": {
+      "repeat": "drives",
+      "where": { "any": [{ "value": "set.drive", "is": "auto" }, { "value": "item.key", "is": "{set.drive}" }] },
+      "sort": "-item.load",
+      "limit": 1,
+      "overflow": "cut",
+      "fill": true,
+      "grow": 1,
+      "empty": "This drive is not there now",
+      "as": {
+        "row": [
+          { "gauge": "item.load", "label": "", "grow": 1, "if": { "value": "item.load", "above": -1 } },
+          {
+            "col": [
+              { "text": "{item.name}" },
+              { "stat": "item.free", "label": "Free", "over": true, "if": { "value": "item.free", "above": -1 } }
+            ],
+            "grow": 1,
+            "justify": "center",
+            "gap": 4
+          }
+        ],
+        "gap": 12
+      }
+    },
+    "one": {
+      "repeat": "drives",
+      "where": { "any": [{ "value": "set.drive", "is": "auto" }, { "value": "item.key", "is": "{set.drive}" }] },
+      "sort": "-item.load",
+      "limit": 1,
+      "overflow": "cut",
+      "fill": true,
+      "grow": 1,
+      "empty": "This drive is not there now",
+      "as": {
+        "row": [
+          { "gauge": "item.load", "label": "Used", "grow": 1, "if": { "value": "item.load", "above": -1 } },
+          {
+            "col": [
+              { "text": "{item.name}", "style": "title", "id": "name", "optional": "Name", "drop": 3 },
+              { "stat": "item.free", "label": "Free", "if": { "value": "item.free", "above": -1 } },
+              {
+                "stat": "item.total",
+                "label": "Size",
+                "if": { "value": "item.total", "above": -1 },
+                "id": "total",
+                "optional": "Size",
+                "drop": 2
+              },
+              {
+                "stat": "item.temp",
+                "label": "Temp",
+                "if": { "value": "item.temp", "above": -1 },
+                "id": "temp",
+                "optional": "Temperature",
+                "drop": 4
+              }
+            ],
+            "grow": 1,
+            "justify": "center",
+            "gap": 6
+          }
+        ],
+        "gap": 16
+      }
+    }
   }
 }

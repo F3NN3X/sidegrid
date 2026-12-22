@@ -23,6 +23,14 @@
             "danger": "danger",
             "on": "on",
             "off": "off"
+          },
+          "map": {
+            "ok": "Answers",
+            "info": "Waiting",
+            "warning": "Trouble",
+            "danger": "Something is wrong",
+            "on": "On",
+            "off": "Not there"
           }
         },
         "note": {

@@ -1,0 +1,84 @@
+{
+  "format": 1,
+  "title": "Data sources",
+  "about": "Everything Sidegrid gets its values from, and whether it answers.",
+  "icon": "database",
+  "size": { "min": { "width": 200, "height": 100 }, "usual": { "width": 380, "height": 260 } },
+  "needs": "services",
+  "idle": "No sources yet",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "list",
+      "options": [{ "value": "list", "title": "List" }, { "value": "pills", "title": "Pills" }]
+    }
+  ],
+  "presets": [{ "id": "pills", "title": "Pills", "set": { "view": "pills" } }],
+  "pick": [{ "if": { "value": "set.view", "is": "pills" }, "use": "pills" }],
+  "view": {
+    "col": [
+      {
+        "heading": "Data sources",
+        "icon": "database",
+        "note": "{services.ok} answering",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 2
+      },
+      {
+        "table": "services",
+        "grow": 1,
+        "columns": [
+          { "cell": { "lamp": "item.state" } },
+          { "cell": { "text": "{item.name}" }, "grow": 1 },
+          {
+            "id": "note",
+            "optional": "What it says",
+            "drop": 1,
+            "cell": {
+              "row": [
+                { "text": "{item.note}", "style": "label", "if": "item.note" },
+                {
+                  "text": "Waiting",
+                  "style": "label",
+                  "if": { "all": ["!item.note", { "value": "item.state", "is": "info" }] }
+                }
+              ]
+            },
+            "align": "end",
+            "grow": 1
+          }
+        ]
+      }
+    ]
+  },
+  "layouts": {
+    "pills": {
+      "col": [
+        {
+          "heading": "Data sources",
+          "icon": "database",
+          "note": "{services.ok} answering",
+          "id": "heading",
+          "optional": "Heading",
+          "drop": 1
+        },
+        {
+          "repeat": "services",
+          "across": "auto",
+          "wide": 150,
+          "gap": 6,
+          "grow": 1,
+          "as": {
+            "row": [{ "lamp": "item.state" }, { "text": "{item.name}", "grow": 1 }],
+            "gap": 8,
+            "align": "center",
+            "box": "tile"
+          }
+        }
+      ]
+    }
+  }
+}

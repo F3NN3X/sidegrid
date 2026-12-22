@@ -32,6 +32,11 @@ const NUMBERS: Record<string, [usual: number, largest: number]> = {
 const OWN: Record<string, [usual: number, largest: number]> = {
   "display.hz": [144, 360],
   "net.use": [0.6, 100],
+  "net.adapters.use": [0.6, 100],
+  "net.cards.speed": [1e9, 1e10],
+  "ping.lost": [1.2, 100],
+  "drives.total": [1e12, 9.9e14],
+  "drives.hours": [3.1e7, 3.5e8],
   "deck.sidegrid-1.columns": [3, 8],
   "deck.sidegrid-1.rows": [2, 4],
   "temps.limit": [95, 105],
@@ -71,10 +76,14 @@ const MANY: Record<string, [number, number]> = {
 const WORDS: Record<string, string[]> = {
   name: ["Example", "Harbour", "Lantern", "Meadow", "Pebble", "Quarry", "Ripple", "Summit", "Thicket", "Willow"],
   icon: ["mouse", "keyboard", "headset", "game", "mic", "phone", "battery"],
+  ip4: ["192.0.2.14", "192.0.2.131"],
+  ip6: ["2001:db8::14", "2001:db8::a3"],
   text: ["Good evening", "That was close", "What is this song?", "See you tomorrow, and thanks for the stream"],
 };
 /** Lists whose names are nothing like others. */
 const NAMES: Record<string, string[]> = { "calendar.weekdays": ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] };
+/** The ids of rows that a widget names from the start. */
+const IDS: Record<string, string[]> = { services: ["sensor-api"] };
 const LONG = "Example with a name that is longer than most of them ever are";
 /** The long ones that people really have. */
 const LONGEST: Record<string, string[]> = {
@@ -82,6 +91,8 @@ const LONGEST: Record<string, string[]> = {
   "gpu.name": ["NVIDIA GeForce RTX 4070 Ti SUPER"],
   "cpus.name": ["Intel(R) Core(TM) Ultra 9 285K Processor"],
   "gpus.name": ["NVIDIA GeForce RTX 4070 Ti SUPER"],
+  "net.cards.ip4": ["203.0.113.254"],
+  "net.cards.ip6": ["2001:db8:85a3:8d3:1319:8a2e:370:7348"],
   "net.name": ["Intel(R) Ethernet Controller I226-V"],
   "display.size": ["7680 x 2160"],
   "calendar.month": ["September"],
@@ -177,7 +188,9 @@ function textOf(name: string, sample: Sample, i: number): string {
   const isAgain = i >= (own?.length ?? 0) && /\.(name|title)$/.test(name);
   if (own && sample !== "long") return `${own[i % own.length]}${isAgain ? ` ${i + 1}` : ""}`;
   if (sample === "long") return longest?.[i % longest.length] ?? (i > 0 ? `${LONG} ${i + 1}` : LONG);
-  const words = WORDS[name.split(".").at(-1) ?? ""] ?? ["Example"];
+  const field = name.split(".").at(-1) ?? "";
+  if (field === "ip4" || field === "ip6") return WORDS[field][i % WORDS[field].length];
+  const words = WORDS[field] ?? ["Example"];
   return `${words[i % words.length]} ${i < words.length ? (name.length % 9) + 1 : i}`;
 }
 
@@ -201,6 +214,7 @@ function rowsOf(name: string, value: Value, sample: Sample, known: Known): unkno
       if (TEXTS[own] && (isName || sample !== "missing")) return [field, textOf(own, sample, i)];
       if (sample === "long" && LONGEST[own]) return [field, textOf(own, sample, i)];
       if (field === "name" && NAMES[name]) return [field, NAMES[name][i]];
+      if (field === "id" && IDS[name]?.[i]) return [field, IDS[name][i]];
       return [
         field,
         sampled(named(field), { ...one, max: topOf(one) }, isName && sample === "missing" ? "usual" : sample, known, i),
@@ -320,6 +334,8 @@ export const knownOf = (sources: SourceFile[]): WireValue[] =>
 
 /** What is read now of a value that keeps its readings, by its name: also a field of a row, such as gpus.sidegrid-1.load. */
 export function nowOf(name: string, values: ReadonlyMap<string, unknown>, known: WireValue[]): unknown {
+  // One that keeps none has only what was read since the page opened.
+  if (known.some((value) => value.id === name && !value.history)) return undefined;
   if (values.has(name)) return values.get(name);
   const [field, key, ...list] = name.split(".").reverse();
   const id = list.reverse().join(".");
