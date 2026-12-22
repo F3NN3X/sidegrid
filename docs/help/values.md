@@ -25,4 +25,4 @@ How full a mouse, a keyboard or a headset is comes only from Rust Panel, with it
 
 ## Coding agents
 
-Under [Coding agents](studio:sources/agents) you let Claude Code and Codex tell Sidegrid what they are doing. It adds a few lines to their settings, and **Show the lines** lets you see those before they are written. Sidegrid keeps names, times and numbers, and never what you or they write.
+Claude Code and Codex can be values too: see [Coding agents](coding-agents.md).

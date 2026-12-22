@@ -53,6 +53,7 @@ export function ProgramChooser({ chosen, onChoose, onClose }: Props) {
   const others = (met ?? []).filter((one) => is(one) && !approved.some(({ run }) => same(run, one.run)));
   return (
     <Dialog
+      help="programs/starting-a-program"
       title="Which program"
       onClose={onClose}
       foot={

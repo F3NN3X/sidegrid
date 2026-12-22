@@ -108,6 +108,7 @@ export function PictureDialog({ title, value, takes, size, onUse, onClose, child
   ];
   return (
     <Dialog
+      help="backgrounds"
       title={title}
       isWide={children !== undefined}
       onClose={onClose}

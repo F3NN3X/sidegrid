@@ -1,0 +1,43 @@
+# A widget of your own
+
+Make a widget that shows just what you want, from nothing or from one that is there.
+
+![A widget of your own shown in three sizes, with its parts on the left and its settings on the right.](pictures/own-widget.png)
+
+## Begin
+
+- **From nothing**: press [New widget](studio:builder/new), type **Its name**, choose what **It begins as**, and press **Make it**.
+- **From one that is there**: choose it under [Widgets](studio:widgets), press **Make your own**, name it and press **Make it**. The other one stays as it is.
+- **From a card**: choose it in Edit, and press **Change this widget**. When it isn't yours, your changes are only in the studio until you press **Save as your own**, type a name and press **Save it**. That makes a copy.
+
+Each change to your own widget is saved at once. To change it later, choose it under [Widgets](studio:widgets) and press **Change it**.
+
+## Parts and values
+
+A widget is made of parts, such as a text, a number, a gauge or a row of parts.
+
+- Press **Add**, choose **Where it goes**, and then a kind.
+- Press a part in the widget to change it, or drag it to where it should be.
+- On the left, switch from **Parts** to **Values** to put a value into the chosen part.
+
+On the right you say what the part shows, how it looks, and under **When it's shown** when it is there at all.
+
+## Sizes
+
+You see it at **Smallest that works**, **Usual** and **Large**. In place of **Usual** there is **On your page** when a page has it. When the parts need to lie otherwise on a small card, press **Add an arrangement** and say when it is used.
+
+**When there is nothing** says what the widget waits for, and what it says until then.
+
+## Settings and presets
+
+Settings are what each card chooses for itself. Press **Let each card choose this** beside a field, or **Add a setting**. A **preset** is a set of choices to take with one press: choose under **Try its settings**, then press **Make a preset**. In Edit presets are under **Looks**.
+
+## Its file as text
+
+Press **File**, or `Ctrl+E`, to see the widget's file beside it. Change the text and press **Save the text**. What is wrong in it is listed with its line.
+
+## Use it, take it along, delete it
+
+Your own widgets are under **Your own** in [Widgets](studio:widgets). To take one to another PC, put it on a page and [export that page](files-and-backups.md#give-away-a-page-screen-or-theme): the file carries the widget. A widget has no file of its own to export.
+
+To delete one, choose it under Widgets and press **Delete**.

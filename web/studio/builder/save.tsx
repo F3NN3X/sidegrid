@@ -62,6 +62,7 @@ export function SaveQuestion({ work, draft, around, card, onMade, onClose }: Pro
   const plugin = source.startsWith("pkg.") && around.packages[source.slice("pkg.".length)];
   return (
     <Dialog
+      help="own-widgets/begin"
       title="Save as your own"
       onClose={close}
       foot={

@@ -188,6 +188,7 @@ export function FontDialog({ title, value, ofTheme, onUse, onClose, children }: 
   );
   return (
     <Dialog
+      help="themes/fonts"
       title={title}
       isWide
       onClose={onClose}

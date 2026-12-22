@@ -98,6 +98,7 @@ export default function Export({ what, onClose }: { what: What; onClose: () => v
   const word = what.kind === "theme" ? "theme" : what.page ? "page" : "screen";
   return (
     <Dialog
+      help="files-and-backups/give-away-a-page-screen-or-theme"
       title={`Export this ${word}`}
       onClose={onClose}
       foot={

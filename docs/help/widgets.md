@@ -6,17 +6,11 @@ See them drawn with your own values under [Widgets](studio:widgets). To put one 
 
 ## A widget of your own
 
-There are three ways to one:
-
-- **From nothing**: press [New widget](studio:builder/new), give it a name, and choose what it begins as.
-- **From one that is there**: choose it under [Widgets](studio:widgets), and press **Make your own**. The other one stays as it is.
-- **From a card**: choose it in Edit, and press **Change this widget**.
-
-You then see it in three sizes. Press a part to change it, or drag it to where it should be. The first time you save one that isn't yours, it becomes a copy with a name of its own. Your own are at the top of the list of widgets, under **Your own**.
+You can make one from nothing, from one that is there, or from a card: see [A widget of your own](own-widgets.md).
 
 ## Widgets from elsewhere
 
-A package can bring widgets that aren't in this list. Choose one under [Widgets](studio:widgets) to see what it is for, which values it reads and which pages it is on. Packages are installed in the [Marketplace](sidegrid.md#marketplace).
+A package can bring widgets that aren't in this list. Choose one under [Widgets](studio:widgets) to see what it is for, which values it reads and which pages it is on. Packages are installed in the [Marketplace](packages.md).
 
 <!-- made: widgets -->
 
