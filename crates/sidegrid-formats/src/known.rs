@@ -1,9 +1,9 @@
 //! What a package holds that a screen can name: its widgets, themes and screens, and the values of its plugin.
 use crate::installed;
 use crate::names::Catalog;
-use crate::package::{as_source, embedded_sources, entries};
+use crate::package::{as_source, embedded_known, embedded_sources, entries};
 use serde_json::Value;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 use std::sync::OnceLock;
@@ -13,7 +13,7 @@ pub struct Known {
     pub id: String,
     pub widgets: BTreeMap<String, Value>,
     pub themes: BTreeMap<String, Value>,
-    pub screens: BTreeSet<String>,
+    pub screens: BTreeMap<String, Value>,
     /// The values its plugin brings, by the names the plugin gives them. None without a plugin.
     pub values: Option<Catalog>,
     /// Why there are no values, when its plugin.json is missing or cannot be read.
@@ -28,6 +28,11 @@ pub struct Known {
 /// What a plugin is called while a card is looked at that shows its values. Which of its connections they are of is only said by the
 /// card. No name of a value has a space in it, so nothing else goes by this.
 pub(crate) const OWN: &str = "own plugin";
+
+/// The package whose plugin a widget of the user's own reads as `this.`: it was made from a widget of that. None: it reads none.
+pub(crate) fn plugin_of(widget: &Value) -> Option<&str> {
+    widget.get("source")?.as_str()?.strip_prefix("pkg.")
+}
 
 impl Known {
     /// From a folder, under the id given.
@@ -56,13 +61,24 @@ impl Known {
             id: id.to_string(),
             widgets: kind("widgets", "widget.json"),
             themes: kind("themes", "theme.json"),
-            screens: kind("screens", "screen.json").into_keys().collect(),
+            screens: kind("screens", "screen.json"),
             values,
             plugin_problem,
             plugin,
             whole: OnceLock::new(),
             shown: OnceLock::new(),
         }
+    }
+
+    /// What comes with Sidegrid.
+    pub fn builtin() -> &'static Self {
+        embedded_known()
+    }
+
+    /// What its plugin can do: each command by the name it has in the plugin, with what is said of it there.
+    pub fn commands(&self) -> impl Iterator<Item = (&String, &Value)> {
+        let commands = self.plugin.as_ref().and_then(|p| p.get("commands"));
+        commands.and_then(Value::as_object).into_iter().flatten()
     }
 
     /// What its plugin is called among the sources in [`Known::whole`]: as a screen names it, so a value of it goes by one name.

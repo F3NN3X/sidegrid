@@ -18,7 +18,7 @@ fn is_named(store: &Store, address: &str) -> Result<bool, Refused> {
     Ok(store.within(|root| {
         let packages = Known::installed(root);
         let theirs = packages.iter().flat_map(|package| {
-            let names = package.screens.iter();
+            let names = package.screens.keys();
             names.map(|name| format!("{}/{name}", package.id))
         });
         let names = |name: String| {

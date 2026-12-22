@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireMakeCopy",
+  "description": "POST /api/files/<kind>/<id>/copy: makes a screen, a widget or a theme of the user's own from another one, with all its files. Answered as a save is, and refused when there is one with this id.",
+  "type": "object",
+  "properties": {
+    "from": {
+      "type": "string",
+      "pattern": "^([a-z0-9][a-z0-9-]{0,47}\\.)?[a-z0-9][a-z0-9-]{0,47}/[a-z0-9][a-z0-9-]{0,47}$",
+      "description": "What is copied: sidegrid/starter, f3nn3x.proxmox/rack or mine/desk."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "\\S",
+      "description": "What people see. Left out: as it was."
+    },
+    "connections": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "../id.schema.json"
+      },
+      "description": "For a screen of a package: which connection it shows of a kind, by the package and its kind as a connection says it, such as f3nn3x.proxmox/server. Left out: the only one of that kind. A card gets one when the kind it reads can be told (the plugin has one kind, or the widget's commands are all for one); for the rest, the one that was named, if one alone was named for that package. Otherwise it has none yet."
+    }
+  },
+  "required": [
+    "from"
+  ],
+  "additionalProperties": false
+}

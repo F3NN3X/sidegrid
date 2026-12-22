@@ -7338,7 +7338,7 @@
                 "light",
                 "windows"
               ],
-              "description": "Dark, light, or as Windows has it. Left out: windows."
+              "description": "How Sidegrid's own windows look: dark, light, or as Windows has it. A display looks like its theme. Left out: dark."
             },
             "zoom": {
               "type": "number",
@@ -10897,8 +10897,9 @@
           "description": "What to do about it."
         },
         "source": {
-          "$ref": "#/$defs/Id",
-          "description": "A source of Sidegrid's own that can have several places, such as weather. Its values are then read as this."
+          "type": "string",
+          "pattern": "^([a-z0-9][a-z0-9-]{0,47}|pkg\\.[a-z0-9][a-z0-9-]{0,47}\\.[a-z0-9][a-z0-9-]{0,47})$",
+          "description": "A source of Sidegrid's own that can have several places, such as weather. Its values are then read as this. A copy of a package's widget has its package here: pkg.f3nn3x.proxmox."
         },
         "several": {
           "type": "boolean",
@@ -11547,6 +11548,23 @@
       },
       "required": [
         "backups"
+      ],
+      "additionalProperties": false
+    },
+    "WireChecked": {
+      "title": "WireChecked",
+      "description": "POST /api/check/<kind>/<id>: what the checker says about a document that isn't saved. With an error among them a save would be refused.",
+      "type": "object",
+      "properties": {
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireFinding"
+          }
+        }
+      },
+      "required": [
+        "findings"
       ],
       "additionalProperties": false
     },
@@ -12217,7 +12235,7 @@
     },
     "WireLive": {
       "title": "WireLive",
-      "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, asks, pair) come at once, and all of them when it connects.",
+      "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, asks, pair) come at once, and all of them when it connects. The files event is for the app and the studio alone.",
       "type": "object",
       "properties": {
         "open": {
@@ -12255,6 +12273,9 @@
         },
         "asks": {
           "$ref": "#/$defs/WireLiveAsks"
+        },
+        "files": {
+          "$ref": "#/$defs/WireLiveFiles"
         }
       },
       "additionalProperties": false
@@ -12439,6 +12460,57 @@
       },
       "required": [
         "asks"
+      ],
+      "additionalProperties": false
+    },
+    "WireLiveFiles": {
+      "type": "object",
+      "description": "The files that are others now, whoever changed them: this window, another one, an editor or an install. Only the app and the studio hear it, never a display. What changed before the open event isn't said, so a page reads its files after that one.",
+      "properties": {
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "title": "WireChanged",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "settings",
+                  "displays",
+                  "connections",
+                  "alerts",
+                  "screens",
+                  "widgets",
+                  "themes",
+                  "changes",
+                  "packages"
+                ],
+                "description": "packages: one was installed, changed or taken away, and with it all it brings."
+              },
+              "id": {
+                "type": "string",
+                "description": "As GET /api/files/<kind> has it, or the id of the package. Left out for the kinds there is one of."
+              },
+              "file": {
+                "type": "string",
+                "description": "The file beside the document, such as view.js or files/desk.webp. Left out: it is the document itself."
+              },
+              "version": {
+                "type": "string",
+                "description": "The version it has now. Of a document it is the one a save is answered with, so whoever saved it knows its own. A window can hear of its own save just before its PUT is answered. Left out: it is gone."
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "files"
       ],
       "additionalProperties": false
     },
@@ -12763,6 +12835,36 @@
       },
       "required": [
         "at"
+      ],
+      "additionalProperties": false
+    },
+    "WireMakeCopy": {
+      "title": "WireMakeCopy",
+      "description": "POST /api/files/<kind>/<id>/copy: makes a screen, a widget or a theme of the user's own from another one, with all its files. Answered as a save is, and refused when there is one with this id.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "^([a-z0-9][a-z0-9-]{0,47}\\.)?[a-z0-9][a-z0-9-]{0,47}/[a-z0-9][a-z0-9-]{0,47}$",
+          "description": "What is copied: sidegrid/starter, f3nn3x.proxmox/rack or mine/desk."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "\\S",
+          "description": "What people see. Left out: as it was."
+        },
+        "connections": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Id"
+          },
+          "description": "For a screen of a package: which connection it shows of a kind, by the package and its kind as a connection says it, such as f3nn3x.proxmox/server. Left out: the only one of that kind. A card gets one when the kind it reads can be told (the plugin has one kind, or the widget's commands are all for one); for the rest, the one that was named, if one alone was named for that package. Otherwise it has none yet."
+        }
+      },
+      "required": [
+        "from"
       ],
       "additionalProperties": false
     },
@@ -13316,6 +13418,117 @@
       },
       "required": [
         "code"
+      ],
+      "additionalProperties": false
+    },
+    "WireParts": {
+      "title": "WireParts",
+      "description": "GET /api/parts: every widget, theme, screen and command there is. Those that come with Sidegrid, those of the packages that can be used, and the user's own.",
+      "type": "object",
+      "properties": {
+        "widgets": {
+          "type": "array",
+          "description": "With widget.json as the document.",
+          "items": {
+            "$ref": "#/$defs/WirePartsPart"
+          }
+        },
+        "themes": {
+          "type": "array",
+          "description": "With theme.json as it is written. WireTheme has a theme as a page wears it.",
+          "items": {
+            "$ref": "#/$defs/WirePartsPart"
+          }
+        },
+        "screens": {
+          "type": "array",
+          "description": "With screen.json as the document.",
+          "items": {
+            "$ref": "#/$defs/WirePartsPart"
+          }
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WirePartCommand",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "As an action names it. Of a package it is pkg.f3nn3x.proxmox.*.restart, with the user's connection in the place of the star."
+              },
+              "of": {
+                "type": "string",
+                "description": "What brings it: a source such as timer, or a package."
+              },
+              "connection": {
+                "type": "string",
+                "description": "The kind of connection it is for, when the package has several."
+              },
+              "command": {
+                "$ref": "#/$defs/Command"
+              }
+            },
+            "required": [
+              "name",
+              "of",
+              "command"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "widgets",
+        "themes",
+        "screens",
+        "commands"
+      ],
+      "additionalProperties": false
+    },
+    "WirePartsPart": {
+      "type": "object",
+      "description": "One widget, theme or screen.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "As a screen names it: sidegrid/cpu, f3nn3x.proxmox/node or mine/desk."
+        },
+        "version": {
+          "type": "string",
+          "description": "Another one when it is. For one of the user's own it is the version of its document, which a save says it was made from. Left out: another program holds the file."
+        },
+        "doc": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "The document itself. Left out: it can't be used now."
+        },
+        "files": {
+          "type": "array",
+          "description": "What lies beside it, such as view.js, files/desk.webp or fonts/body.woff2.",
+          "items": {
+            "type": "object",
+            "title": "WirePartFile",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string",
+                "description": "Another one when the file is."
+              }
+            },
+            "required": [
+              "name",
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "name",
+        "files"
       ],
       "additionalProperties": false
     },

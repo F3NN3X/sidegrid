@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireLive",
-  "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, asks, pair) come at once, and all of them when it connects.",
+  "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, asks, pair) come at once, and all of them when it connects. The files event is for the app and the studio alone.",
   "type": "object",
   "properties": {
     "open": {
@@ -39,6 +39,9 @@
     },
     "asks": {
       "$ref": "#/$defs/asks"
+    },
+    "files": {
+      "$ref": "#/$defs/files"
     }
   },
   "additionalProperties": false,
@@ -547,6 +550,57 @@
       },
       "required": [
         "asks"
+      ],
+      "additionalProperties": false
+    },
+    "files": {
+      "type": "object",
+      "description": "The files that are others now, whoever changed them: this window, another one, an editor or an install. Only the app and the studio hear it, never a display. What changed before the open event isn't said, so a page reads its files after that one.",
+      "properties": {
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "title": "WireChanged",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "settings",
+                  "displays",
+                  "connections",
+                  "alerts",
+                  "screens",
+                  "widgets",
+                  "themes",
+                  "changes",
+                  "packages"
+                ],
+                "description": "packages: one was installed, changed or taken away, and with it all it brings."
+              },
+              "id": {
+                "type": "string",
+                "description": "As GET /api/files/<kind> has it, or the id of the package. Left out for the kinds there is one of."
+              },
+              "file": {
+                "type": "string",
+                "description": "The file beside the document, such as view.js or files/desk.webp. Left out: it is the document itself."
+              },
+              "version": {
+                "type": "string",
+                "description": "The version it has now. Of a document it is the one a save is answered with, so whoever saved it knows its own. A window can hear of its own save just before its PUT is answered. Left out: it is gone."
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "files"
       ],
       "additionalProperties": false
     }

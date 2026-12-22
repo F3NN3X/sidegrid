@@ -1,0 +1,546 @@
+//! What the studio asks for beside the documents: the list of all there is, a copy, a check, and which files are others now.
+mod support;
+
+use serde_json::{Value, json};
+use sidegrid_formats::{Helper, Kind, Level, Setup, check_document, create, packed, types};
+use std::fs;
+use std::path::Path;
+use std::time::Duration;
+use support::{Page, Server, code, told};
+
+const NEW: [(&str, &str); 1] = [("If-None-Match", "*")];
+const FIXTURES: &str = "../sidegrid-formats/tests/fixtures/packages";
+
+fn screen(cards: &Value) -> Value {
+    json!({
+        "format": 1, "title": "Desk", "size": { "width": 800, "height": 480 }, "grid": { "columns": 4, "rows": 2 },
+        "theme": "sidegrid/classic", "pages": [{ "id": "one", "title": "One", "cards": cards }]
+    })
+}
+
+fn post(server: &Server, path: &str, body: &Value) -> (u16, Value) {
+    let reply = server.as_app("POST", path, &[], body.to_string().as_bytes());
+    (reply.status, told(&reply))
+}
+
+fn copy(server: &Server, kind: &str, to: &str, body: &Value) -> Value {
+    let (status, said) = post(server, &format!("/api/files/{kind}/{to}/copy"), body);
+    assert_eq!(status, 201, "{body}: {said}");
+    let _: types::WireSaved = serde_json::from_value(said.clone()).expect("as the schema has it");
+    said
+}
+
+fn read(server: &Server, path: &str) -> Value {
+    serde_json::from_slice(&fs::read(server.root.join(path)).expect("the file")).expect("JSON")
+}
+
+fn parts(server: &Server) -> Value {
+    let all = told(&server.as_app("GET", "/api/parts", &[], b""));
+    let _: types::WireParts = serde_json::from_value(all.clone()).expect("as the schema has it");
+    all
+}
+
+fn named<'a>(all: &'a Value, kind: &str, name: &str) -> &'a Value {
+    let mut all = all[kind].as_array().expect("a list").iter();
+    all.find(|part| part["name"] == name).expect(name)
+}
+
+fn all_files(from: &Path, to: &Path) {
+    fs::create_dir_all(to).expect("made");
+    for entry in fs::read_dir(from).expect("a folder").flatten() {
+        let to = to.join(entry.file_name());
+        if entry.path().is_dir() {
+            all_files(&entry.path(), &to);
+        } else {
+            fs::copy(entry.path(), to).expect("copied");
+        }
+    }
+}
+
+/// Installs a package that has the widgets, the theme and the screen of the test package.
+fn install(server: &Server, id: &str, change: impl FnOnce(&Path)) {
+    let made = std::env::temp_dir().join(format!("sidegrid-made-parts-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&made);
+    let folder = made.join(id);
+    all_files(&Path::new(FIXTURES).join(id), &folder);
+    change(&folder);
+    let setup = Setup::new(Helper::new("", "", [""; 0])).answers(false);
+    let bytes = packed(&folder, &setup).expect("packed");
+    let _ = fs::remove_dir_all(&made);
+    let offer = told(&server.as_app("POST", "/api/packages", &[], &bytes));
+    assert!(offer["offer"].is_string(), "{offer}");
+    let path = format!(
+        "/api/package-offers/{}",
+        offer["offer"].as_str().expect("an offer")
+    );
+    let done = server.as_app("POST", &path, &[], br#"{"yes":true}"#);
+    assert_eq!(done.status, 204);
+}
+
+/// A folder that comes with the app, as many as there are in it.
+fn built_in(kind: &str) -> usize {
+    fs::read_dir(Path::new("../../builtin").join(kind))
+        .expect("a folder")
+        .count()
+}
+
+#[test]
+fn everything_there_is_can_be_copied_and_still_names_the_same() {
+    let server = Server::start("parts");
+    install(&server, "f3nn3x.everything", |folder| {
+        // These read a source that only the checker's own tests have.
+        for widget in ["all", "drawn"] {
+            fs::remove_dir_all(folder.join("widgets").join(widget)).expect("away");
+        }
+        let file = folder.join("screens/all/screen.json");
+        let mut doc: Value = serde_json::from_slice(&fs::read(&file).expect("read")).expect("JSON");
+        doc["pages"][0]["cards"][0] = json!({
+            "id": "everything", "widget": "sidegrid/value", "at": [0, 0, 6, 6],
+            "settings": { "value": "pkg.f3nn3x.everything.*.cpu" },
+            "hold": [{ "screen": "f3nn3x.everything/all" }, { "page": "main" }]
+        });
+        fs::write(file, doc.to_string()).expect("written");
+        let file = folder.join("sidegrid.json");
+        let mut doc: Value = serde_json::from_slice(&fs::read(&file).expect("read")).expect("JSON");
+        doc["needs"] = json!({ "sidegrid": "2.0.0" });
+        fs::write(file, doc.to_string()).expect("written");
+    });
+    // One connection of each of the two kinds the plugin has.
+    let home = json!({ "id": "home", "title": "Home", "for": "f3nn3x.everything/box", "address": "https://box.local:8006" });
+    let acct = json!({ "id": "acct", "title": "Account", "for": "f3nn3x.everything/cloud" });
+    let connected = |all: &Value| {
+        let file = json!({ "format": 1, "connections": all });
+        fs::write(server.root.join("state/connections.json"), file.to_string()).expect("written");
+    };
+    connected(&json!([home, acct]));
+
+    let all = parts(&server);
+    for kind in ["widgets", "themes", "screens"] {
+        let list = all[kind].as_array().expect("a list").iter();
+        let ours = list.filter(|p| {
+            p["name"]
+                .as_str()
+                .is_some_and(|n| n.starts_with("sidegrid/"))
+        });
+        assert_eq!(ours.count(), built_in(kind), "{kind}");
+    }
+    let restart = named(&all, "commands", "pkg.f3nn3x.everything.*.restart");
+    assert!(restart["command"].get("send").is_none(), "{restart}");
+    named(&all, "commands", "timer.start");
+
+    // Each of them can be copied, and nothing is wrong with the copy.
+    let mut each = Vec::new();
+    for kind in ["widgets", "themes", "screens"] {
+        let list = all[kind].as_array().expect("a list").iter();
+        each.extend(list.map(|part| (kind, part["name"].as_str().expect("a name"))));
+    }
+    let numbered: Vec<_> = each.iter().enumerate().collect();
+    let server = &server;
+    std::thread::scope(|scope| {
+        for some in numbered.chunks(numbered.len().div_ceil(6)) {
+            scope.spawn(move || {
+                for (i, (kind, name)) in some {
+                    let from = json!({ "from": name });
+                    let said = copy(server, kind, &format!("copy-{i}"), &from);
+                    let found = said["findings"].as_array().expect("a list").iter();
+                    let wrong: Vec<_> = found.filter(|f| f["level"] != "note").collect();
+                    assert!(wrong.is_empty(), "{name}: {wrong:?}");
+                }
+            });
+        }
+    });
+    let after = parts(server);
+    let files = |all: &Value, kind: &str, name: &str| -> Vec<String> {
+        let files = named(all, kind, name)["files"]
+            .as_array()
+            .expect("a list")
+            .iter();
+        files
+            .map(|f| f["name"].as_str().expect("a name").to_string())
+            .collect()
+    };
+    for (i, (kind, name)) in each.iter().enumerate() {
+        let (mut own, mut copied) = (
+            files(&all, kind, name),
+            files(&after, kind, &format!("mine/copy-{i}")),
+        );
+        own.sort();
+        copied.sort();
+        assert_eq!(own, copied, "{kind} {name}");
+    }
+
+    // The widget reads the plugin of its package, and the card of the screen names whose.
+    copy(
+        server,
+        "widgets",
+        "plugged",
+        &json!({ "from": "f3nn3x.everything/plugged", "title": "Mine" }),
+    );
+    let widget = read(server, "mine/widgets/plugged/widget.json");
+    assert_eq!(
+        (&widget["source"], &widget["title"]),
+        (&json!("pkg.f3nn3x.everything"), &json!("Mine"))
+    );
+    // A card gets the connection of the kind its widget reads. What can't be told gets none until one is named.
+    let of_screen = |to: &str, connections: Value| {
+        let from = json!({ "from": "f3nn3x.everything/all", "connections": connections });
+        copy(server, "screens", to, &from);
+        let doc = read(server, &format!("mine/screens/{to}/screen.json"));
+        let cards = doc["pages"][0]["cards"].as_array().expect("cards").clone();
+        let plugged = cards.iter().find(|c| c["id"] == "plugged").expect("a card");
+        (
+            plugged["connection"].clone(),
+            cards[0]["settings"]["value"].clone(),
+        )
+    };
+    assert_eq!(
+        of_screen("bare", json!({})),
+        (json!("home"), json!("pkg.f3nn3x.everything.*.cpu"))
+    );
+    connected(&json!([acct]));
+    assert_eq!(
+        of_screen("cloudy", json!({})).0,
+        Value::Null,
+        "another kind"
+    );
+    connected(&json!([home, acct]));
+    let other = json!({ "f3nn3x.everything/box": "acct" });
+    let from = json!({ "from": "f3nn3x.everything/all", "connections": other });
+    assert_eq!(post(server, "/api/files/screens/no/copy", &from).0, 422);
+    of_screen("rack", json!({ "f3nn3x.everything/box": "home" }));
+    let rack = read(server, "mine/screens/rack/screen.json");
+    assert!(!rack.to_string().contains("box.local"), "no address");
+    let now = server.as_app("GET", "/api/files/screens/rack", &[], b"");
+    let listed = parts(server);
+    let listed = &named(&listed, "screens", "mine/rack")["version"];
+    assert_eq!(
+        now.header("etag").map(|tag| tag.trim_matches('"')),
+        listed.as_str()
+    );
+    let card = |id: &str| {
+        let cards = rack["pages"][0]["cards"].as_array().expect("cards");
+        cards
+            .iter()
+            .find(|c| c["id"] == id)
+            .expect("a card")
+            .clone()
+    };
+    assert_eq!(card("plugged")["widget"], "f3nn3x.everything/plugged");
+    assert_eq!(card("plugged")["connection"], "home");
+    assert_eq!(
+        card("everything")["settings"]["value"],
+        "pkg.f3nn3x.everything.home.cpu"
+    );
+    assert_eq!(
+        card("everything")["hold"][0]["screen"],
+        "mine/rack",
+        "itself"
+    );
+    assert_eq!(
+        rack["theme"]["use"], "f3nn3x.everything/all",
+        "and not the screen of that name"
+    );
+    assert_eq!(
+        rack["rules"][0]["when"]["all"][0]["value"],
+        "pkg.f3nn3x.everything.home.cpu"
+    );
+    assert!(rack.get("template").is_none());
+    let picture = "/api/screens/mine/rack/files/desk.webp";
+    let of_package = server.as_app(
+        "GET",
+        "/api/screens/f3nn3x.everything/all/files/desk.webp",
+        &[],
+        b"",
+    );
+    assert_eq!(
+        (of_package.status, of_package.header("content-type")),
+        (200, Some("image/webp"))
+    );
+    assert_eq!(
+        server.as_app("GET", picture, &[], b"").body,
+        of_package.body
+    );
+
+    // A display that shows the copy is given what the one of the package would give it.
+    let shows = |widget: &str| {
+        let card = json!({ "id": "a", "widget": widget, "at": [0, 0, 2, 2], "connection": "home" });
+        let shown = sidegrid_formats::screen::shown(&server.root, screen(&json!([card])));
+        let commands: Vec<_> = shown
+            .uses
+            .commands
+            .iter()
+            .map(|c| c.command.clone())
+            .collect();
+        (shown.uses.values, commands)
+    };
+    let own = shows("mine/plugged");
+    assert!(
+        own.0.contains("pkg.f3nn3x.everything.home.cpu") && own.1.len() == 1,
+        "{own:?}"
+    );
+    assert_eq!(own, shows("f3nn3x.everything/plugged"));
+    // It can be saved again, and a mistake in what it reads is found.
+    let place = sidegrid_formats::Place::Widget("plugged");
+    let mut wrong = widget.clone();
+    wrong["view"]["col"][0]["number"] = "this.cpv".into();
+    let found = |doc: &Value| check_document(&server.root, place, doc).len();
+    assert_eq!((found(&widget), found(&wrong)), (0, 1));
+
+    // Without its package only what is read of it goes unchecked, and the screen says what it lacks.
+    fs::remove_dir_all(server.root.join("packages/f3nn3x.everything")).expect("away");
+    wrong["view"]["col"][0]["number"] = "set.nope".into();
+    let errors = |doc: &Value| {
+        let found = check_document(&server.root, place, doc).into_iter();
+        let found = found.filter(|f| f.level == Level::Error);
+        found.map(|f| (f.at, f.problem)).collect::<Vec<_>>()
+    };
+    assert_eq!(errors(&widget), []);
+    assert_eq!(errors(&wrong).len(), 1, "{:?}", errors(&wrong));
+    let card = json!({ "id": "a", "widget": "mine/plugged", "at": [0, 0, 2, 2] });
+    let shown = sidegrid_formats::screen::shown(&server.root, screen(&json!([card])));
+    assert!(
+        shown.lacks.contains_key("f3nn3x.everything"),
+        "{:?}",
+        shown.lacks
+    );
+}
+
+#[test]
+fn a_copy_is_whole_or_not_there_and_no_name_leaves_its_folder() {
+    let server = Server::start("copies");
+    let desk = screen(&json!([])).to_string();
+    let put = server.as_app("PUT", "/api/files/screens/desk", &NEW, desk.as_bytes());
+    assert_eq!(put.status, 201);
+    let from = json!({ "from": "sidegrid/starter" });
+    let (status, said) = post(&server, "/api/files/screens/desk/copy", &from);
+    assert_eq!((status, &said["error"]["code"]), (409, &json!("stale")));
+    assert_eq!(
+        read(&server, "mine/screens/desk/screen.json")["title"],
+        "Desk"
+    );
+
+    // A file that another program holds.
+    let files = server.root.join("mine/screens/desk/files");
+    fs::create_dir_all(&files).expect("made");
+    fs::write(files.join("a.png"), b"a").expect("written");
+    let held = {
+        use std::os::windows::fs::OpenOptionsExt;
+        fs::File::options()
+            .read(true)
+            .share_mode(0)
+            .open(files.join("a.png"))
+            .expect("held")
+    };
+    let mine = json!({ "from": "mine/desk" });
+    let (status, _) = post(&server, "/api/files/screens/two/copy", &mine);
+    assert_eq!(status, 503);
+    let is_left =
+        |folder: &str| fs::read_dir(server.root.join(folder)).is_ok_and(|all| all.count() > 0);
+    assert!(!server.root.join("mine/screens/two").exists() && !is_left("cache"));
+    drop(held);
+    copy(&server, "screens", "two", &mine);
+    assert!(server.root.join("mine/screens/two/files/a.png").is_file());
+
+    for from in [
+        "mine/..",
+        "../mine/desk",
+        "mine/desk/files",
+        "mine/none",
+        "a.b/../x",
+        "sidegrid/none",
+        "mine\\desk",
+    ] {
+        let (status, _) = post(
+            &server,
+            "/api/files/screens/three/copy",
+            &json!({ "from": from }),
+        );
+        assert!([400, 404].contains(&status), "{from}: {status}");
+    }
+    for path in [
+        "/api/files/screens/..%2fx/copy",
+        "/api/files/screens/con/copy",
+        "/api/files/changes/sidegrid%2fclassic/copy",
+        "/api/check/screens/..%2f..%2fstate",
+    ] {
+        let (status, _) = post(&server, path, &mine);
+        assert!([400, 404].contains(&status), "{path}: {status}");
+    }
+    for path in [
+        "/api/screens/mine/desk/screen.json",
+        "/api/screens/mine/desk/files/..%2fscreen.json",
+        "/api/screens/mine/desk/files/%2e%2e/%2e%2e/two/files/a.png",
+        "/api/screens/mine/..%2fscreens%2fdesk/files/a.png",
+        "/api/screens/mine/desk/files/c:a.png",
+    ] {
+        assert_eq!(server.as_app("GET", path, &[], b"").status, 404, "{path}");
+    }
+
+    // Looked at, and nothing is written.
+    let (status, said) = post(&server, "/api/check/screens/four", &json!({ "format": 1 }));
+    let _: types::WireChecked = serde_json::from_value(said.clone()).expect("as the schema has it");
+    assert_eq!(
+        (status, &said["findings"][0]["level"]),
+        (200, &json!("error"))
+    );
+    assert!(!server.root.join("mine/screens/four").exists());
+
+    // What was changed about a theme goes, and can be had back from the trash.
+    let changes = "/api/files/changes/sidegrid%2Fclassic";
+    let doc = json!({ "format": 1, "theme": "sidegrid/classic" }).to_string();
+    let put = server.as_app("PUT", changes, &NEW, doc.as_bytes());
+    let tag = put.header("etag").expect("a version").to_string();
+    let stale = server.as_app("DELETE", changes, &[("If-Match", "\"0\"")], b"");
+    assert_eq!((stale.status, code(&stale).as_str()), (409, "stale"));
+    assert_eq!(
+        server
+            .as_app("DELETE", changes, &[("If-Match", &tag)], b"")
+            .status,
+        204
+    );
+    assert!(
+        !server
+            .root
+            .join("mine/changes/sidegrid/classic.json")
+            .exists()
+    );
+    let trash = fs::read_dir(server.root.join("state/trash")).expect("the trash");
+    let thrown = trash
+        .flatten()
+        .next()
+        .expect("one")
+        .path()
+        .join("changes/sidegrid/classic.json");
+    assert_eq!(
+        serde_json::from_slice::<Value>(&fs::read(thrown).expect("kept")).expect("JSON")["format"],
+        1
+    );
+}
+
+/// What the next `files` event says.
+fn next(page: &mut Page) -> Vec<Value> {
+    page.until("event: files").expect("an event");
+    let data = page.until("data: ").expect("its data");
+    let data: Value = serde_json::from_str(data.trim_start_matches("data: ")).expect("JSON");
+    let _: types::WireLiveFiles = serde_json::from_value(data.clone()).expect("as the schema");
+    data["files"].as_array().expect("a list").clone()
+}
+
+#[test]
+fn every_change_is_told_once_whoever_made_it_and_never_to_a_display() {
+    let server = Server::start("changes");
+    let desk = |title: &str| {
+        let mut desk = screen(&json!([]));
+        desk["title"] = title.into();
+        serde_json::to_string_pretty(&desk).expect("JSON")
+    };
+    let put = |title: &str, headers: &[(&str, &str)]| {
+        let done = server.as_app(
+            "PUT",
+            "/api/files/screens/desk",
+            headers,
+            desk(title).as_bytes(),
+        );
+        assert!(done.status < 300);
+        done.header("etag").expect("a version").to_string()
+    };
+    let mut tag = put("One", &NEW);
+    let key = format!("Bearer {}", server.pair("displays"));
+    let mut display = Page::with(&server, &key, "names=");
+    assert!(display.until("event: page").is_some());
+    let mut page = Page::with(&server, &server.token, "names=");
+    page.until("event: open").expect("open");
+    let one = |version: &str| {
+        vec![json!({ "kind": "screens", "id": "desk", "version": version.trim_matches('"') })]
+    };
+
+    // Another window. The version is the one that was answered, so whoever saved it knows its own.
+    for title in ["Two", "Three"] {
+        tag = put(title, &[("If-Match", &tag)]);
+        assert_eq!(next(&mut page), one(&tag));
+    }
+    // By hand: written in two steps, and then in a new file that takes its place, as many editors do. After each, a save by a window
+    // is the very next that is told, so nothing was told twice.
+    let file = server.root.join("mine/screens/desk/screen.json");
+    let now = || {
+        let reply = server.as_app("GET", "/api/files/screens/desk", &[], b"");
+        reply.header("etag").expect("a version").to_string()
+    };
+    let by_hand: [&dyn Fn(&str); 2] = [
+        &|text| {
+            fs::write(&file, b"").expect("emptied");
+            fs::write(&file, text).expect("written");
+        },
+        &|text| {
+            let new = file.with_extension("tmp");
+            fs::write(&new, text).expect("written");
+            fs::remove_file(&file).expect("away");
+            fs::rename(&new, &file).expect("there");
+        },
+    ];
+    for (i, write) in by_hand.iter().enumerate() {
+        write(&desk(&format!("Hand {i}")));
+        assert_eq!(next(&mut page), one(&now()), "{i}");
+        // Two more looks, in which it could be told again.
+        std::thread::sleep(Duration::from_millis(1200));
+        tag = put(&format!("Window {i}"), &[("If-Match", &now())]);
+        assert_eq!(next(&mut page), one(&tag), "{i}");
+    }
+    // A picture beside it, all of a copy in one, and an install.
+    fs::create_dir_all(file.with_file_name("files")).expect("made");
+    fs::write(file.with_file_name("files").join("a.png"), b"a").expect("written");
+    let told_of = next(&mut page);
+    assert_eq!(
+        (told_of.len(), &told_of[0]["file"]),
+        (1, &json!("files/a.png"))
+    );
+    copy(&server, "screens", "two", &json!({ "from": "mine/desk" }));
+    assert_eq!(next(&mut page).len(), 2);
+    let setup = Setup::new(Helper::new("", "", [""; 0])).answers(false);
+    let made = std::env::temp_dir().join(format!("sidegrid-made-changes-{}", std::process::id()));
+    fs::create_dir_all(&made).expect("made");
+    let bytes = packed(
+        &create(Kind::Widget, "acme.dial", &made).expect("made"),
+        &setup,
+    );
+    let _ = fs::remove_dir_all(&made);
+    let offer = told(&server.as_app("POST", "/api/packages", &[], &bytes.expect("packed")));
+    let path = format!(
+        "/api/package-offers/{}",
+        offer["offer"].as_str().expect("an offer")
+    );
+    assert_eq!(
+        server.as_app("POST", &path, &[], br#"{"yes":true}"#).status,
+        204
+    );
+    let told_of = next(&mut page);
+    assert_eq!(
+        (told_of.len(), &told_of[0]["kind"], &told_of[0]["id"]),
+        (1, &json!("packages"), &json!("acme.dial"))
+    );
+    // Gone with all that lay beside it.
+    let two = server.as_app("GET", "/api/files/screens/two", &[], b"");
+    let two = two.header("etag").expect("a version").to_string();
+    server.as_app(
+        "DELETE",
+        "/api/files/screens/two",
+        &[("If-Match", &two)],
+        b"",
+    );
+    let told_of = next(&mut page);
+    assert!(
+        told_of.len() == 2 && told_of.iter().all(|f| f.get("version").is_none()),
+        "{told_of:?}"
+    );
+
+    // All that the display ever heard, to its end.
+    server.as_app("DELETE", "/api/displays/desk/key", &[], b"");
+    let mut heard = String::new();
+    while let Some(line) = display.until("event: ") {
+        heard.push_str(&line);
+    }
+    assert!(
+        heard.contains("event: pair") && !heard.contains("event: files"),
+        "{heard}"
+    );
+}

@@ -771,3 +771,55 @@ fn a_restore_brings_back_what_was_and_another_version_makes_a_backup() {
     }
     assert_eq!(store.backups().expect("listed").len(), 10);
 }
+
+/// Writes a screen by hand, as an editor does, past the store.
+fn by_hand(scratch: &Scratch, title: &str) {
+    let file = scratch.0.join("mine/screens/desk/screen.json");
+    fs::write(file, a_screen(title)).expect("written");
+}
+
+#[test]
+fn a_file_is_told_when_two_looks_agree() {
+    let scratch = Scratch::new("looks");
+    let store = scratch.open();
+    store
+        .write(&screen("desk"), &a_screen("One"), &MadeFrom::Nothing)
+        .expect("written");
+    let mut hears = store.hear();
+    for title in ["Half", "The whole of it"] {
+        by_hand(&scratch, title);
+        store.look_for_changes();
+        assert_eq!(hears.changed(), [], "{title}");
+    }
+    store.look_for_changes();
+    assert_eq!(hears.changed().len(), 1);
+}
+
+#[test]
+fn a_link_among_the_screens_stops_no_other_from_being_told() {
+    let scratch = Scratch::new("linked");
+    let outside = Scratch::new("linked-outside");
+    outside.put(
+        "theirs/screen.json",
+        &String::from_utf8_lossy(&a_screen("Theirs")),
+    );
+    let store = scratch.open();
+    store
+        .write(&screen("desk"), &a_screen("One"), &MadeFrom::Nothing)
+        .expect("written");
+    link(
+        &scratch.0.join("mine/screens/aside"),
+        &outside.0.join("theirs"),
+    );
+    let mut hears = store.hear();
+    // All of them were seen at the first look: none is new now.
+    store.look_for_changes();
+    store.look_for_changes();
+    assert_eq!(hears.changed(), []);
+    by_hand(&scratch, "Changed by hand");
+    store.look_for_changes();
+    store.look_for_changes();
+    let told = hears.changed();
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert_eq!(told[0].0.id, "desk");
+}

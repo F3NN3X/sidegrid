@@ -7,7 +7,7 @@ use axum::body::Bytes;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use sidegrid_formats::types::{WireFile, WireFiles, WirePicture, WireSaved};
+use sidegrid_formats::types::{WireChecked, WireFile, WireFiles, WirePicture, WireSaved};
 use std::sync::Arc;
 
 type App = State<Arc<Shared>>;
@@ -48,11 +48,16 @@ async fn write(shared: Arc<Shared>, doc: Doc, headers: &HeaderMap, body: Bytes) 
         MadeFrom::Version(_) => StatusCode::OK,
     };
     let write = Arc::clone(&shared).files(move |store| store.write(&doc, &body, &from));
+    saved(&shared, status, write.await?).await
+}
+
+/// Has the displays told of what was saved, and says so.
+pub(super) async fn saved(shared: &Shared, status: StatusCode, saved: Saved) -> Answer {
     let Saved {
         version,
         findings: found,
         copy,
-    } = write.await?;
+    } = saved;
     shared.tell().await.map_err(|late| late.at(&version))?;
     let saved = WireSaved {
         version: version.clone(),
@@ -110,6 +115,14 @@ pub async fn delete(State(shared): App, Path((kind, id)): Name, headers: HeaderM
     delete.await?;
     shared.tell().await?;
     Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+/// What the checker says about it, without saving it.
+pub async fn check(State(shared): App, Path((kind, id)): Name, body: Bytes) -> Answer {
+    let doc = Doc::new(Kind::named(&kind)?, Some(&id))?;
+    let found = shared.files(move |store| store.look(&doc, &body)).await?;
+    let findings = findings(found);
+    Ok(json(StatusCode::OK, &WireChecked { findings }))
 }
 
 /// A picture beside a screen: the body is the picture itself.

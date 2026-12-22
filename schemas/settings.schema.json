@@ -54,7 +54,7 @@
             "light",
             "windows"
           ],
-          "description": "Dark, light, or as Windows has it. Left out: windows."
+          "description": "How Sidegrid's own windows look: dark, light, or as Windows has it. A display looks like its theme. Left out: dark."
         },
         "zoom": {
           "type": "number",

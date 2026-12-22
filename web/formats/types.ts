@@ -5683,7 +5683,7 @@ export interface StartSettings {
 }
 export interface LookSettings {
   /**
-   * Dark, light, or as Windows has it. Left out: windows.
+   * How Sidegrid's own windows look: dark, light, or as Windows has it. A display looks like its theme. Left out: dark.
    */
   mode?: "dark" | "light" | "windows";
   /**
@@ -7151,7 +7151,10 @@ export interface Widget {
   needs?: Condition;
   idle?: Template;
   hint?: Template;
-  source?: Id;
+  /**
+   * A source of Sidegrid's own that can have several places, such as weather. Its values are then read as this. A copy of a package's widget has its package here: pkg.f3nn3x.proxmox.
+   */
+  source?: string;
   /**
    * The card can show several connections at once. Lists are joined.
    */
@@ -7543,6 +7546,36 @@ export interface WireBackupFile {
   bytes: number;
 }
 /**
+ * POST /api/check/<kind>/<id>: what the checker says about a document that isn't saved. With an error among them a save would be refused.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireChecked".
+ */
+export interface WireChecked {
+  findings: WireFinding[];
+}
+/**
+ * One thing wrong in a document, where it is and how to fix it.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireFinding".
+ */
+export interface WireFinding {
+  level: "error" | "warning" | "note";
+  /**
+   * Where in the file, such as pages[0].cards[2].at. Empty for the file as a whole.
+   */
+  at: string;
+  /**
+   * What is wrong.
+   */
+  problem: string;
+  /**
+   * What to do about it. May be empty.
+   */
+  fix: string;
+}
+/**
  * GET /api/connection-kinds: what can be added.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -7851,27 +7884,6 @@ export interface WireProblem {
   more?: number;
 }
 /**
- * One thing wrong in a document, where it is and how to fix it.
- *
- * This interface was referenced by `Formats`'s JSON-Schema
- * via the `definition` "WireFinding".
- */
-export interface WireFinding {
-  level: "error" | "warning" | "note";
-  /**
-   * Where in the file, such as pages[0].cards[2].at. Empty for the file as a whole.
-   */
-  at: string;
-  /**
-   * What is wrong.
-   */
-  problem: string;
-  /**
-   * What to do about it. May be empty.
-   */
-  fix: string;
-}
-/**
  * What the user has of one kind, without what is in them.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -7960,7 +7972,7 @@ export interface WireLetIn {
   id: string;
 }
 /**
- * What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, asks, pair) come at once, and all of them when it connects.
+ * What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, asks, pair) come at once, and all of them when it connects. The files event is for the app and the studio alone.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireLive".
@@ -7978,6 +7990,7 @@ export interface WireLive {
   power?: WireLivePower;
   pair?: WireLivePair;
   asks?: WireLiveAsks;
+  files?: WireLiveFiles;
 }
 /**
  * The first event: who this connection is, for POST /api/live/<connection>/names, and how it speaks. The first values and sources events follow with everything there is.
@@ -8308,6 +8321,58 @@ export interface WireLiveAsk {
 export interface WireLiveAskField {
   name: string;
   text: string;
+}
+/**
+ * The files that are others now, whoever changed them: this window, another one, an editor or an install. Only the app and the studio hear it, never a display. What changed before the open event isn't said, so a page reads its files after that one.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLiveFiles".
+ */
+export interface WireLiveFiles {
+  /**
+   * @minItems 1
+   */
+  files: [WireChanged, ...WireChanged[]];
+}
+export interface WireChanged {
+  /**
+   * packages: one was installed, changed or taken away, and with it all it brings.
+   */
+  kind: "settings" | "displays" | "connections" | "alerts" | "screens" | "widgets" | "themes" | "changes" | "packages";
+  /**
+   * As GET /api/files/<kind> has it, or the id of the package. Left out for the kinds there is one of.
+   */
+  id?: string;
+  /**
+   * The file beside the document, such as view.js or files/desk.webp. Left out: it is the document itself.
+   */
+  file?: string;
+  /**
+   * The version it has now. Of a document it is the one a save is answered with, so whoever saved it knows its own. A window can hear of its own save just before its PUT is answered. Left out: it is gone.
+   */
+  version?: string;
+}
+/**
+ * POST /api/files/<kind>/<id>/copy: makes a screen, a widget or a theme of the user's own from another one, with all its files. Answered as a save is, and refused when there is one with this id.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireMakeCopy".
+ */
+export interface WireMakeCopy {
+  /**
+   * What is copied: sidegrid/starter, f3nn3x.proxmox/rack or mine/desk.
+   */
+  from: string;
+  /**
+   * What people see. Left out: as it was.
+   */
+  title?: string;
+  /**
+   * For a screen of a package: which connection it shows of a kind, by the package and its kind as a connection says it, such as f3nn3x.proxmox/server. Left out: the only one of that kind. A card gets one when the kind it reads can be told (the plugin has one kind, or the widget's commands are all for one); for the rest, the one that was named, if one alone was named for that package. Otherwise it has none yet.
+   */
+  connections?: {
+    [k: string]: Id;
+  };
 }
 /**
  * One thing a package may do, as a person reads it.
@@ -8644,6 +8709,75 @@ export interface WirePairing {
   display?: Id;
   title?: string;
   screen?: PartName;
+}
+/**
+ * GET /api/parts: every widget, theme, screen and command there is. Those that come with Sidegrid, those of the packages that can be used, and the user's own.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireParts".
+ */
+export interface WireParts {
+  /**
+   * With widget.json as the document.
+   */
+  widgets: WirePartsPart[];
+  /**
+   * With theme.json as it is written. WireTheme has a theme as a page wears it.
+   */
+  themes: WirePartsPart[];
+  /**
+   * With screen.json as the document.
+   */
+  screens: WirePartsPart[];
+  commands: WirePartCommand[];
+}
+/**
+ * One widget, theme or screen.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WirePartsPart".
+ */
+export interface WirePartsPart {
+  /**
+   * As a screen names it: sidegrid/cpu, f3nn3x.proxmox/node or mine/desk.
+   */
+  name: string;
+  /**
+   * Another one when it is. For one of the user's own it is the version of its document, which a save says it was made from. Left out: another program holds the file.
+   */
+  version?: string;
+  /**
+   * The document itself. Left out: it can't be used now.
+   */
+  doc?: {
+    [k: string]: unknown;
+  };
+  /**
+   * What lies beside it, such as view.js, files/desk.webp or fonts/body.woff2.
+   */
+  files: WirePartFile[];
+}
+export interface WirePartFile {
+  name: string;
+  /**
+   * Another one when the file is.
+   */
+  version: string;
+}
+export interface WirePartCommand {
+  /**
+   * As an action names it. Of a package it is pkg.f3nn3x.proxmox.*.restart, with the user's connection in the place of the star.
+   */
+  name: string;
+  /**
+   * What brings it: a source such as timer, or a package.
+   */
+  of: string;
+  /**
+   * The kind of connection it is for, when the package has several.
+   */
+  connection?: string;
+  command: Command1;
 }
 /**
  * The answer to a picture that was kept.

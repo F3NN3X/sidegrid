@@ -10,8 +10,11 @@ const FOLDER: &str = "state/trash";
 pub fn put(root: &Path, doc: &Doc) -> io::Result<()> {
     let top = root.join(FOLDER);
     let folder = disk::new_folder(root, &top, &clock::stamp(clock::now()), "")?;
-    let to = folder.join(doc.kind.word()).join(doc.id());
-    disk::take(root, &doc.whole(root), &to).inspect_err(|_| {
+    let whole = doc.whole(root);
+    let end = whole.extension().map_or("", |_| ".json");
+    let to = folder.join(doc.kind.word());
+    let to = to.join(format!("{}{end}", doc.id()));
+    disk::take(root, &whole, &to).inspect_err(|_| {
         disk::remove_empty(&top, to.parent().unwrap_or(&folder));
     })
 }

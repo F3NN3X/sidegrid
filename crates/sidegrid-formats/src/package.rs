@@ -1265,7 +1265,7 @@ pub(crate) fn embedded_known() -> &'static Known {
             id: "sidegrid".to_string(),
             widgets: read(embedded::BUILTIN_WIDGETS),
             themes: read(embedded::BUILTIN_THEMES),
-            screens: read(embedded::BUILTIN_SCREENS).into_keys().collect(),
+            screens: read(embedded::BUILTIN_SCREENS),
             values: None,
             plugin_problem: None,
             plugin: None,

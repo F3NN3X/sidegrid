@@ -211,7 +211,7 @@ impl<'a> Package<'a> {
     pub fn names(&self) -> Vec<(Kind, String)> {
         let themes = self.known.themes.keys().map(|name| (Kind::Theme, name));
         let widgets = self.known.widgets.keys().map(|name| (Kind::Widget, name));
-        let screens = self.known.screens.iter().map(|name| (Kind::Screen, name));
+        let screens = self.known.screens.keys().map(|name| (Kind::Screen, name));
         let all = themes.chain(widgets).chain(screens);
         all.map(|(kind, name)| (kind, name.clone())).collect()
     }

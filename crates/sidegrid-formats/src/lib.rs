@@ -4,6 +4,7 @@ pub mod access;
 pub mod bundle;
 mod changes;
 pub mod contrast;
+mod copied;
 mod document;
 pub mod drawing;
 mod dups;
@@ -33,6 +34,7 @@ mod widget;
 pub mod worn;
 
 pub use access::{Access, asks_again};
+pub use copied::copied;
 pub use document::{Place, check_document};
 pub use finding::{Finding, Level, Report, Rule, Sink};
 pub use known::Known;

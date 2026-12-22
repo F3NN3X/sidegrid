@@ -5,6 +5,8 @@
 //! moved to `state/replaced/`, `state/set-aside/` or `state/trash/`.
 mod aside;
 mod backup;
+mod beside;
+mod copy;
 mod days;
 pub mod disk;
 mod drafts;
@@ -21,12 +23,16 @@ mod tests;
 mod text;
 mod trash;
 mod versions;
+mod watch;
 
 pub use aside::Aside;
 pub use backup::{KEPT_BY_SOURCE, Made, TOLD};
+pub use beside::all as beside;
+pub use copy::built_in_files;
 pub use kind::{Doc, Kind};
 pub use replaced::Copy;
 pub use settings::settings;
+pub use watch::{EVERY as LOOKS_EVERY, Hears, Name};
 
 use crate::log;
 use health::Health;
@@ -40,6 +46,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 use std::time::Duration;
+use watch::Watch;
 
 /// Why something was not done. Nothing has changed then.
 #[derive(Debug)]
@@ -99,6 +106,17 @@ pub struct Listed {
     pub version: Option<String>,
 }
 
+/// One of the user's own, as the studio draws and changes it.
+pub struct Own {
+    pub id: String,
+    /// None when another program holds the file.
+    pub version: Option<String>,
+    /// None when it can't be used.
+    pub doc: Option<Value>,
+    /// What lies beside it, with the version of each.
+    pub files: Vec<(String, String)>,
+}
+
 pub struct Restored {
     /// Where everything is that was replaced, from the data folder down.
     pub before: String,
@@ -121,8 +139,11 @@ pub struct Store {
     health: Health,
     /// What the user should know, by what it is about.
     notes: Mutex<BTreeMap<&'static str, String>>,
+    watch: Arc<Watch>,
 }
 
+/// A document with its bytes. None: another program holds it.
+type Found = (Doc, Option<Vec<u8>>);
 type Inside<'a> = RwLockReadGuard<'a, ()>;
 
 /// How long a start waits for the mark of a restore that another program holds.
@@ -151,6 +172,7 @@ impl Store {
             halfway: AtomicBool::default(),
             health: Health::default(),
             notes: Mutex::default(),
+            watch: Arc::default(),
         };
         if store.found(&restore::finish(root, MARK_PATIENCE)) && !store.is_new_program() {
             versions::settle(root, program, || store.make_backup(None, || {}));
@@ -441,7 +463,39 @@ impl Store {
 
     pub fn list(&self, kind: Kind) -> Result<Vec<Listed>, Refused> {
         let _inside = self.enter();
-        let mut listed = Vec::new();
+        let one = |(doc, bytes): Found| {
+            let found = bytes.as_ref().map(|b| text::usable(b, doc.format()));
+            let title = found
+                .and_then(Result::ok)
+                .and_then(|d| d.get("title")?.as_str().map(str::to_string));
+            Listed {
+                id: doc.id().to_string(),
+                title,
+                version: bytes.as_deref().map(disk::version),
+            }
+        };
+        Ok(self.each(kind)?.into_iter().map(one).collect())
+    }
+
+    /// The same with what is in them and beside them, for the kinds that have a folder each.
+    pub fn whole(&self, kind: Kind) -> Result<Vec<Own>, Refused> {
+        let _inside = self.enter();
+        let one = |(doc, bytes): Found| {
+            let beside = beside::all(&self.root, &doc.whole(&self.root), kind);
+            let beside = beside.map_err(|e| disk::refused(&e))?.into_iter();
+            Ok(Own {
+                id: doc.id().to_string(),
+                version: bytes.as_deref().map(disk::version),
+                doc: bytes.and_then(|b| text::usable(&b, doc.format()).ok()),
+                files: beside.map(|one| (one.name, one.version)).collect(),
+            })
+        };
+        self.each(kind)?.into_iter().map(one).collect()
+    }
+
+    /// Every document of a kind.
+    fn each(&self, kind: Kind) -> Result<Vec<Found>, Refused> {
+        let mut each = Vec::new();
         let mut docs = self.all(kind)?;
         for doc in replaced::marked(&self.root) {
             if doc.kind == kind && !docs.contains(&doc) {
@@ -450,24 +504,19 @@ impl Store {
         }
         for doc in docs {
             let own = self.own(&doc);
-            let _own = lock(&own);
-            let bytes = match self.bytes(&doc) {
+            let bytes = {
+                let _own = lock(&own);
+                self.bytes(&doc)
+            };
+            let bytes = match bytes {
                 Ok(Some(bytes)) => Some(bytes),
                 Ok(None) | Err(Refused::Link) => continue,
                 Err(Refused::Busy) => None,
                 Err(why) => return Err(why),
             };
-            let found = bytes.as_ref().map(|b| text::usable(b, doc.format()));
-            let title = found
-                .and_then(Result::ok)
-                .and_then(|d| d.get("title")?.as_str().map(str::to_string));
-            listed.push(Listed {
-                id: doc.id().to_string(),
-                title,
-                version: bytes.as_deref().map(disk::version),
-            });
+            each.push((doc, bytes));
         }
-        Ok(listed)
+        Ok(each)
     }
 
     /// The file as it is now, when it is the one the change was made from.
@@ -595,6 +644,7 @@ impl Store {
         if doc.kind == Kind::Settings {
             self.keep_good(&tidied);
         }
+        self.watch.saved_one(doc, &saved.version);
         Ok(saved)
     }
 
@@ -663,15 +713,23 @@ impl Store {
         Ok(findings)
     }
 
-    /// Throws a screen, a widget or a theme away. It can be taken back out of `state/trash/` for 30 days.
+    /// What the checker says about a document, were it saved now.
+    pub fn look(&self, doc: &Doc, json: &[u8]) -> Result<Vec<Finding>, Refused> {
+        let _inside = self.enter();
+        Ok(check_document(&self.root, doc.place(), &parsed(json)?))
+    }
+
+    /// Throws a screen, a widget or a theme away, or what the user changed about a theme. It can be taken back out of `state/trash/` for 30 days.
     pub fn delete(&self, doc: &Doc, from: &MadeFrom) -> Result<(), Refused> {
         let _inside = self.enter_to_change()?;
         let own = self.own(doc);
         let _own = lock(&own);
-        if !doc.kind.is_item() || self.same(doc, from)?.is_none() {
+        if !doc.kind.many() || self.same(doc, from)?.is_none() {
             return Err(Refused::Missing);
         }
-        self.change(|| trash::put(&self.root, doc).map_err(|e| disk::refused(&e)))
+        self.change(|| trash::put(&self.root, doc).map_err(|e| disk::refused(&e)))?;
+        self.watch.gone(doc);
+        Ok(())
     }
 
     /// Keeps a picture beside a screen, and gives the name the screen calls it by. The same picture twice is one file.

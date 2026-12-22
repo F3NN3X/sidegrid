@@ -3,7 +3,7 @@
 use super::{Around, Scene, items, text};
 use crate::finding::Sink;
 use crate::installed::{self, Use};
-use crate::known::{Known, OWN};
+use crate::known::{Known, OWN, plugin_of};
 use crate::limit;
 use crate::names::{PLUGIN, Scope};
 use crate::outside;
@@ -45,13 +45,12 @@ pub struct Shown {
     pub lacks: BTreeMap<String, Use>,
 }
 
-/// The packages of these parts that can't be used, and why. `owner`: the package whose screen names them.
+/// Those of these packages that can't be used, and why. `owner`: the package whose screen needs them.
 fn lacks<'a>(
     root: &Path,
     owner: Option<&str>,
-    parts: impl Iterator<Item = &'a String>,
+    packages: impl Iterator<Item = &'a str>,
 ) -> BTreeMap<String, Use> {
-    let packages = parts.filter_map(|name| Some(name.split_once('/')?.0));
     let packages: BTreeSet<_> = packages.filter(|package| package.contains('.')).collect();
     let found = packages.into_iter().map(|package| {
         let state = installed::state_for(root, owner, package);
@@ -110,8 +109,14 @@ fn shown_of(root: &Path, owner: Option<&str>, doc: Value) -> Shown {
     let all = doc.to_string();
     let is_named =
         |id: &str| all.contains(&format!("{id}/")) || all.contains(&format!("pkg.{id}."));
+    // And those that a widget of the user's own on it was made from.
+    let own = mine.widgets.iter();
+    let own = own.filter(|(id, _)| all.contains(&format!("mine/{id}")));
+    let made_from: BTreeSet<_> = own.filter_map(|(_, widget)| plugin_of(widget)).collect();
     let can_use = |id: &str| installed::state_for(root, owner, id) == Use::Yes;
-    let installed = Known::installed_of(root, |id| is_named(id) && can_use(id));
+    let installed = Known::installed_of(root, |id| {
+        (is_named(id) || made_from.contains(id)) && can_use(id)
+    });
     let mut packages = vec![&mine, embedded_known()];
     packages.extend(&installed);
     let around = Around {
@@ -132,6 +137,7 @@ fn shown_of(root: &Path, owner: Option<&str>, doc: Value) -> Shown {
         widgets: BTreeMap::new(),
         themes: BTreeMap::new(),
         gone: BTreeSet::new(),
+        unread: BTreeSet::new(),
     };
     walk.screen(&doc);
     let mut uses = Uses {
@@ -163,7 +169,10 @@ fn shown_of(root: &Path, owner: Option<&str>, doc: Value) -> Shown {
         uses,
         widgets,
         themes,
-        lacks: lacks(root, owner, gone.iter()),
+        lacks: lacks(root, owner, {
+            let of_gone = gone.iter().filter_map(|name| Some(name.split_once('/')?.0));
+            of_gone.chain(walk.unread.iter().map(String::as_str))
+        }),
         gone,
     }
 }
@@ -183,6 +192,7 @@ pub(super) fn reach(doc: &Value, scope: &Scope<'_>, around: &Around<'_>, used: &
         widgets: BTreeMap::new(),
         themes: BTreeMap::new(),
         gone: BTreeSet::new(),
+        unread: BTreeSet::new(),
     };
     walk.screen(&doc);
     *used = walk.used;
@@ -220,6 +230,8 @@ struct Walk<'a> {
     widgets: BTreeMap<String, Value>,
     themes: BTreeMap<String, Value>,
     gone: BTreeSet<String>,
+    /// The packages whose plugin a widget of the user's own reads, and that can't be read.
+    unread: BTreeSet<String>,
 }
 
 impl Walk<'_> {
@@ -275,7 +287,18 @@ impl Walk<'_> {
             self.gone.insert(name.to_string());
             return;
         };
+        // Only what is the user's own reads the plugin of another package as its own.
+        let plugin = plugin_of(found).filter(|_| package == "mine");
+        let known = plugin.map_or(known, |id| self.scene.uses(id));
+        if let Some(id) = plugin.filter(|_| known.is_none()) {
+            self.unread.insert(id.to_string());
+        }
         match known.filter(|known| known.plugin.is_some()) {
+            Some(known) if plugin.is_some() => {
+                let mut own = found.clone();
+                own.as_object_mut().map(|own| own.remove("source"));
+                self.of_plugin(card, known, &own);
+            }
             Some(known) => self.of_plugin(card, known, found),
             None => widget::uses(found, card, None, self.scope, self.scene, &mut self.used),
         }

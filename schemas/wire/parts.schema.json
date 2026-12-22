@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireParts",
+  "description": "GET /api/parts: every widget, theme, screen and command there is. Those that come with Sidegrid, those of the packages that can be used, and the user's own.",
+  "type": "object",
+  "properties": {
+    "widgets": {
+      "type": "array",
+      "description": "With widget.json as the document.",
+      "items": {
+        "$ref": "#/$defs/part"
+      }
+    },
+    "themes": {
+      "type": "array",
+      "description": "With theme.json as it is written. WireTheme has a theme as a page wears it.",
+      "items": {
+        "$ref": "#/$defs/part"
+      }
+    },
+    "screens": {
+      "type": "array",
+      "description": "With screen.json as the document.",
+      "items": {
+        "$ref": "#/$defs/part"
+      }
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WirePartCommand",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "As an action names it. Of a package it is pkg.f3nn3x.proxmox.*.restart, with the user's connection in the place of the star."
+          },
+          "of": {
+            "type": "string",
+            "description": "What brings it: a source such as timer, or a package."
+          },
+          "connection": {
+            "type": "string",
+            "description": "The kind of connection it is for, when the package has several."
+          },
+          "command": {
+            "$ref": "../command.schema.json"
+          }
+        },
+        "required": [
+          "name",
+          "of",
+          "command"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "widgets",
+    "themes",
+    "screens",
+    "commands"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "part": {
+      "type": "object",
+      "description": "One widget, theme or screen.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "As a screen names it: sidegrid/cpu, f3nn3x.proxmox/node or mine/desk."
+        },
+        "version": {
+          "type": "string",
+          "description": "Another one when it is. For one of the user's own it is the version of its document, which a save says it was made from. Left out: another program holds the file."
+        },
+        "doc": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "The document itself. Left out: it can't be used now."
+        },
+        "files": {
+          "type": "array",
+          "description": "What lies beside it, such as view.js, files/desk.webp or fonts/body.woff2.",
+          "items": {
+            "type": "object",
+            "title": "WirePartFile",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string",
+                "description": "Another one when the file is."
+              }
+            },
+            "required": [
+              "name",
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "name",
+        "files"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

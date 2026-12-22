@@ -12,7 +12,7 @@ mod web;
 mod zones;
 
 use crate::explain::join;
-use crate::finding::{Rule, Sink};
+use crate::finding::{Level, Rule, Sink};
 use crate::names::{PLUGIN, Scope, nearest};
 use crate::screen::Scene;
 use crate::used::Used;
@@ -38,7 +38,15 @@ pub fn check(
 ) {
     let named = doc.get("source").and_then(Value::as_str);
     let source = named.or(plugin.then_some(PLUGIN));
-    if let Some(id) = named.filter(|id| !scope.has_source(id)) {
+    if let Some(id) = named.filter(|id| scope.is_absent(id)) {
+        sink.add(
+            Level::Note,
+            Rule::Names,
+            "source",
+            format!("{id} can't be used now, so what is read of it is not checked"),
+            "install the package again, or name another source",
+        );
+    } else if let Some(id) = named.filter(|id| !scope.has_source(id)) {
         sink.error(
             Rule::Names,
             "source",

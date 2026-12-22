@@ -229,6 +229,10 @@ impl Check<'_> {
             );
             return;
         }
+        // Its source can't be read, or isn't there, which has been said.
+        if self.source_missing && name.starts_with("this.") {
+            return;
+        }
         let Some(def) = self.scope.command(name) else {
             let mut names: Vec<String> = self.scope.command_names().map(str::to_string).collect();
             if name.starts_with("this.") {

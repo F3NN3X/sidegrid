@@ -1,11 +1,12 @@
 import { expect, it } from "vitest";
 import pc from "../../../builtin/sources/pc/source.json";
 import cases from "../../../tests/cases/names.json";
-import type { Widget } from "../../formats/types";
+import type { Widget, WireShownConnection } from "../../formats/types";
 import { Known } from "./known";
 import { Names } from "./names";
 import type { Info } from "./reading";
 import { named } from "./rows";
+import { shownOn } from "./several";
 import { Stats } from "./stats";
 
 it("asks the server only for what the screen may have, and never for what is no name", () => {
@@ -132,4 +133,10 @@ it("gives a row of several connections, and the first of those written alike, th
   );
   const [home, away] = ["home", "away"].map((id) => `pkg.a.b.${id}.disks.disk-1.load`);
   expect(past.filter((one) => one !== undefined)).toEqual([home, away]);
+});
+
+it("shows the connections of what a copied widget reads, and not of the folder it is in", () => {
+  const all = [{ id: "home", name: "Home", of: "pkg.a.b" }] as WireShownConnection[];
+  const card = { id: "a", widget: "mine/w", connections: "all" } as const;
+  expect(shownOn(card, all, "pkg.a.b")?.map((one) => one.source)).toEqual(["pkg.a.b.home"]);
 });

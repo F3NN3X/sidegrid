@@ -1,6 +1,6 @@
 //! One file of a data folder, checked before it is written: what is held against it is what lies in the folder now.
 use crate::finding::{Finding, Rule, Sink};
-use crate::known::Known;
+use crate::known::{Known, plugin_of};
 use crate::package::{embedded_catalog, embedded_known};
 use crate::screen::{self, Around};
 use crate::used::Used;
@@ -106,7 +106,17 @@ fn check(root: &Path, place: Place<'_>, doc: &Value) -> Vec<Finding> {
     let mut used = Used::default();
     let mut packages = vec![&mine, embedded_known()];
     match place {
-        Place::Widget(_) => widget::check(doc, dir, &scope, false, &mut used, &mut sink),
+        Place::Widget(_) => {
+            let package = plugin_of(doc);
+            let found = package.and_then(|of| Known::installed_of(root, |id| id == of).pop());
+            let found = found.filter(|known| known.plugin.is_some());
+            let scope = match (&found, package) {
+                (Some(known), _) => names::Scope::new(known.whole()),
+                (None, Some(package)) => scope.without(package),
+                (None, None) => scope,
+            };
+            widget::check(doc, dir, &scope, false, &mut used, &mut sink);
+        }
         Place::Theme(_) => theme::check(doc, dir, None, &packages, &mut sink),
         _ => {
             let installed = Known::installed(root);
