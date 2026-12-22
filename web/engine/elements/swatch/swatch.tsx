@@ -2,6 +2,7 @@ import type { Swatch } from "../../../formats/types";
 import type { Scope } from "../../scope";
 import { paint } from "../../theme/paint";
 import type { Look } from "../../values/readers";
+import { mark } from "../../write";
 import { common } from "../common";
 import { SERIES } from "../share/share";
 
@@ -10,7 +11,8 @@ export function SwatchElement({ spec, scope }: { spec: Swatch; scope: Scope }) {
   const start = (node: HTMLElement) => {
     const read = scope.raw(spec.swatch);
     return (look: Look) => {
-      const [{ value }, outfit] = [read(look), scope.worn(look)];
+      const [{ value, isOld }, outfit] = [read(look), scope.worn(look)];
+      mark(node, "data-old", isOld ? "" : undefined);
       const color =
         typeof value === "number" && Number.isInteger(value) && value > 0
           ? `var(--own-series-${((value - 1) % SERIES) + 1})`

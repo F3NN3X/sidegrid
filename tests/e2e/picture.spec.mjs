@@ -112,6 +112,22 @@ test("only what makes room is dropped, and never a graph for a long name", async
   expect(narrow).toEqual([]);
 });
 
+test("every element there is gets drawn", async ({ page }) => {
+  const failed = [];
+  page.on("pageerror", (error) => failed.push(error.message));
+  page.on("console", (message) => message.type() === "error" && failed.push(message.text()));
+  // With `big`, which it has from the start, it picks a small layout instead of its view. Its pictures are nobody's, so none is
+  // waited for.
+  const settings = `settings=${encodeURIComponent('{"big":false}')}`;
+  await drawn(page, "everything", `widget=f3nn3x.everything/all&sizes=1600x4000&samples=missing&${settings}`);
+  const later = await page.locator("[data-later]").evaluateAll((all) => all.map((one) => one.dataset.later));
+  expect([...new Set(later)].sort()).toEqual(["video", "web"]);
+  expect(await page.locator(".trouble").count()).toBe(0);
+  for (const element of ["blocks", "chart", "clock", "rings", "timeline", "toggle"])
+    expect(await page.locator(`.${element}`).count(), element).toBeGreaterThan(0);
+  expect(failed).toEqual([]);
+});
+
 test("a graph of a value that is many readings itself is drawn", async ({ page }) => {
   await drawn(page, "forecast-hours", "widget=sidegrid/forecast&sizes=756x432&samples=usual");
   const line = await page.locator(".trend .line").first().getAttribute("d");

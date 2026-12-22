@@ -6,6 +6,7 @@
 // The themes are those that come with Sidegrid, and the ones the checker is tried on.
 // What there is to say of the pictures is in window.pictures, when all of them are drawn.
 import { createRoot } from "react-dom/client";
+import everything from "../../crates/sidegrid-formats/tests/fixtures/packages/f3nn3x.everything/widgets/all/widget.json";
 import { namesIn } from "../engine/logic/condition";
 import type { Drawn, Source } from "../engine/source";
 import { Stage } from "../engine/stage";
@@ -22,6 +23,11 @@ const files = <T,>(found: Files<unknown>): Files<T> =>
 const widgets = files<Widget>(
   import.meta.glob("../../builtin/widgets/*/widget.json", { eager: true, import: "default" }),
 );
+/**
+ * The test package's widget that names every element: it is held to being drawn. Without its `needs`, which use every form of a condition
+ * and so never hold all at once.
+ */
+widgets["f3nn3x.everything/all"] = { ...everything, needs: undefined } as unknown as Widget;
 const screens = files<Screen>(
   import.meta.glob("../../builtin/screens/*/screen.json", { eager: true, import: "default" }),
 );
@@ -181,10 +187,9 @@ const ofTheme = ({ said, whole }: Outfit): Pick<Problem, "what" | "of">[] => [
 function laterIn({ screen }: Picture): Pick<Problem, "what" | "of">[] {
   const used = screen.pages.flatMap(({ cards }) => cards.map(({ widget }) => widgets[widget]));
   const found = [];
-  // A widget's own picture behind it is drawn. One behind an element, and a video, aren't yet.
-  const views = used.map((widget) => [widget?.view, widget?.layouts]);
-  if (used.some((widget) => widget?.backdrop?.video) || JSON.stringify([screen, views]).includes('"backdrop":'))
-    found.push("backdrop");
+  // A picture behind a card or an element is drawn. A video isn't yet.
+  const views = used.map((widget) => [widget?.view, widget?.layouts, widget?.backdrop]);
+  if (/"backdrop":\{[^{}]*"video":/.test(JSON.stringify(views))) found.push("backdrop");
   const pictures = [screen, ...screen.pages].map(({ background }) => background?.picture);
   if (pictures.some((name) => /^https?:/.test(name ?? ""))) found.push("picture from the internet");
   return found.map((of) => ({ what: "later", of }));

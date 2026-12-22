@@ -1,0 +1,85 @@
+.timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 56px;
+  min-width: 120px;
+  overflow: hidden;
+}
+.timeline > .field {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+}
+.timeline .span {
+  position: absolute;
+  min-width: 4px;
+  padding: 1px;
+  container-type: size;
+}
+.timeline .span > div {
+  height: 100%;
+  overflow: hidden;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--own-series-1) 22%, transparent);
+  border-inline-start: 3px solid var(--own-series-1);
+}
+.timeline .span > div > * {
+  max-width: 100%;
+}
+.timeline [data-gone] {
+  display: none;
+}
+/* A block too small for what stands in it is only a block. */
+@container (max-width: 40px) or (max-height: 20px) {
+  .timeline .span > div > * {
+    display: none;
+  }
+}
+@container (max-height: 26px) {
+  .timeline .span > div {
+    padding-block: 0;
+  }
+}
+.timeline .field > .text,
+.timeline .unknown {
+  display: none;
+  position: absolute;
+  inset: 0;
+  align-content: center;
+  text-align: center;
+}
+.timeline[data-nothing]:not([data-unknown]) .field > .text,
+.timeline[data-unknown] .unknown {
+  display: block;
+}
+.timeline .now {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  translate: -50%;
+  background: var(--shape-accent);
+}
+.timeline > .probe {
+  position: absolute;
+  visibility: hidden;
+}
+.timeline > .probe,
+.timeline > .hours {
+  font-size: max(11px, calc(11px * var(--text)));
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.timeline > .hours {
+  position: relative;
+  flex: none;
+  height: 1.1em;
+  line-height: 1.1;
+}
+.timeline .hours > span {
+  position: absolute;
+  top: 0;
+}

@@ -1,0 +1,50 @@
+.clock {
+  position: relative;
+  min-width: 56px;
+  min-height: 56px;
+  container-type: size;
+}
+.col > .clock {
+  align-self: stretch;
+}
+.clock > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke-linecap: round;
+}
+.clock .face {
+  fill: color-mix(in srgb, var(--own-track) 45%, transparent);
+  stroke: var(--own-track);
+  stroke-width: 1.5;
+}
+.clock .tick {
+  stroke: var(--text-label);
+  stroke-width: 1.4;
+}
+.clock .tick.main {
+  stroke: var(--text-text);
+  stroke-width: 2.6;
+}
+.clock .hand {
+  stroke: var(--text-text);
+  stroke-width: 4.4;
+  transform-origin: 50px 50px;
+}
+.clock .minute {
+  stroke-width: 3;
+}
+.clock .second {
+  stroke: var(--shape-lit);
+  stroke-width: 1.4;
+}
+.clock .hand[data-gone] {
+  display: none;
+}
+.clock .pin {
+  fill: var(--shape-lit);
+}
+.clock[data-none] {
+  opacity: 0.45;
+}

@@ -57,18 +57,24 @@ export function partsIn(body: HTMLElement): Parts {
   const all = <N extends Element = HTMLElement>(selector: string) => [...body.querySelectorAll<N>(selector)];
   const lists = all(".list");
   const texts = new Map<string, HTMLElement[]>();
-  for (const text of all(`.text:not(.more, ${MESSAGE})`)) {
+  // What stands in a block of a timeline has the room its time gives it, and decides no size.
+  for (const text of all(`.text:not(.more, .span .text, ${MESSAGE})`)) {
     const group = groupOf(text, lists);
     texts.set(group, [...(texts.get(group) ?? []), text]);
   }
   return {
     body,
-    boxes: [body, ...all(".row, .col, .number:not([data-slotted]), .stat, .rows, .list[data-none], .idle")],
+    boxes: [
+      body,
+      ...all(".row, .col, .number:not([data-slotted]), .stat, .rows, .list[data-none], .idle").filter(
+        (box) => !box.closest(".span"),
+      ),
+    ],
     texts,
     under: underIn(all(".col"), lists),
     headings: all(".heading"),
     drops: all("[data-drop]").map((node) => [Number(node.getAttribute("data-drop")), node]),
-    drawings: all(".gauge, .trend, .heat, .meter, .spectrum, .fader, .bar[data-upright]"),
+    drawings: all(".gauge, .rings, .clock, .timeline, .trend, .heat, .meter, .spectrum, .fader, .bar[data-upright]"),
     lists,
     // What stands side by side and shares the height is a drawing each: one that can be seen says more than two that can't.
     leastRows: body.querySelector(`.rows:not(${BESIDE})`) ? LEAST_ROWS : 1,
@@ -191,7 +197,7 @@ export const isUseless = ({ texts }: Parts) =>
 /** The least each drawing keeps of its size, however large the text beside it can become. */
 export const leastOf = ({ drawings }: Parts) =>
   drawings.map((node): [width: number, height: number] => {
-    const least = node.matches(".trend, .heat") ? GRAPH : DRAWING;
+    const least = node.matches(".trend, .heat, .timeline") ? GRAPH : DRAWING;
     return [node.offsetWidth * least, node.offsetHeight * least];
   });
 
