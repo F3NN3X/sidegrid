@@ -4,10 +4,12 @@ import { Empty } from "../../ui/note.tsx";
 import { Tips } from "../../ui/tip.tsx";
 import { files } from "../files/use.ts";
 import { begin, useAddress } from "./address.ts";
+import { openSettings } from "./app.ts";
 import { useClosing } from "./closing.ts";
 import { Dock } from "./dock.tsx";
 import { useFocusKept } from "./focus.ts";
 import styles from "./frame.module.css";
+import { isKey } from "./keys/list.ts";
 import { Layout, TellListed } from "./layout.tsx";
 import { useLook } from "./look.ts";
 import { Messages } from "./messages.tsx";
@@ -66,11 +68,25 @@ function Broken({ section, again }: { section: Section; again: () => void }) {
 
 const save = () => files.lastSave();
 
+/** As in many programs, wherever the keys are. */
+function useSettingsKey() {
+  useEffect(() => {
+    const hear = (event: KeyboardEvent) => {
+      if (event.repeat || !isKey(event, "settings")) return;
+      event.preventDefault();
+      openSettings();
+    };
+    window.addEventListener("keydown", hear);
+    return () => window.removeEventListener("keydown", hear);
+  }, []);
+}
+
 /** The studio's window: the dock and the top line, and the section that the address names. */
 export function Frame() {
   useLook();
   useFocusKept();
   useClosing(save);
+  useSettingsKey();
   const { section: name, rest } = useAddress();
   const here = SECTIONS.find((section) => section.id === name) ?? SECTIONS[0];
   useEffect(() => {

@@ -2,7 +2,8 @@
 use super::Shared;
 use super::answer::{Answer, json};
 use super::table::is_app;
-use axum::extract::{ConnectInfo, State};
+use crate::listen::Way;
+use axum::extract::{ConnectInfo, Extension, State};
 use axum::http::{HeaderMap, StatusCode};
 use sidegrid_formats::types::{WireAside, WireCopy, WireData, WireStatus};
 use std::net::SocketAddr;
@@ -11,6 +12,7 @@ use std::sync::Arc;
 pub async fn status(
     State(shared): State<Arc<Shared>>,
     ConnectInfo(from): ConnectInfo<SocketAddr>,
+    Extension(way): Extension<Way>,
     headers: HeaderMap,
 ) -> Answer {
     let mut status = WireStatus {
@@ -18,7 +20,7 @@ pub async fn status(
         started: None,
         data: None,
     };
-    if is_app(from.ip(), &headers, &shared.token) {
+    if is_app(from.ip(), &headers, &way.token) {
         status.started = Some(shared.started.clone());
         let data = shared.files(|store| {
             let told = |a: crate::store::Aside| WireAside {

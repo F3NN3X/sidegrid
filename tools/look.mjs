@@ -20,15 +20,23 @@ const WINDOWS = [
 ];
 /** A usual screen at 150 %. */
 const LARGE = { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 };
+/** The windows beside the studio: the least there is, the usual one, and a large one. Then the least at 150 % (desktop/src/windows.rs). */
+const BESIDE = [
+  { width: 760, height: 520 },
+  { width: 1000, height: 720 },
+  { width: 1600, height: 940 },
+];
+const BESIDE_LARGE = { viewport: { width: 507, height: 347 }, deviceScaleFactor: 1.5 };
 const AT_ONCE = 4;
 
 /**
  * What the studio is looked at in: a file per section in look/states/, which has its name.
  *   name      what the picture is called
  *   at        where it is, when that is not just the section
+ *   window    which of the app's other windows it is, such as "settings"
  *   files     what the user has made, by its name in the server's files. Those of all states are there for each of them
  *   before    what else lies in the server's folder, put there by a function that is given it
- *   answers   what the server is made to say, by its path. "gone": it doesn't answer. `{ events }`: a stream. A function: what it says
+ *   answers   what the server is made to say, by its path. "gone": it doesn't answer. `{ events }`: a stream. `{ refuses }`: no, and why. A function: what it says
  *             itself, changed. Left out, it says it itself
  *   until     what is there when it can be looked at
  *   act       what is pressed first
@@ -94,11 +102,16 @@ async function open(state, options) {
           const own = await fetch(server.display() + path.slice(1), { headers: { authorization: `Bearer ${token}` } });
           return route.fulfill({ json: answer(await own.json()) });
         }
+        if (answer.refuses) return route.fulfill({ status: 422, json: { error: answer.refuses } });
         const isStream = answer.events !== undefined;
         return route.fulfill(isStream ? { contentType: "text/event-stream", body: answer.events } : { json: answer });
       },
     );
-  await page.goto(server.studio(state.at ?? state.section));
+  if (state.window) {
+    // As in the app, which these windows are always in.
+    await page.addInitScript("window.__TAURI_INTERNALS__ = { invoke: async () => {} }");
+    await page.goto(server.studio(state.at).replace("/studio/", `/studio/?window=${state.window}`));
+  } else await page.goto(server.studio(state.at ?? state.section));
   await giveToken(page, token);
   await state.until(page).first().waitFor();
   await state.act?.(page);
@@ -122,14 +135,15 @@ async function take(page, name) {
 
 async function look(state) {
   const name = `${state.section}-${state.name}`;
+  const windows = state.window ? BESIDE : WINDOWS;
   /** What was found, with the pictures it is in. */
   const found = new Map();
   const add = (list, where) => {
     for (const what of list) found.set(what, [...(found.get(what) ?? []), where]);
   };
   try {
-    const usual = await open(state, { viewport: WINDOWS[1] });
-    for (const window of WINDOWS) {
+    const usual = await open(state, { viewport: windows[1] });
+    for (const window of windows) {
       await usual.page.setViewportSize(window);
       await state.open?.(usual.page);
       for (const light of [false, true]) {
@@ -141,7 +155,7 @@ async function look(state) {
       }
     }
     await usual.page.close();
-    const large = await open(state, LARGE);
+    const large = await open(state, state.window ? BESIDE_LARGE : LARGE);
     await state.open?.(large.page);
     add(await take(large.page, `${name}-150`), "150");
     await large.page.close();

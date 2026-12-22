@@ -13,20 +13,33 @@ function wear() {
   document.documentElement.dataset.look = isLight ? "light" : "dark";
 }
 
+/** What was chosen is worn at once, here and in the other windows. */
+export function wearLook(chosen: Mode) {
+  mode = chosen ?? "dark";
+  keep("look", mode);
+  wear();
+}
+
+/** It was chosen in another window. */
+function follow({ key }: StorageEvent) {
+  if (key !== "studio.look") return;
+  mode = kept("look") as Mode;
+  wear();
+}
+
 /** Dark, until the settings say something else. What they said last is worn before the server is there, so nothing flashes. */
 export function useLook() {
   useEffect(() => {
     mode = (kept("look") as Mode) ?? "dark";
     wear();
     windows.addEventListener("change", wear);
+    window.addEventListener("storage", follow);
     const stop = onServer(async () => {
       try {
         const answer = await ask("/api/files/settings");
         // Without a file nobody has chosen anything.
         if (!answer.ok && answer.status !== 404) return;
-        mode = (answer.ok && ((await answer.json()) as Settings).look?.mode) || "dark";
-        keep("look", mode);
-        wear();
+        wearLook((answer.ok && ((await answer.json()) as Settings).look?.mode) || "dark");
       } catch {
         // It stays as it is.
       }
@@ -34,6 +47,7 @@ export function useLook() {
     return () => {
       stop();
       windows.removeEventListener("change", wear);
+      window.removeEventListener("storage", follow);
     };
   }, []);
 }

@@ -4,6 +4,7 @@ import type { Around } from "../../draw/around.ts";
 import { lastOpen, ownOf } from "../../draw/own.ts";
 import { widgetsOf } from "../../pick/widget/kinds.ts";
 import { go } from "../address.ts";
+import { openSettings } from "../app.ts";
 import { chooseFile } from "../open/files.tsx";
 import { SECTIONS } from "../sections.ts";
 import type { Thing } from "./find.ts";
@@ -21,6 +22,7 @@ const action = (title: string, run: () => void): Thing => ({ id: `do:${title}`, 
 function places(): Thing[] {
   return [
     ...SECTIONS.filter(({ of }) => !of).map(({ id, title }) => section(id, title, () => go(id))),
+    section("settings", "Settings", openSettings),
     section("values", "All values", () => go("sources", "values")),
     section("connections", "Connections", () => go("sources", "connections")),
     section("agents", "Coding agents", () => go("sources", "agents")),

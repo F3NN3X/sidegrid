@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { forget, leave } from "./unsaved.tsx";
+import { leave } from "./unsaved.tsx";
 
 /** Where the user is: `#sources/values` is the section `sources`, and in it `values`. */
 export interface Address {
@@ -34,10 +34,18 @@ function follow() {
   for (const call of followers) call();
 }
 
+/** How often it was asked, and how the last question is taken back. */
+let asked = 0;
+let takeBack = () => {};
+
 /** The browser is there already. The studio stays where it is until the user has said that what is typed can go. */
 window.addEventListener("hashchange", () => {
-  if (location.hash === written) forget();
-  else leave(follow, { stay: () => entry && navigation.traverseTo(entry) });
+  // The user is back where the question began.
+  if (location.hash === written) return takeBack();
+  asked += 1;
+  const own = asked;
+  // Asked again on the way further back, only the last one leads back.
+  takeBack = leave(follow, { stay: () => own === asked && entry && navigation.traverseTo(entry) });
 });
 
 const listen = (call: () => void) => {
@@ -59,7 +67,7 @@ export function go(...parts: [section: string, ...rest: string[]]) {
   });
 }
 
-/** An address that names no section there is becomes that of this one. */
+/** The address becomes that of this section, and the back button knows nothing of it: also of one that named none there is. */
 export function begin(section: string) {
   history.replaceState(null, "", hashOf([section]));
   follow();

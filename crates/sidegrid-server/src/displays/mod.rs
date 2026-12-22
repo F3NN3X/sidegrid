@@ -1,5 +1,6 @@
 //! The displays and the remotes: which there are, how a new one is let in, who shows which key, and how one is sent away.
 pub mod keys;
+mod left;
 pub mod may;
 pub mod pairing;
 mod remotes;
@@ -7,10 +8,11 @@ mod remotes;
 use crate::store::{Doc, Kind, Refused, Store};
 use crate::values::Values;
 use keys::Wrong;
+use left::{Left, Ports};
 use pairing::{Fetched, Given, Pairing};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::net::IpAddr;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
@@ -61,6 +63,17 @@ struct Known {
     /// The keys, as they are kept, of whoever was sent away while a file could not be written. They are good for nothing, whatever
     /// the file says once it can be read.
     gone: HashSet<String>,
+    /// The port where the server is, all that are its own by now, and the one where each key was shown last, as it is kept.
+    port: u16,
+    ours: HashSet<u16>,
+    ports: HashMap<String, u16>,
+    /// Where the server was when it ran last. Whoever hasn't come since is taken to be there.
+    first: u16,
+    /// Whose keys are gone because the server left their port (`left.rs`).
+    left: Vec<Left>,
+    kept_ports: Option<Ports>,
+    /// The displays' file was read since the start.
+    is_read: bool,
 }
 
 /// Why nobody was sent away, or not for good.
@@ -117,11 +130,21 @@ fn list(doc: &Value) -> Vec<Value> {
 }
 
 impl Displays {
-    pub fn new(store: Arc<Store>, values: Arc<Values>) -> Self {
+    pub fn new(store: Arc<Store>, values: Arc<Values>, port: u16) -> Self {
+        let last = left::last(&store);
+        let first = last.as_ref().map_or(port, |last| last.port);
+        let left = last.map(|last| last.left).unwrap_or_default();
         let displays = Self {
             store,
             values,
-            known: Mutex::default(),
+            known: Mutex::new(Known {
+                gone: left.iter().map(|left| left.key.clone()).collect(),
+                port,
+                ours: HashSet::from([port]),
+                first,
+                left,
+                ..Known::default()
+            }),
             files: Mutex::default(),
             pairing: Mutex::default(),
             wrong: Mutex::default(),
@@ -139,6 +162,7 @@ impl Displays {
         };
         let found = serde_json::from_slice(&found.json).unwrap_or_default();
         let mut displays = list(&found);
+        self.leave_lost(&displays);
         if self.without_gone(&mut displays) {
             let written = self.store.amend(&doc(), &|doc| {
                 if let Some(all) = doc.get_mut("displays").and_then(Value::as_array_mut) {
@@ -152,6 +176,8 @@ impl Displays {
         if differs {
             self.put(displays);
         }
+        lock(&self.known).is_read = true;
+        self.keep_ports();
         differs
     }
 
@@ -220,6 +246,16 @@ impl Displays {
             }
         }
         found
+    }
+
+    /// Whoever was let in came by this port.
+    pub fn came_by(&self, caller: &Caller, port: u16) {
+        if let Caller::Display { key, .. } = caller {
+            let mut known = lock(&self.known);
+            if known.ports.get(key) != Some(&port) {
+                known.ports.insert(key.clone(), port);
+            }
+        }
     }
 
     /// A key that is nobody's came from here. Whether those are too many by now.
@@ -292,6 +328,10 @@ impl Displays {
                 }
                 all.push(new);
             })?;
+            // Whoever waits for it waits there.
+            let mut known = lock(&self.known);
+            let port = known.port;
+            known.ports.insert(hash.to_string(), port);
             Ok(id)
         })
     }

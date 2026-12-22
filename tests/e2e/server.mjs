@@ -1,5 +1,6 @@
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -14,6 +15,14 @@ export async function listen(server) {
     if (server.listening) await new Promise((done) => server.close(done));
     await new Promise((done) => server.listen(0, "127.0.0.1", done));
   } while (UNSAFE.has(server.address().port));
+}
+
+export async function freePort() {
+  const any = createServer();
+  await listen(any);
+  const { port } = any.address();
+  await new Promise((done) => any.close(done));
+  return port;
 }
 
 /**

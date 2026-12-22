@@ -48,7 +48,7 @@ impl World {
         let store = Arc::new(Store::open(&root, "2.0.0"));
         let readings = Arc::new(Readings::open(Arc::clone(&store)));
         let values = Values::new(Arc::clone(&store), readings, sources);
-        let displays = Arc::new(Displays::new(Arc::clone(&store), Arc::clone(&values)));
+        let displays = Arc::new(Displays::new(Arc::clone(&store), Arc::clone(&values), 1));
         let parts = Parts {
             store,
             values,

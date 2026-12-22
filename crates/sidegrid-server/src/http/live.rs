@@ -5,6 +5,7 @@ use super::patient::Writing;
 use super::{Shared, asked};
 use crate::displays::Caller;
 use crate::displays::may::May;
+use crate::listen::Way;
 use crate::live::{self, NotTaken};
 use crate::logic::No;
 use crate::values::pattern::Pattern;
@@ -49,6 +50,7 @@ pub async fn live(
     State(shared): App,
     Extension(writing): Extension<Arc<Writing>>,
     Extension(caller): Extension<Caller>,
+    Extension(way): Extension<Way>,
     uri: Uri,
 ) -> Answer {
     let named = asked(&uri, "display");
@@ -75,7 +77,8 @@ pub async fn live(
         Caller::App => Some(Arc::clone(&shared).files(|store| Ok(store.hear())).await?),
         _ => None,
     };
-    let feed = live::connect(&shared.values, names, who, shows_asks, files, writing, stop);
+    let line = (writing, way.spot.port);
+    let feed = live::connect(&shared.values, names, who, shows_asks, files, line, stop);
     let feed = feed.ok_or_else(|| {
         let say = format!(
             "There are {} live connections, and there can't be more.",

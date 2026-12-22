@@ -4,25 +4,37 @@ import { useClosing } from "./closing.ts";
 import { useFocusKept } from "./focus.ts";
 import styles from "./frame.module.css";
 import { useLook } from "./look.ts";
+import { Messages } from "./messages.tsx";
 import top from "./top.module.css";
 import { Line } from "./top.tsx";
 import { LeaveQuestion } from "./unsaved.tsx";
 
+interface Props {
+  title: string;
+  /** What else is in the top line. */
+  tools?: ReactNode;
+  /** Saves what waits, before the window closes. */
+  save?: () => Promise<unknown>;
+  children: ReactNode;
+}
+
 /** A window beside the studio: the top line, and what it is for. */
-export function Beside({ title, children }: { title: string; children: ReactNode }) {
+export function Beside({ title, tools, save, children }: Props) {
   useLook();
   useFocusKept();
-  useClosing();
+  useClosing(save);
   return (
     <div className={styles.frame}>
       <Line>
         <div className={top.own}>
           <h1>{title}</h1>
+          {tools}
         </div>
       </Line>
       <main className={styles.beside} tabIndex={-1}>
         {children}
       </main>
+      <Messages />
       <LeaveQuestion />
       <Tips />
     </div>

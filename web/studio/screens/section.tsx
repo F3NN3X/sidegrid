@@ -27,6 +27,7 @@ import { give, shownOf } from "./changes.ts";
 import { deleteScreen, forget, namedBy, takeBack, useDeleted } from "./deleted.ts";
 import { DisplayCard } from "./display-card.tsx";
 import { DisplayDetails } from "./display-details.tsx";
+import { LeftNote } from "./left-note.tsx";
 import { LetIn, PAGE } from "./let-in.tsx";
 import { NewScreen } from "./new-screen.tsx";
 import { inOrder, moved, type Order, useOrder, type View } from "./order.ts";
@@ -333,6 +334,7 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
               </Empty>
             ) : (
               <>
+                <LeftNote displays={displays} others={hasOthers} />
                 <div className={styles.grid}>
                   {displays.map((display) => (
                     <DisplayCard

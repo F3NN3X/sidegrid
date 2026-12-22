@@ -1,0 +1,7 @@
+{
+  "identifier": "settings",
+  "description": "What only the window for Settings does.",
+  "windows": ["settings"],
+  "remote": { "urls": ["http://studio.localhost:*"] },
+  "permissions": ["settings"]
+}

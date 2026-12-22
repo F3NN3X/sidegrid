@@ -1,12 +1,320 @@
-import { Empty } from "../../ui/note.tsx";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { Settings, WireStatus } from "../../formats/types.ts";
+import { Button, Buttons } from "../../ui/button.tsx";
+import { Text } from "../../ui/field.tsx";
+import { Entry } from "../../ui/list.tsx";
+import { Empty, Note } from "../../ui/note.tsx";
+import type { State } from "../files/document.ts";
+import { troubleOf } from "../files/trouble.ts";
+import { files, useFile } from "../files/use.ts";
+import { Line } from "../form/line.tsx";
+import { begin, useAddress } from "../frame/address.ts";
+import { inApp, openFolder, restartServer, settingsChanged } from "../frame/app.ts";
 import { Beside } from "../frame/beside.tsx";
+import { TEXTS, useKeys } from "../frame/keys.ts";
+import { wearLook } from "../frame/look.ts";
+import { say } from "../frame/messages.tsx";
+import { useUnsaved } from "../frame/unsaved.tsx";
+import { useWrong } from "../frame/wrong.ts";
+import { ask, onServer, whyNot } from "../server.ts";
+import { isChosen } from "./draft.ts";
+import { ROWS as ALL, GROUPS, type Row, search } from "./rows.ts";
+import styles from "./settings.module.css";
+import { valueAt, withValue } from "./values.ts";
+import { WAYS } from "./ways.tsx";
 
+const save = () => files.lastSave();
+/** Without a file nobody has chosen anything. */
+const NONE: Settings = { format: 1 };
+
+/** Those there are here. */
+const ROWS = ALL.filter(({ isOfApp }) => inApp || !isOfApp);
+const shown = GROUPS.filter(({ id }) => ROWS.some(({ group }) => group === id));
+
+/** Sidegrid's own settings: groups on the left, and one of them, or what was looked for, on the right. */
 export function SettingsWindow() {
+  const { file, ...state } = useFile("settings", undefined, NONE);
+  // What can't be read can't be changed either. The server goes on with the last good ones.
+  const doc = state.is === "broken" ? undefined : state.doc;
+  const { section } = useAddress();
+  const group = shown.find(({ id }) => id === section) ?? shown[0];
+  const [typed, setTyped] = useState("");
+  /** The row that was gone to, a new object each time. */
+  const [mark, setMark] = useState<{ id: string }>();
+  const field = useRef<HTMLInputElement>(null);
+  const page = useRef<HTMLDivElement>(null);
+  const found = useMemo(() => search(typed, ROWS), [typed]);
+  const isSearching = typed.trim() !== "";
+
+  useFollowed(state);
+  const isStuck = () => file.isUnsaved() && ["gone", "waiting", "refused"].includes(file.state().is);
+  useUnsaved("settings", () => isChosen() || isStuck());
+  useKeys(({ key, ctrlKey, altKey, metaKey, shiftKey }) => {
+    if (altKey || metaKey) return;
+    const letter = key.toLowerCase();
+    if (ctrlKey && letter === "z") return shiftKey ? file.redo() : file.undo();
+    if (ctrlKey && letter === "y") return file.redo();
+    // The letter that was typed goes to the field, as the browser gives it to whoever has the focus by then.
+    if (!ctrlKey && key.length === 1 && key !== " ") field.current?.focus();
+  }, `${TEXTS}, select`);
+  useEffect(() => {
+    const hear = (event: KeyboardEvent) => {
+      if (!event.ctrlKey || event.key.toLowerCase() !== "f" || document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      field.current?.select();
+    };
+    window.addEventListener("keydown", hear);
+    return () => window.removeEventListener("keydown", hear);
+  }, []);
+  useLayoutEffect(() => {
+    if (!mark) return;
+    const row = page.current?.querySelector<HTMLElement>(`[data-row="${mark.id}"]`);
+    row?.scrollIntoView({ block: "center" });
+    row?.focus({ preventScroll: true });
+  }, [mark]);
+
+  const open = (id: string) => {
+    setTyped("");
+    setMark(undefined);
+    begin(id);
+    page.current?.scrollTo(0, 0);
+  };
+  const goTo = (row: Row) => {
+    setTyped("");
+    begin(row.group);
+    setMark({ id: row.id });
+  };
+  const tools = (
+    <span className={styles.tools}>
+      <Button
+        kind="bare"
+        icon="undo"
+        tip="Undo (Ctrl+Z)"
+        disabled={!state.canUndo || !doc}
+        onClick={() => file.undo()}
+      />
+      <Button
+        kind="bare"
+        icon="redo"
+        tip="Redo (Ctrl+Y)"
+        disabled={!state.canRedo || !doc}
+        onClick={() => file.redo()}
+      />
+    </span>
+  );
   return (
-    <Beside title="Settings">
-      <Empty icon="info" title="Sidegrid's settings come here">
-        <p>How it starts, its look, units and time, the network, updates and backups.</p>
-      </Empty>
+    <Beside title="Settings" tools={tools} save={save}>
+      <div className={styles.window}>
+        <nav className={styles.list} aria-label="Groups of settings">
+          <Text
+            ref={field}
+            type="search"
+            aria-label="Search the settings"
+            aria-keyshortcuts="Control+F"
+            placeholder="Search"
+            value={typed}
+            onChange={({ target }) => setTyped(target.value)}
+            onKeyDown={(event) => {
+              const first = found[0];
+              if (event.key === "Enter" && first) goTo(first);
+              if (event.key === "Escape") setTyped("");
+            }}
+          />
+          {shown.map(({ id, title, icon }) => (
+            <Entry key={id} icon={icon} title={title} on={!isSearching && id === group?.id} onChoose={() => open(id)} />
+          ))}
+        </nav>
+        <div className={styles.side}>
+          <Trouble state={state} />
+          <div className={styles.page} ref={page}>
+            <div className={styles.inner}>
+              {isSearching ? (
+                <Found rows={found} typed={typed} onChoose={goTo} />
+              ) : (
+                <>
+                  <h2>{group?.title}</h2>
+                  <div className={styles.rows}>
+                    {ROWS.filter((row) => row.group === group?.id).map((row) => (
+                      <OneRow
+                        key={row.id}
+                        row={row}
+                        doc={doc}
+                        isMarked={mark?.id === row.id}
+                        onValue={(path, value) => file.change((now) => withValue(now, path, value), { as: path })}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
     </Beside>
   );
+}
+
+/** What this window and the app do with the settings, as soon as they are others. */
+function useFollowed({ doc, is, said }: State<Settings>) {
+  const mode = doc?.look?.mode;
+  const isRead = doc !== undefined;
+  useEffect(() => {
+    if (isRead) wearLook(mode);
+  }, [isRead, mode]);
+  const isSaved = is === "saved" || is === "late";
+  // biome-ignore lint/correctness/useExhaustiveDependencies: again for each that is saved.
+  useEffect(() => {
+    if (isSaved) settingsChanged();
+  }, [isSaved, doc]);
+  useEffect(() => {
+    if (said && said.about !== "changed") say(said.text);
+  }, [said]);
+}
+
+interface OneProps {
+  row: Row;
+  doc: Settings | undefined;
+  isMarked: boolean;
+  onValue: (path: string, value: unknown) => void;
+}
+
+function OneRow({ row, doc, isMarked, onValue }: OneProps) {
+  const { id, title, hint, path } = row;
+  const { control, Whole, isTall } = WAYS[id];
+  // As long as the settings can't be read, only what is no setting is here.
+  if (path !== undefined && !doc) return null;
+  const value = doc && path !== undefined ? valueAt(doc, path) : undefined;
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset would name its one control twice.
+    <div
+      className={isMarked ? `${styles.row} ${styles.marked}` : styles.row}
+      data-row={id}
+      role="group"
+      aria-label={title}
+      tabIndex={-1}
+    >
+      {Whole && <Whole row={row} isDebug={doc?.debug === true} />}
+      {control && path !== undefined && (
+        <Line
+          label={title}
+          hint={hint}
+          isTall={isTall}
+          onReset={value === undefined ? undefined : () => onValue(path, undefined)}
+        >
+          {control({ value, onValue: (next) => onValue(path, next) })}
+        </Line>
+      )}
+    </div>
+  );
+}
+
+function Found({ rows, typed, onChoose }: { rows: Row[]; typed: string; onChoose: (row: Row) => void }) {
+  if (rows.length === 0)
+    return (
+      <Empty icon="search" title={`Nothing here is about “${typed.trim()}”`}>
+        <p>What belongs to one screen, one display or one source is in the studio, where that is.</p>
+      </Empty>
+    );
+  return (
+    <>
+      <h2 role="status">{rows.length === 1 ? "1 setting" : `${rows.length} settings`}</h2>
+      <ul className={styles.found}>
+        {rows.map((row) => (
+          <li key={row.id}>
+            <button type="button" onClick={() => onChoose(row)}>
+              <span>
+                <b>{row.title}</b>
+                <small>{GROUPS.find(({ id }) => id === row.group)?.title}</small>
+              </span>
+              {row.hint && <small>{row.hint}</small>}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+const FILE = "state/settings.json";
+/** What there is without a file: what may be done with this PC stays as it was last. */
+const WITHOUT = ["format", "safety"];
+
+/** Seen wherever the page is scrolled to. */
+function Trouble(props: { state: State<Settings> }) {
+  return (
+    <div className={styles.trouble}>
+      <Why {...props} />
+    </div>
+  );
+}
+
+/** Why the settings can't be read or saved now, and what helps. */
+function Why({ state }: { state: State<Settings> }) {
+  const [why, setWhy] = useState<string>();
+  const wrong = useWrong();
+  const [aside, setAside] = useState<{ why: string; now: string }>();
+  const look = useCallback(async () => {
+    const answer = await ask("/api/status").catch(() => undefined);
+    const status = answer?.ok ? ((await answer.json()) as WireStatus) : undefined;
+    setAside(status?.data?.aside.find(({ file }) => file === FILE));
+  }, []);
+  useEffect(() => onServer(look), [look]);
+  const back = async () => {
+    try {
+      const answer = await ask("/api/settings/back", { method: "POST" });
+      setWhy(answer.ok ? undefined : await whyNot(answer));
+      if (answer.ok) say("The last good settings are back.");
+    } catch {
+      setWhy("The server doesn't answer.");
+    }
+    files.again();
+  };
+  const again = <Button onClick={back}>Put the last good ones back</Button>;
+  const folder = inApp && <Button onClick={() => openFolder("data")}>Show the folder</Button>;
+  if (state.is === "broken")
+    return (
+      <Note kind="alert">
+        <p>
+          <b>The settings can't be read</b>
+          {state.why ? `: ${state.why}.` : "."}
+        </p>
+        <p>
+          Sidegrid goes on with the last good ones, and your displays too. Put those back, or put <code>{FILE}</code>{" "}
+          right by hand: it is read again by itself.
+        </p>
+        {why && <p>{why}</p>}
+        <Buttons>
+          {again}
+          {folder}
+        </Buttons>
+      </Note>
+    );
+  const trouble = troubleOf(state);
+  if (trouble)
+    return (
+      <Note kind="alert">
+        <p>{trouble}</p>
+        {state.is === "gone" && wrong && <p>{wrong}</p>}
+        {state.is === "gone" && inApp && <Button onClick={restartServer}>Start the server again</Button>}
+      </Note>
+    );
+  // Whatever is chosen since says that the user goes on without it.
+  if (aside && state.doc && Object.keys(state.doc).every((key) => WITHOUT.includes(key)))
+    return (
+      <Note>
+        <p>
+          <b>Your settings couldn't be read when Sidegrid started, so everything is as usual</b>: {aside.why}. Only
+          Safety is as it was.
+        </p>
+        <p>
+          What was in them is kept in <code data-copy>{aside.now}</code>.
+        </p>
+        {why && <p>{why}</p>}
+        <Buttons>
+          {again}
+          {folder}
+        </Buttons>
+      </Note>
+    );
+  return null;
 }

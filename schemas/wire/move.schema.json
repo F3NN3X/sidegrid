@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireMove",
+  "description": "Where the server is to listen, and for whom: the body of POST /api/network. It is in the settings after that.",
+  "type": "object",
+  "properties": {
+    "port": {
+      "type": "integer",
+      "minimum": 1024,
+      "maximum": 65535
+    },
+    "others": {
+      "type": "boolean",
+      "description": "Other devices on the network may connect."
+    }
+  },
+  "required": [
+    "port",
+    "others"
+  ],
+  "additionalProperties": false
+}

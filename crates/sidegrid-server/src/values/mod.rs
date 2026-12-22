@@ -196,6 +196,7 @@ impl Values {
         let settings = serde_json::to_value(settings).unwrap_or_default();
         let before = std::mem::replace(&mut *lock(&self.settings), Arc::new(settings.clone()));
         if *before != settings {
+            log::say_more(settings["debug"] == true);
             self.saved.changed();
         }
     }
@@ -433,9 +434,17 @@ impl Host for Values {
         let back = self.came_back(source, &state);
         // In one go, so what the services say is never older than what was said before it.
         self.change(|held, now| {
+            let word = match &state {
+                State::Waiting => "waits",
+                State::Ok { .. } => "reads",
+                State::Stopped { code, .. } => code.as_str(),
+            };
+            // Without what it says: an address can be in that.
+            let word = format!("{source}: {word}");
             if !held.state(source, state, now) {
                 return Told::default();
             }
+            log::more(|| word);
             let mut readings = self.services(held);
             if let Some(count) = back {
                 readings.push(Reading::new("source.back", self.title(source)));

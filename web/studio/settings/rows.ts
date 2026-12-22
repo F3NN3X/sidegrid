@@ -1,0 +1,274 @@
+// Every setting there is to choose, and whatever else stands among them, in words. A setting is here only when something does what it says:
+// what isn't here, and why, is in rows.test.ts. What each is changed with is in ways.tsx.
+import type { IconName } from "../../ui/icon.tsx";
+
+export const GROUPS = [
+  { id: "start", title: "Start", icon: "power" },
+  { id: "look", title: "Look", icon: "palette" },
+  { id: "units", title: "Units and time", icon: "clock" },
+  { id: "network", title: "Network", icon: "network" },
+  { id: "safety", title: "Safety", icon: "shield" },
+  { id: "trouble", title: "Troubleshoot", icon: "wrench" },
+  { id: "about", title: "About", icon: "info" },
+] as const satisfies { id: string; title: string; icon: IconName }[];
+export type Group = (typeof GROUPS)[number]["id"];
+
+export interface Row {
+  id: RowId;
+  group: Group;
+  title: string;
+  hint?: string;
+  /** What else somebody can look for. */
+  words?: string;
+  /** Where it is in the settings. */
+  path?: string;
+  /** Only the app does it: in a browser it isn't there. */
+  isOfApp?: boolean;
+}
+
+const ALL = [
+  {
+    id: "login",
+    group: "start",
+    title: "Start with Windows",
+    hint: "It starts in the tray when you sign in, so your displays come on by themselves.",
+    words: "autostart boot login",
+    path: "start.login",
+    isOfApp: true,
+  },
+  {
+    id: "open",
+    group: "start",
+    title: "Open the studio when Sidegrid starts",
+    hint: "Off: only the tray. Start Sidegrid once more, or use the tray, to open the studio.",
+    words: "window launch",
+    path: "start.open",
+    isOfApp: true,
+  },
+  {
+    id: "tray",
+    group: "start",
+    title: "Stay in the tray when the last window closes",
+    hint: "Your displays go on. Off: Sidegrid ends then, and your displays with it.",
+    words: "background quit exit close",
+    path: "start.tray",
+    isOfApp: true,
+  },
+  {
+    id: "bounds",
+    group: "start",
+    title: "Remember where windows were",
+    hint: "Each window opens at the size and place it had.",
+    words: "position size",
+    path: "start.bounds",
+    isOfApp: true,
+  },
+  {
+    id: "mode",
+    group: "look",
+    title: "Sidegrid's own windows",
+    hint: "What a display looks like is its theme.",
+    words: "dark light mode colour theme appearance",
+    path: "look.mode",
+  },
+  {
+    id: "zoom",
+    group: "look",
+    title: "Size of text and buttons",
+    hint: "In Sidegrid's own windows. The displays stay as they are.",
+    words: "zoom scale larger smaller font",
+    path: "look.zoom",
+    isOfApp: true,
+  },
+  {
+    id: "temperature",
+    group: "units",
+    title: "Temperature",
+    words: "celsius fahrenheit degrees weather",
+    path: "units.temperature",
+  },
+  {
+    id: "wind",
+    group: "units",
+    title: "Wind",
+    words: "speed miles kilometres knots weather",
+    path: "units.wind",
+  },
+  {
+    id: "clock",
+    group: "units",
+    title: "Clock",
+    hint: "Everywhere a time is shown, except on a clock that has a choice of its own.",
+    words: "time 12 24 hours am pm",
+    path: "units.clock",
+  },
+  {
+    id: "seconds",
+    group: "units",
+    title: "Seconds on the island",
+    hint: "Where the island has no choice of its own. A clock on a card has its own setting for it.",
+    words: "time clock",
+    path: "units.seconds",
+  },
+  {
+    id: "date",
+    group: "units",
+    title: "Language of dates",
+    hint: "The names of days and months, and their order.",
+    words: "locale region format",
+    path: "units.date",
+  },
+  {
+    id: "week",
+    group: "units",
+    title: "First day of the week",
+    words: "monday sunday saturday calendar",
+    path: "units.week",
+  },
+  {
+    id: "server",
+    group: "network",
+    title: "The server",
+    hint: "Your displays get everything from it. When it starts again they wait a few seconds and go on by themselves.",
+    words: "running restart address displays connected",
+  },
+  {
+    id: "restart",
+    group: "network",
+    title: "Start the server again when it stops by itself",
+    hint: "Your displays come back without you then. Off: they wait until you open Sidegrid from the tray.",
+    words: "crash fault automatic",
+    path: "network.restart",
+    isOfApp: true,
+  },
+  {
+    id: "others",
+    group: "network",
+    title: "Let other devices connect",
+    hint: "A tablet or a phone in your network can be a display then. Off: only this PC.",
+    words: "lan wifi firewall tablet phone",
+    path: "network.others",
+  },
+  {
+    id: "port",
+    group: "network",
+    title: "Port",
+    hint: "Another one is only needed when a program on this PC has this one.",
+    words: "address number",
+    path: "network.port",
+  },
+  {
+    id: "names",
+    group: "network",
+    title: "Other names of this PC",
+    hint: "Sidegrid answers only to names it knows. Add one that your router or your own name server gives this PC.",
+    words: "host dns domain",
+    path: "network.names",
+  },
+  {
+    id: "pages",
+    group: "network",
+    title: "Pages in your own network",
+    hint: "Where the Web page widget may show pages from, beside the internet. A display knows a new one once its page is loaded again.",
+    words: "web page widget iframe home assistant address",
+    path: "network.pages",
+  },
+  {
+    id: "sensors",
+    group: "network",
+    title: "Address of the sensor program",
+    hint: "Rust Panel or InfoPanel. Left empty, Sidegrid finds it on this PC by itself. Data sources shows how it is doing.",
+    words: "data api rust panel infopanel readings",
+    path: "network.data.address",
+  },
+  {
+    id: "scripts",
+    group: "safety",
+    title: "Scripts of widgets and themes",
+    hint: "Some widgets and effects are small programs, also those that others made. Each runs in a closed room, without your files and without the network. Off: such a widget says so instead, and such an effect isn't there.",
+    words: "javascript code effects plugins",
+    path: "safety.scripts",
+  },
+  {
+    id: "stream",
+    group: "safety",
+    title: "Start and stop the stream in OBS",
+    hint: "A key on a display can do it then. One wrong press, and you are live for everybody or your stream is over.",
+    words: "live twitch youtube broadcast",
+    path: "safety.stream",
+  },
+  {
+    id: "agents",
+    group: "safety",
+    title: "Answer coding agents from a display",
+    hint: "Whoever stands at the display can then let an agent change files or start programs on this PC. It counts for the displays that have it on too, in Screens.",
+    words: "claude codex allow permission ai",
+    path: "safety.agents",
+  },
+  {
+    id: "log",
+    group: "trouble",
+    title: "The log",
+    hint: "What Sidegrid wrote down, the newest at the end. There can be names and addresses of yours in it: look before you give it to anybody.",
+    words: "messages errors file folder",
+  },
+  {
+    id: "debug",
+    group: "trouble",
+    title: "Write more in the log",
+    hint: "For finding a fault. Turn it on, do what goes wrong once more, and read the log.",
+    words: "debug verbose",
+    path: "debug",
+  },
+  {
+    id: "tools",
+    group: "trouble",
+    title: "The browser's tools",
+    hint: "For whoever makes widgets or looks for a fault in the studio. They open only while more is written in the log.",
+    words: "devtools inspector console developer",
+    isOfApp: true,
+  },
+  {
+    id: "summary",
+    group: "trouble",
+    title: "A summary to give away",
+    hint: "Versions and numbers only: no names, addresses or keys.",
+    words: "report copy version support",
+  },
+  {
+    id: "folder",
+    group: "trouble",
+    title: "Everything of yours",
+    hint: "Your screens, themes, pictures and settings are in one folder.",
+    words: "data folder files location",
+  },
+  {
+    id: "fault",
+    group: "trouble",
+    title: "Something is wrong with Sidegrid",
+    hint: "Say what you did and what you saw, with the summary. Everybody can read it there.",
+    words: "bug issue report help github",
+  },
+  { id: "version", group: "about", title: "Sidegrid", words: "version number" },
+  { id: "news", group: "about", title: "What is new", words: "changelog changes version" },
+  {
+    id: "licences",
+    group: "about",
+    title: "Licences",
+    hint: "Sidegrid is made with the work of many others.",
+    words: "license open source fonts icons libraries weather credits",
+  },
+  { id: "website", group: "about", title: "Website", words: "homepage internet" },
+] as const satisfies (Omit<Row, "id"> & { id: string })[];
+export type RowId = (typeof ALL)[number]["id"];
+export const ROWS: readonly Row[] = ALL;
+
+/** What has all the words in it that were typed. Those with them in their name come first. */
+export function search(typed: string, rows: readonly Row[]): Row[] {
+  const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const has = (text: string) => words.every((word) => text.toLowerCase().includes(word));
+  const groupOf = (row: Row) => GROUPS.find(({ id }) => id === row.group)?.title;
+  const found = rows.filter((row) => has([row.title, row.hint, row.words, groupOf(row)].join(" ")));
+  return [...found.filter(({ title }) => has(title)), ...found.filter(({ title }) => !has(title))];
+}

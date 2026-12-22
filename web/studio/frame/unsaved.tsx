@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "../../ui/button.tsx";
 import { Dialog } from "../../ui/dialog.tsx";
+import { askBeforeMoving } from "../moved.ts";
 import { giveUp } from "./follow.ts";
 
 /** Who has something that can be lost: whether it has, asked when it matters. Nothing that is typed is kept here. */
@@ -9,9 +10,31 @@ const unsaved = new Map<string, () => boolean>();
 
 interface Question {
   go: () => void;
-  stay?: () => void;
+  /** The user said no, or the question went away without an answer. */
+  stay?: (isAnswered: boolean) => void;
+  /** Why it is asked, when the user did nothing. */
+  why?: string;
 }
-let ask: (question: Question | undefined) => void = () => {};
+/** There is one at a time. */
+let open: Question | undefined;
+const listeners = new Set<() => void>();
+
+function put(question?: Question) {
+  open = question;
+  for (const call of listeners) call();
+}
+
+/** Whoever asked the one that was open hears that it goes. */
+function ask(question?: Question) {
+  const before = open;
+  put(question);
+  before?.stay?.(false);
+}
+
+const listen = (call: () => void) => {
+  listeners.add(call);
+  return () => listeners.delete(call);
+};
 
 /**
  * Says that this part of a section has something to save. `is` tells whether anything is typed now, and is asked only when the user is
@@ -40,32 +63,47 @@ export function isTyped(form: HTMLFormElement | null): boolean {
 
 /**
  * Does what makes something that is typed go away. If there is anything, the user is asked first. `whose`: only that goes. Left out, all
- * of it does. `stay` is done when the user says no.
+ * of it does. `stay` is done when the user says no. Gives how the question is taken back.
  */
-export function leave(go: () => void, { whose, stay }: { whose?: string; stay?: () => void } = {}) {
+export function leave(
+  go: () => void,
+  { whose, stay, why }: { whose?: string } & Omit<Question, "go"> = {},
+): () => void {
   const going = whose === undefined ? [...unsaved.keys()] : [whose];
-  if (!going.some((one) => unsaved.get(one)?.())) return go();
-  ask({
+  if (!going.some((one) => unsaved.get(one)?.())) {
+    go();
+    return () => {};
+  }
+  const question: Question = {
     go: () => {
       // It is asked once, also when the part is still there for a moment.
       for (const one of going) unsaved.delete(one);
       go();
     },
     stay,
-  });
+    why,
+  };
+  ask(question);
+  return () => {
+    if (open === question) ask();
+  };
 }
 
-/** The user is back where the question began. */
-export const forget = () => ask(undefined);
+/** Why the window goes, and until when what is typed can be saved: the server keeps the port before for ten seconds (http/rounds.rs). */
+const MOVES = {
+  kept: "Sidegrid is at another port now, and this window goes there. To keep what you typed, stay and save it right away: that works for 10 seconds at most. The window goes when it is saved.",
+  over: "Sidegrid is at another port now, and what you typed can't be saved here any more. Leave, and type it in again there. Or stay to copy it first: the window goes when you close what you typed it in.",
+};
+
+askBeforeMoving({
+  isThere: () => [...unsaved.values()].some((is) => is()),
+  // The one about this can be asked in other words.
+  canAsk: () => !open || Object.values(MOVES).some((why) => why === open?.why),
+  ask: (time, go, lost) => leave(go, { stay: (isAnswered) => isAnswered || lost(), why: MOVES[time] }),
+});
 
 export function LeaveQuestion() {
-  const [question, setQuestion] = useState<Question>();
-  useEffect(() => {
-    ask = setQuestion;
-    return () => {
-      ask = () => {};
-    };
-  }, []);
+  const question = useSyncExternalStore(listen, () => open);
   // The press that led to it can go on, and would drag what lies behind it.
   useEffect(() => {
     if (question) giveUp();
@@ -73,10 +111,10 @@ export function LeaveQuestion() {
   if (!question) return null;
   const answer = (then?: () => void) => {
     // Gone before anything else goes: whoever had the focus before can then have it again.
-    flushSync(() => setQuestion(undefined));
+    flushSync(() => put());
     then?.();
   };
-  const stay = () => answer(question.stay);
+  const stay = () => answer(() => question.stay?.(true));
   return (
     <Dialog
       title="Leave without saving?"
@@ -90,7 +128,7 @@ export function LeaveQuestion() {
         </>
       }
     >
-      <p>What you typed isn't saved.</p>
+      <p>{question.why ?? "What you typed isn't saved."}</p>
     </Dialog>
   );
 }

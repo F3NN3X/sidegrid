@@ -16,7 +16,7 @@ pub const STUDIO: &str = "studio.localhost";
 
 /// The name in a `Host` header, in small letters and without its port. An IPv6 address keeps its brackets. None when it is not
 /// written as one.
-fn name_of(host: &str) -> Option<String> {
+pub(super) fn name_of(host: &str) -> Option<String> {
     let host = host.trim();
     let end = if let Some(inner) = host.strip_prefix('[') {
         let close = inner.find(']')?;

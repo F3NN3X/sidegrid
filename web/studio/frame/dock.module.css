@@ -53,3 +53,8 @@
   background: var(--solid);
   color: var(--on-solid);
 }
+
+/* Settings opens a window: it is no section. */
+.dock > button:last-child {
+  margin-top: auto;
+}

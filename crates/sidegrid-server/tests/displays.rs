@@ -505,7 +505,7 @@ fn a_restart_keeps_the_displays_and_what_the_alerts_said() {
     let log = fs::read_to_string(server.root.join("logs/server.log")).expect("the log");
     assert!(!log.contains("secret") && !log.contains(&key));
 
-    let again = Server::on(server.root.clone());
+    let again = Server::at(server.root.clone(), server.port);
     let mut page = Page::with(&again, &token, "names=");
     assert!(page.until("\"rule\":\"always\"").is_some());
     assert!(

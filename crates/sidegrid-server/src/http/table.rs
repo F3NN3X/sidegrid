@@ -2,15 +2,17 @@
 use super::answer::Wrong;
 use super::{
     Shared, agents, alerts, backups, connections, control, copies, copy, decks, display, drafts,
-    export, files, history, library, live, monitors, outside_picture, own, packages, pages, pair,
-    parts, plugin_picture, programs, rules, sensors, status, ticket, uses, values,
+    export, files, history, library, live, logs, monitors, network, outside_picture, own, packages,
+    pages, pair, parts, plugin_picture, programs, rules, sensors, status, ticket, uses, values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
 use crate::displays::{Caller, Displays};
+use crate::listen::Way;
+use crate::log;
 use axum::Router;
 use axum::body::Body;
-use axum::extract::{ConnectInfo, DefaultBodyLimit, Request, State};
+use axum::extract::{ConnectInfo, DefaultBodyLimit, Extension, Request, State};
 use axum::handler::Handler;
 use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::middleware::{Next, from_fn_with_state};
@@ -20,6 +22,7 @@ use sidegrid_agent::PROOF;
 use sidegrid_agent::run::{ASK, SAY};
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
+use std::time::Instant;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Who {
@@ -87,9 +90,13 @@ const COPY: &str = "/api/files/{kind}/{id}/copy";
 const PUT_BACK: &str = "/api/files/{kind}/{id}/back";
 const GUIDE: &str = "/api/files/{kind}/{id}/guide";
 const CHECK: &str = "/api/check/{kind}/{id}";
+const SETTINGS_BACK: &str = "/api/settings/back";
+const NETWORK: &str = "/api/network";
+const LOG: &str = "/api/logs/{program}";
 const DRAFT: &str = "/api/drafts/{kind}/{id}";
 const BACKUPS: &str = "/api/backups";
 const RESTORE: &str = "/api/backups/{name}/restore";
+pub const LIVE: &str = "/api/live";
 const NAMES: &str = "/api/live/{connection}/names";
 const HISTORY: &str = "/api/history";
 const DISPLAY_KEY: &str = "/api/displays/{id}/key";
@@ -150,6 +157,10 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, "/api/programs", ThisPc, programs::all),
         route(Method::GET, PROGRAM_ICON, ThisPc, programs::icon),
         route(Method::POST, PROGRAM_ICON, ThisPc, programs::add),
+        route(Method::POST, SETTINGS_BACK, ThisPc, files::settings_back),
+        route(Method::GET, NETWORK, ThisPc, network::read),
+        route(Method::POST, NETWORK, ThisPc, network::change),
+        route(Method::GET, LOG, ThisPc, logs::read),
         route(Method::GET, DRAFT, ThisPc, drafts::read),
         route(Method::PUT, DRAFT, ThisPc, drafts::keep),
         route(Method::DELETE, DRAFT, ThisPc, drafts::remove),
@@ -229,7 +240,7 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, "/api/values", Display, values::list),
         route(Method::GET, "/api/value-uses", ThisPc, uses::of_value),
         route(Method::GET, "/api/values/now", Display, values::now),
-        route(Method::GET, "/api/live", Display, live::live),
+        route(Method::GET, LIVE, Display, live::live),
         route(Method::POST, NAMES, Display, live::names).most(MOST_NAMES),
         route(
             Method::GET,
@@ -258,7 +269,7 @@ pub fn table() -> Vec<Route> {
 
 pub fn router(shared: &Arc<Shared>) -> Router<Arc<Shared>> {
     let router = table().into_iter().fold(Router::new(), |router, route| {
-        let rule = (Arc::clone(shared), route.who, route.most);
+        let rule = (Arc::clone(shared), route.who, route.most, route.path);
         // On the handler alone: what is not in the table is answered without a look at who asks.
         let handler = route.handler.route_layer(from_fn_with_state(rule, admit));
         router.route(route.path, handler)
@@ -332,23 +343,44 @@ pub fn may(
 }
 
 async fn admit(
-    State((shared, who, most)): State<(Arc<Shared>, Who, usize)>,
+    State((shared, who, most, path)): State<(Arc<Shared>, Who, usize, &'static str)>,
     ConnectInfo(from): ConnectInfo<SocketAddr>,
+    Extension(way): Extension<Way>,
+    request: Request,
+    next: Next,
+) -> Response {
+    let (method, began) = (request.method().clone(), Instant::now());
+    let answer = admitted(&shared, (who, most), (from.ip(), &way), request, next).await;
+    // The route and not the address: names, and what opens a stream, are in that. The log isn't about who reads it.
+    if path != LOG {
+        let (status, took) = (answer.status().as_u16(), began.elapsed().as_millis());
+        log::more(|| format!("{method} {path}: {status}, {took} ms"));
+    }
+    answer
+}
+
+async fn admitted(
+    shared: &Arc<Shared>,
+    (who, most): (Who, usize),
+    (from, way): (IpAddr, &Way),
     mut request: Request,
     next: Next,
 ) -> Response {
     if who == Who::Hook
-        && let Some(hook) = hook(&shared, from.ip(), &request)
+        && let Some(hook) = hook(shared, from, &request)
     {
         request.extensions_mut().insert(hook);
-        return handed(&shared, request, most, next).await;
+        return handed(shared, request, most, next).await;
     }
-    let (headers, token) = (request.headers(), &shared.token);
-    match may(who, from.ip(), headers, token, &shared.displays) {
-        Ok(caller) => _ = caller.map(|caller| request.extensions_mut().insert(caller)),
+    match may(who, from, request.headers(), &way.token, &shared.displays) {
+        Ok(None) => {}
+        Ok(Some(caller)) => {
+            shared.displays.came_by(&caller, way.spot.port);
+            request.extensions_mut().insert(caller);
+        }
         Err(wrong) => return wrong.into_response(),
     }
-    handed(&shared, request, most, next).await
+    handed(shared, request, most, next).await
 }
 
 /// Whether it is the program that asks: from this PC, and with the key that only it and we have.

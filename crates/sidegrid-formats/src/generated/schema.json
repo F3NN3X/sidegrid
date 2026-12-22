@@ -11994,6 +11994,10 @@
                 "type": "boolean",
                 "description": "It has a key."
               },
+              "left": {
+                "type": "integer",
+                "description": "The port where its key was good last. The server left that one, or another program had it, so it has to be let in again. Left out: that isn't why it has no key."
+              },
               "connections": {
                 "type": "integer",
                 "minimum": 0,
@@ -12619,6 +12623,9 @@
         },
         "files": {
           "$ref": "#/$defs/WireLiveFiles"
+        },
+        "moved": {
+          "$ref": "#/$defs/WireLiveMoved"
         }
       },
       "additionalProperties": false
@@ -12908,6 +12915,27 @@
       "additionalProperties": false,
       "description": "What the island of a display says."
     },
+    "WireLiveMoved": {
+      "type": "object",
+      "description": "The server listens at another port from now on, and soon no more at the one this connection came by. A page goes to the new one, wherever it was before. Every page hears it, a display's too, and one that connects at the old port hears only that.",
+      "properties": {
+        "from": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "to": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    },
     "WireLiveNames": {
       "type": "object",
       "description": "The body of POST /api/live/<connection>/names: which values the page wants, instead of what it wanted. The server takes a request only when seq is higher than the last it took, and answers 204; 409 with the seq it has (WireLiveStale), when the page should send again with a higher one; 422 with a sentence (WireError) when the names cannot be. The page sends it again after an error, waiting longer each time.",
@@ -13182,6 +13210,24 @@
       ],
       "additionalProperties": false
     },
+    "WireLog": {
+      "title": "WireLog",
+      "description": "GET /api/logs/server and GET /api/logs/app: the last lines that the server or the app wrote down.",
+      "type": "object",
+      "properties": {
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The oldest first, each with its time in front."
+        }
+      },
+      "required": [
+        "lines"
+      ],
+      "additionalProperties": false
+    },
     "WireMakeCopy": {
       "title": "WireMakeCopy",
       "description": "POST /api/files/<kind>/<id>/copy: makes a screen, a widget or a theme of the user's own from another one, with all its files. Answered as a save is, and refused when there is one with this id.",
@@ -13329,6 +13375,64 @@
       },
       "required": [
         "monitors"
+      ],
+      "additionalProperties": false
+    },
+    "WireMove": {
+      "title": "WireMove",
+      "description": "Where the server is to listen, and for whom: the body of POST /api/network. It is in the settings after that.",
+      "type": "object",
+      "properties": {
+        "port": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 65535
+        },
+        "others": {
+          "type": "boolean",
+          "description": "Other devices on the network may connect."
+        }
+      },
+      "required": [
+        "port",
+        "others"
+      ],
+      "additionalProperties": false
+    },
+    "WireNetwork": {
+      "title": "WireNetwork",
+      "description": "GET /api/network, and the answer of POST /api/network: where the server listens now, and for whom.",
+      "type": "object",
+      "properties": {
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "others": {
+          "type": "boolean",
+          "description": "Other devices on the network may connect."
+        },
+        "pc": {
+          "type": "string",
+          "description": "What Windows calls this PC. Other devices reach it by that name. Empty: Windows doesn't say."
+        },
+        "usual": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "The port when the settings name none."
+        },
+        "next": {
+          "$ref": "#/$defs/WireMove",
+          "description": "What the settings say, when that is something else: it counts once the server moves there, or starts again."
+        }
+      },
+      "required": [
+        "port",
+        "others",
+        "pc",
+        "usual"
       ],
       "additionalProperties": false
     },

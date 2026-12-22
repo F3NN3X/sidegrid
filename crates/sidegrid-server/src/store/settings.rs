@@ -1,6 +1,8 @@
 //! The settings as whoever starts needs them: also while another program holds their file, and when it can't be used.
-use super::{Doc, Kind, LAST_GOOD, Refused, Store, disk, lock, replaced, restore, text};
-use serde_json::Value;
+use super::{
+    Doc, Kind, LAST_GOOD, MadeFrom, Refused, Saved, Store, disk, lock, replaced, restore, text,
+};
+use serde_json::{Value, json};
 use sidegrid_formats::types::Settings;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -18,7 +20,7 @@ pub fn settings(root: &Path, patience: Duration) -> (Settings, bool) {
 pub fn written(root: &Path) -> Option<Settings> {
     match reads(root)() {
         Ok(Some(json)) => usable(&json),
-        Ok(None) => usable(USUAL),
+        Ok(None) => serde_json::from_value(without_file(root)).ok(),
         Err(_) => None,
     }
 }
@@ -54,16 +56,55 @@ pub(super) fn without_address(json: &[u8]) -> Option<Vec<u8>> {
     Some(text::tidy(&rest))
 }
 
+/// What there is without a file. When there were settings before, as when theirs was damaged and put aside, what may be done with this PC
+/// stays as it was: nothing of strangers runs again because a file broke.
+pub(super) fn without_file(root: &Path) -> Value {
+    let mut usual = json!({ "format": 1 });
+    let safety = last_good(root).and_then(|good| good.safety);
+    if let Some(safety) = safety.and_then(|safety| serde_json::to_value(safety).ok()) {
+        usual["safety"] = safety;
+    }
+    usual
+}
+
+fn last_good(root: &Path) -> Option<Settings> {
+    let json = disk::read(root, &root.join(LAST_GOOD)).ok().flatten();
+    json.and_then(|json| usable(&json))
+}
+
 impl Store {
-    /// The same, for the server.
+    /// The same, for the server. What can be used is the last good ones from then on, whoever wrote it.
     pub fn settings(&self, patience: Duration) -> (Settings, bool) {
         let doc = Doc::new(Kind::Settings, None).expect("there is one");
         settings_by(&self.root, patience, || {
             let _inside = self.enter();
             let own = self.own(&doc);
             let _own = lock(&own);
-            self.bytes(&doc)
+            let found = self.bytes(&doc)?;
+            if let Some(json) = &found {
+                if text::usable(json, doc.format()).is_ok() {
+                    self.keep_good(json);
+                } else if let Some(rest) = without_address(json) {
+                    self.keep_good(&rest);
+                }
+            }
+            Ok(found)
         })
+    }
+
+    /// Writes the last ones that could be used again, in the place of a file that can't be, which is put aside, or that already was.
+    pub fn last_good_back(&self) -> Result<Saved, Refused> {
+        let doc = Doc::new(Kind::Settings, None).expect("there is one");
+        let from = match self.read(&doc) {
+            Err(Refused::Broken(_, version)) => MadeFrom::Version(version),
+            Ok(read) if read.version.is_none() => MadeFrom::Nothing,
+            // Somebody has put it right meanwhile, and that isn't undone.
+            Ok(read) => return Err(Refused::Stale(read.version)),
+            Err(why) => return Err(why),
+        };
+        let json = disk::read(&self.root, &self.root.join(LAST_GOOD));
+        let json = json.ok().flatten().filter(|json| usable(json).is_some());
+        self.write(&doc, json.as_deref().unwrap_or(USUAL), &from)
     }
 }
 
@@ -73,16 +114,12 @@ fn settings_by(
     read: impl Fn() -> Result<Option<Vec<u8>>, Refused>,
 ) -> (Settings, bool) {
     let began = Instant::now();
-    let last_good = || {
-        let json = disk::read(root, &root.join(LAST_GOOD)).ok().flatten();
-        json.and_then(|json| usable(&json))
-    };
     let (found, held) = loop {
         match read() {
-            Ok(None) => break (None, false),
-            Ok(Some(json)) => break (usable(&json).or_else(last_good), false),
+            Ok(None) => break (serde_json::from_value(without_file(root)).ok(), false),
+            Ok(Some(json)) => break (usable(&json).or_else(|| last_good(root)), false),
             Err(_) if began.elapsed() < patience => std::thread::sleep(Duration::from_millis(100)),
-            Err(_) => break (last_good(), true),
+            Err(_) => break (last_good(root), true),
         }
     };
     let settings = found.or_else(|| usable(USUAL));

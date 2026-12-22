@@ -50,7 +50,10 @@ fn main() -> ExitCode {
     session::watch(|| {});
 
     let places = Places::read(root.clone());
-    let keeper = Keeper::new(root, dev, !hidden);
+    // Only the tray then. A second start still opens it.
+    let (settings, _) = store::settings(&root, Duration::ZERO);
+    let opens = settings.start.and_then(|start| start.open) != Some(false);
+    let keeper = Keeper::new(root, dev, !hidden && opens);
     let app = tauri::Builder::default()
         .manage(keeper)
         .manage(places)
@@ -58,6 +61,10 @@ fn main() -> ExitCode {
         .invoke_handler(tauri::generate_handler![
             windows::open_settings,
             windows::open_help,
+            windows::settings_changed,
+            windows::open_tools,
+            windows::restart_server,
+            browser::open_folder,
             browser::open_widget,
             closing::closing
         ])
@@ -138,11 +145,24 @@ fn a_page_only_calls_what_its_window_may() {
     const BUTTONS: [&str; 4] = ["minimize", "toggle_maximize", "is_maximized", "close"];
     let buttons = BUTTONS.map(|button| format!("plugin:window|{button}"));
     let opens = ["open_settings", "open_help", "open_widget"];
+    let own = [
+        "settings_changed",
+        "open_tools",
+        "restart_server",
+        "open_folder",
+    ];
     for window in ["studio", "settings", "help"] {
         assert!(buttons.iter().all(|cmd| may(window, PAGE, cmd)), "{window}");
         assert!(may(window, PAGE, "closing"), "{window}");
         for cmd in opens {
             assert_eq!(may(window, PAGE, cmd), window == "studio", "{window} {cmd}");
+        }
+        for cmd in own {
+            assert_eq!(
+                may(window, PAGE, cmd),
+                window == "settings",
+                "{window} {cmd}"
+            );
         }
         for cmd in [
             "plugin:window|destroy",
@@ -157,6 +177,7 @@ fn a_page_only_calls_what_its_window_may() {
             .iter()
             .map(String::as_str)
             .chain(opens)
+            .chain(own)
             .chain(["closing"])
     };
     // A display's page has the server's own address, and anything else is a stranger's.
@@ -167,7 +188,9 @@ fn a_page_only_calls_what_its_window_may() {
         "https://studio.localhost.example.com/studio/",
         "https://example.com/",
     ] {
-        assert!(all().all(|cmd| !may("studio", page, cmd)), "{page}");
+        for window in ["studio", "settings"] {
+            assert!(all().all(|cmd| !may(window, page, cmd)), "{page}");
+        }
     }
     assert!(all().all(|cmd| !may("display", PAGE, cmd)));
 }

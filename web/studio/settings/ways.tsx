@@ -1,0 +1,114 @@
+// What each row is changed with, or drawn by.
+import type { ComponentType } from "react";
+import { addressOf, NO_ADDRESS, short } from "../files/sensor-address.ts";
+import { Licences, News, Version, Website } from "./about.tsx";
+import { type Control, fromList, line, lines, oneOf, onOff } from "./controls.tsx";
+import { LANGUAGES } from "./languages.ts";
+import { Others, Port, Running } from "./network.tsx";
+import type { Row, RowId } from "./rows.ts";
+import { DataFolder, Fault, Log, Summary, Tools } from "./trouble.tsx";
+
+type Way =
+  /** With `isTall` the control has the whole width, under its name. */
+  | { control: Control; isTall?: boolean; Whole?: undefined }
+  /** It is drawn whole by this. */
+  | { Whole: ComponentType<{ row: Row; isDebug: boolean }>; control?: undefined; isTall?: undefined };
+
+const AS_WINDOWS = "As Windows";
+const PLACE = /^https?:\/\/[A-Za-z0-9.-]{1,253}(:\d{1,5})?$/;
+
+/** The start of a page's address, as the pages are asked for by it. */
+function placeOf(typed: string) {
+  const text = typed.trim();
+  const whole = /^https?:\/\//i.test(text) ? text : `http://${text}`;
+  const place = URL.canParse(whole) ? new URL(whole).origin : "";
+  return PLACE.test(place) ? { value: place } : { why: "Write where the pages are, such as http://192.168.1.20:8123." };
+}
+
+function nameOf(typed: string) {
+  const value = typed.trim().toLowerCase();
+  const isName = /^[a-z0-9.-]{1,253}$/.test(value);
+  return isName ? { value } : { why: "A name has letters, digits, dots and hyphens, and nothing else: desk.lan." };
+}
+
+export const WAYS: Record<RowId, Way> = {
+  login: { control: onOff(false) },
+  open: { control: onOff(true) },
+  tray: { control: onOff(true) },
+  bounds: { control: onOff(true) },
+  mode: {
+    control: oneOf("dark", [
+      { value: "dark", title: "Dark" },
+      { value: "light", title: "Light" },
+      { value: "windows", title: AS_WINDOWS },
+    ]),
+  },
+  zoom: {
+    control: fromList(
+      "100",
+      [80, 90, 100, 110, 125, 150, 175, 200].map((size) => ({ value: String(size), title: `${size} %` })),
+      Number,
+    ),
+  },
+  temperature: {
+    control: oneOf("C", [
+      { value: "C", title: "°C" },
+      { value: "F", title: "°F" },
+    ]),
+  },
+  wind: {
+    control: oneOf(
+      "m/s",
+      ["m/s", "km/h", "mph", "kn"].map((value) => ({ value, title: value })),
+    ),
+  },
+  clock: {
+    control: oneOf("windows", [
+      { value: "windows", title: AS_WINDOWS },
+      { value: "24", title: "24 hours" },
+      { value: "12", title: "12 hours" },
+    ]),
+  },
+  seconds: { control: onOff(true) },
+  date: { control: fromList("", [{ value: "", title: AS_WINDOWS }, ...LANGUAGES]) },
+  week: {
+    control: fromList("windows", [
+      { value: "windows", title: AS_WINDOWS },
+      { value: "monday", title: "Monday" },
+      { value: "sunday", title: "Sunday" },
+      { value: "saturday", title: "Saturday" },
+    ]),
+  },
+  server: { Whole: Running },
+  restart: { control: onOff(true) },
+  others: { Whole: Others },
+  port: { Whole: Port },
+  names: { control: lines({ placeholder: "desk.lan", read: nameOf, what: "the name" }), isTall: true },
+  pages: {
+    control: lines({ placeholder: "http://192.168.1.20:8123", read: placeOf, what: "the place" }),
+    isTall: true,
+  },
+  sensors: {
+    control: line({
+      placeholder: "Found by itself",
+      show: short,
+      read: (typed) => {
+        const value = addressOf(typed);
+        return value ? { value } : { why: NO_ADDRESS };
+      },
+    }),
+  },
+  scripts: { control: onOff(true) },
+  stream: { control: onOff(false) },
+  agents: { control: onOff(false) },
+  log: { Whole: Log },
+  debug: { control: onOff(false) },
+  tools: { Whole: Tools },
+  summary: { Whole: Summary },
+  folder: { Whole: DataFolder },
+  fault: { Whole: Fault },
+  version: { Whole: Version },
+  news: { Whole: News },
+  licences: { Whole: Licences },
+  website: { Whole: Website },
+};

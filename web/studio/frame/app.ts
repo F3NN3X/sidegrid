@@ -16,6 +16,15 @@ export const minimise = () => call("plugin:window|minimize");
 export const maximise = () => call("plugin:window|toggle_maximize");
 export const isMaximised = async () => (await call("plugin:window|is_maximized")) === true;
 export const close = () => call("plugin:window|close");
+/** In a browser it is a page of its own. */
+export const openSettings = () => (inApp ? call("open_settings") : window.open("?window=settings", "settings"));
+/** The settings are saved: the app does what they say now. */
+export const settingsChanged = () => call("settings_changed");
+/** The browser's own tools for the studio. The app opens them only while the settings want more written down. */
+export const openTools = () => call("open_tools");
+export const restartServer = () => call("restart_server");
+/** Shows one of Sidegrid's own folders in Windows. */
+export const openFolder = (which: "logs" | "data") => call("open_folder", { which });
 /** Shows the folder of one of the user's own widgets in Windows. */
 export const openWidget = (id: string) => call("open_widget", { id });
 /** How far this window is with closing, when the app asked. */

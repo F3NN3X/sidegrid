@@ -7851,6 +7851,10 @@ export interface WireDisplay {
    */
   paired: boolean;
   /**
+   * The port where its key was good last. The server left that one, or another program had it, so it has to be let in again. Left out: that isn't why it has no key.
+   */
+  left?: number;
+  /**
    * How many pages are connected with it now.
    */
   connections: number;
@@ -8246,6 +8250,7 @@ export interface WireLive {
   pair?: WireLivePair;
   asks?: WireLiveAsks;
   files?: WireLiveFiles;
+  moved?: WireLiveMoved;
 }
 /**
  * The first event: who this connection is, for POST /api/live/<connection>/names, and how it speaks. The first values and sources events follow with everything there is.
@@ -8618,6 +8623,28 @@ export interface WireChanged {
   version?: string;
 }
 /**
+ * The server listens at another port from now on, and soon no more at the one this connection came by. A page goes to the new one, wherever it was before. Every page hears it, a display's too, and one that connects at the old port hears only that.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLiveMoved".
+ */
+export interface WireLiveMoved {
+  from: number;
+  to: number;
+}
+/**
+ * GET /api/logs/server and GET /api/logs/app: the last lines that the server or the app wrote down.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLog".
+ */
+export interface WireLog {
+  /**
+   * The oldest first, each with its time in front.
+   */
+  lines: string[];
+}
+/**
  * POST /api/files/<kind>/<id>/copy: makes a screen, a widget or a theme of the user's own from another one, with all its files. Answered as a save is, and refused when there is one with this id.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -8694,6 +8721,41 @@ export interface WireMonitor {
    */
   width: number;
   height: number;
+}
+/**
+ * Where the server is to listen, and for whom: the body of POST /api/network. It is in the settings after that.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireMove".
+ */
+export interface WireMove {
+  port: number;
+  /**
+   * Other devices on the network may connect.
+   */
+  others: boolean;
+}
+/**
+ * GET /api/network, and the answer of POST /api/network: where the server listens now, and for whom.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireNetwork".
+ */
+export interface WireNetwork {
+  port: number;
+  /**
+   * Other devices on the network may connect.
+   */
+  others: boolean;
+  /**
+   * What Windows calls this PC. Other devices reach it by that name. Empty: Windows doesn't say.
+   */
+  pc: string;
+  /**
+   * The port when the settings name none.
+   */
+  usual: number;
+  next?: WireMove;
 }
 /**
  * The answer to POST /api/packages, with the file of a package or a screen, a theme or a widget by itself, and to POST /api/package-folder: what the user has to know. Nothing is installed yet.

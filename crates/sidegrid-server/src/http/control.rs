@@ -20,6 +20,9 @@ pub async fn displays(State(shared): App) -> Answer {
     let one = |id| {
         let mut about = shared.logic.told(id)?.about.clone();
         about["connections"] = shared.values.connections.of(id).into();
+        if let Some(port) = shared.displays.left_at(id) {
+            about["left"] = port.into();
+        }
         Some(about)
     };
     let displays: Vec<Value> = ids.filter_map(one).collect();

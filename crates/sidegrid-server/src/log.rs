@@ -2,8 +2,9 @@
 use crate::clock;
 use crate::store::disk;
 use std::fs::{self, File, OpenOptions};
-use std::io::Write;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
 /// A file is put away at this size, and the last ones are kept.
@@ -18,6 +19,11 @@ struct Log {
 }
 
 static LOG: OnceLock<Mutex<Log>> = OnceLock::new();
+/// The user wants more written down, for finding a fault.
+static MORE: AtomicBool = AtomicBool::new(false);
+/// So much of the end of a file is read, and so many lines of that are told.
+const READ: usize = 512 * 1024;
+const LINES: usize = 1000;
 
 /// Lines go to the data folder from here on, in the file of this program. Without it they only go to whoever started it.
 pub fn open(root: &Path, program: &str) {
@@ -88,4 +94,38 @@ pub fn say(text: &str) {
             .unwrap_or_else(PoisonError::into_inner)
             .write(&line);
     }
+}
+
+/// Whether `more` writes anything from here on.
+pub fn say_more(on: bool) {
+    if MORE.swap(on, Ordering::Relaxed) != on {
+        say(if on {
+            "more is written down from here on"
+        } else {
+            "no more than usual is written down"
+        });
+    }
+}
+
+/// Only written when the user wants more. The text is only made then.
+pub fn more(text: impl FnOnce() -> String) {
+    if MORE.load(Ordering::Relaxed) {
+        say(&text());
+    }
+}
+
+/// The last lines of what a program wrote, the oldest first. None when there is no such file.
+pub fn last(root: &Path, program: &str) -> io::Result<Option<Vec<String>>> {
+    let file = root.join("logs").join(format!("{program}.log"));
+    let Some(bytes) = disk::read(root, &file)? else {
+        return Ok(None);
+    };
+    let from = bytes.len().saturating_sub(READ);
+    let text = String::from_utf8_lossy(&bytes[from..]);
+    // The first can be cut in two.
+    let lines: Vec<&str> = text.lines().skip(usize::from(from > 0)).collect();
+    let last = lines.len().saturating_sub(LINES);
+    Ok(Some(
+        lines[last..].iter().map(ToString::to_string).collect(),
+    ))
 }

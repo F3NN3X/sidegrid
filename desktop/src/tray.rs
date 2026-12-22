@@ -15,6 +15,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         &[
             &item("open", "Open", true)?,
             &item("displays", "Displays", true)?,
+            &item("settings", "Settings", true)?,
             &PredefinedMenuItem::separator(app)?,
             &item("quit", "Quit", true)?,
         ],
@@ -26,6 +27,10 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => away_from_the_menu(app, None),
             "displays" => away_from_the_menu(app, Some("screens")),
+            "settings" => {
+                let app = app.clone();
+                std::thread::spawn(move || windows::open_settings(app));
+            }
             "quit" => closing::quit(app),
             _ => {}
         })

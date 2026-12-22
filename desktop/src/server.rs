@@ -39,8 +39,18 @@ struct Now {
     /// Set as soon as there is a process, also when it isn't listening yet.
     process: Option<Arc<Process>>,
     run: Option<Run>,
-    /// The studio opens when the server is there, at this section when there is one.
-    wanted: Option<Option<&'static str>>,
+    /// What opens when the server is there.
+    wanted: Option<Wanted>,
+    /// The user has it started again, so that it is gone is no fault.
+    again: bool,
+}
+
+/// A window that was asked for before the server was there.
+#[derive(Clone, Copy)]
+pub enum Wanted {
+    /// At this section, when there is one.
+    Studio(Option<&'static str>),
+    Settings,
 }
 
 pub struct Keeper {
@@ -60,7 +70,7 @@ impl Keeper {
             root,
             dev,
             now: Mutex::new(Now {
-                wanted: wanted.then_some(None),
+                wanted: wanted.then_some(Wanted::Studio(None)),
                 ..Now::default()
             }),
             stopping: AtomicBool::new(false),
@@ -78,11 +88,41 @@ impl Keeper {
         lock(&self.now).run.clone()
     }
 
-    /// The same, and without it the studio opens as soon as it is there.
-    pub fn run_or_want(&self, section: Option<&'static str>) -> Option<Run> {
+    /// The same, after the server was asked to go to another port: it says so in its file, with a token that is new each time. Whether it is
+    /// somewhere else now, or listens anew.
+    pub fn look_again(&self) -> bool {
+        let mut now = lock(&self.now);
+        let written = run_file::read(&self.root);
+        let (Some(run), Some(written)) = (&mut now.run, written) else {
+            return false;
+        };
+        let is_other = written.port != run.port || written.token != run.token;
+        let has_moved = written.pid == run.pid && is_other;
+        if has_moved {
+            *run = written;
+        }
+        has_moved
+    }
+
+    /// Has the server stop, and the loop that keeps it starts another one at once. One that hangs is ended. Without one it is tried now.
+    pub fn again(&self) {
+        self.look_again();
+        let (process, run) = {
+            let mut now = lock(&self.now);
+            now.again = now.process.is_some();
+            (now.process.clone(), now.run.clone())
+        };
+        match process {
+            Some(process) => running::stop(&process, run.as_ref()),
+            None => _ = self.hurry.send(()),
+        }
+    }
+
+    /// The same, and without it this window opens as soon as it is there.
+    pub fn run_or_want(&self, window: Wanted) -> Option<Run> {
         let mut now = lock(&self.now);
         if now.run.is_none() {
-            now.wanted = Some(section);
+            now.wanted = Some(window);
             let _ = self.hurry.send(());
         }
         now.run.clone()
@@ -100,16 +140,22 @@ impl Keeper {
             let there = self.join().map_or_else(|| self.start(), Ok);
             let wrong = match there {
                 Ok((process, run)) => {
-                    self.is_there(app, run.clone());
-                    self.watch(app, &process, &run);
-                    let mut now = lock(&self.now);
-                    (now.run, now.process) = (None, None);
+                    self.is_there(app, run);
+                    self.watch(app, &process);
+                    if self.let_go() && !self.over() {
+                        log::say("the server is started again, as the user asked");
+                        continue;
+                    }
                     if began.elapsed() > WITHIN {
                         gone.clear();
                     }
                     None
                 }
-                Err(why) => Some(why),
+                Err(why) => {
+                    // The one that was started is gone too, and there is nothing to stop.
+                    self.let_go();
+                    Some(why)
+                }
             };
             if self.over() {
                 return;
@@ -122,17 +168,24 @@ impl Keeper {
             // What was asked before this is answered by the next start.
             while hurried.try_recv().is_ok() {}
             if crashed && !starts_again(&self.root) {
-                tray::say(app, Some("the server stopped. Open starts it again."));
+                say(app, Some("the server stopped. Open starts it again."));
                 let _ = hurried.recv();
                 continue;
             }
             if let Some(why) = wrong {
-                tray::say(app, Some(&why));
+                say(app, Some(&why));
             } else if lately >= OFTEN {
-                tray::say(app, Some("the server keeps stopping. Its log says why."));
+                say(app, Some("the server keeps stopping. Its log says why."));
             }
             let _ = hurried.recv_timeout(WAITS[gone.len().min(WAITS.len()) - 1]);
         }
+    }
+
+    /// The server is gone. Whether the user asked for that.
+    fn let_go(&self) -> bool {
+        let mut now = lock(&self.now);
+        (now.run, now.process) = (None, None);
+        std::mem::take(&mut now.again)
     }
 
     fn is_there(&self, app: &AppHandle, run: Run) {
@@ -141,10 +194,12 @@ impl Keeper {
             now.run = Some(run.clone());
             std::mem::take(&mut now.wanted)
         };
-        tray::say(app, None);
+        say(app, None);
         windows::server_is_there(app, &run);
-        if let Some(section) = wanted {
-            windows::open_studio(app, section);
+        match wanted {
+            Some(Wanted::Studio(section)) => windows::open_studio(app, section),
+            Some(Wanted::Settings) => windows::open_settings(app.clone()),
+            None => {}
         }
     }
 
@@ -166,16 +221,20 @@ impl Keeper {
     }
 
     /// Comes back when the server is gone, by itself or because it no longer answered.
-    fn watch(&self, app: &AppHandle, process: &Process, run: &Run) {
+    fn watch(&self, app: &AppHandle, process: &Process) {
         let (mut misses, mut asked) = (0, Instant::now());
         let name = &app.package_info().name;
         login::follow(&self.root, name);
+        windows::zoom(app);
         while !process.ended_within(BEAT) {
             // The settings can be changed at any time, by the studio, a backup or by hand.
             login::follow(&self.root, name);
+            windows::zoom(app);
+            windows::follow_server(app);
             // The PC slept in between, and everything is slow for a moment.
             let slept = asked.elapsed() > BEAT * 2;
-            if running::answers(run) || slept || self.over() {
+            let run = self.run();
+            if run.is_some_and(|run| running::answers(&run)) || slept || self.over() {
                 misses = 0;
             } else {
                 misses += 1;
@@ -242,6 +301,7 @@ impl Keeper {
     pub fn stop(&self) {
         self.stopping.store(true, Ordering::SeqCst);
         let _ = self.hurry.send(());
+        self.look_again();
         let (process, run) = {
             let now = lock(&self.now);
             (now.process.clone(), now.run.clone())
@@ -250,6 +310,12 @@ impl Keeper {
             running::stop(&process, run.as_ref());
         }
     }
+}
+
+/// What is wrong with the server, by the clock and in the windows that are open. None: it is there.
+fn say(app: &AppHandle, wrong: Option<&str>) {
+    tray::say(app, wrong);
+    windows::say(app, wrong);
 }
 
 /// Whether the settings let the server be started again after a crash.

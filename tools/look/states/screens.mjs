@@ -80,6 +80,11 @@ const answers = (displays, screens, more) => ({
 const usual = answers(three, own, {
   "/api/remotes": { remotes: [{ id: "phone", title: "Phone", since: "2026-01-31T18:30:00Z" }] },
 });
+/** Their port was left, and one was sent away. */
+const left = answers(
+  three.map((one, i) => ({ ...one, connections: 0, paired: false, left: i === 2 ? undefined : 4000 })),
+  own,
+);
 const none = answers([], {});
 const one = answers(three.slice(0, 1), { ...forty, desk: own.desk });
 const opens = (screen, to) => ({ ...screen, pinned: [{ ...screen.pinned[0], tap: { screen: `mine/${to}` } }] });
@@ -124,6 +129,7 @@ export const states = [
   { name: "usual", ...usually },
   { name: "display", at: "screens/display/desk", ...usually },
   { name: "away", at: "screens/display/kitchen", ...usually },
+  { name: "left", answers: left, until: (p) => p.getByText("to be let in again: open"), open },
   { name: "nobody", at: "screens/display/nobody", ...usually },
   { name: "screen", at: "screens/screen/desk", ...usually },
   { name: "much", answers: answers(many, forty), until, open },

@@ -32,6 +32,9 @@ pub struct Feed {
     files: Option<Hears>,
     slow: watch::Receiver<()>,
     fast: watch::Receiver<()>,
+    moved: watch::Receiver<Option<u16>>,
+    /// The port it came by.
+    port: u16,
     writing: Arc<Writing>,
     stop: Stop,
     opened: bool,
@@ -85,19 +88,21 @@ impl Feed {
         id: String,
         new_names: Arc<Notify>,
         (display, files): (Option<Hearing>, Option<Hears>),
-        writing: Arc<Writing>,
+        (writing, port): (Arc<Writing>, u16),
         stop: Stop,
     ) -> Self {
         let now = Instant::now();
         Self {
             slow: values.slow.subscribe(),
             fast: values.fast.subscribe(),
+            moved: values.connections.moved.subscribe(),
             values,
             id,
             listener: Listener::default(),
             new_names,
             display,
             files,
+            port,
             writing,
             stop,
             opened: false,
@@ -110,11 +115,21 @@ impl Feed {
         }
     }
 
+    /// Its last word, when the server is at another port than the one it came by.
+    fn elsewhere(&mut self) -> Option<Vec<u8>> {
+        let to = (*self.moved.borrow_and_update()).filter(|to| *to != self.port)?;
+        self.over = true;
+        let mut said = Vec::new();
+        event(&mut said, "moved", &json!({ "from": self.port, "to": to }));
+        Some(said)
+    }
+
     /// The next thing to send, when there is one. None when the server is to stop, or the connection has to end.
     pub async fn next(&mut self) -> Option<Vec<u8>> {
         if !self.opened {
             self.opened = true;
-            return Some(self.open());
+            // It can have come there since, or while the server went.
+            return Some(self.elsewhere().unwrap_or_else(|| self.open()));
         }
         loop {
             if self.over {
@@ -164,6 +179,13 @@ impl Feed {
                     self.values.look(|held, _, _| listener.ask(held, asked));
                     self.has_slow = true;
                     continue;
+                }
+                _ = self.moved.changed() => {
+                    // The sender is held by the values, so this only comes with news.
+                    match self.elsewhere() {
+                        Some(said) => return Some(said),
+                        None => continue,
+                    }
                 }
                 () = display => continue,
                 () = files => continue,

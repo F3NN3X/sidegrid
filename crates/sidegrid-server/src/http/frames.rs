@@ -29,11 +29,13 @@ impl Shared {
     pub(super) fn frames(&self) -> Vec<String> {
         let all = self.values.setting("network.pages").unwrap_or_default();
         let all = all.as_array().into_iter().flatten();
+        let door = self.here.door();
+        let port = door.way.spot.port;
         let one = |address: &Value| {
-            let origin = origin(address.as_str()?, self.port)?;
+            let origin = origin(address.as_str()?, port)?;
             let host = origin.split_once("://")?.1;
             // By one of the names it goes by.
-            let is_ours = host.ends_with(&format!(":{}", self.port)) && self.guard.is_ours(host);
+            let is_ours = host.ends_with(&format!(":{port}")) && door.guard.is_ours(host);
             (!is_ours).then_some(origin)
         };
         all.filter_map(one).collect()
