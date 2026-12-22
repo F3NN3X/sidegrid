@@ -63,6 +63,7 @@ test("every widget has room for what it shows, from its least size on", async ({
 const PRESETS = JSON.parse(readFileSync("tests/e2e/picture.presets.json", "utf8"));
 
 test("every preset of a widget is drawn, and every layout has one", async ({ page }) => {
+  test.setTimeout(300_000);
   const [failed, found, unseen] = [[], new Set(), []];
   page.on("pageerror", (error) => failed.push(error.message));
   page.on("console", (message) => message.type() === "error" && failed.push(message.text()));

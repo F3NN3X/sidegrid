@@ -17,7 +17,7 @@ import { useSwiped } from "./actions/swiped";
 import { both, useTouched } from "./actions/use";
 import { arrange, headingOf } from "./arrange";
 import { CardError, Element, While } from "./element";
-import { BackdropLayer } from "./elements/backdrop/backdrop";
+import { BackdropLayer, OwnBackdrop } from "./elements/backdrop/backdrop";
 import { Line } from "./elements/text/text";
 import type { Box } from "./grid/place";
 import { hiding } from "./hidden";
@@ -290,8 +290,10 @@ function Shown(given: Named & { isCovered?: boolean }) {
   const whole = <Element key={name} spec={view} scope={scope} />;
   return (
     <>
-      {widget.backdrop && !isCovered && (
-        <BackdropLayer spec={widget.backdrop} own={card.backdrop?.picture ? undefined : card.backdrop} scope={scope} />
+      {card.backdrop?.picture ? (
+        <OwnBackdrop {...card.backdrop} picture={card.backdrop.picture} scope={scope} />
+      ) : (
+        widget.backdrop && !isCovered && <BackdropLayer spec={widget.backdrop} own={card.backdrop} scope={scope} />
       )}
       <Covered value={isAway}>
         <div className="body" ref={body} data-covered={isAway ? "" : undefined} inert={isAway}>

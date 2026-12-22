@@ -78,7 +78,7 @@ function gradient(layer: Gradient, painted: Painter): string | undefined {
 }
 
 /** A picture for a background: how large it is, and where, when it is there once and no tile. */
-export type Image = [image: string, size: string, at?: "center"];
+export type Image = [image: string, size: string, at?: string];
 
 /** A pattern as pictures for a background, each with the size of its tile. */
 function pattern(layer: Pattern, painted: Painter): Image[] | undefined {
@@ -185,6 +185,10 @@ export function backgroundRules({ color, images }: Painted): Record<string, stri
   rules["background-position"] = each(([, , at]) => at ?? "0 0");
   return rules;
 }
+
+/** Where a picture lies that is cut off. */
+export const middleOf = (middle: [number, number] | undefined) =>
+  middle ? middle.map((at) => `${within(at, 0, 100) ?? 50}%`).join(" ") : "center";
 
 /** The one colour that says most of a fill: the lowest plain one. */
 export const plainOf = (fill: Fill | undefined): Color | undefined => {

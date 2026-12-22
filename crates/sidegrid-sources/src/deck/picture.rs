@@ -11,7 +11,7 @@ fn turn(pixels: &mut [u8]) {
     }
 }
 
-fn png(pixels: &[u8], width: u32, height: u32) -> Option<Vec<u8>> {
+pub(crate) fn png(pixels: &[u8], width: u32, height: u32) -> Option<Vec<u8>> {
     let mut file = Vec::new();
     let mut encoder = png::Encoder::new(&mut file, width, height);
     encoder.set_color(png::ColorType::Rgba);

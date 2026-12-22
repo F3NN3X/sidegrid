@@ -55,6 +55,7 @@ theme.json: how everything looks. Only four colours are needed: screen, card, te
 | `styles` | object of [Style](#style), by name | By part, or part:state, or part:state:state. A state only says what differs. | no |
 | `background` | [Background](#background) | — | no |
 | `icons` | [IconStyle](#iconstyle) | — | no |
+| `cards` | [ThemeCards](#themecards) | What the user may choose for the cards. | no |
 | `elements` | [ElementStyles](#elementstyles) | Ready-made choices for the elements a theme doesn't draw itself. | no |
 | `layouts` | object of [Id](README.md#id), by name | Picks an arrangement a widget offers. | no |
 | `motion` | [Motion](#motion) | — | no |
@@ -332,6 +333,14 @@ It is one of:
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `width` | number (0.5 to 4) | The width of the lines. | no |
+
+## ThemeCards
+
+What the user may choose for the cards.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `least` | number (0 to 100) | How solid a card is at the least, in per cent, however see-through the user wants it. Left out: 0. | no |
 
 ## ElementStyles
 

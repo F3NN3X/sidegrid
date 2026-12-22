@@ -123,6 +123,8 @@ function sourceOf(sample: Sample): Source {
     wonder: () => {},
     file: async (name) => (/^(files|mine)\//.test(name) ? fileOf(name) : pictureOf(name)),
     stream: playedOf,
+    // A picture of a page doesn't wait for a video: the colour under it is seen.
+    video: async () => undefined,
     // Nothing is loaded for a picture: the frame is empty, with the address in it.
     frame: () => undefined,
     theme: themeOf,

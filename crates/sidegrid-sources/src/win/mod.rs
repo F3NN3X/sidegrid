@@ -4,6 +4,7 @@
 pub mod audio;
 mod capture;
 mod endpoints;
+pub mod icons;
 pub mod locale;
 pub mod media;
 pub mod names;

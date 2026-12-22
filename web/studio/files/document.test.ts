@@ -536,3 +536,46 @@ it("tries to save the displays as long as the window waits, since the browser ke
   expect(titles(server.doc)).toEqual(["Late", "Second"]);
   expect(Object.keys(storage)).toEqual([]);
 });
+
+it("takes one change back alone, and none when it made no difference", async () => {
+  const doc = await opened();
+  doc.change(named("two", "Before"));
+  const made = doc.change(named("one", "Refused"));
+  expect(await made.save()).toBe(true);
+  doc.change(named("two", "After"));
+  made.takeBack();
+  made.takeBack();
+  await stands(doc, "saved");
+  expect(titles(server.doc)).toEqual(["First", "After"]);
+  // It is as if it had never been.
+  doc.undo();
+  await stands(doc, "saved");
+  expect(titles(server.doc)).toEqual(["First", "Before"]);
+  doc.redo();
+  doc.change(named("two", "After")).takeBack();
+  await stands(doc, "saved");
+  expect(titles(server.doc)).toEqual(["First", "After"]);
+});
+
+it("takes a change back that was done again on somebody else's file, and leaves what they made of it", async () => {
+  const doc = await opened();
+  const { letGo, hasCome } = held();
+  const made = doc.change(named("one", "Refused"));
+  await hasCome;
+  others((now) => ({ ...named("one", "Theirs")(now), title: "Wall" }) as Screen);
+  letGo();
+  await stands(doc, "saved");
+  expect(titles(server.doc)).toEqual(["Refused", "Second"]);
+  made.takeBack();
+  await stands(doc, "saved");
+  expect(titles(server.doc)).toEqual(["Theirs", "Second"]);
+
+  const again = doc.change(named("one", "Refused"));
+  await stands(doc, "saved");
+  others(named("one", "Chosen there"));
+  doc.told(server.version());
+  await soon(() => expect(titles(doc.state().doc)).toEqual(["Chosen there", "Second"]));
+  again.takeBack();
+  expect(await again.save()).toBe(true);
+  expect(titles(server.doc)).toEqual(["Chosen there", "Second"]);
+});

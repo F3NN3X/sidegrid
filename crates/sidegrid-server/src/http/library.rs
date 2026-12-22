@@ -5,7 +5,7 @@ use super::live::not_on_it;
 use super::{Shared, asked, pages};
 use crate::clock;
 use crate::displays::Caller;
-use crate::store::{InLibrary, LARGEST_SIDE, Use};
+use crate::store::{InLibrary, LARGEST_SIDE, Use, disk};
 use axum::body::Bytes;
 use axum::extract::{Extension, Path, State};
 use axum::http::{HeaderMap, StatusCode, Uri, header};
@@ -142,15 +142,31 @@ pub async fn small(State(shared): App, Path(name): Path<String>) -> Answer {
     Ok(drawn(small.await?))
 }
 
-/// A file that the display's screen or one of its themes names.
+/// A file that the display's screen or one of its themes names. A page that has it already, as it is now, is only told so: a video can be
+/// large, and is asked for each time its page is shown.
 pub async fn one(
     State(shared): App,
     Extension(caller): Extension<Caller>,
     Path(name): Path<String>,
+    headers: HeaderMap,
 ) -> Answer {
     if shared.may(&caller).is_some_and(|may| !may.library(&name)) {
         return Err(not_on_it());
     }
-    let read = shared.files(move |store| store.library_file(&name));
-    Ok(drawn(read.await?))
+    let read = shared.files(move |store| {
+        let file = store.library_file(&name)?;
+        Ok((format!("\"{}\"", disk::version(&file.1)), file))
+    });
+    let (tag, file) = read.await?;
+    let has = headers.get(header::IF_NONE_MATCH);
+    let mut answer = if has.is_some_and(|has| has.as_bytes() == tag.as_bytes()) {
+        let headers = [(header::CACHE_CONTROL, "no-cache")];
+        (StatusCode::NOT_MODIFIED, headers).into_response()
+    } else {
+        drawn(file)
+    };
+    if let Ok(tag) = tag.parse() {
+        answer.headers_mut().insert(header::ETAG, tag);
+    }
+    Ok(answer)
 }

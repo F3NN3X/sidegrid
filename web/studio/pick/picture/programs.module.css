@@ -1,0 +1,50 @@
+.programs {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+
+.programs p {
+  color: var(--dim);
+}
+
+.programs ul {
+  max-height: min(340px, 45vh);
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.programs button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: default;
+  text-align: left;
+}
+
+.programs button:hover {
+  background: var(--key-up);
+}
+
+.programs img,
+.programs svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.programs span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

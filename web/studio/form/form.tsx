@@ -4,7 +4,7 @@ import { filled } from "../../engine/logic/filled.ts";
 import type { Look } from "../../engine/values/readers.ts";
 import type { Setting } from "../../formats/types.ts";
 import { Group } from "../../ui/details.tsx";
-import type { How } from "../files/document.ts";
+import type { How, Made } from "../files/document.ts";
 import { same } from "../files/parts.ts";
 import { useFormAround, useRead } from "./around.tsx";
 import { type Becomes, FormField } from "./field.tsx";
@@ -26,7 +26,7 @@ interface Props {
    * Makes what is chosen something else. It can be done again on what somebody else changed since. `how.as` is there while
    * something is typed or dragged, and says in which setting. The same function as long as it is about the same thing.
    */
-  onChange: (change: (chosen: Chosen | undefined) => Chosen | undefined | typeof GONE, how: How) => void;
+  onChange: (change: (chosen: Chosen | undefined) => Chosen | undefined | typeof GONE, how: How) => Made | undefined;
   /** What comes before them. */
   children?: ReactNode;
 }

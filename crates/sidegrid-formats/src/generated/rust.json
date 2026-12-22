@@ -1289,6 +1289,17 @@
               "description": "In px.",
               "minimum": 0,
               "maximum": 60
+            },
+            "middle": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "The point of the picture that stays in view when it is cut off, in per cent from its left and from its top. [50, 50] when left out."
             }
           },
           "additionalProperties": false,
@@ -2497,7 +2508,7 @@
             "calm",
             "none"
           ],
-          "description": "How much the effects of a theme are drawn. Left out: all."
+          "description": "How much the effects of a theme are drawn. With calm and none the background stands still too. Left out: all."
         },
         "fps": {
           "type": "integer",
@@ -5860,6 +5871,17 @@
               "description": "In px.",
               "minimum": 0,
               "maximum": 60
+            },
+            "middle": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "The point of the picture that stays in view when it is cut off, in per cent from its left and from its top. [50, 50] when left out."
             }
           },
           "additionalProperties": false,
@@ -7187,7 +7209,7 @@
         },
         "picture": {
           "$ref": "#/$defs/Picture",
-          "description": "A picture or a video."
+          "description": "A picture or a video. A video plays over and over, without sound, while somebody can see it."
         },
         "fit": {
           "type": "string",
@@ -7197,6 +7219,17 @@
           ],
           "description": "cover fills the display, contain shows all of it."
         },
+        "middle": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "The point of the picture that stays in view when it is cut off, in per cent from its left and from its top. [50, 50] when left out."
+        },
         "motion": {
           "type": "string",
           "enum": [
@@ -7204,7 +7237,7 @@
             "drift",
             "zoom"
           ],
-          "description": "How a picture moves. Stands still when the user wants less movement."
+          "description": "How it moves. Stands still when the user wants less movement."
         },
         "speed": {
           "type": "number",
@@ -9295,6 +9328,20 @@
           },
           "additionalProperties": false,
           "title": "IconStyle"
+        },
+        "cards": {
+          "type": "object",
+          "properties": {
+            "least": {
+              "type": "number",
+              "description": "How solid a card is at the least, in per cent, however see-through the user wants it. Left out: 0.",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false,
+          "title": "ThemeCards",
+          "description": "What the user may choose for the cards."
         },
         "elements": {
           "$ref": "#/$defs/ElementStyles"
@@ -13818,6 +13865,38 @@
       },
       "required": [
         "places"
+      ],
+      "additionalProperties": false
+    },
+    "WirePrograms": {
+      "title": "WirePrograms",
+      "description": "GET /api/programs: the programs the server has met since it started, such as those that made a sound. Each has an icon.",
+      "type": "object",
+      "properties": {
+        "programs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireProgram",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "What its icon is asked for by. It says nothing of where the program is."
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "programs"
       ],
       "additionalProperties": false
     },

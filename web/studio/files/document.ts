@@ -19,6 +19,14 @@ export interface How {
   isTyped?: boolean;
 }
 
+/** A change that was made, for whoever has to see first whether it can stay. */
+export interface Made {
+  /** Saves the document without waiting for more. Whether everything in it is saved then. */
+  save: () => Promise<boolean>;
+  /** Undoes this one change as if it had never been, whatever came after it. When it made no difference, or is undone, nothing happens. */
+  takeBack: () => void;
+}
+
 /**
  * `late`: saved, and the displays don't have it yet. `refused`: the checker finds errors, and it is only here until it is right.
  * `waiting`: the server can't write it now.
@@ -201,19 +209,33 @@ export class Doc<T extends object> {
   }
 
   /** Changes it here at once, and saves it. */
-  change(change: Change<T>, { as = "", isTyped = false }: How = {}) {
+  change(change: Change<T>, { as = "", isTyped = false }: How = {}): Made {
     const at = Date.now();
     const goesOn = as !== "" && as === this.#last.as && at - this.#last.at < APART;
     this.#last = { as, at };
     if (!goesOn) this.#group += 1;
-    if (!this.#do(change, this.#done)) return;
-    this.#undone = [];
-    this.#due = isTyped ? at + TYPING : 0;
-    this.#go();
+    const step = this.#do(change, this.#done);
+    if (step) {
+      this.#undone = [];
+      this.#due = isTyped ? at + TYPING : 0;
+      this.#go();
+    }
+    return { save: () => this.flush(), takeBack: () => step && this.#takeBack(step) };
   }
 
   undo() {
     this.#turn(this.#done, this.#undone);
+  }
+
+  #takeBack(step: Step) {
+    const at = this.#done.indexOf(step);
+    if (at < 0) return;
+    this.#done.splice(at, 1);
+    this.#last.as = "";
+    // Its parts are looked at only then: they are others once the file was read again. And nothing is kept to undo this.
+    this.#do((doc) => this.#put(back(step.parts), doc, true), []);
+    this.#due = 0;
+    this.#go();
   }
 
   redo() {
@@ -253,12 +275,12 @@ export class Doc<T extends object> {
     return this.#pending.length === 0;
   }
 
-  /** Whether it changed anything. */
-  #do(change: Change<T>, steps: Step[]): boolean {
+  /** The step it was. Undefined: it changed nothing. */
+  #do(change: Change<T>, steps: Step[]): Step | undefined {
     const before = this.#now;
     const next = before && change(before);
     const parts = next ? diff(before, next) : [];
-    if (!before || parts.length === 0) return false;
+    if (!before || parts.length === 0) return undefined;
     this.#now = next;
     const step = { parts, group: this.#group, had: this.clashesOf(before) };
     this.#pending.push({ change, step });
@@ -266,7 +288,7 @@ export class Doc<T extends object> {
     const [oldest] = steps;
     if (new Set(steps.map(({ group }) => group)).size > STEPS)
       steps.splice(0, steps.filter(({ group }) => group === oldest?.group).length);
-    return true;
+    return step;
   }
 
   /** Takes the last steps back. That is a change too, and its own step goes to the other list. */

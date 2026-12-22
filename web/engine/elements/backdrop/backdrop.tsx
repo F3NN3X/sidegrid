@@ -1,12 +1,14 @@
-import { type CSSProperties, useMemo } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef } from "react";
 import type { Backdrop, CardBackdrop } from "../../../formats/types";
 import type { Scope } from "../../scope";
+import { middleOf } from "../../theme/paint";
 import type { Look } from "../../values/readers";
 import { mark } from "../../write";
 import { shows } from "../image/image";
 
 /** How much of it is seen, and how sharp it is, when the card says so. */
-const looks = ({ dim, blur }: CardBackdrop): CSSProperties => ({
+const looks = ({ dim, blur, middle }: CardBackdrop): CSSProperties => ({
+  ...(middle && { objectPosition: middleOf(middle) }),
   ...(dim !== undefined && { opacity: 1 - dim / 100 }),
   // Its edges, where the blur has nothing to go on, are outside.
   ...(blur ? { filter: `blur(${blur}px)`, scale: "1.1" } : undefined),
@@ -37,6 +39,27 @@ export function BackdropLayer({ spec, own = {}, scope }: { spec: Backdrop; own?:
   );
   return (
     <div className="backdrop" aria-hidden="true" data-drift={spec.drift ? "" : undefined} ref={ref}>
+      <img alt="" draggable={false} style={looks(own)} />
+    </div>
+  );
+}
+
+/** The picture the user put behind this card, in place of the widget's own. */
+export function OwnBackdrop({ picture, scope, ...own }: CardBackdrop & { picture: string; scope: Scope }) {
+  const node = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const layer = node.current as HTMLDivElement;
+    const shown = shows(layer.firstElementChild as HTMLImageElement, scope.source, (isThere) =>
+      mark(layer, "data-there", isThere ? "" : undefined),
+    );
+    const stop = shown.follow(picture, (run) => scope.add(run));
+    return () => {
+      stop();
+      shown.end();
+    };
+  }, [picture, scope]);
+  return (
+    <div className="backdrop" aria-hidden="true" ref={node}>
       <img alt="" draggable={false} style={looks(own)} />
     </div>
   );

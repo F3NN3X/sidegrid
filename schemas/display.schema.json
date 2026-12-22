@@ -67,7 +67,7 @@
         "calm",
         "none"
       ],
-      "description": "How much the effects of a theme are drawn. Left out: all."
+      "description": "How much the effects of a theme are drawn. With calm and none the background stands still too. Left out: all."
     },
     "fps": {
       "type": "integer",

@@ -107,6 +107,17 @@
           "description": "In px.",
           "minimum": 0,
           "maximum": 60
+        },
+        "middle": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "The point of the picture that stays in view when it is cut off, in per cent from its left and from its top. [50, 50] when left out."
         }
       },
       "additionalProperties": false,

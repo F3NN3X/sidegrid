@@ -7,7 +7,7 @@ import { ask, send } from "./server.ts";
 
 /** How the server is asked, with whatever says who asks. */
 type Ask = typeof ask;
-type Asked = "history" | "file" | "stream" | "theme" | "themeFile";
+type Asked = "history" | "file" | "video" | "stream" | "theme" | "themeFile";
 
 /** Where a file is that a screen names, or the picture that a value has now: the server says that as the way to it. */
 function address(name: string, beside: string): string | undefined {
@@ -22,19 +22,28 @@ function address(name: string, beside: string): string | undefined {
 /** No picture is larger than this, and none takes longer: a browser has only a few connections to one server. */
 const [LARGEST, LONGEST] = [20 * 1024 * 1024, 30_000];
 
-/** All of an answer, as long as it is a picture or a font and there is an end to it. */
-async function whole({ headers, body }: Response): Promise<Blob | undefined> {
+/** The largest video the library takes, and how long none of it can come before it is given up. */
+const [LARGEST_VIDEO, SILENT] = [70 * 1024 * 1024, 30_000];
+
+const DRAWN = /^(image\/|font\/woff2)/;
+/** All of an answer, as long as it is of this kind and there is an end to it. `came` hears of each part. */
+async function whole(
+  { headers, body }: Response,
+  kind = DRAWN,
+  largest = LARGEST,
+  came = () => {},
+): Promise<Blob | undefined> {
   const type = headers.get("content-type") ?? "";
-  if (!body || !/^(image\/|font\/woff2)/.test(type) || Number(headers.get("content-length") ?? 0) > LARGEST)
-    return undefined;
+  if (!body || !kind.test(type) || Number(headers.get("content-length") ?? 0) > largest) return undefined;
   const reader = body.getReader();
   const all: Uint8Array<ArrayBuffer>[] = [];
   let size = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) return new Blob(all, { type });
+    came();
     size += value.length;
-    if (size > LARGEST) return undefined;
+    if (size > largest) return undefined;
     all.push(value);
   }
 }
@@ -113,6 +122,29 @@ async function loaded(ask: Ask, path: string, stop?: AbortSignal): Promise<Blob 
   }
 }
 
+/** A video isn't in the line with the pictures: it can take minutes, and there is one at a time. */
+async function video(ask: Ask, path: string | undefined, stop: AbortSignal): Promise<Blob | undefined> {
+  if (path === undefined || stop.aborted) return undefined;
+  const mine = new AbortController();
+  const end = () => mine.abort();
+  let timer = setTimeout(end, SILENT);
+  const came = () => {
+    clearTimeout(timer);
+    timer = setTimeout(end, SILENT);
+  };
+  stop.addEventListener("abort", end);
+  try {
+    const answer = await ask(path, { signal: mine.signal });
+    return answer.ok ? await whole(answer, /^video\//, LARGEST_VIDEO, came) : undefined;
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+    stop.removeEventListener("abort", end);
+    end();
+  }
+}
+
 /** Asks for something of a theme. It fails when the server is busy or not well, and will be again. With 422 it says why there is none. */
 async function ofTheme(ask: Ask, path: string): Promise<Response | undefined> {
   const answer = await ask(`/api/themes/${path}`);
@@ -147,6 +179,7 @@ export function drawnWith(ask: Ask, beside: string): Pick<Source, Asked> {
       return answer.ok ? ((await answer.json()) as WireHistory) : undefined;
     },
     file: (name, stop) => file(ask, address(name, beside), stop),
+    video: (name, stop) => video(ask, address(name, beside), stop),
     stream: (name, stop) => stream(ask, name, stop),
     async theme(asked) {
       const answer = await ofTheme(ask, `${parts(asked.use)}?${chosen(asked)}`);

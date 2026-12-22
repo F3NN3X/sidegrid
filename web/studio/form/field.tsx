@@ -3,7 +3,7 @@ import type { Actions, AnyIcon, Setting } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
 import { Text } from "../../ui/field.tsx";
 import { Switch } from "../../ui/switch.tsx";
-import type { How } from "../files/document.ts";
+import type { How, Made } from "../files/document.ts";
 import { ActionChooser } from "../pick/action/action.tsx";
 import { IconChoice } from "../pick/icon/icon.tsx";
 import { ValueButton } from "../pick/value/button.tsx";
@@ -22,7 +22,7 @@ interface Props {
   setting: Setting;
   /** What is chosen, or else the default. The same object as long as it says the same. */
   value: unknown;
-  onChange: (setting: Setting, becomes: Becomes, how?: How) => void;
+  onChange: (setting: Setting, becomes: Becomes, how?: How) => Made | undefined;
 }
 
 /** A text can't be longer than this, when nobody says how long. */
@@ -57,8 +57,8 @@ export const FormField = memo(function FormField({ setting, value, onChange }: P
 });
 
 interface ControlProps extends Pick<Props, "setting" | "value"> {
-  onValue: (value: unknown, how?: How) => void;
-  onList: (change: ListChange, how?: How) => void;
+  onValue: (value: unknown, how?: How) => Made | undefined;
+  onList: (change: ListChange, how?: How) => Made | undefined;
   /** It is a field of an item: what isn't there is none, and no default. */
   isInList?: boolean;
 }
@@ -140,7 +140,7 @@ function Control({ setting, value, onValue, onList, isInList = false }: ControlP
  * A field of an item. It has no way back of its own: nobody says what the item was before it was the user's. The engine fills in no
  * defaults there, so what isn't in the file is empty.
  */
-function ItemField(props: { field: Setting; item: Item; onField: (value: unknown, how?: How) => void }) {
+function ItemField(props: { field: Setting; item: Item; onField: (value: unknown, how?: How) => Made | undefined }) {
   const { field, item, onField } = props;
   const value = item[field.id];
   return (
@@ -152,7 +152,7 @@ function ItemField(props: { field: Setting; item: Item; onField: (value: unknown
         onValue={onField}
         onList={(change, how) => {
           const next = change((value ?? []) as unknown[]);
-          if (next !== GONE) onField(next, how);
+          return next === GONE ? undefined : onField(next, how);
         }}
       />
     </Line>

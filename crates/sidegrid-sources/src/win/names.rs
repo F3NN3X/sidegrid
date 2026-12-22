@@ -18,7 +18,7 @@ const MOST: usize = 500;
 /// What `GetDriveTypeW` says of a drive on another PC.
 const DRIVE_REMOTE: u32 = 4;
 
-fn wide(text: &str) -> Vec<u16> {
+pub(super) fn wide(text: &str) -> Vec<u16> {
     text.encode_utf16().chain(Some(0)).collect()
 }
 
@@ -142,7 +142,7 @@ fn cache() -> &'static Mutex<HashMap<String, Option<String>>> {
 }
 
 /// Whether a path is on another PC, where opening a file can wait for a long time.
-fn remote(path: &str) -> bool {
+pub(super) fn remote(path: &str) -> bool {
     let path = path.strip_prefix("\\\\?\\").unwrap_or(path);
     if path.starts_with("\\\\") || path.starts_with("UNC\\") {
         return true;
@@ -177,6 +177,15 @@ pub fn description(path: &str) -> Option<String> {
     }
     kept.insert(path.to_string(), read.clone());
     read
+}
+
+/// The files that a name was looked for in until now, with what each program is called: of what made a sound, and of what is listed.
+pub fn met() -> Vec<(String, String)> {
+    let known = cache().lock().unwrap_or_else(PoisonError::into_inner);
+    let one = |(path, name): (&String, &Option<String>)| {
+        (path.clone(), name.clone().unwrap_or_else(|| stem(path)))
+    };
+    known.iter().map(one).collect()
 }
 
 /// What Windows calls the app with this AppUserModelId in its list of apps. Asked once for each id, on a thread that has COM.

@@ -9,6 +9,7 @@ import { Segments } from "../../../ui/segments.tsx";
 import { Draft } from "../../form/draft.tsx";
 import { inWords } from "../../form/words.ts";
 import { Opener } from "../opener.tsx";
+import { Programs } from "../picture/programs.tsx";
 import styles from "./icon.module.css";
 import { findIcons } from "./names.ts";
 import { OwnIcon, useOwnIcons } from "./own.tsx";
@@ -156,7 +157,7 @@ function Grid(props: GridProps & { asked: string; onAsk: (asked: string) => void
   );
 }
 
-type From = "set" | "own";
+type From = "set" | "own" | "programs";
 
 interface ListProps {
   by: Element;
@@ -194,6 +195,7 @@ function IconList({ by, chosen, none, letters, onChoose, onClose }: ListProps) {
               options={[
                 { value: "set", title: "Icons" },
                 { value: "own", title: "Yours" },
+                { value: "programs", title: "Programs" },
               ]}
               value={from}
               onValue={setFrom}
@@ -208,21 +210,25 @@ function IconList({ by, chosen, none, letters, onChoose, onClose }: ListProps) {
             </Button>
           )}
         </div>
-        <Grid
-          // What the keys are on is of one of the two. The files come a moment later.
-          key={`${from} ${files !== undefined}`}
-          label={from === "set" ? "Icons" : "Yours"}
-          {...{ names, chosen, asked }}
-          onAsk={ask}
-          onChoose={(name) => choose(name as AnyIcon)}
-        >
-          {why ??
-            (from === "own" && !files
-              ? "One moment."
-              : isEmpty
-                ? "Your library has no icon or picture yet."
-                : "Nothing is called this.")}
-        </Grid>
+        {from === "programs" ? (
+          <Programs onChoose={(name) => choose(name as AnyIcon)} />
+        ) : (
+          <Grid
+            // What the keys are on is of one of the two. The files come a moment later.
+            key={`${from} ${files !== undefined}`}
+            label={from === "set" ? "Icons" : "Yours"}
+            {...{ names, chosen, asked }}
+            onAsk={ask}
+            onChoose={(name) => choose(name as AnyIcon)}
+          >
+            {why ??
+              (from === "own" && !files
+                ? "One moment."
+                : isEmpty
+                  ? "Your library has no icon or picture yet."
+                  : "Nothing is called this.")}
+          </Grid>
+        )}
       </div>
     </Pop>
   );

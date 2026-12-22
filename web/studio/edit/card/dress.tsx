@@ -3,6 +3,7 @@ import { MenuButton } from "../../../ui/menu.tsx";
 import { Segments } from "../../../ui/segments.tsx";
 import { Slider } from "../../../ui/slider.tsx";
 import { Switch } from "../../../ui/switch.tsx";
+import { useWorn } from "../../draw/worn.ts";
 import { ColorInput, HEX, ROLES } from "../../form/color.tsx";
 import { Fold } from "../../form/fold.tsx";
 import { Line } from "../../form/line.tsx";
@@ -86,6 +87,7 @@ export function Dress(props: Props) {
     hint: differs.has(key) && DIFFER,
     onReset: isOwn || differs.has(key) ? () => set(key as "scale", undefined) : undefined,
   });
+  const most = 100 - (useWorn(edit.page.theme ?? edit.screen.theme, edit.drawn).worn?.whole.least ?? 0);
   const usual = edit.screen.cards?.opacity ?? 100;
   const own = [surface, opacity, scale, effects].filter((one) => one !== undefined).length;
   const see = (through: number) => set("opacity", 100 - through === usual ? undefined : 100 - through, "opacity");
@@ -100,7 +102,13 @@ export function Dress(props: Props) {
         />
       </Line>
       <Line label="See-through" {...about("opacity", opacity !== undefined)}>
-        <Slider value={Math.round(100 - (opacity ?? usual))} unit="%" onDrag={see} onValue={see} />
+        <Slider
+          value={Math.min(most, Math.round(100 - (opacity ?? usual)))}
+          max={most}
+          unit="%"
+          onDrag={see}
+          onValue={see}
+        />
       </Line>
       <Line label="Content size" {...about("scale", scale !== undefined)}>
         <Slider

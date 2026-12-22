@@ -1,13 +1,10 @@
 // The pictures in the user's library, as icons.
 import { useEffect, useState } from "react";
 import type { WireLibrary, WireLibraryFile } from "../../../formats/types.ts";
-import { drawnWith } from "../../../screen/source.ts";
 import { Icon } from "../../../ui/icon.tsx";
 import { ask, whyNot } from "../../server.ts";
+import { smallOf, useSmall } from "../picture/mine.ts";
 import styles from "./icon.module.css";
-
-/** A few at a time, so the window has a connection left for the rest. */
-const { file: fetched } = drawnWith(ask, "");
 
 interface Library {
   files?: WireLibraryFile[];
@@ -39,24 +36,8 @@ export function useOwnIcons(isAsked: boolean): Library {
 
 /** A picture of the library's, small. Until it is there, and when it can't be read, the sign for a picture stands there. */
 export function OwnIcon({ name }: { name: string }) {
-  const [url, setUrl] = useState<string>();
-  useEffect(() => {
-    const stop = new AbortController();
-    let made: string | undefined;
-    // The server makes a picture small, and what is drawn with lines is.
-    fetched(/\.svg$/i.test(name) ? `mine/${name}` : `mine/${name}/small`, stop.signal)
-      .catch(() => undefined)
-      .then((bytes) => {
-        if (stop.signal.aborted || !bytes) return;
-        made = URL.createObjectURL(bytes);
-        setUrl(made);
-      });
-    return () => {
-      stop.abort();
-      setUrl(undefined);
-      if (made) URL.revokeObjectURL(made);
-    };
-  }, [name]);
-  if (!url) return <Icon name="image" />;
-  return <img className={styles.own} src={url} alt="" draggable={false} onError={() => setUrl(undefined)} />;
+  const url = useSmall(smallOf(name));
+  const [broken, setBroken] = useState<string>();
+  if (!url || url === broken) return <Icon name="image" />;
+  return <img className={styles.own} src={url} alt="" draggable={false} onError={() => setBroken(url)} />;
 }

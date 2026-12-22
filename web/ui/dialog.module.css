@@ -13,6 +13,10 @@
     translate 0.12s;
 }
 
+.wide {
+  width: min(1040px, 94vw);
+}
+
 .dialog[open] {
   display: flex;
   flex-direction: column;

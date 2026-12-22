@@ -68,5 +68,6 @@ export function stillSourceOf(screen: string): Source {
     values: ofNow(theLive()),
     clock: { now: () => at, every: () => () => {} },
     stream: async () => undefined,
+    video: async () => undefined,
   };
 }

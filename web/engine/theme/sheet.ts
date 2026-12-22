@@ -356,7 +356,11 @@ export function cardSheet(
   own: Own,
 ): Dressed | undefined {
   const { colors = {}, opacity, surface = "theme" } = own;
-  if (Object.keys(colors).length === 0 && opacity === undefined && surface === "theme") return undefined;
+  const fill = whole.styles.get("card")?.box?.fill;
+  const on = (grounds: string[]) => behind(fill, grounds, whole.palette).join();
+  // One that the theme lets be seen through differs too, where something else is behind it.
+  const isPlain = Object.keys(colors).length === 0 && opacity === undefined && surface === "theme";
+  if (isPlain && on(ground) === on(behindCards(whole))) return undefined;
   const all = kept.get(whole) ?? new Map<string, Dressed>();
   kept.set(whole, all);
   const key = JSON.stringify([colors, opacity, surface, ground, [...families]]);

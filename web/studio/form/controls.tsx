@@ -2,20 +2,22 @@ import type { NumberSetting, Setting } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
 import { NumberField } from "../../ui/number.tsx";
 import { Slider } from "../../ui/slider.tsx";
-import type { How } from "../files/document.ts";
+import type { How, Made } from "../files/document.ts";
+import { settled } from "../pick/picture/address.ts";
+import { PictureButton } from "../pick/picture/button.tsx";
+import { PictureDialog } from "../pick/picture/dialog.tsx";
 import { ValueButton } from "../pick/value/button.tsx";
 import { useNameOf } from "../pick/value/now.ts";
+import { useFormAround } from "./around.tsx";
 import styles from "./controls.module.css";
-import { Draft } from "./draft.tsx";
 import { Ordered } from "./ordered.tsx";
 import type { ListChange } from "./settings.ts";
-import { isPicture, pictureInWords } from "./words.ts";
 
 /** What a control is given: what is chosen, which is the default when nothing is, and how it says that it is something else. */
 export interface Control<T, S extends Setting = Setting> {
   setting: S;
   value: T;
-  onValue: (value: T | undefined, how?: How) => void;
+  onValue: (value: T | undefined, how?: How) => Made | undefined;
 }
 
 /** With so many steps between its ends a number is about right with a slider. */
@@ -40,25 +42,27 @@ export function NumberControl(props: Control<number | undefined, NumberSetting> 
   );
 }
 
-export function PictureControl({ value, onValue }: Control<string | undefined>) {
-  const nameOf = useNameOf();
-  const wrong = (typed: string) =>
-    typed === "" || isPicture(typed) ? undefined : "This is an https address, or mine/ and the name of a file.";
+const TAKES = ["value", "program"] as const;
+
+export function PictureControl({ setting, value, onValue }: Control<string | undefined>) {
+  const { size } = useFormAround();
   return (
     <div className={styles.picture}>
-      {value && (
-        <p>
-          <span>{pictureInWords(value, nameOf)}</span>
-          <Button onClick={() => onValue(undefined)}>Take it away</Button>
-        </p>
-      )}
-      <Draft
-        value={value ?? ""}
-        wrong={wrong}
-        maxLength={500}
-        placeholder="https://… or mine/…"
-        onValue={(next) => onValue(next, TYPED)}
+      <PictureButton
+        value={value}
+        none="None"
+        opens={(close) => (
+          <PictureDialog
+            title={setting.title}
+            value={value}
+            takes={TAKES}
+            size={size}
+            onUse={(picture, stop) => settled(picture, onValue(picture), stop)}
+            onClose={close}
+          />
+        )}
       />
+      {value && <Button onClick={() => onValue(undefined)}>Take it away</Button>}
     </div>
   );
 }
@@ -83,4 +87,4 @@ export function ValuesControl({ setting, value, onChange }: { setting: Setting; 
 }
 
 /** A change to a list, which finds its place again in a newer one. */
-export type Change = (change: ListChange, how?: How) => void;
+export type Change = (change: ListChange, how?: How) => Made | undefined;

@@ -9,7 +9,7 @@ mod desk;
 mod fingers;
 mod link;
 mod pairing;
-mod picture;
+pub(crate) mod picture;
 mod port;
 mod seal;
 mod session;

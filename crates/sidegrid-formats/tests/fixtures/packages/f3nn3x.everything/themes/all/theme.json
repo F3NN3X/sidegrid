@@ -118,6 +118,7 @@
     "decimals": { "text": { "scale": 0.5 } },
     "unit": { "text": { "scale": 0.6 } }
   },
+  "cards": { "least": 30 },
   "background": { "fill": ["screen", { "drawing": "frame", "size": 64, "alpha": 0.2 }, "card/80"], "drawing": ["dial", "frame"] },
   "icons": { "width": 1.5 },
   "elements": {

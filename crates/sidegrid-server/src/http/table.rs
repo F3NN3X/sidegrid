@@ -3,7 +3,7 @@ use super::answer::Wrong;
 use super::{
     Shared, agents, alerts, backups, connections, control, copies, copy, decks, display, drafts,
     files, history, library, live, monitors, outside_picture, own, packages, pages, pair, parts,
-    plugin_picture, sensors, status, ticket, uses, values,
+    plugin_picture, programs, sensors, status, ticket, uses, values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -115,6 +115,7 @@ const LIBRARY: &str = "/api/library";
 const LIBRARY_FILE: &str = "/api/library/{name}";
 const LIBRARY_SMALL: &str = "/api/library/{name}/small";
 const LIBRARY_BACK: &str = "/api/library/{name}/back";
+const PROGRAM_ICON: &str = "/api/programs/{id}/icon";
 const THEME: &str = "/api/themes/{package}/{theme}";
 const THEME_FILE: &str = "/api/themes/{package}/{theme}/{*file}";
 const AGENT_LIMITS: &str = "/api/agents/limits";
@@ -145,6 +146,9 @@ pub fn table() -> Vec<Route> {
         route(Method::DELETE, LIBRARY_FILE, ThisPc, library::delete),
         route(Method::GET, LIBRARY_SMALL, ThisPc, library::small),
         route(Method::POST, LIBRARY_BACK, ThisPc, library::put_back),
+        route(Method::GET, "/api/programs", ThisPc, programs::all),
+        route(Method::GET, PROGRAM_ICON, ThisPc, programs::icon),
+        route(Method::POST, PROGRAM_ICON, ThisPc, programs::add),
         route(Method::GET, DRAFT, ThisPc, drafts::read),
         route(Method::PUT, DRAFT, ThisPc, drafts::keep),
         route(Method::DELETE, DRAFT, ThisPc, drafts::remove),

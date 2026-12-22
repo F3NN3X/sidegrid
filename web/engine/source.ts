@@ -67,6 +67,8 @@ export interface Source {
   wonder(name: string): void;
   /** A file by the name a screen, a theme or a widget has for it. Undefined when it isn't there. With `stop` nobody waits for it. */
   file(name: string, stop?: AbortSignal): Promise<Blob | undefined>;
+  /** A video by the name a screen has for it, all of it. Undefined when it isn't there. */
+  video(name: string, stop: AbortSignal): Promise<Blob | undefined>;
   /**
    * Where a clip or a stream is that a value names, for an element of the browser's that loads it itself. It is good for a moment, so it is
    * asked for each time. Undefined when it isn't there, or when as many play as can. With `stop` its place is free again.

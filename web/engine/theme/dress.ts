@@ -5,8 +5,9 @@ import { freeInside, freeRound, type Item, type Size } from "../grid/place";
 import { own as ownOf } from "../own";
 import { type Shared, WORN } from "../scope";
 import { engineSheet } from "../sheet";
-import { backOf, groundOf } from "./back";
+import { backOf } from "./back";
 import type { Palette } from "./colors";
+import { groundOf, type Tones } from "./ground";
 import { type Dressable, type Dressables, Painter } from "./painter";
 import { cardSheet } from "./sheet";
 import type { Outfit } from "./wardrobe";
@@ -33,16 +34,17 @@ const NO_SIZE: Size = { width: 0, height: 0 };
 /** The sheet of each card that has something of its own beside the theme's, by its number, and all of those. */
 export function useDress(
   items: Item[],
-  { screen, shown }: { screen?: Screen; shown?: Page },
+  { screen, shown, tones }: { screen?: Screen; shown?: Page; tones?: Tones },
   outfit: Outfit | undefined,
 ) {
   return useMemo(() => {
     const [dresses, sheets] = [new Map<string, number>(), new Set<CSSStyleSheet>()];
     const [said, palettes]: [string[], Map<string, Palette>] = [[], new Map()];
     if (!outfit) return { dresses, sheets, said, palettes };
-    const ground = groundOf(backOf(screen, shown), outfit.whole);
+    const ground = groundOf(backOf(screen, shown), outfit.whole, tones);
     for (const { card } of items) {
-      const { id, colors, surface, opacity = screen?.cards?.opacity } = card;
+      const { id, colors, surface, opacity: wanted = screen?.cards?.opacity } = card;
+      const opacity = wanted === undefined ? undefined : Math.max(wanted, outfit.whole.least);
       try {
         const made = cardSheet({ ...outfit, ground }, { colors, surface, opacity });
         if (!made) continue;
@@ -58,7 +60,7 @@ export function useDress(
       }
     }
     return { dresses, sheets, said, palettes };
-  }, [items, screen, shown, outfit]);
+  }, [items, screen, shown, tones, outfit]);
 }
 
 /** Puts the theme on: one sheet that all cards share, and those of the cards that differ. No card is built again for it. */
