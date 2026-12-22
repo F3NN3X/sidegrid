@@ -1,0 +1,240 @@
+// A value under a finger: which one that is, what is sent of it, and what is shown until the server says the same. No React.
+import type { Went } from "../source";
+import { type End, type Fingers, type Point, type Press, pressed, SLOP, type Touched } from "./fingers";
+import { Marks } from "./marks";
+
+/** Milliseconds between two that are sent. */
+const EVERY = 100;
+/** How long what was set is shown after it was taken, when the server doesn't say it itself. */
+const SETTLES = 1500;
+/** So far along it, or this long still, and the finger is meant for it. Across it, it swipes. */
+const [MEANT, RESTS] = [4, 150];
+
+/** Sends the newest value: one at a time, no more than so many a second, and always the last one. */
+export class Sending {
+  readonly #told: (went: Went, isLast: boolean) => void;
+  #next: (() => Promise<Went>) | undefined;
+  #isBusy = false;
+  #at = Number.NEGATIVE_INFINITY;
+  #timer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(told: (went: Went, isLast: boolean) => void) {
+    this.#told = told;
+  }
+
+  /** `send` knows its value and whom it is for: that can be somebody else by the time it goes out. */
+  put(send: () => Promise<Went>) {
+    this.#next = send;
+    this.#go();
+  }
+
+  /** Nobody drags any more: what is left goes out at once, or after the one that is on its way. */
+  finish() {
+    clearTimeout(this.#timer);
+    this.#timer = undefined;
+    this.#at = Number.NEGATIVE_INFINITY;
+    this.#go();
+  }
+
+  /** What wasn't sent yet isn't sent any more. Whether there was any. */
+  drop(): boolean {
+    clearTimeout(this.#timer);
+    this.#timer = undefined;
+    const had = this.#next !== undefined;
+    this.#next = undefined;
+    return had;
+  }
+
+  #go() {
+    if (this.#isBusy || this.#timer !== undefined || this.#next === undefined) return;
+    const left = this.#at + EVERY - performance.now();
+    if (left > 0) {
+      this.#timer = setTimeout(() => {
+        this.#timer = undefined;
+        this.#go();
+      }, left);
+      return;
+    }
+    const send = this.#next;
+    this.#next = undefined;
+    this.#isBusy = true;
+    this.#at = performance.now();
+    void send().then((went) => {
+      this.#isBusy = false;
+      // One that is refused takes those after it along.
+      if (!went.isDone) this.drop();
+      this.#told(went, this.#next === undefined);
+      this.#go();
+    });
+  }
+}
+
+/** The scale it is dragged on, in the unit that is shown, and how many of the source's own go into one of that. */
+export interface Scale {
+  low: number;
+  high: number;
+  step: number;
+  times: number;
+}
+
+/** A step that can be seen: as fine as the value is written, or a hundredth of its scale. */
+export function stepOf(low: number, high: number, format: string | undefined): number {
+  const places = /^\d$/.test(format ?? "") ? Number(format) : format === "int" ? 0 : undefined;
+  if (places !== undefined) return 10 ** -places;
+  return high - low >= 20 ? 1 : 10 ** Math.floor(Math.log10((high - low) / 100 || 1));
+}
+
+export function stepped(value: number, { low, high, step }: Scale): number {
+  const at = low + Math.round((value - low) / step) * step;
+  // Not 0.30000000000000004.
+  return Number(Math.min(Math.max(at, low), high).toFixed(6));
+}
+
+interface Dragged {
+  node: HTMLElement;
+  fingers: Fingers;
+  isUpright: boolean;
+  /** Undefined: nobody knows its value or its ends, so it can't be moved. */
+  scale: () => Scale | undefined;
+  /** The px of the page its lowest and its highest stand at, along the way it is dragged. */
+  ends: () => [number, number];
+  /** What sends one, in the source's own unit, to whom it is for now. */
+  ready: (value: number) => () => Promise<Went>;
+  /** What is shown is another one now. */
+  changed: () => void;
+}
+
+export class Drag implements Touched {
+  readonly #given: Dragged;
+  readonly #marks: Marks;
+  readonly #sending: Sending;
+  /** What a finger set, in the source's own unit, for as long as it is shown in place of what the server says. */
+  #mine: number | undefined;
+  #isHeld = false;
+  #isSent = true;
+  #isOver = false;
+  #timer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(given: Dragged) {
+    this.#given = given;
+    this.#marks = new Marks(given.node, given.fingers);
+    this.#sending = new Sending((went, isLast) => this.#told(went, isLast));
+  }
+
+  get mine() {
+    return this.#mine;
+  }
+  get isHeld() {
+    return this.#isHeld;
+  }
+
+  /** The server says this now. Once it is what was set, there is nothing to wait for. */
+  hears(value: unknown) {
+    if (this.#mine === undefined || this.#isHeld || !this.#isSent || typeof value !== "number") return;
+    const { step, times } = this.#given.scale() ?? { step: 0, times: 1 };
+    if (Math.abs(value - this.#mine) * Math.abs(times) <= step / 2) this.#settle();
+  }
+
+  /** It goes. Where a finger let it go is still sent. One that is held was dropped with its press. */
+  close() {
+    this.#isOver = true;
+    clearTimeout(this.#timer);
+    this.#sending.finish();
+    this.#marks.clear();
+    this.#mine = undefined;
+  }
+
+  /** With the keyboard: a value in the unit that is shown. */
+  type(value: number) {
+    const scale = this.#given.scale();
+    if (scale) this.#set(stepped(value, scale), scale);
+  }
+
+  #set(value: number, { times }: Scale) {
+    const own = Number((value / times).toFixed(6));
+    if (own === this.#mine) return;
+    clearTimeout(this.#timer);
+    this.#mine = own;
+    this.#isSent = false;
+    this.#marks.clear();
+    this.#given.changed();
+    this.#sending.put(this.#given.ready(own));
+  }
+
+  #settle() {
+    clearTimeout(this.#timer);
+    this.#mine = undefined;
+    this.#given.changed();
+  }
+
+  #told(went: Went, isLast: boolean) {
+    if (this.#isOver) return;
+    if (!went.isDone) {
+      this.#isSent = true;
+      this.#marks.show("failed", { say: went.why ?? (went.asks ? "This can't be dragged." : "This wasn't done.") });
+      if (this.#mine !== undefined) this.#settle();
+    } else if (isLast) {
+      this.#isSent = true;
+      clearTimeout(this.#timer);
+      if (!this.#isHeld) this.#timer = setTimeout(() => this.#settle(), SETTLES);
+    }
+  }
+
+  start(from: Point, isTyped: boolean): Press | undefined {
+    if (isTyped || !this.#given.scale()) return undefined;
+    const { node, isUpright, ends } = this.#given;
+    let [at, isMeant] = [from, false];
+    let along: [number, number] | undefined;
+    pressed(node, true);
+    const put = () => {
+      along ??= ends();
+      const scale = this.#given.scale();
+      if (!scale) return;
+      const share = ((isUpright ? at.y : at.x) - along[0]) / (along[1] - along[0] || 1);
+      this.#set(stepped(scale.low + Math.min(Math.max(share, 0), 1) * (scale.high - scale.low), scale), scale);
+    };
+    const begin = () => {
+      clearTimeout(timer);
+      // What was set before stays under the finger, however long that holds still.
+      clearTimeout(this.#timer);
+      isMeant = true;
+      this.#isHeld = true;
+      follow(node, true);
+      put();
+    };
+    const timer = setTimeout(begin, RESTS);
+    return {
+      isUsed: () => isMeant,
+      move: (to) => {
+        at = to;
+        if (isMeant) put();
+        else {
+          const [x, y] = [Math.abs(to.x - from.x), Math.abs(to.y - from.y)];
+          const [own, across] = isUpright ? [y, x] : [x, y];
+          if (own >= MEANT && own >= across) begin();
+          else if (across > SLOP) return false;
+        }
+        return true;
+      },
+      end: (how: End, say?: string) => {
+        clearTimeout(timer);
+        if (how === "up" && !isMeant) begin();
+        pressed(node, false);
+        follow(node, false);
+        this.#isHeld = false;
+        if (!isMeant) return;
+        if (how !== "up") {
+          // Nobody knows where it was meant to end, so it stays where it was sent last.
+          this.#sending.drop();
+          this.#isSent = true;
+          this.#settle();
+          if (say) this.#marks.show("failed", { say });
+        } else if (this.#isSent && this.#mine !== undefined) this.#timer = setTimeout(() => this.#settle(), SETTLES);
+        this.#given.changed();
+      },
+    };
+  }
+}
+
+/** What follows a finger doesn't glide after it. */
+const follow = (node: HTMLElement, isHeld: boolean) => node.toggleAttribute("data-dragged", isHeld);

@@ -13,7 +13,6 @@
   color: inherit;
   font: inherit;
   cursor: pointer;
-  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 .button[data-state~="icon"] {
@@ -41,19 +40,10 @@
 .row > .button[style*="flex"] {
   align-self: stretch;
 }
-.button:active {
+.button[data-pressed] {
   filter: brightness(1.25);
 }
-.card .button:focus-visible {
+.stage .button:focus-visible {
   outline: 2px solid var(--shape-accent);
   outline-offset: -2px;
-}
-.button[data-doing="unavailable"] {
-  opacity: 0.45;
-  cursor: default;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .button[data-doing="waiting"] {
-    animation: lamp 1.2s ease-in-out infinite;
-  }
 }

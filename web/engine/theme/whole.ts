@@ -221,7 +221,7 @@ function hidden(all: Map<string, Style>, hide: string[]) {
 const LATER = ["avatar"];
 /** What a theme says that isn't drawn yet. */
 function* later(
-  { elements, layouts = {}, motion = {}, effects = {}, styles = {} }: Partial<Theme>,
+  { elements, layouts = {}, motion = {}, effects = {} }: Partial<Theme>,
   drawings: WireTheme["drawings"],
 ): Generator<Odd> {
   const { cells, ghost } = elements?.number ?? {};
@@ -231,7 +231,6 @@ function* later(
   }
   const all = Object.values(drawings);
   if (all.some((text) => text.includes('data-slot="unit"'))) yield { of: "gauge", what: "unit" };
-  if (Object.keys(styles).some((key) => key.split(":").includes("pressed"))) yield { of: "pressed", what: "look" };
   if (cells) yield { of: "number", what: "cells" };
   if (ghost) yield { of: "number", what: "ghost" };
   for (const what of Object.keys(layouts)) yield { of: "layouts", what };

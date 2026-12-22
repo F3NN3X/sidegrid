@@ -1,11 +1,14 @@
 //! The values of the plugins. Each connection of one is a source of its own, that comes and goes while the server runs.
 use super::about::{fits, named};
+use super::commands::declared;
 use super::held::{Held, Told};
 use super::{APP, Values, lock};
 use crate::connections::kinds::Plugins;
+use crate::displays::may::May;
 use serde_json::{Map, Value, json};
 use sidegrid_formats::installed::Brought;
-use sidegrid_sources::{Reading, State};
+
+use sidegrid_sources::{Connection, Reading, State};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -139,6 +142,45 @@ impl Values {
             }
         }
         (sources, values)
+    }
+
+    /// The connections of plugins that a display may see values or use commands of, in the user's order, as `WireOwnScreen` has them.
+    pub fn connections_on(&self, may: &May) -> Value {
+        let all = self.saved.of_plugins();
+        let one = |(belongs, connection): &(String, Connection)| {
+            let package = belongs.split('/').next()?;
+            let id = source_id(package, &connection.id);
+            let sends = |name: &&str| named(name).is_some_and(|n| fits(n.source, &id));
+            let is_on = may.source(&id) || may.commands().iter().any(sends);
+            is_on.then(|| json!({ "id": connection.id, "name": connection.title, "of": format!("pkg.{package}") }))
+        };
+        all.iter().filter_map(one).collect()
+    }
+
+    /// What the commands on a screen are: what each needs to know, and whether it has to be held or touched twice.
+    pub fn commands_on(&self, may: &May) -> Value {
+        let brings = lock(&self.of_plugins).brought.clone();
+        let one = |name: &&str| {
+            let def = match named(name) {
+                None => declared(name)?.1.clone(),
+                Some(of) => {
+                    let all = brings.get(of.package)?.plugin["commands"].as_object()?;
+                    let mut like = all.iter().filter(|(pattern, _)| fits(pattern, of.path));
+                    all.get(of.path).or_else(|| Some(like.next()?.1))?.clone()
+                }
+            };
+            let mut told = json!({ "title": def["title"] });
+            if let Some(confirm) = def.get("confirm") {
+                told["confirm"] = confirm.clone();
+            }
+            if let Some(with) = def["with"].as_object() {
+                let kind = |def: &Value| def.get("type").unwrap_or(def).clone();
+                let with = with.iter().map(|(key, def)| (key.clone(), kind(def)));
+                told["with"] = Value::Object(with.collect());
+            }
+            Some(((*name).to_string(), told))
+        };
+        Value::Object(may.commands().iter().filter_map(one).collect())
     }
 
     /// How a connection of a plugin is doing: for the pages, and for the studio's list.

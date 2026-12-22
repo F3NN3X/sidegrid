@@ -1,11 +1,21 @@
 // One card as its elements see it: what makes a name, a text or a condition of its widget into something that can be read again and
 // again, and what a touch on it changes.
-import type { Actions, Condition, ElementCommon, Heading, StateWord, WireUnits } from "../formats/types";
+import type {
+  Condition,
+  ElementCommon,
+  Heading,
+  StateWord,
+  WireCommand,
+  WireShownConnection,
+  WireUnits,
+} from "../formats/types";
+import type { Fingers } from "./actions/fingers";
 import type { Loads } from "./effects/loads";
 import type { Fitter } from "./fit/fit";
 import { holds } from "./logic/condition";
 import { filled } from "./logic/filled";
 import type { Lit } from "./over/lit";
+import type { Opened } from "./over/opened";
 import { own } from "./own";
 import type { Script } from "./scripts/script";
 import type { Scripts } from "./scripts/scripts";
@@ -36,8 +46,6 @@ import type { Stats } from "./values/stats";
 const FROM_NOW = new Set(["ago", "until", "short", "d", "h", "m", "s"]);
 /** The minutes of a graph, as minutes.schema.json has them. */
 const [LEAST, MOST] = [1, 43_200];
-/** The longest text a widget remembers, as template.schema.json has it: one made of itself would be longer with every touch. */
-const LONGEST = 400;
 
 /** What a stage wears now. */
 export interface Dress {
@@ -61,7 +69,19 @@ export interface Shared {
   lit: Lit;
   /** The worker for the scripts of the effects and the widgets. */
   scripts: Scripts;
+  fingers: Fingers;
+  opened: Opened;
+  sent: Sent;
 }
+
+/** What the screen says of the commands on it, and of the connections it shows. */
+export interface Sent {
+  commands?: Readonly<Record<string, WireCommand>>;
+  connections?: readonly WireShownConnection[];
+}
+
+/** What of it a card reads, and hands to its rows. */
+type Reached = Pick<Shared, "source" | "readers" | "history" | "dress" | "fingers" | "opened" | "sent">;
 
 export interface Shown extends Reading {
   /** The whole name of the value it is of. */
@@ -124,8 +144,14 @@ export class Scope {
   readonly #my: Map<string, unknown>;
   readonly #told: Told;
   readonly #dress: Dress;
+  readonly #given: Given;
+  readonly #shared: Reached;
+  readonly fingers: Fingers;
+  readonly opened: Opened;
 
-  constructor(given: Given, shared: Pick<Shared, "source" | "readers" | "history" | "dress">, told: Told) {
+  constructor(given: Given, shared: Reached, told: Told) {
+    [this.#given, this.#shared] = [given, shared];
+    [this.fingers, this.opened] = [shared.fingers, shared.opened];
     this.card = given.card;
     this.names = given.names;
     this.heading = given.heading;
@@ -157,20 +183,36 @@ export class Scope {
    * the rows a list begins with say what they learnt, once each, as the rest of the card does.
    */
   in(row: Row, isFirst: boolean): Scope {
-    const { card, units, source } = this;
-    const [readers, history, dress, told] = [this.#readers, this.#history, this.#dress, this.#told];
-    const given = { card, names: this.names.in(row), my: this.#my, units, script: this.script, slots: this.#slots };
+    const told = this.#told;
+    const given = { ...this.#given, names: this.names.in(row), heading: undefined };
     const learnt = isFirst ? told.learnt : () => {};
-    return new Scope(given, { source, readers, history, dress }, { ...told, reshaped: told.added, learnt });
+    return new Scope(given, this.#shared, { ...told, reshaped: told.added, learnt });
+  }
+
+  /** The same, for a part that has a size of its own. */
+  to = (told: Partial<Told>): Scope =>
+    new Scope({ ...this.#given, heading: undefined }, this.#shared, { ...this.#told, ...told });
+
+  /** The whole name of a command. Undefined: it is of one connection, and nobody can tell which. */
+  command = (raw: string): string | undefined => this.names.command(raw);
+
+  /** What the server says of a command by its whole name. */
+  about(name: string | undefined): WireCommand | undefined {
+    const { commands } = this.#shared.sent;
+    if (!commands || name === undefined) return undefined;
+    const known = own(commands, name);
+    if (known) return known;
+    const parts = name.split(".");
+    const fits = (open: string[]) =>
+      open.length === parts.length && open.every((one, i) => one === "*" || one === parts[i]);
+    return Object.entries(commands).find(([open]) => open.includes("*") && fits(open.split(".")))?.[1];
   }
 
   /** The same card, for a place on a drawing with texts of its own. What is there takes the room it has, and asks for no size. */
   place(slots: Slots): Scope {
-    const { card, names, units, script, source } = this;
-    const [readers, history, dress, told] = [this.#readers, this.#history, this.#dress, this.#told];
-    const nothing = () => {};
+    const [told, nothing] = [this.#told, () => {}];
     const quiet = { ...told, reshaped: nothing, learnt: nothing, added: nothing, recount: nothing };
-    return new Scope({ card, names, my: this.#my, units, script, slots }, { source, readers, history, dress }, quiet);
+    return new Scope({ ...this.#given, heading: undefined, slots }, this.#shared, quiet);
   }
 
   /** The colours this card has. Who asks runs again with another theme. */
@@ -188,6 +230,12 @@ export class Scope {
       if (made?.text !== text) made = { text, read: make(text) };
       return made.read(look);
     };
+  }
+
+  /** A text of a view: where a script has one in its place, what that says now. */
+  said(text: string): string {
+    const at = slotted(text);
+    return at === undefined ? text : this.now((look) => this.#slots?.read(at, look) ?? "");
   }
 
   /** What is worn now. Who asks runs again with another theme. */
@@ -236,8 +284,8 @@ export class Scope {
     };
   }
 
-  /** A value, ready to draw. */
-  value(raw: string, differs: Differs = {}): Read<Shown> {
+  /** A value, ready to draw. `mine` is what a finger set, in its place. */
+  value(raw: string, differs: Differs = {}, mine?: () => unknown): Read<Shown> {
     const whole = this.names.whole(raw);
     const change = (name: string) => own(this.card.values, raw) ?? own(this.card.values, name);
     const steady = this.#steady<string>();
@@ -250,7 +298,8 @@ export class Scope {
         [least, most] = [0, 0];
       }
       const { how } = known;
-      const value = this.names.get(name, look);
+      const given = this.names.get(name, look);
+      const value = mine?.() ?? given;
       // A sensor that wasn't there when the page was: by now somebody can say what it is.
       if (value !== undefined && value !== null && this.names.isLive(name) && !this.names.about(name))
         this.source.wonder(name);
@@ -321,19 +370,21 @@ export class Scope {
     return own(this.card.values, raw)?.label ?? this.names.info(raw).label ?? raw;
   }
 
-  /** A text with its values in it, and how many of those are there. One without any always is. */
-  text(template: string): Read<{ text: string; known: number }> {
+  /** A text with its values in it, and how many of those are there. One without any always is. `isWhole`: none is missing. */
+  text(template: string): Read<{ text: string; known: number; isWhole: boolean }> {
     const at = slotted(template);
     if (at !== undefined) return this.#slotted(at, (text) => this.text(text));
     const parts = pieces(template).map((piece) => (typeof piece === "string" ? piece : this.#inBraces(piece.name)));
     return (look) => {
       let known = parts.every((part) => typeof part === "string") ? 1 : 0;
+      let isWhole = true;
       const text = parts.map((part) => {
         const said = typeof part === "string" ? part : part(look);
-        if (typeof part !== "string" && said !== undefined) known++;
+        if (said === undefined) isWhole = false;
+        else if (typeof part !== "string") known++;
         return said ?? UNKNOWN;
       });
-      return { text: text.join(""), known };
+      return { text: text.join(""), known, isWhole };
     };
   }
 
@@ -436,22 +487,8 @@ export class Scope {
     return (look) => all.filter(([word, read]) => isState(word) && read(look)).map(([word]) => word as StateWord);
   }
 
-  /** What a touch does, when all it does is change what the widget remembers. The rest of touch comes later. */
-  touch(tap: Actions | undefined): (() => void) | undefined {
-    const all = tap === undefined || typeof tap === "string" ? [] : [tap].flat();
-    if (all.length === 0 || !all.every((action) => "set" in action)) return undefined;
-    return () => {
-      for (const action of all) {
-        if (!("set" in action)) continue;
-        for (const [id, value] of Object.entries(action.set)) this.#remember(id, value);
-      }
-    };
-  }
-
-  #remember(id: string, value: string | number | boolean) {
-    // Text may hold values in braces.
-    const now =
-      typeof value === "string" && value.includes("{") ? this.now(this.text(value)).text.slice(0, LONGEST) : value;
+  /** Changes what the widget remembers. */
+  remember(id: string, now: string | number | boolean) {
     if (this.#my.get(id) === now) return;
     this.#my.set(id, now);
     this.#readers.changed(this.names.mine(id));

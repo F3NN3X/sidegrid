@@ -1,5 +1,6 @@
 // How everything lies, in one sheet that all stages share. The files of the elements stand beside them, and the later ones win.
 
+import actions from "./actions/actions.css?inline";
 import effects from "./effects/effects.css?inline";
 import art from "./elements/art/art.css?inline";
 import backdrop from "./elements/backdrop/backdrop.css?inline";
@@ -34,6 +35,7 @@ import trend from "./elements/trend/trend.css?inline";
 import engine from "./engine.css?inline";
 import icon from "./icons/icon.css?inline";
 import over from "./over/over.css?inline";
+import panel from "./over/panel.css?inline";
 
 const ALL = [
   engine,
@@ -69,6 +71,8 @@ const ALL = [
   draw,
   backdrop,
   over,
+  panel,
+  actions,
   effects,
 ];
 

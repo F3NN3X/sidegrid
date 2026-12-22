@@ -1,12 +1,14 @@
 // The island: a small sign on an edge of the page, with what the server says there is, and with the time or a few values until there is.
 import { type CSSProperties, memo } from "react";
 import type { AnyIcon, IslandValue, Island as Spec, WireIslandShow } from "../../formats/types";
+import { useTouched } from "../actions/use";
 import { islandSize } from "../grid/place";
 import { Mark } from "../icons/mark";
 import type { Read, Scope } from "../scope";
 import { format, joined } from "../values/format";
 import type { Look } from "../values/readers";
 import { mark, say } from "../write";
+import { useAsk } from "./panels";
 import { type Reads, useOwnScope } from "./scope";
 import { useSeen } from "./seen";
 import { wordsOf } from "./words";
@@ -71,20 +73,45 @@ const Idle = memo(function Idle({ spec, scope }: { spec: Spec; scope: Scope }) {
   );
 });
 
+const NOTHING = {};
+
 interface Given extends Reads {
   spec: Spec;
   show?: WireIslandShow;
   /** How large a px of the screen is here. */
   px: number;
+  /** The page has none, or somebody has hidden it: it is only there for an agent that waits. */
+  isAway?: boolean;
 }
 
-export function Island({ spec, show: told, px, ...reads }: Given) {
+export function Island({ spec, show: told, px, isAway, ...reads }: Given) {
   const scope = useOwnScope("island", reads);
   const [show, seen] = useSeen(told, scope.source);
   const { edge, thick, offset } = islandSize(spec);
-  if (!show && spec.idle === "hidden") return null;
   const isAlert = show?.from === "alert";
-  const icon: AnyIcon | undefined = isAlert ? undefined : spec.rules?.find(({ id }) => id === show?.id)?.icon;
+  const rule = isAlert ? undefined : spec.rules?.find(({ id }) => id === show?.id);
+  const touched = useTouched(rule ?? NOTHING, scope);
+  const ask = useAsk(scope);
+  // An alert first, then an agent that waits, then the island's own rules.
+  if (ask && !isAlert)
+    return (
+      <div
+        className="island"
+        data-part="island"
+        data-edge={edge}
+        data-shape={spec.shape ?? "pill"}
+        data-says=""
+        data-asks=""
+        style={{ "--thick": `${thick * px}px`, "--away": `${offset * px}px` } as CSSProperties}
+      >
+        <i className="dot" data-role="warning" />
+        <button type="button" className="says" ref={ask.ref}>
+          {ask.says}
+        </button>
+      </div>
+    );
+  if (isAway || (!show && spec.idle === "hidden")) return null;
+  const icon: AnyIcon | undefined = rule?.icon;
   const words = show && wordsOf(show.text, reads.known, reads.units, scope.source.clock.now());
   return (
     <div
@@ -94,8 +121,11 @@ export function Island({ spec, show: told, px, ...reads }: Given) {
       data-shape={spec.shape ?? "pill"}
       data-says={show ? "" : undefined}
       data-asks={isAlert ? "" : undefined}
+      data-touch={touched ? "" : undefined}
+      ref={touched?.ref}
       data-state={show?.severity}
-      role={isAlert ? "alert" : undefined}
+      role={isAlert ? "alert" : touched?.props.role}
+      tabIndex={touched?.props.tabIndex}
       style={{ "--thick": `${thick * px}px`, "--away": `${offset * px}px` } as CSSProperties}
     >
       {!show && <Idle spec={spec} scope={scope} />}

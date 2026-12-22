@@ -14,7 +14,7 @@ import type {
 export type LiveStatus = "connecting" | "open" | "lost";
 export type Listener = (name: string, value: unknown) => void;
 /** What the server says to a display, beside the values: all of them when it connects, and each again when it changes. */
-export type DisplayEvent = "page" | "screen" | "alert" | "island" | "power" | "pair";
+export type DisplayEvent = "page" | "screen" | "alert" | "island" | "power" | "pair" | "asks";
 
 export interface LiveOptions {
   /** The address of the connection, with its display: /api/live?display=desk. */
@@ -41,6 +41,10 @@ export interface Live {
    */
   age(name: string): number | undefined;
   sources(): Readonly<Record<string, WireSourceState>>;
+  /** How one of them is doing. */
+  state(source: string): string | undefined;
+  /** Called when any is doing otherwise. Returns how to stop. */
+  onStates(listener: () => void): () => void;
   /** Called for every such event from now on. Returns how to stop. */
   on<E extends DisplayEvent>(event: E, listener: (data: NonNullable<WireLive[E]>) => void): () => void;
   status(): LiveStatus;
@@ -101,6 +105,7 @@ export function connectLive(options: LiveOptions): Live {
   const wanted = new Map<string, Set<{ listener: Listener }>>();
   const complained = new WeakSet<Listener>();
   const eventListeners = new Map<string, Set<(data: never) => void>>();
+  const stateListeners = new Set<() => void>();
   const statusListeners = new Set<(status: LiveStatus) => void>();
   let status: LiveStatus = "connecting";
   let connection: string | undefined;
@@ -211,6 +216,7 @@ export function connectLive(options: LiveOptions): Live {
   function onSources(data: WireLiveSources) {
     sources = data.full ? { ...data.sources } : { ...sources, ...data.sources };
     heard = now();
+    for (const listener of stateListeners) listener();
   }
 
   function onMessage(event: string, text: string) {
@@ -419,6 +425,11 @@ export function connectLive(options: LiveOptions): Live {
       return entry.late === undefined && current ? 0 : now() - (entry.late ?? heard);
     },
     sources: () => sources,
+    state: (source) => sources[source]?.state,
+    onStates(listener) {
+      stateListeners.add(listener);
+      return () => stateListeners.delete(listener);
+    },
     on(event, listener) {
       const listeners = eventListeners.get(event) ?? new Set();
       listeners.add(listener);

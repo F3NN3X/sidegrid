@@ -1,0 +1,157 @@
+/* Details, more keys and what an agent asks: in a card, or over the page. Details come after the body, as large as that, and move up over it. So they keep to the room inside the theme's own padding. */
+.details {
+  position: relative;
+  top: -100%;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  height: 44px;
+}
+.panel-head > :first-child:not(.close) {
+  flex: 1;
+}
+.panel-head > .text {
+  --text: 1.35;
+}
+.panel-title {
+  overflow: hidden;
+  font-size: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panel-title > small {
+  margin-inline-start: 0.7em;
+  color: var(--text-label);
+  font-weight: 500;
+}
+.close {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.close > [data-part="icon"] {
+  width: 22px;
+  height: 22px;
+}
+.close[data-pressed] {
+  background: color-mix(in srgb, var(--own-text) 22%, transparent);
+}
+.stage .close:focus-visible {
+  outline: 2px solid var(--shape-accent);
+}
+:is(.details, .panel) > .body {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+/* Over the page, and under the island and alerts. */
+.panels {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.panels > * {
+  pointer-events: auto;
+}
+.beside {
+  position: absolute;
+  inset: 0;
+  background: #000000a0;
+}
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-width: 86%;
+  max-height: 92%;
+  min-width: 260px;
+}
+.more-keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  overflow: hidden auto;
+  padding: 4px 4px 8px;
+  touch-action: pan-y;
+  --heading: 1.4;
+  --text: 1.4;
+}
+.more-keys > .button {
+  flex: 1 0 110px;
+  min-height: 64px;
+}
+/* Each in a box of its own that cuts what sticks out, from left to right whatever its letters are. */
+.ask {
+  flex: 0 1 auto;
+  display: grid;
+  gap: 8px;
+  width: 640px;
+  max-width: 100%;
+  margin: 0 0 10px;
+  overflow: hidden auto;
+  touch-action: pan-y;
+}
+.ask dt {
+  color: var(--text-label);
+  font-size: 12px;
+}
+.ask dd {
+  margin: 0;
+  padding: 6px 10px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--own-text) 25%, transparent);
+  border-radius: 6px;
+  font:
+    14px / 1.4 Consolas,
+    monospace;
+  direction: ltr;
+  unicode-bidi: bidi-override;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.answers {
+  display: flex;
+  flex: none;
+  gap: 10px;
+}
+.answers > .button {
+  flex: 1;
+  font-size: 17px;
+  --heading: 1.3;
+}
+.ask-on {
+  position: absolute;
+  inset: auto 8px 8px;
+  z-index: 1;
+  background: var(--own-text);
+  color: var(--own-card);
+}
+.stage.stage.stage .ask-on {
+  background: var(--own-text);
+  color: var(--own-card);
+}
+.stage.stage.stage .ask-on > * {
+  color: inherit;
+}

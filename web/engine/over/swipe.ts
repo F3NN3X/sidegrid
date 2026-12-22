@@ -20,16 +20,24 @@ const inward = (edge: Edge, [x, y]: [number, number], [dx, dy]: [number, number]
   return from <= NEAR ? by : 0;
 };
 
-/** `edges` are those with something to swipe in. `turn` is there when the pages can be swiped. Gives the edge that is open. */
-export function useSwipe(host: Element | null, edges: Edge[], turn: ((by: 1 | -1) => void) | undefined) {
+/**
+ * `edges` are those with something to swipe in. `turn` is there when the pages can be swiped. `isUsed`: this
+ * finger drags something, or did something already. Gives the edge that is open.
+ */
+export function useSwipe(
+  host: Element | null,
+  edges: Edge[],
+  turn: ((by: 1 | -1) => void) | undefined,
+  isUsed: (finger: number) => boolean,
+) {
   const [open, setOpen] = useState<Edge>();
   const now = useRef({ edges, turn });
   useLayoutEffect(() => {
     now.current = { edges, turn };
   });
-  const isUsed = edges.length > 0 || turn !== undefined;
+  const isOn = edges.length > 0 || turn !== undefined;
   useEffect(() => {
-    if (!host || !isUsed) return;
+    if (!host || !isOn) return;
     const stop = new AbortController();
     const listening = { signal: stop.signal, capture: true };
     let from: { x: number; y: number; at: number; id: number } | undefined;
@@ -49,6 +57,7 @@ export function useSwipe(host: Element | null, edges: Edge[], turn: ((by: 1 | -1
       if (!from || from.id !== pointerId) return;
       const [{ x, y, at }, box] = [from, host.getBoundingClientRect()];
       from = undefined;
+      if (isUsed(pointerId)) return;
       const [dx, dy] = [clientX - x, clientY - y];
       if (Math.max(Math.abs(dx), Math.abs(dy)) < FAR || timeStamp - at > LONG) return;
       isSwiped = true;
@@ -70,6 +79,6 @@ export function useSwipe(host: Element | null, edges: Edge[], turn: ((by: 1 | -1
       clearTimeout(timer);
       close();
     };
-  }, [host, isUsed]);
+  }, [host, isOn, isUsed]);
   return open;
 }

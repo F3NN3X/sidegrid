@@ -39,7 +39,7 @@
 .key[aria-disabled] {
   cursor: default;
 }
-.key:not([aria-disabled]):active {
+.key:not([aria-disabled])[data-pressed] {
   transform: scale(0.96);
 }
 .rail:not([data-down]) .key {
@@ -154,7 +154,7 @@
   overflow: hidden;
   pointer-events: none;
 }
-.over > :is(.island[data-asks], .alert) {
+.over > :is(.island:is([data-asks], [data-touch]), .alert) {
   pointer-events: auto;
 }
 .island {
@@ -419,8 +419,8 @@ button.says::after {
 .dots > i[data-on] {
   opacity: 1;
 }
-/* A finger that swipes doesn't move the page of the browser. */
-.stage[data-swiped] {
+/* No finger moves the page of the browser. What scrolls says so itself. */
+.stage {
   touch-action: none;
 }
 

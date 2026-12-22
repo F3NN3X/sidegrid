@@ -9,7 +9,7 @@ it("begins with what is read now when the server has no readings yet, and keeps 
     async () => kept,
     () => {},
   );
-  const look = { live: () => value, own: () => {}, isOld: () => false, now: () => now };
+  const look = { live: () => value, own: () => {}, state: () => undefined, isOld: () => false, now: () => now };
   const both = () => [stats.get("cpu.load", "min", look), stats.get("cpu.load", "max", look)];
   both();
   await Promise.resolve();

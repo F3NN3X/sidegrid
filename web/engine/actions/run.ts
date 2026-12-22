@@ -1,0 +1,149 @@
+// What the actions of a file come to on one card: each done after the other, with its names filled in. The first that fails ends the rest.
+import type { Action, Actions } from "../../formats/types";
+import { own } from "../own";
+import type { Scope } from "../scope";
+import type { Went } from "../source";
+import { pieces } from "../values/names";
+import type { Deed } from "./key";
+
+export const DONE: Went = { isDone: true };
+const not = (why: string): Went => ({ isDone: false, why });
+
+type Word = string | number | boolean;
+type Kind = "text" | "number" | "bool";
+/** The longest text a widget remembers or sends, as template.schema.json has it: one made of itself would be longer with every touch. */
+const LONGEST = 400;
+
+/** A word with its names filled in. One that is a whole name brings that value as it is. Undefined: nobody knows it now. */
+export function fill(word: Word, scope: Scope): Word | undefined {
+  if (typeof word !== "string" || !word.includes("{")) return word;
+  const [first, ...more] = pieces(word);
+  const name = more.length === 0 && typeof first !== "string" ? first.name : undefined;
+  if (name && !name.includes(":") && !name.includes(" of ")) {
+    const { value } = scope.now(scope.raw(name));
+    return typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? value : undefined;
+  }
+  let text = "";
+  for (const piece of [first, ...more]) {
+    const said = typeof piece === "string" ? piece : inText(piece.name, scope);
+    if (said === undefined) return undefined;
+    text += said;
+  }
+  return text.slice(0, LONGEST);
+}
+
+/** A name in a longer text. One that is known to be empty is drawn as if nobody knew it, and here it is just empty. */
+function inText(name: string, scope: Scope): string | undefined {
+  if (!name.includes(":") && !name.includes(" of ") && scope.now(scope.raw(name)).value === "") return "";
+  const { text, isWhole } = scope.now(scope.text(`{${name}}`));
+  return isWhole ? text : undefined;
+}
+
+/** As the command takes it. */
+function as(word: Word, kind: Kind | undefined): Word {
+  if (kind === "text") return String(word);
+  if (kind === "number" && typeof word === "string" && word !== "" && Number.isFinite(Number(word)))
+    return Number(word);
+  if (kind === "bool" && typeof word === "string") return word === "true" || word === "on";
+  return word;
+}
+
+/** The actions there are: those that stand there, or that a setting or a row holds. */
+function listed(given: Actions | Action[] | undefined, scope: Scope): Action[] {
+  const found = typeof given === "string" ? scope.now(scope.raw(given)).value : given;
+  const all = found === undefined || found === null ? [] : [found].flat();
+  return all
+    .filter((one): one is Action => one !== null && typeof one === "object")
+    .map((one) => ("set" in one ? { set: settled(one.set, scope) } : one));
+}
+
+/** What a script says there now: it can say something else before this is done, and that isn't what was touched. */
+const settled = (set: Record<string, Word>, scope: Scope): Record<string, Word> =>
+  Object.fromEntries(Object.entries(set).map(([id, word]) => [id, typeof word === "string" ? scope.said(word) : word]));
+
+/**
+ * A command with what it needs to know as that is now, ready to be sent. `value`: what an element that was moved adds, when the command
+ * takes one.
+ */
+export function ready(
+  command: string,
+  given: Record<string, Word> | undefined,
+  scope: Scope,
+  { isSure, value }: { isSure?: boolean; value?: number | boolean } = {},
+): () => Promise<Went> {
+  const not = (why: string) => async (): Promise<Went> => ({ isDone: false, why });
+  const name = scope.command(command);
+  if (name === undefined) return not("This is for one connection, and here are several.");
+  const known = scope.about(name);
+  const kinds = known?.with;
+  const all: Record<string, Word> = {};
+  for (const [key, word] of Object.entries(given ?? {})) {
+    const filled = fill(word, scope);
+    if (filled === undefined) return not("What this needs isn't known now.");
+    all[key] = as(filled, kinds && own(kinds, key));
+  }
+  if (value !== undefined && (!known || (kinds && own(kinds, "value"))))
+    all.value = valued(value, kinds && own(kinds, "value"));
+  const hasAny = Object.keys(all).length > 0;
+  return () => scope.source.run({ do: name, ...(hasAny && { with: all }), ...(isSure && { confirmed: true }) });
+}
+
+export const send = (...given: Parameters<typeof ready>): Promise<Went> => ready(...given)();
+
+const valued = (value: number | boolean, kind: Kind | undefined): Word => {
+  if (kind === "text" && typeof value === "boolean") return value ? "on" : "off";
+  return kind === "number" ? Number(value) : as(value, kind);
+};
+
+async function step(action: Action, scope: Scope, isSure: boolean, title?: string): Promise<Went> {
+  const { source } = scope;
+  if ("set" in action) {
+    for (const [id, word] of Object.entries(action.set)) {
+      const now = fill(word, scope);
+      if (now === undefined) return not("What this needs isn't known now.");
+      scope.remember(id, now);
+    }
+    return DONE;
+  }
+  if ("keys" in action) {
+    scope.opened.show({ keys: action.keys, scope, title });
+    return DONE;
+  }
+  if ("do" in action) return send(action.do, action.with, scope, { isSure });
+  const to = fill("page" in action ? action.page : action.screen, scope);
+  if (typeof to !== "string" || to === "") return not("What this opens isn't known now.");
+  return source.touch({ [Object.keys(action)[0]]: to, key: true });
+}
+
+/** What these come to. Undefined: nothing, so there is nothing to touch. `title`: that of what is touched, for what it opens. */
+export function deedOf(given: Actions | Action[] | undefined, scope: Scope, title?: string): Deed | undefined {
+  const all = listed(given, scope);
+  if (all.length === 0) return undefined;
+  const commands = all.flatMap((one) => ("do" in one ? [one] : []));
+  const asks = commands.map((one) => scope.about(scope.command(one.do))?.confirm);
+  const needs = asks.includes("hold") ? "hold" : asks.includes("twice") ? "twice" : undefined;
+  const deed: Deed = {
+    needs,
+    of: JSON.stringify(all),
+    isSent: commands.length > 0,
+    run: async (isSure) => {
+      for (const [i, one] of all.entries()) {
+        const went = await step(one, scope, isSure, title);
+        if (went.isDone) continue;
+        // Those before it were done, and aren't done a second time.
+        if (went.asks) return { ...went, again: (isSure) => (deedOf(all.slice(i), scope, title) as Deed).run(isSure) };
+        return i < all.length - 1 && went.why ? { ...went, why: `${went.why} The rest wasn't done either.` } : went;
+      }
+      return DONE;
+    },
+  };
+  const [only] = commands;
+  if (all.length === 1 && only?.do === "deck.press" && !needs) {
+    const [deck, key] = ["deck", "key"].map((name) => fill(only.with?.[name] ?? "", scope));
+    if (deck !== undefined && key !== undefined) {
+      const { run, connection } = scope.source;
+      deed.deck = { deck: String(deck), key: String(key), send: run, connection: connection() };
+    }
+  }
+  return deed;
+}

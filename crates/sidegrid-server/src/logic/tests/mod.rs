@@ -194,6 +194,34 @@ fn a_display_shows_a_screen_as_long_as_there_is_one() {
     assert_eq!(desk.act(page_two), Err(No::Fixed));
 }
 
+/// Nobody could get it back from the display otherwise.
+#[test]
+fn a_touch_lights_a_display_that_is_all_dark() {
+    let world = World::new("dark", &timer());
+    let second = Duration::from_secs(1);
+    let bright = |told: &Told| event(told, "power")["brightness"].as_f64();
+    for (own, lit) in [(json!({ "brightness": 60 }), 60.0), (json!({}), 100.0)] {
+        world.display(&own);
+        let mut desk = Desk::new(&world);
+        assert_eq!(desk.act(Act::Dim(0.0)), Ok(()));
+        assert_eq!(bright(&desk.at(second, 720)), Some(0.0));
+        assert_eq!(desk.act(Act::Touch), Ok(()));
+        assert_eq!(bright(&desk.at(second, 720)), Some(lit));
+        // One that is only dim stays so.
+        assert_eq!(desk.act(Act::Dim(5.0)), Ok(()));
+        assert_eq!(desk.act(Act::Touch), Ok(()));
+        assert_eq!(bright(&desk.at(second, 720)), Some(5.0));
+    }
+    world.display(&json!({ "brightness": 0 }));
+    let mut desk = Desk::new(&world);
+    assert_eq!(bright(&desk.at(second, 720)), Some(0.0));
+    assert_eq!(desk.act(Act::Touch), Ok(()));
+    assert_eq!(bright(&desk.at(second, 720)), Some(100.0));
+    // What the user sets ends what it was made for now.
+    world.display(&json!({ "brightness": 30 }));
+    assert_eq!(bright(&desk.saved(second)), Some(30.0));
+}
+
 /// What only a page knows is not decided by, whoever wrote it: also not when it would hold as long as nothing is known.
 #[test]
 fn a_rule_that_asks_what_only_a_page_knows_never_holds() {

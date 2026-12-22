@@ -1,0 +1,121 @@
+/* What a key says of itself. In the theme's own colours for text on a card, on a ground of its own, so it can be read on every key. */
+:where([data-doing]) {
+  position: relative;
+}
+.sign-of {
+  position: absolute;
+  inset: 3px 3px auto auto;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--own-text);
+  color: var(--own-card);
+  pointer-events: none;
+  font:
+    700 12px / 1 "Segoe UI",
+    system-ui,
+    sans-serif;
+}
+[data-doing="running"] > .sign-of {
+  background: conic-gradient(var(--own-text) 30%, var(--own-card) 0);
+  box-shadow: 0 0 0 2px var(--own-text);
+}
+[data-doing="done"] > .sign-of::before {
+  content: "";
+  width: 9px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+[data-doing="failed"] > .sign-of {
+  background: var(--own-danger);
+  box-shadow: 0 0 0 2px var(--own-card);
+}
+[data-doing="failed"] > .sign-of::before {
+  content: "!";
+}
+[data-doing="again"] > .sign-of {
+  inset: 5px;
+  width: auto;
+  height: auto;
+  border: 2px dashed var(--own-text);
+  background: none;
+}
+/* It fills up while it is held. */
+[data-doing="hold"] > .sign-of {
+  --high: max(6px, 14%);
+  inset: 0;
+  width: auto;
+  height: auto;
+  background:
+    linear-gradient(var(--own-text) 0 0) bottom / 100% var(--high) no-repeat,
+    linear-gradient(var(--own-card) 0 0) bottom / 100% calc(var(--high) + 1px) no-repeat;
+  animation: held var(--lasts, 0.9s) linear both;
+}
+@keyframes held {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-doing="running"] > .sign-of {
+    animation: round 1.1s linear infinite;
+  }
+}
+@keyframes round {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.words-of {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.words-of > p {
+  position: absolute;
+  max-width: min(340px, 90%);
+  width: max-content;
+  margin: 0;
+  padding: 7px 12px;
+  border: 1px solid color-mix(in srgb, var(--own-text) 40%, transparent);
+  border-radius: 9px;
+  background: linear-gradient(var(--own-card), var(--own-card)) var(--own-background, #000);
+  color: var(--own-text);
+  box-shadow: 0 3px 14px #000a;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: center;
+}
+.words-of > p[data-bad] {
+  border: 2px solid var(--own-danger);
+}
+
+/* What is dragged follows the finger at once. */
+[data-dragged] {
+  --glide: 0s;
+}
+.focus {
+  position: absolute;
+  inset: 0;
+  display: none;
+  border: 2px solid var(--shape-accent);
+  border-radius: 4px;
+  pointer-events: none;
+}
+input:focus-visible + .focus {
+  display: block;
+}
+.fader,
+.bar[data-dragging] {
+  touch-action: none;
+}

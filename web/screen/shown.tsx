@@ -5,6 +5,7 @@ import { Stage } from "../engine/stage.tsx";
 import { connectLive, type Live, type LiveStatus } from "../engine/values/live.ts";
 import type {
   WireLiveAlert,
+  WireLiveAsk,
   WireLiveIsland,
   WireLivePage,
   WireLivePower,
@@ -37,6 +38,7 @@ function useShown(gone: () => void) {
   const [alert, setAlert] = useState<WireLiveAlert>();
   const [island, setIsland] = useState<WireLiveIsland>();
   const [power, setPower] = useState<WireLivePower>();
+  const [asks, setAsks] = useState<WireLiveAsk[]>();
   const [status, setStatus] = useState<LiveStatus>("connecting");
   const last = useRef(0);
   const reads = useRef(0);
@@ -70,7 +72,8 @@ function useShown(gone: () => void) {
 
   useEffect(() => {
     const connection = connectLive({
-      url: "/api/live",
+      // Whatever page it is on, a request of an agent has a place on it (see over/island.tsx).
+      url: "/api/live?asks=1",
       fetch: async (path, options) => {
         const answer = await ask(String(path), options);
         if (answer.status === 401) gone();
@@ -85,34 +88,39 @@ function useShown(gone: () => void) {
     connection.on("island", setIsland);
     connection.on("power", setPower);
     connection.on("pair", gone);
-    connection.onStatus(setStatus);
+    connection.on("asks", ({ asks }) => setAsks(asks));
+    connection.onStatus((status) => {
+      setStatus(status);
+      // Nobody can answer now. What is still asked is said again when the link is back.
+      if (status !== "open") setAsks(undefined);
+    });
     setLive(connection);
     return () => connection.close();
   }, [gone, read]);
   const source = useMemo(() => live && sourceOf(live, wondering.wonder), [live, wondering]);
-  const says = useMemo(() => ({ alert: alert?.show, lit: alert?.lit, island }), [alert, island]);
+  const says = useMemo(() => ({ alert: alert?.show, lit: alert?.lit, island, asks }), [alert, island, asks]);
   return { source, drawn, page, says, power, status };
 }
 
 /** Milliseconds between two touches that are told: the server only has to know that there is somebody. */
 const TOUCHED = 2000;
 
-/** Tells the server of every touch, whatever it is on: a display that is dimmed wakes, and the rules wait. */
-function useTouches(isIdle: boolean) {
+/** Tells the server of every touch, whatever it is on: a display that is dark lights up, and the rules wait. */
+function useTouches(isShut: boolean) {
   // The key that woke it, for as long as it is down.
   const woke = useRef<string>(undefined);
   useEffect(() => {
     let last = Number.NEGATIVE_INFINITY;
     const touched = ({ timeStamp }: Event) => {
-      if (!isIdle && timeStamp - last < TOUCHED) return;
+      if (!isShut && timeStamp - last < TOUCHED) return;
       last = timeStamp;
       void send("/api/touch", {}).catch(() => {});
     };
     // On a dark display a key only wakes it, as a finger does: nobody chooses what isn't seen.
     const typed = (event: KeyboardEvent) => {
       const isHeld = event.repeat && event.code === woke.current;
-      woke.current = isIdle || isHeld ? event.code : undefined;
-      if (isIdle && !event.repeat) touched(event);
+      woke.current = isShut || isHeld ? event.code : undefined;
+      if (isShut && !event.repeat) touched(event);
       if (woke.current === undefined || (event.key !== "Enter" && event.key !== " ")) return;
       event.preventDefault();
       event.stopPropagation();
@@ -122,19 +130,19 @@ function useTouches(isIdle: boolean) {
     addEventListener("pointerdown", touched, { capture: true, passive: true, signal });
     addEventListener("keydown", typed, { capture: true, signal });
     return () => stop.abort();
-  }, [isIdle]);
+  }, [isShut]);
 }
 
 /** While nobody can say that it is to be lit again, it is. */
 const LIT: WireLivePower = { brightness: 100, idle: false };
 
 /**
- * How dark the display is. One that is dimmed because nobody was there takes the first touch for itself: nobody presses what isn't seen. It
+ * How dark the display is. One that is dimmed because nobody was there, or that shows nothing at all, takes the first touch for itself: nobody presses what isn't seen. It
  * can be lit again while the finger is still down, and then the browser would press what is under it.
  */
-function Veil({ power: { brightness, idle } }: { power: WireLivePower }) {
+function Veil({ power: { brightness }, isShut }: { power: WireLivePower; isShut: boolean }) {
   const [dark, wakes] = [{ opacity: 1 - brightness / 100 }, (event: TouchEvent) => event.preventDefault()];
-  return <div className="veil" data-idle={idle ? "" : undefined} style={dark} onTouchEnd={wakes} />;
+  return <div className="veil" data-shut={isShut ? "" : undefined} style={dark} onTouchEnd={wakes} />;
 }
 
 function Note({ lost: { since, isGone } }: { lost: Lost }) {
@@ -147,7 +155,9 @@ export function Shown({ gone }: { gone: () => void }) {
   const { source, drawn, page, says, power: told, status } = useShown(gone);
   const lost = useLost(status);
   const power = told && lost ? LIT : told;
-  useTouches(power?.idle === true);
+  // Nobody can choose what isn't seen: the first touch only has it lit again.
+  const isShut = power?.brightness === 0 || power?.idle === true;
+  useTouches(isShut);
   const own = drawn?.own;
   // A widget says in its own place that it's gone. The rest is the screen this display was given.
   const pinned = own?.screen?.pinned ?? [];
@@ -165,6 +175,7 @@ export function Shown({ gone }: { gone: () => void }) {
             page={page?.page ?? undefined}
             says={says}
             isDark={power?.brightness === 0}
+            isShut={isShut}
           />
         </div>
       )}
@@ -179,7 +190,7 @@ export function Shown({ gone }: { gone: () => void }) {
           <p key={say}>{say}</p>
         ))}
       </aside>
-      {power && <Veil power={power} />}
+      {power && <Veil power={power} isShut={isShut} />}
     </>
   );
 }

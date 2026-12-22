@@ -28,6 +28,6 @@ const TOLD: Told = {
 export function useOwnScope(id: string, { units, known, shared }: Reads): Scope {
   return useMemo(() => {
     const [card, my]: [Placed, Map<string, unknown>] = [{ id }, new Map()];
-    return new Scope({ card, names: Names.of(card, NONE, known, my, shared.stats), my, units }, shared, TOLD);
+    return new Scope({ card, names: Names.of(card, NONE, known, my, shared), my, units }, shared, TOLD);
   }, [id, units, known, shared]);
 }

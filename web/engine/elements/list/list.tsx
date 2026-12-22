@@ -10,8 +10,6 @@ import { Line } from "../text/text";
 
 /** Seconds until the next ones, when nobody says. */
 const EVERY = 10;
-/** The servers a card shows, each as an item. They come with the cards that show several. */
-const SEVERAL = "connections";
 
 const isSame = (a: Listed, b: Listed) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -104,12 +102,11 @@ export function List({ name, spec, scope, kind, head, start, rest, children }: L
         {listed.keys.map((key) => children(rows.scope(key), key))}
       </div>
       {overflow === "more" && <span className="text more" data-part="label" data-size="XS" />}
-      {isEmpty && <Empty name={name} text={spec.empty} isKnown={listed.isKnown} scope={scope} />}
+      {isEmpty && <Empty text={spec.empty} isKnown={listed.isKnown} scope={scope} />}
     </div>
   );
 }
 
-function Empty({ name, text, isKnown, scope }: { name: string; text?: string; isKnown: boolean; scope: Scope }) {
-  const later = name === SEVERAL ? "Several connections on one card come later." : undefined;
-  return <Line part="label" template={later ?? text ?? (isKnown ? "Nothing to show" : UNKNOWN)} scope={scope} />;
+function Empty({ text, isKnown, scope }: { text?: string; isKnown: boolean; scope: Scope }) {
+  return <Line part="label" template={text ?? (isKnown ? "Nothing to show" : UNKNOWN)} scope={scope} />;
 }

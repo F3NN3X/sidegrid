@@ -55,6 +55,17 @@
   opacity: 0;
   pointer-events: none;
 }
-.fader[data-doing="unavailable"] > .slide {
+/* One that is longer than the fader is wide gets its dots. */
+.fader > .text {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.fader {
+  cursor: pointer;
+}
+.fader[data-off] {
+  cursor: default;
+}
+.fader[data-off] > .slide {
   opacity: 0.45;
 }

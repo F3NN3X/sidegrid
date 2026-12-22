@@ -10,6 +10,8 @@ export interface Look {
   own(key: string): void;
   /** Whether the value is old: its source stopped, or the connection is lost. */
   isOld(name: string): boolean;
+  /** How a source is doing, by its id: ok, waiting or stopped. */
+  state(source: string): string | undefined;
   /** The time. Who asks runs again each second. */
   now(): number;
 }
@@ -21,6 +23,9 @@ interface Reader {
   own: Set<string>;
   ticks: boolean;
 }
+
+/** What a reader of how sources are doing waits for. */
+const STATES = "sources";
 
 /** Milliseconds after which a value that is no longer kept up looks old. */
 const OLD = 5000;
@@ -43,7 +48,10 @@ export class Readers {
   constructor(values: Values, clock: Clock) {
     this.#values = values;
     this.#clock = clock;
-    this.#stopClock = clock.every(1000, () => this.#tick());
+    const ends = [clock.every(1000, () => this.#tick()), values.onStates?.(() => this.changed(STATES))];
+    this.#stopClock = () => {
+      for (const end of ends) end?.();
+    };
   }
 
   /** Runs it now, and again whenever something it read changed. `failed` hears of an error in a later run. Returns how to stop. */
@@ -65,6 +73,7 @@ export class Readers {
       live: (name) => this.#values.get(name),
       own: () => {},
       isOld: this.#isOld,
+      state: (source) => this.#values.state?.(source),
       now: () => this.#clock.now(),
     });
   }
@@ -93,6 +102,10 @@ export class Readers {
       isOld: (name) => {
         live.add(name);
         return this.#isOld(name);
+      },
+      state: (source) => {
+        own.add(STATES);
+        return this.#values.state?.(source);
       },
       now: () => {
         reader.ticks = true;

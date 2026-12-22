@@ -1,11 +1,26 @@
 // One card: its widget's elements, or why it can't be drawn, said in its own place while the rest of the page goes on.
-import { Component, type CSSProperties, memo, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  Component,
+  type CSSProperties,
+  memo,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { Element as Spec, Widget, WireUnits } from "../formats/types";
+import { both, useTouched } from "./actions/use";
 import { arrange, headingOf } from "./arrange";
 import { CardError, Element, While } from "./element";
 import { BackdropLayer } from "./elements/backdrop/backdrop";
 import { Line } from "./elements/text/text";
 import type { Box } from "./grid/place";
+import { Details } from "./over/details";
+import { AskOnCard } from "./over/panels";
 import { Scope, type Shared, type Told } from "./scope";
 import { type Said, Script } from "./scripts/script";
 import { canRun } from "./scripts/scripts";
@@ -13,6 +28,7 @@ import type { Slots } from "./scripts/slots";
 import { Steady } from "./steady";
 import type { Known } from "./values/known";
 import { Names, type Placed } from "./values/names";
+import { shownOn } from "./values/several";
 import { mark } from "./write";
 
 /** What a card is made of. Each is another object only when it says something else, and then the card is built again. */
@@ -128,10 +144,15 @@ function useNames({ card, widget, known, shared }: Whole): { names: Names; my: M
   // What the widget remembers stays as long as the widget is there, also when its settings are others.
   const my = useMemo(() => new Map<string, unknown>(Object.entries(widget.my ?? {})), [widget]);
   const last = useRef<{ names: Names; my: Map<string, unknown>; of: unknown[] }>(undefined);
-  const of = [card, widget, shared, my];
+  const { connections } = shared.sent;
+  const of = [card, widget, shared, my, card.connections && connections];
   const before = last.current;
   if (before?.of.every((one, i) => one === of[i]) && before.names.takes(known)) return before;
-  last.current = { names: Names.of(card, widget, known, my, shared.stats), my, of };
+  last.current = {
+    names: Names.of(card, widget, known, my, { stats: shared.stats, several: shownOn(card, connections ?? []) }),
+    my,
+    of,
+  };
   return last.current;
 }
 
@@ -248,13 +269,24 @@ function Shown(given: Named & { isCovered?: boolean }) {
     const { min } = widget.size ?? {};
     return fitter.take(body.current as HTMLDivElement, { of, width, height, scale: card.scale ?? 1, min });
   }, [scope, width, height, fitter]);
+  useOwnTouch(body, card, scope);
+  useRest(body, widget, scope);
+  const isOfAgents = useMemo(() => JSON.stringify(widget).includes('"agents.'), [widget]);
+  // The details are in its place, or what is wrong with its script: what isn't seen can't be touched.
+  const [isUnder, covers] = useState(false);
+  const isAway = isCovered || isUnder;
+  const of = `${JSON.stringify(card)} ${versionOf(widget)}`;
+  const draw = useCallback(
+    (scope: Scope) => (widget.details ? <Element spec={widget.details.view} scope={scope} /> : null),
+    [widget],
+  );
   const whole = <Element key={name} spec={view} scope={scope} />;
   return (
     <>
       {widget.backdrop && !isCovered && (
         <BackdropLayer spec={widget.backdrop} own={card.backdrop?.picture ? undefined : card.backdrop} scope={scope} />
       )}
-      <div className="body" ref={body} data-covered={isCovered ? "" : undefined}>
+      <div className="body" ref={body} data-covered={isAway ? "" : undefined} inert={isAway}>
         {widget.needs === undefined ? (
           whole
         ) : (
@@ -264,8 +296,51 @@ function Shown(given: Named & { isCovered?: boolean }) {
         )}
         <p className="too-small">Too small</p>
       </div>
+      {widget.details && <Details spec={widget.details} {...{ scope, fitter, box, of, covers, draw }} />}
+      {isOfAgents && <AskOnCard scope={scope} />}
     </>
   );
+}
+
+/** What a touch on the card does, where nothing on it is touched. */
+function useOwnTouch(body: RefObject<HTMLElement | null>, card: Placed, scope: Scope) {
+  const touched = useTouched(card, scope, card.title);
+  useLayoutEffect(() => {
+    const node = body.current?.parentElement;
+    if (!node || !touched) return;
+    const { role, tabIndex } = touched.props;
+    mark(node, "role", role);
+    mark(node, "tabindex", String(tabIndex));
+    const leave = both(touched.ref)(node);
+    return () => {
+      leave?.();
+      mark(node, "role", undefined);
+      mark(node, "tabindex", undefined);
+    };
+  }, [body, touched]);
+}
+
+/** Puts what the widget remembers back to its start, so many seconds after the last touch on it. */
+function useRest(body: RefObject<HTMLElement | null>, { rest, my }: Widget, scope: Scope) {
+  useEffect(() => {
+    if (!rest || !my) return;
+    const { fingers, card } = scope;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const wait = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (fingers.isDown) return wait();
+        for (const [id, start] of Object.entries(my)) scope.remember(id, start);
+      }, rest * 1000);
+    };
+    const isOn = (one: EventTarget) =>
+      one === body.current?.parentElement || (one instanceof HTMLElement && one.dataset.of === card.id);
+    const deaf = fingers.hear((path) => path.some(isOn) && wait());
+    return () => {
+      deaf();
+      clearTimeout(timer);
+    };
+  }, [body, rest, my, scope]);
 }
 
 const versions = new WeakMap<Widget, number>();

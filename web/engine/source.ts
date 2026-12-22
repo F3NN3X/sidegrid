@@ -1,6 +1,15 @@
 // What a stage is given to draw. The engine asks for nothing itself and knows no address: a display hands it the live ones, a preview
 // samples.
-import type { WireDo, WireHistory, WireOwnScreen, WireTheme, WireTouch, WireUnits, WireValue } from "../formats/types";
+import type {
+  WireAnswerAgent,
+  WireDo,
+  WireHistory,
+  WireOwnScreen,
+  WireTheme,
+  WireTouch,
+  WireUnits,
+  WireValue,
+} from "../formats/types";
 
 /** The values, as a live connection has them (see values/live.ts). */
 export interface Values {
@@ -10,6 +19,21 @@ export interface Values {
   get(name: string): unknown;
   /** Milliseconds since the value was current. */
   age(name: string): number | undefined;
+  /** How a source is doing, by its id. Left out: nobody can say. */
+  state?(source: string): string | undefined;
+  /** Called when one is doing otherwise. Returns how to stop. */
+  onStates?(listener: () => void): () => void;
+}
+
+/** What came of something that a finger did. */
+export interface Went {
+  isDone: boolean;
+  /** Why it wasn't done, in a sentence for whoever touched it. */
+  why?: string;
+  /** It wasn't, because it has to be held or touched twice first. */
+  asks?: "hold" | "twice";
+  /** With `asks`: what is left to do then, when a part of it was done. */
+  again?: (isSure: boolean) => Promise<Went>;
 }
 
 export interface Clock {
@@ -41,10 +65,16 @@ export interface Source {
   theme(asked: ThemeAsked): Promise<WireTheme | { why: string } | undefined>;
   /** A file of a theme by its name in the theme's folder. Undefined when it isn't there. It fails when it can be tried again. */
   themeFile(asked: Pick<ThemeAsked, "use" | "version">, file: string): Promise<Blob | undefined>;
-  /** Sends a command. False when it wasn't done. */
-  run(command: WireDo): Promise<boolean>;
-  /** Says what a finger chose, such as a page. Who decides says when that is shown. False when it can't be. */
-  touch(touch: WireTouch): Promise<boolean>;
+  /** Sends a command, now or never: one that can't go out at once isn't kept. `last`: the page may be closing. */
+  run(command: WireDo, last?: boolean): Promise<Went>;
+  /** Says what a finger chose, such as a page. Who decides says when that is shown. */
+  touch(touch: WireTouch): Promise<Went>;
+  /** Says what somebody answers to a request of an agent. */
+  answer(answer: WireAnswerAgent): Promise<Went>;
+  /** The live connection there is, for what is held to it. */
+  connection(): string | undefined;
+  /** Called when that is lost. Returns how to stop. */
+  onLost(listener: () => void): () => void;
   /** Somebody has seen this alert. */
   seen(alert: string): Promise<boolean>;
 }

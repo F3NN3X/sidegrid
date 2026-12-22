@@ -86,6 +86,11 @@ impl May {
         })
     }
 
+    /// The names of the commands it can send. A connection that isn't named is a `*`.
+    pub fn commands(&self) -> BTreeSet<&str> {
+        self.commands.iter().map(|sent| &*sent.command).collect()
+    }
+
     /// Whether a touch on the screen shows this other one.
     pub fn screen(&self, name: &str) -> bool {
         self.screens.contains(name)

@@ -117,6 +117,10 @@ impl Desk {
             self.chosen = None;
         }
         if self.display != *display {
+            // How bright it was made for now ends when the user sets it.
+            if self.display["brightness"] != display["brightness"] {
+                self.brightness = None;
+            }
             // Another key alone is nothing to look at.
             self.display = display.clone();
         }
@@ -236,8 +240,13 @@ impl Desk {
         }
     }
 
+    /// Whoever touches a display that was made all dark wants it lit: as bright as it is set to, or in full when that is dark too.
     pub fn touch(&mut self, now: u64) {
         self.stay(now);
+        let own = self.display["brightness"].as_f64();
+        if self.brightness.or(own) == Some(0.0) {
+            self.brightness = (own == Some(0.0)).then_some(100.0);
+        }
         self.pages.touch(now);
     }
 

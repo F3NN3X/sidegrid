@@ -113,7 +113,7 @@ test("what a lost link leaves on the page stays, says so, and goes on without be
     // Dark because nobody was there: the first touch only wakes it, also when it is lit again while the finger is down.
     const client = await page.context().newCDPSession(page);
     const touch = (type, ...touchPoints) => client.send("Input.dispatchTouchEvent", { type, touchPoints });
-    const [veil, first] = [page.locator(".veil[data-idle]"), { x: 32, y: 40 }];
+    const [veil, first] = [page.locator(".veil[data-shut]"), { x: 32, y: 40 }];
     display.say("power", { brightness: 0, idle: true });
     await expect(veil).toBeVisible();
     const before = display.sent.length;

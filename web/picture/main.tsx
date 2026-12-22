@@ -109,8 +109,11 @@ function sourceOf(sample: Sample, needs: string[]): Source {
     file: async (name) => (/^(files|mine)\//.test(name) ? fileOf(name) : pictureOf(name)),
     theme: themeOf,
     themeFile,
-    run: async () => false,
-    touch: async () => false,
+    run: async () => ({ isDone: false }),
+    touch: async () => ({ isDone: false }),
+    answer: async () => ({ isDone: false }),
+    connection: () => undefined,
+    onLost: () => () => {},
     seen: async () => false,
   };
 }
@@ -261,7 +264,7 @@ function layoutOf({ name, size, screen, source }: (typeof made)[number][number])
     known.map(({ id }) => id),
   );
   const names = Names.of(card, widget, infos, new Map(Object.entries(widget.my ?? {})));
-  const look = { live: source.values.get, own: () => {}, isOld: () => false, now: () => NOW };
+  const look = { live: source.values.get, own: () => {}, isOld: () => false, now: () => NOW, state: () => undefined };
   return arrange(widget, card, size, names, look)?.name;
 }
 const layouts = made.flat().map(layoutOf);

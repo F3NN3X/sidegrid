@@ -4,6 +4,7 @@ import { own } from "../own";
 import type { Known } from "./known";
 import type { Look } from "./readers";
 import type { Info } from "./reading";
+import { type Shown as Connected, FIELDS, joinedRows, together } from "./several";
 import { isWhich, type Stats, type Which } from "./stats";
 
 /** A name, or a text with names in braces, some of them inside another: this.games.{set.league}. */
@@ -52,7 +53,21 @@ function tell(line: string) {
 /** What a card is made from. */
 export type Placed = Pick<
   Card,
-  "id" | "connection" | "settings" | "values" | "hide" | "layout" | "title" | "icon" | "scale" | "overflow" | "backdrop"
+  | "id"
+  | "connection"
+  | "connections"
+  | "settings"
+  | "values"
+  | "hide"
+  | "layout"
+  | "title"
+  | "icon"
+  | "scale"
+  | "overflow"
+  | "backdrop"
+  | "opens"
+  | "tap"
+  | "hold"
 > &
   Pick<Pinned, "widget">;
 
@@ -78,12 +93,18 @@ interface Found {
   /** It is the lowest, the mean or the highest of what was read. */
   which?: Which;
   info?: Info;
+  /** The same of each connection, for a card that shows several. */
+  many?: { from: Connected; found: Found }[];
 }
 
 /** The list a name is in: what each of its rows has, and what the server is asked for to have them. */
 export interface Frame {
   live?: string;
   fields?: Readonly<Record<string, Info>>;
+  /** With several connections: what the rows of each come from. */
+  lives?: Readonly<Record<string, string | undefined>>;
+  /** Its rows are the connections themselves. */
+  isOfConnections?: boolean;
 }
 
 /** One item of a list, as what is drawn for it finds it. */
@@ -112,6 +133,10 @@ interface All {
   /** What stands in front of a value of its own plugin or source. */
   source: string;
   card: string;
+  /** The connections it shows, when it can show several. */
+  several?: Connected[];
+  /** The rows of several lists in one, as long as each of them is the same. */
+  joined: Map<string, { of: unknown[]; rows: unknown }>;
 }
 
 /** What each name on one card stands for: a live value, a setting, what the widget remembers, or a part of the item it is drawn for. */
@@ -128,7 +153,13 @@ export class Names {
     this.#up = up;
   }
 
-  static of(card: Placed, widget: Widget, known: Known, my: Map<string, unknown>, stats?: Stats): Names {
+  static of(
+    card: Placed,
+    widget: Widget,
+    known: Known,
+    my: Map<string, unknown>,
+    { stats, several }: { stats?: Stats; several?: Connected[] } = {},
+  ): Names {
     const [set, autos, keys]: [All["set"], All["autos"], All["keys"]] = [new Map(), new Map(), new Map()];
     const given = card.settings as Record<string, unknown> | undefined;
     for (const setting of widget.settings ?? []) {
@@ -142,7 +173,8 @@ export class Names {
     }
     const from = widget.source ?? `pkg.${card.widget?.split("/")[0]}`;
     const source = card.connection ? `${from}.${card.connection}` : from;
-    return new Names({ known, found: new Map(), reals: new Map(), set, autos, keys, my, stats, source, card: card.id });
+    const all = { known, set, autos, keys, my, stats, several, source, card: card.id };
+    return new Names({ ...all, found: new Map(), reals: new Map(), joined: new Map() });
   }
 
   /** The same for one item of a list. */
@@ -150,12 +182,16 @@ export class Names {
 
   /** What the rows of a list have. */
   frame(name: string): Frame {
-    const { live, info } = this.#of(name);
-    return { live, fields: info?.fields as Frame["fields"] };
+    const { live, info, many } = this.#of(name);
+    const lives = many && Object.fromEntries(many.map(({ from, found }) => [from.id, found.live]));
+    return { live, fields: info?.fields as Frame["fields"], lives, isOfConnections: name === SEVERAL };
   }
 
   /** The field that names the rows of a list. */
-  keyOf = (name: string): string => this.#of(name).info?.key ?? "id";
+  keyOf = (name: string): string => {
+    const { info, many } = this.#of(name);
+    return many ? "key" : (info?.key ?? "id");
+  };
 
   /** Goes on with what is known now. False when that is something else for a name this card has read: then it is another card. */
   takes(known: Known): boolean {
@@ -163,14 +199,19 @@ export class Names {
     if (known === this.#all.known) return true;
     this.#all.known = known;
     for (const [name, had] of found) {
-      const { live, info, within } = this.#find(name);
-      if (live !== had.live || info !== had.info || within?.key !== had.within?.key) return false;
+      const now = this.#find(name);
+      const isSame = (a: Found, b: Found) => a.live === b.live && a.info === b.info && a.within?.key === b.within?.key;
+      if (had.many ? !had.many.every((one, i) => now.many && isSame(one.found, now.many[i].found)) : !isSame(now, had))
+        return false;
     }
     return [...reals].every(([raw, name]) => this.#realOf(raw) === name);
   }
 
   /** Whether the card shows this value, or a part of it. */
-  reads = (live: string): boolean => [...this.#all.found.values()].some((one) => one.live === live);
+  reads = (live: string): boolean =>
+    [...this.#all.found.values()].some(
+      (one) => one.live === live || one.many?.some(({ found }) => found.live === live),
+    );
   /** What each setting is, by its id. */
   settings = (): Record<string, unknown> => Object.fromEntries(this.#all.set);
 
@@ -201,8 +242,28 @@ export class Names {
 
   #real(name: string): string {
     if (!name.startsWith("this.")) return name;
-    const { reals } = this.#all;
+    const { reals, several } = this.#all;
+    if (several) {
+      // In a row it is of the connection the row is from. Elsewhere it stands for all of them.
+      const one = this.#connection ?? (several.length === 1 ? several[0] : undefined);
+      return one ? `${one.source}.${name.slice(5)}` : name;
+    }
     return reals.get(name) ?? keep(reals, name, this.#realOf(name));
+  }
+
+  /** The connection that the item is, or that it is from. */
+  get #connection(): Connected | undefined {
+    const { several } = this.#all;
+    if (!this.#row) return undefined;
+    const { frame, key, now } = this.#row;
+    const id = frame.isOfConnections ? key : (now().item as { from?: unknown } | null | undefined)?.from;
+    return several?.find((one) => one.id === id) ?? (this.#up ? this.#up.#connection : undefined);
+  }
+
+  /** The whole name of a command. Undefined: it is of one connection, and nobody can tell which. */
+  command(raw: string): string | undefined {
+    const name = this.#real(raw);
+    return name.startsWith("this.") ? undefined : name;
   }
 
   #realOf(name: string): string {
@@ -215,7 +276,12 @@ export class Names {
 
   /** A name that is no value, such as an empty setting, is of nothing: one like that would have the server refuse all the others. */
   #find(name: string): Found {
-    const { known } = this.#all;
+    const { known, several } = this.#all;
+    if (several && name === SEVERAL) return { info: LISTED };
+    if (several && name.startsWith("this.")) {
+      const many = several.map((from) => ({ from, found: this.#find(`${from.source}.${name.slice(5)}`) }));
+      return { many, info: many.find(({ found }) => found.info)?.found.info };
+    }
     const [value, which] = name.split("@");
     if (isWhich(which)) return { ...this.#find(value), which };
     const info = known.info(name);
@@ -245,9 +311,15 @@ export class Names {
     const up = this.#up;
     if (first === "up") return up === undefined ? {} : up.#ofRow(["item", ...rest].join("."));
     if (first !== "item" && name !== "n") return undefined;
-    const { live, fields } = this.#row?.frame ?? {};
-    const info = first === "item" ? own(fields, rest.join(".")) : undefined;
-    return { live, info: info ?? {} };
+    const { live, fields, lives } = this.#row?.frame ?? {};
+    const field = rest.join(".");
+    const info = first === "item" ? own(fields, field) : undefined;
+    const { several } = this.#all;
+    // A connection is told by its name, and the item has its id.
+    if (lives && field === "from")
+      return { info: { map: Object.fromEntries(several?.map((c) => [c.id, c.name]) ?? []) } };
+    const from = lives && (this.#row?.now().item as { from?: string } | null | undefined)?.from;
+    return { live: from === undefined ? live : lives && own(lives, from), info: info ?? {} };
   }
 
   /** A part of the item: item.name, up.name of the one its list is in, or n. */
@@ -264,10 +336,11 @@ export class Names {
   /** What the item's own list has in this field, for a scale up to the largest of them. */
   among(name: string, look: Look): unknown[] | undefined {
     const [first, ...path] = name.split(".");
-    const { live } = this.#row?.frame ?? {};
-    if (first !== "item" || !live) return undefined;
-    const list = look.live(live);
-    return Array.isArray(list) ? list.map((item) => within(item, path, "id")) : undefined;
+    const { live, lives } = this.#row?.frame ?? {};
+    if (first !== "item") return undefined;
+    const lists = (lives ? Object.values(lives) : [live]).map((one) => one && look.live(one));
+    const all = lists.filter((one) => Array.isArray(one)).flat();
+    return all.length > 0 ? all.map((item) => within(item, path, "id")) : undefined;
   }
 
   /** A setting; or a field of one of its rows, by the row's key: set.icons.main.icon. */
@@ -301,11 +374,38 @@ export class Names {
       look.own(this.mine(id));
       return this.#all.my.get(id);
     }
+    const { several } = this.#all;
+    if (several && first === SEVERAL) return this.#connections(several, rest, look);
     const found = this.#of(name);
+    if (found.many) return this.#together(name, found, look);
+    return this.#one(found, look);
+  }
+
+  #one(found: Found, look: Look): unknown {
     if (found.live === undefined) return undefined;
     if (found.which) return found.within ? undefined : this.#all.stats?.get(found.live, found.which, look);
     const value = look.live(found.live);
     return found.within ? within(value, found.within.path, found.within.key) : value;
+  }
+
+  /** The connections as items, or a field of one of them by its id. */
+  #connections(several: Connected[], path: string[], look: Look): unknown {
+    const items = several.map(({ id, name, source }) => ({ id, name, state: look.state(source) ?? "waiting" }));
+    return path.length === 0 ? items : within(items, path, "id");
+  }
+
+  /** What all connections have, in one: their rows, or a number. */
+  #together(name: string, { many = [], info }: Found, look: Look): unknown {
+    const all = many.map(({ found }) => this.#one(found, look));
+    if (info?.type !== "list") return together(all, info?.together);
+    const { joined } = this.#all;
+    const had = joined.get(name);
+    if (had?.of.every((one, i) => one === all[i])) return had.rows;
+    const rows = joinedRows(
+      many.map(({ from }, i) => [from, all[i]]),
+      info.key ?? "id",
+    );
+    return keep(joined, name, { of: all, rows }).rows;
   }
 
   /** Whether the server has a value by this name itself, and not one of its own or of a list. */
@@ -313,7 +413,9 @@ export class Names {
 
   /** Whether the value is old. What the widget has itself never is. */
   isOld(name: string, look: Look): boolean {
-    const { live } = this.#of(name);
+    const { live, many } = this.#of(name);
+    // Of several it is once nothing comes of any: each row has its own.
+    if (many) return many.length > 0 && many.every(({ found }) => found.live !== undefined && look.isOld(found.live));
     return live !== undefined && look.isOld(live);
   }
 
@@ -321,6 +423,10 @@ export class Names {
   about = (raw: string): Info | undefined => this.#of(this.#real(raw)).info;
   info = (raw: string): Info => this.about(raw) ?? {};
 }
+
+/** The connections a card shows, as a list. */
+const SEVERAL = "connections";
+const LISTED: Info = { type: "list", key: "id", fields: FIELDS as Info["fields"] };
 
 const WORDS: ReadonlySet<unknown> = new Set<StateWord>(["ok", "info", "warning", "danger", "on", "off", "current"]);
 export const isState = (value: unknown): value is StateWord => WORDS.has(value);
