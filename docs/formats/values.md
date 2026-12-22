@@ -39,12 +39,13 @@ A widget reads a value by its name. Where the name starts says where the value c
 | `cpu.load`, `now` | A value of Sidegrid's own, from the list at the end of this page |
 | `this.cpu` | A value of the plugin in the widget's own package, from the connection the card was given. A widget with a `source` reads that source's values this way too |
 | `set.hot` | A setting of the widget, by its id |
+| `set.at.ago` | For a setting that is a date and a time: the seconds since then, below 0 as long as it is still to come |
 | `my.open` | The widget's own memory, from `my` in widget.json |
 | `item.name` | A field of the item being drawn, inside `repeat` and `table` |
 | `this.drives.disk-1.temp` | One field of one item of a list, by the item's key |
 | `this.games.{set.league}` | A name with a part filled in from another value |
 
-In a text, a value stands in braces: `"{this.name}"`. After a colon comes how it is written, with one of the words of [ValueFormat](README.md#valueformat) such as `{item.at:ago}` or `{cpu.temp:1}`; `{set.value:label}` is the name people see for a value, and `{this.drives:count}` is how many items a list has. A name in braces is only read in a text; an element that shows a value takes the bare name.
+In a text, a value stands in braces: `"{this.name}"`. After a colon comes how it is written, with one of the words of [ValueFormat](README.md#valueformat) such as `{item.at:ago}` or `{cpu.temp:1}`; `{set.value:label}` is the name people see for a value or for the option that is chosen, and `{this.drives:count}` is how many items a list has. A time with `:seconds` always has its seconds, and one with `:clock` never. A name in braces is only read in a text; an element that shows a value takes the bare name.
 
 Back to [the index](README.md).
 
@@ -231,7 +232,7 @@ What is in your calendar today.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
-| `calendar.events` | Appointments | list of items with id, title, place, start, end, state |
+| `calendar.events` | Appointments | list of items with id, title, place, start, end, day, last, allday, state |
 | `calendar.next` | Next appointment | text |
 | `calendar.next.at` | Time of the next appointment | time |
 | `calendar.next.near` | How near the next appointment is | number, % |
@@ -247,15 +248,16 @@ The messages of your stream chat.
 
 ### Clock
 
-The time, how far the day, week and year are, and the parts of this month.
+The time, how far the minute, day, week and year are, and the parts of this month.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
 | `now` | The time | time |
+| `clock.minute` | How far the minute is | number, % |
 | `clock.day` | How far the day is | number, % |
 | `clock.week` | How far the week is | number, % |
 | `clock.year` | How far the year is | number, % |
-| `calendar.days` | Days of this month | list of items with n, state |
+| `calendar.days` | Days of this month | list of items with id, n, state |
 | `calendar.weekdays` | Weekday letters | list of items with id, name |
 | `calendar.month` | Month and year | text |
 | `calendar.week` | Week number | number |
@@ -480,17 +482,20 @@ Your Steam profile, friends, current game, achievements and library.
 
 ### Timer
 
-A timer that counts down.
+A timer that counts down, and focus rounds with breaks.
 
 | Name | What it is | Takes |
 | --- | --- | --- |
 | `timer.length` | Timer length | number, s |
 | `timer.left` | Time left | number, s |
 | `timer.state` | Timer state | word: running, paused, done, off |
+| `timer.round` | Focus round | number |
+| `timer.round.kind` | Focus or break | word: focus, break |
 
 | Command | What it does | Needs |
 | --- | --- | --- |
 | `timer.start` | Start a timer | minutes (number) |
+| `timer.focus` | Start focus rounds | focus (number), break (number) |
 | `timer.pause` | Pause or go on | nothing |
 | `timer.stop` | Stop the timer | nothing |
 

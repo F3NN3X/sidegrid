@@ -36,6 +36,15 @@
           "type": "time",
           "format": "clock"
         },
+        "day": {
+          "type": "time"
+        },
+        "last": {
+          "type": "time"
+        },
+        "allday": {
+          "type": "bool"
+        },
         "state": {
           "type": "word",
           "states": {

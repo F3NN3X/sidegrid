@@ -7,7 +7,7 @@ use crate::host::{Context, Run, Source};
 use crate::net::{Answer, Net, Reach, Validators};
 use crate::reading::{Reading, State, Stop};
 use futures_util::{StreamExt, stream};
-use ical::{DAY_MS, LocalZone, Occurrence};
+use ical::{DAY_MS, LocalZone, Occurrence, midnight};
 use jiff::Timestamp;
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -262,27 +262,54 @@ fn publish(context: &Context, feeds: &[Feed]) {
         .and_then(|v| v.as_f64())
         .unwrap_or(15.0)
         .max(0.0);
-    context.publish(readings(feeds, near, Timestamp::now().as_millisecond()));
+    context.publish(readings(
+        feeds,
+        near,
+        Timestamp::now().as_millisecond(),
+        LocalZone::System,
+    ));
     context.state(state_of(feeds));
     for feed in feeds {
         context.connection(&feed.id, feed.state());
     }
 }
 
+/// Whether it goes on for days. One over a single night doesn't.
+fn is_long(o: &Occurrence) -> bool {
+    o.all_day || o.end - o.start >= DAY_MS
+}
+
+/// The day it stands under: the one it begins on, or today when it goes on for days and began before.
+fn day_of(o: &Occurrence, now: i64, local: LocalZone) -> i64 {
+    let from = if is_long(o) {
+        o.start.max(now)
+    } else {
+        o.start
+    };
+    midnight(from, local)
+}
+
+/// The last day of what goes on for days after the one it stands under.
+fn last_of(o: &Occurrence, now: i64, local: LocalZone) -> Option<i64> {
+    // It ends before the moment it ends at: a day ends where the next begins.
+    let last = midnight(o.end - 1, local);
+    (is_long(o) && last > day_of(o, now, local)).then_some(last)
+}
+
 /// The values at `now` (ms) for the calendars as they are: `near` is minutes. A calendar that has never answered says nothing, which
 /// is not the same as an empty one.
-fn readings(feeds: &[Feed], near: f64, now: i64) -> Vec<Reading> {
+fn readings(feeds: &[Feed], near: f64, now: i64, local: LocalZone) -> Vec<Reading> {
     let mut events: Vec<_> = feeds
         .iter()
         .flat_map(|f| f.upcoming.iter().map(|o| (&f.id, o)))
         .filter(|(_, o)| o.end > now && o.start < now + WINDOW)
         .collect();
-    events.sort_by_key(|(_, o)| o.start);
+    events.sort_by_key(|(_, o)| (day_of(o, now, local), o.start));
     events.truncate(200);
     let rows = if feeds.iter().any(|f| f.events.is_some()) {
         Value::Array(events.iter().map(|(id, o)| json!({
             "id": format!("{id}:{}", o.id), "title": o.title, "place": o.location.as_deref().unwrap_or(""),
-            "start": o.start, "end": o.end, "state": if o.start <= now { "on" } else { "ok" }
+            "start": o.start, "end": o.end, "day": day_of(o, now, local), "last": last_of(o, now, local), "allday": o.all_day, "state": if o.start <= now { "on" } else { "ok" }
         })).collect())
     } else {
         Value::Null

@@ -9,6 +9,7 @@ mod settings;
 mod typed;
 mod uses;
 mod web;
+mod zones;
 
 use crate::explain::join;
 use crate::finding::{Rule, Sink};

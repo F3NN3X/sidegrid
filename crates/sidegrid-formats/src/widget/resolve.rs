@@ -214,7 +214,12 @@ impl Check<'_> {
                     && let Some((list, _, _)) = self.settings.get(id)
                 {
                     let found = in_setting(id, list, row)?;
+                    // How long ago it was is worked out from the time it is.
+                    let is_ago = list.kind == Kind::Time;
                     self.used.insert(format!("set.{id}"));
+                    if is_ago {
+                        self.record("now");
+                    }
                     return Ok(found);
                 }
                 let found = if first == "set" {
@@ -689,8 +694,16 @@ impl Check<'_> {
                 self.decided_by(name, at);
             }
             Value::Object(parts) => {
+                let mut wanted: &[Kind] = &[Kind::Number];
                 if let Some(name) = parts.get("value").and_then(Value::as_str) {
-                    self.name(name, &join(at, "value"));
+                    // A moment comes before or after another one.
+                    if let Some(info) = self.name(name, &join(at, "value")) {
+                        wanted = match info.kind {
+                            Kind::Time => &[Kind::Time],
+                            Kind::Any => &[Kind::Number, Kind::Time],
+                            _ => wanted,
+                        };
+                    }
                     self.decided_by(name, &join(at, "value"));
                 }
                 if parts.contains_key("changes") && !self.happens {
@@ -715,7 +728,13 @@ impl Check<'_> {
                 }
                 for key in ["above", "below"] {
                     if let Some(bound) = parts.get(key) {
-                        self.bound(bound, &join(at, key));
+                        let here = join(at, key);
+                        if let Some(name) = bound.as_str().filter(|n| *n != "auto")
+                            && let Some(info) = self.name(name, &here)
+                        {
+                            let what = "is held against a value of its own type";
+                            self.require(&info, wanted, what, key, name, &here);
+                        }
                         self.decided_by(bound.as_str().unwrap_or_default(), &join(at, key));
                     }
                 }
@@ -764,8 +783,14 @@ impl Check<'_> {
     }
 }
 
-/// A field of one row of a list setting, by the row's key: `icons.main.icon`.
+/// A field of one row of a list setting, by the row's key: `icons.main.icon`. Of a moment: how many seconds ago it was.
 fn in_setting(id: &str, list: &Info, row: &str) -> Result<Info, Miss> {
+    if list.kind == Kind::Time {
+        return match row {
+            "ago" => Ok(Info::new(Kind::Number)),
+            _ => Err(Miss::Near(vec![format!("set.{id}.ago")])),
+        };
+    }
     if !list.by_key {
         return Err(Miss::Say(match list.kind {
             Kind::List if list.fields.is_some() => {

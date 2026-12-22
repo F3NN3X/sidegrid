@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Timer",
-  "about": "A timer that counts down.",
+  "about": "A timer that counts down, and focus rounds with breaks.",
   "values": {
     "timer.length": {
       "label": "Timer length",
@@ -30,6 +30,22 @@
         "done": "Time's up",
         "off": "Ready"
       }
+    },
+    "timer.round": {
+      "label": "Focus round",
+      "format": "int"
+    },
+    "timer.round.kind": {
+      "label": "Focus or break",
+      "type": "word",
+      "states": {
+        "focus": "on",
+        "break": "ok"
+      },
+      "map": {
+        "focus": "Focus",
+        "break": "Break"
+      }
     }
   },
   "commands": {
@@ -37,6 +53,14 @@
       "title": "Start a timer",
       "with": {
         "minutes": "number"
+      }
+    },
+    "timer.focus": {
+      "title": "Start focus rounds",
+      "about": "So many minutes of focus and then of break, again and again until it is stopped.",
+      "with": {
+        "focus": "number",
+        "break": "number"
       }
     },
     "timer.pause": {

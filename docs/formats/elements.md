@@ -163,6 +163,7 @@ It starts with the word `text`.
 | `text` | [Template](README.md#template) | A line of text. | yes |
 | `style` | `text`, `title`, `label` or `chip` | What kind of text it is. A label is quieter, a chip has a surface. | no |
 | `lines` | whole number (1 to 12) | How many lines it may take. | no |
+| `zone` | [Template](README.md#template) | The times in it are those of another time zone, such as Europe/Oslo. Empty: this PC's. | no |
 | `align` | `start`, `center` or `end` | Where it stands. | no |
 
 It also takes everything in [ElementCommon](#elementcommon).
@@ -256,9 +257,10 @@ It starts with the word `rings`.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `rings` | list of [ValueName](README.md#valuename) | The values. | yes |
+| `rings` | list of [ValueName](README.md#valuename) | The values. A setting that is left empty is no ring. | yes |
 | `middle` | [Element](#element) | What stands in the open space. | no |
 | `roles` | list of [SeriesRole](README.md#seriesrole) | The colour of each line, in the same order. | no |
+| `when` | list of `true` or [Condition](conditions-and-actions.md#condition) | When each ring is there, in the same order: true, or a condition. The others have the room of one that isn't. | no |
 
 It also takes everything in [ElementCommon](#elementcommon) and [ElementReading](#elementreading).
 
@@ -503,7 +505,9 @@ It starts with the word `timeline`.
 | `at` | [Id](README.md#id) | The field with the start. | yes |
 | `to` | [Id](README.md#id) | The field with the end. | yes |
 | `lane` | [Id](README.md#id) | A field that names the lane. | no |
-| `span` | `day` or list of number (-168 to 168) | The whole day, or hours before and after now, such as [-1, 8]. | no |
+| `span` | `day` or list of number (-168 to 168) or [ValueName](README.md#valuename) | The whole day, or hours before and after now, such as [-1, 8] or [-1, "set.hours"]. | no |
+| `upright` | `true` or `false` | The time goes down instead of to the right. | no |
+| `where` | [Condition](conditions-and-actions.md#condition) | Only the items this holds for. | no |
 | `as` | [Element](#element) | What stands in each block. | no |
 | `empty` | [Template](README.md#template) | What to say when there's nothing in it. | no |
 
@@ -519,7 +523,7 @@ It starts with the word `clock`.
 | --- | --- | --- | --- |
 | `clock` | [ValueName](README.md#valuename) | A time, such as now. | yes |
 | `seconds` | [SwitchOrName](README.md#switchorname) | Shows a hand for the seconds. | no |
-| `zone` | [Template](README.md#template) | Another time zone, such as Europe/Oslo. | no |
+| `zone` | [Template](README.md#template) | Another time zone, such as Europe/Oslo. Empty: this PC's. | no |
 
 It also takes everything in [ElementCommon](#elementcommon).
 

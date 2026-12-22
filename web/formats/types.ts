@@ -1792,7 +1792,7 @@ export interface ChoiceSetting {
    * What there is to choose from.
    *
    * @minItems 2
-   * @maxItems 40
+   * @maxItems 100
    */
   options?: [SettingOption, SettingOption, ...SettingOption[]];
   from?: ValueName;
@@ -2050,6 +2050,7 @@ export interface Text {
    * How many lines it may take.
    */
   lines?: number;
+  zone?: Template;
   /**
    * Where it stands.
    */
@@ -2311,7 +2312,7 @@ export interface Rings {
   format?: ValueFormat;
   unit?: Unit;
   /**
-   * The values.
+   * The values. A setting that is left empty is no ring.
    *
    * @minItems 1
    * @maxItems 4
@@ -2335,6 +2336,17 @@ export interface Rings {
     | [SeriesRole, SeriesRole, SeriesRole, SeriesRole]
     | [SeriesRole, SeriesRole, SeriesRole, SeriesRole, SeriesRole]
     | [SeriesRole, SeriesRole, SeriesRole, SeriesRole, SeriesRole, SeriesRole];
+  /**
+   * When each ring is there, in the same order: true, or a condition. The others have the room of one that isn't.
+   *
+   * @maxItems 4
+   */
+  when?:
+    | []
+    | [true | Condition]
+    | [true | Condition, true | Condition]
+    | [true | Condition, true | Condition, true | Condition]
+    | [true | Condition, true | Condition, true | Condition, true | Condition];
 }
 /**
  * A stretch on a common scale, such as a day's lowest and highest temperature.
@@ -3011,9 +3023,14 @@ export interface Timeline {
   to: Id;
   lane?: Id;
   /**
-   * The whole day, or hours before and after now, such as [-1, 8].
+   * The whole day, or hours before and after now, such as [-1, 8] or [-1, "set.hours"].
    */
-  span?: "day" | [number, number];
+  span?: "day" | [number | ValueName, number | ValueName];
+  /**
+   * The time goes down instead of to the right.
+   */
+  upright?: boolean;
+  where?: Condition;
   as?: Element;
   empty?: Template;
 }
@@ -5687,7 +5704,7 @@ export interface UnitSettings {
    */
   clock?: "24" | "12" | "windows";
   /**
-   * Whether a clock shows seconds. Left out: true.
+   * Whether the time on the island shows seconds, where the island doesn't say. A clock on a card has a setting of its own. Left out: true.
    */
   seconds?: boolean;
   /**

@@ -1,0 +1,770 @@
+{
+  "format": 1,
+  "title": "Clock",
+  "about": "The time and the date, here or in another time zone. As figures, with hands, on one line, or with the date in front.",
+  "icon": "clock",
+  "size": {
+    "min": {
+      "width": 160,
+      "height": 100
+    },
+    "usual": {
+      "width": 320,
+      "height": 180
+    }
+  },
+  "settings": [
+    {
+      "type": "choice",
+      "id": "face",
+      "title": "Face",
+      "default": "figures",
+      "options": [
+        {
+          "value": "figures",
+          "title": "Figures"
+        },
+        {
+          "value": "hands",
+          "title": "Hands"
+        },
+        {
+          "value": "line",
+          "title": "One line"
+        },
+        {
+          "value": "date",
+          "title": "Date first"
+        },
+        {
+          "value": "narrow",
+          "title": "Narrow"
+        }
+      ]
+    },
+    {
+      "type": "switch",
+      "id": "seconds",
+      "title": "Seconds",
+      "default": true,
+      "if": {
+        "value": "set.face",
+        "is": [
+          "figures",
+          "hands",
+          "line"
+        ]
+      }
+    },
+    {
+      "type": "choice",
+      "id": "zone",
+      "title": "Time zone",
+      "default": "",
+      "options": [
+        {
+          "value": "",
+          "title": "This PC's"
+        },
+        {
+          "value": "Australia/Adelaide",
+          "title": "Adelaide"
+        },
+        {
+          "value": "Europe/Amsterdam",
+          "title": "Amsterdam"
+        },
+        {
+          "value": "America/Anchorage",
+          "title": "Anchorage"
+        },
+        {
+          "value": "Europe/Athens",
+          "title": "Athens"
+        },
+        {
+          "value": "Pacific/Auckland",
+          "title": "Auckland"
+        },
+        {
+          "value": "Atlantic/Azores",
+          "title": "Azores"
+        },
+        {
+          "value": "Asia/Bangkok",
+          "title": "Bangkok"
+        },
+        {
+          "value": "Asia/Shanghai",
+          "title": "Beijing and Shanghai"
+        },
+        {
+          "value": "Europe/Berlin",
+          "title": "Berlin"
+        },
+        {
+          "value": "America/Bogota",
+          "title": "Bogota"
+        },
+        {
+          "value": "Australia/Brisbane",
+          "title": "Brisbane"
+        },
+        {
+          "value": "Europe/Brussels",
+          "title": "Brussels"
+        },
+        {
+          "value": "Europe/Bucharest",
+          "title": "Bucharest"
+        },
+        {
+          "value": "America/Argentina/Buenos_Aires",
+          "title": "Buenos Aires"
+        },
+        {
+          "value": "Africa/Cairo",
+          "title": "Cairo"
+        },
+        {
+          "value": "Africa/Casablanca",
+          "title": "Casablanca"
+        },
+        {
+          "value": "Pacific/Chatham",
+          "title": "Chatham Islands"
+        },
+        {
+          "value": "America/Chicago",
+          "title": "Chicago"
+        },
+        {
+          "value": "Asia/Colombo",
+          "title": "Colombo"
+        },
+        {
+          "value": "Europe/Copenhagen",
+          "title": "Copenhagen"
+        },
+        {
+          "value": "Australia/Darwin",
+          "title": "Darwin"
+        },
+        {
+          "value": "America/Denver",
+          "title": "Denver"
+        },
+        {
+          "value": "Asia/Dhaka",
+          "title": "Dhaka"
+        },
+        {
+          "value": "Asia/Dubai",
+          "title": "Dubai"
+        },
+        {
+          "value": "Europe/Dublin",
+          "title": "Dublin"
+        },
+        {
+          "value": "Australia/Eucla",
+          "title": "Eucla"
+        },
+        {
+          "value": "Pacific/Fiji",
+          "title": "Fiji"
+        },
+        {
+          "value": "America/Halifax",
+          "title": "Halifax"
+        },
+        {
+          "value": "Europe/Helsinki",
+          "title": "Helsinki"
+        },
+        {
+          "value": "Asia/Ho_Chi_Minh",
+          "title": "Ho Chi Minh City"
+        },
+        {
+          "value": "Asia/Hong_Kong",
+          "title": "Hong Kong"
+        },
+        {
+          "value": "Pacific/Honolulu",
+          "title": "Honolulu"
+        },
+        {
+          "value": "Europe/Istanbul",
+          "title": "Istanbul"
+        },
+        {
+          "value": "Asia/Jakarta",
+          "title": "Jakarta"
+        },
+        {
+          "value": "Asia/Jerusalem",
+          "title": "Jerusalem"
+        },
+        {
+          "value": "Africa/Johannesburg",
+          "title": "Johannesburg"
+        },
+        {
+          "value": "Asia/Kabul",
+          "title": "Kabul"
+        },
+        {
+          "value": "Asia/Karachi",
+          "title": "Karachi"
+        },
+        {
+          "value": "Asia/Kathmandu",
+          "title": "Kathmandu"
+        },
+        {
+          "value": "Pacific/Kiritimati",
+          "title": "Kiritimati"
+        },
+        {
+          "value": "Europe/Kyiv",
+          "title": "Kyiv"
+        },
+        {
+          "value": "Africa/Lagos",
+          "title": "Lagos"
+        },
+        {
+          "value": "America/Lima",
+          "title": "Lima"
+        },
+        {
+          "value": "Europe/Lisbon",
+          "title": "Lisbon"
+        },
+        {
+          "value": "Europe/London",
+          "title": "London"
+        },
+        {
+          "value": "Australia/Lord_Howe",
+          "title": "Lord Howe Island"
+        },
+        {
+          "value": "America/Los_Angeles",
+          "title": "Los Angeles"
+        },
+        {
+          "value": "Europe/Madrid",
+          "title": "Madrid"
+        },
+        {
+          "value": "Asia/Manila",
+          "title": "Manila"
+        },
+        {
+          "value": "Pacific/Marquesas",
+          "title": "Marquesas Islands"
+        },
+        {
+          "value": "Australia/Melbourne",
+          "title": "Melbourne"
+        },
+        {
+          "value": "America/Mexico_City",
+          "title": "Mexico City"
+        },
+        {
+          "value": "Europe/Moscow",
+          "title": "Moscow"
+        },
+        {
+          "value": "Asia/Kolkata",
+          "title": "Mumbai and Delhi"
+        },
+        {
+          "value": "Africa/Nairobi",
+          "title": "Nairobi"
+        },
+        {
+          "value": "America/New_York",
+          "title": "New York"
+        },
+        {
+          "value": "Pacific/Noumea",
+          "title": "Noumea"
+        },
+        {
+          "value": "America/Nuuk",
+          "title": "Nuuk"
+        },
+        {
+          "value": "Europe/Oslo",
+          "title": "Oslo"
+        },
+        {
+          "value": "Pacific/Pago_Pago",
+          "title": "Pago Pago"
+        },
+        {
+          "value": "Europe/Paris",
+          "title": "Paris"
+        },
+        {
+          "value": "Australia/Perth",
+          "title": "Perth"
+        },
+        {
+          "value": "America/Phoenix",
+          "title": "Phoenix"
+        },
+        {
+          "value": "Europe/Prague",
+          "title": "Prague"
+        },
+        {
+          "value": "Atlantic/Reykjavik",
+          "title": "Reykjavik"
+        },
+        {
+          "value": "Asia/Riyadh",
+          "title": "Riyadh"
+        },
+        {
+          "value": "Europe/Rome",
+          "title": "Rome"
+        },
+        {
+          "value": "America/Santiago",
+          "title": "Santiago"
+        },
+        {
+          "value": "America/Sao_Paulo",
+          "title": "São Paulo"
+        },
+        {
+          "value": "Asia/Seoul",
+          "title": "Seoul"
+        },
+        {
+          "value": "Asia/Singapore",
+          "title": "Singapore"
+        },
+        {
+          "value": "America/St_Johns",
+          "title": "St. John's"
+        },
+        {
+          "value": "Europe/Stockholm",
+          "title": "Stockholm"
+        },
+        {
+          "value": "Australia/Sydney",
+          "title": "Sydney"
+        },
+        {
+          "value": "Asia/Taipei",
+          "title": "Taipei"
+        },
+        {
+          "value": "Asia/Tashkent",
+          "title": "Tashkent"
+        },
+        {
+          "value": "Asia/Tehran",
+          "title": "Tehran"
+        },
+        {
+          "value": "Asia/Tokyo",
+          "title": "Tokyo"
+        },
+        {
+          "value": "Pacific/Tongatapu",
+          "title": "Tonga"
+        },
+        {
+          "value": "America/Toronto",
+          "title": "Toronto"
+        },
+        {
+          "value": "Etc/UTC",
+          "title": "UTC"
+        },
+        {
+          "value": "America/Vancouver",
+          "title": "Vancouver"
+        },
+        {
+          "value": "Europe/Vienna",
+          "title": "Vienna"
+        },
+        {
+          "value": "Europe/Warsaw",
+          "title": "Warsaw"
+        },
+        {
+          "value": "Asia/Yangon",
+          "title": "Yangon"
+        },
+        {
+          "value": "Europe/Zurich",
+          "title": "Zurich"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "id": "hands",
+      "title": "Hands",
+      "set": {
+        "face": "hands"
+      }
+    },
+    {
+      "id": "line",
+      "title": "One line",
+      "set": {
+        "face": "line"
+      }
+    },
+    {
+      "id": "date",
+      "title": "Date first",
+      "set": {
+        "face": "date"
+      }
+    },
+    {
+      "id": "narrow",
+      "title": "Narrow",
+      "set": {
+        "face": "narrow"
+      }
+    }
+  ],
+  "pick": [
+    {
+      "below": {
+        "width": 280
+      },
+      "if": {
+        "value": "set.face",
+        "is": "hands"
+      },
+      "use": "hands"
+    },
+    {
+      "below": {
+        "width": 220
+      },
+      "if": {
+        "value": "set.face",
+        "is": "figures"
+      },
+      "use": "small"
+    },
+    {
+      "if": {
+        "value": "set.face",
+        "is": "hands"
+      },
+      "use": "hands-wide"
+    },
+    {
+      "if": {
+        "value": "set.face",
+        "is": "line"
+      },
+      "use": "line"
+    },
+    {
+      "if": {
+        "value": "set.face",
+        "is": "date"
+      },
+      "use": "date"
+    },
+    {
+      "if": {
+        "value": "set.face",
+        "is": "narrow"
+      },
+      "use": "narrow"
+    }
+  ],
+  "view": {
+    "col": [
+      {
+        "text": "{now:seconds}",
+        "zone": "{set.zone}",
+        "style": "title",
+        "size": "XXL",
+        "align": "center",
+        "if": "set.seconds"
+      },
+      {
+        "text": "{now:clock}",
+        "zone": "{set.zone}",
+        "style": "title",
+        "size": "XXL",
+        "align": "center",
+        "if": "!set.seconds"
+      },
+      {
+        "text": "{now:weekday} {now:date}",
+        "style": "label",
+        "size": "M",
+        "align": "center",
+        "zone": "{set.zone}",
+        "id": "date",
+        "optional": "Date",
+        "drop": 1
+      },
+      {
+        "text": "{set.zone:label}",
+        "style": "label",
+        "align": "center",
+        "if": "set.zone",
+        "id": "place",
+        "optional": "City",
+        "drop": 2
+      }
+    ],
+    "justify": "center",
+    "gap": 2
+  },
+  "layouts": {
+    "hands": {
+      "col": [
+        {
+          "clock": "now",
+          "seconds": "set.seconds",
+          "zone": "{set.zone}",
+          "grow": 1
+        },
+        {
+          "text": "{now:day} {now:date}",
+          "style": "label",
+          "align": "center",
+          "zone": "{set.zone}",
+          "id": "date",
+          "optional": "Date",
+          "drop": 1
+        },
+        {
+          "text": "{set.zone:label}",
+          "style": "label",
+          "align": "center",
+          "if": "set.zone",
+          "id": "place",
+          "optional": "City",
+          "drop": 2
+        }
+      ],
+      "gap": 4
+    },
+    "hands-wide": {
+      "row": [
+        {
+          "clock": "now",
+          "seconds": "set.seconds",
+          "zone": "{set.zone}",
+          "grow": 1
+        },
+        {
+          "col": [
+            {
+              "text": "{now:weekday}",
+              "style": "label",
+              "zone": "{set.zone}",
+              "id": "weekday",
+              "optional": "Weekday",
+              "drop": 3
+            },
+            {
+              "text": "{now:clock}",
+              "style": "title",
+              "size": "XL",
+              "zone": "{set.zone}",
+              "id": "time",
+              "optional": "Time in figures",
+              "drop": 4
+            },
+            {
+              "text": "{now:date}",
+              "style": "label",
+              "zone": "{set.zone}",
+              "id": "date",
+              "optional": "Date",
+              "drop": 1
+            },
+            {
+              "text": "{set.zone:label}",
+              "style": "label",
+              "if": "set.zone",
+              "id": "place",
+              "optional": "City",
+              "drop": 2
+            }
+          ],
+          "grow": 1,
+          "justify": "center",
+          "gap": 2
+        }
+      ],
+      "gap": 18
+    },
+    "line": {
+      "row": [
+        {
+          "text": "{set.zone:label}",
+          "style": "label",
+          "if": "set.zone",
+          "id": "place",
+          "optional": "City",
+          "drop": 2
+        },
+        {
+          "text": "{now:day} {now:date}",
+          "style": "label",
+          "zone": "{set.zone}",
+          "id": "date",
+          "optional": "Date",
+          "drop": 1
+        },
+        {
+          "text": "{now:seconds}",
+          "zone": "{set.zone}",
+          "style": "title",
+          "size": "L",
+          "if": "set.seconds"
+        },
+        {
+          "text": "{now:clock}",
+          "zone": "{set.zone}",
+          "style": "title",
+          "size": "L",
+          "if": "!set.seconds"
+        }
+      ],
+      "gap": 12,
+      "align": "center",
+      "justify": "center"
+    },
+    "date": {
+      "col": [
+        {
+          "text": "{now:weekday}",
+          "style": "label",
+          "size": "M",
+          "align": "center",
+          "zone": "{set.zone}",
+          "id": "weekday",
+          "optional": "Weekday",
+          "drop": 1
+        },
+        {
+          "text": "{now:date}",
+          "style": "title",
+          "size": "XL",
+          "align": "center",
+          "zone": "{set.zone}"
+        },
+        {
+          "text": "{now:clock}",
+          "style": "label",
+          "size": "M",
+          "align": "center",
+          "zone": "{set.zone}",
+          "id": "time",
+          "optional": "Time",
+          "drop": 3
+        },
+        {
+          "text": "{set.zone:label}",
+          "style": "label",
+          "align": "center",
+          "if": "set.zone",
+          "id": "place",
+          "optional": "City",
+          "drop": 2
+        }
+      ],
+      "justify": "center",
+      "gap": 2
+    },
+    "small": {
+      "col": [
+        {
+          "text": "{now:seconds}",
+          "zone": "{set.zone}",
+          "style": "title",
+          "size": "L",
+          "align": "center",
+          "if": "set.seconds"
+        },
+        {
+          "text": "{now:clock}",
+          "zone": "{set.zone}",
+          "style": "title",
+          "size": "L",
+          "align": "center",
+          "if": "!set.seconds"
+        },
+        {
+          "text": "{now:weekday} {now:date}",
+          "style": "label",
+          "size": "M",
+          "align": "center",
+          "zone": "{set.zone}",
+          "id": "date",
+          "optional": "Date",
+          "drop": 1
+        },
+        {
+          "text": "{set.zone:label}",
+          "style": "label",
+          "align": "center",
+          "if": "set.zone",
+          "id": "place",
+          "optional": "City",
+          "drop": 2
+        }
+      ],
+      "justify": "center",
+      "gap": 2
+    },
+    "narrow": {
+      "col": [
+        {
+          "text": "{now:clock}",
+          "style": "title",
+          "size": "XL",
+          "align": "center",
+          "zone": "{set.zone}"
+        },
+        {
+          "text": "{now:day} {now:daynumber}",
+          "style": "label",
+          "align": "center",
+          "zone": "{set.zone}",
+          "id": "date",
+          "optional": "Date",
+          "drop": 1
+        },
+        {
+          "text": "{set.zone:label}",
+          "style": "label",
+          "align": "center",
+          "if": "set.zone",
+          "id": "place",
+          "optional": "City",
+          "drop": 2
+        }
+      ],
+      "justify": "center",
+      "gap": 2
+    }
+  }
+}

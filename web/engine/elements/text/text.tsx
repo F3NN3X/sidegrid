@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { ElementCommon, Text } from "../../../formats/types";
 import type { Scope } from "../../scope";
 import type { Look } from "../../values/readers";
+import { zoneOf } from "../../values/zone";
 import { mark, say, states } from "../../write";
 import { common } from "../common";
 
@@ -13,6 +14,7 @@ interface Line {
   align?: Text["align"];
   lines?: number;
   state?: ElementCommon["state"];
+  zone?: string;
   /** Hidden as long as none of its values is known. */
   isExtra?: boolean;
   scope: Scope;
@@ -20,9 +22,12 @@ interface Line {
 }
 
 /** A text with its values in it, as every element writes one. */
-export function Line({ part, template, size = "S", align, lines, state, isExtra, scope, rest }: Line) {
+export function Line({ part, template, size = "S", align, lines, state, zone, isExtra, scope, rest }: Line) {
   const start = (node: HTMLSpanElement) => {
-    const [read, readState] = [scope.text(template), scope.states(state)];
+    const [read, readState] = [
+      scope.text(template, zone === undefined ? undefined : zoneOf(zone, scope)),
+      scope.states(state),
+    ];
     let knew: number | undefined;
     return (look: Look) => {
       const { text, known } = read(look);
@@ -54,6 +59,6 @@ export function Line({ part, template, size = "S", align, lines, state, isExtra,
 }
 
 export function TextElement({ spec, scope }: { spec: Text; scope: Scope }) {
-  const { text, style = "text", size, align, lines, state } = spec;
-  return <Line part={style} template={text} {...{ size, align, lines, state, scope }} rest={common(spec)} />;
+  const { text, style = "text", size, align, lines, state, zone } = spec;
+  return <Line part={style} template={text} {...{ size, align, lines, state, zone, scope }} rest={common(spec)} />;
 }

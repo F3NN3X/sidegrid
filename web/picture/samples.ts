@@ -11,6 +11,9 @@ export type Sample = (typeof SAMPLES)[number];
 export const NOW = new Date(2026, 8, 30, 21, 48, 7).getTime();
 const MINUTE = 60_000;
 
+/** A date somebody has chosen, for a setting that starts without one. */
+export const CHOSEN = "2026-10-13T09:30";
+
 /** What a number with this unit often is, and about the most it can be. */
 const NUMBERS: Record<string, [usual: number, largest: number]> = {
   "%": [42, 100],
@@ -56,11 +59,13 @@ const OWN: Record<string, [usual: number, largest: number]> = {
   "steam.recent.time": [9.1e4, 1.2e6],
   "steam.recent.two": [1.8e4, 6e5],
   "steam.recent.all": [4.1e5, 3.6e7],
+  "timer.length": [1500, 360_000],
+  "timer.round": [2, 12],
 };
 /** What stands for any name is one of these. */
 const namedOf = (name: string) => name.replace("*", "sidegrid-1");
 /** Lists that are always this long. */
-const ROWS: Record<string, number> = { "calendar.days": 31, "calendar.weekdays": 7, "weather.days": 7 };
+const ROWS: Record<string, number> = { "calendar.weekdays": 7, "weather.days": 7 };
 /** Lists of many small things. */
 const MANY: Record<string, [number, number]> = {
   "cpu.cores": [16, 64],
@@ -95,7 +100,7 @@ const LONGEST: Record<string, string[]> = {
   "net.cards.ip6": ["2001:db8:85a3:8d3:1319:8a2e:370:7348"],
   "net.name": ["Intel(R) Ethernet Controller I226-V"],
   "display.size": ["7680 x 2160"],
-  "calendar.month": ["September"],
+  "calendar.month": ["September 2026"],
   "drives.name": ["Samsung SSD 990 PRO with Heatsink 4TB", "Seagate IronWolf Pro ST20000NT001", "Backup"],
   "batteries.name": ["Logitech G PRO X SUPERLIGHT 2 DEX", "Xbox Elite Wireless Controller Series 2"],
   "steam.status": ["Playing now"],
@@ -148,6 +153,57 @@ const TEXTS: Record<string, string[]> = {
 };
 /** Who is in a game, who is there and who was there, as a list of friends has them. */
 const FRIENDS = ["In game", "Online", "Away", "Offline", "Busy"];
+/** What a word is where the pictures have to show each of them. */
+const STANDS: Record<string, Partial<Record<Sample, string>>> = {
+  "timer.state": { usual: "running", trouble: "done", long: "paused", largest: "off" },
+};
+
+const HOUR = 60 * MINUTE;
+/** Hours from the start of today, how many it lasts, and what it is: one for whole days that began yesterday, one over midnight, and two at once. */
+const EVENTS: [at: number, hours: number, title: string, place: string][] = [
+  [-24, 72, "Harbour festival", ""],
+  [20.5, 4, "Night train", "Platform 3"],
+  [21.5, 1, "Phone call", ""],
+  [23, 0.5, "Water the plants", "Balcony"],
+  [32, 1, "Breakfast", "Corner cafe"],
+  [34, 1.5, "Planning", "Room 2"],
+  [34.5, 1, "Interview", "Room 5"],
+  [48, 48, "Cabin trip", "By the lake"],
+];
+const eventsOf = (sample: Sample) => {
+  const midnight = new Date(NOW).setHours(0, 0, 0, 0);
+  const count = sample === "largest" ? 24 : EVENTS.length;
+  return Array.from({ length: count }, (_, i) => {
+    const [at, hours, title, place] = EVENTS[i % EVENTS.length];
+    const start = midnight + (at + 72 * Math.floor(i / EVENTS.length)) * HOUR;
+    const isLong = sample === "long";
+    const [day, last] = [Math.max(start, midnight), start + (hours - 24) * HOUR];
+    return {
+      id: `sidegrid-${i + 1}`,
+      title: isLong ? `${LONG} ${i + 1}` : title,
+      place: sample === "missing" ? null : isLong ? LONG : place,
+      start,
+      end: start + hours * HOUR,
+      day,
+      last: hours >= 24 && last > day ? last : null,
+      allday: hours % 24 === 0,
+      state: start <= NOW ? "on" : "ok",
+    };
+  });
+};
+/** The month that is on the pictures, and the longest one there is with the most empty places before it. */
+const daysOf = (sample: Sample) => {
+  const [before, days] = sample === "largest" ? [6, 31] : [1, 30];
+  const empty = Array.from({ length: before }, (_, i) => ({ id: `before-${i + 1}` }));
+  const all = Array.from({ length: days }, (_, i) => ({
+    id: `day-${i + 1}`,
+    n: i + 1,
+    state: i === 29 ? "on" : "off",
+  }));
+  return [...empty, ...all];
+};
+/** Lists that only make sense as a whole. */
+const WHOLE: Record<string, (sample: Sample) => unknown[]> = { "calendar.events": eventsOf, "calendar.days": daysOf };
 
 type Known = Record<string, Value>;
 
@@ -195,6 +251,7 @@ function textOf(name: string, sample: Sample, i: number): string {
 }
 
 function rowsOf(name: string, value: Value, sample: Sample, known: Known): unknown[] {
+  if (WHOLE[name]) return WHOLE[name](sample);
   const [usual, most] = MANY[name] ?? [ROWS[name] ?? 5, ROWS[name] ?? 24];
   const count = sample === "largest" ? most : usual;
   return Array.from({ length: count }, (_, i) => {
@@ -236,11 +293,12 @@ function sampled(name: string, value: Value, sample: Sample, known: Known, i = 0
     case "number":
       return name === "n" ? i + 1 : numberOf(name, value, sample, known, i);
     case "time":
+      if (name === "calendar.next.at") return NOW + 72 * MINUTE;
       return name === "now" ? NOW : NOW - (i + 1) * 47 * MINUTE;
     case "bool":
       return true;
     case "word":
-      return wordOf(value, sample, i);
+      return STANDS[name]?.[sample] ?? wordOf(value, sample, i);
     case "id":
       // As the rows are named, so a value that names one finds it.
       return `sidegrid-${i + 1}`;

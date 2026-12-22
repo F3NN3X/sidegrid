@@ -17,7 +17,7 @@
       "items": {
         "$ref": "../value-name.schema.json"
       },
-      "description": "The values.",
+      "description": "The values. A setting that is left empty is no ring.",
       "minItems": 1,
       "maxItems": 4
     },
@@ -32,6 +32,21 @@
       },
       "description": "The colour of each line, in the same order.",
       "maxItems": 6
+    },
+    "when": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "const": true
+          },
+          {
+            "$ref": "../condition.schema.json"
+          }
+        ]
+      },
+      "description": "When each ring is there, in the same order: true, or a condition. The others have the room of one that isn't.",
+      "maxItems": 4
     }
   },
   "required": [

@@ -28,6 +28,10 @@
       "minimum": 1,
       "maximum": 12
     },
+    "zone": {
+      "$ref": "../template.schema.json",
+      "description": "The times in it are those of another time zone, such as Europe/Oslo. Empty: this PC's."
+    },
     "align": {
       "type": "string",
       "enum": [

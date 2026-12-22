@@ -51,7 +51,7 @@
       "value": "2026-03-04T00:05:07",
       "way": { "type": "time", "format": "seconds" },
       "units": { "seconds": false },
-      "is": "00:05"
+      "is": "00:05:07"
     },
     { "value": "2026-03-04T12:05:09", "way": { "type": "time", "format": "ago" }, "is": "2h 0m" },
     { "value": "2026-03-04T14:35:09", "way": { "type": "time", "format": "until" }, "is": "30m" },

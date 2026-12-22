@@ -1,8 +1,8 @@
 // A value ready to draw: its text, how full it is, and what it means. Pure.
 import levels from "../../../builtin/levels.json";
-import type { Levels, StateWord, Value, ValueChange, WireUnits } from "../../formats/types";
+import type { Levels, StateWord, Value, ValueChange } from "../../formats/types";
 import { own } from "../own";
-import { format, UNKNOWN, type Way, type Written } from "./format";
+import { format, UNKNOWN, type Units, type Way, type Written } from "./format";
 
 /** What is known of a value: as its source says it, with a unit Sidegrid doesn't know as `suffix`. */
 export type Info = Partial<Omit<Value, "unit">> & { unit?: string; suffix?: string };
@@ -124,7 +124,7 @@ export function reading(
   value: unknown,
   how: Manner,
   { ends, around }: { ends: Partial<Scale>; around: Scale },
-  units: WireUnits,
+  units: Units,
   now: number,
 ): Reading {
   if (value === undefined || value === null || value === "") return MISSING;
@@ -158,7 +158,7 @@ const WIDE: Record<string, number> = {
  * The widest a value gets, as text: numbers have their places kept, so a value that changes never moves or resizes anything. Digits are
  * all as wide as a 0.
  */
-export function widest(now: Reading, how: Manner, high: number | undefined, units: WireUnits): Written {
+export function widest(now: Reading, how: Manner, high: number | undefined, units: Units): Written {
   if (now.value !== null && typeof now.value !== "number") {
     const words = Object.values(how.info.map ?? {});
     return [words.reduce((a, b) => (b.length > a.length ? b : a), now.text), ""];

@@ -33,15 +33,30 @@
         {
           "type": "array",
           "items": {
-            "type": "number",
-            "minimum": -168,
-            "maximum": 168
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": -168,
+                "maximum": 168
+              },
+              {
+                "$ref": "../value-name.schema.json"
+              }
+            ]
           },
           "minItems": 2,
           "maxItems": 2
         }
       ],
-      "description": "The whole day, or hours before and after now, such as [-1, 8]."
+      "description": "The whole day, or hours before and after now, such as [-1, 8] or [-1, \"set.hours\"]."
+    },
+    "upright": {
+      "type": "boolean",
+      "description": "The time goes down instead of to the right."
+    },
+    "where": {
+      "$ref": "../condition.schema.json",
+      "description": "Only the items this holds for."
     },
     "as": {
       "$ref": "../element.schema.json",

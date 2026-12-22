@@ -1,5 +1,5 @@
 // The names in a widget's file: which value each stands for, on one card. They are taken apart once, when the card is built.
-import type { Card, Pinned, StateWord, Widget } from "../../formats/types";
+import type { Card, Pinned, SettingOption, StateWord, Widget } from "../../formats/types";
 import { own } from "../own";
 import type { Known } from "./known";
 import type { Look } from "./readers";
@@ -131,6 +131,10 @@ interface All {
   autos: Map<string, { from: string; auto: string }>;
   /** Of the list settings whose rows are found by a field: that field. */
   keys: Map<string, string>;
+  /** Of the choices with their options written out: those. */
+  options: Map<string, readonly SettingOption[]>;
+  /** The settings that are a moment. */
+  times: Set<string>;
   my: Map<string, unknown>;
   stats?: Stats;
   /** What stands in front of a value of its own plugin or source. */
@@ -165,10 +169,13 @@ export class Names {
   ): Names {
     const [set, autos, keys]: [All["set"], All["autos"], All["keys"]] = [new Map(), new Map(), new Map()];
     const given = card.settings as Record<string, unknown> | undefined;
+    const [options, times]: [All["options"], All["times"]] = [new Map(), new Set()];
     for (const setting of widget.settings ?? []) {
+      if (setting.type === "choice" && setting.options) options.set(setting.id, setting.options);
       const value = own(given, setting.id) ?? ("default" in setting ? setting.default : undefined);
       // A time is written as text in the file, in the time of whoever reads it.
       const isTime = setting.type === "time" && typeof value === "string";
+      if (setting.type === "time") times.add(setting.id);
       set.set(setting.id, isTime ? Date.parse(value) || undefined : value);
       if (setting.type === "list" && setting.key) keys.set(setting.id, setting.key);
       if (setting.type === "choice" && setting.from && typeof setting.auto === "string")
@@ -176,7 +183,7 @@ export class Names {
     }
     const from = widget.source ?? `pkg.${card.widget?.split("/")[0]}`;
     const source = card.connection ? `${from}.${card.connection}` : from;
-    const all = { known, set, autos, keys, my, stats, several, source, card: card.id };
+    const all = { known, set, autos, keys, options, times, my, stats, several, source, card: card.id };
     return new Names({ ...all, found: new Map(), reals: new Map(), joined: new Map() });
   }
 
@@ -218,6 +225,12 @@ export class Names {
     );
   /** What each setting is, by its id. */
   settings = (): Record<string, unknown> => Object.fromEntries(this.#all.set);
+
+  /** What people read for the option of a setting that is chosen. Undefined: it is no setting with options written out. */
+  option(raw: string, chosen: unknown): string | undefined {
+    const options = raw.startsWith("set.") ? this.#all.options.get(raw.slice(4)) : undefined;
+    return options?.find(({ value }) => value === chosen)?.title;
+  }
 
   /** The key a reader of `my` waits for. */
   mine = (id: string) => `my ${this.#all.card} ${id}`;
@@ -307,6 +320,8 @@ export class Names {
   #of(name: string): Found {
     const own = this.#ofRow(name);
     if (own) return own;
+    if (name.startsWith("set.") && this.#all.times.has(name.slice(4))) return MOMENT;
+    if (/^set\.[^.]+\.ago$/.test(name) && this.#all.times.has(name.slice(4, -4))) return AGO;
     const { found } = this.#all;
     return found.get(name) ?? keep(found, name, this.#find(name));
   }
@@ -349,10 +364,14 @@ export class Names {
     return all.length > 0 ? all.map((item) => within(item, path, "id")) : undefined;
   }
 
-  /** A setting; or a field of one of its rows, by the row's key: set.icons.main.icon. */
+  /** A setting; how many seconds ago it was, when it is a moment; or a field of one of its rows, by the row's key: set.icons.main.icon. */
   #setting([id, ...path]: string[], look: Look): unknown {
-    const { set, autos, keys } = this.#all;
+    const { set, autos, keys, times } = this.#all;
     const [value, auto, key] = [set.get(id), autos.get(id), keys.get(id)];
+    if (times.has(id) && path[0] === "ago") {
+      const now = this.get("now", look);
+      return typeof value === "number" && typeof now === "number" ? Math.floor((now - value) / 1000) : undefined;
+    }
     if (path.length > 0) return key === undefined ? undefined : within(value, path, key);
     return auto ? this.#rowOf(id, value, auto, look) : value;
   }
@@ -463,6 +482,9 @@ const rowName = (list: string, path: string[]) =>
   path.length === 2 && path.every((part) => part !== "") ? `${list}.${path.join(".")}` : undefined;
 const keptOf = ({ live, within: place }: Found) => (live !== undefined && place ? rowName(live, place.path) : live);
 
+/** A setting that is a date and a time, which is written as one. */
+const MOMENT: Found = { info: { type: "time" } };
+const AGO: Found = { info: { unit: "s" } };
 /** The connections a card shows, as a list. */
 const SEVERAL = "connections";
 const LISTED: Info = { type: "list", key: "id", fields: FIELDS as Info["fields"] };

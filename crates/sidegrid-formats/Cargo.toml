@@ -8,6 +8,8 @@ publish = false
 name = "sidegrid_formats"
 
 [dependencies]
+# The names of the time zones: the database comes with the program, as in sidegrid-sources.
+jiff = { version = "0.2", default-features = false, features = ["std", "tzdb-bundle-always"] }
 jsonschema = { version = "0.67", default-features = false }
 # The same one that zip has: whether an entry of an archive is what its data says and nothing more.
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }

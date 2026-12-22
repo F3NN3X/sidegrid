@@ -1,6 +1,7 @@
 // A number or a time as people read it: its text and its unit. The base unit decides, unless a format is asked for.
 // tests/cases/formats.json has what each comes out as.
 import type { ValueFormat, WireUnits } from "../../formats/types";
+import { timeIn } from "./zone";
 
 export interface Way {
   /** A base unit, such as B/s, or another text that is only written behind the number. */
@@ -10,6 +11,9 @@ export interface Way {
   /** How many digits after the point, whatever the unit says. */
   decimals?: number;
 }
+
+/** How the user wants all of it written. With `zone` the times are those of another time zone. */
+export type Units = WireUnits & { zone?: string };
 
 /** The text and its unit, which is empty when there is none. */
 export type Written = [text: string, unit: string];
@@ -78,37 +82,42 @@ function dated(at: number, language: string, options: Intl.DateTimeFormatOptions
   return one.format(at);
 }
 
-function clock(at: Date, units: WireUnits, seconds = false): string {
-  const rest = `:${two(at.getMinutes())}${seconds ? `:${two(at.getSeconds())}` : ""}`;
-  if (units.clock === "24") return two(at.getHours()) + rest;
-  return `${at.getHours() % 12 || 12}${rest} ${at.getHours() < 12 ? "AM" : "PM"}`;
+function clock(at: number, units: Units, seconds = false): string {
+  const time = timeIn(at, units.zone ?? "");
+  if (!time) return UNKNOWN;
+  const [h, m, s] = time;
+  const rest = `:${two(m)}${seconds ? `:${two(s)}` : ""}`;
+  if (units.clock === "24") return two(h) + rest;
+  return `${h % 12 || 12}${rest} ${h < 12 ? "AM" : "PM"}`;
 }
 
 /** A moment, in milliseconds since 1970. */
-function time(at: number, format: ValueFormat | undefined, units: WireUnits, now: number): string {
+function time(at: number, format: ValueFormat | undefined, units: Units, now: number): string {
   // Further from 1970 than a date can be.
   if (Number.isNaN(new Date(at).getTime())) return UNKNOWN;
-  const day = () => dated(at, units.date, { day: "numeric", month: "short" });
   if (isPart(format)) return part(Math.abs(at - now) / 1000, format as string);
+  if (format === "ago") return duration((now - at) / 1000);
+  if (format === "until") return duration((at - now) / 1000);
+  // Of a zone that nobody knows there is no date either.
+  if (units.zone && !timeIn(at, units.zone)) return UNKNOWN;
+  const date = (options: Intl.DateTimeFormatOptions) =>
+    dated(at, units.date, units.zone ? { ...options, timeZone: units.zone } : options);
+  const day = () => date({ day: "numeric", month: "short" });
   switch (format) {
-    case "ago":
-      return duration((now - at) / 1000);
-    case "until":
-      return duration((at - now) / 1000);
     case "day":
-      return dated(at, units.date, { weekday: "short" });
+      return date({ weekday: "short" });
     case "weekday":
-      return dated(at, units.date, { weekday: "long" });
+      return date({ weekday: "long" });
     case "date":
       return day();
     case "daynumber":
-      return String(new Date(at).getDate());
+      return date({ day: "numeric", numberingSystem: "latn" }).replace(/\D/g, "");
     case "seconds":
-      return clock(new Date(at), units, units.seconds);
+      return clock(at, units, true);
     case "short":
-      return Math.abs(now - at) < DAY * 1000 ? clock(new Date(at), units) : day();
+      return Math.abs(now - at) < DAY * 1000 ? clock(at, units) : day();
     default:
-      return clock(new Date(at), units);
+      return clock(at, units);
   }
 }
 
@@ -162,7 +171,7 @@ function digits({ format, decimals }: Way): number | undefined {
 
 const WHOLE = new Set(["%", "°C", "°F", "W", "rpm", "fps"]);
 
-export function format(value: number, way: Way, units: WireUnits, now: number): Written {
+export function format(value: number, way: Way, units: Units, now: number): Written {
   if (way.type === "time") return [time(value, way.format, units, now), ""];
   if (way.format === "compact") return compact(value);
   const wanted = digits(way);

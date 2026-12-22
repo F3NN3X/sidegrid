@@ -593,6 +593,7 @@ It starts with the word `text`.
 - `text` (Template, needed): A line of text.
 - `style` (`text`, `title`, `label` or `chip`): What kind of text it is. A label is quieter, a chip has a surface.
 - `lines` (whole number (1 to 12)): How many lines it may take.
+- `zone` (Template): The times in it are those of another time zone, such as Europe/Oslo. Empty: this PC's.
 - `align` (`start`, `center` or `end`): Where it stands.
 
 It also takes everything in ElementCommon.
@@ -686,9 +687,10 @@ Up to four values as rings inside each other, the first outermost. Each needs a 
 
 It starts with the word `rings`.
 
-- `rings` (list of ValueName, needed): The values.
+- `rings` (list of ValueName, needed): The values. A setting that is left empty is no ring.
 - `middle` (Element): What stands in the open space.
 - `roles` (list of SeriesRole): The colour of each line, in the same order.
+- `when` (list of `true` or Condition): When each ring is there, in the same order: true, or a condition. The others have the room of one that isn't.
 
 It also takes everything in ElementCommon and ElementReading.
 
@@ -915,7 +917,9 @@ It starts with the word `timeline`.
 - `at` (Id, needed): The field with the start.
 - `to` (Id, needed): The field with the end.
 - `lane` (Id): A field that names the lane.
-- `span` (`day` or list of number (-168 to 168)): The whole day, or hours before and after now, such as [-1, 8].
+- `span` (`day` or list of number (-168 to 168) or ValueName): The whole day, or hours before and after now, such as [-1, 8] or [-1, "set.hours"].
+- `upright` (`true` or `false`): The time goes down instead of to the right.
+- `where` (Condition): Only the items this holds for.
 - `as` (Element): What stands in each block.
 - `empty` (Template): What to say when there's nothing in it.
 
@@ -929,7 +933,7 @@ It starts with the word `clock`.
 
 - `clock` (ValueName, needed): A time, such as now.
 - `seconds` (SwitchOrName): Shows a hand for the seconds.
-- `zone` (Template): Another time zone, such as Europe/Oslo.
+- `zone` (Template): Another time zone, such as Europe/Oslo. Empty: this PC's.
 
 It also takes everything in ElementCommon.
 
@@ -1133,7 +1137,7 @@ A widget reads these by name.
 - **Batteries**: `batteries`.
 - **Appointments**: `calendar.events`, `calendar.next`, `calendar.next.at`, `calendar.next.near`.
 - **Chat**: `chat`, `chat.channel`.
-- **Clock**: `now`, `clock.day`, `clock.week`, `clock.year`, `calendar.days`, `calendar.weekdays`, `calendar.month`, `calendar.week`.
+- **Clock**: `now`, `clock.minute`, `clock.day`, `clock.week`, `clock.year`, `calendar.days`, `calendar.weekdays`, `calendar.month`, `calendar.week`.
 - **Stream Deck**: `deck.connected`, `deck.decks`, `deck.*.name`, `deck.*.columns`, `deck.*.page`, `deck.*.pages`, `deck.*.keys`. Commands: `deck.press`, `deck.page`.
 - **Game**: `game.running`, `game.name`, `game.since`, `game.fps`, `game.low`, `game.worst`, `game.frametime`, `game.limit`, `game.why`, `game.spread`, `game.spread.10s`, `game.spread.1m`, `game.spread.5m`.
 - **Music**: `media.title`, `media.artist`, `media.album`, `media.app`, `media.cover`, `media.tint`, `media.playing`, `media.length`, `media.position`. Commands: `media.play`, `media.next`, `media.back`, `media.seek`.
@@ -1143,7 +1147,7 @@ A widget reads these by name.
 - **Sensors**: `sensors.*.*`.
 - **Services**: `services`, `services.ok`.
 - **Steam**: `steam.name`, `steam.picture`, `steam.level`, `steam.state`, `steam.friends`, `steam.online`, `steam.total`, `steam.playing`, `steam.game`, `steam.status`, `steam.session`, `steam.played`, `steam.average`, `steam.banner`, `steam.logo`, `steam.poster`, `steam.icon`, `steam.unlocked`, `steam.all`, `steam.achievements`, `steam.latest`, `steam.latest.picture`, `steam.today`, `steam.most`, `steam.news`, `steam.recent`, `steam.recent.time`, `steam.recent.sessions`, `steam.games`, `steam.lifetime`.
-- **Timer**: `timer.length`, `timer.left`, `timer.state`. Commands: `timer.start`, `timer.pause`, `timer.stop`.
+- **Timer**: `timer.length`, `timer.left`, `timer.state`, `timer.round`, `timer.round.kind`. Commands: `timer.start`, `timer.focus`, `timer.pause`, `timer.stop`.
 - **Twitch**: `twitch.channel`, `twitch.live`, `twitch.viewers`.
 - **Wave Link**: `wavelink.connected`, `wavelink.channels`, `wavelink.mixes`. Commands: `wavelink.level`, `wavelink.mute`.
 - **Weather**: `weather.place`, `weather.text`, `weather.kind`, `weather.temp`, `weather.feels`, `weather.wind`, `weather.gust`, `weather.humidity`, `weather.pressure`, `weather.rain`, `weather.low`, `weather.high`, `weather.temps`, `weather.days`, `weather.hours`.

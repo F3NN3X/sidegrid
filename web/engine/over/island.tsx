@@ -28,9 +28,10 @@ const TIME = { type: "time" };
 
 /** What a word of `idle` shows. */
 function readOf(what: "time" | "date" | "next", scope: Scope, { seconds, clock }: Way): Read<string | undefined> {
-  const units = { ...scope.units, clock: clock ?? scope.units.clock, seconds: seconds ?? scope.units.seconds };
-  const at = (now: number, as: "seconds" | "day" | "date") => format(now, { ...TIME, format: as }, units, now)[0];
-  if (what === "time") return (look) => at(look.now(), "seconds");
+  const units = { ...scope.units, clock: clock ?? scope.units.clock };
+  const at = (now: number, as: "seconds" | "clock" | "day" | "date") =>
+    format(now, { ...TIME, format: as }, units, now)[0];
+  if (what === "time") return (look) => at(look.now(), (seconds ?? scope.units.seconds) ? "seconds" : "clock");
   if (what === "date") return (look) => `${at(look.now(), "day")} ${at(look.now(), "date")}`;
   const [name, until] = [scope.text("{calendar.next}"), scope.text("{calendar.next.at:until}")];
   return (look) => {

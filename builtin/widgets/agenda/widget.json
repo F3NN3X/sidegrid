@@ -1,0 +1,140 @@
+{
+  "format": 1,
+  "title": "Agenda",
+  "about": "Your appointments of the next two weeks, the first one on top.",
+  "icon": "calendar",
+  "size": {
+    "min": {
+      "width": 240,
+      "height": 120
+    },
+    "usual": {
+      "width": 400,
+      "height": 260
+    }
+  },
+  "view": {
+    "col": [
+      {
+        "heading": "Agenda",
+        "icon": "calendar",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 3
+      },
+      {
+        "col": [
+          {
+            "symbol": "calendar",
+            "size": "L"
+          },
+          {
+            "text": "No calendar to show",
+            "style": "title",
+            "size": "M",
+            "align": "center"
+          },
+          {
+            "text": "Add one under Connections, or see there what is wrong",
+            "style": "label",
+            "align": "center",
+            "lines": 3
+          }
+        ],
+        "grow": 1,
+        "justify": "center",
+        "align": "center",
+        "gap": 4,
+        "if": {
+          "value": "calendar.events",
+          "missing": true
+        }
+      },
+      {
+        "table": "calendar.events",
+        "grow": 1,
+        "if": {
+          "value": "calendar.events",
+          "not": ""
+        },
+        "empty": "Nothing planned",
+        "columns": [
+          {
+            "cell": {
+              "text": "{item.day:day} {item.day:daynumber}",
+              "style": "label"
+            },
+            "id": "day",
+            "optional": "Day"
+          },
+          {
+            "cell": {
+              "row": [
+                {
+                  "text": "{item.start}",
+                  "if": "!item.allday"
+                },
+                {
+                  "text": "All day",
+                  "if": "item.allday"
+                }
+              ]
+            }
+          },
+          {
+            "cell": {
+              "text": "{item.title}",
+              "state": {
+                "on": {
+                  "value": "item.state",
+                  "is": "on"
+                }
+              }
+            },
+            "grow": 3
+          },
+          {
+            "cell": {
+              "row": [
+                {
+                  "text": "until {item.last:day} {item.last:daynumber}",
+                  "style": "label",
+                  "if": "item.last"
+                },
+                {
+                  "text": "until {item.end}",
+                  "style": "label",
+                  "if": {
+                    "all": [
+                      "!item.last",
+                      "!item.allday"
+                    ]
+                  }
+                }
+              ],
+              "if": {
+                "value": "item.state",
+                "is": "on"
+              }
+            },
+            "id": "until",
+            "optional": "Until, when it has begun",
+            "drop": 1
+          },
+          {
+            "cell": {
+              "text": "{item.place}",
+              "style": "label",
+              "if": "item.place"
+            },
+            "grow": 2,
+            "id": "place",
+            "optional": "Place",
+            "drop": 2
+          }
+        ]
+      }
+    ],
+    "gap": 8
+  }
+}

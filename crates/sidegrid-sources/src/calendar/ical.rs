@@ -258,6 +258,12 @@ fn local_to_utc(wall: i64, offset_at: impl Fn(i64) -> i64) -> i64 {
     }
 }
 
+/// Where the day of this moment begins.
+pub fn midnight(at: i64, local: LocalZone) -> i64 {
+    let wall = at + local_offset_ms(local, at);
+    to_instant(wall - wall.rem_euclid(DAY_MS), None, local)
+}
+
 /* ---------------- zones ---------------- */
 
 fn tz_names() -> &'static HashMap<String, String> {
