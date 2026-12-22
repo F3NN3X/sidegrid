@@ -1,73 +1,108 @@
 {
   "format": 1,
   "title": "Game",
-  "about": "The game you are playing on Steam, with the time played and the achievements.",
+  "about": "The game you play on Steam, or played last, with the time in it and the achievements.",
   "icon": "game",
-  "needs": "steam.game",
-  "idle": "No game yet",
-  "backdrop": {
-    "image": "steam.banner"
-  },
+  "size": { "min": { "width": 220, "height": 120 }, "usual": { "width": 400, "height": 260 } },
+  "needs": "steam.name",
+  "idle": "Nothing from Steam",
+  "hint": "Sign in to Steam under Connections, or see there what is wrong",
+  "backdrop": { "image": "steam.{set.art}", "if": "set.picture" },
+  "settings": [
+    { "type": "switch", "id": "picture", "title": "Picture behind the text", "default": true },
+    {
+      "type": "choice",
+      "id": "art",
+      "title": "Which picture",
+      "if": "set.picture",
+      "default": "banner",
+      "options": [{ "value": "banner", "title": "Banner" }, { "value": "poster", "title": "Poster" }]
+    }
+  ],
   "view": {
     "col": [
       {
-        "row": [
+        "col": [
           {
-            "text": "{steam.status}",
-            "style": "chip"
+            "row": [
+              {
+                "image": "steam.icon",
+                "style": "cover",
+                "size": "M",
+                "if": "steam.icon",
+                "id": "icon",
+                "optional": "Icon",
+                "drop": 5
+              },
+              { "text": "{steam.status}", "style": "label", "grow": 1 },
+              {
+                "text": "Session {steam.session}",
+                "style": "chip",
+                "if": "steam.session",
+                "id": "session",
+                "optional": "Session",
+                "drop": 4
+              }
+            ],
+            "gap": 8,
+            "align": "center"
+          },
+          { "text": "{steam.game}", "style": "title", "size": "L", "lines": 2 },
+          {
+            "col": [
+              { "stat": "steam.played", "label": "Played", "if": { "value": "steam.played", "above": -1 } },
+              {
+                "stat": "steam.today",
+                "label": "All games today",
+                "if": { "value": "steam.today", "above": 0 },
+                "id": "today",
+                "optional": "All games today",
+                "drop": 3
+              },
+              {
+                "stat": "steam.average",
+                "label": "Average, all games",
+                "if": "steam.average",
+                "id": "average",
+                "optional": "Average, all games",
+                "drop": 2
+              }
+            ],
+            "gap": 4,
+            "grow": 1,
+            "justify": "end"
           },
           {
-            "text": "{steam.session}",
-            "style": "chip",
-            "if": "steam.session",
-            "id": "session",
-            "optional": "Session",
-            "drop": 2
+            "col": [
+              {
+                "row": [
+                  { "text": "Achievements", "style": "label", "grow": 1 },
+                  { "text": "{steam.unlocked} of {steam.all}" }
+                ],
+                "gap": 8
+              },
+              { "bar": "steam.achievements", "size": "S" }
+            ],
+            "gap": 4,
+            "if": { "value": "steam.all", "above": -1 },
+            "id": "achievements",
+            "optional": "Achievements",
+            "drop": 1
           }
         ],
-        "justify": "between"
+        "gap": 8,
+        "grow": 1,
+        "if": "steam.game"
       },
       {
         "col": [
-          {
-            "image": "steam.logo",
-            "fit": "contain",
-            "align": "start",
-            "if": "steam.logo",
-            "id": "logo",
-            "optional": "Logo",
-            "drop": 3
-          }
+          { "text": "No game yet", "size": "M", "lines": 2, "align": "center" },
+          { "text": "What you play on Steam shows here", "style": "label", "lines": 3, "align": "center", "drop": 1 }
         ],
-        "grow": 1,
+        "gap": 4,
         "justify": "center",
-        "align": "start"
-      },
-      {
-        "row": [
-          {
-            "stat": "steam.played",
-            "label": "Played",
-            "over": true,
-            "size": "L",
-            "grow": 1
-          },
-          {
-            "stat": "steam.achievements",
-            "label": "Achievements",
-            "over": true,
-            "size": "L",
-            "grow": 1
-          }
-        ],
-        "gap": 24
-      },
-      {
-        "bar": "steam.achievements",
-        "size": "S",
-        "id": "progress",
-        "optional": "Achievements bar",
-        "drop": 1
+        "grow": 1,
+        "if": "!steam.game"
       }
     ]
   }

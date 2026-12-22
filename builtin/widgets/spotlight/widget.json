@@ -1,0 +1,618 @@
+{
+  "format": 1,
+  "title": "Game spotlight",
+  "about": "The game you play, over its own picture. Six looks.",
+  "icon": "game",
+  "size": { "min": { "width": 240, "height": 120 }, "usual": { "width": 620, "height": 280 } },
+  "needs": "steam.name",
+  "idle": "Nothing from Steam",
+  "hint": "Sign in to Steam under Connections, or see there what is wrong",
+  "backdrop": {
+    "image": "steam.banner",
+    "drift": true,
+    "if": { "all": ["set.picture", { "value": "set.look", "not": "poster" }] }
+  },
+  "settings": [
+    {
+      "type": "choice",
+      "id": "look",
+      "title": "Look",
+      "default": "picture",
+      "options": [
+        { "value": "picture", "title": "Large picture" },
+        { "value": "poster", "title": "Poster" },
+        { "value": "logo", "title": "Logo" },
+        { "value": "line", "title": "One line" },
+        { "value": "music", "title": "With music" },
+        { "value": "all", "title": "Everything" }
+      ]
+    },
+    {
+      "type": "switch",
+      "id": "picture",
+      "title": "Picture behind",
+      "if": { "value": "set.look", "not": "poster" },
+      "default": true
+    },
+    {
+      "type": "switch",
+      "id": "logo",
+      "title": "Game's logo",
+      "if": { "value": "set.look", "not": ["poster", "line"] },
+      "hint": "Off writes the name. A white logo can't be read on a light card.",
+      "default": true
+    },
+    {
+      "type": "choice",
+      "id": "progress",
+      "title": "Progress of the music",
+      "if": { "value": "set.look", "is": "music" },
+      "default": "wave",
+      "options": [{ "value": "wave", "title": "Wave" }, { "value": "sound", "title": "Sound" }]
+    },
+    {
+      "type": "switch",
+      "id": "figures",
+      "title": "Figures",
+      "if": { "value": "set.look", "is": "all" },
+      "hint": "Achievements, games and friends.",
+      "default": true
+    },
+    { "type": "switch", "id": "news", "title": "News", "if": { "value": "set.look", "is": "all" }, "default": true }
+  ],
+  "presets": [
+    { "id": "poster", "title": "Poster", "set": { "look": "poster" } },
+    { "id": "logo", "title": "Logo", "set": { "look": "logo" } },
+    { "id": "line", "title": "One line", "set": { "look": "line" } },
+    { "id": "music", "title": "With music", "set": { "look": "music" } },
+    { "id": "all", "title": "Everything", "set": { "look": "all" } }
+  ],
+  "pick": [
+    { "if": { "value": "set.look", "is": "poster" }, "use": "poster" },
+    { "if": { "value": "set.look", "is": "logo" }, "use": "logo" },
+    { "if": { "value": "set.look", "is": "line" }, "use": "line" },
+    { "if": { "value": "set.look", "is": "music" }, "use": "music" },
+    { "if": { "value": "set.look", "is": "all" }, "use": "all" }
+  ],
+  "view": {
+    "col": [
+      {
+        "col": [
+          {
+            "row": [
+              { "text": "{steam.status}", "style": "label", "grow": 1 },
+              {
+                "text": "Session {steam.session}",
+                "style": "chip",
+                "if": "steam.session",
+                "id": "session",
+                "optional": "Session",
+                "drop": 9
+              }
+            ],
+            "gap": 10,
+            "align": "center",
+            "id": "status",
+            "optional": "Status",
+            "drop": 5
+          },
+          {
+            "col": [
+              {
+                "image": "steam.logo",
+                "fit": "contain",
+                "align": "start",
+                "if": { "all": ["steam.logo", "set.logo"] },
+                "size": "XXL"
+              },
+              {
+                "text": "{steam.game}",
+                "style": "title",
+                "size": "XL",
+                "lines": 3,
+                "if": { "any": ["!steam.logo", "!set.logo"] }
+              }
+            ],
+            "grow": 1,
+            "justify": "center"
+          },
+          {
+            "row": [
+              { "stat": "game.fps", "label": "Frame rate", "over": true, "size": "L", "grow": 1, "if": "game.running" },
+              {
+                "stat": "steam.played",
+                "label": "Played",
+                "over": true,
+                "size": "L",
+                "grow": 1,
+                "if": { "value": "steam.played", "above": -1 }
+              },
+              {
+                "stat": "steam.average",
+                "label": "Average, all games",
+                "over": true,
+                "size": "L",
+                "grow": 1,
+                "if": "steam.average",
+                "drop": 7
+              },
+              {
+                "stat": "steam.achievements",
+                "label": "Achievements",
+                "over": true,
+                "size": "L",
+                "grow": 1,
+                "if": { "value": "steam.achievements", "above": -1 },
+                "drop": 6
+              },
+              {
+                "stat": "steam.playing",
+                "label": "Friends playing",
+                "over": true,
+                "size": "L",
+                "grow": 1,
+                "if": { "value": "steam.playing", "above": 0 },
+                "drop": 8
+              }
+            ],
+            "gap": 20,
+            "drop": 3
+          }
+        ],
+        "gap": 8,
+        "grow": 1,
+        "if": "steam.game"
+      },
+      {
+        "col": [
+          { "text": "No game yet", "size": "M", "lines": 2, "align": "center" },
+          { "text": "What you play on Steam shows here", "style": "label", "lines": 3, "align": "center", "drop": 1 }
+        ],
+        "gap": 4,
+        "justify": "center",
+        "grow": 1,
+        "if": "!steam.game"
+      }
+    ]
+  },
+  "layouts": {
+    "poster": {
+      "col": [
+        {
+          "row": [
+            { "image": "steam.poster", "style": "cover", "ratio": "2/3", "if": "steam.poster" },
+            {
+              "col": [
+                { "text": "{steam.status}", "style": "label", "id": "status", "optional": "Status", "drop": 6 },
+                { "text": "{steam.game}", "style": "title", "size": "L", "lines": 3 },
+                {
+                  "col": [
+                    { "stat": "steam.session", "label": "Session", "if": "steam.session", "drop": 3 },
+                    {
+                      "stat": "steam.played",
+                      "label": "Played",
+                      "if": { "value": "steam.played", "above": -1 },
+                      "drop": 1
+                    },
+                    { "stat": "steam.average", "label": "Average, all games", "if": "steam.average", "drop": 4 },
+                    { "stat": "game.fps", "label": "Frame rate", "if": "game.running", "drop": 5 }
+                  ],
+                  "gap": 4
+                },
+                {
+                  "col": [
+                    {
+                      "row": [
+                        { "text": "Achievements", "style": "label", "grow": 1 },
+                        { "text": "{steam.unlocked} of {steam.all}" }
+                      ],
+                      "gap": 8
+                    },
+                    { "bar": "steam.achievements", "size": "S" }
+                  ],
+                  "gap": 4,
+                  "if": { "value": "steam.all", "above": -1 },
+                  "id": "achievements",
+                  "optional": "Achievements",
+                  "drop": 2
+                }
+              ],
+              "gap": 8,
+              "grow": 1,
+              "justify": "end"
+            }
+          ],
+          "gap": 16,
+          "grow": 1,
+          "if": "steam.game"
+        },
+        {
+          "col": [
+            { "text": "No game yet", "size": "M", "lines": 2, "align": "center" },
+            { "text": "What you play on Steam shows here", "style": "label", "lines": 3, "align": "center", "drop": 1 }
+          ],
+          "gap": 4,
+          "justify": "center",
+          "grow": 1,
+          "if": "!steam.game"
+        }
+      ]
+    },
+    "logo": {
+      "col": [
+        {
+          "col": [
+            {
+              "col": [
+                {
+                  "image": "steam.logo",
+                  "fit": "contain",
+                  "align": "center",
+                  "grow": 1,
+                  "if": { "all": ["steam.logo", "set.logo"] }
+                },
+                {
+                  "text": "{steam.game}",
+                  "style": "title",
+                  "size": "XL",
+                  "lines": 3,
+                  "if": { "any": ["!steam.logo", "!set.logo"] },
+                  "align": "center"
+                }
+              ],
+              "grow": 1,
+              "justify": "center"
+            },
+            {
+              "row": [
+                {
+                  "text": "Session {steam.session}",
+                  "style": "label",
+                  "if": "steam.session",
+                  "id": "session",
+                  "optional": "Session",
+                  "drop": 2
+                },
+                {
+                  "text": "{steam.played} played",
+                  "style": "label",
+                  "if": { "value": "steam.played", "above": -1 },
+                  "id": "played",
+                  "optional": "Played",
+                  "drop": 1
+                }
+              ],
+              "gap": 16,
+              "justify": "center"
+            }
+          ],
+          "gap": 10,
+          "grow": 1,
+          "if": "steam.game"
+        },
+        {
+          "col": [
+            { "text": "No game yet", "size": "M", "lines": 2, "align": "center" },
+            { "text": "What you play on Steam shows here", "style": "label", "lines": 3, "align": "center", "drop": 1 }
+          ],
+          "gap": 4,
+          "justify": "center",
+          "grow": 1,
+          "if": "!steam.game"
+        }
+      ]
+    },
+    "line": {
+      "col": [
+        {
+          "row": [
+            { "image": "steam.icon", "style": "cover", "size": "L", "if": "steam.icon", "drop": 5 },
+            {
+              "col": [
+                {
+                  "text": "{steam.status}",
+                  "style": "label",
+                  "size": "XS",
+                  "id": "status",
+                  "optional": "Status",
+                  "drop": 4
+                },
+                { "text": "{steam.game}", "style": "title", "size": "L", "lines": 3 }
+              ],
+              "gap": 2,
+              "grow": 2
+            },
+            { "stat": "game.fps", "label": "Frame rate", "over": true, "grow": 1, "if": "game.running", "drop": 1 },
+            { "stat": "steam.session", "label": "Session", "over": true, "grow": 1, "if": "steam.session", "drop": 2 },
+            {
+              "stat": "steam.achievements",
+              "label": "Achievements",
+              "over": true,
+              "grow": 1,
+              "if": { "value": "steam.achievements", "above": -1 },
+              "drop": 3
+            }
+          ],
+          "gap": 16,
+          "align": "center",
+          "grow": 1,
+          "if": "steam.game"
+        },
+        {
+          "col": [
+            { "text": "No game yet", "size": "M", "lines": 2, "align": "center" },
+            { "text": "What you play on Steam shows here", "style": "label", "lines": 3, "align": "center", "drop": 1 }
+          ],
+          "gap": 4,
+          "justify": "center",
+          "grow": 1,
+          "if": "!steam.game"
+        }
+      ]
+    },
+    "music": {
+      "col": [
+        {
+          "col": [
+            {
+              "row": [
+                { "text": "{steam.status}", "style": "label", "grow": 1 },
+                {
+                  "text": "Session {steam.session}",
+                  "style": "chip",
+                  "if": "steam.session",
+                  "id": "session",
+                  "optional": "Session",
+                  "drop": 9
+                }
+              ],
+              "gap": 10,
+              "align": "center",
+              "id": "status",
+              "optional": "Status",
+              "drop": 2
+            },
+            {
+              "col": [
+                {
+                  "image": "steam.logo",
+                  "fit": "contain",
+                  "align": "start",
+                  "size": "XL",
+                  "if": { "all": ["steam.logo", "set.logo"] }
+                },
+                {
+                  "text": "{steam.game}",
+                  "style": "title",
+                  "size": "XL",
+                  "lines": 3,
+                  "if": { "any": ["!steam.logo", "!set.logo"] }
+                }
+              ],
+              "grow": 1,
+              "justify": "center"
+            },
+            {
+              "row": [
+                { "image": "media.cover", "style": "cover", "size": "L", "if": "media.cover", "drop": 2 },
+                {
+                  "col": [
+                    { "text": "{media.title}" },
+                    { "text": "{media.artist}", "style": "label", "size": "XS", "if": "media.artist", "drop": 3 }
+                  ],
+                  "gap": 2,
+                  "grow": 1,
+                  "justify": "center"
+                },
+                {
+                  "bar": "media.position",
+                  "size": "M",
+                  "wave": true,
+                  "if": { "all": [{ "value": "set.progress", "is": "wave" }, "media.length"] }
+                },
+                { "spectrum": "audio.spectrum", "grow": 1, "if": { "value": "set.progress", "is": "sound" } }
+              ],
+              "box": "tile",
+              "gap": 10,
+              "align": "center",
+              "if": "media.title"
+            },
+            {
+              "row": [
+                {
+                  "stat": "game.fps",
+                  "label": "Frame rate",
+                  "over": true,
+                  "size": "L",
+                  "grow": 1,
+                  "if": "game.running"
+                },
+                {
+                  "stat": "steam.played",
+                  "label": "Played",
+                  "over": true,
+                  "size": "L",
+                  "grow": 1,
+                  "if": { "value": "steam.played", "above": -1 }
+                },
+                {
+                  "stat": "steam.average",
+                  "label": "Average, all games",
+                  "over": true,
+                  "size": "L",
+                  "grow": 1,
+                  "if": "steam.average",
+                  "drop": 7
+                },
+                {
+                  "stat": "steam.achievements",
+                  "label": "Achievements",
+                  "over": true,
+                  "size": "L",
+                  "grow": 1,
+                  "if": { "value": "steam.achievements", "above": -1 },
+                  "drop": 6
+                },
+                {
+                  "stat": "steam.playing",
+                  "label": "Friends playing",
+                  "over": true,
+                  "size": "L",
+                  "grow": 1,
+                  "if": { "value": "steam.playing", "above": 0 },
+                  "drop": 8
+                }
+              ],
+              "gap": 20,
+              "if": "!media.title"
+            }
+          ],
+          "gap": 8,
+          "grow": 1,
+          "if": "steam.game"
+        },
+        {
+          "col": [
+            { "text": "No game yet", "size": "M", "lines": 2, "align": "center" },
+            { "text": "What you play on Steam shows here", "style": "label", "lines": 3, "align": "center", "drop": 1 }
+          ],
+          "gap": 4,
+          "justify": "center",
+          "grow": 1,
+          "if": "!steam.game"
+        }
+      ]
+    },
+    "all": {
+      "col": [
+        {
+          "col": [
+            {
+              "row": [
+                { "image": "steam.picture", "letters": "{steam.name}", "style": "avatar", "size": "M", "drop": 6 },
+                { "text": "{steam.name}", "grow": 1 },
+                {
+                  "text": "{steam.state}",
+                  "state": {
+                    "ok": { "value": "steam.state", "is": "Online" },
+                    "on": { "value": "steam.state", "is": ["In game", "In-Game"] },
+                    "info": { "value": "steam.state", "is": ["Away", "Snooze", "Busy"] },
+                    "off": { "value": "steam.state", "is": "Offline" }
+                  },
+                  "if": "steam.state"
+                },
+                {
+                  "text": "Level {steam.level}",
+                  "style": "label",
+                  "if": { "value": "steam.level", "above": -1 },
+                  "drop": 8
+                }
+              ],
+              "gap": 10,
+              "align": "center",
+              "id": "profile",
+              "optional": "Profile",
+              "drop": 5
+            },
+            {
+              "col": [
+                {
+                  "image": "steam.logo",
+                  "fit": "contain",
+                  "align": "start",
+                  "size": "XL",
+                  "if": { "all": ["steam.logo", "set.logo"] }
+                },
+                {
+                  "text": "{steam.game}",
+                  "style": "title",
+                  "size": "L",
+                  "lines": 3,
+                  "if": { "any": ["!steam.logo", "!set.logo"] }
+                }
+              ],
+              "grow": 1,
+              "justify": "center"
+            },
+            {
+              "row": [
+                {
+                  "stat": "steam.played",
+                  "label": "Played",
+                  "over": true,
+                  "size": "M",
+                  "grow": 1,
+                  "if": { "value": "steam.played", "above": -1 }
+                },
+                {
+                  "stat": "steam.session",
+                  "label": "Session",
+                  "over": true,
+                  "size": "M",
+                  "grow": 1,
+                  "if": "steam.session",
+                  "drop": 7
+                },
+                {
+                  "stat": "steam.achievements",
+                  "label": "Achievements",
+                  "over": true,
+                  "size": "M",
+                  "grow": 1,
+                  "if": { "all": ["set.figures", { "value": "steam.achievements", "above": -1 }] },
+                  "drop": 2
+                },
+                {
+                  "stat": "steam.games",
+                  "label": "Games",
+                  "over": true,
+                  "size": "M",
+                  "grow": 1,
+                  "if": { "all": ["set.figures", { "value": "steam.games", "above": -1 }] },
+                  "drop": 4
+                },
+                {
+                  "stat": "steam.online",
+                  "label": "Friends online",
+                  "over": true,
+                  "size": "M",
+                  "grow": 1,
+                  "if": { "all": ["set.figures", { "value": "steam.online", "above": -1 }] },
+                  "drop": 3
+                }
+              ],
+              "gap": 20
+            },
+            {
+              "repeat": "steam.news",
+              "limit": 1,
+              "overflow": "cut",
+              "if": { "all": ["set.news", "steam.news"] },
+              "drop": 1,
+              "as": {
+                "row": [{ "symbol": "news", "size": "S" }, { "text": "{item.title}", "grow": 1 }],
+                "gap": 8,
+                "align": "center"
+              },
+              "where": { "value": "item.game", "is": "{steam.game}" },
+              "empty": "No news to show"
+            }
+          ],
+          "gap": 8,
+          "grow": 1,
+          "if": "steam.game"
+        },
+        {
+          "col": [
+            { "text": "No game yet", "size": "M", "lines": 2, "align": "center" },
+            { "text": "What you play on Steam shows here", "style": "label", "lines": 3, "align": "center", "drop": 1 }
+          ],
+          "gap": 4,
+          "justify": "center",
+          "grow": 1,
+          "if": "!steam.game"
+        }
+      ]
+    }
+  }
+}

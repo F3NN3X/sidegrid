@@ -1,0 +1,173 @@
+{
+  "format": 1,
+  "title": "Achievements",
+  "about": "How many achievements of the game you have, and the latest one.",
+  "icon": "trophy",
+  "size": { "min": { "width": 220, "height": 110 }, "usual": { "width": 380, "height": 200 } },
+  "needs": "steam.name",
+  "idle": "Nothing from Steam",
+  "hint": "Sign in to Steam under Connections, or see there what is wrong",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "view",
+      "title": "View",
+      "default": "ring",
+      "options": [{ "value": "ring", "title": "Ring" }, { "value": "blocks", "title": "Blocks" }]
+    }
+  ],
+  "presets": [{ "id": "blocks", "title": "Blocks", "set": { "view": "blocks" } }],
+  "pick": [{ "if": { "value": "set.view", "is": "blocks" }, "use": "blocks" }],
+  "view": {
+    "col": [
+      { "heading": "Achievements", "icon": "trophy", "id": "heading", "optional": "Heading", "drop": 3 },
+      {
+        "row": [
+          { "gauge": "steam.achievements", "label": "", "grow": 1 },
+          {
+            "col": [
+              { "text": "{steam.game}", "style": "title", "lines": 2, "id": "game", "optional": "Game", "drop": 4 },
+              { "text": "{steam.unlocked} of {steam.all}", "size": "M" },
+              {
+                "row": [
+                  {
+                    "image": "steam.latest.picture",
+                    "style": "cover",
+                    "size": "L",
+                    "if": "steam.latest.picture",
+                    "drop": 5
+                  },
+                  {
+                    "col": [
+                      { "text": "Latest", "style": "label", "size": "XS" },
+                      { "text": "{steam.latest}", "lines": 2 }
+                    ],
+                    "gap": 0,
+                    "grow": 1,
+                    "justify": "center"
+                  }
+                ],
+                "gap": 10,
+                "align": "center",
+                "if": "steam.latest",
+                "id": "latest",
+                "optional": "Latest achievement",
+                "drop": 2
+              }
+            ],
+            "gap": 8,
+            "grow": 1,
+            "justify": "center"
+          }
+        ],
+        "gap": 16,
+        "grow": 1,
+        "if": { "value": "steam.all", "above": -1 }
+      },
+      {
+        "col": [
+          { "text": "No achievements", "size": "M", "lines": 2, "align": "center" },
+          {
+            "text": "It has none, or not everybody may see your game details on Steam",
+            "style": "label",
+            "lines": 3,
+            "align": "center",
+            "drop": 1
+          }
+        ],
+        "gap": 4,
+        "justify": "center",
+        "grow": 1,
+        "if": { "all": ["steam.game", { "value": "steam.all", "missing": true }] }
+      },
+      {
+        "col": [
+          { "text": "No game yet", "size": "M", "lines": 2, "align": "center" },
+          { "text": "What you play on Steam shows here", "style": "label", "lines": 3, "align": "center", "drop": 1 }
+        ],
+        "gap": 4,
+        "justify": "center",
+        "grow": 1,
+        "if": "!steam.game"
+      }
+    ]
+  },
+  "layouts": {
+    "blocks": {
+      "col": [
+        { "heading": "Achievements", "icon": "trophy", "id": "heading", "optional": "Heading", "drop": 3 },
+        {
+          "col": [
+            { "text": "{steam.game}", "style": "title", "id": "game", "optional": "Game", "drop": 4 },
+            {
+              "row": [
+                { "number": "steam.achievements", "size": "XL" },
+                { "text": "{steam.unlocked} of {steam.all}", "style": "label", "size": "M" }
+              ],
+              "gap": 12,
+              "justify": "between",
+              "align": "end"
+            },
+            { "bar": "steam.achievements", "blocks": 10, "size": "M" },
+            {
+              "row": [
+                {
+                  "image": "steam.latest.picture",
+                  "style": "cover",
+                  "size": "L",
+                  "if": "steam.latest.picture",
+                  "drop": 5
+                },
+                {
+                  "col": [
+                    { "text": "Latest", "style": "label", "size": "XS" },
+                    { "text": "{steam.latest}", "lines": 2 }
+                  ],
+                  "gap": 0,
+                  "grow": 1,
+                  "justify": "center"
+                }
+              ],
+              "gap": 10,
+              "align": "center",
+              "if": "steam.latest",
+              "id": "latest",
+              "optional": "Latest achievement",
+              "drop": 6
+            }
+          ],
+          "gap": 6,
+          "grow": 1,
+          "justify": "center",
+          "if": { "value": "steam.all", "above": -1 }
+        },
+        {
+          "col": [
+            { "text": "No achievements", "size": "M", "lines": 2, "align": "center" },
+            {
+              "text": "It has none, or not everybody may see your game details on Steam",
+              "style": "label",
+              "lines": 3,
+              "align": "center",
+              "drop": 1
+            }
+          ],
+          "gap": 4,
+          "justify": "center",
+          "grow": 1,
+          "if": { "all": ["steam.game", { "value": "steam.all", "missing": true }] }
+        },
+        {
+          "col": [
+            { "text": "No game yet", "size": "M", "lines": 2, "align": "center" },
+            { "text": "What you play on Steam shows here", "style": "label", "lines": 3, "align": "center", "drop": 1 }
+          ],
+          "gap": 4,
+          "justify": "center",
+          "grow": 1,
+          "if": "!steam.game"
+        }
+      ]
+    }
+  }
+}

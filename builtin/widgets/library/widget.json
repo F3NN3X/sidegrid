@@ -1,0 +1,174 @@
+{
+  "format": 1,
+  "title": "Steam library",
+  "about": "How many games you have, how long you played, what you played lately, and the news about it.",
+  "icon": "game",
+  "size": { "min": { "width": 240, "height": 110 }, "usual": { "width": 500, "height": 290 } },
+  "needs": "steam.name",
+  "idle": "Nothing from Steam",
+  "hint": "Sign in to Steam under Connections, or see there what is wrong",
+  "settings": [
+    {
+      "type": "choice",
+      "id": "news",
+      "title": "News",
+      "default": "auto",
+      "options": [
+        { "value": "auto", "title": "On a large card" },
+        { "value": "on", "title": "Always" },
+        { "value": "off", "title": "Never" }
+      ]
+    }
+  ],
+  "presets": [{ "id": "news", "title": "With news", "set": { "news": "on" } }],
+  "pick": [
+    { "if": { "value": "set.news", "is": "on" }, "use": "news" },
+    { "below": { "height": 380 }, "use": "view" },
+    { "below": { "width": 320 }, "use": "view" },
+    { "if": { "value": "set.news", "is": "auto" }, "use": "news" }
+  ],
+  "view": {
+    "col": [
+      { "heading": "Library", "icon": "game", "id": "heading", "optional": "Heading", "drop": 5 },
+      {
+        "row": [
+          {
+            "stat": "steam.games",
+            "label": "Games",
+            "over": true,
+            "size": "M",
+            "grow": 1,
+            "if": { "value": "steam.games", "above": -1 }
+          },
+          {
+            "stat": "steam.lifetime",
+            "label": "Played in all",
+            "over": true,
+            "size": "M",
+            "grow": 1,
+            "if": { "value": "steam.lifetime", "above": -1 }
+          },
+          {
+            "stat": "steam.recent.time",
+            "label": "Last two weeks",
+            "over": true,
+            "size": "M",
+            "grow": 1,
+            "if": { "value": "steam.recent.time", "above": -1 },
+            "drop": 4
+          }
+        ],
+        "gap": 16,
+        "if": { "any": [{ "value": "steam.games", "above": -1 }, { "value": "steam.recent.time", "above": -1 }] }
+      },
+      {
+        "table": "steam.recent",
+        "grow": 1,
+        "empty": "Nothing played in the last two weeks",
+        "columns": [
+          { "cell": { "text": "{item.name}" }, "head": "Played lately", "grow": 1 },
+          { "cell": { "text": "{item.two}" }, "head": "Two weeks", "align": "end" },
+          { "cell": { "text": "{item.all}", "style": "label" }, "head": "In all", "align": "end", "drop": 3 }
+        ],
+        "id": "games",
+        "optional": "Played lately",
+        "drop": 2,
+        "if": { "any": ["steam.recent", { "value": "steam.recent.time", "above": -1 }] }
+      },
+      {
+        "col": [
+          { "text": "No games to show", "size": "M", "lines": 2, "align": "center" },
+          {
+            "text": "Steam tells them when everybody may see your game details",
+            "style": "label",
+            "lines": 3,
+            "align": "center",
+            "drop": 1
+          }
+        ],
+        "gap": 4,
+        "justify": "center",
+        "grow": 1,
+        "if": { "all": [{ "value": "steam.games", "missing": true }, { "value": "steam.recent", "missing": true }] }
+      }
+    ]
+  },
+  "layouts": {
+    "news": {
+      "col": [
+        { "heading": "Library", "icon": "game", "id": "heading", "optional": "Heading", "drop": 5 },
+        {
+          "row": [
+            {
+              "stat": "steam.games",
+              "label": "Games",
+              "over": true,
+              "size": "M",
+              "grow": 1,
+              "if": { "value": "steam.games", "above": -1 }
+            },
+            {
+              "stat": "steam.lifetime",
+              "label": "Played in all",
+              "over": true,
+              "size": "M",
+              "grow": 1,
+              "if": { "value": "steam.lifetime", "above": -1 }
+            },
+            {
+              "stat": "steam.recent.time",
+              "label": "Last two weeks",
+              "over": true,
+              "size": "M",
+              "grow": 1,
+              "if": { "value": "steam.recent.time", "above": -1 },
+              "drop": 4
+            }
+          ],
+          "gap": 16,
+          "if": { "any": [{ "value": "steam.games", "above": -1 }, { "value": "steam.recent.time", "above": -1 }] }
+        },
+        {
+          "table": "steam.recent",
+          "grow": 1,
+          "empty": "Nothing played in the last two weeks",
+          "columns": [
+            { "cell": { "text": "{item.name}" }, "head": "Played lately", "grow": 1 },
+            { "cell": { "text": "{item.two}" }, "head": "Two weeks", "align": "end" },
+            { "cell": { "text": "{item.all}", "style": "label" }, "head": "In all", "align": "end", "drop": 3 }
+          ],
+          "id": "games",
+          "optional": "Played lately",
+          "drop": 2,
+          "if": { "any": ["steam.recent", { "value": "steam.recent.time", "above": -1 }] }
+        },
+        {
+          "table": "steam.news",
+          "limit": 3,
+          "overflow": "cut",
+          "if": "steam.news",
+          "columns": [
+            { "cell": { "text": "{item.title}" }, "head": "News", "grow": 1 },
+            { "cell": { "text": "{item.date}", "style": "label" }, "head": "Date", "align": "end", "drop": 1 }
+          ]
+        },
+        {
+          "col": [
+            { "text": "No games to show", "size": "M", "lines": 2, "align": "center" },
+            {
+              "text": "Steam tells them when everybody may see your game details",
+              "style": "label",
+              "lines": 3,
+              "align": "center",
+              "drop": 1
+            }
+          ],
+          "gap": 4,
+          "justify": "center",
+          "grow": 1,
+          "if": { "all": [{ "value": "steam.games", "missing": true }, { "value": "steam.recent", "missing": true }] }
+        }
+      ]
+    }
+  }
+}
