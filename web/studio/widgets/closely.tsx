@@ -2,8 +2,8 @@ import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react"
 import type { Card, Screen, Widget } from "../../formats/types.ts";
 import { Segments } from "../../ui/segments.tsx";
 import { oneCard } from "../draw/one.ts";
+import { grown, SIZES, type SizeName, STEPS, sizesOf } from "../draw/sizes.ts";
 import { Small } from "../draw/small.tsx";
-import { grown, SIZES, type SizeName, STEPS, sizesOf } from "./sizes.ts";
 import styles from "./widgets.module.css";
 
 /** What the engine tells of each card when it has found its size: see engine/fit/card.ts. */

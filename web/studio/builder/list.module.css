@@ -1,0 +1,98 @@
+.side {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  margin: -4px 0;
+}
+
+.side > [role="radiogroup"] {
+  flex: none;
+  align-self: start;
+}
+
+.tree {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -4px;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  outline: none;
+  scrollbar-width: thin;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: default;
+  text-align: left;
+  /* A large widget has hundreds of them. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 28px;
+}
+
+button.line:hover {
+  background: var(--key-up);
+}
+
+.line[aria-selected="true"],
+button.line[aria-selected="true"]:hover {
+  background: color-mix(in srgb, var(--pick) 20%, transparent);
+}
+
+.line:focus-visible {
+  outline-offset: -2px;
+}
+
+.line > small {
+  flex: 1 1 60px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line > small.of {
+  flex: 1 0 100%;
+  padding: 2px 0;
+}
+
+.line[data-away] > span {
+  color: var(--dim);
+  font-style: italic;
+}
+
+.goes {
+  flex: none;
+  color: var(--dim);
+}
+
+/* What goes with the pointer from the list to a part. */
+.carried {
+  position: fixed;
+  z-index: 9;
+  top: 0;
+  left: 0;
+  max-width: 320px;
+  padding: 5px 11px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--pick);
+  box-shadow: var(--lift);
+  color: var(--on-pick);
+  font-weight: 500;
+  pointer-events: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

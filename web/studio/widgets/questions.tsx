@@ -6,10 +6,10 @@ import { Note } from "../../ui/note.tsx";
 import type { Around } from "../draw/around.ts";
 import { asUse, placesOfWidget, unsureOf } from "../draw/used.ts";
 import { Uses } from "../draw/uses.tsx";
+import { makeOwn } from "../files/own.ts";
 import { LONGEST } from "../files/whole.ts";
 import { originOf } from "../pick/widget/kinds.ts";
 import { sourceOf } from "../pick/widget/thing.ts";
-import { makeOwn } from "./own.ts";
 
 interface CopyProps {
   name: string;

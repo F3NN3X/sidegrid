@@ -1,0 +1,159 @@
+// The parts of a widget: what is in what, where each stands in the file, and a change to one of them that leaves the others as they are.
+import { marks } from "../../engine/elements/common.ts";
+import type { Element, Widget } from "../../formats/types.ts";
+import type { Change } from "../files/document.ts";
+import { inWords } from "../form/words.ts";
+
+/** An element as its file has it, with whatever is in it. */
+export type Spec = Element & Record<string, unknown>;
+
+/** What each kind of part is called. */
+export const KINDS: Readonly<Record<string, string>> = {
+  col: "Column",
+  row: "Row",
+  heading: "Title line",
+  text: "Text",
+  number: "Value",
+  stat: "Value with its name",
+  symbol: "Icon",
+  lamp: "Light",
+  gauge: "Gauge",
+  rings: "Rings",
+  bar: "Bar",
+  range: "Stretch on a scale",
+  meter: "Loudness",
+  spectrum: "Sound by pitch",
+  trend: "Graph",
+  chart: "Graph of a list",
+  heat: "Field of colour",
+  blocks: "Past as blocks",
+  share: "Shares",
+  swatch: "Dot of colour",
+  repeat: "For each in a list",
+  table: "Table",
+  timeline: "Timeline",
+  clock: "Clock face",
+  image: "Picture",
+  video: "Video",
+  art: "Weather picture",
+  web: "Web page",
+  button: "Key",
+  fader: "Slider",
+  toggle: "Switch",
+  divider: "Line between",
+  draw: "Drawing",
+};
+
+/** The first word that is one, as the engine has it. Undefined: a newer version knows what it is. */
+export const kindOf = (spec: object): string | undefined => Object.keys(spec).find((key) => Object.hasOwn(KINDS, key));
+export const nameOf = (spec: object): string => KINDS[kindOf(spec) ?? ""] ?? "Something of another version";
+
+const isSpec = (value: unknown): value is Spec => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** What stands in it, each with the way there from it. */
+function insideOf(spec: Spec): [at: string, spec: Spec][] {
+  const kind = kindOf(spec);
+  const all: [string, unknown][] = [];
+  const list = kind === "col" || kind === "row" ? spec[kind] : undefined;
+  if (Array.isArray(list)) all.push(...list.map((one, i): [string, unknown] => [`${kind}/${i}`, one]));
+  if (kind === "table" && Array.isArray(spec.columns))
+    all.push(
+      ...spec.columns.map((column, i): [string, unknown] => [`columns/${i}/cell`, isSpec(column) && column.cell]),
+    );
+  all.push(["as", spec.as], ["middle", spec.middle]);
+  return all.filter((one): one is [string, Spec] => isSpec(one[1]));
+}
+
+export interface Part {
+  /** Where it stands in the file: `view/col/0`. */
+  at: string;
+  spec: Spec;
+  /** In so many others. */
+  depth: number;
+  /** Which arrangement of the widget it is all of. Only the outermost ones have it. */
+  of?: string;
+}
+
+/** The arrangements a widget has, and what it says of one of a list. */
+function rootsOf({ view, layouts, details }: Widget): Part[] {
+  const all: [string, unknown, string][] = [
+    ["view", view, "The usual arrangement"],
+    ...Object.entries(layouts ?? {}).map(([id, spec]): [string, unknown, string] => [
+      `layouts/${id}`,
+      spec,
+      `The arrangement “${inWords(id)}”`,
+    ]),
+    ["details/view", details?.view, "What opens about one"],
+  ];
+  return all.flatMap(([at, spec, of]) => (isSpec(spec) ? [{ at, spec, depth: 0, of }] : []));
+}
+
+const known = new WeakMap<Widget, readonly Part[]>();
+/** Every part there is, in the order of the file. */
+export function partsOf(widget: Widget): readonly Part[] {
+  const had = known.get(widget);
+  if (had) return had;
+  const all: Part[] = [];
+  const add = (part: Part) => {
+    all.push(part);
+    for (const [at, spec] of insideOf(part.spec)) add({ at: `${part.at}/${at}`, spec, depth: part.depth + 1 });
+  };
+  rootsOf(widget).forEach(add);
+  known.set(widget, all);
+  return all;
+}
+
+export const partAt = (widget: Widget, at: string | undefined): Part | undefined =>
+  at === undefined ? undefined : partsOf(widget).find((part) => part.at === at);
+
+const isIn = (at: string, outer: string) => at === outer || at.startsWith(`${outer}/`);
+/** What a part lies in, the outermost first, and it itself. */
+export const lineOf = (widget: Widget, at: string): readonly Part[] =>
+  partsOf(widget).filter((part) => isIn(at, part.at));
+
+/**
+ * What a press chooses. `found` is the smallest part under it, and `last` the one that was there at the press before: the same place once
+ * more goes on to what the chosen one lies in, and from the outermost back to the start.
+ */
+export function pressed(widget: Widget, found: string, last: string | undefined, chosen: string | undefined): string {
+  if (found !== last || chosen === undefined || !isIn(found, chosen)) return found;
+  return lineOf(widget, chosen).at(-2)?.at ?? found;
+}
+
+/** The list whose items a part is about, by its name. Undefined: it is in none. */
+export function listOf(widget: Widget, at: string): string | undefined {
+  const outer = lineOf(widget, at).slice(0, -1);
+  const within = outer.findLast(({ spec }) => ["repeat", "table", "timeline"].some((kind) => kind in spec));
+  const list = within?.spec[kindOf(within.spec) ?? ""];
+  if (typeof list === "string") return list;
+  return at.startsWith("details/") ? widget.details?.from : undefined;
+}
+
+function replaced(here: unknown, [step, ...rest]: string[], to: (spec: Spec) => Spec | undefined): unknown {
+  if (step === undefined) return isSpec(here) ? to(here) : undefined;
+  if (typeof here !== "object" || here === null) return undefined;
+  const next = replaced((here as Record<string, unknown>)[step], rest, to);
+  if (next === undefined) return undefined;
+  return Array.isArray(here) ? here.with(Number(step), next) : { ...here, [step]: next };
+}
+
+/** Changes the part that stands there, as long as it is still one of its kind. */
+export const onPart =
+  (at: string, kind: string | undefined, to: (spec: Spec) => Spec | undefined): Change<Widget> =>
+  (widget) =>
+    replaced(widget, at.split("/"), (spec) => (kindOf(spec) === kind ? to(spec) : undefined)) as Widget | undefined;
+
+/** The settings of the widget that a text or a part says something by, each once. What stands in a part is a part of its own. */
+export function settingsIn(value: unknown): string[] {
+  const inside = isSpec(value) ? new Set(insideOf(value).map(([, spec]) => spec)) : new Set();
+  const text = JSON.stringify(value, (_, one) => (inside.has(one) ? undefined : one)) ?? "";
+  return [...new Set([...text.matchAll(/\bset\.([a-z0-9][a-z0-9-]*)/g)].map(([, id]) => id as string))];
+}
+
+/** Those that the engine draws say where they stand. What comes from a script stands nowhere, and says only what it is. */
+const places = new WeakMap<object, string>();
+export function register(widget: Widget) {
+  for (const { at, spec } of partsOf(widget)) places.set(spec, at);
+}
+export const FROM_SCRIPT = "script ";
+marks.of = (spec) => places.get(spec) ?? `${FROM_SCRIPT}${kindOf(spec)}`;

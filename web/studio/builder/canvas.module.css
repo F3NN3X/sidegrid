@@ -1,0 +1,166 @@
+.canvas {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 24px;
+  overflow: hidden;
+}
+
+.sizes {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.view {
+  position: absolute;
+  margin: 0;
+}
+
+/* The widget has colours of its own: the lines over it are the same in light and dark, each with a dark one beside it. */
+.frame {
+  --pick: #6ea8ff;
+  position: relative;
+  background: #000000;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.inside {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.probe {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.caption {
+  display: grid;
+  align-content: start;
+  width: max-content;
+  height: 46px;
+  padding-top: 6px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.caption[data-too-small] {
+  color: var(--warn);
+}
+
+.caption > small {
+  font:
+    11px / 1.5 "Geist Mono",
+    Consolas,
+    monospace;
+}
+
+.under,
+.chosen,
+.target {
+  position: absolute;
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.under {
+  z-index: 1;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.6),
+    0 0 0 2px rgb(255 255 255 / 0.65);
+}
+
+.name {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 0;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.85);
+  color: #ffffff;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.low {
+  top: calc(100% + 4px);
+  bottom: auto;
+}
+
+.chosen {
+  box-shadow:
+    0 0 0 2px var(--pick),
+    0 0 0 3px rgb(0 0 0 / 0.55);
+}
+
+.target {
+  background: color-mix(in srgb, var(--pick) 30%, transparent);
+  box-shadow: 0 0 0 2px var(--pick);
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.trail {
+  display: flex;
+  flex: 1 1 200px;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  min-height: 28px;
+  color: var(--dim);
+}
+
+.trail i {
+  font-style: normal;
+}
+
+.trail button {
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: default;
+}
+
+.trail button:hover {
+  background: var(--key-up);
+  color: var(--text);
+}
+
+.trail button[aria-current] {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.wears {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--dim);
+}
+
+.wears > small {
+  flex: none;
+}
+
+.wears > span {
+  min-width: 90px;
+  max-width: 220px;
+}

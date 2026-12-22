@@ -1,6 +1,6 @@
 import type { Size } from "../../engine/grid/place.ts";
 import type { Widget } from "../../formats/types.ts";
-import { USUAL } from "../draw/room.ts";
+import { USUAL } from "./room.ts";
 
 export const SIZES = [
   { value: "small", title: "Smallest" },
@@ -36,3 +36,9 @@ export function grown(small: Size, usual: Size, steps: number): Size {
   const between = (from: number, to: number) => Math.round(from + (Math.max(from, to) - from) * (steps / STEPS));
   return { width: between(small.width, usual.width), height: between(small.height, usual.height) };
 }
+
+/** One with much room, for a widget that is so large on a page. */
+export const largeOf = ({ width, height }: Size): Size => ({
+  width: Math.round(Math.max(480, width * 1.6)),
+  height: Math.round(Math.max(360, height * 1.6)),
+});

@@ -1,15 +1,18 @@
 // What differs between two states of a document, part by part: a field, or one thing of a list. A thing is known by its id and never by
-// its number, so a part still finds its place when somebody else changed the list around it.
+// its number, so a part still finds its place when somebody else changed the list around it. One without an id is known by its number as
+// long as the list has the others where they were.
 
-/** The way to a place in a document: the name of a field, or the thing with this id in a list. */
-type Way = (string | { id: string })[];
+/** Something without an id in a list, by its number, and what else is in that list. */
+type Place = { place: number; beside: unknown[] };
+/** The way to a place in a document: the name of a field, the thing with this id in a list, or the one with this number. */
+type Way = (string | { id: string } | Place)[];
 
 /** One place that was changed. What is left out wasn't there. */
 export interface Part {
   at: Way;
   before?: unknown;
   after?: unknown;
-  /** For a thing that came or went: the ids of the list it was in, so it finds its place again. */
+  /** For a thing that came or went: the ids of the list it was in, so it finds its place again. For a field: the names beside it. */
   among?: string[];
   /** It is the order of the list there, as ids, and not what is in it. */
   isOrder?: true;
@@ -26,6 +29,27 @@ function isList(value: unknown): value is Thing[] {
   if (!Array.isArray(value)) return false;
   const ids = value.map((one) => (isObject(one) ? one.id : undefined));
   return ids.every((id) => typeof id === "string") && new Set(ids).size === ids.length;
+}
+
+const isPlace = (step: Way[number]): step is Place => typeof step === "object" && "place" in step;
+
+/**
+ * The only one that is another in two lists of the same length, when it is something with fields. With several it can be that they
+ * changed places, and then half of that would be nonsense: the list is one value.
+ */
+function changedIn(before: unknown, after: unknown): number | undefined {
+  if (!Array.isArray(before) || !Array.isArray(after) || before.length !== after.length) return undefined;
+  const [at, ...more] = [...before.keys()].filter((i) => !same(before[i], after[i]));
+  return at !== undefined && more.length === 0 && isObject(before[at]) && isObject(after[at]) ? at : undefined;
+}
+
+/** What is there now. Undefined: the list has more or fewer by now, or they changed places, so it can't be told which one it is. */
+function placed(list: unknown, { place, beside }: Place): Fields | undefined {
+  if (!Array.isArray(list) || list.length !== beside.length + 1) return undefined;
+  const others = list.toSpliced(place, 1);
+  const isMoved = beside.some((one, i) => !same(one, others[i]) && list.some((now) => same(now, one)));
+  const found = list[place];
+  return !isMoved && isObject(found) ? found : undefined;
 }
 
 const idsOf = (list: Thing[]) => list.map((one) => one.id);
@@ -47,10 +71,20 @@ export function diff(before: unknown, after: unknown, at: Way = []): Part[] {
   let parts: Part[];
   if (areBoth(isObject)) {
     const [old, now] = [(before ?? {}) as Fields, (after ?? {}) as Fields];
-    parts = Object.keys({ ...old, ...now }).flatMap((name) => diff(old[name], now[name], [...at, name]));
+    parts = Object.keys({ ...old, ...now }).flatMap((name) => {
+      const inside = diff(old[name], now[name], [...at, name]);
+      if ((old[name] === undefined) === (now[name] === undefined)) return inside;
+      const among = Object.keys(old[name] === undefined ? now : old);
+      return inside.map((part) => (part.at.length === at.length + 1 ? { ...part, among } : part));
+    });
   } else if (areBoth(isList)) {
     parts = things((before ?? []) as Thing[], (after ?? []) as Thing[], at);
-  } else return [{ at, before, after }];
+  } else {
+    const place = changedIn(before, after);
+    if (place === undefined) return [{ at, before, after }];
+    const [old, now] = [before, after] as [unknown[], unknown[]];
+    return diff(old[place], now[place], [...at, { place, beside: old.toSpliced(place, 1) }]);
+  }
   // One that comes or goes is a part of its own, apart from what is in it: somebody else can have made it too.
   const empty = Array.isArray(before ?? after) ? [] : {};
   if (before === undefined) return [{ at, after: empty }, ...parts];
@@ -81,6 +115,7 @@ export const back = (parts: Part[]): Part[] =>
   parts.toReversed().map(({ before, after, ...part }) => ({ ...part, before: after, after: before }));
 
 const GONE = Symbol("what it was in is gone");
+const MOVED = Symbol("nobody can tell which one of a list it was in");
 
 /** What is at this place now. */
 function look(doc: unknown, at: Way): unknown {
@@ -89,6 +124,10 @@ function look(doc: unknown, at: Way): unknown {
     if (typeof step === "string") {
       if (here !== undefined && !isObject(here)) return GONE;
       here = here?.[step];
+    } else if (isPlace(step)) {
+      if (!Array.isArray(here)) return GONE;
+      here = placed(here, step);
+      if (!here) return MOVED;
     } else {
       if (here !== undefined && !isList(here)) return GONE;
       here = here?.find(({ id }) => id === step.id);
@@ -98,9 +137,10 @@ function look(doc: unknown, at: Way): unknown {
   return here;
 }
 
-/** How a part stands to a document: to be done, done already, changed by somebody else, or its place is gone. */
-function stand(doc: unknown, { at, before, after, isOrder }: Part): "do" | "done" | "other" | "gone" {
+/** How a part stands to a document: to be done, done already, changed by somebody else, or its place is gone or can't be told any more. */
+function stand(doc: unknown, { at, before, after, isOrder }: Part): "do" | "done" | "other" | "gone" | "moved" {
   const now = look(doc, at);
+  if (now === MOVED) return "moved";
   if (now === GONE) return after === undefined ? "done" : "gone";
   if (isOrder) {
     if (now === undefined) return "done";
@@ -184,7 +224,7 @@ export function put<T>(parts: Part[], doc: T, careful: boolean): Put<T> {
     if (left.has(part)) continue;
     const is = stand(done.doc, part);
     if (is === "gone") done.hasGone = true;
-    else if (is === "other" && careful) done.hasOthers = true;
+    else if (is === "moved" || (is === "other" && careful)) done.hasOthers = true;
     else if (is !== "done") done.doc = write(done.doc, part.at, part) as T;
   }
   return done;
@@ -197,9 +237,15 @@ function write(here: unknown, [step, ...rest]: Way, part: Part): unknown {
     const { ...copy } = here as Fields | undefined;
     const value = write(copy[step], rest, part);
     if (value === undefined) delete copy[step];
-    else copy[step] = value;
-    return copy;
+    if (value === undefined || Object.hasOwn(copy, step) || rest.length > 0 || !part.among) {
+      if (value !== undefined) copy[step] = value;
+      return copy;
+    }
+    const names = Object.keys(copy);
+    const fields = names.toSpliced(placeIn(names, step, part.among), 0, step);
+    return Object.fromEntries(fields.map((name) => [name, name === step ? value : copy[name]]));
   }
+  if (isPlace(step)) return (here as unknown[]).with(step.place, write((here as unknown[])[step.place], rest, part));
   const list = (here ?? []) as Thing[];
   const at = list.findIndex(({ id }) => id === step.id);
   const value = write(list[at], rest, part) as Thing | undefined;
@@ -208,14 +254,15 @@ function write(here: unknown, [step, ...rest]: Way, part: Part): unknown {
 }
 
 /** Behind the one it was behind, or before the one it was before. */
-function inserted(list: Thing[], one: Thing, among: string[]): Thing[] {
-  const ids = idsOf(list);
-  const own = among.indexOf(one.id);
+function placeIn(ids: string[], one: string, among: string[]): number {
+  const own = among.indexOf(one);
   const last = among.slice(0, own).findLast((id) => ids.includes(id));
   const next = among.slice(own + 1).find((id) => ids.includes(id));
-  const at = last !== undefined ? ids.indexOf(last) + 1 : next !== undefined ? ids.indexOf(next) : ids.length;
-  return list.toSpliced(at, 0, one);
+  return last !== undefined ? ids.indexOf(last) + 1 : next !== undefined ? ids.indexOf(next) : ids.length;
 }
+
+const inserted = (list: Thing[], one: Thing, among: string[]): Thing[] =>
+  list.toSpliced(placeIn(idsOf(list), one.id, among), 0, one);
 
 /** In this order. What isn't named in it stays where it is. */
 function ordered(list: Thing[], order: string[]): Thing[] {

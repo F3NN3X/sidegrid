@@ -5,8 +5,10 @@ import { Details, Group } from "../../ui/details.tsx";
 import { Note } from "../../ui/note.tsx";
 import type { Around } from "../draw/around.ts";
 import { oneCard } from "../draw/one.ts";
+import { sizesOf } from "../draw/sizes.ts";
 import { type Place, placesOfWidget } from "../draw/used.ts";
 import { useMistake } from "../draw/worn.ts";
+import { idOf } from "../files/own.ts";
 import { troubleOf } from "../files/trouble.ts";
 import { useFile } from "../files/use.ts";
 import { pathOf } from "../files/whole.ts";
@@ -19,9 +21,7 @@ import { originOf, type Shown } from "../pick/widget/kinds.ts";
 import { connectionFor, type Thing } from "../pick/widget/thing.ts";
 import { send } from "../server.ts";
 import { Closely } from "./closely.tsx";
-import { idOf } from "./own.ts";
 import { Shows } from "./shows.tsx";
-import { sizesOf } from "./sizes.ts";
 import styles from "./widgets.module.css";
 
 const STANDARD = "";
@@ -164,6 +164,9 @@ export function WidgetDetails({ widget, doc, around, worn, name, onPut, onCopy, 
             onClick={() => onPut({ widget: own, title, connection, settings: now.card.settings })}
           >
             Put it on a page
+          </Button>
+          <Button icon="edit" onClick={() => go("builder", ...own.split("/"))}>
+            Change it
           </Button>
           <Button icon="copy" onClick={onCopy}>
             {isMine ? "Copy" : "Make your own"}

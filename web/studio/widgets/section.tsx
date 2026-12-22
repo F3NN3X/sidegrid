@@ -9,6 +9,7 @@ import { type Around, useAround } from "../draw/around.ts";
 import { wornOn } from "../draw/one.ts";
 import { lastOpen, ownOf } from "../draw/own.ts";
 import { placesOfWidget, unsureOf } from "../draw/used.ts";
+import { idOf } from "../files/own.ts";
 import { MINE } from "../files/whole.ts";
 import { go } from "../frame/address.ts";
 import { DeletedNotes } from "../frame/deleted-notes.tsx";
@@ -21,7 +22,7 @@ import { brokenOf, type Origin, OWN, originOf, type Shown, widgetsOf } from "../
 import { Shelf } from "../pick/widget/shelf.tsx";
 import type { Thing } from "../pick/widget/thing.ts";
 import { BrokenOwn, WidgetDetails } from "./details.tsx";
-import { forget, idOf, remove, takeBack, useDeleted } from "./own.ts";
+import { forget, remove, takeBack, useDeleted } from "./own.ts";
 import { PutQuestion } from "./put.tsx";
 import { CopyQuestion, DeleteQuestion } from "./questions.tsx";
 import styles from "./widgets.module.css";
