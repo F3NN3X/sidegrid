@@ -15,6 +15,7 @@ import { TEXTS, useKeys } from "../frame/keys.ts";
 import { wearLook } from "../frame/look.ts";
 import { say } from "../frame/messages.tsx";
 import { useUnsaved } from "../frame/unsaved.tsx";
+import { UpdateCard } from "../frame/update/card.tsx";
 import { useWrong } from "../frame/wrong.ts";
 import { ask, onServer, whyNot } from "../server.ts";
 import { isChosen } from "./draft.ts";
@@ -150,6 +151,7 @@ export function SettingsWindow() {
           </div>
         </div>
       </div>
+      <UpdateCard isAfterOnly />
     </Beside>
   );
 }

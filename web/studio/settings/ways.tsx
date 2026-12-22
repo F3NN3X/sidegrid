@@ -11,7 +11,9 @@ import { Report } from "./report.tsx";
 import { Reset } from "./reset.tsx";
 import type { Row, RowId } from "./rows.ts";
 import { Allowed, Started } from "./safety/programs.tsx";
+import { Terminal } from "./terminal.tsx";
 import { DataFolder, Fault, Log, Tools } from "./trouble.tsx";
+import { Channel, Updates } from "./updates.tsx";
 
 type Way =
   /** With `isTall` the control has the whole width, under its name. */
@@ -41,6 +43,7 @@ export const WAYS: Record<RowId, Way> = {
   open: { control: onOff(true) },
   tray: { control: onOff(true) },
   bounds: { control: onOff(true) },
+  terminal: { Whole: Terminal },
   first: { Whole: FirstStart },
   mode: {
     control: oneOf("dark", [
@@ -104,6 +107,10 @@ export const WAYS: Record<RowId, Way> = {
       },
     }),
   },
+  update: { Whole: Updates },
+  channel: { control: (given) => <Channel {...given} /> },
+  check: { control: onOff(true) },
+  fetch: { control: onOff(false) },
   backup: { Whole: MakeBackup },
   backups: { Whole: Backups },
   bring: { Whole: BringBackup },

@@ -8,17 +8,26 @@ publish = false
 name = "sidegrid-preview"
 path = "src/main.rs"
 
+[features]
+# Only for trying an update: with a stand-in for the two addresses, and a folder and names of its own. Never in what is shipped, which
+# tools/release/built.mjs looks at.
+trial = ["sidegrid-server/trial"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+# Only to say where the updater may be sent on to. It is the one that the updater itself uses.
+reqwest = { version = "0.13", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sidegrid-server = { path = "../crates/sidegrid-server" }
 tauri = { version = "2", features = ["devtools", "tray-icon"] }
+# What is fetched is looked at with our public key (tauri.conf.json) before it is run.
+tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls", "system-proxy"] }
 webview2-com = "0.39"
 windows-core = "0.62"
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 # Asks as a page does, without a window.

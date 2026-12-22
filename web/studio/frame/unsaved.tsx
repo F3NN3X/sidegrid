@@ -67,6 +67,9 @@ export function isTyped(form: HTMLFormElement | null): boolean {
   });
 }
 
+/** Whether anything is typed in this window now that would be lost. */
+export const isUnsaved = () => [...unsaved.values()].some((is) => is());
+
 /**
  * Does what makes something that is typed go away. If there is anything, the user is asked first. `whose`: only that goes. Left out, all
  * of it does. `stay` is done when the user says no. Gives how the question is taken back.
@@ -102,7 +105,7 @@ const MOVES = {
 };
 
 askBeforeMoving({
-  isThere: () => [...unsaved.values()].some((is) => is()),
+  isThere: isUnsaved,
   // The one about this can be asked in other words.
   canAsk: () => !open || Object.values(MOVES).some((why) => why === open?.why),
   ask: (time, go, lost) => leave(go, { stay: (isAnswered) => isAnswered || lost(), why: MOVES[time] }),

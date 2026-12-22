@@ -1,0 +1,302 @@
+//! Where updates come from: two addresses that say which versions there are, and the files they name. What they say is only believed when
+//! our key signed the file, for that very version.
+use serde::Serialize;
+use sidegrid_server::log;
+use std::cmp::Reverse;
+use std::fs::{self, File};
+use std::future::{Future, poll_fn};
+use std::io::Read;
+use std::os::windows::fs::OpenOptionsExt;
+use std::path::Path;
+use std::pin::pin;
+use std::str::FromStr;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::task::Poll;
+use std::time::Duration;
+use tauri::{AppHandle, Url};
+use tauri_plugin_updater::{Error, Update, Updater, UpdaterBuilder, UpdaterExt};
+use windows_sys::Win32::Storage::FileSystem::FILE_SHARE_READ;
+
+/// How long one of the two has to say which version there is.
+const ANSWER: Duration = Duration::from_secs(8);
+/// How long nothing may come while a file is fetched.
+const SILENCE: Duration = Duration::from_secs(60);
+/// No installer is as large as this. It is in memory until it was looked at: the updater gives it in one piece.
+const LARGEST: u64 = 200 * 1024 * 1024;
+
+/// Who says which versions there are.
+struct Place {
+    /// `beta.json` and `stable.json` are here.
+    lists: String,
+    /// What the address of an installer has to begin with, for either of them.
+    files: Vec<String>,
+}
+
+/// Both are 2.0's own: 1.x reads others.
+#[cfg(not(feature = "trial"))]
+fn places() -> Vec<Place> {
+    const LISTS: [&str; 2] = [
+        "https://sidegrid.themely.dev/updates/2/",
+        "https://github.com/F3NN3X/sidegrid/releases/download/sidegrid-2-updates/",
+    ];
+    const FILES: [&str; 2] = [
+        "https://sidegrid.themely.dev/updates/2/",
+        "https://github.com/F3NN3X/sidegrid/releases/download/app-",
+    ];
+    let place = |lists: &str| Place {
+        lists: lists.to_string(),
+        files: FILES.map(str::to_string).to_vec(),
+    };
+    LISTS.map(place).into()
+}
+
+/// A stand-in on this PC, in a build that only tries updates.
+#[cfg(feature = "trial")]
+fn places() -> Vec<Place> {
+    let given = std::env::var("SIDEGRID_TRIAL_PLACES").unwrap_or_default();
+    let all: Vec<String> = given.split(',').map(str::to_string).collect();
+    let place = |lists: &String| Place {
+        lists: lists.clone(),
+        files: all.clone(),
+    };
+    all.iter().map(place).collect()
+}
+
+/// GitHub sends on to where it keeps the files, and once within itself when a repository has another name now. Nobody else sends anywhere.
+/// `been` are the addresses until now.
+fn may_go_on(been: &[Url], to: &Url) -> bool {
+    const GITHUB: Option<&str> = Some("github.com");
+    const FILES: [&str; 2] = [
+        "release-assets.githubusercontent.com",
+        "objects.githubusercontent.com",
+    ];
+    let is_from_github = been.last().and_then(Url::host_str) == GITHUB;
+    let is_renamed = to.host_str() == GITHUB && been.len() == 1;
+    let is_plain = to.scheme() == "https" && to.port().is_none();
+    is_from_github && is_plain && (is_renamed || to.host_str().is_some_and(|h| FILES.contains(&h)))
+}
+
+fn client(client: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
+    let policy = reqwest::redirect::Policy::custom(|attempt| {
+        if may_go_on(attempt.previous(), attempt.url()) {
+            attempt.follow()
+        } else {
+            attempt.error("it sends somewhere else")
+        }
+    });
+    client
+        .redirect(policy)
+        .read_timeout(SILENCE)
+        .https_only(cfg!(not(feature = "trial")))
+}
+
+fn updater(builder: UpdaterBuilder, list: &str) -> tauri_plugin_updater::Result<Updater> {
+    let builder = builder.endpoints(vec![Url::parse(list)?])?;
+    builder.timeout(ANSWER).configure_client(client).build()
+}
+
+/// Why nobody named a version.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Silence {
+    Nobody,
+    /// One of them answered, but has no list for these versions.
+    NoList,
+}
+
+async fn ask_one(
+    app: &AppHandle,
+    place: &Place,
+    channel: &str,
+) -> Result<Option<Update>, (Silence, String)> {
+    let nobody = |why: String| (Silence::Nobody, why);
+    let list = format!("{}{channel}.json", place.lists);
+    let updater = updater(app.updater_builder(), &list).map_err(|e| nobody(e.to_string()))?;
+    let found = updater.check().await.map_err(|e| {
+        let silence = match e {
+            Error::ReleaseNotFound => Silence::NoList,
+            _ => Silence::Nobody,
+        };
+        (silence, e.to_string())
+    })?;
+    let is_ours = |update: &Update| {
+        let mut files = place.files.iter();
+        files.any(|start| update.download_url.as_str().starts_with(start))
+    };
+    if found.as_ref().is_some_and(|update| !is_ours(update)) {
+        return Err(nobody("it names a file that is somewhere else".to_string()));
+    }
+    Ok(found)
+}
+
+/// Asks all of them at once, so that an old list on one hides nothing. Gives what is newer than this version, the newest first. It is only
+/// an error when none of them answers.
+pub async fn ask(app: &AppHandle, channel: &'static str) -> Result<Vec<Update>, Silence> {
+    let asked: Vec<_> = places()
+        .into_iter()
+        .map(|place| {
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move { ask_one(&app, &place, channel).await })
+        })
+        .collect();
+    let (mut answers, mut silences) = (Vec::new(), Vec::new());
+    for one in asked {
+        match one.await {
+            Ok(Ok(found)) => answers.push(found),
+            Ok(Err(silence)) => silences.push(silence),
+            Err(e) => silences.push((Silence::Nobody, e.to_string())),
+        }
+    }
+    if answers.is_empty() {
+        for (_, why) in &silences {
+            log::say(&format!("nobody says whether there is an update: {why}"));
+        }
+        let has_none = silences.iter().any(|(is, _)| *is == Silence::NoList);
+        return Err(if has_none {
+            Silence::NoList
+        } else {
+            Silence::Nobody
+        });
+    }
+    let mut named: Vec<Update> = answers.into_iter().flatten().collect();
+    newest_first(&mut named, |u| &u.version, &app.package_info().version);
+    Ok(named)
+}
+
+/// `like` only says what a version is.
+fn newest_first<T, V: Ord + FromStr>(all: &mut [T], version: impl Fn(&T) -> &str, _like: &V) {
+    all.sort_by_cached_key(|one| Reverse(version(one).parse::<V>().ok()));
+}
+
+/// Why a file isn't here.
+pub struct Missed {
+    pub why: String,
+    /// It came, and isn't what our key signed: another try gives the same.
+    pub is_false: bool,
+}
+
+impl From<Error> for Missed {
+    fn from(e: Error) -> Self {
+        log::say(&format!("the update can't be fetched: {e}"));
+        let is_false = matches!(
+            e,
+            Error::Minisign(_)
+                | Error::Base64(_)
+                | Error::SignatureUtf8(_)
+                | Error::SignedVersionMismatch { .. }
+                | Error::MissingSignedVersion
+        );
+        let why = match e {
+            _ if is_false => "what came isn't signed by us as this version".to_string(),
+            Error::Reqwest(e) if e.is_redirect() => "its address sends somewhere else".to_string(),
+            Error::Reqwest(e) if e.is_connect() => "there is no connection to it".to_string(),
+            Error::Reqwest(e) if e.is_timeout() => "nothing came any more".to_string(),
+            Error::Reqwest(e) if e.is_body() || e.is_decode() => {
+                "the connection broke off".to_string()
+            }
+            Error::Network(why) => why,
+            e => e.to_string(),
+        };
+        Self { why, is_false }
+    }
+}
+
+/// Fetches a file, and looks whether it is what was signed. `came` hears how much there is by now, and of how much.
+pub async fn fetch(
+    update: &Update,
+    mut came: impl FnMut(u64, Option<u64>) + Send,
+) -> Result<Vec<u8>, Missed> {
+    let (mut had, is_too_large) = (0, AtomicBool::new(false));
+    let hears = |bytes: usize, all: Option<u64>| {
+        had += bytes as u64;
+        is_too_large.fetch_or(had.max(all.unwrap_or(0)) > LARGEST, Ordering::Relaxed);
+        came(had, all);
+    };
+    let mut download = pin!(update.download(hears, || {}));
+    let bytes = poll_fn(|context| {
+        let done = download.as_mut().poll(context);
+        if is_too_large.load(Ordering::Relaxed) {
+            return Poll::Ready(None);
+        }
+        done.map(Some)
+    });
+    let too_large = || Missed {
+        why: "it is far too large for Sidegrid".to_string(),
+        is_false: true,
+    };
+    Ok(bytes.await.ok_or_else(too_large)??)
+}
+
+/// Opens the installer so that nobody can change it from here on, and then looks whether it is what was signed, for this version.
+pub fn open(file: &Path, update: &Update) -> Result<File, String> {
+    let words = |e: std::io::Error| e.to_string();
+    let mut options = File::options();
+    let opened = options.read(true).share_mode(FILE_SHARE_READ).open(file);
+    let mut opened = opened.map_err(words)?;
+    if opened.metadata().map_err(words)?.len() > LARGEST {
+        return Err("it is far too large".to_string());
+    }
+    let mut bytes = Vec::new();
+    opened.read_to_end(&mut bytes).map_err(words)?;
+    update.verify(&bytes).map_err(|e| e.to_string())?;
+    Ok(opened)
+}
+
+/// The same for the copy that runs the installer, which has no app: `said` is what the address said of the version.
+pub fn open_later(file: &Path, said: serde_json::Value) -> Result<File, String> {
+    let words = |e: tauri_plugin_updater::Error| e.to_string();
+    let builder = tauri::Builder::default().plugin(tauri_plugin_updater::Builder::new().build());
+    let app = builder.build(crate::context());
+    let app = app.map_err(|e| e.to_string())?;
+    // It is asked nothing.
+    let list = places().first().map(|place| place.lists.clone());
+    let updater = updater(app.updater_builder(), &list.unwrap_or_default()).map_err(words)?;
+    let update = updater.restore_update(said).map_err(words)?;
+    open(file, &update.ok_or("it isn't newer than this version")?)
+}
+
+/// Writes it all the way on the disk: the PC can go off while it is installed.
+pub fn put(file: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    fs::write(file, bytes)?;
+    File::options().write(true).open(file)?.sync_all()
+}
+
+#[test]
+fn it_is_only_sent_on_by_github_to_itself_once_and_to_its_own_files() {
+    let url = |text: &str| Url::parse(text).expect("an address");
+    let github = url("https://github.com/F3NN3X/sidegrid/releases/download/app-2.0.0/a.exe");
+    let renamed = url("https://github.com/F3NN3X/other/releases/download/app-2.0.0/a.exe");
+    let files = url("https://release-assets.githubusercontent.com/a?b=c");
+    let first = std::slice::from_ref(&github);
+    let second = [github.clone(), renamed.clone()];
+    assert!(may_go_on(first, &files) && may_go_on(first, &renamed) && may_go_on(&second, &files));
+    assert!(!may_go_on(&second, &github), "once");
+    for to in [
+        "http://release-assets.githubusercontent.com/a",
+        "http://github.com/F3NN3X/other/a.exe",
+        "https://github.com:444/F3NN3X/other/a.exe",
+        "https://example.com/",
+        "https://github.com@example.com/",
+    ] {
+        assert!(!may_go_on(first, &url(to)), "{to}");
+    }
+    let from_files = [github.clone(), files.clone()];
+    assert!(!may_go_on(&from_files, &github) && !may_go_on(&from_files, &files));
+    let themely = url("https://sidegrid.themely.dev/updates/2/beta.json");
+    assert!(!may_go_on(std::slice::from_ref(&themely), &files));
+    assert!(!may_go_on(&[themely], &github));
+}
+
+#[test]
+fn an_old_list_hides_nothing_newer() {
+    let like = &crate::context::<tauri::test::MockRuntime>()
+        .package_info()
+        .version
+        .clone();
+    let mut all = ["2.0.0-beta.9", "2.0.0", "2.0.0-beta.10", "2.1.0-beta.1"];
+    newest_first(&mut all, |version| version, like);
+    assert_eq!(
+        all,
+        ["2.1.0-beta.1", "2.0.0", "2.0.0-beta.10", "2.0.0-beta.9"]
+    );
+}

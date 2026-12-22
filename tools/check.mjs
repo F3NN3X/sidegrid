@@ -12,7 +12,7 @@ const ROWS = {
     ],
     ["types", "npx tsc"],
     ["lint", "npx biome ci --error-on-warnings"],
-    ["tests", "npx vitest run --passWithNoTests --dir web --reporter=dot"],
+    ["tests", "npx vitest run --dir web --reporter=dot && npx vitest run --root tools --reporter=dot"],
     ["build", "npm run build --silent"],
     ["browser", "npx playwright test"],
   ],

@@ -2,7 +2,7 @@
 pub mod agents;
 pub mod app;
 pub mod client;
-mod clock;
+pub mod clock;
 pub mod connections;
 pub mod displays;
 pub mod folder;

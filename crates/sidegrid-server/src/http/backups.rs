@@ -2,7 +2,7 @@
 use super::Shared;
 use super::answer::{Answer, Wrong, json};
 use super::limits::{Lasts, STALL};
-use crate::store::{Backup, Counts, InBackup, Made, Restored, TOLD, Why};
+use crate::store::{Backup, Counts, InBackup, Made, Restored, Store, TOLD, Why};
 use axum::body::{Body, Bytes, HttpBody};
 use axum::extract::{Path, State};
 use axum::http::{StatusCode, header};
@@ -102,8 +102,18 @@ pub async fn all(State(shared): App) -> Answer {
     Ok(json(StatusCode::OK, &told))
 }
 
-pub async fn make(State(shared): App) -> Answer {
-    let made = shared.files(|store| store.back_up()).await?;
+/// `{ "update": true }` is the app's, before it has itself replaced by another version.
+pub async fn make(State(shared): App, body: Bytes) -> Answer {
+    let said: Option<Value> = serde_json::from_slice(&body).ok();
+    let is_update = said.is_some_and(|s| s.get("update") == Some(&Value::Bool(true)));
+    let make = move |store: &Store| {
+        if is_update {
+            store.back_up_before_update()
+        } else {
+            store.back_up()
+        }
+    };
+    let made = shared.files(make).await?;
     Ok(json(StatusCode::CREATED, &told(made)))
 }
 

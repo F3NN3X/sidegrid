@@ -1061,6 +1061,38 @@ fn a_restore_brings_back_what_was_and_another_version_makes_a_backup() {
     assert!(all.len() == 3 && all[0].ends_with("-update"));
 }
 
+#[test]
+fn an_update_leaves_one_backup_with_what_was_saved_last() {
+    let scratch = Scratch::new("update");
+    let store = scratch.open();
+    let desk = screen("desk");
+    let write = |title: &str, from: &MadeFrom| store.write(&desk, &a_screen(title), from);
+    let first = write("Before", &MadeFrom::Nothing).expect("written");
+    let made = store.back_up_before_update().expect("a backup").name;
+    write("Saved while leaving", &MadeFrom::Version(first.version)).expect("written");
+    drop(store);
+
+    let store = Store::open(&scratch.0, "2");
+    store.settle(|| {});
+    let all = names(&store);
+    assert!(all.len() == 1 && all[0] != made && all[0].ends_with("-update"));
+    let now = store.read(&desk).expect("read").version.expect("a version");
+    let from = MadeFrom::Version(now);
+    store
+        .write(&desk, &a_screen("After"), &from)
+        .expect("written");
+    store.restore(&all[0], false).expect("restored");
+    assert_eq!(title_of(&store, &desk), "Saved while leaving");
+
+    // It wasn't installed after all, and a later version has nothing to take away.
+    let kept = store.back_up_before_update().expect("a backup").name;
+    drop(store);
+    drop(Store::open(&scratch.0, "2"));
+    let store = Store::open(&scratch.0, "3");
+    store.settle(|| {});
+    assert!(names(&store).contains(&kept));
+}
+
 /// Writes a screen by hand, as an editor does, past the store.
 fn by_hand(scratch: &Scratch, title: &str) {
     let file = scratch.0.join("mine/screens/desk/screen.json");

@@ -263,7 +263,7 @@ pub struct Told {
 /// Why something wasn't done, and what the user has to know before it is.
 #[derive(Serialize)]
 pub struct No {
-    say: String,
+    pub say: String,
     left: Vec<String>,
     /// It has begun, and goes on or back later: nobody can say that nothing was changed.
     halfway: bool,

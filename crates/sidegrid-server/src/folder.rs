@@ -3,8 +3,13 @@ use std::fs::{self, File, TryLockError};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-/// The preview app's own folder, so it never meets the installed 1.x.
-const APP: &str = "dev.themely.sidegrid.preview";
+/// The preview app's own folder, so it never meets the installed 1.x. The uninstaller takes it away by this name too, when the user wants
+/// that: it is the `identifier` in tauri.conf.json.
+const APP: &str = if cfg!(feature = "trial") {
+    "dev.themely.sidegrid.trial"
+} else {
+    "dev.themely.sidegrid.preview"
+};
 const VERSION: &str = "v2";
 
 /// `SIDEGRID_DATA_DIR`, or the app's own. A debug build only takes the first: a test never runs on someone's screens.

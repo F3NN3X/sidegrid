@@ -6,31 +6,42 @@ mod browser;
 mod closing;
 mod engine;
 mod fault;
+mod install;
+mod installed;
 mod login;
 mod one;
 mod places;
 mod quit;
+mod registry;
+mod releases;
 mod rescue;
 mod running;
 mod server;
+mod terminal;
 mod tray;
+mod updater;
 mod windows;
 
 use closing::Closing;
 use engine::Engine;
 use places::Places;
 use rescue::Rescue;
-use server::Keeper;
+use server::{Keeper, Wanted};
 use sidegrid_server::pc::session;
 use sidegrid_server::{folder, log, store};
 use std::process::ExitCode;
 use std::time::Duration;
 use tauri::{AppHandle, Manager, RunEvent, Runtime};
+use updater::Updates;
 
 /// Starts in the tray, without a window: the server starts it like this after a crash.
 const HIDDEN: &str = "--hidden";
 /// Has the app that runs quit, and its server: the installer does this before it replaces them.
 const QUIT: &str = "--quit";
+/// What the copy that installed an update starts the app with: it goes on with no other then, also when that couldn't be written down.
+const UPDATED: &str = "--updated";
+/// Takes the `sidegrid` command out of the terminal again: the uninstaller does this.
+const FORGET_TERMINAL: &str = "--forget-terminal";
 /// With `npm run app`, and only in a debug build: the pages come from vite, and the server stops with the app, so both can be built again.
 const DEV: &str = "--dev";
 
@@ -47,6 +58,19 @@ fn main() -> ExitCode {
     if has(QUIT) {
         return quit::run(&root);
     }
+    if has(FORGET_TERMINAL) {
+        let own = std::env::current_exe();
+        let done = own.and_then(|own| terminal::forget(own.parent().unwrap_or(&own)));
+        return done.map_or(ExitCode::FAILURE, |()| ExitCode::SUCCESS);
+    }
+    if let Some(at) = std::env::args().position(|a| a == install::INSTALL) {
+        let app = std::env::args().nth(at + 1);
+        let name = context::<tauri::Wry>().package_info().name.clone();
+        return install::run(&root, &name, app.and_then(|app| app.parse().ok()));
+    }
+    if !has(UPDATED) && install::is_halfway(&root, !hidden) {
+        return ExitCode::SUCCESS;
+    }
     let Some(only) = one::Only::claim(&root, !hidden) else {
         return ExitCode::SUCCESS;
     };
@@ -58,12 +82,27 @@ fn main() -> ExitCode {
     // Only the tray then. A second start still opens it.
     let (settings, _) = store::settings(&root, Duration::ZERO);
     let opens = settings.start.and_then(|start| start.open) != Some(false);
+    let note = install::note(&root);
     let keeper = Keeper::new(root, dev, !hidden && opens);
+    let engine = Engine::default();
+    if let Some(mut note) = note.clone() {
+        // The windows that the update closed.
+        for (label, at) in std::mem::take(&mut note.windows) {
+            Wanted::of(&label)
+                .into_iter()
+                .for_each(|one| keeper.want(one));
+            at.into_iter().for_each(|at| engine.was_at(&label, at));
+        }
+        // Once: the rest of it stays until somebody read it.
+        let _ = install::write_note(keeper.root(), &note);
+    }
     let app = tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(keeper)
         .manage(places)
         .manage(Closing::default())
-        .manage(Engine::default())
+        .manage(engine)
+        .manage(Updates::after(note))
         .manage(Rescue::default())
         .manage(windows::Making::default())
         .register_uri_scheme_protocol(rescue::SCHEME, |_, asked| rescue::file(asked.uri().path()))
@@ -78,6 +117,13 @@ fn main() -> ExitCode {
             browser::open_folder,
             browser::open_widget,
             closing::closing,
+            terminal::terminal,
+            terminal::set_terminal,
+            updater::update_state,
+            updater::update_look,
+            updater::update_later,
+            updater::update_seen,
+            updater::update_install,
             rescue::rescue_state,
             rescue::rescue_again,
             rescue::rescue_port,
@@ -95,6 +141,7 @@ fn main() -> ExitCode {
                 move || closing::quit(&quits),
             );
             let handle = app.handle().clone();
+            updater::keep(&handle);
             std::thread::spawn(move || handle.state::<Keeper>().keep(&handle));
             Ok(())
         })
@@ -171,12 +218,25 @@ fn a_page_only_calls_what_its_window_may() {
         ("open_place", &["help"]),
     ];
     let own = [
+        "terminal",
+        "set_terminal",
         "open_first_start",
         "open_tools",
         "restart_server",
         "open_folder",
     ];
+    // Only in the windows that ask first.
+    let updates = [
+        "update_state",
+        "update_look",
+        "update_later",
+        "update_seen",
+        "update_install",
+    ];
     for window in ["studio", "settings", "help"] {
+        for cmd in updates {
+            assert_eq!(may(window, PAGE, cmd), window != "help", "{window} {cmd}");
+        }
         assert!(buttons.iter().all(|cmd| may(window, PAGE, cmd)), "{window}");
         assert!(may(window, PAGE, "closing"), "{window}");
         assert_eq!(
@@ -202,6 +262,8 @@ fn a_page_only_calls_what_its_window_may() {
             "plugin:window|destroy",
             "plugin:webview|create_webview_window",
             "plugin:event|listen",
+            "plugin:updater|check",
+            "plugin:updater|download_and_install",
         ] {
             assert!(!may(window, PAGE, cmd), "{window} {cmd}");
         }
@@ -212,6 +274,7 @@ fn a_page_only_calls_what_its_window_may() {
             .map(String::as_str)
             .chain(opens.map(|(cmd, _)| cmd))
             .chain(own)
+            .chain(updates)
             .chain(["closing", "settings_changed"])
     };
     // A display's page has the server's own address, and anything else is a stranger's.
@@ -239,6 +302,10 @@ fn a_page_only_calls_what_its_window_may() {
         "rescue_reset",
         "rescue_log",
     ];
+    for cmd in updates {
+        assert!(may("rescue", HELPS, cmd), "{cmd}");
+        assert!(!may("rescue", PAGE, cmd), "{cmd}");
+    }
     for cmd in helps {
         assert!(may("rescue", HELPS, cmd), "{cmd}");
         for window in ["studio", "settings", "help"] {

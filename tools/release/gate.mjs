@@ -1,0 +1,39 @@
+// The first step of a release (.github/workflows/release.yml): whether the commit may be released under this tag.
+//   node tools/release/gate.mjs <tag> <commit>
+// The tag fits the version everywhere, the changelog has a part about it, and `check` passed on main for this very commit.
+import { execFileSync } from "node:child_process";
+import { globSync, readFileSync } from "node:fs";
+import { newsOf, REPO, versionOf } from "./names.mjs";
+
+export const gh = (...args) => execFileSync("gh", args, { encoding: "utf8" });
+const MANIFESTS = () => ["desktop/Cargo.toml", ...globSync("crates/*/Cargo.toml")];
+
+/** What is wrong with the files, for this version. */
+export function wrongInFiles(version, read = (file) => readFileSync(file, "utf8")) {
+  const wrong = [];
+  const has = JSON.parse(read("package.json")).version;
+  if (has !== version) wrong.push(`package.json has version ${has}`);
+  for (const file of MANIFESTS()) {
+    const own = /^version = "(.+)"$/m.exec(read(file))?.[1];
+    if (own !== version) wrong.push(`${file} has version ${own}`);
+  }
+  if (!newsOf(read("CHANGELOG.md"), version)) wrong.push(`CHANGELOG.md has no part "## ${version}"`);
+  return wrong;
+}
+
+/** Whether main's own check passed for a commit: the one that ran because it came to main, and not that of a pull request. */
+export function wrongWithCheck(commit) {
+  const path = `repos/${REPO}/actions/workflows/check.yml/runs?head_sha=${commit}&branch=main&event=push`;
+  const [last] = JSON.parse(gh("api", path)).workflow_runs;
+  if (!last) return [`check didn't run on main for ${commit}`];
+  const how = last.conclusion ?? last.status;
+  return how === "success" ? [] : [`check on main says "${how}" for ${commit}: ${last.html_url}`];
+}
+
+if (import.meta.main) {
+  const [tag, commit] = process.argv.slice(2);
+  const wrong = [...wrongInFiles(versionOf(tag)), ...wrongWithCheck(commit)];
+  for (const why of wrong) console.error(`::error::${why}`);
+  if (wrong.length > 0) process.exit(1);
+  console.log(`${tag} may be released`);
+}

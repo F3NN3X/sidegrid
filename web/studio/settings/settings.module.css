@@ -104,6 +104,10 @@
   color: var(--dim);
 }
 
+.row > .why {
+  color: var(--bad);
+}
+
 .row label {
   color: var(--text);
   font-weight: 500;
@@ -237,27 +241,4 @@
 
 .found small {
   color: var(--dim);
-}
-
-.news {
-  display: grid;
-  gap: 8px;
-  max-width: 70ch;
-}
-
-.news > h3 {
-  margin-top: 10px;
-  font-size: 14px;
-}
-
-.point {
-  padding-left: 14px;
-  text-indent: -14px;
-}
-
-.point::before {
-  display: inline-block;
-  width: 14px;
-  content: "•";
-  text-indent: 0;
 }

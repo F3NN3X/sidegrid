@@ -9,7 +9,7 @@ const app = (window as { __TAURI_INTERNALS__?: Internals }).__TAURI_INTERNALS__;
 export const inApp = app !== undefined;
 
 /** What each window may ask for is in desktop/capabilities. */
-const call = (command: string, given?: object) => app?.invoke(command, given);
+export const call = (command: string, given?: object) => app?.invoke(command, given);
 
 export const minimise = () => call("plugin:window|minimize");
 /** Or back to the size it had. */
@@ -59,9 +59,12 @@ export const settingsChanged = () => call("settings_changed");
 /** The browser's own tools for the studio. The app opens them only while the settings want more written down. */
 export const openTools = () => call("open_tools");
 export const restartServer = () => call("restart_server");
+/** Whether the `sidegrid` command is in the terminal. Null for a copy that has none to put there. */
+export const readTerminal = async () => ((await call("terminal")) ?? null) as boolean | null;
+export const setTerminal = (on: boolean) => call("set_terminal", { on });
 /** Shows one of Sidegrid's own folders in Windows. */
 export const openFolder = (which: "logs" | "data") => call("open_folder", { which });
 /** Shows the folder of one of the user's own widgets in Windows. */
 export const openWidget = (id: string) => call("open_widget", { id });
 /** How far this window is with closing, when the app asked. */
-export const closing = (how: "asks" | "saves" | "done") => call("closing", { how });
+export const closing = (how: "asks" | "saves" | "done" | "unsaved" | "saved") => call("closing", { how });

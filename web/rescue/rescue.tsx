@@ -5,6 +5,8 @@ import { openFolder } from "../studio/frame/app.ts";
 import { ResetEverything } from "../studio/frame/reset-everything.tsx";
 import { Line } from "../studio/frame/title-line.tsx";
 import top from "../studio/frame/top.module.css";
+import { UpdateRow } from "../studio/frame/update/row.tsx";
+import { useUpdate } from "../studio/frame/update/state.ts";
 import { Button, Buttons } from "../ui/button.tsx";
 import { Field, Text } from "../ui/field.tsx";
 import { Icon } from "../ui/icon.tsx";
@@ -86,6 +88,8 @@ export function Rescue() {
   // Neither the program's file nor a window has anything to do with them.
   const areSettingsFirst = kind !== "missing" && kind !== "window";
   const theLog = <Log />;
+  // What stops Sidegrid itself can be put right in a newer version.
+  const isOfVersion = kind === "missing" || kind === "ends" || kind === "window";
   return (
     <Page>
       <header className={styles.head}>
@@ -121,8 +125,10 @@ export function Rescue() {
       {isPort && <div className={styles.card}>{port}</div>}
       {areSettingsFirst && settings}
       {(kind === "ends" || kind === "window") && <div className={styles.card}>{theLog}</div>}
+      {isOfVersion && <Newer />}
       <p className={styles.dim}>Sidegrid opens by itself as soon as it can.</p>
       <More>
+        {!isOfVersion && <Newer />}
         {!areSettingsFirst && settings}
         {!isPort && port}
         <Address
@@ -159,6 +165,18 @@ const Page = ({ children }: { children: ReactNode }) => (
     </main>
   </div>
 );
+
+/** Only for a copy that is updated. */
+function Newer() {
+  if (!useUpdate()?.installed) return null;
+  return (
+    <section className={styles.part}>
+      <h3>A newer version</h3>
+      <small>It can put right what is wrong here.</small>
+      <UpdateRow label="A newer version" />
+    </section>
+  );
+}
 
 /** What doesn't help with this, but can be what somebody looks for. */
 function More({ children }: { children: ReactNode }) {

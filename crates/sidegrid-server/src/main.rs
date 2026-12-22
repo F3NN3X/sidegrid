@@ -7,6 +7,8 @@ use std::process::ExitCode;
 const USAGE: &str = "usage: sidegrid-server [--app <pid> [program]]
        sidegrid-server --forget-agents
           takes what Sidegrid wrote out of the settings of the coding agents, before it is taken off this PC
+       sidegrid-server --forget-scripts
+          removes what Windows keeps for the scripts of packages, before it is taken off this PC
   SIDEGRID_DATA_DIR  the data folder
   SIDEGRID_PORT      the port, 0 for one that is free
   SIDEGRID_SOURCES   the only sources to read, such as clock,sensor-api
@@ -41,6 +43,15 @@ fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     if args == ["--forget-agents"] {
         return forget_agents();
+    }
+    if args == ["--forget-scripts"] {
+        return match sidegrid_scripts::remove_all_containers() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(why) => {
+                eprintln!("{why}");
+                ExitCode::from(serve::CANNOT)
+            }
+        };
     }
     let Some(by) = started_by(&args) else {
         eprintln!("{USAGE}");

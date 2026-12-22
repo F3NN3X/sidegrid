@@ -8,6 +8,7 @@ use crate::login;
 use crate::places::{self, Places};
 use crate::rescue::{self, Rescue};
 use crate::server::{Keeper, Wanted};
+use crate::updater;
 use sidegrid_server::log;
 use sidegrid_server::run_file::Run;
 use sidegrid_server::store::{self, disk};
@@ -145,6 +146,7 @@ pub fn settings_changed(app: AppHandle) {
     login::follow(app.state::<Keeper>().root(), &app.package_info().name);
     zoom(&app);
     follow_server(&app);
+    updater::follow(&app);
 }
 
 /// How large everything in our own windows is, as the settings say.

@@ -3,9 +3,9 @@ import { version } from "../../../package.json";
 import { Button } from "../../ui/button.tsx";
 import { Dialog } from "../../ui/dialog.tsx";
 import { Note } from "../../ui/note.tsx";
+import { Written } from "../frame/update/written.tsx";
 import { Link, Part, Plain } from "./part.tsx";
 import type { Row } from "./rows.ts";
-import styles from "./settings.module.css";
 
 export const Version = ({ row }: { row: Row }) => (
   <Part row={row}>
@@ -50,23 +50,6 @@ function Text({
 
 const news = () => import("../../../CHANGELOG.md?raw");
 const licences = () => import("./licences.txt?raw");
-
-/** The few things that are written in it: a heading, a point and a sentence. */
-const Written = ({ text }: { text: string }) => (
-  <div className={styles.news} data-copy>
-    {text.split("\n").map((line, at) => {
-      const key = `${at}`;
-      if (line.startsWith("## ")) return <h3 key={key}>{line.slice(3)}</h3>;
-      if (line.startsWith("- "))
-        return (
-          <p key={key} className={styles.point}>
-            {line.slice(2)}
-          </p>
-        );
-      return line && !line.startsWith("# ") ? <p key={key}>{line}</p> : null;
-    })}
-  </div>
-);
 
 export function News({ row }: { row: Row }) {
   const [isOpen, setOpen] = useState(false);
