@@ -1,0 +1,81 @@
+// The drawings and icons a page is drawn with: a theme's own, and where it has none, those that come with the page.
+import { own } from "../own";
+import { type Drawing, readDrawing } from "./drawing";
+import gaugeHex from "./ready/gauge-hex.svg?raw";
+import gaugeRing from "./ready/gauge-ring.svg?raw";
+import type { Whole } from "./whole";
+
+const files: Record<string, string> = import.meta.glob("../../../builtin/themes/classic/drawings/{art-*,bar}.svg", {
+  eager: true,
+  query: "?raw",
+  import: "default",
+});
+/** Classic's, by their names. */
+const CLASSIC = Object.fromEntries(
+  Object.entries(files).map(([path, text]) => [path.replace(/^.*\/|\.svg$/g, ""), text]),
+);
+/** Gauges a theme only names. The usual one, arc, needs no drawing. */
+const GAUGES: Record<string, string> = { ring: gaugeRing, hex: gaugeHex };
+
+export class Kit {
+  /** What isn't drawn as the theme has it, and why, in a sentence each. */
+  readonly said: string[] = [];
+  readonly #whole: Whole;
+  readonly #own = new Map<string, Drawing>();
+  readonly #icons = new Map<string, Drawing>();
+  readonly #ready = new Map<string, Drawing | undefined>();
+
+  constructor(whole: Whole) {
+    this.#whole = whole;
+    const { drawings, icons } = whole.files;
+    const read = (all: Record<string, string>, into: Map<string, Drawing>, what: string) => {
+      for (const [name, text] of Object.entries(all))
+        try {
+          into.set(name, readDrawing(text, whole.palette));
+        } catch (error) {
+          const why = error instanceof Error ? error.message : String(error);
+          this.said.push(`The ${what} ${name} isn't drawn: ${why}.`);
+        }
+    };
+    read(drawings, this.#own, "drawing");
+    read(icons, this.#icons, "icon");
+  }
+
+  /** One of the theme's own, by its name. */
+  own = (name: string): Drawing | undefined => this.#own.get(name);
+
+  icon = (name: string): Drawing | undefined => this.#icons.get(name);
+
+  /** For a kind of weather. Undefined when nobody has one. */
+  art = (kind: string): Drawing | undefined => this.own(`art-${kind}`) ?? this.#from(CLASSIC, `art-${kind}`);
+
+  /** For the bars, or undefined when they are only filled. */
+  bar(): Drawing | undefined {
+    const found =
+      this.own("bar") ?? (this.#whole.elements.bar?.style === "cells" ? this.#from(CLASSIC, "bar") : undefined);
+    return found?.cell && found;
+  }
+
+  /** For a gauge, or undefined for a plain ring. `number` says which it is on the page, for a theme that deals out several. */
+  gauge(number: () => number): Drawing | undefined {
+    const { style = "arc", vary = [] } = this.#whole.elements.gauge ?? {};
+    const dealt = Array.isArray(vary) && vary.length > 0 ? this.own(vary[number() % vary.length]) : undefined;
+    const found = dealt ?? this.own("gauge");
+    return found?.slots.has("number") ? found : this.#from(GAUGES, style);
+  }
+
+  #from(all: Record<string, string>, name: string): Drawing | undefined {
+    const known = this.#ready.get(name);
+    const text = own(all, name);
+    if (known || text === undefined || this.#ready.has(name)) return known;
+    let made: Drawing | undefined;
+    try {
+      made = readDrawing(text, this.#whole.palette);
+    } catch (error) {
+      // It is our own, so it is the theme's colours it can't be drawn in.
+      console.info(`The drawing ${name} isn't there in this theme: ${error}`);
+    }
+    this.#ready.set(name, made);
+    return made;
+  }
+}

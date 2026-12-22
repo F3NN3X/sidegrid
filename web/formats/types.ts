@@ -8030,6 +8030,10 @@ export interface WireOffer {
    */
   code: boolean;
   /**
+   * A theme in it has something that moves, so it may flash: a loop in a drawing, or an effect.
+   */
+  moves: boolean;
+  /**
    * no: it can go in as it is. yes: the user says yes first. hold: with a hold.
    */
   ask: "no" | "yes" | "hold";

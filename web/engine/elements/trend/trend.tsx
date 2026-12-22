@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { Trend } from "../../../formats/types";
 import type { Scope, Shown } from "../../scope";
+import { wobbly } from "../../theme/shape";
 import { format, joined } from "../../values/format";
 import type { Point } from "../../values/past";
 import type { Look } from "../../values/readers";
@@ -11,6 +12,9 @@ import { Line } from "../text/text";
 
 /** What the lines are drawn in. The browser stretches it to the size the graph has, so another size draws nothing again. */
 const [WIDTH, HEIGHT] = [1000, 100];
+/** How many columns there are in a graph that is made of columns. */
+const COLUMNS = 48;
+const COLUMNED = new Set(["bars", "dots", "segments"]);
 
 interface Drawn {
   points: Point[];
@@ -32,8 +36,8 @@ function scaleOf({ ends, how }: Shown, drawn: Drawn[]): Scale {
   return { low: ends.low ?? low, high: ends.high ?? high };
 }
 
-/** The line through the points as path data, and the same closed along the bottom. A gap in the readings is a gap in the line. */
-function lines({ points, from, to }: Drawn, { low, high }: Scale, isLog: boolean): [line: string, area: string] {
+/** Where a reading stands in the drawing. */
+function placing({ from, to }: Drawn, { low, high }: Scale, isLog: boolean) {
   const on = (value: number) => (isLog ? Math.sign(value) * Math.log10(Math.abs(value) + 1) : value);
   const [bottom, top] = [on(low), on(high)];
   const x = (at: number) => (((at - from) / (to - from)) * WIDTH).toFixed(1);
@@ -41,13 +45,53 @@ function lines({ points, from, to }: Drawn, { low, high }: Scale, isLog: boolean
     const share = (on(value) - bottom) / (top - bottom || 1);
     return ((1 - Math.min(Math.max(share, 0), 1)) * HEIGHT).toFixed(2);
   };
+  return { x, y };
+}
+type Placing = ReturnType<typeof placing>;
+
+/** The columns of a graph that is made of those, each as high as the middle of its readings. */
+function columns({ points, from, to }: Drawn, { y }: Placing): string {
+  const all = Array.from({ length: COLUMNS }, () => ({ sum: 0, count: 0 }));
+  for (const [at, value] of points) {
+    const column = all[Math.min(Math.max(Math.floor(((at - from) / (to - from)) * COLUMNS), 0), COLUMNS - 1)];
+    if (value === null) continue;
+    column.sum += value;
+    column.count++;
+  }
+  // Between two readings that are further apart than a column is wide, the one before holds.
+  let last: string | undefined;
+  return all
+    .map(({ sum, count }, i) => {
+      if (count > 0) last = y(sum / count);
+      return last === undefined ? "" : `M${(((i + 0.5) / COLUMNS) * WIDTH).toFixed(1)} ${HEIGHT}V${last}`;
+    })
+    .join("");
+}
+
+/** A line that wavers as one drawn by hand does: only some of its points, and those not quite in their places. */
+function byHand(drawn: Drawn, { x, y }: Placing): string {
+  const next = wobbly(7);
+  const points = drawn.points.filter((_, i) => i % 3 === 0 || i === drawn.points.length - 1);
+  let isOn = false;
+  return points
+    .map(([at, value]) => {
+      const before = isOn ? "L" : "M";
+      isOn = value !== null;
+      return value === null ? "" : `${before}${x(at)} ${(Number(y(value)) + next() * 1.5).toFixed(2)}`;
+    })
+    .join("");
+}
+
+/** The line through the points as path data, and the same closed along the bottom. A gap in the readings is a gap in the line. */
+function lines({ points, to }: Drawn, { x, y }: Placing, isStepped: boolean): [line: string, area: string] {
   let [line, area] = ["", ""];
   let first: string | undefined;
   points.forEach(([at, value], i) => {
     if (value === null) return;
     const here = `${x(at)} ${y(value)}`;
-    line += `${first === undefined ? "M" : "L"}${here}`;
-    area += first === undefined ? `M${x(at)} ${HEIGHT}L${here}` : `L${here}`;
+    const step = isStepped ? `H${x(at)}V${y(value)}` : `L${here}`;
+    line += first === undefined ? `M${here}` : step;
+    area += first === undefined ? `M${x(at)} ${HEIGHT}L${here}` : step;
     first ??= x(at);
     // The last one holds until now, and one before a gap until that begins.
     const next = points[i + 1];
@@ -59,6 +103,12 @@ function lines({ points, from, to }: Drawn, { low, high }: Scale, isLog: boolean
   });
   return [line, area];
 }
+
+/** Where the line is now. */
+const leadOf = ({ points, to }: Drawn, { x, y }: Placing) => {
+  const last = points.at(-1)?.[1];
+  return typeof last === "number" ? `M${x(to)} ${y(last)}h0` : "";
+};
 
 /** The three places of the scale that are named: the highest, the middle and the lowest. */
 function axis(nodes: Element[], { low, high }: Scale, { how: { way } }: Shown, scope: Scope) {
@@ -84,13 +134,17 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
     const places = [...node.querySelectorAll(".axis > span")];
     return (look: Look) => {
       const all = reads.map((read) => read(look));
+      const { style = "area", lead = "none" } = scope.worn(look)?.whole.elements.trend ?? {};
       const first = all[0].now;
       const scale = scaleOf(first, all);
       all.forEach((one, i) => {
-        const [line, area] = lines(one, scale, spec.scale === "log");
-        const [below, above] = drawings[i].children;
-        mark(above, "d", line);
+        const at = placing(one, scale, spec.scale === "log");
+        const [below, above, end] = drawings[i].children;
+        const isColumned = COLUMNED.has(style);
+        const [line, area] = isColumned ? [columns(one, at), ""] : lines(one, at, style === "steps");
+        mark(above, "d", style === "hand" ? byHand(one, at) : line);
         mark(below, "d", area);
+        mark(end, "d", lead === "none" || isColumned ? undefined : leadOf(one, at));
         if (i === 0 && !spec.roles) mark(drawings[i], "data-role", one.now.role);
       });
       mark(node, "data-old", first.isOld ? "" : undefined);
@@ -111,10 +165,12 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
         )}
         <div className="plot">
           <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
+            <path className="grid" d={`M0 0H${WIDTH}M0 ${HEIGHT / 2}H${WIDTH}M0 ${HEIGHT}H${WIDTH}`} />
             {names.map((name, i) => (
               <g key={name} className="lines" data-role={roleOf(i)}>
                 <path className="area" />
                 <path className="line" />
+                <path className="lead" />
               </g>
             ))}
           </svg>

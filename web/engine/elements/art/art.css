@@ -1,0 +1,25 @@
+.art {
+  --size: 24px;
+  display: block;
+  align-self: center;
+  width: calc(var(--size) * var(--text));
+  aspect-ratio: 1;
+}
+.art[data-size="XS"] {
+  --size: 16px;
+}
+.art[data-size="S"] {
+  --size: 20px;
+}
+.art[data-size="M"] {
+  --size: 28px;
+}
+.art[data-size="L"] {
+  --size: 44px;
+}
+.art[data-size="XL"] {
+  --size: 80px;
+}
+.art[data-size="XXL"] {
+  --size: 120px;
+}

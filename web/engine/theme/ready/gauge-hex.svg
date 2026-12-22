@@ -1,0 +1,6 @@
+<svg viewBox="0 0 100 100" aria-hidden="true">
+<path d="M34 89.5 11 50 34 10.5H66L89 50 66 89.5" fill="none" stroke="track" stroke-width="7"/>
+<path data-stroke="value" d="M34 89.5 11 50 34 10.5H66L89 50 66 89.5" fill="none" stroke="level" stroke-width="7"/>
+<rect data-slot="number" x="22" y="34" width="56" height="27"/>
+<rect data-slot="label" x="26" y="63" width="48" height="12"/>
+</svg>

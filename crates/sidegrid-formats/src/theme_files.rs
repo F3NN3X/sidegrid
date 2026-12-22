@@ -9,7 +9,7 @@ use crate::theme;
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::io::Read;
+use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 
 /// All the files of a theme together, over this, are a warning.
@@ -18,13 +18,14 @@ const LARGEST_THEME: u64 = 5_000_000;
 pub(crate) const LARGEST_SCRIPT: u64 = 256 * 1024;
 
 /// `dir` is the theme's folder in the package at `root`. `complete` is whether it must draw everything the app asks a theme for.
+/// The findings, and whether the theme has something that moves: a loop in a drawing, or an effect.
 pub(crate) fn check(
     root: &Path,
     dir: &Path,
     doc: &Value,
     setup: &Setup,
     complete: bool,
-) -> Vec<Sink> {
+) -> (Vec<Sink>, bool) {
     let (used, gauges) = theme::drawings_named(doc);
     let mut run = Files {
         root,
@@ -35,6 +36,7 @@ pub(crate) fn check(
         used,
         gauges,
         sinks: Vec::new(),
+        moves: doc["effects"].as_object().is_some_and(|e| !e.is_empty()),
         lists: std::collections::HashMap::new(),
     };
     run.drawings(complete);
@@ -43,7 +45,7 @@ pub(crate) fn check(
     run.fonts();
     run.images();
     run.size();
-    run.sinks
+    (run.sinks, run.moves)
 }
 
 struct Files<'a> {
@@ -55,6 +57,7 @@ struct Files<'a> {
     used: BTreeSet<String>,
     gauges: BTreeSet<String>,
     sinks: Vec<Sink>,
+    moves: bool,
     /// What each folder holds, listed once.
     lists: std::collections::HashMap<String, Vec<Entry>>,
 }
@@ -91,6 +94,38 @@ pub(crate) fn raster(end: &str, bytes: &[u8]) -> Option<(bool, &'static str)> {
         )),
         _ => None,
     }
+}
+
+/// The parts a PNG or a WebP is looked through for: a picture has a few.
+const MOST_PARTS: usize = 200;
+
+/// Whether a picture has several pictures in it that are shown one after the other. Only the heads of its parts are read.
+pub(crate) fn is_animated(mut file: impl Read + Seek) -> bool {
+    let mut head = [0; 21];
+    if file.read_exact(&mut head).is_err() {
+        return false;
+    }
+    if head.starts_with(b"RIFF") {
+        return head.get(8..16) == Some(b"WEBPVP8X") && head[20] & 2 != 0;
+    }
+    if !head.starts_with(b"\x89PNG") || file.seek(SeekFrom::Start(8)).is_err() {
+        return false;
+    }
+    for _ in 0..MOST_PARTS {
+        let mut part = [0; 8];
+        if file.read_exact(&mut part).is_err() || part.ends_with(b"IDAT") {
+            return false;
+        }
+        if part.ends_with(b"acTL") {
+            return true;
+        }
+        let long = u32::from_be_bytes([part[0], part[1], part[2], part[3]]);
+        if file.seek(SeekFrom::Current(i64::from(long) + 4)).is_err() {
+            return false;
+        }
+    }
+    // Nobody looks further than this for where its picture begins.
+    true
 }
 
 /// Width and height of a picture, from its header.
@@ -204,12 +239,10 @@ impl Files<'_> {
                 continue;
             };
             match read_text(&entry.path, drawing::LARGEST as u64) {
-                Ok(text) => drawing::check(
-                    &text,
-                    Kind::of(stem, &self.gauges),
-                    &self.colours,
-                    &mut sink,
-                ),
+                Ok(text) => {
+                    let kind = Kind::of(stem, &self.gauges);
+                    self.moves |= drawing::check(&text, kind, &self.colours, &mut sink);
+                }
                 Err(why) => sink.error(Rule::Format, "", why, "save it as UTF-8"),
             }
             if !drawing::known(stem) && !self.used.contains(stem) {
@@ -368,7 +401,9 @@ impl Files<'_> {
                 "png" | "jpg" | "jpeg" | "webp" => raster(ext, &bytes),
                 "svg" => {
                     match read_text(&entry.path, drawing::LARGEST as u64) {
-                        Ok(text) => drawing::check(&text, Kind::Picture, &self.colours, &mut sink),
+                        Ok(text) => {
+                            _ = drawing::check(&text, Kind::Picture, &self.colours, &mut sink);
+                        }
                         Err(why) => sink.error(Rule::Format, "", why, "save it as UTF-8"),
                     }
                     None
@@ -406,7 +441,7 @@ impl Files<'_> {
                         format!("the picture is {w} by {h} pixels, and {MOST_PIXELS} a side is the most"),
                         "make it smaller",
                     ),
-                    Some(_) => {}
+                    Some(_) => still(&entry, &mut sink),
                 },
                 None => {}
             }
@@ -470,15 +505,30 @@ pub(crate) fn icon(entry: &Entry, named: &[&str], colours: &BTreeSet<String>, si
         );
     }
     match read_text(&entry.path, drawing::LARGEST as u64) {
-        Ok(text) => drawing::check(&text, Kind::Icon, colours, sink),
+        Ok(text) => _ = drawing::check(&text, Kind::Icon, colours, sink),
         Err(why) => sink.error(Rule::Format, "", why, "save it as UTF-8"),
     }
 }
 
-/// A picture that is an SVG, outside a theme: the package's icon, or a file of a widget or a screen.
+/// Refuses a picture that moves by itself.
+fn still(entry: &Entry, sink: &mut Sink) {
+    if fs::File::open(&entry.path).is_ok_and(is_animated) {
+        sink.error(
+            Rule::Fast,
+            "",
+            "the picture is animated, and nobody can say how often it flashes",
+            "save one picture of it; what moves is a drawing with data-loop, or an effect",
+        );
+    }
+}
+
+/// A picture outside a theme: the package's icon, or a file of a widget or a screen.
 pub(crate) fn picture(entry: &Entry, sink: &mut Sink) {
+    if !entry.name.ends_with(".svg") {
+        return still(entry, sink);
+    }
     match read_text(&entry.path, drawing::LARGEST as u64) {
-        Ok(text) => drawing::check(&text, Kind::Picture, &BTreeSet::new(), sink),
+        Ok(text) => _ = drawing::check(&text, Kind::Picture, &BTreeSet::new(), sink),
         Err(why) => sink.error(Rule::Format, "", why, "save it as UTF-8"),
     }
 }

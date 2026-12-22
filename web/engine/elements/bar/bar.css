@@ -25,6 +25,13 @@
   height: 100%;
   transform: translateX(calc((var(--share, 0) - 1) * 100%));
 }
+/* A theme's own cells are drawn in its place, and what the bar is filled with would hide those that aren't lit. */
+.stage.stage.stage .bar[data-cells] {
+  background: none;
+}
+.bar[data-cells] > [data-part="bar-fill"] {
+  visibility: hidden;
+}
 .bar[data-upright] {
   width: calc(var(--size) * var(--heading));
   height: auto;

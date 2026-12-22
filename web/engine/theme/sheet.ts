@@ -1,11 +1,12 @@
 // A theme as one style sheet for the whole stage, and a small theme for the cards that differ from it. Selectors are only ever made of the
 // words of the format, and every value goes in as one property.
 import type { Box, Card, Style } from "../../formats/types";
-import { boxRules, type Rules } from "./box";
+import { own } from "../own";
+import { boxRules, isDressed, type Painting, type Rules } from "./box";
 import { type Palette, READ, readOnAll, resolve } from "./colors";
-import { behind, filling, isRole, paint, within } from "./paint";
-import { type Families, familyOf, textRules } from "./text";
-import { behindCards, QUIET, recolored, STATES, type Whole, WIDENS } from "./whole";
+import { backgroundRules, behind, filling, isRole, type Pictures, paint, within } from "./paint";
+import { digitOf, type Families, familyOf, textRules } from "./text";
+import { behindCards, plainWeight, QUIET, recolored, STATES, type Whole, WIDENS } from "./whole";
 
 /** Parts that hold text of other parts: what a theme says of the text in them holds for that. */
 const HOLDERS = new Set(["card", "heading", "row", "row-head", "tile", "button", "toggle", "tab", "alert", "island"]);
@@ -56,6 +57,38 @@ function places(part: string, states: string[], host: string | undefined): strin
   return all;
 }
 
+const isQuietIn = (states: string[]) => states.every((state) => QUIET.has(state));
+/** Where the rule of a part in these states stands among the others. */
+const orderOf = (states: string[]) => ({
+  order: states.length === 0 ? BASE : isQuietIn(states) ? WHERE : LOUD,
+  rank: states.length * STATES.length + Math.max(0, ...states.map((state) => STATES.indexOf(state))),
+});
+const inOrder = (a: { order: number; rank?: number }, b: { order: number; rank?: number }) =>
+  a.order - b.order || (a.rank ?? 0) - (b.rank ?? 0);
+
+/** One of the boxes a part can have, and where it has it. */
+export interface Boxed {
+  selector: string;
+  box: Box;
+}
+
+/** The boxes of each part that has something to draw which CSS hasn't, in the order in which each adds to those before it. */
+export function boxesOf({ styles }: Whole): Map<string, Boxed[]> {
+  const all = [...styles].flatMap(([key, { box }]) => {
+    const [part, ...states] = key.split(":");
+    const selectors = box && places(part, states, undefined);
+    return selectors ? [{ part, box, selector: selectors.join(", "), ...orderOf(states) }] : [];
+  });
+  const vary = styles.get("card")?.vary ?? [];
+  for (const [i, box] of vary.entries())
+    all.push({ part: "card", box, selector: `${partIs("card")}[data-vary="${i}"]`, order: WHERE, rank: 0 });
+  const dressed = new Set(all.filter(({ box }) => isDressed(box)).map(({ part }) => part));
+  const found = new Map<string, Boxed[]>();
+  for (const { part, box, selector } of all.sort(inOrder))
+    if (dressed.has(part)) found.set(part, [...(found.get(part) ?? []), { selector, box }]);
+  return found;
+}
+
 /** The colours that can be read on these backgrounds, for everything that stands there. */
 function readable(palette: Palette, backgrounds: string[]): Rules {
   const [text, shape] = [readOnAll(palette, backgrounds, 4.5), readOnAll(palette, backgrounds, 3)];
@@ -78,12 +111,21 @@ function merged(styles: Whole["styles"], key: string): { box: Box; text: NonNull
   };
 }
 
+/** How much bolder a line round its letters makes a text, in em for each 100 of its weight. */
+const BOLDER = 0.012;
+/** What a value means makes no text wider, so a bolder one gets a line round its letters: that takes no room. */
+function bolder(weight: unknown, plain: number, { outline }: NonNullable<Style["text"]>): Rules {
+  const more = (within(weight, 100, 900) ?? plain) - plain;
+  return more > 0 && !outline ? { "-webkit-text-stroke": `${((more / 100) * BOLDER).toFixed(3)}em currentcolor` } : {};
+}
+
 /** What a card has that differs from the theme's. */
 export type Own = Pick<Card, "colors" | "opacity" | "surface">;
 
 interface Sheet {
   whole: Whole;
   palette: Palette;
+  pictures?: Pictures;
   families: Families;
   /** What the cards stand on. */
   ground: string[];
@@ -92,7 +134,7 @@ interface Sheet {
 }
 
 /** The look of a card's own box, when the user wants less of it. */
-function surfaced(style: Style, surface: Own["surface"]): Style {
+export function surfaced(style: Style, surface: Own["surface"]): Style {
   if (surface !== "plain" && surface !== "none") return style;
   const none: Box = { line: null, ...(surface === "none" && { fill: null, shadow: null, glow: null, glass: 0 }) };
   const less = (box: Box): Box =>
@@ -102,7 +144,7 @@ function surfaced(style: Style, surface: Own["surface"]): Style {
   return { ...style, box: { ...less(style.box ?? {}), ...none }, vary };
 }
 
-function* rulesOf({ whole, palette, families, ground, card }: Sheet): Generator<Rule> {
+function* rulesOf({ whole, palette, pictures, families, ground, card }: Sheet): Generator<Rule> {
   const host = card && `[data-dress="${card.id}"]`;
   const styles = new Map(whole.styles);
   for (const [key, style] of styles) if (/^card\b/.test(key)) styles.set(key, surfaced(style, card?.own.surface));
@@ -117,48 +159,46 @@ function* rulesOf({ whole, palette, families, ground, card }: Sheet): Generator<
     const selectors = places(part, states, host);
     if (!selectors) continue;
     const { box, text } = merged(styles, key);
-    const [isCard, isQuiet] = [part === "card", states.every((state) => QUIET.has(state))];
-    const rank = states.length * STATES.length + Math.max(0, ...states.map((state) => STATES.indexOf(state)));
+    const [isCard, isQuiet] = [part === "card", isQuietIn(states)];
+    const { order, rank } = orderOf(states);
     const fields = Object.keys(style.box ?? {});
     // What a value means moves nothing, so its text stays as wide as it is.
     const written = Object.keys(style.text ?? {}).filter((field) => isQuiet || !WIDENS.has(field));
     const isIcon = part === "icon";
     const isPlain = isIcon || Boolean(box.fill);
-    const given = { form: isIcon ? "shape" : "text", palette, families, part, isPlain } as const;
+    const given = { form: isIcon ? "shape" : "text", palette, pictures, families, part, isPlain } as const;
     const isGround = fields.includes("fill") && !NO_GROUND.has(part);
     const back = isCard ? share(behind(box.fill, ground, palette)) : behind(box.fill, under, palette);
-    yield {
-      order: states.length === 0 ? BASE : isQuiet ? WHERE : LOUD,
-      rank,
-      selector: selectors.join(", "),
-      rules: {
-        ...boxRules(box, fields, palette, isCard),
-        ...textRules(text, written, given),
-        ...(isGround ? readable(palette, back) : undefined),
-      },
+    const rules: Rules = {
+      ...boxRules(box, fields, { palette, pictures, isCard }),
+      ...textRules(text, written, given),
+      ...(isGround ? readable(palette, back) : undefined),
     };
+    const bold = isQuiet ? {} : bolder(style.text?.weight, plainWeight(styles, part), text);
+    Object.assign(rules, bold);
+    yield { order, rank, selector: selectors.join(", "), rules };
     const reach = written.filter((field) => REACH.includes(field));
     // What a card says of its text is what the parts on it begin with, and not what they are.
-    if (!HOLDERS.has(part) || reach.length === 0 || (isCard && isQuiet)) continue;
+    if (!HOLDERS.has(part) || (reach.length === 0 && Object.keys(bold).length === 0) || (isCard && isQuiet)) continue;
     yield {
       order: isQuiet ? REACHED : WITHIN,
       rank,
       selector: selectors.map((one) => `${one} ${INSIDE}`).join(", "),
-      rules: textRules(text, reach, { ...given, isPlain: true }),
+      rules: { ...textRules(text, reach, { ...given, isPlain: true }), ...bold },
     };
   }
-  yield* dealt(styles, palette, host);
+  yield* dealt(styles, { palette, pictures, isCard: true }, host);
 }
 
 /** The variants of the card. Which one a card has is on it: see stage.tsx. */
-function* dealt(styles: Whole["styles"], palette: Palette, host = ""): Generator<Rule> {
+function* dealt(styles: Whole["styles"], painting: Painting, host = ""): Generator<Rule> {
   const { vary, box } = styles.get("card") ?? {};
   if (!vary) return;
-  for (const [i, own] of vary.entries())
+  for (const [i, one] of vary.entries())
     yield {
       order: WHERE,
       selector: `${partIs("card")}${host}[data-vary="${i}"]`,
-      rules: boxRules({ ...box, ...own }, Object.keys(own), palette, true),
+      rules: boxRules({ ...box, ...one }, Object.keys(one), painting),
     };
 }
 
@@ -169,6 +209,34 @@ function* elementRules({ whole, palette, families }: Sheet): Generator<Rule> {
   const [wide, line] = [within(trend?.width, 0.5, 8) ?? 2, within(whole.icons.width, 0.5, 4) ?? 2];
   yield { order: BASE, selector: ".trend .line", rules: { "stroke-width": String(wide) } };
   yield { order: BASE, selector: ".trend .area", rules: { opacity: String(fill / 100) } };
+  // One column in 48, with a little room between them.
+  const column = `calc(100cqw / 48 * ${trend?.style === "dots" ? 0.45 : 0.72})`;
+  const pitch = within(trend?.pitch, 2, 40) ?? 5;
+  const columned: Record<string, Rules> = {
+    bars: { "stroke-width": column },
+    segments: { "stroke-width": column, "stroke-dasharray": `${pitch * 0.6} ${pitch * 0.4}` },
+    dots: { "stroke-width": column, "stroke-linecap": "round", "stroke-dasharray": "0 calc(100cqw / 48)" },
+  };
+  const columns = own(columned, trend?.style ?? "");
+  if (columns) yield { order: BASE, selector: ".trend .line", rules: columns };
+  if (trend?.grid && trend.grid !== "none")
+    yield {
+      order: BASE,
+      selector: ".trend .grid",
+      rules: { display: "inline", "stroke-dasharray": trend.grid === "dashed" ? "4 5" : "none" },
+    };
+  if (trend?.lead && trend.lead !== "none") {
+    // The end of the line has room for it.
+    yield { order: BASE, selector: ".trend .plot > svg", rules: { width: "calc(100% - 4px)" } };
+    yield {
+      order: BASE,
+      selector: ".trend .lead",
+      rules: {
+        "stroke-linecap": trend.lead === "dot" ? "round" : "square",
+        "stroke-width": trend.lead === "dot" ? "8" : "6",
+      },
+    };
+  }
   yield { order: BASE, selector: partIs("icon"), rules: { "stroke-width": String(line) } };
   // Fonts of the same size aren't equally large: letters are made as high as those of the usual one, and so are digits.
   if (families.size > 0) {
@@ -182,27 +250,29 @@ function* elementRules({ whole, palette, families }: Sheet): Generator<Rule> {
       selector: '.trend .lines:not([data-role="warning"], [data-role="danger"], [data-role^="series"])',
       rules: { "--shape-level": color },
     };
+  for (const [part, isThere] of [
+    ["index", heading?.number],
+    ["rule", heading?.rule],
+  ] as const)
+    if (isThere) yield { order: BASE, selector: `${partIs("heading")} > ${partIs(part)}`, rules: { display: "block" } };
   if (heading?.icon === false)
     yield { order: BASE, selector: `${partIs("heading")} > ${partIs("icon")}`, rules: { display: "none" } };
 }
 
 /** What the stage has itself, or a card with a palette of its own. */
-function rootRules({ whole, palette, families, ground, card }: Sheet): Rules {
+function rootRules({ whole, palette, pictures, families, ground, card }: Sheet): Rules {
   const rules: Rules = Object.fromEntries(
     Object.entries(palette).flatMap(([name, color]) => (isRole(name) ? [[`--own-${name}`, color]] : [])),
   );
   Object.assign(rules, readable(palette, behind(whole.styles.get("card")?.box?.fill, ground, palette)));
   rules.color = "var(--text-text)";
+  if (!card) rules["--digit"] = digitOf(merged(whole.styles, "number:dial").text, families).toFixed(3);
   if (card) {
     const solid = within(card.own.opacity, 0, 100);
     return solid === undefined ? rules : { ...rules, "--solid": `${solid}%` };
   }
-  const fill = filling(whole.background.fill, "own", palette);
-  if (fill) {
-    rules["background-color"] = fill.color;
-    rules["background-image"] = fill.images.map(([image]) => image).join(", ") || "none";
-    if (fill.images.length > 0) rules["background-size"] = fill.images.map(([, size]) => size).join(", ");
-  }
+  const fill = filling(whole.background.fill, "own", palette, { pictures });
+  if (fill) Object.assign(rules, backgroundRules(fill));
   const body = familyOf("body", families);
   if (body) rules["font-family"] = body;
   return rules;
@@ -225,7 +295,7 @@ const TAKES_ROOM = new Set([
 function made(sheet: Sheet): { sheet: CSSStyleSheet; shape: string } {
   const root = sheet.card ? ".stage.stage.stage" : ".stage.stage";
   const all = [...rulesOf(sheet), ...(sheet.card ? [] : elementRules(sheet))];
-  all.sort((a, b) => a.order - b.order || (a.rank ?? 0) - (b.rank ?? 0));
+  all.sort(inOrder);
   const to = new CSSStyleSheet();
   const shape: unknown[] = [];
   const put = (selector: string, rules: Rules) => {
@@ -243,34 +313,47 @@ function made(sheet: Sheet): { sheet: CSSStyleSheet; shape: string } {
 }
 
 /** The sheet of a stage; and what of it decides the size of a card, so that another palette finds none again. */
-export const themeSheet = (whole: Whole, families: Families) =>
-  made({ whole, palette: whole.palette, families, ground: behindCards(whole) });
+export const themeSheet = (whole: Whole, families: Families, pictures?: Pictures) =>
+  made({ whole, palette: whole.palette, pictures, families, ground: behindCards(whole) });
 
 /** The most cards with something of their own that are kept, for who tries one colour after another. */
 const MOST = 60;
 type Dressed = {
   id: number;
   sheet: CSSStyleSheet;
+  /** Its colours, when they are its own. */
+  palette?: Palette;
   /** Its colours that are none here. */
   lost: string[];
 };
 const kept = new WeakMap<Whole, Map<string, Dressed>>();
 let last = 0;
 
+interface Dress {
+  whole: Whole;
+  families: Families;
+  pictures?: Pictures;
+  /** What the cards stand on, when that isn't the theme's background. */
+  ground?: string[];
+}
+
 /** The sheet of a card that differs from the others, and the number it is found by. Undefined for one that doesn't. */
-export function cardSheet(whole: Whole, families: Families, own: Own): Dressed | undefined {
+export function cardSheet(
+  { whole, families, pictures, ground = behindCards(whole) }: Dress,
+  own: Own,
+): Dressed | undefined {
   const { colors = {}, opacity, surface = "theme" } = own;
   if (Object.keys(colors).length === 0 && opacity === undefined && surface === "theme") return undefined;
   const all = kept.get(whole) ?? new Map<string, Dressed>();
   kept.set(whole, all);
-  const key = JSON.stringify([colors, opacity, surface, [...families]]);
+  const key = JSON.stringify([colors, opacity, surface, ground, [...families]]);
   const known = all.get(key);
   if (known) return known;
   const { colors: changed, lost } = recolored(whole.colors, colors);
   const palette = resolve(changed);
   const card = { id: ++last, own };
-  const { sheet } = made({ whole, palette, families, ground: behindCards(whole), card });
+  const { sheet } = made({ whole, palette, pictures, families, ground, card });
   if (all.size >= MOST) all.delete(all.keys().next().value as string);
-  all.set(key, { id: card.id, sheet, lost });
+  all.set(key, { id: card.id, sheet, lost, palette: Object.keys(colors).length > 0 ? palette : undefined });
   return all.get(key);
 }

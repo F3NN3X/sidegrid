@@ -1,8 +1,9 @@
-// A box as CSS. What CSS has no way for, such as a cut corner or an ornament, gets the plain thing that is nearest to it, and its name is
-// said, so that it can be drawn over it.
+// A box as CSS. What CSS has no way for, such as a cut corner, gets the plain thing that is nearest to it until surface.ts has drawn it at
+// its real size.
 import type { Box, Line, LineStyle, Shadow, Shadows } from "../../formats/types";
 import type { Palette } from "./colors";
-import { filling, paint, within } from "./paint";
+import { backgroundRules, filling, type Pictures, paint, within } from "./paint";
+import { type Corner, cornersOf } from "./shape";
 
 /** Properties of a sheet and their values. */
 export type Rules = Record<string, string>;
@@ -10,61 +11,48 @@ export type Rules = Record<string, string>;
 /** More than half of any box: both ends of it are round then. */
 const PILL = "9999px";
 
-/** A corner as its width and its height, and whether it is one that CSS has. */
-function corner(one: unknown): { across: string; down: string; isOdd: boolean } | undefined {
-  const same = (size: string, isOdd = false) => ({ across: size, down: size, isOdd });
-  const px = within(one, 0, 1000);
-  if (px !== undefined) return same(`${px}px`);
-  if (one === "square") return same("0px");
-  if (typeof one !== "string") return undefined;
-  const [, kind, size, unit, other, otherUnit] =
-    /^(squircle|round|cut|notch|scoop) (\d+(?:\.\d+)?)(%?)(?: (\d+(?:\.\d+)?)(%?))?$/.exec(one) ?? [];
-  if (kind === undefined) return undefined;
-  const isOdd = kind !== "round";
-  const long = (number: string, unit: string) => `${within(Number(number), 0, unit ? 100 : 1000)}${unit || "px"}`;
-  if (other !== undefined) return { across: long(size, unit), down: long(other, otherUnit), isOdd };
+/** A corner as CSS has it: how wide and how high it is. */
+function radius({ isPair, across, down, isShare }: Corner): [across: string, down: string] {
+  const long = (size: number, isShare: boolean) => (isShare ? `${size * 100}%` : `${size}px`);
+  if (isPair) return [long(across, isShare[0]), long(down, isShare[1])];
   // One share is of the shorter side, and CSS only has that for half of it.
-  if (unit) return Number(size) >= 50 ? same(PILL, isOdd) : same(long(size, unit), true);
-  return same(long(size, ""), isOdd);
+  const size = isShare[0] && across >= 0.5 ? PILL : long(across, isShare[0]);
+  return [size, size];
 }
 
-const cornersOf = (box: Box) => {
-  const all = [box.corners ?? 0].flat().map(corner);
-  const isWhole = (all.length === 1 || all.length === 4) && !all.includes(undefined);
-  return isWhole ? (all as NonNullable<(typeof all)[0]>[]) : undefined;
-};
+/** One that CSS hasn't: cut, or round by a share of the shorter side. */
+const isOddCorner = ({ kind, isPair, across, isShare }: Corner) =>
+  across > 0 && (kind !== "round" || (!isPair && isShare[0] && across < 0.5));
 
 const SIDES = { top: [0, 1], right: [-1, 0], bottom: [0, -1], left: [1, 0] } as const;
 type Side = keyof typeof SIDES;
 
-const styled = (line: Line): LineStyle | null => (typeof line === "string" ? { color: line } : line);
+export const styled = (line: Line): LineStyle | null => (typeof line === "string" ? { color: line } : line);
 
 interface Edge {
   /** A line drawn as shadows inside the box, so a state that has one moves nothing. */
   shadows: string[];
   outline?: string;
   width: number;
-  isOdd: boolean;
 }
 
 function edge(line: Line, palette: Palette): Edge | undefined {
   const given = styled(line);
-  if (given === null) return { shadows: [], width: 0, isOdd: false };
+  if (given === null) return { shadows: [], width: 0 };
   if (typeof given !== "object") return undefined;
   const { style = "solid", sides } = given;
   const [color, width] = [paint(given.color, "own", palette), within(given.width ?? 1, 0, 40)];
   if (!color || width === undefined || !["solid", "dashed", "dotted", "double"].includes(style)) return undefined;
   const isRound = sides === undefined || new Set(sides).size === 4;
   if (isRound && (style === "dashed" || style === "dotted"))
-    return { shadows: [], outline: `${width}px ${style} ${color}`, width, isOdd: false };
-  const isOdd = style !== "solid";
-  if (isRound) return { shadows: [`inset 0 0 0 ${width}px ${color}`], width, isOdd };
+    return { shadows: [], outline: `${width}px ${style} ${color}`, width };
+  if (isRound) return { shadows: [`inset 0 0 0 ${width}px ${color}`], width };
   if (!sides.every((side) => Object.hasOwn(SIDES, side))) return undefined;
   const shadows = sides.map((side: Side) => {
     const [x, y] = SIDES[side];
     return `inset ${x * width}px ${y * width}px 0 0 ${color}`;
   });
-  return { shadows, width: 0, isOdd };
+  return { shadows, width: 0 };
 }
 
 const shadowsOf = (shadow: Shadows | undefined): Shadow[] => (shadow ? [shadow].flat() : []);
@@ -101,27 +89,28 @@ function padding(pad: Box["pad"], isCard: boolean): string | undefined {
 /** A colour of a card's surface, as solid as the card is. */
 const solid = (color: string) => `color-mix(in srgb, ${color} var(--solid, 100%), transparent)`;
 
+/** What a box is drawn with. */
+export interface Painting {
+  palette: Palette;
+  pictures?: Pictures;
+  isCard?: boolean;
+}
+
 /**
  * The CSS of `box` for these of its fields. The line, the shadows and the glow are one property, so with any of them all three are
  * written. A field that can't be drawn isn't there.
  */
-export function boxRules(box: Box, fields: Iterable<string>, palette: Palette, isCard = false): Rules {
+export function boxRules(box: Box, fields: Iterable<string>, { palette, pictures, isCard = false }: Painting): Rules {
   const has = new Set(fields);
   const rules: Rules = {};
   if (has.has("fill") && box.fill !== undefined) {
-    const fill = filling(box.fill, "own", palette, isCard ? solid : undefined);
-    if (fill) {
-      const { color, images } = fill;
-      rules["background-color"] = color;
-      rules["background-image"] = images.map(([image]) => image).join(", ") || "none";
-      if (images.length > 0) rules["background-size"] = images.map(([, size]) => size).join(", ");
-    }
+    const fill = filling(box.fill, "own", palette, { pictures, solid: isCard ? solid : undefined });
+    if (fill) Object.assign(rules, backgroundRules(fill));
   }
   if (has.has("corners")) {
-    const all = cornersOf(box);
+    const all = cornersOf(box)?.map(radius);
     if (all)
-      rules["border-radius"] =
-        `${all.map(({ across }) => across).join(" ")} / ${all.map(({ down }) => down).join(" ")}`;
+      rules["border-radius"] = `${all.map(([across]) => across).join(" ")} / ${all.map(([, down]) => down).join(" ")}`;
   }
   if (["line", "shadow", "glow"].some((field) => has.has(field))) {
     const line = edge(box.line ?? null, palette);
@@ -157,14 +146,18 @@ const FINE: Record<string, (box: Box, palette: Palette) => unknown> = {
 export const isFine = (box: Box, field: string, palette: Palette) =>
   Object.hasOwn(FINE, field) && Boolean(FINE[field](box, palette));
 
-/** The fields of a box that only have something plain in their place. */
-export function oddIn(box: Box, palette: Palette): (keyof Box)[] {
-  const odd: (keyof Box)[] = [];
-  if (box.fill && filling(box.fill, "own", palette)?.isOdd) odd.push("fill");
-  if (box.corners !== undefined && cornersOf(box)?.some(({ isOdd }) => isOdd)) odd.push("corners");
-  if (box.line && edge(box.line, palette)?.isOdd) odd.push("line");
-  if (within(box.hand, 0, 3)) odd.push("hand");
-  if ([box.turn ?? 0].flat().some((turn) => within(turn, -3, 3))) odd.push("turn");
-  if (box.decor && box.decor.length > 0) odd.push("decor");
-  return odd;
+/** A line that CSS has only for all four sides, or not at all. */
+function isOddLine(line: Line | undefined): boolean {
+  const { style = "solid", sides } = (line && styled(line)) || {};
+  return style === "double" || (style !== "solid" && sides !== undefined && new Set(sides).size < 4);
 }
+
+/** Whether its surface has to be drawn: CSS has nothing for it. */
+export const isDrawn = (box: Box) =>
+  Boolean(cornersOf(box)?.some(isOddCorner)) ||
+  isOddLine(box.line) ||
+  Boolean(within(box.hand, 0, 3)) ||
+  [box.turn ?? 0].flat().some((turn) => within(turn, -3, 3));
+
+/** Whether anything of it is drawn: its surface, or what lies on it. */
+export const isDressed = (box: Box) => isDrawn(box) || Boolean(box.decor?.length);

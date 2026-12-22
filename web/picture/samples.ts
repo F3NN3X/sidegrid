@@ -27,11 +27,22 @@ const NUMBERS: Record<string, [usual: number, largest: number]> = {
   dB: [-18.4, -60.2],
 };
 /** Values that are nothing like others with their unit. */
-const OWN: Record<string, [usual: number, largest: number]> = { "display.hz": [144, 360], "net.use": [0.6, 100] };
+const OWN: Record<string, [usual: number, largest: number]> = {
+  "display.hz": [144, 360],
+  "net.use": [0.6, 100],
+  "deck.sidegrid-1.columns": [3, 8],
+  "deck.sidegrid-1.rows": [2, 4],
+};
+/** What stands for any name is one of these. */
+const namedOf = (name: string) => name.replace("*", "sidegrid-1");
 /** Lists that are always this long. */
 const ROWS: Record<string, number> = { "calendar.days": 31, "calendar.weekdays": 7, "weather.days": 7 };
 /** Lists of many small things. */
-const MANY: Record<string, [number, number]> = { "cpu.cores": [16, 64], "agents.claude.days": [35, 35] };
+const MANY: Record<string, [number, number]> = {
+  "cpu.cores": [16, 64],
+  "agents.claude.days": [35, 35],
+  "deck.sidegrid-1.keys": [6, 32],
+};
 /** What some fields of a list hold. */
 const WORDS: Record<string, string[]> = {
   name: ["Example", "Harbour", "Lantern", "Meadow", "Pebble", "Quarry", "Ripple", "Summit", "Thicket", "Willow"],
@@ -126,6 +137,8 @@ function sampled(name: string, value: Value, sample: Sample, known: Known, i = 0
         : { left: 30 + ((i * 23) % 60), right: 26 + ((i * 31) % 60) };
     case "series":
       return Array.from({ length: 24 }, (_, at) => 12 + Math.sin(at / 3) * 6);
+    case "picture":
+      return `${name}-${i}`;
     case "list":
       return rowsOf(name, value, sample, known);
     default:
@@ -133,9 +146,31 @@ function sampled(name: string, value: Value, sample: Sample, known: Known, i = 0
   }
 }
 
+/** How large the pictures are that aren't square, by a word of their names. */
+const SIZES: [string, number, number][] = [
+  ["banner", 920, 430],
+  ["logo", 320, 110],
+];
+/** A picture for a value that is one: two colours and a round, in the size such a one has. */
+export async function pictureOf(name: string): Promise<Blob | undefined> {
+  const [, width, height] = SIZES.find(([word]) => name.includes(word)) ?? ["", 240, 240];
+  const canvas = new OffscreenCanvas(width, height);
+  const context = canvas.getContext("2d");
+  if (!context) return undefined;
+  const hue = [...name].reduce((sum, letter) => sum + letter.charCodeAt(0) * 7, 0) % 360;
+  context.fillStyle = `hsl(${hue} 45% 38%)`;
+  context.fillRect(0, 0, width, height);
+  context.fillStyle = `hsl(${(hue + 50) % 360} 60% 66%)`;
+  context.arc(width * 0.62, height * 0.55, height * 0.32, 0, 7);
+  context.fill();
+  return canvas.convertToBlob();
+}
+
 /** Every value there is, of one kind. `needs` are those without which a widget only says that there is nothing to show. */
 export function valuesOf(sources: SourceFile[], sample: Sample, needs: string[]): Map<string, unknown> {
-  const known: Known = Object.assign({}, ...sources.map((source) => source.values));
+  const known: Known = Object.fromEntries(
+    sources.flatMap(({ values = {} }) => Object.entries(values).map(([name, value]) => [namedOf(name), value])),
+  );
   const one = ([name, value]: [string, Value]): [string, unknown] => {
     const isKept = sample === "missing" && needs.includes(name) && value.type !== "list";
     if (sample === "missing" && needs.includes(name) && value.type === "list")
@@ -150,7 +185,13 @@ export const knownOf = (sources: SourceFile[]): WireValue[] =>
   sources.flatMap((source) =>
     Object.entries(source.values ?? {}).map(
       ([id, value]) =>
-        ({ ...value, id, source: "sample", label: value.label ?? id, type: value.type ?? "number" }) as WireValue,
+        ({
+          ...value,
+          id: namedOf(id),
+          source: "sample",
+          label: value.label ?? id,
+          type: value.type ?? "number",
+        }) as WireValue,
     ),
   );
 

@@ -12,7 +12,7 @@ import type { Outfit } from "../engine/theme/wardrobe";
 import type { Screen, Source as SourceFile, ThemeChoice, Widget, WireOwnScreen } from "../formats/types";
 import { look, type Problem } from "./look";
 import "./picture.css";
-import { historyOf, knownOf, NOW, SAMPLES, type Sample, valuesOf } from "./samples";
+import { historyOf, knownOf, NOW, pictureOf, SAMPLES, type Sample, valuesOf } from "./samples";
 import { themeFile, themeOf, themes } from "./themes";
 
 type Files<T> = Record<string, T>;
@@ -58,7 +58,7 @@ function sourceOf(sample: Sample, needs: string[]): Source {
     clock: { now: () => NOW, every: () => () => {} },
     history: async (name, minutes) => historyOf(name, minutes, values.get(name)),
     wonder: () => {},
-    file: async () => undefined,
+    file: pictureOf,
     theme: themeOf,
     themeFile,
     run: async () => false,
@@ -172,6 +172,16 @@ const ofTheme = ({ said, whole }: Outfit): Pick<Problem, "what" | "of">[] => [
   ...whole.odd.map(({ of, what }) => ({ what: "plain" as const, of: `${of} ${what}` })),
 ];
 
+/** What a widget or a screen has that isn't drawn yet. */
+function laterIn({ screen }: Picture): Pick<Problem, "what" | "of">[] {
+  const used = screen.pages.flatMap(({ cards }) => cards.map(({ widget }) => widgets[widget]));
+  const found = [];
+  if (JSON.stringify([screen, used]).includes('"backdrop":')) found.push("backdrop");
+  const pictures = [screen, ...screen.pages].map(({ background }) => background?.picture);
+  if (pictures.some((name) => /^https?:/.test(name ?? ""))) found.push("picture from the internet");
+  return found.map((of) => ({ what: "later", of }));
+}
+
 createRoot(document.getElementById("app") as HTMLElement).render(
   made.map((row) => (
     <section key={sizeOf(row[0])}>
@@ -192,6 +202,9 @@ createRoot(document.getElementById("app") as HTMLElement).render(
 const frame = () => new Promise((done) => requestAnimationFrame(done));
 const cardsIn = (host: Element) => [...(host.shadowRoot?.querySelectorAll(".card") ?? [])];
 
+const WAITING = ".body .picture:not([data-there])";
+const hostOf = (card: Element) => (card.getRootNode() as ShadowRoot).host;
+
 /** When every card has its size, and what was asked for has come. */
 async function ready(): Promise<Element[]> {
   const all = made.flat().length;
@@ -202,6 +215,13 @@ async function ready(): Promise<Element[]> {
     const isDone = (card: Element) => card.querySelector(".body[data-fitted], .trouble") !== null;
     // With a font that comes late, everything gets another size.
     if (!outfits.every((outfit) => outfit?.isWhole)) continue;
+    // A picture has a size of its own, so it is there first. Nobody knows one where values are missing.
+    if (
+      cards.some(
+        (card) => made.flat()[hosts.indexOf(hostOf(card))]?.sample !== "missing" && card.querySelector(WAITING),
+      )
+    )
+      continue;
     if (hosts.length === all && hosts.every((host) => cardsIn(host).length > 0) && cards.every(isDone)) break;
   }
   await frame();
@@ -214,6 +234,7 @@ window.pictures = ready().then((hosts) => [
     .slice(-1)
     .flatMap((outfit) => (outfit ? ofTheme(outfit) : []))
     .map((said) => ({ name: "theme", size: "", sample: SAMPLES[0], ...said })),
+  ...laterIn(made.flat()[0]).map((said) => ({ name: made.flat()[0].name, size: "", sample: SAMPLES[0], ...said })),
   ...hosts.flatMap((host, i) => {
     const { name, sample, ...one } = made.flat()[i];
     return cardsIn(host).flatMap((card) =>

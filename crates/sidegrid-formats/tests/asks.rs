@@ -317,3 +317,31 @@ fn a_widget_hides_nothing_in_its_memory_or_in_a_scale() {
         ids()
     );
 }
+
+#[test]
+fn a_theme_with_something_that_moves_says_so() {
+    let scratch = scratch("moves");
+    let folder = create(Kind::Theme, "acme.dusk", &scratch.0).expect("a package");
+    let theme = folder.join("themes/dusk");
+    let moves = || {
+        let report = check_with(&folder, &[], &[], &setup());
+        assert_eq!(report.errors(), 0, "{}", report.to_text());
+        let says = report.to_text().contains("may contain flashing");
+        assert_eq!(says, report.moves);
+        report.moves
+    };
+    assert!(!moves(), "nothing in it moves");
+    let effects = |all: Value| {
+        change(&theme.join("theme.json"), |doc| {
+            doc["effects"] = all.clone();
+        })
+    };
+    effects(json!({ "scanlines": { "strength": 0.2 } }));
+    assert!(moves(), "an effect");
+    effects(json!({}));
+    assert!(!moves(), "no effect any more");
+    fs::create_dir_all(theme.join("drawings")).expect("a folder");
+    let drawing = r#"<svg viewBox="0 0 9 9"><circle data-loop="pulse 2" cx="4" cy="4" r="3" fill="lit"/></svg>"#;
+    fs::write(theme.join("drawings/art-clear.svg"), drawing).expect("a drawing");
+    assert!(moves(), "a loop");
+}

@@ -1,11 +1,16 @@
 // This version, with its own server on a folder of its own and sensors of a PC that never was.
-import { readFileSync } from "node:fs";
+import { cpSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { madeUpPc } from "../../tests/e2e/made-up.mjs";
 import { opened } from "./page.mjs";
 
 /** The first size is found: there is a widget to see. */
 export const FIRST = ".host[data-fits]";
 const FIXTURE = new URL("../../crates/sidegrid-sources/tests/fixtures/pc-sensors.json", import.meta.url);
+
+/** The same two themes as version 1 has, whole, as themes of the user's own. */
+const PACKAGES = "crates/sidegrid-formats/tests/fixtures/packages";
+const THEMES = ["anime", "cyberspec"];
 
 /** Numbers that are the same in each run, from a seed. */
 function seeded(seed) {
@@ -58,7 +63,7 @@ const screenOf = (title, cards) => ({
   title,
   size: { width: 1920, height: 550 },
   grid: { columns: 12, rows: 6, gap: 8, pad: 8 },
-  theme: "sidegrid/classic",
+  theme: `mine/${THEMES[0]}`,
   pages: [
     { id: "cards", title, cards },
     { id: "empty", title: "Empty", cards: [] },
@@ -68,6 +73,10 @@ const screenOf = (title, cards) => ({
 /** Starts it, with a display for each page. */
 export async function startNow(browser) {
   const pc = await madeUpPc(moving());
+  for (const name of THEMES)
+    cpSync(join(PACKAGES, `f3nn3x.${name}/themes/${name}`), join(pc.server.folder, "mine/themes", name), {
+      recursive: true,
+    });
   await pc.start();
   const saved = new Map();
   /** Saves a screen, as the studio does. */
@@ -87,23 +96,50 @@ export async function startNow(browser) {
   const screens = { heavy: screenOf("Heavy", HEAVY), light: screenOf("Light", LIGHT) };
   for (const [name, screen] of Object.entries(screens)) await save(name, screen);
   const addresses = { heavy: await letIn("heavy"), light: await letIn("light") };
-  const wear = (which) =>
-    save("heavy", {
-      ...screens.heavy,
-      theme: which ? { use: "sidegrid/classic", palette: "light" } : "sidegrid/classic",
-    });
-  /** The light one has white cards. */
-  const worn = (page, which) =>
-    page.waitForFunction(
-      (isLight) => {
-        const one = document.querySelector(".host").shadowRoot.querySelector(".card");
-        return getComputedStyle(one).backgroundColor.includes("1 1 1") === isLight;
-      },
-      which === 1,
-      { polling: 16 },
+  /** On these pages, or on both. */
+  const wear = async (theme, names = Object.keys(screens)) => {
+    for (const [name, screen] of Object.entries(screens).filter(([name]) => names.includes(name)))
+      await save(name, { ...screen, theme: `mine/${theme}` });
+  };
+  /** Each has an accent of its own. */
+  const accents = Object.fromEntries(
+    THEMES.map((name) => {
+      const file = join(PACKAGES, `f3nn3x.${name}/themes/${name}/theme.json`);
+      return [name, JSON.parse(readFileSync(file, "utf8")).colors.accent.toLowerCase()];
+    }),
+  );
+  /**
+   * All cards wear it, in their sizes and its fonts. Asking for styles all the time would make the change itself longer, so it only looks
+   * when the page says that it has found sizes: that is the last thing it does before it draws.
+   */
+  const worn = (page, theme) =>
+    page.evaluate(
+      (accent) =>
+        new Promise((done) => {
+          const host = document.querySelector(".host");
+          const isWorn = () => {
+            const cards = [...host.shadowRoot.querySelectorAll(".card")];
+            const has = (one) => getComputedStyle(one).getPropertyValue("--own-accent").trim().toLowerCase() === accent;
+            const isLoading = [...document.fonts].some((one) => one.status === "loading");
+            return (
+              cards.length > 0 &&
+              has(cards[0]) &&
+              !isLoading &&
+              cards.every((one) => one.querySelector(".body[data-fitted]"))
+            );
+          };
+          const look = () => {
+            if (!isWorn()) return;
+            observer.disconnect();
+            done();
+          };
+          const observer = new MutationObserver(look);
+          observer.observe(host, { attributeFilter: ["data-fits"] });
+          look();
+        }),
+      accents[theme],
     );
-  // Until another theme is drawn, this one can only change its palette, and version 1 changes everything.
-  const only =
-    "2.0 changes only the palette here, and 1.x its whole theme: not the same work until 2.0 draws another theme.";
-  return { addresses, first: FIRST, theme: { wear, worn, only }, save, letIn, screens, stop: pc.remove };
+  /** How often sizes were found: nothing of a change is left when this stays the same. */
+  const fits = (page) => page.locator(".host").getAttribute("data-fits");
+  return { addresses, first: FIRST, wear, worn, fits, save, letIn, screens, stop: pc.remove };
 }

@@ -5,11 +5,11 @@ use crate::explain;
 use crate::finding::{Level, Rule, Sink};
 use crate::package::entries;
 use crate::theme::{self, Candidates, Listing};
-use crate::theme_files::{LARGEST_SCRIPT, raster};
+use crate::theme_files::{LARGEST_SCRIPT, is_animated, raster};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::io::Read;
+use std::io::{self, Cursor, Read, Seek};
 use std::path::PathBuf;
 
 /// No font and no picture is larger than this.
@@ -51,46 +51,44 @@ impl Files {
         }
     }
 
-    /// None when it isn't there, can't be read, or is larger than `most`.
+    /// None when it is larger than `most`, or isn't in the program. It fails when it can't be read now: another program can hold it for a
+    /// moment.
+    fn try_read(&self, name: &str, most: u64) -> io::Result<Option<Vec<u8>>> {
+        match self {
+            Self::Folder(dir) => {
+                let mut bytes = Vec::new();
+                let file = fs::File::open(dir.join(name))?;
+                file.take(most + 1).read_to_end(&mut bytes)?;
+                Ok((bytes.len() as u64 <= most).then_some(bytes))
+            }
+            Self::BuiltIn(all) => {
+                let found = all.iter().find(|(own, _)| *own == name);
+                Ok(found.map(|(_, bytes)| bytes.to_vec()))
+            }
+        }
+    }
+
     fn read(&self, name: &str, most: u64) -> Option<Vec<u8>> {
-        match self {
-            Self::Folder(dir) => {
-                let mut bytes = Vec::new();
-                let file = fs::File::open(dir.join(name)).ok()?;
-                file.take(most + 1).read_to_end(&mut bytes).ok()?;
-                (bytes.len() as u64 <= most).then_some(bytes)
-            }
-            Self::BuiltIn(all) => {
-                let found = all.iter().find(|(own, _)| *own == name)?;
-                Some(found.1.to_vec())
-            }
-        }
+        self.try_read(name, most).ok().flatten()
     }
 
-    /// How it begins. None when it isn't there, or is larger than a font or a picture may be.
-    fn head(&self, name: &str) -> Option<Vec<u8>> {
+    /// How it begins. None when it is larger than a font or a picture may be, or has several pictures in it. It fails as `try_read` does.
+    fn head(&self, name: &str) -> io::Result<Option<Vec<u8>>> {
         match self {
             Self::Folder(dir) => {
                 let mut bytes = Vec::new();
-                let file = fs::File::open(dir.join(name)).ok()?;
-                if file.metadata().ok()?.len() > LARGEST {
-                    return None;
+                let mut file = fs::File::open(dir.join(name))?;
+                if file.metadata()?.len() > LARGEST || is_animated(&mut file) {
+                    return Ok(None);
                 }
-                file.take(HEAD as u64).read_to_end(&mut bytes).ok()?;
-                Some(bytes)
+                file.rewind()?;
+                file.take(HEAD as u64).read_to_end(&mut bytes)?;
+                Ok(Some(bytes))
             }
             Self::BuiltIn(all) => {
-                let (_, bytes) = all.iter().find(|(own, _)| *own == name)?;
-                Some(bytes[..bytes.len().min(HEAD)].to_vec())
+                let found = all.iter().find(|(own, _)| *own == name);
+                Ok(found.map(|(_, bytes)| bytes[..bytes.len().min(HEAD)].to_vec()))
             }
-        }
-    }
-
-    /// Whether it can be read at all now. Another program can hold it for a moment.
-    fn opens(&self, name: &str) -> bool {
-        match self {
-            Self::Folder(dir) => fs::File::open(dir.join(name)).is_ok(),
-            Self::BuiltIn(_) => true,
         }
     }
 
@@ -143,7 +141,7 @@ fn is_font(name: &str, bytes: &[u8]) -> bool {
 
 fn is_picture(name: &str, bytes: &[u8]) -> bool {
     let end = name.rsplit_once('.').map_or("", |(_, end)| end);
-    raster(end, bytes).is_some_and(|(is_it, _)| is_it)
+    raster(end, bytes).is_some_and(|(is_it, _)| is_it) && !is_animated(Cursor::new(bytes))
 }
 
 /// Everything of a theme that a page draws with.
@@ -171,7 +169,7 @@ pub struct Held {
     images: Vec<String>,
     /// What was left out, in a sentence each.
     left: Vec<String>,
-    /// Whether each of its files could be opened. If not, it can be another theme in a moment.
+    /// Whether each of its files could be read. If not, it can be another theme in a moment.
     pub is_all: bool,
 }
 
@@ -182,7 +180,7 @@ impl Held {
         let names: BTreeMap<_, _> = FOLDERS.map(|f| (f, files.names(f))).into();
         let mut left = Vec::new();
         let mut texts = BTreeMap::new();
-        let mut size = 0;
+        let (mut size, mut is_all) = (0, true);
         for (folder, end, most) in [
             ("drawings", ".svg", drawing::LARGEST as u64),
             ("icons", ".svg", drawing::LARGEST as u64),
@@ -191,7 +189,10 @@ impl Held {
             for name in names[folder].iter().filter(|n| n.ends_with(end)) {
                 let file = format!("{folder}/{name}");
                 let room = (LARGEST_TEXTS - size) as u64;
-                match files.text(&file, most.min(room)) {
+                let read = files.try_read(&file, most.min(room));
+                is_all &= read.is_ok();
+                let bytes = read.ok().flatten();
+                match bytes.and_then(|bytes| String::from_utf8(bytes).ok()) {
                     Some(text) => {
                         size += text.len();
                         texts.insert(file, text);
@@ -205,8 +206,10 @@ impl Held {
             good.retain(|name| {
                 let is_notice = name.ends_with(".txt");
                 let file = format!("{folder}/{name}");
+                let read = files.head(&file);
+                is_all &= read.is_ok();
                 let is_good = !is_notice
-                    && files.head(&file).is_some_and(|bytes| {
+                    && read.ok().flatten().is_some_and(|bytes| {
                         name.ends_with(".svg") && folder == "images" || is_it(name, &bytes)
                     });
                 if !is_good && !is_notice {
@@ -218,11 +221,6 @@ impl Held {
         };
         let fonts = good("fonts", "woff2 font", is_font);
         let images = good("images", "picture", is_picture);
-        let is_all = left.is_empty()
-            || names.iter().all(|(folder, names)| {
-                let mut files_of = names.iter().map(|name| format!("{folder}/{name}"));
-                files_of.all(|file| files.opens(&file))
-            });
         Some(Self {
             doc,
             names,
@@ -391,7 +389,9 @@ fn filled(
         }
     }
     let theme = with(&values);
-    left.extend(missing.into_iter().map(|(_, problem)| problem));
+    // The same file can be named in several places.
+    let problems: BTreeSet<String> = missing.into_iter().map(|(_, problem)| problem).collect();
+    left.extend(problems);
     let options = values
         .into_iter()
         .filter_map(|(id, option)| Some((id, option.default?)));

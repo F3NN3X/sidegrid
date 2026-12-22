@@ -13,7 +13,7 @@ import type {
   WireTheme,
 } from "../../formats/types";
 import { own } from "../own";
-import { isFine, oddIn } from "./box";
+import { isDressed, isFine } from "./box";
 import { luminance, type Palette, resolve, writtenIn } from "./colors";
 import { behind, filling } from "./paint";
 import { isFineText } from "./text";
@@ -29,11 +29,9 @@ export const QUIET = new Set(["normal", "big", "dial", "icon", "odd"]);
 
 /** Something a theme has that is drawn in a plain way, or not at all. */
 export interface Odd {
-  /** The style, such as card or row:current; or the element, or background. */
+  /** The style, such as card or row:current; or the element, or motion or effects. */
   of: string;
   what: string;
-  /** The whole box, for who draws it. */
-  box?: Box;
 }
 
 export interface Whole {
@@ -215,33 +213,44 @@ function hidden(all: Map<string, Style>, hide: string[]) {
   }
 }
 
-/** What an element has to be drawn in, where that isn't there yet. */
-function oddElements({ heading, gauge, bar, trend, number }: ElementStyles): Odd[] {
-  const odd: Odd[] = [];
-  const say = (of: string, what: string, isSo: unknown) => {
-    if (isSo) odd.push({ of, what });
-  };
-  say("heading", "number", heading?.number);
-  say("heading", "rule", heading?.rule);
-  say("gauge", String(gauge?.style), gauge?.style && gauge.style !== "arc");
-  say("gauge", "vary", gauge?.vary);
-  say("bar", "cells", bar?.style === "cells");
-  say("trend", String(trend?.style), trend?.style && !["area", "line"].includes(trend.style));
-  say("trend", "grid", trend?.grid && trend.grid !== "none");
-  say("trend", "lead", trend?.lead && trend.lead !== "none");
-  say("number", "cells", number?.cells);
-  say("number", "ghost", number?.ghost);
-  return odd;
+/** Elements a theme can say something of, and that aren't drawn yet, or not as it says. */
+const LATER = ["lamp", "fader", "toggle", "avatar", "spectrum"];
+/** What a theme says that isn't drawn yet. */
+function* later(
+  { elements, layouts = {}, motion = {}, effects = {}, styles = {} }: Partial<Theme>,
+  drawings: WireTheme["drawings"],
+): Generator<Odd> {
+  const { cells, ghost } = elements?.number ?? {};
+  for (const of of LATER) {
+    if (Object.hasOwn(elements ?? {}, of)) yield { of, what: "look" };
+    if (Object.hasOwn(drawings, of)) yield { of, what: "drawing" };
+  }
+  const all = Object.values(drawings);
+  for (const what of ["unit", "icon"])
+    if (all.some((text) => text.includes(`data-slot="${what}"`))) yield { of: "gauge", what };
+  if (Object.keys(styles).some((key) => key.split(":").includes("pressed"))) yield { of: "pressed", what: "look" };
+  if (cells) yield { of: "number", what: "cells" };
+  if (ghost) yield { of: "number", what: "ghost" };
+  for (const what of Object.keys(layouts)) yield { of: "layouts", what };
+  for (const [what, how] of Object.entries(motion))
+    if (how !== "none" && (typeof how !== "object" || how?.style !== "none")) yield { of: "motion", what };
+  for (const what of Object.keys(effects)) yield { of: "effects", what };
 }
 
 /** What makes a text wider or narrower. A value never changes a size, so what it means changes none of these: they are left out. */
 export const WIDENS = new Set(["font", "weight", "case", "spacing", "slant", "scale"]);
-const widened = ([key, { text }]: [string, Style]): Odd[] => {
+/** How bold a part is as long as nothing is the matter. */
+export const plainWeight = (styles: ReadonlyMap<string, Style>, part: string) =>
+  Number(styles.get(part)?.text?.weight ?? 500);
+const widened = (styles: ReadonlyMap<string, Style>, [key, { text }]: [string, Style]): Odd[] => {
   const isQuiet = key
     .split(":")
     .slice(1)
     .every((state) => QUIET.has(state));
-  const fields = isQuiet ? [] : Object.keys(text ?? {}).filter((field) => WIDENS.has(field));
+  // A bolder one is drawn so: see bolder in sheet.ts.
+  const isBolder = Number(text?.weight) >= plainWeight(styles, key.split(":")[0]);
+  const isPlain = (field: string) => WIDENS.has(field) && !(field === "weight" && isBolder);
+  const fields = isQuiet ? [] : Object.keys(text ?? {}).filter(isPlain);
   return fields.map((what) => ({ of: key, what }));
 };
 
@@ -274,18 +283,16 @@ export function wholeOf(given: Given): Whole {
   put(changes);
   hidden(styles, changes?.hide ?? []);
 
-  const odd: Odd[] = [...styles].flatMap(([of, { box }]) =>
-    box && above.has(of) ? oddIn(box, palette).map((what) => ({ of, what, box })) : [],
-  );
-  odd.push(...[...styles].filter(([of]) => above.has(of)).flatMap(widened));
-  odd.push(...Object.keys(theme?.theme.layouts ?? {}).map((what) => ({ of: "layouts", what })));
+  const isAbove = ([of]: [string, Style]) => above.has(of);
+  const odd: Odd[] = [...styles].filter(isAbove).flatMap((one) => widened(styles, one));
+  // An icon is a drawing itself, and nothing can be drawn under it.
+  for (const [of, { box }] of styles) if (/^icon\b/.test(of) && box && isDressed(box)) odd.push({ of, what: "box" });
   const elements = elementsOf(classic.elements, theme?.theme.elements, changes?.elements);
-  odd.push(...oddElements(elementsOf(theme?.theme.elements, changes?.elements)));
+  const says = { ...theme?.theme, elements: elementsOf(theme?.theme.elements, changes?.elements) };
+  odd.push(...later(says, theme?.drawings ?? {}));
   const { fill = "screen", drawing = [] } = theme?.theme.background ?? classic.background ?? {};
   const back = filling(fill, "own", palette);
   if (!back) say("The background isn't known, so it is the screen's colour.");
-  if (drawing.length > 0) odd.push({ of: "background", what: "drawing" });
-  if (back?.isOdd) odd.push({ of: "background", what: "fill" });
   const { drawings = {}, icons = {}, effects = {}, images = [] } = theme ?? {};
   return {
     colors,

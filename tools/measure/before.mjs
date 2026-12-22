@@ -9,7 +9,8 @@ import { pathToFileURL } from "node:url";
 import { pause } from "./page.mjs";
 
 const FIRST = ".kiosk > .grid > *";
-const PACKS = ["f3nn3x-anime", "cyberspec"];
+/** Its own of the two themes that both versions wear. */
+const PACKS = { anime: "f3nn3x-anime", cyberspec: "cyberspec" };
 const [TARGET, DIST] = [resolve("target/1x"), resolve("target/1x-dist")];
 
 function build(from) {
@@ -67,21 +68,22 @@ export async function startBefore(from) {
   const server = { SERVER_CMD: join(TARGET, "debug/sidegrid-server.exe"), DASHBOARD_DIST: DIST };
   const running = await startScratch({ env: { ...folders, ...off, ...away, ...server } });
   const { base, dataDir } = running;
-  for (const id of PACKS) await install(base, from, id);
+  for (const id of Object.values(PACKS)) await install(base, from, id);
   const file = join(dataDir, "config.json");
-  const wear = (which) => {
+  const wear = (theme) => {
     const config = JSON.parse(readFileSync(file, "utf8"));
     for (const one of config.profiles)
-      one.widgetTheme = { ...one.widgetTheme, values: { ...one.widgetTheme?.values, lookId: PACKS[which] } };
+      one.widgetTheme = { ...one.widgetTheme, values: { ...one.widgetTheme?.values, lookId: PACKS[theme] } };
     return ask(`${base}/api/config`, config, { "x-dashboard-config": "1" });
   };
-  const worn = (page, which) =>
+  const worn = (page, theme) =>
     page.waitForFunction(
       (id) => {
         const cards = [...document.querySelectorAll('[data-part="card"]')];
-        return cards.length > 0 && cards.every((one) => (one.getAttribute("data-look") ?? id) === id);
+        // One that doesn't say yet what it wears isn't there yet.
+        return cards.length > 0 && cards.every((one) => one.getAttribute("data-look") === id);
       },
-      PACKS[which],
+      PACKS[theme],
       { polling: 16 },
     );
   const page = (name) => `${base}/?kiosk=1&profile=perf-${name}`;
@@ -89,7 +91,8 @@ export async function startBefore(from) {
     addresses: { heavy: page("heavy"), light: page("light") },
     first: FIRST,
     sensors: running.dataApi,
-    theme: { wear, worn },
+    wear,
+    worn,
     async stop() {
       running.stop();
       // It clears its folder a moment later, when Windows has let go of the files.

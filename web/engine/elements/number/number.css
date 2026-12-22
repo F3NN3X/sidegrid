@@ -24,10 +24,10 @@
   --size: 90px;
 }
 .number[data-align="center"] {
-  justify-content: center;
+  justify-content: safe center;
 }
 .number[data-align="end"] {
-  justify-content: end;
+  justify-content: safe end;
 }
 /* The number, and unseen behind it the widest it can become. */
 .number > .value {
@@ -54,9 +54,10 @@
 .value > [data-part="unit"]:empty {
   display: none;
 }
+/* `safe`: what is too wide goes out at the end, where fit/measure.ts sees it. */
 /* Beside something else, a number stands at the edge and has its spare room before it. */
 .row > * + .number:not([data-align]) {
-  justify-content: end;
+  justify-content: safe end;
 }
 .row > * + .number:not([data-align]) > .value {
   justify-self: end;

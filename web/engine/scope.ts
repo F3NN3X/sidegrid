@@ -6,6 +6,8 @@ import { holds } from "./logic/condition";
 import { filled } from "./logic/filled";
 import { own } from "./own";
 import type { Source } from "./source";
+import { Steady } from "./steady";
+import type { Outfit } from "./theme/wardrobe";
 import { joined, UNKNOWN, type Written } from "./values/format";
 import { isState, type Names, type Placed, pieces, type Row, within } from "./values/names";
 import { type Point, Readings } from "./values/past";
@@ -31,6 +33,13 @@ const [LEAST, MOST] = [1, 43_200];
 /** The longest text a widget remembers, as template.schema.json has it: one made of itself would be longer with every touch. */
 const LONGEST = 400;
 
+/** What a stage wears now. */
+export interface Dress {
+  outfit?: Outfit;
+}
+/** What readers of that ask for, to run again with another theme. */
+export const WORN = "theme";
+
 /** What all cards of a stage share, the same as long as it is there. */
 export interface Shared {
   source: Source;
@@ -39,6 +48,7 @@ export interface Shared {
   stats: Stats;
   readers: Readers;
   fitter: Fitter;
+  dress: Dress;
 }
 
 export interface Shown extends Reading {
@@ -72,6 +82,8 @@ function largest(all: unknown[] | undefined, times: number): number | undefined 
   return numbers.length > 0 ? Math.max(...numbers.map((one) => one * times)) : undefined;
 }
 
+let last = 0;
+
 export class Scope {
   readonly source: Source;
   readonly units: WireUnits;
@@ -83,10 +95,11 @@ export class Scope {
   readonly #history: Source["history"];
   readonly #my: Map<string, unknown>;
   readonly #told: Told;
+  readonly #dress: Dress;
 
   constructor(
     given: { card: Placed; names: Names; my: Map<string, unknown>; units: WireUnits; heading?: Heading },
-    shared: Pick<Shared, "source" | "readers" | "history">,
+    shared: Pick<Shared, "source" | "readers" | "history" | "dress">,
     told: Told,
   ) {
     this.card = given.card;
@@ -97,6 +110,7 @@ export class Scope {
     this.#my = given.my;
     this.#readers = shared.readers;
     this.#history = shared.history;
+    this.#dress = shared.dress;
     this.#told = told;
   }
 
@@ -118,10 +132,16 @@ export class Scope {
    */
   in(row: Row, isFirst: boolean): Scope {
     const { card, units, source } = this;
-    const [readers, history, told] = [this.#readers, this.#history, this.#told];
+    const [readers, history, dress, told] = [this.#readers, this.#history, this.#dress, this.#told];
     const given = { card, names: this.names.in(row), my: this.#my, units };
     const learnt = isFirst ? told.learnt : () => {};
-    return new Scope(given, { source, readers, history }, { ...told, reshaped: told.added, learnt });
+    return new Scope(given, { source, readers, history, dress }, { ...told, reshaped: told.added, learnt });
+  }
+
+  /** What is worn now. Who asks runs again with another theme. */
+  worn(look: Look): Outfit | undefined {
+    look.own(WORN);
+    return this.#dress.outfit;
   }
 
   /** Something of the card itself is another. */
@@ -154,19 +174,30 @@ export class Scope {
       words.filter((word) => word !== undefined),
     );
 
+  /** For what something means: see Steady. Who asks runs again when it can be another one. */
+  #steady<T>(): (next: T, look: Look) => T {
+    const key = `steady ${++last}`;
+    const kept = new Steady<T>(() => this.#readers.changed(key));
+    return (next, look) => {
+      look.own(key);
+      return kept.take(next);
+    };
+  }
+
   /** A value, ready to draw. */
   value(raw: string, differs: Differs = {}): Read<Shown> {
     const whole = this.names.whole(raw);
     const change = (name: string) => own(this.card.values, raw) ?? own(this.card.values, name);
-    let last: { name: string; how: Manner } | undefined;
+    const steady = this.#steady<string>();
+    let known: { name: string; how: Manner } | undefined;
     let [least, most] = [0, 0];
     return (look) => {
       const name = whole(look);
-      if (last?.name !== name) {
-        last = { name, how: manner(this.names.info(name), differs, change(name)) };
+      if (known?.name !== name) {
+        known = { name, how: manner(this.names.info(name), differs, change(name)) };
         [least, most] = [0, 0];
       }
-      const { how } = last;
+      const { how } = known;
       const value = this.names.get(name, look);
       // A sensor that wasn't there when the page was: by now somebody can say what it is.
       if (value !== undefined && value !== null && this.names.isLive(name) && !this.names.about(name))
@@ -179,8 +210,11 @@ export class Scope {
       const fromNow = how.way.type === "time" && FROM_NOW.has(how.way.format ?? "");
       const scale = { ends, around: about(least, most) };
       const read = reading(value, how, scale, this.units, fromNow ? look.now() : 0);
+      const [state, role] = steady(`${read.state} ${read.role}`, look).split(" ") as [Reading["state"], string];
       return {
         ...read,
+        state,
+        role,
         name,
         how,
         ends,
@@ -284,6 +318,17 @@ export class Scope {
       const [now, to] = [read(look), look.now()];
       const span = Math.min(Math.max(minutes(look), LEAST), MOST);
       const has = this.names.get(now.name, look);
+      // One that is many readings itself has nothing kept of it: they are spread over the time.
+      if (Array.isArray(has)) {
+        const [from, step] = [to - span * 60_000, (span * 60_000) / Math.max(has.length - 1, 1)];
+        const points = has.map(
+          (one, i): Point => [
+            from + i * step,
+            typeof one === "number" && Number.isFinite(one) ? one * now.how.times : null,
+          ],
+        );
+        return { now, points, from, to };
+      }
       const value = has === undefined ? undefined : typeof now.value === "number" ? now.value : null;
       const { isOld, how } = now;
       const points = this.names.isLive(now.name)
@@ -294,12 +339,14 @@ export class Scope {
   }
 
   condition(when: Condition): Read<boolean> {
+    const steady = this.#steady<boolean>();
     return (look) => {
       const get = (name: string) => this.names.get(this.names.whole(name)(look), look);
-      return holds(
+      const isSo = holds(
         filled(when, (text) => this.names.whole(text)(look)),
         get,
       );
+      return steady(isSo, look);
     };
   }
 
@@ -308,10 +355,10 @@ export class Scope {
     if (state === undefined) return () => [];
     if (isState(state)) return () => [state];
     if (typeof state === "string") {
-      const read = this.value(state);
+      const [read, steady] = [this.value(state), this.#steady<unknown>()];
       return (look) => {
         const now = read(look);
-        const said = isState(now.value) ? now.value : now.state;
+        const said = steady(isState(now.value) ? now.value : now.state, look);
         return isState(said) ? [said] : [];
       };
     }

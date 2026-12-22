@@ -91,6 +91,7 @@ export function PackageQuestion({ offer, busy, onYes, onNo }: Props) {
           </label>
         </fieldset>
       )}
+      {offer.moves && <p>This theme has moving parts and may contain flashing.</p>}
       {offer.code && (
         <p role="alert">
           This package is not signed. It has code in it, and nobody can say for sure who made it.{" "}

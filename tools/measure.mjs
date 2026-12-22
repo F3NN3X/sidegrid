@@ -1,30 +1,40 @@
 // Measures the display's page: what a heavy and a light page cost while nobody touches them, how long another theme takes, how often a page
-// is laid out, and what has to stay flat. All values are made up. It says numbers and never fails for one.
-//   node tools/measure.mjs                     this version, in about two minutes
-//   node tools/measure.mjs --before <folder>   and version 1 from that folder, in turns with it
+// is laid out, and what has to stay flat. The pages wear whole themes, Anime and Cyberspec, at the speed of this PC and at a quarter of it.
+// All values are made up. It says numbers and never fails for one. How each page looked is in target/measured: look before you believe.
+//   node tools/measure.mjs                     this version, in about eight minutes
+//   node tools/measure.mjs --before <folder>   and version 1 from that folder, in turns with it: about sixteen
 //   node tools/measure.mjs --turns 1           once, for a quick look: the middle of three is what counts
+//   node tools/measure.mjs --seconds 4         a shorter look at each page than ten seconds
 // Let nothing else run beside it.
 import { execSync } from "node:child_process";
+import { mkdirSync } from "node:fs";
 import { cpus } from "node:os";
 import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
 import { startBefore } from "./measure/before.mjs";
 import { changes, layouts } from "./measure/counts.mjs";
 import { startNow } from "./measure/now.mjs";
-import { idle, middles, themes } from "./measure/page.mjs";
+import { idle, middles, SPEEDS, themes } from "./measure/page.mjs";
 
 const { values: asked } = parseArgs({
-  options: { before: { type: "string" }, turns: { type: "string", default: "3" } },
+  options: {
+    before: { type: "string" },
+    turns: { type: "string", default: "3" },
+    seconds: { type: "string", default: "10" },
+  },
 });
-const TIMES = 8;
+/** The same two in both versions, and how often each is put on. */
+const [THEMES, TIMES] = [["anime", "cyberspec"], 4];
+const PICTURES = "target/measured";
+const speed = (at) => (SPEEDS[at] === 1 ? "" : `, ${SPEEDS[at]} times slower`);
 
 const shown = (value) => (value === undefined ? "" : Number(value).toFixed(value < 100 ? 1 : 0));
 /** A table with a column for each version. */
 function table(title, columns) {
   const names = [...new Set(columns.flatMap(([, all]) => Object.keys(all)))];
-  console.log(`\n${title.padEnd(26)}${columns.map(([name]) => name.padStart(12)).join("")}`);
+  console.log(`\n${title.padEnd(36)}${columns.map(([name]) => name.padStart(12)).join("")}`);
   for (const name of names)
-    console.log(`  ${name.padEnd(24)}${columns.map(([, all]) => shown(all[name]).padStart(12)).join("")}`);
+    console.log(`  ${name.padEnd(34)}${columns.map(([, all]) => shown(all[name]).padStart(12)).join("")}`);
 }
 
 execSync("npm run build --silent", { stdio: "inherit" });
@@ -34,25 +44,52 @@ try {
   if (asked.before) running["1.x"] = await startBefore(asked.before);
   running["2.0"] = await startNow(browser);
   console.log(`Chromium ${browser.version()}, ${cpus()[0].model.trim()}, ${asked.turns} turns`);
-  const runs = {};
+  if (asked.before)
+    console.log(
+      [
+        "The pages are not the same. 1.x has its own widgets, its rail, and its themes' effects; 2.0 has no effects, no rail and no island",
+        "yet, and the widgets nearest to those of 1.x. The light page is a clock and two numbers in both.",
+        "First widget: in 1.x the first card is in the page, before its theme is on it; in 2.0 all cards have their sizes, in their theme.",
+        "Another theme: from asking for it until all cards wear it and a frame is drawn, in both.",
+      ].join("\n"),
+    );
+  mkdirSync(PICTURES, { recursive: true });
+  const [runs, took] = [{}, {}];
   // In turns, so whatever else the PC does falls on both.
-  for (let turn = 0; turn < Number(asked.turns); turn++)
-    for (const page of ["heavy", "light"])
-      for (const [name, from] of Object.entries(running)) {
-        runs[page] ??= {};
-        runs[page][name] ??= [];
-        runs[page][name].push(await idle(browser, from.addresses[page], from));
-      }
-  for (const [page, all] of Object.entries(runs))
+  for (let turn = 0; turn < Number(asked.turns); turn++) {
+    for (const theme of THEMES) {
+      for (const from of Object.values(running)) await from.wear(theme);
+      for (const page of ["heavy", "light"])
+        for (const [name, from] of Object.entries(running)) {
+          const picture = `${PICTURES}/${page}-${theme}-${name}.png`;
+          const all = await idle(browser, from.addresses[page], from, theme, {
+            seconds: Number(asked.seconds),
+            picture,
+          });
+          all.forEach((one, at) => {
+            const title = `${page}, ${theme}${speed(at)}`;
+            runs[title] ??= {};
+            runs[title][name] ??= [];
+            runs[title][name].push(one);
+          });
+        }
+    }
+    for (const [name, from] of Object.entries(running)) {
+      await from.wear(THEMES[0]);
+      const all = await themes(browser, from.addresses.heavy, from, THEMES, TIMES);
+      all.forEach((one, at) => {
+        const title = `another theme${speed(at)}`;
+        took[title] ??= {};
+        took[title][name] ??= [];
+        took[title][name].push(one);
+      });
+    }
+  }
+  for (const [title, all] of [...Object.entries(runs), ...Object.entries(took)])
     table(
-      `${page} page`,
+      title,
       Object.entries(all).map(([name, each]) => [name, middles(each)]),
     );
-  const took = [];
-  for (const [name, from] of Object.entries(running))
-    took.push([name, await themes(browser, from.addresses.heavy, from, TIMES)]);
-  table("PC made 4 times slower", took);
-  console.log(`  ${running["2.0"].theme.only}`);
   table("layouts", [["2.0", await layouts(browser, running["2.0"])]]);
   const { before, after, meters } = await changes(browser, running["2.0"].first);
   table("600 changes", [

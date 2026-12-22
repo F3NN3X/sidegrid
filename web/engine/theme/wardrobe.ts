@@ -4,7 +4,11 @@
 import classic from "../../../builtin/themes/classic/theme.json";
 import type { Theme, ThemeChanges, WireTheme } from "../../formats/types";
 import type { Source, ThemeAsked } from "../source";
+import { asPicture } from "./drawing";
 import { type Face, wear } from "./fonts";
+import { Kit } from "./kit";
+import { type Pictures, within } from "./paint";
+import { asUrl, type Held, held, keyOf as keyOfPicture, namedIn } from "./pictures";
 import { themeSheet } from "./sheet";
 import type { Families } from "./text";
 import { type Given, type Whole, wholeOf } from "./whole";
@@ -12,6 +16,9 @@ import { type Given, type Whole, wholeOf } from "./whole";
 const CLASSIC = "sidegrid/classic";
 /** Milliseconds a page waits for a theme, and until one that couldn't be asked for is asked for again. */
 const [PATIENCE, AGAIN] = [1000, 5000];
+
+/** The most pictures a theme has, each strength of one counted, and how many px all of them have together. */
+const [MOST_PICTURES, MOST_PIXELS] = [32, 40_000_000];
 
 /** What a page wants to wear. */
 export interface Wanted extends ThemeAsked {
@@ -22,10 +29,16 @@ export interface Wanted extends ThemeAsked {
 
 /** What it wears: made once, and another object only when it looks different. */
 export interface Outfit {
+  /** Another number for each. */
+  id: number;
   key: string;
   use: string;
   whole: Whole;
   families: Families;
+  /** Its drawings and icons. */
+  kit: Kit;
+  /** Its pictures, and its drawings as pictures. */
+  pictures: Pictures;
   sheet: CSSStyleSheet;
   /** What of it decides how large things are. */
   shape: string;
@@ -34,6 +47,8 @@ export interface Outfit {
   /** What isn't as somebody wanted it, in a sentence each. */
   said: string[];
 }
+
+let last = 0;
 
 export const keyOf = (wanted: Wanted) => JSON.stringify(wanted);
 const askedOf = ({ use, version, palette, options }: Wanted): ThemeAsked => ({ use, version, palette, options });
@@ -47,6 +62,12 @@ function whenIdle(run: () => void): () => void {
   const asked = requestIdleCallback(run, { timeout: AGAIN });
   return () => cancelIdleCallback(asked);
 }
+
+/** Where a gauge that is drawn has its texts: they are other sizes with another one. */
+const gaugesOf = ({ elements }: Whole, kit: Kit) => {
+  const count = Array.isArray(elements.gauge?.vary) ? elements.gauge.vary.length : 1;
+  return JSON.stringify(Array.from({ length: count }, (_, i) => [...(kit.gauge(() => i)?.slots ?? [])]));
+};
 
 /** One of them, from when it is wanted until it is let go. */
 class Entry {
@@ -62,6 +83,7 @@ class Entry {
   #families = new Map<string, string>();
   /** The faces that came: a font can have several, one for each weight. */
   #faces = new Set<string>();
+  #pictures = new Map<string, Held>();
   #said: string[] = [];
   #leave: (() => void)[] = [];
   #stops = new Set<() => void>();
@@ -98,13 +120,15 @@ class Entry {
     this.#isOver = true;
     for (const stop of [...this.#stops, ...this.#leave]) stop();
     this.#stops.clear();
+    for (const { leave } of this.#pictures.values()) leave();
+    this.#pictures.clear();
   }
 
   /** What there is of it, or undefined while it is worth waiting for. Until anything of it is there, `worn` is worn on. */
   outfit(worn?: Outfit): Outfit | undefined {
     if (!this.#isDone && !this.#isLate) return undefined;
     if (!this.#isKnown && worn) return worn;
-    const of = `${this.#isKnown} ${this.#hasFonts} ${this.#loaded}`;
+    const of = `${this.#isKnown} ${this.#hasFonts} ${this.#loaded} ${this.#pictures.size}`;
     if (this.#made?.of === of) return this.#made.outfit;
     this.#made = { of, outfit: this.#make() };
     return this.#made.outfit;
@@ -151,10 +175,12 @@ class Entry {
         // It was waited for long enough: its fonts can take longer still, or never come.
         if (this.#isLate) this.#changed();
       }
-      await this.#dress();
+      await Promise.all([this.#dress(), this.#hang()]);
     } catch {
-      // Nobody could say now. What came already is kept.
-      if (!this.#isOver) this.#later(AGAIN, () => void this.#run());
+      // Nobody could say now. What came already is kept, and worn when the page waits no longer.
+      if (this.#isOver) return;
+      this.#later(AGAIN, () => void this.#run());
+      if (this.#isLate) this.#changed();
       return;
     }
     if (this.#isOver) return;
@@ -221,21 +247,67 @@ class Entry {
     if (failed) throw failed.reason;
   }
 
+  /** Loads the pictures it names, as far as the server has them. One after the other: each takes much room while it is made. */
+  async #hang() {
+    const { use, version, changes } = this.#wanted;
+    const { theme, images = [] } = this.#theme ?? {};
+    const say = (line: string) => {
+      if (!this.#said.includes(line)) this.#said.push(line);
+    };
+    for (const one of namedIn(theme, changes)) {
+      const [key, { image, alpha }] = [keyOfPicture(one), one];
+      if (this.#isOver) return;
+      if (this.#pictures.has(key)) continue;
+      const pixels = [...this.#pictures.values()].reduce((sum, one) => sum + one.pixels, 0);
+      if (this.#pictures.size >= MOST_PICTURES || pixels >= MOST_PIXELS) {
+        say("The theme has more pictures than there is room for, so the last ones aren't there.");
+        return;
+      }
+      const file = images.includes(image)
+        ? await this.#source.themeFile({ use, version }, `images/${image}`)
+        : undefined;
+      const found = await held(file, { alpha, isChecked: true });
+      if (!found) say(`${image} is no picture, so what is under it is seen.`);
+      else if (this.#isOver) found.leave();
+      else this.#pictures.set(key, found);
+    }
+  }
+
+  #picturesOf(whole: Whole, kit: Kit): Pictures {
+    const drawn = new Map<string, string | undefined>();
+    return (layer) => {
+      const alpha = within(layer.alpha ?? 1, 0, 1) ?? 1;
+      if ("image" in layer) {
+        const found = this.#pictures.get(keyOfPicture({ image: layer.image, alpha }));
+        return found && asUrl(found);
+      }
+      const key = `${layer.drawing} ${alpha}`;
+      const drawing = kit.own(layer.drawing);
+      if (drawing && !drawn.has(key)) drawn.set(key, asPicture(drawing, whole.palette, ["normal"], { alpha }));
+      return drawn.get(key);
+    };
+  }
+
   #make(): Outfit {
     const { use, palette, changes } = this.#wanted;
     const isOwn = this.#theme !== undefined || use === CLASSIC;
     const made = (given: Omit<Given, "classic">, families: Families, said: string[]): Outfit => {
       const whole = wholeOf({ classic: classic as unknown as Theme, ...given });
-      const { sheet, shape } = themeSheet(whole, families);
+      const kit = new Kit(whole);
+      const pictures = this.#picturesOf(whole, kit);
+      const { sheet, shape } = themeSheet(whole, families, pictures);
       return {
+        id: ++last,
         key: this.#key,
         use,
         whole,
         families,
+        kit,
+        pictures,
         sheet,
-        shape,
+        shape: `${shape} ${gaugesOf(whole, kit)}`,
         isWhole: this.#isDone,
-        said: [...said, ...whole.said],
+        said: [...said, ...whole.said, ...kit.said],
       };
     };
     try {

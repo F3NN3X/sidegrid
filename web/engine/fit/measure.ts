@@ -63,7 +63,7 @@ export function partsIn(body: HTMLElement): Parts {
   }
   return {
     body,
-    boxes: [body, ...all(".row, .col, .number, .stat, .rows, .list[data-none], .idle")],
+    boxes: [body, ...all(".row, .col, .number:not([data-slotted]), .stat, .rows, .list[data-none], .idle")],
     texts,
     under: underIn(all(".col"), lists),
     headings: all(".heading"),

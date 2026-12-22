@@ -35,8 +35,8 @@ export interface Source {
   history(name: string, minutes: number): Promise<WireHistory | undefined>;
   /** There is a value by this name, and `known` says nothing of it. Whoever can find out gives another `known` then. */
   wonder(name: string): void;
-  /** A file by the name a screen, a theme or a widget has for it. Undefined when it isn't there. */
-  file(name: string): Promise<Blob | undefined>;
+  /** A file by the name a screen, a theme or a widget has for it. Undefined when it isn't there. With `stop` nobody waits for it. */
+  file(name: string, stop?: AbortSignal): Promise<Blob | undefined>;
   /** A theme whole, or why nobody can wear it. Undefined when it isn't there. It fails when it can be tried again. */
   theme(asked: ThemeAsked): Promise<WireTheme | { why: string } | undefined>;
   /** A file of a theme by its name in the theme's folder. Undefined when it isn't there. It fails when it can be tried again. */

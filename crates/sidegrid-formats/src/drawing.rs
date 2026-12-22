@@ -19,10 +19,17 @@ const FARTHEST: f64 = 100_000.0;
 /// A loop takes at least this many seconds for one round, and at most the second.
 const SHORTEST_LOOP: f64 = 1.0;
 const LONGEST_LOOP: f64 = 600.0;
+/// The most loops a drawing has. Each is a layer of its own that the browser moves.
+const MOST_LOOPS: usize = 40;
+/// The most straight pieces that running dashes run along, each a layer too, and how many a curve is made into.
+const MOST_PIECES: usize = 24;
+const CURVE: usize = 8;
 /// The share of a gauge's height its number needs to be read.
 const NUMBER_SHARE: f64 = 0.14;
 /// A dash is at least this long (0 is a gap beside one that is).
 const SHORTEST_DASH: f64 = 0.5;
+/// A dash list has no more numbers than this: each shape it holds for is worked out with all of them.
+const MOST_IN_DASH: usize = 16;
 /// Masks and clip paths together.
 /// An element has no more attributes than this.
 const MOST_ATTRIBUTES: usize = 200;
@@ -328,6 +335,15 @@ fn numbers(text: &str) -> Option<Vec<f64>> {
     (!list.is_empty()).then_some(list)
 }
 
+/// The numbers of a dash list, as long as there aren't too many: that is looked at before any of them is read.
+fn dash_list(text: &str) -> Option<Vec<f64>> {
+    let separated = text.split([' ', ',', '\t', '\n', '\r']);
+    let count = separated.filter(|p| !p.is_empty()).take(MOST_IN_DASH + 1);
+    (count.count() <= MOST_IN_DASH)
+        .then(|| numbers(text))
+        .flatten()
+}
+
 /// A number with px or a per cent after it, or without.
 fn length(text: &str, percent: bool) -> bool {
     let text = text
@@ -562,8 +578,10 @@ struct Check<'a, 'i> {
 }
 
 /// `colours` are the names a colour may be: the roles and the theme's own.
-pub fn check(text: &str, kind: Kind, colours: &BTreeSet<String>, sink: &mut Sink) {
-    run(text, kind, Some(colours), sink);
+pub fn check(text: &str, kind: Kind, colours: &BTreeSet<String>, sink: &mut Sink) -> bool {
+    let clean = run(text, kind, Some(colours), sink).unwrap_or_default();
+    let is_loop = |n: Node<'_, '_>| n.has_attribute("data-loop");
+    Document::parse(&clean).is_ok_and(|doc| doc.descendants().any(is_loop))
 }
 
 /// The file written again from what was checked: only what is allowed, escaped, with no comments and no text outside
@@ -663,6 +681,7 @@ fn run(
     run.everything();
     if run.errors == 0 {
         run.cost();
+        run.loops();
     }
     run.requirements();
     (run.errors == 0).then(|| run.write())
@@ -1283,7 +1302,7 @@ impl Check<'_, '_> {
             }
             Dashes => {
                 let ok = value == "none"
-                    || numbers(value).is_some_and(|n| {
+                    || dash_list(value).is_some_and(|n| {
                         n.iter().all(|d| *d == 0.0 || *d >= SHORTEST_DASH)
                             && n.iter().any(|d| *d >= SHORTEST_DASH)
                     });
@@ -1291,7 +1310,7 @@ impl Check<'_, '_> {
                     wrong(
                         self,
                         &format!(
-                            "none, or lengths of at least {SHORTEST_DASH}, with 0 only beside one"
+                            "none, or up to {MOST_IN_DASH} lengths of at least {SHORTEST_DASH}, with 0 only beside one"
                         ),
                     )
                 })
@@ -1880,7 +1899,7 @@ impl Check<'_, '_> {
             }
             let near = |key: &str| node.ancestors().find_map(|a| a.attribute(key));
             let dash = near("stroke-dasharray")
-                .and_then(numbers)
+                .and_then(dash_list)
                 .and_then(|n| n.into_iter().filter(|d| *d > 0.0).reduce(f64::min));
             if near("stroke").is_none_or(|s| s == "none") {
                 continue;
@@ -1912,6 +1931,41 @@ impl Check<'_, '_> {
                 ),
                 "use longer dashes, or shorter lines",
             );
+        }
+    }
+
+    /// What goes round in it costs a layer each, and the browser moves it by itself only where it is drawn once.
+    fn loops(&mut self) {
+        let doc = self.doc;
+        let (mut count, mut pieces) = (0, 0);
+        for node in doc.descendants().filter(|n| n.has_attribute("data-loop")) {
+            count += 1;
+            let is_held = |a: Node<'_, '_>| {
+                let name = a.tag_name().name();
+                a.has_attribute("data-repeat")
+                    || matches!(name, "mask" | "clipPath" | "pattern" | "defs")
+            };
+            let in_a_loop = |a: Node<'_, '_>| a.has_attribute("data-loop");
+            if node.ancestors().any(is_held) || node.ancestors().skip(1).any(in_a_loop) {
+                let problem = "a loop in a loop, a cell, a mask, a clip path or a pattern";
+                let fix = "put the loop on what is drawn, and only one";
+                self.error(node, "data-loop", Rule::Fast, problem, fix);
+            }
+            let kind = node.attribute("data-loop").unwrap_or_default().trim_start();
+            if kind.starts_with("stream") {
+                pieces += node.descendants().map(running).sum::<usize>();
+            }
+        }
+        if count > MOST_LOOPS {
+            let problem = format!("the drawing has {count} loops, and {MOST_LOOPS} is the most");
+            let fix = "put what goes round together in one group";
+            self.whole("", Rule::Fast, problem, fix);
+        }
+        if pieces > MOST_PIECES {
+            let problem =
+                format!("its dashes run along {pieces} pieces, and {MOST_PIECES} is the most");
+            let fix = "use fewer lines: a straight one is one piece, and a curve eight";
+            self.whole("", Rule::Fast, problem, fix);
         }
     }
 
@@ -2074,12 +2128,33 @@ fn scale_of(text: &str) -> f64 {
 /// What a browser works through to draw a shape: its commands and points, and one for a rect, a circle, an ellipse or a line.
 fn weight(node: Node<'_, '_>) -> usize {
     match node.tag_name().name() {
-        "path" => node.attribute("d").map_or(1, |d| path_length(d).1.max(1)),
+        "path" => node
+            .attribute("d")
+            .map_or(1, |d| path_length(d).parts.max(1)),
         "polyline" | "polygon" => node
             .attribute("points")
             .and_then(numbers)
             .map_or(1, |p| (p.len() / 2).max(1)),
         "rect" | "circle" | "ellipse" | "line" => 1,
+        _ => 0,
+    }
+}
+
+/// How many straight pieces the dashes of a shape run along.
+fn running(node: Node<'_, '_>) -> usize {
+    let near = |key: &str| node.ancestors().find_map(|a| a.attribute(key));
+    let has = |key: &str| near(key).is_some_and(|value| value != "none");
+    if !has("stroke") || !has("stroke-dasharray") {
+        return 0;
+    }
+    let points = || node.attribute("points").and_then(numbers);
+    match node.tag_name().name() {
+        "path" => node.attribute("d").map_or(0, |d| path_length(d).pieces),
+        "polyline" => points().map_or(0, |p| (p.len() / 2).saturating_sub(1)),
+        "polygon" => points().map_or(0, |p| p.len() / 2),
+        "line" => 1,
+        "rect" => 4,
+        "circle" | "ellipse" => 2 * CURVE,
         _ => 0,
     }
 }
@@ -2115,28 +2190,37 @@ fn shape_length(node: Node<'_, '_>, view: [f64; 4]) -> f64 {
             }
             total
         }
-        "path" => node.attribute("d").map_or(0.0, |d| path_length(d).0),
+        "path" => node.attribute("d").map_or(0.0, |d| path_length(d).long),
         _ => 0.0,
     }
 }
 
-/// How long path data is, at most: curves by their control points, arcs by half their circle. And how many commands and points
-/// a browser works through.
-fn path_length(text: &str) -> (f64, usize) {
+#[derive(Default)]
+struct PathLength {
+    /// At most: curves by their control points, arcs by half their circle.
+    long: f64,
+    /// The commands and points a browser works through.
+    parts: usize,
+    /// The straight pieces it is made into for dashes that run.
+    pieces: usize,
+}
+
+fn path_length(text: &str) -> PathLength {
     let mut scan = Scan {
         text: text.as_bytes(),
         at: 0,
     };
-    let (mut x, mut y, mut sx, mut sy, mut total) = (0.0, 0.0, 0.0, 0.0, 0.0);
-    let mut parts = 0;
+    let (mut x, mut y, mut sx, mut sy) = (0.0, 0.0, 0.0, 0.0);
+    let mut all = PathLength::default();
     while !scan.done() {
         let command = scan.text[scan.at];
         scan.at += 1;
         let relative = command.is_ascii_lowercase();
         let kind = command.to_ascii_lowercase();
         if kind == b'z' {
-            parts += 1;
-            total += f64::hypot(sx - x, sy - y);
+            all.parts += 1;
+            all.pieces += 1;
+            all.long += f64::hypot(sx - x, sy - y);
             (x, y) = (sx, sy);
             continue;
         }
@@ -2157,7 +2241,7 @@ fn path_length(text: &str) -> (f64, usize) {
                     scan.number()
                 };
                 let Some(got) = got else {
-                    return (total, parts);
+                    return all;
                 };
                 *slot = got;
             }
@@ -2170,7 +2254,7 @@ fn path_length(text: &str) -> (f64, usize) {
                 b'a' => (v[5] + ox, v[6] + oy),
                 _ => (v[0] + ox, v[1] + oy),
             };
-            total += match kind {
+            all.long += match kind {
                 b'm' if first => 0.0,
                 b'c' => {
                     f64::hypot(v[0] + ox - x, v[1] + oy - y)
@@ -2185,7 +2269,12 @@ fn path_length(text: &str) -> (f64, usize) {
                     .max(f64::hypot(nx - x, ny - y)),
                 _ => f64::hypot(nx - x, ny - y),
             };
-            parts += 1;
+            all.parts += 1;
+            all.pieces += match kind {
+                b'm' if first => 0,
+                b'm' | b'l' | b'h' | b'v' => 1,
+                _ => CURVE,
+            };
             (x, y) = (nx, ny);
             if kind == b'm' && first {
                 (sx, sy) = (x, y);
@@ -2197,7 +2286,7 @@ fn path_length(text: &str) -> (f64, usize) {
             }
         }
     }
-    (total, parts)
+    all
 }
 
 /// A value from the file, short enough to say.
