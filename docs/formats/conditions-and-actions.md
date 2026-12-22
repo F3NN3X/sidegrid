@@ -38,10 +38,10 @@ A command with what it needs to know, from the widget `deck`:
 
 From `builtin/widgets/deck/widget.json`.
 
-A condition that compares: this element shows while the setting `style` is not `gauge`. From the widget `value`:
+A condition that compares: this setting shows while the setting `style` is `gauge`. From the widget `value`:
 
 ```json
-{ "value": "set.style", "not": "gauge" }
+{ "value": "set.style", "is": "gauge" }
 ```
 
 From `builtin/widgets/value/widget.json`.

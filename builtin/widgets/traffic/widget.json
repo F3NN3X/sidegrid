@@ -1,111 +1,126 @@
 {
   "format": 1,
   "title": "Network",
-  "about": "Download and upload speed of the network adapter, with a graph and the totals since start.",
+  "about": "How fast this PC downloads and uploads, with a graph and the totals since it started.",
   "icon": "network",
-  "size": { "min": { "width": 180, "height": 110 }, "usual": { "width": 380, "height": 200 } },
-  "needs": "net.name",
+  "size": { "min": { "width": 210, "height": 110 }, "usual": { "width": 380, "height": 270 } },
+  "needs": { "all": ["net.adapters", "net.id"] },
   "idle": "No network adapter",
-  "presets": [
-    {
-      "id": "plain",
-      "title": "Numbers only",
-      "set": {
-        "graph": false
-      }
-    }
-  ],
   "settings": [
     {
-      "type": "switch",
-      "id": "graph",
-      "title": "Show the graph",
-      "default": true
+      "type": "choice",
+      "id": "adapter",
+      "title": "Adapter",
+      "hint": "Auto is the one in use.",
+      "from": "net.adapters",
+      "auto": "net.id",
+      "default": "auto"
+    },
+    { "type": "switch", "id": "graph", "title": "Graph", "default": false },
+    {
+      "type": "choice",
+      "id": "chart",
+      "title": "Download and upload",
+      "default": "together",
+      "options": [{ "value": "together", "title": "In one graph" }, { "value": "apart", "title": "In a graph each" }],
+      "if": "set.graph"
     }
+  ],
+  "presets": [
+    { "id": "graph", "title": "With a graph", "set": { "graph": true } },
+    { "id": "apart", "title": "Two graphs", "set": { "graph": true, "chart": "apart" } }
   ],
   "view": {
     "col": [
       {
+        "heading": "{net.adapters.{set.adapter}.name}",
+        "icon": "network",
+        "id": "heading",
+        "optional": "Heading",
+        "drop": 2
+      },
+      {
         "row": [
           {
             "col": [
-              {
-                "row": [
-                  {
-                    "symbol": "down"
-                  },
-                  {
-                    "text": "Download",
-                    "style": "label"
-                  }
-                ],
-                "gap": 6
-              },
-              {
-                "number": "net.down",
-                "size": "L"
-              }
+              { "text": "Download", "style": "label" },
+              { "number": "net.adapters.{set.adapter}.down", "size": "L" }
             ],
             "grow": 1,
             "gap": 2
           },
           {
-            "col": [
-              {
-                "row": [
-                  {
-                    "symbol": "up"
-                  },
-                  {
-                    "text": "Upload",
-                    "style": "label"
-                  }
-                ],
-                "gap": 6
-              },
-              {
-                "number": "net.up",
-                "size": "L"
-              }
-            ],
+            "col": [{ "text": "Upload", "style": "label" }, { "number": "net.adapters.{set.adapter}.up", "size": "L" }],
             "grow": 1,
             "gap": 2
           }
-        ]
+        ],
+        "gap": 12
       },
       {
-        "trend": [
-          "net.down",
-          "net.up"
-        ],
-        "roles": [
-          "lit",
-          "series-3"
-        ],
-        "axis": true,
+        "trend": ["net.adapters.{set.adapter}.down", "net.adapters.{set.adapter}.up"],
+        "roles": ["series-1", "series-2"],
+        "names": ["Download", "Upload"],
         "grow": 1,
-        "if": "set.graph",
-        "id": "graph",
-        "optional": "Graph"
+        "drop": 1,
+        "if": { "all": ["set.graph", { "value": "set.chart", "is": "together" }] }
+      },
+      {
+        "col": [
+          {
+            "col": [
+              { "text": "Download", "style": "label", "size": "XS" },
+              { "trend": "net.adapters.{set.adapter}.down", "roles": ["series-1"], "grow": 1 }
+            ],
+            "gap": 2,
+            "grow": 1
+          },
+          {
+            "col": [
+              { "text": "Upload", "style": "label", "size": "XS" },
+              { "trend": "net.adapters.{set.adapter}.up", "roles": ["series-2"], "grow": 1 }
+            ],
+            "gap": 2,
+            "grow": 1
+          }
+        ],
+        "gap": 6,
+        "grow": 1,
+        "drop": 1,
+        "if": { "all": ["set.graph", { "value": "set.chart", "is": "apart" }] }
       },
       {
         "row": [
           {
-            "stat": "net.down.total",
+            "stat": "net.adapters.{set.adapter}.down-total",
             "label": "Received",
-            "grow": 1
+            "over": true,
+            "grow": 1,
+            "if": { "value": "net.adapters.{set.adapter}.down-total", "above": -1 }
           },
           {
-            "stat": "net.up.total",
+            "stat": "net.adapters.{set.adapter}.up-total",
             "label": "Sent",
-            "grow": 1
+            "over": true,
+            "grow": 1,
+            "if": { "value": "net.adapters.{set.adapter}.up-total", "above": -1 }
+          },
+          {
+            "stat": "net.adapters.{set.adapter}.use",
+            "label": "In use",
+            "over": true,
+            "grow": 1,
+            "if": { "value": "net.adapters.{set.adapter}.use", "above": -1 },
+            "id": "use",
+            "optional": "In use"
           }
         ],
-        "gap": 24,
+        "gap": 16,
         "id": "totals",
         "optional": "Totals",
-        "drop": 1
+        "drop": 3
       }
-    ]
+    ],
+    "justify": "between"
   }
 }

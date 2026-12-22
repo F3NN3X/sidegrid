@@ -1,118 +1,436 @@
 {
   "format": 1,
   "title": "Value",
-  "about": "One value, any way you like: a number, a gauge, a bar or a graph.",
-  "icon": "cpu",
+  "about": "One value, any way you like: a number, a gauge, a bar, a graph or a line.",
+  "icon": "eye",
   "size": { "min": { "width": 120, "height": 90 }, "usual": { "width": 240, "height": 150 } },
   "settings": [
     {
       "type": "value",
       "id": "value",
       "title": "Value",
-      "default": "cpu.load"
+      "default": "cpu.load",
+      "only": ["number", "text", "word", "bool", "time"]
     },
-    {
-      "type": "text",
-      "id": "name",
-      "title": "Name",
-      "default": ""
-    },
+    { "type": "text", "id": "name", "title": "Name", "hint": "Empty takes the value's own.", "default": "" },
     {
       "type": "choice",
       "id": "style",
       "title": "Show as",
       "default": "number",
       "options": [
-        {
-          "value": "number",
-          "title": "Number"
-        },
-        {
-          "value": "gauge",
-          "title": "Gauge"
-        },
-        {
-          "value": "bar",
-          "title": "Bar"
-        },
-        {
-          "value": "graph",
-          "title": "Graph"
-        }
+        { "value": "number", "title": "Number" },
+        { "value": "gauge", "title": "Gauge" },
+        { "value": "bar", "title": "Bar" },
+        { "value": "graph", "title": "Graph" },
+        { "value": "line", "title": "Line" }
       ]
+    },
+    {
+      "type": "switch",
+      "id": "inside",
+      "title": "Name inside the gauge",
+      "default": false,
+      "if": { "value": "set.style", "is": "gauge" }
+    },
+    {
+      "type": "choice",
+      "id": "place",
+      "title": "The value stands",
+      "default": "bar",
+      "options": [
+        { "value": "bar", "title": "At the end, after a bar" },
+        { "value": "end", "title": "At the end" },
+        { "value": "next", "title": "Beside the name" },
+        { "value": "only", "title": "By itself" },
+        { "value": "over", "title": "Over a thin bar" }
+      ],
+      "if": { "value": "set.style", "is": "line" }
     },
     {
       "type": "number",
       "id": "minutes",
       "title": "Minutes in the graph",
       "min": 1,
-      "max": 30,
-      "default": 5
+      "max": 1440,
+      "default": 5,
+      "if": { "value": "set.style", "is": "graph" }
     }
   ],
   "presets": [
+    { "id": "gauge", "title": "Gauge", "set": { "style": "gauge" } },
+    { "id": "bar", "title": "Bar", "set": { "style": "bar" } },
+    { "id": "graph", "title": "Graph", "set": { "style": "graph" } },
+    { "id": "line", "title": "Line", "set": { "style": "line" } },
+    { "id": "over", "title": "Line over a thin bar", "set": { "style": "line", "place": "over" } }
+  ],
+  "pick": [
+    { "below": { "width": 180, "height": 130 }, "use": "small" },
+    { "below": { "height": 130 }, "if": { "value": "set.style", "is": "gauge" }, "use": "small" },
+    { "below": { "width": 200 }, "if": { "value": "set.style", "is": "line" }, "use": "small" },
+    { "if": { "value": "set.style", "is": "gauge" }, "use": "gauge" },
+    { "below": { "height": 90 }, "if": { "value": "set.style", "is": "line" }, "use": "line" },
     {
-      "id": "gauge",
-      "title": "Gauge",
-      "set": {
-        "style": "gauge"
-      }
+      "below": { "width": 480 },
+      "if": { "all": [{ "value": "set.style", "is": "line" }, { "value": "set.place", "is": "bar" }] },
+      "use": "below"
     },
-    {
-      "id": "graph",
-      "title": "Graph",
-      "set": {
-        "style": "graph"
-      }
-    }
+    { "if": { "value": "set.style", "is": "line" }, "use": "line" }
   ],
   "view": {
     "col": [
-      {
-        "text": "{set.value:label}",
-        "style": "label",
-        "if": "!set.name"
-      },
-      {
-        "text": "{set.name}",
-        "style": "label",
-        "if": "set.name"
-      },
-      {
-        "gauge": "{set.value}",
-        "label": "",
-        "grow": 1,
-        "if": {
-          "value": "set.style",
-          "is": "gauge"
-        }
-      },
+      { "text": "{set.value:label}", "style": "label", "if": "!set.name" },
+      { "text": "{set.name}", "style": "label", "if": "set.name" },
       {
         "number": "{set.value}",
         "size": "XXL",
         "grow": 1,
         "if": {
-          "value": "set.style",
-          "not": "gauge"
+          "all": [
+            { "value": "set.style", "is": ["number", "gauge", "line"] },
+            {
+              "any": [
+                { "value": "{set.value}", "above": -1000000000000000 },
+                { "value": "{set.value}", "is": [true, false] },
+                { "value": "{set.value}", "missing": true }
+              ]
+            }
+          ]
         }
+      },
+      {
+        "number": "{set.value}",
+        "size": "L",
+        "grow": 1,
+        "if": {
+          "all": [
+            { "value": "set.style", "is": "bar" },
+            {
+              "any": [
+                { "value": "{set.value}", "above": -1000000000000000 },
+                { "value": "{set.value}", "is": [true, false] },
+                { "value": "{set.value}", "missing": true }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "number": "{set.value}",
+        "size": "M",
+        "if": {
+          "all": [
+            { "value": "set.style", "is": "graph" },
+            {
+              "any": [
+                { "value": "{set.value}", "above": -1000000000000000 },
+                { "value": "{set.value}", "is": [true, false] },
+                { "value": "{set.value}", "missing": true }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "text": "{{set.value}}",
+        "style": "title",
+        "size": "L",
+        "lines": 3,
+        "state": "{set.value}",
+        "if": { "value": "{set.value}", "has": "" }
       },
       {
         "bar": "{set.value}",
         "size": "M",
+        "drop": 1,
         "if": {
-          "value": "set.style",
-          "is": "bar"
+          "all": [
+            { "value": "set.style", "is": "bar" },
+            { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+            {
+              "any": [
+                { "value": "{set.value}", "above": -1000000000000000 },
+                { "value": "{set.value}", "missing": true }
+              ]
+            }
+          ]
         }
       },
       {
         "trend": "{set.value}",
         "minutes": "set.minutes",
         "grow": 1,
+        "drop": 1,
         "if": {
-          "value": "set.style",
-          "is": "graph"
+          "all": [
+            { "value": "set.style", "is": "graph" },
+            { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+            {
+              "any": [
+                { "value": "{set.value}", "above": -1000000000000000 },
+                { "value": "{set.value}", "missing": true }
+              ]
+            }
+          ]
         }
       }
     ]
+  },
+  "layouts": {
+    "gauge": {
+      "col": [
+        {
+          "text": "{set.value:label}",
+          "style": "label",
+          "align": "center",
+          "size": "XS",
+          "if": { "all": ["!set.name", "!set.inside"] }
+        },
+        {
+          "text": "{set.name}",
+          "style": "label",
+          "align": "center",
+          "size": "XS",
+          "if": { "all": ["set.name", "!set.inside"] }
+        },
+        {
+          "gauge": "{set.value}",
+          "label": "",
+          "grow": 1,
+          "if": {
+            "all": [
+              "!set.inside",
+              { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+              {
+                "any": [
+                  { "value": "{set.value}", "above": -1000000000000000 },
+                  { "value": "{set.value}", "missing": true }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "gauge": "{set.value}",
+          "label": "{set.value:label}",
+          "grow": 1,
+          "if": {
+            "all": [
+              "set.inside",
+              "!set.name",
+              { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+              {
+                "any": [
+                  { "value": "{set.value}", "above": -1000000000000000 },
+                  { "value": "{set.value}", "missing": true }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "gauge": "{set.value}",
+          "label": "{set.name}",
+          "grow": 1,
+          "if": {
+            "all": [
+              "set.inside",
+              "set.name",
+              { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+              {
+                "any": [
+                  { "value": "{set.value}", "above": -1000000000000000 },
+                  { "value": "{set.value}", "missing": true }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "number": "{set.value}",
+          "size": "XXL",
+          "grow": 1,
+          "if": {
+            "any": [
+              { "value": "{set.value}", "is": [true, false] },
+              {
+                "value": "set.value",
+                "is": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"]
+              }
+            ]
+          }
+        },
+        {
+          "text": "{{set.value}}",
+          "style": "title",
+          "size": "L",
+          "lines": 3,
+          "state": "{set.value}",
+          "if": { "value": "{set.value}", "has": "" }
+        }
+      ]
+    },
+    "small": {
+      "col": [
+        { "text": "{set.value:label}", "style": "label", "if": "!set.name" },
+        { "text": "{set.name}", "style": "label", "if": "set.name" },
+        {
+          "number": "{set.value}",
+          "size": "L",
+          "if": {
+            "any": [
+              { "value": "{set.value}", "above": -1000000000000000 },
+              { "value": "{set.value}", "is": [true, false] },
+              { "value": "{set.value}", "missing": true }
+            ]
+          }
+        },
+        {
+          "text": "{{set.value}}",
+          "style": "title",
+          "size": "S",
+          "lines": 2,
+          "state": "{set.value}",
+          "if": { "value": "{set.value}", "has": "" }
+        }
+      ],
+      "justify": "center"
+    },
+    "line": {
+      "col": [
+        {
+          "row": [
+            {
+              "col": [
+                { "text": "{set.value:label}", "style": "label", "size": "M", "lines": 2, "if": "!set.name" },
+                { "text": "{set.name}", "style": "label", "size": "M", "lines": 2, "if": "set.name" }
+              ],
+              "if": { "value": "set.place", "is": ["bar", "end", "over"] },
+              "grow": 1
+            },
+            {
+              "col": [
+                { "text": "{set.value:label}", "style": "label", "size": "M", "lines": 2, "if": "!set.name" },
+                { "text": "{set.name}", "style": "label", "size": "M", "lines": 2, "if": "set.name" }
+              ],
+              "if": { "value": "set.place", "is": "next" }
+            },
+            {
+              "bar": "{set.value}",
+              "size": "S",
+              "grow": 2,
+              "drop": 1,
+              "if": {
+                "all": [
+                  { "value": "set.place", "is": "bar" },
+                  {
+                    "value": "set.value",
+                    "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"]
+                  },
+                  {
+                    "any": [
+                      { "value": "{set.value}", "above": -1000000000000000 },
+                      { "value": "{set.value}", "missing": true }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "number": "{set.value}",
+              "size": "M",
+              "if": {
+                "any": [
+                  { "value": "{set.value}", "above": -1000000000000000 },
+                  { "value": "{set.value}", "is": [true, false] },
+                  { "value": "{set.value}", "missing": true }
+                ]
+              }
+            },
+            {
+              "text": "{{set.value}}",
+              "size": "M",
+              "align": "end",
+              "state": "{set.value}",
+              "grow": 1,
+              "if": { "value": "{set.value}", "has": "" }
+            }
+          ],
+          "gap": 12,
+          "align": "center"
+        },
+        {
+          "bar": "{set.value}",
+          "size": "XS",
+          "if": {
+            "all": [
+              { "value": "set.place", "is": "over" },
+              { "value": "set.value", "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"] },
+              {
+                "any": [
+                  { "value": "{set.value}", "above": -1000000000000000 },
+                  { "value": "{set.value}", "missing": true }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "justify": "center",
+      "gap": 6
+    },
+    "below": {
+      "col": [
+        { "text": "{set.value:label}", "style": "label", "size": "M", "if": "!set.name" },
+        { "text": "{set.name}", "style": "label", "size": "M", "if": "set.name" },
+        {
+          "row": [
+            {
+              "bar": "{set.value}",
+              "size": "M",
+              "grow": 1,
+              "if": {
+                "all": [
+                  {
+                    "value": "set.value",
+                    "not": ["now", "calendar.next.at", "game.since", "obs.since", "screen.saved"]
+                  },
+                  {
+                    "any": [
+                      { "value": "{set.value}", "above": -1000000000000000 },
+                      { "value": "{set.value}", "missing": true }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "col": [{ "number": "{set.value}", "size": "M", "align": "end" }],
+              "grow": 1,
+              "if": {
+                "any": [
+                  { "value": "{set.value}", "above": -1000000000000000 },
+                  { "value": "{set.value}", "is": [true, false] },
+                  { "value": "{set.value}", "missing": true }
+                ]
+              }
+            },
+            {
+              "text": "{{set.value}}",
+              "size": "M",
+              "lines": 2,
+              "align": "end",
+              "state": "{set.value}",
+              "grow": 1,
+              "if": { "value": "{set.value}", "has": "" }
+            }
+          ],
+          "gap": 12,
+          "align": "center"
+        }
+      ],
+      "justify": "center",
+      "gap": 6
+    }
   }
 }

@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "title": "Ping",
+  "about": "How long a host takes to answer, such as your router or a website, and how many tries are lost.",
+  "icon": "globe",
+  "size": { "min": { "width": 160, "height": 90 }, "usual": { "width": 380, "height": 270 } },
+  "source": "ping",
+  "needs": "this.name",
+  "idle": "No host to ping",
+  "hint": "Add one under Connections",
+  "view": {
+    "col": [
+      { "heading": "{this.name}", "icon": "globe", "id": "heading", "optional": "Host", "drop": 3 },
+      { "number": "this.ms", "size": "XL", "grow": 1, "if": { "value": "this.ms", "above": -1 } },
+      {
+        "text": "{this.state}",
+        "style": "title",
+        "size": "L",
+        "lines": 3,
+        "state": "this.state",
+        "grow": 1,
+        "if": { "value": "this.ms", "missing": true }
+      },
+      {
+        "row": [
+          {
+            "stat": "this.mean",
+            "label": "Average",
+            "over": true,
+            "grow": 1,
+            "if": { "value": "this.mean", "above": -1 }
+          },
+          {
+            "stat": "this.jitter",
+            "label": "Jitter",
+            "over": true,
+            "grow": 1,
+            "if": { "value": "this.jitter", "above": -1 },
+            "drop": 2
+          },
+          { "stat": "this.lost", "label": "Lost", "over": true, "grow": 1, "if": { "value": "this.lost", "above": -1 } }
+        ],
+        "gap": 12,
+        "id": "more",
+        "optional": "Average, jitter and lost",
+        "drop": 1
+      },
+      { "trend": "this.ms", "grow": 1, "id": "graph", "optional": "Graph", "drop": 4 }
+    ]
+  }
+}

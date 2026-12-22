@@ -256,8 +256,8 @@ const PAGES = [
         note: "A command with what it needs to know, from the widget `deck`:",
         second: {
           file: "builtin/widgets/value/widget.json",
-          at: "view.col.3.if",
-          note: "A condition that compares: this element shows while the setting `style` is not `gauge`. From the widget `value`:",
+          at: "settings.3.if",
+          note: "A condition that compares: this setting shows while the setting `style` is `gauge`. From the widget `value`:",
         },
       },
     },
@@ -269,7 +269,7 @@ const PAGES = [
     intro:
       "`widgets/<name>/widget.json` says which values to show and how they belong together, with no colours and no sizes in pixels. A widget has exactly one of `view` (what it shows, written as elements) and `script` (a `view.js` that gives the whole view).",
     roots: ["widget", "setting", "list-field"],
-    example: { file: "builtin/widgets/value/widget.json" },
+    example: { file: "builtin/widgets/fans/widget.json" },
   },
   {
     file: "elements",
