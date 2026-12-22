@@ -28,18 +28,23 @@ interface Props {
   hint?: ReactNode;
   /** The label beside the control. Without it the label is over it. */
   across?: boolean;
+  /** Stands behind the label, such as a button that takes back what was changed. */
+  mark?: ReactNode;
   children: ReactNode;
 }
 
 /** One thing to fill in or to choose: a label, one control, and what helps. */
-export function Field({ label, hint, across, children }: Props) {
+export function Field({ label, hint, across, mark, children }: Props) {
   const id = useId();
   const ids = { id, label: `${id}l`, hint: hint ? `${id}h` : undefined };
   return (
     <div className={across ? `${styles.field} ${styles.across}` : styles.field}>
-      <label className={styles.label} id={ids.label} htmlFor={ids.id}>
-        {label}
-      </label>
+      <span className={styles.label}>
+        <label id={ids.label} htmlFor={ids.id}>
+          {label}
+        </label>
+        {mark}
+      </span>
       <div className={styles.control}>
         <InField value={ids}>{children}</InField>
       </div>

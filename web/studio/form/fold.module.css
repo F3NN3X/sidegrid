@@ -1,0 +1,54 @@
+.fold {
+  border-top: 1px solid var(--hair);
+}
+
+.fold + * {
+  border-top: 1px solid var(--hair);
+}
+
+.fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 600;
+  list-style: none;
+}
+
+.fold > summary:hover {
+  color: var(--text);
+}
+
+.fold > summary:focus-visible {
+  outline-offset: -3px;
+  border-radius: 8px;
+}
+
+.fold > summary > span {
+  flex: 1;
+}
+
+.fold > summary > small {
+  font-weight: 400;
+}
+
+.fold > summary > svg {
+  transition: rotate 0.12s;
+}
+
+.fold[open] > summary > svg {
+  rotate: 180deg;
+}
+
+.inside > button {
+  justify-self: start;
+}
+
+.inside {
+  display: grid;
+  gap: 12px;
+  padding: 2px 16px 18px;
+}

@@ -1,0 +1,23 @@
+.color {
+  appearance: none;
+  width: 44px;
+  height: 28px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  cursor: default;
+}
+
+.color:hover {
+  border-color: var(--line-up);
+}
+
+.color::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.color::-webkit-color-swatch {
+  border: 0;
+  border-radius: 5px;
+}

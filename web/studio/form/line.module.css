@@ -1,0 +1,29 @@
+.line {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.wide {
+  display: flex;
+  width: clamp(120px, 56cqi, 240px);
+}
+
+.reset {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -4px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--dim);
+  --icon: 13px;
+}
+
+.reset:hover {
+  background: var(--key-up);
+  color: var(--text);
+}

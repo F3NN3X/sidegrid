@@ -60,7 +60,7 @@
       "type": "string",
       "description": "Another title. Empty for none.",
       "maxLength": 80,
-      "pattern": "\\S"
+      "pattern": "^$|\\S"
     },
     "icon": {
       "$ref": "any-icon.schema.json"

@@ -67,6 +67,15 @@ test("a screen is edited, a display shows it at once, and nothing is lost while 
   // The page under the frames isn't touched: a press chooses.
   await studio.getByRole("button", { name: /1 by 1 cells$/ }).click();
   await expect(studio.getByRole("button", { name: "Duplicate" })).toBeVisible();
+  // A setting is on the display at once, and put back it leaves the file.
+  const details = studio.getByRole("complementary", { name: "Details" });
+  const saved = async () => (await api("GET", "/api/files/screens/desk")).json();
+  const before = await saved();
+  await details.getByLabel("Name", { exact: true }).fill("My weekday");
+  await expect(display.getByText("My weekday")).toBeVisible();
+  await details.getByRole("button", { name: "Put Name back" }).click();
+  await expect(display.getByText("My weekday")).toBeHidden();
+  expect(await saved()).toEqual(before);
   // Somewhere else the key isn't for the card.
   await pages.getByRole("button", { name: "Second" }).focus();
   await studio.keyboard.press("Delete");

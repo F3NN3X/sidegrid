@@ -1,0 +1,10 @@
+.ticks {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+}
+
+.ticks > small {
+  color: var(--dim);
+}

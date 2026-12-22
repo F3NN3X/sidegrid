@@ -1,0 +1,11 @@
+.other {
+  display: grid;
+  flex: 1;
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.other > small {
+  color: var(--dim);
+}

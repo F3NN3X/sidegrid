@@ -1,0 +1,149 @@
+import { memo } from "react";
+import type { Actions, AnyIcon, Setting } from "../../formats/types.ts";
+import { Button } from "../../ui/button.tsx";
+import { Text } from "../../ui/field.tsx";
+import { Switch } from "../../ui/switch.tsx";
+import type { How } from "../files/document.ts";
+import { OneOf, SomeOf } from "./choice.tsx";
+import { ActionControl, NumberControl, PictureControl, TYPED, ValuesControl } from "./controls.tsx";
+import { Moment } from "./draft.tsx";
+import styles from "./field.module.css";
+import { IconChoice } from "./icon.tsx";
+import { Line } from "./line.tsx";
+import { ListControl } from "./list.tsx";
+import { defaultOf, fits, GONE, type Item, isDefault, type ListChange } from "./settings.ts";
+import { ValueButton } from "./value.tsx";
+
+/** What it is now becomes this. Undefined, as the default is of what has none: nothing is chosen any more. Or GONE. */
+export type Becomes = (now: unknown) => unknown;
+
+interface Props {
+  setting: Setting;
+  /** What is chosen, or else the default. The same object as long as it says the same. */
+  value: unknown;
+  onChange: (setting: Setting, becomes: Becomes, how?: How) => void;
+}
+
+/** A text can't be longer than this, when nobody says how long. */
+const LONGEST = 2000;
+/** These have the whole width. */
+const TALL: readonly Setting["type"][] = ["list", "values", "picture"];
+const isTall = ({ type, ...rest }: Setting) => TALL.includes(type) || ("many" in rest && rest.many === true);
+/** These are as wide as each other. */
+const isWide = (setting: Setting) => !isTall(setting) && setting.type !== "switch" && setting.type !== "number";
+
+/** One setting. It is drawn again only when it is another, or what is chosen for it. */
+export const FormField = memo(function FormField({ setting, value, onChange }: Props) {
+  // What doesn't fit says so itself, with its own way back.
+  const isChanged = !isDefault(setting, value) && fits(setting, value);
+  return (
+    <Line
+      label={setting.title}
+      hint={setting.hint}
+      isTall={isTall(setting)}
+      isWide={isWide(setting)}
+      // A switch goes back by itself.
+      onReset={isChanged && setting.type !== "switch" ? () => onChange(setting, () => defaultOf(setting)) : undefined}
+    >
+      <Control
+        setting={setting}
+        value={value}
+        onValue={(next, how) => onChange(setting, () => next, how)}
+        onList={(change, how) => onChange(setting, (now) => (Array.isArray(now) ? change(now) : GONE), how)}
+      />
+    </Line>
+  );
+});
+
+interface ControlProps extends Pick<Props, "setting" | "value"> {
+  onValue: (value: unknown, how?: How) => void;
+  onList: (change: ListChange, how?: How) => void;
+  /** It is a field of an item: what isn't there is none, and no default. */
+  isInList?: boolean;
+}
+
+function Control({ setting, value, onValue, onList, isInList = false }: ControlProps) {
+  if (!fits(setting, value))
+    return (
+      <div className={styles.other}>
+        <small>
+          What was chosen here is of another version and doesn't fit any more. It is kept until you put it back.
+        </small>
+        <Button onClick={() => onValue(undefined)}>Put it back</Button>
+      </div>
+    );
+  switch (setting.type) {
+    case "switch":
+      return <Switch checked={value === true} onChange={({ target }) => onValue(target.checked)} />;
+    case "number":
+      return <NumberControl setting={setting} value={value as number | undefined} {...{ onValue, isInList }} />;
+    case "choice":
+      if (setting.many) return <SomeOf setting={setting} value={(value ?? []) as string[]} onChange={onList} />;
+      return <OneOf setting={setting} value={value as string | undefined} onValue={onValue} />;
+    case "text":
+      return (
+        <Text
+          value={String(value ?? "")}
+          maxLength={setting.max ?? LONGEST}
+          onChange={({ target }) => onValue(target.value, TYPED)}
+        />
+      );
+    case "time":
+      return <Moment value={String(value ?? "")} onValue={(next) => onValue(next, TYPED)} />;
+    case "icon":
+      return (
+        <IconChoice
+          value={(value ?? "") as AnyIcon}
+          none="None"
+          onValue={(next, isTyped) => onValue(next, isTyped ? TYPED : undefined)}
+        />
+      );
+    case "picture":
+      return <PictureControl setting={setting} value={value as string | undefined} onValue={onValue} />;
+    case "action":
+      return <ActionControl setting={setting} value={value as Actions | undefined} {...{ onValue, isInList }} />;
+    case "value": {
+      const none = setting.default === "" ? "None" : undefined;
+      return (
+        <ValueButton chosen={String(value ?? "")} only={setting.only} none={none} onChoose={(next) => onValue(next)} />
+      );
+    }
+    case "values":
+      return <ValuesControl setting={setting} value={(value ?? []) as string[]} onChange={onList} />;
+    case "list":
+      return (
+        <ListControl
+          setting={setting}
+          value={value as Item[]}
+          onChange={onList}
+          field={(field, item, onField) => <ItemField key={field.id} {...{ field, item, onField }} />}
+        />
+      );
+    default:
+      // Of a newer version: it stays as it is.
+      return <small>This can't be changed here.</small>;
+  }
+}
+
+/**
+ * A field of an item. It has no way back of its own: nobody says what the item was before it was the user's. The engine fills in no
+ * defaults there, so what isn't in the file is empty.
+ */
+function ItemField(props: { field: Setting; item: Item; onField: (value: unknown, how?: How) => void }) {
+  const { field, item, onField } = props;
+  const value = item[field.id];
+  return (
+    <Line label={field.title} hint={field.hint} isTall={isTall(field)} isWide={isWide(field)}>
+      <Control
+        isInList
+        setting={field}
+        value={value}
+        onValue={onField}
+        onList={(change, how) => {
+          const next = change((value ?? []) as unknown[]);
+          if (next !== GONE) onField(next, how);
+        }}
+      />
+    </Line>
+  );
+}

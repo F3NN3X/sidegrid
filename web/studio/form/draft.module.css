@@ -1,0 +1,10 @@
+.draft {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+
+.draft > small {
+  color: var(--bad);
+}

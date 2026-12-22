@@ -27,7 +27,7 @@ export const MISSING: Reading = { value: null, text: UNKNOWN, unit: "", share: 0
 type Bounds = Exclude<Levels, string>;
 const NAMED = levels as Record<string, Bounds>;
 /** These two are about the share of the scale: 6 GB of 32 GB is 19 %. */
-const SHARES = ["load", "full"];
+export const SHARES = ["load", "full"];
 
 /** The highest level a number has reached. Empty: none. `full` is how many per cent of its scale it is, where that is known. */
 function level(shown: number, full: number | undefined, how: Manner): "" | "lit" | "warning" | "danger" {
