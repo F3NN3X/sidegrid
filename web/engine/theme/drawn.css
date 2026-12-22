@@ -95,10 +95,10 @@ svg[data-cut] {
     transition-property: stroke-dasharray, clip-path, transform;
   }
   [data-loop] {
-    animation: var(--round) ease-in-out var(--begun) infinite;
+    animation: var(--round) ease-in-out var(--begun) infinite var(--play, running);
   }
   [data-run] {
-    animation: loop-run var(--round) linear var(--begun) infinite;
+    animation: loop-run var(--round) linear var(--begun) infinite var(--play, running);
   }
   [data-loop="spin"] {
     animation-name: loop-spin;

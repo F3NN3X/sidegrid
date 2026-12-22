@@ -17,8 +17,13 @@ const as = (given: string, options: RequestInit) => {
 /** Asks the server, as this display. */
 export const ask = (path: string, options: RequestInit = {}) => fetch(path, as(location.hash.slice(1), options));
 
-export const send = (path: string, body: unknown) =>
-  ask(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+export const send = (path: string, body: unknown, options: RequestInit = {}) =>
+  ask(path, {
+    ...options,
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
 
 /** Shows a code until somebody lets this display in, and puts its key in the address. `stop` ends it. */
 export async function pair(

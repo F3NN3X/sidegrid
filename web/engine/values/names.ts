@@ -145,6 +145,9 @@ export class Names {
     return [...reals].every(([raw, name]) => this.#realOf(raw) === name);
   }
 
+  /** Whether the card shows this value, or a part of it. */
+  reads = (live: string): boolean => [...this.#all.found.values()].some((one) => one.live === live);
+
   /** The key a reader of `my` waits for. */
   mine = (id: string) => `my ${this.#all.card} ${id}`;
 

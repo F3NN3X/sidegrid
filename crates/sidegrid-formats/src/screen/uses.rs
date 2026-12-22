@@ -204,6 +204,9 @@ fn all_on(value: &Value) -> Value {
     }
 }
 
+/// What the island reads for its next appointment.
+const NEXT: [&str; 2] = ["calendar.next", "calendar.next.at"];
+
 struct Walk<'a> {
     scope: &'a Scope<'a>,
     scene: &'a Scene<'a>,
@@ -237,6 +240,9 @@ impl Walk<'_> {
         };
         for value in items(island.get("values")) {
             self.name(text(value, "value"));
+        }
+        if items(island.get("idle")).iter().any(|what| what == "next") {
+            NEXT.iter().for_each(|name| self.name(name));
         }
         for rule in items(island.get("rules")).iter().filter(|r| is_shown(r)) {
             self.touches(rule);

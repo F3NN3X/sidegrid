@@ -11,6 +11,8 @@ const UNITS = { temperature: "C", wind: "m/s", clock: "24", seconds: true, date:
  */
 export async function madeUpDisplay({ screen, widgets, known, values, history = {} }) {
   const open = new Set();
+  let isAway = false;
+  const sent = [];
   const now = { ...values };
   const asked = [];
   const told = Object.entries(known).map(([id, one]) => ({ id, label: id, source: "made-up", type: "number", ...one }));
@@ -34,7 +36,9 @@ export async function madeUpDisplay({ screen, widgets, known, values, history = 
   const say = (event, data) => {
     for (const answer of open) answer.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   };
+  let shown = screen.pages[0].id;
   const live = (answer) => {
+    if (isAway) return answer.writeHead(503).end();
     answer.writeHead(200, { "content-type": "text/event-stream" });
     open.add(answer);
     answer.on("close", () => open.delete(answer));
@@ -42,15 +46,22 @@ export async function madeUpDisplay({ screen, widgets, known, values, history = 
     say("open", { connection: "one", version: 1, every: 10_000 });
     say("values", { at, full: true, set: now });
     say("screen", { version: own.version });
-    say("page", { page: screen.pages[0].id });
+    say("page", { page: shown });
+    say("island", { hidden: false });
   };
   const server = createServer((request, answer) => {
     const { pathname, searchParams } = new URL(request.url, "http://made.up");
-    request.resume();
+    if (request.method === "POST" && !pathname.startsWith("/api/live/")) {
+      let body = "";
+      request.on("data", (part) => {
+        body += part;
+      });
+      request.on("end", () => sent.push([pathname, JSON.parse(body)]));
+    } else request.resume();
     if (pathname === "/api/live") return live(answer);
     if (pathname.startsWith("/api/")) {
       asked.push(request.url);
-      const said = pathname.startsWith("/api/live/") ? {} : answers[pathname]?.(searchParams);
+      const said = request.method === "POST" ? {} : answers[pathname]?.(searchParams);
       answer.writeHead(said ? 200 : 404, { "content-type": "application/json" });
       return answer.end(JSON.stringify(said ?? {}));
     }
@@ -69,7 +80,22 @@ export async function madeUpDisplay({ screen, widgets, known, values, history = 
       Object.assign(now, changed);
       say("values", { at: Date.now(), set: changed });
     },
-    show: (page) => say("page", { page }),
+    show(page) {
+      shown = page;
+      say("page", { page });
+    },
+    /** What the page sent, each with where to. */
+    sent,
+    /** Says anything else that is told to a display. */
+    say,
+    /** The server is gone, and is there again. */
+    leave() {
+      isAway = true;
+      for (const answer of open) answer.end();
+    },
+    back() {
+      isAway = false;
+    },
     /** Sends the display another screen, or the same one in other units. */
     put(changed) {
       Object.assign(own, changed, { version: String(Number(own.version) + 1) });

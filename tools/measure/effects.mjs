@@ -1,15 +1,17 @@
 // Measures what the effects of a theme cost on a heavy page, in the page and in their worker, at full speed and with the PC made slower.
-//   node tools/measure/effects.mjs    in about two minutes, once for each: npm run build before it
+//   node tools/measure/effects.mjs            in about two minutes, once for each: npm run build before it
+//   node tools/measure/effects.mjs --alone    without the rail and the island, to see what those cost
 // Let nothing else run beside it.
 import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
 import { madeUpPc } from "../../tests/e2e/made-up.mjs";
-import { FIRST, HEAVY, moving } from "./now.mjs";
+import { AROUND, FIRST, HEAVY, moving } from "./now.mjs";
 import { opened, pause } from "./page.mjs";
 
 const [SETTLE, MEASURED] = [3000, 5000];
 const SLOWER = 4;
+const around = process.argv.includes("--alone") ? {} : AROUND;
 const FIXTURES = "crates/sidegrid-formats/tests/fixtures/packages";
 
 /** Milliseconds of work a second in the threads with this name, from a trace. */
@@ -51,6 +53,7 @@ try {
       size: { width: 1920, height: 550 },
       grid: { columns: 12, rows: 6, gap: 8, pad: 8 },
       theme: `mine/${theme}`,
+      ...around,
       pages: [{ id: "cards", title: theme, cards: HEAVY }],
     };
     await pc.ask("PUT", `api/files/screens/${theme}`, screen, { "if-none-match": "*" });

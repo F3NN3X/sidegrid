@@ -1,5 +1,7 @@
 // Where everything on a page lies, in px: the pinned items on the edges, and the cells of the grid in what they leave. Pure.
-import type { Card, Page, Pinned, Screen } from "../../formats/types";
+import type { Card, Island, Page, Pinned, Screen, Widget } from "../../formats/types";
+import { own } from "../own";
+import { type Spot, spotsOf } from "./rail";
 
 export interface Box {
   left: number;
@@ -13,6 +15,22 @@ export interface Item {
   box: Box;
   /** Lies over the page. */
   floats: boolean;
+  /** Stays while the pages change. */
+  isPinned: boolean;
+  /** Stands on a rail, whose surface it has. */
+  isOnRail?: boolean;
+  /** Of a rail: what is on it, and where. Its widgets are items of their own, after it. */
+  spots?: Spot[];
+}
+
+type Edge = NonNullable<Pinned["edge"]>;
+/** What is there beside the page itself. */
+export interface Around {
+  /** The display's own settings. */
+  display?: Record<string, unknown>;
+  widgets?: Record<string, unknown>;
+  /** The edge from which somebody swiped in what hides there. */
+  open?: Edge;
 }
 
 /** What a grid has between its cells and round them when it doesn't say. */
@@ -21,7 +39,7 @@ const GAP = 8;
 export type Size = Pick<Box, "width" | "height">;
 
 /** The part of the display the screen takes: all of it, or with `keep` as much as its own shape allows, in the middle. */
-function area(screen: Screen, { width, height }: Size): Box {
+export function area(screen: Screen, { width, height }: Size): Box {
   const scale = Math.min(width / screen.size.width, height / screen.size.height);
   if (screen.fit !== "keep") return { left: 0, top: 0, width, height };
   const [w, h] = [screen.size.width * scale, screen.size.height * scale];
@@ -63,6 +81,31 @@ function onEdge(item: Pinned, free: Box, scale: number): [place: Box, left: Box]
   }
 }
 
+/** The screen's own px are those of the display it was made for: how large one is on this one. */
+export const scaleOn = ({ size }: Screen, all: Size) => Math.min(all.width / size.width, all.height / size.height);
+
+/** The island a page has on this display, if any. */
+export const islandOn = (screen: Screen, page: Page, display: Around["display"]): Island | undefined =>
+  screen.island?.off || page.island === false || display?.island === false ? undefined : screen.island;
+
+/** How high an island is that lies across, and how wide one is that stands on a side, in px of the screen. */
+const [HIGH, WIDE] = [
+  { S: 28, M: 36, L: 46 },
+  { S: 68, M: 84, L: 104 },
+];
+const OFFSET = 8;
+/** How thick the island is, and how far from its edge. */
+export function islandSize({ size = "M", scale = 1, edge = "top", shape, offset = OFFSET }: Island) {
+  const thick = (edge === "left" || edge === "right" ? WIDE : HIGH)[size] * scale;
+  return { edge, thick, offset: shape === "notch" ? 0 : offset };
+}
+
+/** What is left of `free` beside the island. */
+function besideIsland(island: Island, free: Box, px: number): Box {
+  const { edge, thick, offset } = islandSize(island);
+  return onEdge({ id: "island", edge, size: thick + offset }, free, px)[1];
+}
+
 /** Whole px, from edge to edge: two cards with the same gap between them have it exactly. */
 function whole({ left, top, width, height }: Box): Box {
   const [x, y] = [Math.round(left), Math.round(top)];
@@ -70,25 +113,44 @@ function whole({ left, top, width, height }: Box): Box {
 }
 
 /** Everything a page shows on a display of this size, the page's own cards first. */
-export function place(screen: Screen, page: Page, display: Size): Item[] {
-  const all = area(screen, display);
-  // The screen's own px are those of the display it was made for.
-  const scale = Math.min(all.width / screen.size.width, all.height / screen.size.height);
-  const pinned = page.pinned === false ? [] : (screen.pinned ?? []);
-  const shown = pinned.filter((p) => !p.off && !p.swipe && (p.pages === undefined || p.pages.includes(page.id)));
+export function place(screen: Screen, page: Page, size: Size, { display, widgets = {}, open }: Around = {}): Item[] {
+  let all = area(screen, size);
+  const px = scaleOn(screen, all);
+  const pinned = page.pinned === false || display?.pinned === false ? [] : (screen.pinned ?? []);
+  const shown = pinned.filter(
+    (p) => !p.off && (!p.swipe || p.edge === open) && (p.pages === undefined || p.pages.includes(page.id)),
+  );
+  const island = islandOn(screen, page, display);
+  const room = island?.reserve ? island : undefined;
+  // What shares its edge begins after it. Otherwise its room is between what is on the other edges.
+  const isShared = shown.some(({ edge }) => edge === (room?.edge ?? "top"));
+  if (room && isShared) all = besideIsland(room, all, px);
   let free = all;
+  const put = (card: Pinned, box: Box): Item[] => {
+    const item = { card, box: whole(box), floats: card.mode === "float", isPinned: true };
+    if (!card.rail) return [item];
+    const least = (name: string) => own(widgets as Record<string, Widget>, name)?.size?.min?.height;
+    const spots = spotsOf(card.rail, screen.pages, { edge: card.edge, box: item.box, px, least });
+    const small = spots.flatMap(({ item: one, box }): Item[] => {
+      // It stands on the rail, which has a surface already.
+      if (!("widget" in one)) return [];
+      return [{ ...item, card: { ...one, surface: "none" }, box: whole(box), isOnRail: true }];
+    });
+    return [{ ...item, spots }, ...small];
+  };
   const edges = shown.flatMap((card) => {
     if (!card.edge) return [];
     const floats = card.mode === "float";
-    const [box, left] = onEdge(card, floats ? all : free, scale);
+    const [box, left] = onEdge(card, floats ? all : free, px);
     if (!floats) free = left;
-    return [{ card, box: whole(box), floats }];
+    return put(card, box);
   });
-  const cells = grid(screen, free, scale);
-  const placed = shown.flatMap((card) =>
-    card.at ? [{ card, box: cells(card.at), floats: card.mode === "float" }] : [],
-  );
-  const cards = page.cards.filter((card) => !card.off).map((card) => ({ card, box: cells(card.at), floats: false }));
+  if (room && !isShared) free = besideIsland(room, free, px);
+  const cells = grid(screen, free, px);
+  const placed = shown.flatMap((card) => (card.at ? put(card, cells(card.at)) : []));
+  const cards = page.cards
+    .filter((card) => !card.off)
+    .map((card) => ({ card, box: cells(card.at), floats: false, isPinned: false }));
   return [...cards, ...placed, ...edges];
 }
 

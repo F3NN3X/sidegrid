@@ -181,6 +181,9 @@ fn a_package_may_do_what_its_files_say() {
             "host:img.example.com",
             "package:f3nn3x.other",
             "pictures:api.example.com",
+            // The next appointment, on the island of its screen.
+            "private:calendar.next",
+            "private:calendar.next.at",
             "script",
             "server:box",
             "signin:cloud@api.example.com",

@@ -155,7 +155,7 @@ function Body({ failed, ...given }: Given & { box: Room; failed: (error: unknown
   if (gone || !widget) throw new CardError(gone ?? `${card.widget} is gone.`);
   if (!widget.view) throw new CardError("This widget is drawn by a script, which can't run yet.");
   const body = useRef<HTMLDivElement>(null);
-  const { fitter, loads } = shared;
+  const { fitter, loads, lit } = shared;
   const meaning = useMemo(() => new Meaning(), []);
   const told = useMemo<Told>(() => {
     const ask = (what: Parameters<typeof fitter.ask>[1]) => () => {
@@ -179,6 +179,11 @@ function Body({ failed, ...given }: Given & { box: Room; failed: (error: unknown
     };
   }, [meaning, loads, card.id]);
   const { scope, view, name } = useArranged({ ...given, widget }, told);
+  // By now everything on it has read its values.
+  useLayoutEffect(() => {
+    const node = body.current?.parentElement;
+    return node ? lit.take(card.id, node, scope.names) : undefined;
+  }, [lit, scope, card.id]);
   const { width, height } = box;
   // biome-ignore lint/correctness/useExhaustiveDependencies: another scope is another card.
   useLayoutEffect(() => {
@@ -217,15 +222,17 @@ function versionOf(widget: Widget): number {
 const [PAD, PAD_SHARE] = [14, 0.12];
 
 /** `dress` is the number of its sheet, when it has something for itself: see cardSheet in theme/sheet.ts. `vary`: its variant in the theme. */
-export const Card = memo(function Card({ floats, dress, vary, surface, ...given }: CardProps) {
+export const Card = memo(function Card({ floats, isPinned, isOnRail, dress, vary, surface, ...given }: CardProps) {
   const { box } = given;
-  const most = Math.max(PAD, Math.round(Math.min(box.width, box.height) * PAD_SHARE));
+  const most = isOnRail ? 0 : Math.max(PAD, Math.round(Math.min(box.width, box.height) * PAD_SHARE));
   return (
     <section
       className="card"
       data-part="card"
       data-card={given.card.id}
       data-floats={floats ? "" : undefined}
+      data-pinned={isPinned ? "" : undefined}
+      data-on-rail={isOnRail ? "" : undefined}
       data-dress={dress}
       data-vary={vary}
       data-surface={surface}
@@ -235,4 +242,12 @@ export const Card = memo(function Card({ floats, dress, vary, surface, ...given 
     </section>
   );
 });
-type CardProps = Given & { box: Box; floats: boolean; dress?: number; vary?: number; surface?: "plain" | "none" };
+type CardProps = Given & {
+  box: Box;
+  floats: boolean;
+  isPinned: boolean;
+  isOnRail?: boolean;
+  dress?: number;
+  vary?: number;
+  surface?: "plain" | "none";
+};

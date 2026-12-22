@@ -1,6 +1,6 @@
 // What a card is made of for its size, and what the page says of it. Everything here only reads.
 import { BESIDE, type Drop, type Lack } from "./room";
-import { isAcross, itemsOf, partsOf } from "./rows";
+import { heightOfMore, isAcross, itemsOf, partsOf } from "./rows";
 
 /** What a drawing and a graph keep of the size they have beside text of the normal size. */
 const [DRAWING, GRAPH] = [0.85, 0.7];
@@ -171,7 +171,7 @@ export const leastOfList = (rows: number) => (list: HTMLElement) => {
   if (isAcross(list)) return body.scrollHeight;
   if (rows === 0) return items[0].offsetTop;
   const { offsetTop, offsetHeight } = items[Math.min(items.length, rows) - 1];
-  return offsetTop + offsetHeight + (items.length > rows ? (more?.offsetHeight ?? 0) : 0);
+  return offsetTop + offsetHeight + (items.length > rows ? heightOfMore(more) : 0);
 };
 
 /** How many places of a field that is to be full aren't there, or aren't whole, such as the last weeks of a month. */

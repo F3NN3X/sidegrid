@@ -1,6 +1,6 @@
 // What a stage is given to draw. The engine asks for nothing itself and knows no address: a display hands it the live ones, a preview
 // samples.
-import type { WireDo, WireHistory, WireOwnScreen, WireTheme, WireUnits, WireValue } from "../formats/types";
+import type { WireDo, WireHistory, WireOwnScreen, WireTheme, WireTouch, WireUnits, WireValue } from "../formats/types";
 
 /** The values, as a live connection has them (see values/live.ts). */
 export interface Values {
@@ -43,6 +43,10 @@ export interface Source {
   themeFile(asked: Pick<ThemeAsked, "use" | "version">, file: string): Promise<Blob | undefined>;
   /** Sends a command. False when it wasn't done. */
   run(command: WireDo): Promise<boolean>;
+  /** Says what a finger chose, such as a page. Who decides says when that is shown. False when it can't be. */
+  touch(touch: WireTouch): Promise<boolean>;
+  /** Somebody has seen this alert. */
+  seen(alert: string): Promise<boolean>;
 }
 
 /** What is drawn. Another object is another drawing, so the same one is given as long as nothing of it changed. */

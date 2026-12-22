@@ -109,7 +109,9 @@ export async function layouts(browser, now) {
   };
   const nine = await during(
     () => page.getByRole("button", { name: "Heavy" }).click(),
-    () => document.querySelector(".host").shadowRoot.querySelectorAll(".body[data-fitted]").length === 9,
+    () =>
+      document.querySelector(".host").shadowRoot.querySelectorAll(".card:not([data-pinned]) .body[data-fitted]")
+        .length === 9,
   );
   await pause(3000);
   const others = cards.cards.map((card) => (card.id === "cpu" ? { ...card, title: "Another title" } : card));

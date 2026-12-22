@@ -106,6 +106,6 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .picture[data-spins] .view {
-    animation: round var(--round, 2s) linear infinite;
+    animation: round var(--round, 2s) linear infinite var(--play, running);
   }
 }

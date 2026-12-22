@@ -112,6 +112,12 @@ function chosen({ version, palette, options }: ThemeAsked): string {
   return query.toString();
 }
 
+/** Sends it, and says whether it was done. */
+const done = async (path: string, body: unknown, options?: RequestInit) =>
+  (await send(path, body, options).catch(() => undefined))?.ok ?? false;
+/** Milliseconds somebody waits for an alert to go. */
+const SOON = 2000;
+
 export function sourceOf(live: Live, wonder: Source["wonder"]): Source {
   return {
     values: live,
@@ -137,6 +143,8 @@ export function sourceOf(live: Live, wonder: Source["wonder"]): Source {
     },
     themeFile: async ({ use, version }, file) =>
       (await ofTheme(`${parts(use)}/${parts(file)}?${chosen({ use, version })}`))?.blob(),
-    run: async (command) => (await send("/api/do", command).catch(() => undefined))?.ok ?? false,
+    run: (command) => done("/api/do", command),
+    touch: (touch) => done("/api/touch", touch),
+    seen: (id) => done("/api/seen", { id }, { signal: AbortSignal.timeout(SOON) }),
   };
 }

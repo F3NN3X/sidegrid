@@ -27,10 +27,13 @@ export function useScene(source: Source, drawn: Drawn, page: string | undefined)
   const [, again] = useReducer((count: number) => count + 1, 0);
   const wardrobe = useMemo(() => new Wardrobe(source, again), [source]);
   useEffect(() => () => wardrobe.close(), [wardrobe]);
+  const last = useRef<Scene>(undefined);
   const { shown, now, later } = useMemo(() => {
     const { own } = drawn;
     const pages = own.screen?.pages ?? [];
-    const shown = pages.find((one) => one.id === page) ?? pages[0];
+    const by = (id: string | undefined) => pages.find((one) => one.id === id);
+    // A page that isn't in this screen is of the next one, which is on its way: until then nothing turns.
+    const shown = by(page) ?? (page === undefined ? undefined : by(last.current?.shown?.id)) ?? pages[0];
     const wear = (one: Page | undefined) => {
       const choice = one?.theme ?? own.screen?.theme;
       return choice ? wantedOf(own, choice) : undefined;
@@ -38,7 +41,6 @@ export function useScene(source: Source, drawn: Drawn, page: string | undefined)
     const later = pages.filter((one) => one !== shown).flatMap((one) => wear(one) ?? []);
     return { shown, now: wear(shown), later };
   }, [drawn, page]);
-  const last = useRef<Scene>(undefined);
   const outfit = now ? wardrobe.outfit(now, last.current?.outfit) : undefined;
   if (outfit || !now) last.current = { drawn, shown, outfit };
   const scene = last.current;

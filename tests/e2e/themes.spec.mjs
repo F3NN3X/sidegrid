@@ -58,6 +58,7 @@ const screen = {
   size: { width: 1280, height: 480 },
   grid: { columns: 12, rows: 6, gap: 8, pad: 8 },
   theme: "mine/cyberspec",
+  pinned: [{ id: "rail", edge: "left", size: 64, rail: [{ pages: true }] }],
   pages: [
     { id: "one", title: "One", cards },
     { id: "two", title: "Two", theme: "mine/anime", cards: cards.map((one) => ({ ...one, id: `${one.id}-2` })) },

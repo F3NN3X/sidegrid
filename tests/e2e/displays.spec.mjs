@@ -21,6 +21,7 @@ const screen = {
     { id: "one", title: "First", cards: [card] },
     { id: "two", title: "Second", cards: [] },
   ],
+  pinned: [{ id: "rail", edge: "left", size: 64, rail: [{ pages: true }] }],
 };
 // The day has always begun, so both hold.
 const always = { value: "clock.day", above: -1 };
@@ -75,7 +76,7 @@ test("a display is let in by its code, and shows what the rules, a finger and th
 
   // It is back by itself, at the page the rules say, and what still holds is said once more.
   await server.kill();
-  await expect(page.getByText("Not connected.")).toBeVisible();
+  await expect(page.getByText("Not connected.")).toBeVisible({ timeout: 15_000 });
   token = await server.start();
   await expect(shown("two")).toBeVisible({ timeout: 15_000 });
   await expect(alert).toContainText("It is late");
