@@ -7,6 +7,15 @@
   padding: 0 14px;
   border-bottom: 1px solid var(--hair);
   background: var(--bar);
+  /* In the app it is what the window is moved by, with all that Windows does there. A browser has no use for it. */
+  app-region: drag;
+}
+
+/* What can be pressed in it, and what lies over it. */
+.top :is(a, button, input, select, textarea, summary, [data-tip]),
+:global(dialog),
+:global([popover]) {
+  app-region: no-drag;
 }
 
 .mark {

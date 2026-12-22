@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "open-windows"
+description = "Opens the windows for Settings and Help."
+commands.allow = ["open_settings", "open_help"]

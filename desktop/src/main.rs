@@ -3,18 +3,22 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod browser;
+mod login;
 mod one;
+mod places;
 mod quit;
 mod running;
 mod server;
-mod studio;
 mod tray;
+mod windows;
 
+use places::Places;
 use server::Keeper;
 use sidegrid_server::pc::session;
-use sidegrid_server::{folder, log};
+use sidegrid_server::{folder, log, store};
 use std::process::ExitCode;
-use tauri::{Manager, RunEvent};
+use std::time::Duration;
+use tauri::{AppHandle, Manager, RunEvent, Runtime};
 
 /// Starts in the tray, without a window: the server starts it like this after a crash.
 const HIDDEN: &str = "--hidden";
@@ -43,28 +47,115 @@ fn main() -> ExitCode {
     // Only to know of it: what is gone at the end of the session is not started again.
     session::watch(|| {});
 
+    let places = Places::read(root.clone());
     let keeper = Keeper::new(root, dev, !hidden);
     let app = tauri::Builder::default()
         .manage(keeper)
+        .manage(places)
+        .invoke_handler(tauri::generate_handler![
+            windows::open_settings,
+            windows::open_help
+        ])
         .setup(move |app| {
             tray::create(app.handle())?;
             let handle = app.handle().clone();
             let quits = handle.clone();
-            only.when_asked(move || studio::open(&handle), move || quits.exit(0));
+            only.when_asked(
+                move || windows::open_studio(&handle, None),
+                move || quits.exit(0),
+            );
             let handle = app.handle().clone();
             std::thread::spawn(move || handle.state::<Keeper>().keep(&handle));
             Ok(())
         })
-        .build(tauri::generate_context!())
+        .build(context())
         .expect("the app could not start");
     app.run(|app, event| match event {
-        // The last window closed: the app and the server go on in the tray.
+        // The last window closed: the app and the server go on in the tray, unless the user wants it otherwise.
         RunEvent::ExitRequested {
             code: None, api, ..
-        } => api.prevent_exit(),
+        } if stays_in_tray(app) => api.prevent_exit(),
         // Quit, the end of the session, or an installer that closes the app: the server is not to start it again.
-        RunEvent::Exit => app.state::<Keeper>().stop(),
+        RunEvent::Exit => {
+            app.state::<Places>().write();
+            app.state::<Keeper>().stop();
+        }
         _ => {}
     });
     ExitCode::SUCCESS
+}
+
+fn stays_in_tray(app: &AppHandle) -> bool {
+    let (settings, _) = store::settings(app.state::<Keeper>().root(), Duration::ZERO);
+    settings.start.and_then(|start| start.tray) != Some(false)
+}
+
+/// What `tauri.conf.json` and `capabilities/` say. Any runtime, so the test below has the real ones.
+fn context<R: Runtime>() -> tauri::Context<R> {
+    tauri::generate_context!()
+}
+
+#[test]
+fn a_page_only_calls_what_its_window_may() {
+    use tauri::ipc::{CallbackFn, InvokeBody};
+    use tauri::test::{INVOKE_KEY, get_ipc_response, mock_builder};
+    use tauri::webview::{InvokeRequest, WebviewWindowBuilder};
+    // What comes through is only answered.
+    let app = mock_builder()
+        .invoke_handler(|call| {
+            call.resolver.resolve(());
+            true
+        })
+        .build(context())
+        .expect("an app");
+    let may = |window: &str, page: &str, cmd: &str| {
+        let made = app.get_webview_window(window);
+        let window = made.unwrap_or_else(|| {
+            let new = WebviewWindowBuilder::new(&app, window, tauri::WebviewUrl::default());
+            new.build().expect("a window")
+        });
+        let call = InvokeRequest {
+            cmd: cmd.into(),
+            callback: CallbackFn(0),
+            error: CallbackFn(1),
+            url: page.parse().expect("an address"),
+            body: InvokeBody::default(),
+            headers: tauri::http::HeaderMap::default(),
+            invoke_key: INVOKE_KEY.into(),
+        };
+        match get_ipc_response(&window, call) {
+            Ok(_) => true,
+            Err(why) if why.to_string().contains("not allowed") => false,
+            Err(why) => panic!("{cmd}: {why}"),
+        }
+    };
+    const PAGE: &str = "http://studio.localhost:3932/studio/";
+    const BUTTONS: [&str; 4] = ["minimize", "toggle_maximize", "is_maximized", "close"];
+    let buttons = BUTTONS.map(|button| format!("plugin:window|{button}"));
+    let opens = ["open_settings", "open_help"];
+    for window in ["studio", "settings", "help"] {
+        assert!(buttons.iter().all(|cmd| may(window, PAGE, cmd)), "{window}");
+        for cmd in opens {
+            assert_eq!(may(window, PAGE, cmd), window == "studio", "{window} {cmd}");
+        }
+        for cmd in [
+            "plugin:window|destroy",
+            "plugin:webview|create_webview_window",
+            "plugin:event|listen",
+        ] {
+            assert!(!may(window, PAGE, cmd), "{window} {cmd}");
+        }
+    }
+    let all = || buttons.iter().map(String::as_str).chain(opens);
+    // A display's page has the server's own address, and anything else is a stranger's.
+    for page in [
+        "http://127.0.0.1:3932/",
+        "http://localhost:3932/",
+        "http://192.168.1.20:3932/",
+        "https://studio.localhost.example.com/studio/",
+        "https://example.com/",
+    ] {
+        assert!(all().all(|cmd| !may("studio", page, cmd)), "{page}");
+    }
+    assert!(all().all(|cmd| !may("display", PAGE, cmd)));
 }

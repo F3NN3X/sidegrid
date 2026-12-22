@@ -35,6 +35,10 @@
   --warn: light-dark(#8a4b00, #f2b23a);
   --bad: light-dark(#b3261e, #f07070);
 
+  /* The button that closes the window, under the pointer: Windows' own red */
+  --shut: #c42b1c;
+  --on-shut: #ffffff;
+
   --lift: 0 12px 32px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.55));
   --behind: light-dark(rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.55));
 }
