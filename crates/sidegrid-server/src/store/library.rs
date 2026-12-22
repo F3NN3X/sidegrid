@@ -3,7 +3,7 @@
 mod made;
 mod parts;
 mod sort;
-mod uses;
+pub(super) mod uses;
 
 pub use made::LARGEST_SIDE;
 pub use uses::Use;

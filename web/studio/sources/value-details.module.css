@@ -1,0 +1,59 @@
+.now {
+  display: grid;
+  gap: 2px;
+}
+
+.now > strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow-wrap: anywhere;
+}
+
+.now > small,
+.dim {
+  color: var(--dim);
+}
+
+.rows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows > li {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rows b {
+  font-weight: 500;
+}
+
+.rows small {
+  color: var(--dim);
+}
+
+.facts {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

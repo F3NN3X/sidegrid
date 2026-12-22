@@ -7518,7 +7518,7 @@
               "properties": {
                 "address": {
                   "type": "string",
-                  "pattern": "^https?://\\S+$",
+                  "pattern": "^https?://[^\\s@?#]+$",
                   "maxLength": 300
                 },
                 "source": {
@@ -7541,6 +7541,22 @@
           },
           "additionalProperties": false,
           "title": "NetworkSettings"
+        },
+        "names": {
+          "type": "object",
+          "description": "The user's own names for values, by the id of the value: people read this one wherever the value is shown. Left out: each has the name its source gives it.",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[^\\s*,{}@]+$",
+            "maxLength": 200
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "\\S"
+          },
+          "maxProperties": 2000
         },
         "updates": {
           "type": "object",
@@ -12376,7 +12392,7 @@
               "uses": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/WireLibraryUse"
+                  "$ref": "#/$defs/WireUse"
                 }
               },
               "told": {
@@ -12396,7 +12412,7 @@
         "unsure": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/WireLibraryUse"
+            "$ref": "#/$defs/WireUse"
           },
           "description": "What can't be read now, so nobody knows which files it uses."
         }
@@ -12404,52 +12420,6 @@
       "required": [
         "files",
         "unsure"
-      ],
-      "additionalProperties": false
-    },
-    "WireLibraryUse": {
-      "type": "object",
-      "description": "Something of the user's own that uses a file.",
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "settings",
-            "displays",
-            "connections",
-            "alerts",
-            "screens",
-            "widgets",
-            "themes",
-            "changes"
-          ]
-        },
-        "id": {
-          "type": "string",
-          "description": "Of the screen, the widget or the theme, or of the one alert."
-        },
-        "title": {
-          "type": "string",
-          "description": "The name people see."
-        },
-        "pages": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Of a screen: the names of the pages that use it. Empty when it is only used on all of them."
-        },
-        "everywhere": {
-          "type": "boolean",
-          "description": "Of a screen: it is used on all pages, as its background or what is pinned."
-        },
-        "template": {
-          "type": "boolean",
-          "description": "The screen is a template."
-        }
-      },
-      "required": [
-        "kind"
       ],
       "additionalProperties": false
     },
@@ -13971,6 +13941,63 @@
       ],
       "additionalProperties": false
     },
+    "WireSensorPrograms": {
+      "title": "WireSensorPrograms",
+      "description": "GET /api/sensor-programs: the programs that answer with the readings of a PC. One of them is the main one, which the widgets for this PC read.",
+      "type": "object",
+      "properties": {
+        "programs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireSensorProgram",
+            "properties": {
+              "address": {
+                "type": "string",
+                "description": "Where it answers."
+              },
+              "title": {
+                "type": "string",
+                "description": "What it says it is, such as Rust Panel. Left out: it doesn't say, or doesn't answer."
+              },
+              "main": {
+                "type": "boolean",
+                "description": "It is the one that is read."
+              },
+              "answers": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "address",
+              "main",
+              "answers"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "programs"
+      ],
+      "additionalProperties": false
+    },
+    "WireSensorTry": {
+      "title": "WireSensorTry",
+      "description": "The body of POST /api/sensor-try, which asks once at this address, answers with WireTried and saves nothing.",
+      "type": "object",
+      "properties": {
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "address"
+      ],
+      "additionalProperties": false
+    },
     "WireSignIn": {
       "title": "WireSignIn",
       "description": "The answer to POST /api/connections/{id}/sign-in, and to GET while that is on: what the user has to do now. GET /api/connections says when it is done.",
@@ -14427,6 +14454,82 @@
       ],
       "additionalProperties": false
     },
+    "WireUse": {
+      "title": "WireUse",
+      "description": "Something of the user's own that uses a file, a value or a connection.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "settings",
+            "displays",
+            "connections",
+            "alerts",
+            "screens",
+            "widgets",
+            "themes",
+            "changes"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "description": "Of the screen, the widget or the theme, or of the one alert."
+        },
+        "title": {
+          "type": "string",
+          "description": "The name people see."
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Of a screen: the names of the pages that use it. Empty when it is only used on all of them."
+        },
+        "everywhere": {
+          "type": "boolean",
+          "description": "Of a screen: it is used on all pages, as its background or what is pinned."
+        },
+        "template": {
+          "type": "boolean",
+          "description": "The screen is a template."
+        },
+        "rules": {
+          "type": "boolean",
+          "description": "Of a screen: the rules for its pages or its island ask for it."
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "WireUses": {
+      "title": "WireUses",
+      "description": "GET /api/value-uses?name= and GET /api/connections/<id>/uses: what of the user's own shows, reads or does something with a value, or with anything of a connection.",
+      "type": "object",
+      "properties": {
+        "uses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireUse"
+          }
+        },
+        "unsure": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WireUse"
+          },
+          "description": "What can't be read now, so nobody knows what it uses."
+        }
+      },
+      "required": [
+        "uses",
+        "unsure"
+      ],
+      "additionalProperties": false
+    },
     "WireValueList": {
       "title": "WireValueList",
       "description": "What GET /api/values answers: every value there can be, and where each comes from. What they are now comes over the live connection.",
@@ -14479,7 +14582,11 @@
               },
               "label": {
                 "type": "string",
-                "description": "The name people see."
+                "description": "The name people see: the user's own, when there is one."
+              },
+              "given": {
+                "type": "string",
+                "description": "The name its source gives it, when label is the user's own."
               },
               "type": {
                 "type": "string",

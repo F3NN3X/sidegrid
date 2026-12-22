@@ -18,7 +18,13 @@ const FOR_EVER: &str = "private, max-age=31536000, immutable";
 
 /// All of them, or those a display may see.
 pub async fn list(State(shared): App, Extension(caller): Extension<Caller>) -> Answer {
-    let mut list = shared.values.list();
+    // The user's names for them are in the settings, and can have been saved just now.
+    let values = Arc::clone(&shared.values);
+    let list = tokio::task::spawn_blocking(move || {
+        values.read_settings();
+        values.list()
+    });
+    let mut list = list.await.map_err(|_| Wrong::failed())?;
     if let Some(may) = shared.may(&caller)
         && let Some(values) = list["values"].as_array_mut()
     {

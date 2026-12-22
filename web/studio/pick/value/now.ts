@@ -1,15 +1,15 @@
 // What the values are now, for who chooses one. Only what is asked for is listened to, and that is only what is seen.
 import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
-import { joined } from "../../../engine/values/format.ts";
 import { Known } from "../../../engine/values/known.ts";
 import { Names } from "../../../engine/values/names.ts";
 import { type Look, Readers } from "../../../engine/values/readers.ts";
-import { type Info, manner, reading } from "../../../engine/values/reading.ts";
+import type { Info } from "../../../engine/values/reading.ts";
 import type { Widget, WireUnits, WireValue } from "../../../formats/types.ts";
 import { clock } from "../../../screen/source.ts";
 import { useAround } from "../../draw/around.ts";
 import { theLive } from "../../live.ts";
 import { allOf, type Found, hasNames, type Only } from "./found.ts";
+import { written } from "./written.ts";
 
 const NONE: readonly never[] = [];
 
@@ -90,13 +90,7 @@ export function useReads(): Reads {
 function told(id: string, { names, units }: Reads, look: Look): string | undefined {
   const value = names.get(id, look);
   if (value === undefined && !names.isSaid(id, look)) return undefined;
-  if (value === undefined || value === null || value === "" || !units) return "";
-  const info = names.info(id);
-  if (Array.isArray(value)) return value.length === 1 ? "1 line" : `${value.length} lines`;
-  if (info.type === "picture" || info.type === "video" || typeof value === "object") return "There";
-  const now = info.type === "time" ? look.now() : 0;
-  const { text, unit } = reading(value, manner(info), { ends: {}, around: { low: 0, high: 1 } }, units, now);
-  return joined([text, unit]);
+  return units ? written(value, names.info(id), units, look.now) : "";
 }
 
 /** Milliseconds in which the server says what a value is. Of one that isn't there it says nothing. */

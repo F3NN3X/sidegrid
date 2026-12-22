@@ -1,10 +1,10 @@
 import { Button } from "../../ui/button.tsx";
 import { Dialog } from "../../ui/dialog.tsx";
 import { Note } from "../../ui/note.tsx";
+import { Uses } from "../draw/uses.tsx";
 import styles from "./delete-question.module.css";
 import type { File } from "./files.ts";
 import type { Unsure } from "./groups.ts";
-import { Uses } from "./uses.tsx";
 import { count } from "./words.ts";
 
 interface Props {

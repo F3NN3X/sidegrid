@@ -23,6 +23,7 @@ mod settings;
 mod tests;
 mod text;
 mod trash;
+mod value_uses;
 mod versions;
 mod watch;
 
@@ -388,6 +389,14 @@ impl Store {
                 Err(why) => {
                     if let Err(e) = aside::put(&self.root, &whole, &whole, &why) {
                         log::say(&format!("{} cannot be put aside: {e}", whole.display()));
+                    } else if doc.kind == Kind::Settings
+                        && let Some(rest) = settings::without_address(&bytes)
+                    {
+                        // The rest of them goes on.
+                        if let Err(e) = disk::write(&self.root, &whole, &rest) {
+                            log::say(&format!("the settings are not written again: {e}"));
+                        }
+                        self.keep_good(&rest);
                     }
                 }
             }

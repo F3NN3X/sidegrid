@@ -30,7 +30,7 @@ function endsOf(node: HTMLElement, slide: HTMLElement): [number, number] {
 
 /** An upright slider that sends its command while it is dragged. */
 export function FaderElement({ spec, scope }: { spec: Fader; scope: Scope }) {
-  const own = scope.card.values?.[spec.fader]?.label ?? scope.names.info(spec.fader).label;
+  const own = scope.given(spec.fader);
   // Under it stands what the widget says, or the value's own name, but never the name it has in the files.
   const label = spec.label ?? own;
   let moved: ReturnType<typeof dragged> | undefined;

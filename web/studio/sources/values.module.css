@@ -1,3 +1,11 @@
+.all {
+  max-width: 1200px;
+}
+
+.all > h2 {
+  margin: 4px 0 12px;
+}
+
 .values {
   width: 100%;
   border-spacing: 0;
@@ -8,7 +16,7 @@
   position: sticky;
   z-index: 1;
   top: -24px;
-  padding: 8px 12px 8px 0;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--line);
   background: var(--desk);
   color: var(--dim);
@@ -25,9 +33,10 @@
   width: 84px;
 }
 
+/* A row is 34 px high: values.tsx counts on it. */
 .values td {
   height: 34px;
-  padding: 0 12px 0 0;
+  padding: 0 12px;
   overflow: hidden;
   border-bottom: 1px solid var(--hair);
   text-overflow: ellipsis;
@@ -38,8 +47,35 @@
   color: var(--dim);
 }
 
+.values td:first-child {
+  padding: 0;
+}
+
+.values td > button {
+  display: block;
+  width: 100%;
+  height: 33px;
+  padding: 0 12px;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.values td > button:focus-visible {
+  outline-offset: -2px;
+}
+
 .values tr:hover > td {
   background: var(--tray);
+}
+
+.values tr[aria-current] > td {
+  background: var(--on);
 }
 
 .values .now {
@@ -50,5 +86,16 @@
 @container (max-width: 560px) {
   .values :is(th, td):nth-child(4) {
     display: none;
+  }
+}
+
+/* Beside the details in a small window: the name is what matters. */
+@container (max-width: 400px) {
+  .values :is(th, td):nth-child(3) {
+    display: none;
+  }
+
+  .values th:nth-child(1) {
+    width: 62%;
   }
 }

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireSensorTry",
+  "description": "The body of POST /api/sensor-try, which asks once at this address, answers with WireTried and saves nothing.",
+  "type": "object",
+  "properties": {
+    "address": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    }
+  },
+  "required": [
+    "address"
+  ],
+  "additionalProperties": false
+}

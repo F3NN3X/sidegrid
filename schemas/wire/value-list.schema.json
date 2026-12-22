@@ -51,7 +51,11 @@
           },
           "label": {
             "type": "string",
-            "description": "The name people see."
+            "description": "The name people see: the user's own, when there is one."
+          },
+          "given": {
+            "type": "string",
+            "description": "The name its source gives it, when label is the user's own."
           },
           "type": {
             "type": "string",

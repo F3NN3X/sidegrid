@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireUse",
+  "description": "Something of the user's own that uses a file, a value or a connection.",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "settings",
+        "displays",
+        "connections",
+        "alerts",
+        "screens",
+        "widgets",
+        "themes",
+        "changes"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "description": "Of the screen, the widget or the theme, or of the one alert."
+    },
+    "title": {
+      "type": "string",
+      "description": "The name people see."
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Of a screen: the names of the pages that use it. Empty when it is only used on all of them."
+    },
+    "everywhere": {
+      "type": "boolean",
+      "description": "Of a screen: it is used on all pages, as its background or what is pinned."
+    },
+    "template": {
+      "type": "boolean",
+      "description": "The screen is a template."
+    },
+    "rules": {
+      "type": "boolean",
+      "description": "Of a screen: the rules for its pages or its island ask for it."
+    }
+  },
+  "required": [
+    "kind"
+  ],
+  "additionalProperties": false
+}

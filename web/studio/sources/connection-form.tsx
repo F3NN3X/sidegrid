@@ -207,7 +207,9 @@ function Search({ now, onChoose }: { now?: string; onChoose: (place: Place) => v
 export function ConnectionForm(props: {
   kind: WireConnectionKind;
   saved?: WireConnection;
+  /** It is closed, with nothing saved. */
   onDone: () => void;
+  onSaved: () => void;
   /** It is another one now, and the form stays. */
   onChange: () => void;
   /** It was removed. `say`: what is left to do at the service. */
@@ -219,7 +221,7 @@ export function ConnectionForm(props: {
   /** Why signing in couldn't be started. */
   wasSaid?: string;
 }) {
-  const { kind, saved, onDone, onChange, onGone, onSignIn, wasSaid } = props;
+  const { kind, saved, onDone, onSaved, onChange, onGone, onSignIn, wasSaid } = props;
   const toDo = useToDo(saved, props.toDo);
   const [said, setSaid] = useState(wasSaid ?? "");
   /** The certificate that the server showed when it was tried. It stays asked about: the answer goes along when this is saved. */
@@ -280,7 +282,7 @@ export function ConnectionForm(props: {
     if (saved) body.version = version;
     const button = (event.nativeEvent as SubmitEvent).submitter;
     if (button?.getAttribute("name") === "sign-in") return void begin(body);
-    void act("other", saved ? send("PUT", own, body) : send("POST", "/api/connections", body), onDone);
+    void act("other", saved ? send("PUT", own, body) : send("POST", "/api/connections", body), onSaved);
   };
   const begin = async (body: WireTypedConnection) => {
     setDoing("other");

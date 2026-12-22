@@ -66,7 +66,9 @@ pub use ping::Ping;
 pub use reading::{Command, Described, Kind, Notice, Reading, State, Stop, finite};
 pub use recorder::Recorder;
 pub use run::{Asks, Running, start};
-pub use sensors::SensorApi;
+pub use sensors::{
+    Program as SensorProgram, SensorApi, attempt as try_sensors, programs as sensor_programs,
+};
 pub use steam::Steam;
 pub use timer::TimerSource;
 pub use twitch::Twitch;

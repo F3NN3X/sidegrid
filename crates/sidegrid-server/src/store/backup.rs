@@ -1,6 +1,6 @@
 //! Backups: what the user made and set in one zip in `backups/`, the last ten. The number in front of the name says the order they were
 //! made in, whatever the clock said.
-use super::{Doc, Kind, Refused, disk, secrets};
+use super::{Doc, Kind, Refused, disk, secrets, text};
 use crate::clock;
 use crate::packages::for_backup;
 use serde_json::json;
@@ -207,6 +207,13 @@ fn pack(
             };
             hidden.extend(at.into_iter().map(|at| format!("{CONNECTIONS}: {at}")));
             json = blank;
+        }
+        // Written by hand while the server runs, it can have a password in an address, and that isn't in the backup.
+        if doc.kind == Kind::Settings
+            && text::usable(&json, "Settings").is_err()
+            && let Some(rest) = super::settings::without_address(&json)
+        {
+            json = rest;
         }
         let name = if small.starts_with("state/") {
             &small

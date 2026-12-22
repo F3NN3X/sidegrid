@@ -232,6 +232,14 @@ impl Recent {
         self.tracks.iter()
     }
 
+    /// Takes away what is known of these.
+    pub fn forget(&mut self, is_it: &dyn Fn(&str) -> bool) {
+        self.tracks.retain(|name, _| !is_it(name));
+        if let Some((_, before)) = &mut self.before {
+            before.retain(|name, _| !is_it(name));
+        }
+    }
+
     pub fn clear(&mut self) {
         self.tracks.clear();
         self.before = None;

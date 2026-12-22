@@ -19,7 +19,7 @@ type App = State<Arc<Shared>>;
 /// What a picture has to fill when nobody says: the usual monitor.
 const USUAL: (u32, u32) = (1920, 1080);
 
-fn used(own: &Use) -> Value {
+pub(super) fn used(own: &Use) -> Value {
     let mut told = value!({ "kind": own.kind });
     if let Some(id) = &own.id {
         told["id"] = id.as_str().into();
@@ -31,6 +31,9 @@ fn used(own: &Use) -> Value {
         told["pages"] = value!(own.pages);
         told["everywhere"] = own.everywhere.into();
         told["template"] = own.template.into();
+        if own.rules {
+            told["rules"] = true.into();
+        }
     }
     told
 }

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireUses",
+  "description": "GET /api/value-uses?name= and GET /api/connections/<id>/uses: what of the user's own shows, reads or does something with a value, or with anything of a connection.",
+  "type": "object",
+  "properties": {
+    "uses": {
+      "type": "array",
+      "items": {
+        "$ref": "use.schema.json"
+      }
+    },
+    "unsure": {
+      "type": "array",
+      "items": {
+        "$ref": "use.schema.json"
+      },
+      "description": "What can't be read now, so nobody knows what it uses."
+    }
+  },
+  "required": [
+    "uses",
+    "unsure"
+  ],
+  "additionalProperties": false
+}

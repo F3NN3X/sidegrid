@@ -1,0 +1,324 @@
+//! The programs that have the readings: where they listen, what they say they are, and which one is read. That is the main one, and any
+//! other that answers is extra.
+use super::wire;
+use crate::host::Context;
+use crate::reading::Stop;
+use serde_json::Value;
+use std::fmt;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
+
+/// Where Rust Panel and InfoPanel 2 listen, in the order they are asked.
+const USUAL: [u16; 2] = [39210, 3921];
+/// Other ports on this PC to look at, for stand-ins: `5000,5001`.
+const GIVEN: &str = "SIDEGRID_SENSOR_PORTS";
+/// The setting that says which one to read.
+const CHOSEN: &str = "network.data.address";
+/// How long somebody waits who tries an address.
+const PATIENCE: Duration = Duration::from_secs(5);
+/// One that doesn't say what it is.
+const SOME: &str = "A sensor program";
+/// The longest name of a program that is shown.
+const LONGEST: usize = 60;
+/// The crypto of rustls is chosen once for the process.
+static PROVIDER: std::sync::Once = std::sync::Once::new();
+/// The address that is read now. There is one such source in a process.
+static READS: Mutex<Option<String>> = Mutex::new(None);
+
+/// A program that answers, or the one that was chosen and doesn't.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Program {
+    pub address: String,
+    /// None: it doesn't say what it is.
+    pub title: Option<String>,
+    pub main: bool,
+    pub answers: bool,
+}
+
+/// Why there is no answer that can be used.
+pub(super) enum Miss {
+    Gone(String),
+    Says(reqwest::StatusCode),
+    Large,
+}
+
+impl fmt::Display for Miss {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Gone(why) => f.write_str(why),
+            Self::Says(status) => write!(f, "it says {status}"),
+            Self::Large => f.write_str("the answer is too large"),
+        }
+    }
+}
+
+/// What is found where a program should be, and isn't one with readings. The later ones say more, when several places were looked at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Not {
+    Nobody,
+    Nonsense,
+    Shut,
+}
+
+impl From<&Miss> for Not {
+    fn from(miss: &Miss) -> Self {
+        match miss {
+            Miss::Gone(_) => Self::Nobody,
+            Miss::Says(status) if matches!(status.as_u16(), 401 | 403) => Self::Shut,
+            Miss::Says(_) | Miss::Large => Self::Nonsense,
+        }
+    }
+}
+
+impl Not {
+    /// What it is and what helps. `place` is where: a source never says the address itself, because every display hears what it says.
+    pub(super) fn stop(self, place: &str) -> Stop {
+        match self {
+            Self::Nobody => Stop::new(
+                "not-found",
+                format!(
+                    "Nothing answers {place}. Look whether the program runs there, with its Data API on, and whether the port is right."
+                ),
+            ),
+            Self::Nonsense => Stop::new(
+                "unreadable",
+                format!(
+                    "Something answers {place}, and it has no readings. Look whether that is Rust Panel or InfoPanel."
+                ),
+            ),
+            Self::Shut => Stop::new(
+                "not-allowed",
+                format!(
+                    "A program answers {place}, and doesn't let Sidegrid in. Look in the settings of its Data API: Sidegrid has no key to give, and this PC has to be allowed."
+                ),
+            ),
+        }
+    }
+}
+
+/// Where the source looks, in words.
+pub(super) const fn place(chosen: Option<&String>) -> &'static str {
+    match chosen {
+        Some(_) => "at the address in the settings",
+        None => "on this PC",
+    }
+}
+
+/// Of a program that answers with no readings at all.
+pub(super) fn empty(who: Option<String>) -> String {
+    let who = who.unwrap_or_else(|| SOME.into());
+    format!("{who} answers, and has no readings yet. Look whether its sensors are on.")
+}
+
+pub(super) fn reads(address: Option<&str>) {
+    *READS.lock().unwrap_or_else(PoisonError::into_inner) = address.map(str::to_string);
+}
+
+/// The ports to look at when no address was chosen. As with the Stream Deck, a debug build never looks for the real programs by itself.
+fn ports() -> Vec<u16> {
+    if let Some(given) = std::env::var_os(GIVEN) {
+        return stand_ins(given.to_str().unwrap_or_default());
+    }
+    if cfg!(any(debug_assertions, test, feature = "stand-in")) {
+        return Vec::new();
+    }
+    USUAL.into()
+}
+
+/// Something wrong is never taken for "the real ones".
+fn stand_ins(given: &str) -> Vec<u16> {
+    let ports = given.split(',').filter_map(|port| port.trim().parse().ok());
+    ports
+        .filter(|port| *port != 0 && !USUAL.contains(port))
+        .collect()
+}
+
+fn usual() -> Vec<String> {
+    let ports = ports().into_iter();
+    ports
+        .map(|port| format!("http://127.0.0.1:{port}"))
+        .collect()
+}
+
+fn trimmed(address: &str) -> String {
+    address.trim_end_matches('/').to_string()
+}
+
+/// The address in the settings.
+pub(super) fn chosen(context: &Context) -> Option<String> {
+    let address = context.setting(CHOSEN)?;
+    Some(trimmed(address.as_str()?))
+}
+
+/// Where to look: at the address that was chosen, or else where the programs usually are.
+pub(super) fn candidates(chosen: Option<&String>) -> Vec<String> {
+    chosen.map_or_else(usual, |address| vec![address.clone()])
+}
+
+pub(super) fn client(within: Duration) -> Result<reqwest::Client, String> {
+    // ring has no post-quantum key exchange, which rustls says by deprecating it; it is what builds without a C compiler.
+    #[allow(deprecated)]
+    PROVIDER.call_once(|| {
+        let _ = rustls::crypto::ring::default_provider().install_default();
+    });
+    reqwest::Client::builder()
+        .timeout(within)
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .map_err(|e| e.to_string())
+}
+
+/// One answer, never more than `wire::LARGEST` of it: not by what it says it has, and not by what comes.
+async fn get(client: &reqwest::Client, address: String) -> Result<Vec<u8>, Miss> {
+    let gone = |e: reqwest::Error| Miss::Gone(e.without_url().to_string());
+    let mut response = client.get(address).send().await.map_err(gone)?;
+    if !response.status().is_success() {
+        return Err(Miss::Says(response.status()));
+    }
+    if response
+        .content_length()
+        .is_some_and(|n| n > wire::LARGEST as u64)
+    {
+        return Err(Miss::Large);
+    }
+    let mut body = Vec::new();
+    while let Some(part) = response.chunk().await.map_err(gone)? {
+        if body.len() + part.len() > wire::LARGEST {
+            return Err(Miss::Large);
+        }
+        body.extend_from_slice(&part);
+    }
+    Ok(body)
+}
+
+pub(super) async fn readings(client: &reqwest::Client, base: &str) -> Result<Vec<u8>, Miss> {
+    get(client, format!("{base}/api/sensors")).await
+}
+
+/// What a program says it is, such as "Rust Panel 0.3.1". One without `app` that has a name is InfoPanel.
+fn title(index: &Value) -> Option<String> {
+    let text = |key: &str| {
+        let text = index[key].as_str()?.trim();
+        (!text.is_empty()).then_some(text)
+    };
+    let name = match text("app") {
+        Some("rust-panel") => "Rust Panel",
+        Some(app) => text("name").unwrap_or(app),
+        None => text("name").map(|_| "InfoPanel")?,
+    };
+    let version = text("version").map(|v| format!(" {v}"));
+    let whole = format!("{name}{}", version.unwrap_or_default());
+    let whole = whole.chars().filter(|c| !c.is_control());
+    Some(whole.take(LONGEST).collect())
+}
+
+pub(super) async fn title_of(client: &reqwest::Client, base: &str) -> Option<String> {
+    let index = get(client, format!("{base}/api")).await.ok()?;
+    title(&serde_json::from_slice(&index).ok()?)
+}
+
+/// The programs there are now: the one that is read or was chosen, and those that answer where they usually do.
+pub async fn programs(chosen: Option<&str>) -> Vec<Program> {
+    let reads = READS.lock().unwrap_or_else(PoisonError::into_inner).clone();
+    let chosen = chosen.map(trimmed);
+    let main = chosen.clone().or_else(|| reads.clone());
+    let mut all: Vec<_> = main.iter().cloned().collect();
+    all.extend(usual().into_iter().filter(|a| Some(a) != main.as_ref()));
+    let Ok(client) = client(PATIENCE) else {
+        return Vec::new();
+    };
+    let one = |address: String| {
+        let (client, main, reads) = (&client, &main, &reads);
+        async move {
+            let title = title_of(client, &address).await;
+            let is = |other: &Option<String>| other.as_ref() == Some(&address);
+            Program {
+                main: is(main),
+                answers: title.is_some() || is(reads),
+                title,
+                address,
+            }
+        }
+    };
+    let found = futures_util::future::join_all(all.into_iter().map(one)).await;
+    found.into_iter().filter(|p| p.main || p.answers).collect()
+}
+
+/// An address as it can be asked and shown. None when it is none, or has something in it that is no part of where a program is: a name, a
+/// password or a key.
+fn plain(address: &str) -> Option<String> {
+    let url = reqwest::Url::parse(address.trim()).ok()?;
+    let is_plain = matches!(url.scheme(), "http" | "https")
+        && url.host_str().is_some_and(|host| !host.is_empty())
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.query().is_none()
+        && url.fragment().is_none();
+    is_plain.then(|| trimmed(url.as_str()))
+}
+
+/// Asks once at this address. What came of it, in a sentence: `Ok` when there are readings.
+pub async fn attempt(address: &str) -> Result<String, String> {
+    let base = plain(address).ok_or(
+        "Write the address as http://host:port, such as http://192.168.1.20:39210, and nothing else.",
+    )?;
+    let client = client(PATIENCE)?;
+    let who = title_of(&client, &base).await;
+    let place = format!("at {base}");
+    let body = match readings(&client, &base).await {
+        Ok(body) => Arc::new(body),
+        Err(miss) => {
+            let not = match Not::from(&miss) {
+                Not::Nobody if who.is_some() => Not::Nonsense,
+                not => not,
+            };
+            return Err(not.stop(&place).say);
+        }
+    };
+    let Ok(answer) = super::parse(&body).await else {
+        return Err(Not::Nonsense.stop(&place).say);
+    };
+    let count = answer.sensors.len();
+    if count == 0 {
+        return Err(empty(who));
+    }
+    let who = who.unwrap_or_else(|| SOME.into());
+    let readings = if count == 1 { "reading" } else { "readings" };
+    Ok(format!("{who} answers, with {count} {readings}."))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn a_test_never_finds_the_real_programs() {
+        assert_eq!(stand_ins("39210,5000, 3921,x,0"), [5000]);
+        if std::env::var_os(GIVEN).is_none() {
+            assert_eq!(ports(), Vec::<u16>::new());
+        }
+    }
+
+    #[test]
+    fn an_address_has_no_secret_in_it() {
+        assert_eq!(
+            plain(" http://pc.example:39210/ ").as_deref(),
+            Some("http://pc.example:39210")
+        );
+        for wrong in [
+            "pc.example",
+            "ftp://pc.example",
+            "http://name:key-1@pc.example",
+            "http://pc.example/?token=key-1",
+            "http://pc.example/#key-1",
+        ] {
+            assert_eq!(plain(wrong), None, "{wrong}");
+        }
+        let named = json!({ "name": "InfoPanel Data API" });
+        assert_eq!(title(&named).as_deref(), Some("InfoPanel"));
+        let named = json!({ "name": "Rust Panel Data API", "app": "rust-panel", "version": "1.2" });
+        assert_eq!(title(&named).as_deref(), Some("Rust Panel 1.2"));
+        assert_eq!(title(&json!({ "sensors": {} })), None);
+    }
+}

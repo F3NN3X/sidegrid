@@ -187,7 +187,7 @@
           "properties": {
             "address": {
               "type": "string",
-              "pattern": "^https?://\\S+$",
+              "pattern": "^https?://[^\\s@?#]+$",
               "maxLength": 300
             },
             "source": {
@@ -210,6 +210,22 @@
       },
       "additionalProperties": false,
       "title": "NetworkSettings"
+    },
+    "names": {
+      "type": "object",
+      "description": "The user's own names for values, by the id of the value: people read this one wherever the value is shown. Left out: each has the name its source gives it.",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[^\\s*,{}@]+$",
+        "maxLength": 200
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60,
+        "pattern": "\\S"
+      },
+      "maxProperties": 2000
     },
     "updates": {
       "type": "object",

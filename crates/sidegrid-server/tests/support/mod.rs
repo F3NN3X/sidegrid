@@ -153,6 +153,20 @@ impl Page {
         Self(BufReader::new(stream))
     }
 
+    /// All it says up to the line that has this. None when it ended before.
+    pub fn heard(&mut self, text: &str) -> Option<String> {
+        let mut heard = String::new();
+        loop {
+            let from = heard.len();
+            if self.0.read_line(&mut heard).ok()? == 0 {
+                return None;
+            }
+            if heard[from..].contains(text) {
+                return Some(heard);
+            }
+        }
+    }
+
     /// The line that has this. None when it ended before.
     pub fn until(&mut self, text: &str) -> Option<String> {
         loop {

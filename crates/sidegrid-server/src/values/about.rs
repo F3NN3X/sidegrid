@@ -255,8 +255,13 @@ pub fn list(
                 let made = made.into_iter().flat_map(|all| all.iter());
                 let made: Vec<_> = made.filter(|d| fits(name, &d.name)).collect();
                 // One that its source says nothing of is what the source.json says of all of them.
-                let rest = there(name).into_iter();
-                let rest = rest.filter(|there| !made.iter().any(|d| d.name == *there));
+                // Not of the sensors, which are all described: another one is left from the program that was read before.
+                let is_all =
+                    id == "sensors" && reader.is_some_and(|(r, _)| described.contains_key(*r));
+                let rest = if is_all { Vec::new() } else { there(name) };
+                let rest = rest
+                    .into_iter()
+                    .filter(|there| !made.iter().any(|d| d.name == *there));
                 values.extend(rest.map(|there| declared(id, &there, def)));
                 values.extend(made.into_iter().map(|d| found_out(id, d)));
                 continue;
@@ -296,6 +301,9 @@ mod tests {
         assert!(named("sensors.*.*").is_none());
         let named_so = list.values.iter().filter(|v| v.id == "sensors.libre.a");
         assert_eq!(named_so.count(), 1);
+        let none = HashMap::from([("sensor-api".to_string(), Arc::default())]);
+        let after = super::list(&[("sensor-api", &["pc", "sensors"])], &none, there);
+        assert!(!after.to_string().contains("sensors.libre.a"), "it is gone");
         let fields = |name: &str| named(name).expect("there").fields.clone();
         assert_eq!(
             json!(fields("cpu.one.cores")),

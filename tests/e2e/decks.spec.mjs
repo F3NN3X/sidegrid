@@ -36,7 +36,7 @@ test.afterAll(async () => {
 const pressed = () => heard.split(/\r?\n/).filter((line) => /: (down|up) /.test(line));
 
 test("a deck is added, paired and pressed, and a page that closes lets go of its key", async ({ page }) => {
-  await page.goto(server.studio("sources"));
+  await page.goto(server.studio("sources/connections"));
   await giveToken(page, token);
   const row = page.getByRole("row", { name: "Stream Deck" });
   await row.getByRole("button", { name: "Add" }).click();

@@ -217,7 +217,8 @@ function soon(what: string, run: () => unknown) {
 }
 
 function told({ kind, id, file, version }: WireChanged) {
-  if (kind === "packages") soon("known", readKnown);
+  // The user's own names for them are in the settings.
+  if (kind === "packages" || kind === "settings") soon("known", readKnown);
   if (kind === "packages" || kind === "connections") soon("connections", readConnections);
   if (kind === "packages" || kind === "settings") return soon("parts", readParts);
   if ((kind !== "widgets" && kind !== "themes" && kind !== "screens") || id === undefined) return;

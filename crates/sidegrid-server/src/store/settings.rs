@@ -1,5 +1,6 @@
 //! The settings as whoever starts needs them: also while another program holds their file, and when it can't be used.
 use super::{Doc, Kind, LAST_GOOD, Refused, Store, disk, lock, replaced, restore, text};
+use serde_json::Value;
 use sidegrid_formats::types::Settings;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -37,8 +38,20 @@ fn reads(root: &Path) -> impl Fn() -> Result<Option<Vec<u8>>, Refused> {
 }
 
 fn usable(json: &[u8]) -> Option<Settings> {
-    let doc = text::usable(json, "Settings").ok()?;
-    serde_json::from_value::<Settings>(doc).ok()
+    let read = |json: &[u8]| {
+        let doc = text::usable(json, "Settings").ok()?;
+        serde_json::from_value::<Settings>(doc).ok()
+    };
+    read(json).or_else(|| read(&without_address(json)?))
+}
+
+/// When only the address of the sensors is wrong, all the others without it: one with a password in it goes no further than the file.
+pub(super) fn without_address(json: &[u8]) -> Option<Vec<u8>> {
+    let mut doc: Value = serde_json::from_slice(json).ok()?;
+    doc.get_mut("network")?.as_object_mut()?.remove("data")?;
+    let rest = doc.to_string().into_bytes();
+    text::usable(&rest, "Settings").ok()?;
+    Some(text::tidy(&rest))
 }
 
 impl Store {

@@ -6,6 +6,7 @@ mod held;
 mod kept;
 pub mod known;
 pub mod message;
+mod named;
 mod pasts;
 pub mod pattern;
 mod pictures;
@@ -299,6 +300,9 @@ impl Values {
             if let Some(all) = list[key].as_array_mut() {
                 all.extend(more);
             }
+        }
+        if let Some(all) = list["values"].as_array_mut() {
+            self.call(all);
         }
         list
     }

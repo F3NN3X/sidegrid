@@ -154,6 +154,17 @@ fn from_add_to_values_without_a_restart_and_no_key_is_seen_again() {
         422
     );
 
+    // What uses it is said without it, and an address with a key in it is refused without saying it.
+    studio.get(&format!("{path}/uses"));
+    for address in [
+        format!("http://me:{PASSWORD}@127.0.0.1:1"),
+        format!("http://127.0.0.1:1/?key={PASSWORD}"),
+    ] {
+        let body = json!({ "address": address });
+        let (status, said) = studio.ask("POST", "/api/sensor-try", &body);
+        assert_eq!((status, &said["ok"]), (200, &json!(false)));
+    }
+
     // The whole folder, the log and a backup in it, and all that was ever answered.
     assert_eq!(studio.ask("POST", "/api/backups", &Value::Null).0, 201);
     studio.get("/api/files/connections");

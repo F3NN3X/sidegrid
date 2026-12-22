@@ -117,6 +117,56 @@ fn each_span_has_its_points_and_a_new_start_goes_on() {
     let _ = fs::remove_dir_all(&root);
 }
 
+#[test]
+fn one_value_is_forgotten_and_the_others_keep_theirs() {
+    let root = folder("forget");
+    let history = open(&root);
+    let end = START + 12 * MINUTE;
+    let both = |history: &Run, from: u64, to: u64| {
+        for at in (from..to).step_by(SECOND as usize) {
+            history.record(
+                at,
+                &[
+                    ("cpu.load".into(), Some(10.0)),
+                    ("gpu.load".into(), Some(70.0)),
+                ],
+            );
+        }
+    };
+    let max = |history: &Run, name: &str, now: u64| {
+        let read = history.read_at(name, DAY, now, KEEP);
+        serde_json::to_value(read).expect("JSON")["max"].clone()
+    };
+    both(&history, START, end);
+    history.write(end, true);
+    drop(history);
+
+    // Some of it is on the disk now, and some only in memory.
+    let history = open(&root);
+    both(&history, end, end + MINUTE);
+    let now = end + MINUTE;
+    let kept = history.read_at("gpu.load", DAY, now, KEEP);
+    history
+        .forget(&|name| name == "cpu.load")
+        .expect("forgotten");
+    assert_eq!(max(&history, "cpu.load", now), Value::Null);
+    let still = history.read_at("gpu.load", DAY, now, KEEP);
+    let json = |read| serde_json::to_value(read).expect("JSON");
+    assert_eq!(json(still), json(kept));
+
+    // Its number is free for another one, which has nothing of it. And it comes back from nowhere.
+    history.record(now, &[("mem.load".into(), Some(30.0))]);
+    history.write(now + MINUTE, true);
+    drop(history);
+    let history = open(&root);
+    let now = now + MINUTE;
+    assert_eq!(max(&history, "cpu.load", now), Value::Null);
+    assert_eq!(max(&history, "gpu.load", now), 70.0);
+    assert_eq!(max(&history, "mem.load", now), 30.0);
+    history.close();
+    let _ = fs::remove_dir_all(&root);
+}
+
 /// The readings of a time, as they are told while the clock is right.
 fn told(history: &Run, minutes: u64, now: u64) -> Vec<Vec<Option<f64>>> {
     let points = read(history, minutes, now).points;

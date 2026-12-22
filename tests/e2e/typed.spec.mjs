@@ -50,7 +50,7 @@ test("what is typed for a connection goes only when the user says so", async ({ 
   const stays = async () => {
     await question.getByRole("button", { name: "Stay" }).click();
     await expect(question).toBeHidden();
-    await expect(page).toHaveURL(/#sources$/);
+    await expect(page).toHaveURL(/#sources\/connections$/);
     await expect(form.getByLabel("Password")).toHaveValue("typed-key-3308");
   };
 

@@ -52,7 +52,7 @@ function switched(spec: Toggle, scope: Scope) {
 
 /** A switch. It is turned round at once, and back again when that wasn't done. */
 export function ToggleElement({ spec, scope }: { spec: Toggle; scope: Scope }) {
-  const label = spec.label ?? scope.card.values?.[spec.toggle]?.label ?? scope.names.info(spec.toggle).label;
+  const label = spec.label ?? scope.given(spec.toggle);
   const own = switched(spec, scope);
   const start = (node: HTMLDivElement) => {
     const key = node.firstElementChild as HTMLButtonElement;
