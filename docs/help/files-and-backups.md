@@ -34,7 +34,7 @@ Sidegrid first makes a backup of how it is now, so you can go back.
 
 - Passwords and keys. A connection asks for its key again on another PC.
 - The keys of your displays. Those that are let in on this PC stay so, and where each one is stays as it is now. On another PC each one is let in again with a new code.
-- What you have allowed on this PC, under Safety.
+- What you have allowed on this PC, under Safety, and whether another PC may edit: a backup can turn that off, but not on.
 - Installed packages. Those on this PC stay. On another PC, install them again in [Marketplace](studio:marketplace).
 - The history of values.
 
@@ -46,4 +46,4 @@ What is set under **Start**, **Network** and **Safety**, and what a display may 
 
 ## Reset everything
 
-**Reset everything…**, in [Settings › Troubleshoot](settings:trouble), takes away your screens, widgets, themes, library, settings, rules, displays and connections. It makes a backup first, and if that can't be made nothing is changed. Installed packages stay, and so does your sign-in to Themely. Sign out in the [Marketplace](studio:marketplace).
+**Reset everything…**, in [Settings › Troubleshoot](settings:trouble), takes away your screens, widgets, themes, library, settings, rules, displays, other PCs that may edit, and connections. It makes a backup first, and if that can't be made nothing is changed. Installed packages stay, and so does your sign-in to Themely. Sign out in the [Marketplace](studio:marketplace).

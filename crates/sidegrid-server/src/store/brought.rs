@@ -116,7 +116,11 @@ fn settings(root: &Path, is_from_file: bool) -> Result<(), Refused> {
     let new = new.and_then(|new| serde_json::from_slice(text::without_mark(&new)).ok());
     let new = new.filter(Value::is_object);
     let was = new.as_ref().unwrap_or(&Value::Null);
-    let is_same = was[SAFETY] == now[SAFETY] && (was["notices"]["every"] == true) == every;
+    // Another PC edits only while that was allowed here and now: a backup of before can turn it off, and not on.
+    let edits = is_usable && now["network"]["edit"] == true;
+    let is_same = was[SAFETY] == now[SAFETY]
+        && (was["notices"]["every"] == true) == every
+        && (edits || was["network"]["edit"] != true);
     if !is_from_file && is_same {
         return Ok(());
     }
@@ -132,6 +136,13 @@ fn settings(root: &Path, is_from_file: bool) -> Result<(), Refused> {
     if every && !new["notices"].is_object() {
         new["notices"] = json!({});
     }
+    let network = new.get_mut("network").and_then(Value::as_object_mut);
+    if let Some(network) = network.filter(|_| !edits) {
+        network.remove("edit");
+        if network.is_empty() {
+            new["network"].take();
+        }
+    }
     let notices = new.get_mut("notices").and_then(Value::as_object_mut);
     if let Some(notices) = notices {
         notices.remove("every");
@@ -144,7 +155,8 @@ fn settings(root: &Path, is_from_file: bool) -> Result<(), Refused> {
     }
     if let Some(new) = new.as_object_mut() {
         new.retain(|name, value| {
-            let is_kept = name == "notices" || stays.contains(&name.as_str());
+            let is_kept =
+                ["notices", "network"].contains(&name.as_str()) || stays.contains(&name.as_str());
             !is_kept || is_set(value)
         });
     }

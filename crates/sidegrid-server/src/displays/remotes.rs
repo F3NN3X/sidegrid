@@ -148,6 +148,13 @@ impl Displays {
         written.map_err(NotAway::NotWritten)
     }
 
+    /// Every other PC that may edit. One whose going couldn't be written is out too, and that is tried again.
+    pub fn send_editors_away(&self) {
+        for editor in self.remotes().iter().filter(|remote| remote.edits) {
+            let _ = self.send_remote_away(&editor.id);
+        }
+    }
+
     /// Writes the remotes without the keys that are gone. For who holds `files`.
     fn without_gone_remotes(&self) -> Result<(), Refused> {
         self.keep_remotes(self.stored_remotes()?)
