@@ -32,6 +32,7 @@ pub async fn keep(
         Wrong::new(StatusCode::UNPROCESSABLE_ENTITY, "unusable", why)
     })?;
     let new = || serde_json::from_slice(&body).map(|mut draft: Value| draft["doc"].take());
+    editors::may_add(&shared, &caller, body.len()).await?;
     editors::may_say(&shared, &caller, &doc, new).await?;
     let keep = shared.files(move |store| store.keep_draft(&doc, &body));
     keep.await?;

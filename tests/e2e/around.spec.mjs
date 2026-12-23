@@ -68,7 +68,8 @@ test("what a lost link leaves on the page stays, says so, and goes on without be
     await expect(page.getByRole("alert")).toContainText("It is 7.");
     await expect(page.locator('[data-card="a"][data-lit="danger"]')).toHaveCount(1);
     display.leave();
-    await expect(page.getByRole("alert")).toBeHidden();
+    // It is no alert any more as soon as it goes, and is on the page until it is gone.
+    await expect(page.locator('[data-part="alert"]')).toHaveCount(0);
 
     const [all, fits] = [await stage.evaluate(mark), await page.locator(".host").getAttribute("data-fits")];
     const isOld = page.locator('[data-card="a"] [data-old]');
@@ -232,7 +233,8 @@ test("a page in another theme is never seen half dressed, and leaves nothing beh
     await round();
     const before = await left();
     for (let i = 0; i < 25; i++) await round();
-    expect(await left()).toEqual(before);
+    // A worker that was ended is told of a moment later: only what stays was left behind.
+    await expect.poll(left, { timeout: 10_000 }).toEqual(before);
   } finally {
     await pc.remove();
   }

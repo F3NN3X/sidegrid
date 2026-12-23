@@ -138,6 +138,7 @@ pub async fn save_only(
     body: Bytes,
 ) -> Answer {
     let doc = Doc::new(Kind::named(&kind)?, None)?;
+    editors::may_add(&shared, &caller, body.len()).await?;
     editors::may_say(&shared, &caller, &doc, || serde_json::from_slice(&body)).await?;
     write(shared, doc, &headers, body).await
 }
@@ -154,6 +155,7 @@ pub async fn save(
     body: Bytes,
 ) -> Answer {
     let doc = Doc::new(Kind::named(&kind)?, Some(&id))?;
+    editors::may_add(&shared, &caller, body.len()).await?;
     editors::may_say(&shared, &caller, &doc, || serde_json::from_slice(&body)).await?;
     write(shared, doc, &headers, body).await
 }
