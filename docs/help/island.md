@@ -1,6 +1,6 @@
 # The island
 
-The island is a small sign on your page that says what happens: the track that plays, a timer, an alert. A tap opens it. Each screen has its own, under [Rules › Island](studio:rules/island). Of the screens that are ready to start with, all but **Starter** have one that is on already. The one of **Games** says when a friend on Steam comes online or begins a game, and those of **Games**, **Music** and **This PC** say what is playing. To end that, switch the rule off there.
+The island is a small sign on your page that says what happens: the track that plays, a timer, an alert. A tap opens it. Each screen has its own, under [Rules › Island](studio:rules/island). The screens that are ready to start with have one that is on already. The one of **Games** says when a friend on Steam comes online or begins a game, and those of **Starter**, **Games**, **Music** and **This PC** say what is playing. To end that, switch the rule off there.
 
 The picture at the top is your page with the island on it. It shows each change at once, for **Nothing happens**, for **An alert** and for **A rule**. Over it stands which displays show this screen, and on which of them the island is switched off or hidden.
 

@@ -117,7 +117,7 @@ fn the_time_that_the_pc_sleeps_does_not_count() {
 #[test]
 fn quiet_hours_go_by_the_clock_on_the_wall() {
     let world = World::new("quiet", &timer());
-    world.display(&json!({}));
+    world.display(&json!({ "island": false }));
     let when = json!({ "value": "timer.state", "is": "running" });
     let quiet = json!({ "from": "22:00", "to": "02:30" });
     let mut night = alert("night", &when);
@@ -337,7 +337,7 @@ async fn after_a_restart_an_alert_comes_only_when_it_still_holds() {
     ]);
     let shown = |told: &Told| event(told, "alert")["show"]["alert"].clone();
     for (state, comes, rows) in [("running", "runs", 1), ("done", "done", 2)] {
-        world.display(&json!({}));
+        world.display(&json!({ "island": false }));
         world.alerts(&Value::Null, &alerts);
         world.timer(state);
         let (logic, stop) = (Arc::new(Logic::default()), Stop::default());

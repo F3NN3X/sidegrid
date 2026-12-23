@@ -1,6 +1,6 @@
 //! The one task that has all of the logic. It looks when a value changes that something reads, when one of the machines asked for it,
 //! and when somebody did something. It never waits for the disk itself: what it reads and writes there goes on beside it.
-use super::brain::{Act, Brain, No, names_of};
+use super::brain::{Act, Brain, No, decided_by, names_of};
 use super::files::Files;
 use super::history::{self, History};
 use super::locks::{self, Locks};
@@ -364,7 +364,12 @@ impl Run {
         if let Some(start) = &mut self.start {
             // What has come in this very moment counts.
             self.known.look(&self.values);
-            until = start.waits(&self.known, &self.values, time.at);
+            until = start.waits(
+                &decided_by(&self.files.found),
+                &self.known,
+                &self.values,
+                time.at,
+            );
         }
         if until.is_none() {
             self.start = None;

@@ -1,10 +1,10 @@
 //! The first seconds: a value that hasn't come yet is no reason for a rule or an alert. Nothing is decided until each one that something
-//! reads is there, or its source has had the time to say it.
+//! decides by is there, or its source has had the time to say it.
 use crate::values::Values;
 use crate::values::known::Known;
 use serde_json::Value;
 use sidegrid_sources::State;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -30,8 +30,14 @@ impl Start {
         }
     }
 
-    /// Whether a value that is read can still come: until when that is waited for. None: it is time to decide.
-    pub fn waits(&mut self, known: &Known, values: &Values, at: Instant) -> Option<Instant> {
+    /// Whether one of these can still come: until when that is waited for. None: it is time to decide.
+    pub fn waits(
+        &mut self,
+        names: &BTreeSet<String>,
+        known: &Known,
+        values: &Values,
+        at: Instant,
+    ) -> Option<Instant> {
         for (id, state) in values.states() {
             match state {
                 State::Waiting => {}
@@ -39,8 +45,9 @@ impl Start {
                 State::Stopped { .. } => _ = self.cannot.insert(id),
             }
         }
-        let names = known.names().iter();
-        let silent = names.filter(|name| known.get(name).is_none_or(Value::is_null));
+        let silent = names
+            .iter()
+            .filter(|name| known.get(name).is_none_or(Value::is_null));
         let sources = silent.filter_map(|name| values.reader_of(name));
         let sources = sources.filter(|id| !self.cannot.contains(id.as_str()));
         let until = sources.map(|id| {
