@@ -54,6 +54,13 @@ Bars at half the usual thickness. A gradient that fills a bar from its start to 
 { "elements": { "bar": { "thick": 0.5 } }, "styles": { "bar-fill": { "box": { "fill": { "gradient": ["accent", "my-pink"], "angle": 90 } } } } }
 ```
 
+A bar that goes from green to red over all of its length, so that half full is green and yellow. Without `reveal` the fill moves along with the value, and its end colour is seen however full the bar is. It holds for bars that stand, bars of blocks or cells, and ranges, and not for the meters of sound. Give a palette that wants one colour the same for all three:
+
+```json
+{ "elements": { "bar": { "reveal": true } },
+  "styles": { "bar-fill": { "box": { "fill": { "gradient": ["ok", "warning", "danger"], "angle": 90 } } } } }
+```
+
 A block of a timeline, and the line at the time it is now:
 
 ```json
@@ -71,7 +78,7 @@ Two ornaments: a sun that is cut off by the card's round corner, and lights that
 ```json
 { "styles": { "card": { "box": { "decor": [
   { "name": "sun", "at": "br", "x": -20, "y": -20, "w": 60, "h": 60, "fill": "accent", "corners": "round 50%", "clip": true },
-  { "name": "lights", "at": "t", "w": "100%", "h": 18, "fill": { "drawing": "lights" }, "keep": true }
+  { "name": "lights", "at": "t", "w": "100%", "h": 18, "drawing": "lights", "keep": true }
 ] } } } }
 ```
 
@@ -83,11 +90,11 @@ An option that only palettes set. The user is not shown it:
   "palettes": [{ "id": "winter", "title": "Winter", "values": { "season": "winter" } }] }
 ```
 
-An icon of a theme's own (`icons/<name>.svg`) is drawn in the colour of the text beside it, whatever colour its file says, and has no gradients. `fill`, `opacity` and what `stroke` is, its ends and corners too, count on its `<svg>` as well. A `stroke-width` there does not: how thick the lines of all icons are is `width` under `icons`.
+An icon of a theme's own (`icons/<name>.svg`) is drawn in the colour of the text beside it, whatever colour its file says, and has no gradients. `fill`, `opacity` and what `stroke` is, its ends and corners too, count on its `<svg>` as well. A `stroke-width` there does not: how thick the lines of all icons are is `width` under `icons`. What has a `fill` and no `stroke` of its own, there or on its `<svg>`, gets no line round it.
 
 ## What moves in a drawing
 
-A `<g>` or a shape in `drawings/<name>.svg` moves by itself with `data-loop="<how> <seconds>"`, where the seconds are what one round takes, 1 to 600. A third number says how many seconds it is ahead of the others, so that they take turns. With calm effects, or none, all of them stand still.
+A `<g>` or a shape in `drawings/<name>.svg` moves by itself with `data-loop="<how> <seconds>"`, where the seconds are what one round takes, 1 to 600. A third number says how many seconds it is ahead of the others, so that they take turns. With calm effects, or none, all of them stand still. It moves where it is drawn by itself: as the `drawing` of an ornament, behind the page, or as an element such as a gauge. As a `fill` it is a picture, and stands still.
 
 - `blink`: on, then low, in one step. It costs almost nothing, however many cards have it, so it is the one for lights on every card. The seconds ahead are taken in steps of 0.2 and a round in steps of 0.4, so that many change at once, and on a page at most 200 blink: any more stay on. A drawing with three groups that take turns:
 
@@ -476,6 +483,7 @@ Ready-made choices for the elements a theme doesn't draw itself.
 | --- | --- | --- | --- |
 | `style` | `solid` or `cells` | — | no |
 | `thick` | number (0.3 to 2) | How thick it is against the usual: 0.5 is half as thick. | no |
+| `reveal` | `true` or `false` | The fill lies still over the whole bar, and the value reveals it from its start: half full shows the first half of a gradient. Left out, the fill moves along with the value, so its end is always seen. | no |
 
 ## TrendStyle
 

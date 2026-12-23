@@ -4814,6 +4814,10 @@ export interface BarStyle {
    * How thick it is against the usual: 0.5 is half as thick.
    */
   thick?: number;
+  /**
+   * The fill lies still over the whole bar, and the value reveals it from its start: half full shows the first half of a gradient. Left out, the fill moves along with the value, so its end is always seen.
+   */
+  reveal?: boolean;
 }
 export interface TrendStyle {
   style?: "area" | "line" | "steps" | "bars" | "dots" | "hand" | "segments";

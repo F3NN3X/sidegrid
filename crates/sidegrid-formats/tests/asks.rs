@@ -336,10 +336,23 @@ fn a_theme_with_something_that_moves_says_so() {
             doc["effects"] = all.clone();
         })
     };
-    effects(json!({ "scanlines": { "strength": 0.2 } }));
-    assert!(moves(), "an effect");
+    effects(json!({ "scanlines": { "strength": 0.2 }, "vignette": {}, "grain": {}, "own": [] }));
+    assert!(!moves(), "all of these lie still");
+    effects(json!({ "glitch": { "every": 30 } }));
+    assert!(moves(), "an effect that moves");
+    effects(json!({ "flicker": {} }));
+    assert!(moves(), "another one");
     effects(json!({}));
     assert!(!moves(), "no effect any more");
+    let pulse = |on: Value| {
+        change(&theme.join("theme.json"), |doc| {
+            doc["elements"]["lamp"]["pulse"] = on.clone();
+        })
+    };
+    pulse(json!(["ok", "danger"]));
+    assert!(moves(), "a lamp that pulses when all is well");
+    pulse(json!(["warning", "danger"]));
+    assert!(!moves(), "a lamp that calls when something is wrong");
     fs::create_dir_all(theme.join("drawings")).expect("a folder");
     let drawing = r#"<svg viewBox="0 0 9 9"><circle data-loop="pulse 2" cx="4" cy="4" r="3" fill="lit"/></svg>"#;
     fs::write(theme.join("drawings/art-clear.svg"), drawing).expect("a drawing");

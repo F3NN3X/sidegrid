@@ -195,7 +195,7 @@ pub struct Report {
     pub findings: Vec<Finding>,
     /// What the package may do, worked out from its files.
     pub access: Vec<crate::access::Access>,
-    /// Whether a theme in it has something that moves: a loop in a drawing, or an effect.
+    /// Whether a theme in it has something that moves: a loop in a drawing, or an effect that moves.
     pub moves: bool,
 }
 

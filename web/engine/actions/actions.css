@@ -78,7 +78,8 @@
 .words-of {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  /* Over the island and the alerts too: see .over. */
+  z-index: 8;
   pointer-events: none;
 }
 .words-of > p {
