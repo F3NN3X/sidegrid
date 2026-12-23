@@ -13,6 +13,7 @@ import type {
   WireLiveIsland,
   WireLivePage,
   WireLivePower,
+  WireLiveSetup,
   WireOwnScreen,
   WireValue,
   WireValueList,
@@ -23,6 +24,7 @@ import { loadAgain, useNightly } from "./nightly.ts";
 import { Did } from "./panel/did.ts";
 import { Fault } from "./panel/fault.tsx";
 import { usePanel } from "./panel/panel.ts";
+import { Targets } from "./panel/targets.tsx";
 import { seldom } from "./seldom.ts";
 import { ask, follow, send } from "./server.ts";
 import { useShift } from "./shift.ts";
@@ -48,6 +50,7 @@ function useShown(gone: () => void) {
   const [alert, setAlert] = useState<WireLiveAlert>();
   const [island, setIsland] = useState<WireLiveIsland>();
   const [power, setPower] = useState<WireLivePower>();
+  const [setup, setSetup] = useState<WireLiveSetup>();
   const [asks, setAsks] = useState<WireLiveAsk[]>();
   const [status, setStatus] = useState<LiveStatus>("connecting");
   const last = useRef(0);
@@ -100,6 +103,7 @@ function useShown(gone: () => void) {
     connection.on("alert", setAlert);
     connection.on("island", setIsland);
     connection.on("power", setPower);
+    connection.on("setup", setSetup);
     connection.on("pair", gone);
     connection.on("reload", () => void loadAgain());
     connection.on("asks", ({ asks }) => setAsks(asks));
@@ -107,7 +111,9 @@ function useShown(gone: () => void) {
     connection.onStatus((status) => {
       setStatus(status);
       // Nobody can answer now. What is still asked is said again when the link is back.
-      if (status !== "open") setAsks(undefined);
+      if (status === "open") return;
+      setAsks(undefined);
+      setSetup(undefined);
     });
     setLive(connection);
     return () => connection.close();
@@ -118,7 +124,7 @@ function useShown(gone: () => void) {
     [live, wondering, did],
   );
   const says = useMemo(() => ({ alert: alert?.show, lit: alert?.lit, island, asks }), [alert, island, asks]);
-  return { source, drawn, page, says, power, status, did };
+  return { source, drawn, page, says, power, setup: setup?.show, status, did };
 }
 
 /** Milliseconds between two touches that are told: the server only has to know that there is somebody. */
@@ -185,7 +191,7 @@ function useSettings({ fps = FPS, cursor, shift, refresh }: Partial<Display>, is
 
 /** What the display shows. `gone` is called when its key is no good any more. */
 export function Shown({ gone }: { gone: () => void }) {
-  const { source, drawn, page, says, power: told, status, did } = useShown(gone);
+  const { source, drawn, page, says, power: told, setup, status, did } = useShown(gone);
   const lost = useLost(status);
   const power = told && lost ? LIT : told;
   // Nobody can choose what isn't seen: the first touch only has it lit again.
@@ -195,7 +201,8 @@ export function Shown({ gone }: { gone: () => void }) {
   const display = (own?.display ?? {}) as Partial<Display>;
   const tuning = useMemo(() => tuningOf(display.touch), [display.touch]);
   useSettings(display, own !== undefined);
-  const panel = usePanel(display.panel !== undefined && status === "open", {
+  const hasPanel = setup ? setup.reads === true : display.panel !== undefined;
+  const panel = usePanel(hasPanel && status === "open", {
     ...tuning,
     ahead: display.touch?.predict ?? AHEAD,
   });
@@ -235,6 +242,7 @@ export function Shown({ gone }: { gone: () => void }) {
       </aside>
       <Fault tuning={tuning} show={display.touch?.show ?? []} did={did} isLinked={status === "open"} panel={panel} />
       {power && <Veil power={power} isShut={isShut} />}
+      {setup && <Targets show={setup} panel={panel} />}
     </>
   );
 }

@@ -4,7 +4,7 @@ use super::{
     Shared, agents, alerts, backups, connections, control, copies, copy, decks, display, displays,
     drafts, export, files, first_start, fonts, history, library, live, logs, monitors, network,
     outside_picture, own, packages, pages, pair, panel, parts, plugin_picture, programs, report,
-    reset, rules, sensors, starts, status, ticket, uses, values,
+    reset, rules, sensors, setup, starts, status, ticket, uses, values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -109,6 +109,7 @@ const HISTORY: &str = "/api/history";
 const DISPLAY_KEY: &str = "/api/displays/{id}/key";
 const DISPLAY_WINDOW: &str = "/api/displays/{id}/window";
 const DISPLAY_ADDRESS: &str = "/api/displays/{id}/address";
+const DISPLAY_SETUP: &str = "/api/displays/{id}/setup";
 const REMOTE: &str = "/api/remotes/{id}";
 const CONNECTIONS: &str = "/api/connections";
 const CONNECTION: &str = "/api/connections/{id}";
@@ -204,6 +205,8 @@ pub fn table() -> Vec<Route> {
         route(Method::DELETE, DISPLAY_KEY, ThisPc, pair::send_away),
         route(Method::POST, DISPLAY_WINDOW, ThisPc, pair::window),
         route(Method::POST, DISPLAY_ADDRESS, ThisPc, pair::address),
+        route(Method::PUT, DISPLAY_SETUP, ThisPc, setup::put),
+        route(Method::DELETE, DISPLAY_SETUP, ThisPc, setup::end),
         route(Method::GET, "/api/remotes", ThisPc, pair::remotes),
         route(Method::POST, "/api/remotes/pair", ThisPc, pair::remote),
         route(Method::DELETE, REMOTE, ThisPc, pair::send_remote_away),
@@ -265,6 +268,7 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, WIDGET_FILE, Display, display::widget_file),
         route(Method::POST, "/api/touch", Display, display::touch),
         route(Method::GET, "/api/panel", Display, panel::fingers),
+        route(Method::POST, "/api/setup", Display, setup::tell),
         route(Method::POST, "/api/seen", Display, alerts::seen),
         route(Method::POST, "/api/do", Display, display::command),
         route(Method::GET, "/api/control", Control, control::read),

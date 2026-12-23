@@ -20,6 +20,7 @@ mod running;
 mod server;
 mod still;
 mod terminal;
+mod touch;
 mod tray;
 mod updater;
 mod windows;
@@ -127,6 +128,7 @@ fn main() -> ExitCode {
             closing::closing,
             terminal::terminal,
             terminal::set_terminal,
+            touch::give_back_touchscreen,
             updater::update_state,
             updater::update_look,
             updater::update_later,
@@ -228,11 +230,12 @@ fn a_page_only_calls_what_its_window_may() {
     const BUTTONS: [&str; 4] = ["minimize", "toggle_maximize", "is_maximized", "close"];
     let buttons = BUTTONS.map(|button| format!("plugin:window|{button}"));
     // Settings has a window of its own already, and Help leads into the studio.
-    let opens: [(&str, &[&str]); 5] = [
+    let opens: [(&str, &[&str]); 6] = [
         ("open_settings", &["studio", "help"]),
         ("open_help", &["studio", "settings"]),
         ("open_widget", &["studio"]),
         ("number_monitors", &["studio"]),
+        ("give_back_touchscreen", &["studio"]),
         ("open_place", &["help"]),
     ];
     let own = [

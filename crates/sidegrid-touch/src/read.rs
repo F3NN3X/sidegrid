@@ -28,6 +28,8 @@ const MOMENT: Duration = Duration::from_secs(1);
 const EMPTY: u32 = 200;
 /// No touchscreen says more fingers than this in one report.
 const MOST: i64 = 64;
+/// Two of the four points that are no further apart than this, as a share of the whole, are the same place.
+const SAME: f32 = 0.01;
 /// The library works in px. With these its numbers are shares of the whole, whatever the display is like.
 const WHOLE: f32 = 10_000.0;
 
@@ -114,6 +116,12 @@ impl Reader {
     pub fn map(&self, mapping: Mapping) {
         *lock(&self.0.mapping) = mapping;
     }
+
+    /// Ends it, and comes back when the device is free, or after a moment.
+    pub fn end(self) {
+        self.0.set(Life::Ends);
+        self.0.is_within(Life::Gone, MOMENT);
+    }
 }
 
 impl Drop for Reader {
@@ -161,6 +169,16 @@ fn config(mapping: &Mapping) -> PanelConfig {
         flip_y: mapping.flip_y,
         calibration: mapping.points.map(|points| points.map(point)),
     }
+}
+
+/// Whether two of the points are one place, on the glass or on the display. The library would have every finger come down there.
+fn has_same(mapping: &Mapping) -> bool {
+    let is_same = |a: [f32; 2], b: [f32; 2]| (a[0] - b[0]).hypot(a[1] - b[1]) <= SAME;
+    let points = mapping.points.iter().flatten().enumerate();
+    points.clone().any(|(i, one)| {
+        let mut others = points.clone().skip(i + 1);
+        others.any(|(_, other)| is_same(one.touch, other.touch) || is_same(one.at, other.at))
+    })
 }
 
 /// Whether a report is one of touches and all there. What is missing would be read as nothing, and so as a finger that went up.
@@ -213,11 +231,17 @@ fn read(
         return wrong(NONE);
     };
     let layout = Layout::from_descriptor(&about);
-    if layout.reports.is_empty() {
+    // How many fingers one report has is said in it, but not by every device.
+    let is_many = |fingers: usize| fingers > MOST as usize;
+    let mut each = layout.reports.values();
+    if layout.reports.is_empty() || each.any(|report| is_many(report.slots.len())) {
         return wrong(NONE);
     }
     let mut mapping = lock(&steer.mapping).clone();
     let gestures = GestureConfig::default();
+    if has_same(&mapping) {
+        return wrong(POINTS);
+    }
     let Ok(mut pipeline) = Pipeline::new(about.clone(), &config(&mapping), &gestures) else {
         return wrong(POINTS);
     };
@@ -234,7 +258,7 @@ fn read(
             // The library goes on having them, so it says when they are lifted: until then they are nothing. As new ones they would come
             // down where nobody touched it, and press that when they go.
             stale.extend(down.drain());
-            if pipeline.reconfigure(&config(&now), &gestures).is_err() {
+            if has_same(&now) || pipeline.reconfigure(&config(&now), &gestures).is_err() {
                 return wrong(POINTS);
             }
             mapping = now;

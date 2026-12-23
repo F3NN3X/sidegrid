@@ -38,6 +38,8 @@ pub enum Act {
         page: String,
     },
     EndTry,
+    /// What the display shows while its touch is set up. It is over by itself when it isn't said again.
+    Setup(Option<Value>),
     /// Locks the page or unlocks it; None: the other way than it is.
     Lock(Option<bool>),
     Next,
@@ -338,6 +340,7 @@ impl Brain {
                 Act::EndWait if self.decides => desk.end_wait(known, now),
                 Act::Try { page, .. } => desk.try_out(page, now),
                 Act::EndTry => desk.end_try(),
+                Act::Setup(show) => desk.set_up(show.clone(), now),
                 Act::Lock(on) if *on != Some(desk.is_locked_now()) => desk.lock(now),
                 Act::Next => desk.turn(true, now),
                 Act::Back => desk.turn(false, now),

@@ -162,6 +162,86 @@ fn only_the_page_that_a_display_has_open_hears_its_fingers() {
 }
 
 #[test]
+fn a_set_up_reads_what_no_file_names_and_only_as_long_as_the_studio_goes_on() {
+    let (_folder, server) = with_one("setup");
+    let key = format!("Bearer {}", server.pair("displays"));
+    let path = "/api/displays/desk/setup";
+    let as_display = |how: &str, path: &str, body: &Value| {
+        let body = body.to_string();
+        server.ask(how, path, &[("Authorization", &key)], body.as_bytes())
+    };
+    let put_by = |by: &str, takes: bool, step: &str, panel: Value| {
+        let show = json!({ "step": step, "say": "Touch the circle", "at": [0.1, 0.2] });
+        let mut asked = json!({ "show": show, "by": by, "takes": takes });
+        if !panel.is_null() {
+            asked["panel"] = panel;
+        }
+        server.as_app("PUT", path, &[], asked.to_string().as_bytes())
+    };
+    let put = |step: &str, panel: Value| put_by("me", false, step, panel);
+    let now = |answer: &sidegrid_server::client::Reply| {
+        assert_eq!(
+            answer.status,
+            200,
+            "{}",
+            String::from_utf8_lossy(&answer.body)
+        );
+        let _: types::WireTouchSetupNow =
+            serde_json::from_slice(&answer.body).expect("as the schema");
+        told(answer)
+    };
+    // The display's own page can't begin one, and has nothing to tell when there is none.
+    let touch = json!({ "step": "one", "at": [0.5, 0.5], "fingers": 1 });
+    let show =
+        json!({ "show": { "step": "one", "say": "Mine" }, "by": "me", "panel": { "port": PORT } });
+    assert_eq!(as_display("PUT", path, &show).status, 401);
+    assert_eq!(as_display("DELETE", path, &json!({})).status, 401);
+    assert_eq!(as_display("POST", "/api/setup", &touch).status, 409);
+    assert_eq!(put("one", json!({ "port": PORT, "turn": 45 })).status, 422);
+
+    assert_eq!(
+        now(&put("one", json!({ "port": PORT })))["touches"],
+        json!([])
+    );
+    let mut glass = Glass::open(&server, &key);
+    glass.state("connected");
+    assert_eq!(as_display("POST", "/api/setup", &touch).status, 204);
+    let late = json!({ "step": "before", "at": [0.5, 0.5], "fingers": 1 });
+    assert_eq!(as_display("POST", "/api/setup", &late).status, 204);
+    let said = now(&put("one", json!({ "port": PORT })));
+    assert_eq!(said["touches"].as_array().expect("touches").len(), 1);
+    assert_eq!(said["state"], "connected");
+    // At another step nothing of the one before counts, and without a panel the touchscreen is free.
+    assert_eq!(as_display("POST", "/api/setup", &touch).status, 204);
+    assert_eq!(now(&put("two", Value::Null))["touches"], json!([]));
+    let all = server.as_app("GET", "/api/touchscreens", &[], b"");
+    assert_eq!(told(&all)["displays"], json!([]));
+    while glass.until(|_| true).is_some() {}
+
+    // Another page of the studio gets it only when it takes it, and then the first one can't even end it.
+    let other = put_by("other", false, "one", Value::Null);
+    assert_eq!((other.status, code(&other)), (409, "elsewhere".into()));
+    now(&put_by("other", true, "one", Value::Null));
+    assert_eq!(code(&put("one", Value::Null)), "elsewhere");
+    let end = |by: &str| {
+        server
+            .as_app("DELETE", &format!("{path}?by={by}"), &[], b"")
+            .status
+    };
+    assert_eq!(end("me"), 204);
+    assert_eq!(code(&put("one", Value::Null)), "elsewhere");
+    assert_eq!(end("other"), 204);
+
+    // The studio is gone, and nothing was saved of it.
+    now(&put("three", json!({ "port": PORT })));
+    let mut glass = Glass::open(&server, &key);
+    glass.state("connected");
+    while glass.until(|_| true).is_some() {}
+    let answer = as_display("GET", "/api/panel", &Value::Null);
+    assert_eq!((answer.status, code(&answer)), (404, "no-panel".into()));
+}
+
+#[test]
 fn a_server_of_a_test_reads_no_real_touchscreen() {
     let server = Server::start("panel-none");
     let key = format!("Bearer {}", server.pair("displays"));

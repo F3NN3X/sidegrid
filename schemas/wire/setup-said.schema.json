@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireSetupSaid",
+  "description": "The body of POST /api/setup: a touch on a display's page while its touch is set up, told once all fingers are gone.",
+  "type": "object",
+  "properties": {
+    "step": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "What the display showed."
+    },
+    "at": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Where the first finger came down, as shares of the page."
+    },
+    "fingers": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "description": "How many were there at once."
+    },
+    "usb": {
+      "type": "boolean",
+      "description": "It came over USB, and not from Windows."
+    },
+    "pressed": {
+      "type": "boolean",
+      "description": "It pressed the button."
+    }
+  },
+  "required": [
+    "step",
+    "at"
+  ],
+  "additionalProperties": false
+}

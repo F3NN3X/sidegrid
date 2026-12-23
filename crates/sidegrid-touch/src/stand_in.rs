@@ -31,6 +31,7 @@ impl Touchscreens for Folder {
             usb: "0000:0000".into(),
             driver: Some("WinUSB".into()),
             is_ready: true,
+            is_part: false,
         };
         Ok(self.files().into_iter().map(one).collect())
     }

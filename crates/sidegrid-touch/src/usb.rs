@@ -1,10 +1,14 @@
 //! The real ones. A device is opened only when it is at the port that was asked for and Windows or its driver says it can be a touchscreen,
 //! and nothing is written to it before its own descriptor says so too.
-use crate::{Found, NotOpen, Reports, Touchscreens, descriptor};
+use crate::{Found, NotOpen, Reports, Touchscreens, descriptor, parts};
 use nusb::MaybeFuture;
 use nusb::descriptors::TransferType;
 use nusb::transfer::{ControlIn, ControlType, Direction, Recipient};
 use std::fmt::Display;
+use std::fs::File;
+use std::io::Write;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 use touch_core::discover::{self, Touchscreen};
 use touch_core::touch::Layout;
@@ -26,8 +30,39 @@ impl From<Touchscreen> for Found {
             usb: format!("{:04X}:{:04X}", one.vid, one.pid),
             driver: one.driver,
             is_ready: one.ready,
+            is_part: false,
         }
     }
+}
+
+/// Marks those of which only a part has WinUSB, and adds those that the library therefore doesn't know of any more.
+fn with_parts(all: &mut Vec<Found>) -> Result<(), nusb::Error> {
+    for device in nusb::list_devices().wait()? {
+        let is_several = |driver: &str| driver.eq_ignore_ascii_case("usbccgp");
+        if !device.driver().is_some_and(is_several) {
+            continue;
+        }
+        let hid = device.interfaces().filter(|one| one.class() == 3);
+        let hid: Vec<_> = hid.map(|one| one.interface_number()).collect();
+        if hid.is_empty() || !parts::has_changed(&parts::of(device.instance_id()), &hid) {
+            continue;
+        }
+        let port = usb::location(&device);
+        if let Some(one) = all.iter_mut().find(|one| one.port == port) {
+            one.is_part = true;
+            continue;
+        }
+        let title = device.product_string().map(str::to_string);
+        all.push(Found {
+            port,
+            title: title.filter(|title| !title.trim().is_empty()),
+            usb: format!("{:04X}:{:04X}", device.vendor_id(), device.product_id()),
+            driver: device.driver().map(str::to_string),
+            is_ready: false,
+            is_part: true,
+        });
+    }
+    Ok(())
 }
 
 fn cannot(why: impl Display) -> NotOpen {
@@ -36,8 +71,28 @@ fn cannot(why: impl Display) -> NotOpen {
     ))
 }
 
-/// Its report descriptor, and the interface that is of: the one that the library takes, which reads it once more. By then it has made all
-/// of it that is asked for there, so it is looked through before.
+/// What a device said of itself, for the library to read. It takes that from the device again otherwise, which can say something else then.
+struct Said(PathBuf);
+
+impl Said {
+    fn new(bytes: &[u8]) -> std::io::Result<Self> {
+        static COUNT: AtomicU32 = AtomicU32::new(0);
+        let (own, count) = (std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed));
+        let said = std::env::temp_dir().join(format!("sidegrid-touchscreen-{own}-{count}"));
+        let mut file = File::create(&said)?;
+        let said = Self(said);
+        file.write_all(bytes)?;
+        Ok(said)
+    }
+}
+
+impl Drop for Said {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+/// Its report descriptor, and the interface that is of. It is looked through before the library makes all of it that is asked for there.
 fn described(port: &str) -> Result<(u8, Vec<u8>), NotOpen> {
     let mut all = nusb::list_devices().wait().map_err(cannot)?;
     let one = all.find(|one| usb::location(one) == port);
@@ -75,13 +130,19 @@ fn described(port: &str) -> Result<(u8, Vec<u8>), NotOpen> {
 impl Touchscreens for Usb {
     fn all(&self) -> Result<Vec<Found>, String> {
         let all = discover::touchscreens().map_err(|e| e.to_string())?;
-        Ok(all.into_iter().map(Found::from).collect())
+        let mut all = all.into_iter().map(Found::from).collect();
+        with_parts(&mut all).map_err(|e| e.to_string())?;
+        Ok(all)
     }
 
     fn open(&self, port: &str) -> Result<Box<dyn Reports>, NotOpen> {
         let all = self.all().map_err(NotOpen::Wrong)?;
         let (own, others): (Vec<_>, Vec<_>) = all.into_iter().partition(|one| one.port == port);
         let own = own.first().ok_or(NotOpen::Missing)?;
+        if own.is_part {
+            let say = "Only a part of this touchscreen has the driver WinUSB, and Sidegrid can only read one that has it as a whole.";
+            return Err(NotOpen::Wrong(say.into()));
+        }
         if !own.is_ready {
             let say = "Windows reads this touchscreen itself, so Sidegrid can't.";
             return Err(NotOpen::Wrong(say.into()));
@@ -92,9 +153,11 @@ impl Touchscreens for Usb {
         }
         // No vendor and no product: with both, the library would open a device that says nothing of touch. And it would take another
         // touchscreen when this one is gone since, unless it is told that all others are taken.
+        let file = Said::new(&said).map_err(cannot)?;
         let config = DeviceConfig {
             port: Some(port.into()),
             iface: Some(iface),
+            descriptor_file: Some(file.0.clone()),
             ..DeviceConfig::default()
         };
         let taken: Vec<_> = others.into_iter().map(|one| one.port).collect();
@@ -104,6 +167,9 @@ impl Touchscreens for Usb {
         })?;
         if panel.port != port {
             return Err(NotOpen::Missing);
+        }
+        if panel.rd_raw != said {
+            return Err(NotOpen::Wrong(crate::read::NONE.into()));
         }
         if Layout::from_descriptor(&panel.rd).reports.is_empty() {
             return Err(NotOpen::Wrong(crate::read::NONE.into()));

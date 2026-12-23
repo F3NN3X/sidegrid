@@ -1,0 +1,281 @@
+// The set-up of a display's touch, step by step: where it stands, what a touch or another list of touchscreens makes of that, and what the
+// display shows meanwhile. No React and no server.
+import { howIs } from "../../../engine/actions/touchscreen.ts";
+import type { TouchPanel, WireShowsSetup, WireTouchSetupNow, WireTouchscreens } from "../../../formats/types.ts";
+import { isNear, isSame, layOf, type Place, pointsOf } from "./lay.ts";
+
+export type Touchscreen = WireTouchscreens["touchscreens"][number];
+export type Touch = WireTouchSetupNow["touches"][number];
+export type Step = "windows" | "which" | "driver" | "circles" | "points" | "try" | "done";
+export const STEPS: { step: Step; title: string }[] = [
+  { step: "windows", title: "Does it work already?" },
+  { step: "which", title: "Which touchscreen" },
+  { step: "driver", title: "Its driver" },
+  { step: "circles", title: "Touch two circles" },
+  { step: "points", title: "Touch four circles" },
+  { step: "try", title: "Try it" },
+];
+
+export interface Now {
+  step: Step;
+  /** The touchscreens it can be, by where they are plugged in. With several, each is read in turn until one is touched. */
+  ports: string[];
+  at: number;
+  /** What is known of it. */
+  panel?: TouchPanel;
+  /** What was touched at this step. */
+  took: Place[];
+  /** Why the last touch didn't count. */
+  said?: string;
+  /** Windows handles it, so there is nothing to set up. */
+  isWindows?: boolean;
+  /** Where the one is that was set up before: what is known of that stays until all of it is done again. */
+  before?: string;
+  /** Every touchscreen that there was since this began, and that no other display has. */
+  seen: Touchscreen[];
+  /** Those that got the driver by mistake: another one was meant. */
+  wrong: Touchscreen[];
+  /** The user wants to say which one it is, also when there is only one. */
+  isAsked?: boolean;
+  /** Those that had the driver when it was asked for. One more that isn't the right one got it by mistake. */
+  were?: Touchscreen[];
+}
+
+const CIRCLES: Place[] = [
+  [0.15, 0.2],
+  [0.85, 0.2],
+];
+const POINTS: Place[] = [
+  [0.1, 0.1],
+  [0.9, 0.1],
+  [0.9, 0.9],
+  [0.1, 0.9],
+];
+const MIDDLE: Place = [0.5, 0.6];
+const BUTTON: Place = [0.35, 0.62];
+
+/** What goes along from one step to the next, whichever that is. */
+type Along = Partial<Pick<Now, "before" | "seen" | "wrong">>;
+const start = (step: Step, { before, seen = [], wrong = [] }: Along, more: Partial<Now> = {}): Now => ({
+  ...{ step, ports: [], at: 0, took: [], seen, wrong },
+  ...(before !== undefined && { before }),
+  ...more,
+});
+const circles = (ports: string[], along: Along) => start("circles", along, { ports });
+const hasDriver = ({ ready, part }: Touchscreen) => ready || part === true;
+const driver = (port: string, free: readonly Touchscreen[], along: Along) =>
+  start("driver", along, { ports: [port], were: free.filter(hasDriver) });
+const portsOf = (all: readonly Touchscreen[]) => all.map((one) => one.port);
+/** Whether it is among these. Another one in the same socket isn't. */
+const isIn = (all: readonly Touchscreen[], { port, usb }: Touchscreen) =>
+  all.some((one) => one.port === port && one.usb === usb);
+const without = (all: readonly Touchscreen[], these: readonly Touchscreen[]) => all.filter((one) => !isIn(these, one));
+
+/** Whether everything is known of it that the set-up finds out. */
+export const isWhole = (panel: TouchPanel | undefined) => panel?.turn !== undefined && panel.points !== undefined;
+
+/** Where it begins, or goes on with what is saved. `free` are the touchscreens that no other display has. */
+export function begin(panel: TouchPanel | undefined, free: readonly Touchscreen[], along: Along = {}): Now {
+  if (panel) {
+    const { port, turn } = panel;
+    if (isWhole(panel)) return listed(circles([port], { ...along, before: port }), free);
+    return listed(turn === undefined ? circles([port], along) : start("points", along, { ports: [port], panel }), free);
+  }
+  const could = without(free, along.wrong ?? []);
+  // Windows makes nothing of those, so there is no need to ask.
+  if (could.length > 0 && could.every((one) => one.ready)) return listed(circles(portsOf(could), along), free);
+  return listed(start("windows", along), free);
+}
+
+/** Nothing happens when it is touched. */
+export const notWindows = (now: Now, free: readonly Touchscreen[]) => listed(start("which", now), free);
+/** Both circles once more, or only the four. */
+export const again = (now: Now) => circles([now.ports[now.at]], now);
+export const pointsAgain = (now: Now) =>
+  start("points", now, { ports: now.ports, panel: now.panel && { ...now.panel, points: undefined } });
+export const another = (now: Now) => start("which", now, { isAsked: true });
+/** The question before this one. */
+export const back = (now: Now) =>
+  now.step !== "which" && now.ports.length === 1 && now.seen.length > 1 ? another(now) : start("windows", now);
+
+/** This one of several was chosen. */
+export function choose(now: Now, port: string, free: readonly Touchscreen[]): Now {
+  const along = { ...now, wrong: now.wrong.filter((one) => one.port !== port) };
+  return free.some((one) => one.port === port && one.ready) ? circles([port], along) : driver(port, free, along);
+}
+
+/** The numbers of the one that is meant. In another socket it is the same one, or one just like it. */
+const numbersOf = ({ seen, ports, at }: Now) => seen.findLast((one) => one.port === ports[at])?.usb;
+
+/** What is new in the list: one that wasn't there before, and one that got the driver though another one was meant. */
+function noticed(now: Now, free: readonly Touchscreen[]): Now {
+  const { step, ports, before, were = [] } = now;
+  const seen = without(free, now.seen);
+  const got = step === "driver" ? free.filter(hasDriver) : [];
+  const wrong = without(got, [...were, ...now.wrong]).filter(
+    ({ port, usb }) => !ports.includes(port) && port !== before && usb !== numbersOf(now),
+  );
+  if (seen.length === 0 && wrong.length === 0) return now;
+  return { ...now, seen: [...now.seen, ...seen], wrong: [...now.wrong, ...wrong] };
+}
+
+/** The touchscreens are these now: one can have another driver, come or go. */
+export function listed(before: Now, free: readonly Touchscreen[]): Now {
+  const now = noticed(before, free);
+  if (now.step === "which") {
+    const could = without(free, now.wrong);
+    // One that is unplugged can be the one that is meant, so it goes on by itself only while all are there that ever were.
+    const isGone = could.length < without(now.seen, now.wrong).length;
+    if (now.isAsked || could.length === 0 || isGone) return now;
+    if (could.every((one) => one.ready)) return circles(portsOf(could), now);
+    return could.length === 1 ? driver(could[0].port, free, now) : now;
+  }
+  const at = free.find((one) => one.port === now.ports[now.at]);
+  // It was plugged in somewhere else while it got its driver.
+  const moved = free.filter((one) => one.usb === numbersOf(now) && one.ready && !isIn(now.were ?? [], one));
+  const own = at ?? (now.step === "driver" && moved.length === 1 ? moved[0] : undefined);
+  if (now.step === "driver") return own?.ready ? circles([own.port], now) : now;
+  const isRead = now.step === "circles" || now.step === "points" || now.step === "try";
+  return isRead && own && !own.ready ? driver(own.port, free, now) : now;
+}
+
+/** One that got the driver by mistake, and still has it. */
+export const mistaken = ({ wrong }: Now, free: readonly Touchscreen[]) =>
+  free.find((one) => hasDriver(one) && isIn(wrong, one));
+/** Those that were there before and aren't now. */
+export const gone = ({ seen }: Now, free: readonly Touchscreen[]) => without(seen, free);
+
+/** Nothing was touched for a while, or this one can't be read: the next one is read. */
+export const next = (now: Now): Now =>
+  now.step === "circles" && now.took.length === 0 && now.ports.length > 1
+    ? { ...now, at: (now.at + 1) % now.ports.length }
+    : now;
+
+const WRONG = {
+  many: "More than one finger was on it. Touch with one finger only.",
+  windows: "That touch came from Windows, and not from the touchscreen that Sidegrid reads. It doesn't count here.",
+  same: "That is where you touched before. Touch the circle that is shown now.",
+  beside: "That was far from the circle. Touch the middle of it.",
+  circles: "The two touches don't fit the circles. Start with the first one again.",
+  points: "The four touches don't fit each other. Start with the first one again.",
+  held: "It came down on the button and didn't press it. Tap it shortly. In InfoPanel or Rust Panel, Interactive has to be on.",
+  missed: "It came down beside the button. If that happens again, set the four circles again.",
+};
+
+/** What a touch on the display makes of it. */
+export function touched(now: Now, { at, fingers = 1, usb, pressed }: Touch): Now {
+  if (now.step === "which" || now.step === "driver" || now.step === "done") return now;
+  const not = (why: keyof typeof WRONG, took = now.took): Now => ({ ...now, took, said: WRONG[why] });
+  if (!usb) {
+    if (now.step === "windows" || now.step === "circles") return start("done", now, { isWindows: true });
+    return not("windows");
+  }
+  if (now.step === "windows") return now;
+  if (fingers > 1) return not("many");
+  const place = at as Place;
+  if (now.step === "try") {
+    if (pressed) return { ...now, step: "done", said: undefined };
+    return not(isNear(place, BUTTON) ? "held" : "missed");
+  }
+  if (now.took.some((one) => isSame(one, place))) return not("same");
+  const took = [...now.took, place];
+  const on = { ...now, took, said: undefined };
+  if (now.step === "circles") {
+    if (took.length < CIRCLES.length) return on;
+    const lay = layOf(took, CIRCLES);
+    if (!lay) return not("circles", []);
+    const { turn, flipX } = lay;
+    const panel: TouchPanel = { port: now.ports[now.at], turn, ...(flipX && { flipX }) };
+    return start("points", now, { ports: [panel.port], panel });
+  }
+  if (!isNear(place, POINTS[now.took.length])) return not("beside");
+  if (took.length < POINTS.length) return on;
+  const points = pointsOf(took, POINTS);
+  if (!points || !now.panel) return not("points", []);
+  return { ...now, step: "try", panel: { ...now.panel, points }, took: [], said: undefined };
+}
+
+/** What is kept of it now. Nothing of one that was set up before, until the last step is done. */
+export const kept = ({ step, panel, before }: Now) => (before !== undefined && step !== "done" ? undefined : panel);
+
+/** What is the same about two of them, however the file has it. */
+const alike = (panel: TouchPanel | undefined) => {
+  const { port, turn, flipX = false, points = [] } = panel ?? {};
+  return JSON.stringify([port, turn, flipX, points.map(({ touch, at }) => [...touch, ...at].map((n) => n.toFixed(4)))]);
+};
+
+/** What this PC remembers of a set-up that isn't through. `saved`: what the display has in its settings. */
+export const remembered = (now: Now, saved: TouchPanel | undefined) =>
+  now.step === "done" ? "" : JSON.stringify({ now, saved: alike(kept(now) ?? saved) });
+
+/**
+ * Goes on where it was closed. It begins anew when the display was changed since, when another display has the touchscreen now, and when
+ * none is there. What was noticed on the way is known all the same. `all` are also those that other displays have.
+ */
+export function resume(
+  text: string | null,
+  saved: TouchPanel | undefined,
+  free: readonly Touchscreen[],
+  all: readonly Touchscreen[],
+): Now {
+  let was: { now: Now; saved: string } | undefined;
+  try {
+    was = JSON.parse(text || "{}");
+  } catch {
+    // Nothing that this wrote.
+  }
+  if (!was?.now?.seen) return begin(saved, free);
+  const { now } = was;
+  const { seen, wrong } = now;
+  const isTaken = without(all, free).some(({ port }) => now.ports.includes(port));
+  const isNone = !saved && free.length === 0;
+  if (was.saved !== alike(saved) || isTaken || isNone || now.step === "windows")
+    return begin(saved, free, { seen, wrong });
+  return listed(now, free);
+}
+
+/** How it is with the page and the touchscreen, as the server said last. */
+export type How = Partial<Pick<WireTouchSetupNow, "state" | "why">>;
+
+const HERE = "Go on in the studio.";
+/** What the display shows, and what the studio says in the same words. */
+export function shown(now: Now, { state, why }: How = {}): WireShowsSetup & { panel?: TouchPanel } {
+  const { step, ports, at, took, said, panel } = now;
+  const isRead = step === "circles" || step === "points" || step === "try";
+  const name = `${step} ${ports[at] ? at + 1 : 0} ${took.length}`;
+  const reads: TouchPanel | undefined = !isRead ? undefined : step === "circles" ? { port: ports[at] } : panel;
+  const base = { step: name, ...(reads && { panel: reads }) };
+  if (isRead && state && state !== "connected") {
+    const about = state === "missing" ? "Plug its USB cable in again, in the same socket." : HERE;
+    // Another name: nothing is there to touch, so a touch right after it is back counts for nothing.
+    return { ...base, step: `${name} ${state}`, say: howIs({ state, why }) as string, about };
+  }
+  const nth = (count: number) => `${took.length + 1} of ${count}. ${said ?? "One finger, and lift it again."}`;
+  switch (step) {
+    case "windows":
+      return {
+        ...base,
+        say: "Touch the circle",
+        about: said ?? "This finds out whether touch works already.",
+        at: MIDDLE,
+      };
+    case "which":
+      return { ...base, say: "Which touchscreen is this?", about: HERE };
+    case "driver":
+      return { ...base, say: "The touchscreen needs another driver", about: HERE };
+    case "circles":
+      return { ...base, say: "Touch the circle", about: nth(CIRCLES.length), at: CIRCLES[took.length] };
+    case "points":
+      return { ...base, say: "Touch the middle of the circle", about: nth(POINTS.length), at: POINTS[took.length] };
+    case "try":
+      return {
+        ...base,
+        say: "Press the button",
+        about: said ?? "The dot is where your finger is.",
+        at: BUTTON,
+        button: true,
+      };
+    case "done":
+      return { ...base, say: "Touch works", about: "Press Done in the studio." };
+  }
+}

@@ -8677,7 +8677,7 @@ export interface WireUse {
   rules?: boolean;
 }
 /**
- * What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, asks, pair, reload) come at once, and all but the last two when it connects. The files event is for the app and the studio alone.
+ * What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, setup, asks, pair, reload) come at once, and all but the last two when it connects. The files event is for the app and the studio alone.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireLive".
@@ -8693,6 +8693,7 @@ export interface WireLive {
   alert?: WireLiveAlert;
   island?: WireLiveIsland;
   power?: WireLivePower;
+  setup?: WireLiveSetup;
   pair?: WireLivePair;
   reload?: WireLiveReload;
   asks?: WireLiveAsks;
@@ -9008,6 +9009,44 @@ export interface WireLivePower {
    * It is dimmed because nobody touched it.
    */
   idle: boolean;
+}
+/**
+ * What the display shows over its page while its touch is set up. Without show it isn't.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLiveSetup".
+ */
+export interface WireLiveSetup {
+  show?: WireShowsSetup;
+}
+/**
+ * What a display shows over its page while its touch is set up in the studio.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireShowsSetup".
+ */
+export interface WireShowsSetup {
+  /**
+   * Which question this is. A touch is told with it, so one that was meant for the question before counts for nothing.
+   */
+  step: string;
+  say: string;
+  about?: string;
+  /**
+   * Where the circle is, from the left and from the top, as shares of the page. Left out: there is none.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  at?: [number, number];
+  /**
+   * There is a button in place of the circle.
+   */
+  button?: boolean;
+  /**
+   * A touchscreen is read over USB for it: the page asks for its fingers, also when the display has none in its settings.
+   */
+  reads?: boolean;
 }
 /**
  * The display was sent away: its key is no good any more, and the connection ends.
@@ -10092,6 +10131,37 @@ export interface WireSensorTry {
   address: string;
 }
 /**
+ * The body of POST /api/setup: a touch on a display's page while its touch is set up, told once all fingers are gone.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireSetupSaid".
+ */
+export interface WireSetupSaid {
+  /**
+   * What the display showed.
+   */
+  step: string;
+  /**
+   * Where the first finger came down, as shares of the page.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  at: [number, number];
+  /**
+   * How many were there at once.
+   */
+  fingers?: number;
+  /**
+   * It came over USB, and not from Windows.
+   */
+  usb?: boolean;
+  /**
+   * It pressed the button.
+   */
+  pressed?: boolean;
+}
+/**
  * The answer to POST /api/connections/{id}/sign-in, and to GET while that is on: what the user has to do now. GET /api/connections says when it is done.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -10333,6 +10403,51 @@ export interface WireTouch {
   end?: boolean;
 }
 /**
+ * The body of PUT /api/displays/{id}/setup: the studio sets up the touch of a display. It holds for some seconds, so the studio says it again and again, and hears each time what was touched since (WireTouchSetupNow). DELETE ends it, with ?by= as here. Nothing of it is saved.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireTouchSetup".
+ */
+export interface WireTouchSetup {
+  show: WireShowsSetup;
+  /**
+   * Which page of the studio this is, by a name it made up. While another one does it, the answer is a 409 with the code elsewhere.
+   */
+  by: string;
+  /**
+   * It does it from now on, also when another one does.
+   */
+  takes?: boolean;
+  /**
+   * As the panel of a display: this one is read meanwhile, whatever its settings say. Left out: none is, and what was open is free when the answer comes.
+   */
+  panel?: {};
+}
+/**
+ * The answer to PUT /api/displays/{id}/setup.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireTouchSetupNow".
+ */
+export interface WireTouchSetupNow {
+  /**
+   * How many pages of this display are open. Only the one that was opened last hears a touchscreen over USB.
+   */
+  pages: number;
+  /**
+   * What was touched since the answer before this one, at the step that is shown.
+   */
+  touches: WireSetupSaid[];
+  /**
+   * How the touchscreen is that is read for it, as the server has it. Left out: it isn't known yet, or none is.
+   */
+  state?: "connected" | "missing" | "wrong";
+  /**
+   * With wrong: a sentence for the user.
+   */
+  why?: string;
+}
+/**
  * GET /api/touchscreens: the touchscreens that are plugged in to this PC over USB, and how those are that displays have.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -10366,6 +10481,10 @@ export interface WireTouchscreen {
    * It has the driver that lets Sidegrid read it. Otherwise Windows handles it.
    */
   ready: boolean;
+  /**
+   * Only a part of it has that driver. Sidegrid can't read it that way, and it can be given back to Windows.
+   */
+  part?: boolean;
 }
 export interface WirePanelNow {
   /**

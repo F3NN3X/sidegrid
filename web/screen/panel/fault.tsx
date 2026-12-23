@@ -2,6 +2,7 @@
 // to. A tap with three fingers shows the strip, and hides it.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { type Read, Strokes, speedOf, type Tuning, wayOf } from "../../engine/actions/strokes.ts";
+import { howIs } from "../../engine/actions/touchscreen.ts";
 import type { WirePanel } from "../../formats/types.ts";
 import type { Did } from "./did.ts";
 import "./fault.css";
@@ -23,15 +24,6 @@ function wordsOf({ is, strokes }: Read, { slop, hold }: Tuning): string {
   const how = `${far} in ${Math.round(first.ms)} ms, ${Math.round(speedOf(first))} px a second`;
   return is === "swipe" ? `Swipe ${way}${fingers}, ${how}` : `No tap (over ${slop} px) and no swipe${fingers}: ${how}`;
 }
-
-/** How the touchscreen is that Sidegrid reads itself. */
-const saidOf = ({ state, why }: WirePanel) =>
-  ({
-    connected: "Touchscreen connected",
-    missing: "Touchscreen not found",
-    elsewhere: "Another page has the touchscreen",
-    wrong: why ?? "The touchscreen can't be read",
-  })[state ?? "wrong"];
 
 interface Props {
   tuning: Tuning;
@@ -112,7 +104,7 @@ export function Fault({ tuning, show, did, isLinked, panel }: Props) {
           {hasActions && <p>{lines.join("\n") || "No touch did anything yet"}</p>}
           {hasStrip && (
             <p>
-              {isLinked ? "Connected" : "Not connected"} · {panel?.state && `${saidOf(panel)} · `}
+              {isLinked ? "Connected" : "Not connected"} · {panel?.state && `${howIs(panel)} · `}
               {innerWidth} × {innerHeight} · {said}
             </p>
           )}

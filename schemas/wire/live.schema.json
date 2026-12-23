@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireLive",
-  "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, asks, pair, reload) come at once, and all but the last two when it connects. The files event is for the app and the studio alone.",
+  "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, setup, asks, pair, reload) come at once, and all but the last two when it connects. The files event is for the app and the studio alone.",
   "type": "object",
   "properties": {
     "open": {
@@ -33,6 +33,9 @@
     },
     "power": {
       "$ref": "#/$defs/power"
+    },
+    "setup": {
+      "$ref": "#/$defs/setup"
     },
     "pair": {
       "$ref": "#/$defs/pair"
@@ -510,6 +513,16 @@
       ],
       "additionalProperties": false,
       "description": "How bright a display is."
+    },
+    "setup": {
+      "type": "object",
+      "description": "What the display shows over its page while its touch is set up. Without show it isn't.",
+      "properties": {
+        "show": {
+          "$ref": "shows-setup.schema.json"
+        }
+      },
+      "additionalProperties": false
     },
     "pair": {
       "type": "object",

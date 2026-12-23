@@ -13,6 +13,7 @@ What Sidegrid is and how it works. In the studio, `F1` opens the article about w
 - [What stays on every page](pinned.md)
 - [Widgets](widgets.md)
 - [Displays](displays.md)
+- [Touch on a display](touch.md)
 - [Themes](themes.md)
 - [Backgrounds and pictures](backgrounds.md)
 - [The library](library.md)

@@ -3,6 +3,7 @@
 //! `chosen` is the one way to the real ones. A debug build, and so every test and every scratch server, has a folder of recordings in their
 //! place, or none at all.
 mod descriptor;
+mod parts;
 mod read;
 mod stand_in;
 #[cfg(test)]
@@ -30,6 +31,8 @@ pub struct Found {
     pub driver: Option<String>,
     /// It has the driver that lets a program read it. Otherwise Windows reads it.
     pub is_ready: bool,
+    /// Only a part of it has that driver. It can't be read that way, and Windows doesn't have all of it either.
+    pub is_part: bool,
 }
 
 /// Why one isn't open.

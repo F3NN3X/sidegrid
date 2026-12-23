@@ -1,0 +1,101 @@
+/* Over everything, how dark the display is too. */
+.targets {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  background: #0b0b0d;
+  color: #ededf0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+.targets .words {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 0 20%;
+  text-align: center;
+}
+.targets[data-above] .words {
+  align-content: start;
+  padding-top: 6vh;
+}
+.targets h1 {
+  margin: 0;
+  font-size: clamp(22px, 5vmin, 44px);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.targets p {
+  max-width: 44em;
+  margin: 0;
+  color: #b4b4bc;
+  font-size: clamp(17px, 3.6vmin, 26px);
+  line-height: 1.4;
+}
+.targets .circle {
+  position: absolute;
+  box-sizing: border-box;
+  width: 72px;
+  height: 72px;
+  margin: -36px;
+  border: 3px solid #ededf0;
+  border-radius: 50%;
+}
+.targets .circle::before {
+  content: "";
+  position: absolute;
+  inset: 27px;
+  border-radius: 50%;
+  background: #6ea8ff;
+}
+.targets .circle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid #6ea8ff;
+  border-radius: 50%;
+  animation: target 1.6s ease-out infinite;
+}
+@keyframes target {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .targets .circle::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+.targets button {
+  position: absolute;
+  translate: -50% -50%;
+  min-width: 180px;
+  height: 84px;
+  padding: 0 32px;
+  border: 0;
+  border-radius: 16px;
+  background: #ededf0;
+  color: #0c0c0e;
+  font: inherit;
+  font-size: 24px;
+  font-weight: 600;
+}
+.targets .dot {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin: -10px;
+  border-radius: 50%;
+  background: #6ea8ff;
+  box-shadow: 0 0 0 2px #000a;
+  pointer-events: none;
+}
