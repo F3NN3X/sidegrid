@@ -525,6 +525,15 @@ fn an_update_that_changes_what_something_does_asks_again() {
         );
         assert!(asks_again(&now, &now).is_empty());
     }
+    // Short ones could be made alike on purpose: 128 bits can't.
+    for one in before.iter().filter(|a| a.id.contains('#')) {
+        assert_eq!(
+            one.id.rsplit('#').next().map(str::len),
+            Some(32),
+            "{}",
+            one.id
+        );
+    }
     // Nothing changed, nothing to ask.
     assert!(asks_again(&before, &plugin_access(99, vec![])).is_empty());
 }
