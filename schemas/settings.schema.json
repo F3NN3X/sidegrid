@@ -248,7 +248,7 @@
         },
         "packages": {
           "type": "boolean",
-          "description": "Packages update by themselves. Left out: false."
+          "description": "Packages from Themely update by themselves when they want nothing more. Left out: true."
         }
       },
       "additionalProperties": false,

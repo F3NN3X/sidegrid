@@ -1,7 +1,7 @@
 //! The user's account on Themely: signing in with a code, what it bought, and signing out. No money and no card is ever here.
 //!
 //! The token goes to Themely's own host and nowhere else, and only with what needs it: the question what was bought, and the file of a
-//! package that costs something. No page is ever told it, and nothing here says it: not in an error, and not in the log.
+//! package that Themely wants a sign-in for. No page is ever told it, and nothing here says it: not in an error, and not in the log.
 use super::ask::{self, How};
 use super::kept::{self, Bought};
 use super::{Not, away};
@@ -246,6 +246,12 @@ impl Account {
     /// Whether it was paid back, by what Themely said last.
     pub fn is_back(&self, id: &str) -> bool {
         lock(&self.now).bought.back.contains(id)
+    }
+
+    /// Whether it was bought, by what Themely said last. None: it said nothing of this account yet.
+    pub fn has_bought(&self, id: &str) -> Option<bool> {
+        let now = lock(&self.now);
+        now.bought.asked.map(|_| now.bought.packages.contains(id))
     }
 
     /// Asks for a code, and from then on whether it was typed in. One that was given out before counts no more.

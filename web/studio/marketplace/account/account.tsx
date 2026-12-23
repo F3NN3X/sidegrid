@@ -40,6 +40,7 @@ interface Props {
 export function AccountDialog({ account, wanted, packages, onGet, onShow, onClose }: Props) {
   const { now, said, isBusy, signIn, signOut, look, buy } = account;
   const [isLeft, setLeft] = useState(false);
+  const [isLeaving, setLeaving] = useState(false);
   const main = useRef<HTMLButtonElement>(null);
   const waits = now?.signIn;
   const isIn = now?.state === "in" && !waits;
@@ -61,7 +62,11 @@ export function AccountDialog({ account, wanted, packages, onGet, onShow, onClos
     setLeft(false);
     void signIn();
   };
-  const leave = async () => setLeft(await signOut());
+  const leave = async () => {
+    setLeaving(true);
+    setLeft(await signOut());
+    setLeaving(false);
+  };
 
   const body = (): ReactNode => {
     if (!now) return <p>One moment</p>;
@@ -164,7 +169,7 @@ export function AccountDialog({ account, wanted, packages, onGet, onShow, onClos
       };
       return (
         <>
-          <Button disabled={isBusy} onClick={() => void leave()}>
+          <Button disabled={isLeaving} onClick={() => void leave()}>
             Sign out
           </Button>
           {isKnown && !isBought && (

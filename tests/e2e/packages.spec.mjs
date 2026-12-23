@@ -30,7 +30,7 @@ test("a package is asked about, held when it has code, and goes", async ({ page 
   const section = page.locator("section", { has: page.getByRole("heading", { name: "Packages" }) });
   const choose = async (folder) => {
     await section.getByLabel("Folder of a package").fill(folder);
-    await section.getByRole("button", { name: "Look" }).click();
+    await section.getByRole("button", { name: "Look", exact: true }).click();
   };
 
   await choose(made("plugin", "acme.box"));
@@ -126,7 +126,7 @@ test("an update says what another package can do with it", async ({ page }) => {
   const section = page.locator("section", { has: page.getByRole("heading", { name: "Packages" }) });
   const choose = async (folder, title) => {
     await section.getByLabel("Folder of a package").fill(folder);
-    await section.getByRole("button", { name: "Look" }).click();
+    await section.getByRole("button", { name: "Look", exact: true }).click();
     return section.getByRole("region", { name: title });
   };
   const change = (file, how) => {

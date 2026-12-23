@@ -40,6 +40,8 @@ export function useAccount(): Account {
   const count = useRef(0);
   /** What was pressed is on its way. Nothing else is asked then, or its answer would count as an old one. */
   const isPressed = useRef(false);
+  /** Goes up with each press. The newest one says what is on its way: signing out waits for no look that goes on. */
+  const presses = useRef(0);
 
   const get = useCallback(async (path: string, method = "GET") => {
     const mine = ++count.current;
@@ -61,12 +63,14 @@ export function useAccount(): Account {
 
   const press = useCallback(
     async (path: string, method?: string) => {
+      const mine = ++presses.current;
       isPressed.current = true;
       setBusy(true);
       setSaid(undefined);
       const why = await get(path, method);
       // Something of it can be done all the same.
-      if (why !== undefined) await get("");
+      if (why !== undefined && mine === presses.current) await get("");
+      if (mine !== presses.current) return why === undefined;
       isPressed.current = false;
       setSaid(why);
       setBusy(false);

@@ -7,11 +7,13 @@ mod account;
 mod ask;
 mod get;
 mod kept;
+mod off;
 mod pictures;
 mod shelf;
+mod updates;
 
 use crate::connections::Saved;
-use crate::packages::{self, Packages, sentences};
+use crate::packages::{self, Named, Packages, sentences};
 use crate::store::Store;
 use crate::{clock, log};
 use account::Account;
@@ -20,14 +22,18 @@ use kept::{Kept, Seen};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sidegrid_formats::signed::{
-    Catalog, Keys, Listed, Market, Pulled, Reviewed, Timestamp, Version, What, Wrong,
+    self, About, Catalog, Keys, Listed, Market, Pulled, Reviewed, State, Timestamp, Version, What,
+    Wrong,
 };
-use sidegrid_sources::asking::Pace;
+use sidegrid_sources::asking::{Pace, is_no_host};
 use std::collections::BTreeSet;
 use std::fmt;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
-use tokio::sync::Semaphore;
+use tokio::sync::{Notify, Semaphore};
+use updates::Updates;
+pub use updates::{AGAIN, EVERY, FIRST};
 
 const KEYS: (What, &str, &str) = (What::Keys, "/api/v1/keys", "x-key-list-sequence");
 const CATALOG: (What, &str, &str) = (What::Catalog, "/api/v2/catalog", "x-catalog-sequence");
@@ -74,6 +80,17 @@ pub enum Not {
     /// What was got can't be installed.
     Package(packages::Not),
     Failed,
+}
+
+impl Not {
+    /// Whether all else that Themely is asked now would go the same way.
+    fn is_of_all(&self) -> bool {
+        match self {
+            Self::Often | Self::Wait => true,
+            Self::Away(why) => is_no_host(why),
+            _ => false,
+        }
+    }
 }
 
 impl From<packages::Not> for Not {
@@ -140,10 +157,18 @@ pub struct Shop {
     /// Whether Themely may be asked at all. A test that doesn't have one of its own never asks the real one.
     is_on: bool,
     account: Arc<Account>,
-    seen: Mutex<Option<Arc<Seen>>>,
+    seen: Arc<Mutex<Option<Arc<Seen>>>>,
     /// Held while somebody asks. In it is what is kept as it came, once that was read.
     asking: tokio::sync::Mutex<Option<(Kept, Market)>>,
     fetching: Semaphore,
+    updates: Arc<Updates>,
+    /// Something is installed or off that wasn't before, and nobody who asked for it tells the displays.
+    changed: Notify,
+    /// The package that Themely was asked last to sign again, by its id.
+    last_again: Mutex<Option<String>>,
+    /// Not all of those could be asked for at the last look, so the next one comes sooner.
+    is_left: AtomicBool,
+    left: Notify,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -162,13 +187,51 @@ fn pulled<'a>(seen: Option<&'a Arc<Seen>>, id: &str, version: &str) -> Option<&'
     seen?.catalog.package(id)?.pulled(version)
 }
 
+/// Whether Themely still says yes to all of these: no version was pulled, and no key was taken back that signed one.
+fn is_good(seen: Option<&Arc<Seen>>, all: &[Named]) -> Result<(), Not> {
+    for own in all {
+        let Some(word) = &own.word else {
+            match pulled(seen, &own.id, &own.version) {
+                Some(pulled) => return Err(Not::Pulled(pulled.reason.clone())),
+                None => continue,
+            }
+        };
+        // It was believed when this was got, so something else is known since.
+        let Some(seen) = seen else {
+            let say = "What Themely said of this doesn't hold any more, and it can't be asked now. Choose it again later.";
+            return Err(Not::Say(say.into()));
+        };
+        let about = About {
+            id: &own.id,
+            version: &own.version,
+            file: &own.file,
+        };
+        let word = word.to_string();
+        if let Some(off) = signed::off(&about, word.as_bytes(), &seen.keys, Some(&seen.catalog)) {
+            return Err(match off.state {
+                State::Pulled => Not::Pulled(off.why),
+                State::Unvouched => Not::Say(format!(
+                    "Themely doesn't vouch for this any more, so nothing was installed. {} Choose it again.",
+                    off.why
+                )),
+            });
+        }
+    }
+    Ok(())
+}
+
 impl Shop {
     pub fn open(store: Arc<Store>, saved: Arc<Saved>, is_on: bool) -> Self {
         Self {
             account: Account::open(Arc::clone(&store), saved),
+            updates: Arc::new(Updates::new(Arc::clone(&store))),
+            changed: Notify::new(),
+            last_again: Mutex::default(),
+            is_left: AtomicBool::default(),
+            left: Notify::new(),
             store,
             is_on,
-            seen: Mutex::default(),
+            seen: Arc::default(),
             asking: tokio::sync::Mutex::default(),
             fetching: Semaphore::new(pictures::AT_ONCE),
         }
@@ -236,6 +299,7 @@ impl Shop {
         let highest = numbers.keys;
         let read = |bytes: &[u8], minisig: &str| Keys::read(bytes, minisig, highest);
         let (keys, own) = ask::signed(KEYS, how, read).await?.ok_or(Not::Failed)?;
+        let keys = Arc::new(keys);
         numbers.keys = keys.sequence;
         kept.keys = own;
         let how = How {
@@ -246,17 +310,29 @@ impl Shop {
         // Whatever came of that, the keys count from now on: what one signed that was taken back isn't believed any more.
         let seen = kept.believed(numbers).ok().map(Arc::new);
         (*lock(&self.seen)).clone_from(&seen);
+        // It is no reason to believe the rest any less, or to have it wait.
+        let is_left = self.signed_again(&keys, seen.as_ref(), how).await;
+        self.is_left.store(is_left, Ordering::Release);
+        if is_left {
+            self.left.notify_one();
+        }
         let (store, kept, numbers) = (Arc::clone(&self.store), kept.clone(), numbers.clone());
         let write = move || {
+            let catalog = seen.as_ref().map(|seen| &seen.catalog);
+            let noted = off::note(&store, &numbers, &keys, catalog);
             store.within(|root| kept.write(root));
-            kept::note(&store, &numbers);
             if let Some(seen) = seen {
                 let shown = seen.shelf.values().flat_map(|own| own.pictures());
                 let shown: BTreeSet<_> = shown.map(str::to_string).collect();
                 pictures::tidy(&store, &shown);
             }
+            noted
         };
-        let _ = tokio::task::spawn_blocking(write).await;
+        let noted = tokio::task::spawn_blocking(write).await;
+        let noted = noted.map_err(|_| Not::Failed)?;
+        if noted.map_err(packages::Not::from)? {
+            self.changed.notify_one();
+        }
         done
     }
 
@@ -378,22 +454,29 @@ impl Shop {
         }
     }
 
+    /// Waits until something of the packages is another one than the displays and the plugins know.
+    pub async fn has_changed(&self) {
+        self.changed.notified().await;
+    }
+
+    /// Waits until the next look has to come sooner than usual.
+    pub async fn has_more_to_ask(&self) {
+        self.left.notified().await;
+    }
+
     /// Whether nothing of this offer was taken back while the user thought about it, by what was heard last. When something was, it is gone.
     pub async fn is_still_good(&self, packages: &Arc<Packages>, name: &str) -> Result<(), Not> {
-        let versions = packages.versions(name);
+        let named = packages.named(name);
         // From a folder of this PC: Themely has nothing to say of that, and may be long in answering another question.
-        if versions.is_empty() {
+        if named.is_empty() {
             return Ok(());
         }
-        let seen = self.kept().await;
-        let mut all = versions.into_iter();
-        let Some(why) = all.find_map(|(id, version)| pulled(seen.as_ref(), &id, &version).cloned())
-        else {
+        let Err(why) = is_good(self.kept().await.as_ref(), &named) else {
             return Ok(());
         };
         let (own, name) = (Arc::clone(packages), name.to_string());
         let _ = tokio::task::spawn_blocking(move || own.forget(&name)).await;
-        Err(Not::Pulled(why.reason))
+        Err(why)
     }
 
     /// None: Themely doesn't know this file, or can't be asked for its word now.

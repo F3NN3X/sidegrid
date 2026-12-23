@@ -120,6 +120,14 @@ pub enum Fail {
     Certificate(String),
 }
 
+const NO_NAME: &str = "the name was not found";
+const NO_CONNECTION: &str = "it could not be reached";
+
+/// Whether a failure with this text is one of the whole host: nothing else that is asked of it goes better now.
+pub fn is_no_host(why: &str) -> bool {
+    [NO_NAME, NO_CONNECTION].contains(&why)
+}
+
 impl std::fmt::Display for Fail {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -639,7 +647,7 @@ impl Net {
             });
         }
         let found = tokio::net::lookup_host((name, port)).await;
-        let found = found.map_err(|_| Fail::Error("the name was not found".into()))?;
+        let found = found.map_err(|_| Fail::Error(NO_NAME.into()))?;
         Ok(found.map(|a| a.ip()).collect())
     }
 
@@ -745,7 +753,7 @@ fn describe(error: &reqwest::Error) -> String {
     if error.is_timeout() {
         "it did not answer in time"
     } else if error.is_connect() {
-        "it could not be reached"
+        NO_CONNECTION
     } else {
         "the request failed"
     }

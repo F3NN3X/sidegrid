@@ -112,6 +112,7 @@ pub async fn install(State(shared): App, Path(name): Path<String>, body: Bytes) 
         let _ = shared.tell().await;
         return Err(why);
     }
+    shared.market.judge().await;
     shared.tell().await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }

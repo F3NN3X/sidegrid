@@ -142,6 +142,7 @@ const OFFER: &str = "/api/package-offers/{name}";
 const PACKAGE_USES: &str = "/api/packages/{id}/uses";
 const ACCOUNT: &str = "/api/market-account";
 const ACCOUNT_SIGN_IN: &str = "/api/market-account/sign-in";
+const MARKET_UPDATES: &str = "/api/market-updates";
 const MARKET_OFFER: &str = "/api/market/{id}/offer";
 const ALERT_TEST: &str = "/api/alerts/{id}/test";
 const ALERT_PAST: &str = "/api/alerts/past";
@@ -275,6 +276,8 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, ACCOUNT, ThisPc, market::account),
         route(Method::POST, ACCOUNT_SIGN_IN, ThisPc, market::sign_in),
         route(Method::DELETE, ACCOUNT, ThisPc, market::sign_out),
+        route(Method::GET, MARKET_UPDATES, ThisPc, market::updates),
+        route(Method::POST, MARKET_UPDATES, ThisPc, market::update),
         route(Method::POST, MARKET_OFFER, ThisPc, market::offer),
         route(Method::GET, "/api/market-picture", ThisPc, market::picture),
         route(Method::POST, "/api/export", ThisPc, export::make),

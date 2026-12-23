@@ -6955,7 +6955,7 @@ export interface UpdateSettings {
    */
   download?: boolean;
   /**
-   * Packages update by themselves. Left out: false.
+   * Packages from Themely update by themselves when they want nothing more. Left out: true.
    */
   packages?: boolean;
 }
@@ -10300,6 +10300,71 @@ export interface WireMarketSignIn {
    * When it runs out, in milliseconds since 1970.
    */
   until: number;
+}
+/**
+ * GET /api/market-updates: how the installed packages stand to what is on Themely, by what was heard last. POST looks now, and answers the same while that goes on.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireMarketUpdates".
+ */
+export interface WireMarketUpdates {
+  /**
+   * A look goes on.
+   */
+  looking: boolean;
+  /**
+   * Every package from Themely could be looked at not long ago, and none has a newer version.
+   */
+  current: boolean;
+  /**
+   * So many wait for the user, or have failed for more than a day.
+   */
+  waits: number;
+  /**
+   * So many are off, because Themely took them back or doesn't vouch for them any more.
+   */
+  stopped: number;
+  /**
+   * When Themely was heard last, in milliseconds since 1970. Left out: never.
+   */
+  asked?: number;
+  /**
+   * Why the last look didn't go, in a sentence.
+   */
+  say?: string;
+  packages: WireMarketUpdate[];
+  /**
+   * Those that went in by themselves, the last one first.
+   */
+  done: WireMarketUpdated[];
+}
+export interface WireMarketUpdate {
+  id: string;
+  /**
+   * newest: there is none newer. newer: there is, and nobody has tried it. asks: it wants something that the user has to say yes to. account: it costs something, and nobody is signed in. unbought: it costs something, and isn't this account's. failed: it couldn't be put in. later: it needs a newer Sidegrid. gone: Themely doesn't have the package any more. changed: the user changed the files of the one that is here. own: nobody signed the one that is here.
+   */
+  state: "newest" | "newer" | "asks" | "account" | "unbought" | "failed" | "later" | "gone" | "changed" | "own";
+  /**
+   * The newer one.
+   */
+  version?: string;
+  /**
+   * Why it isn't in, in a sentence.
+   */
+  say?: string;
+}
+export interface WireMarketUpdated {
+  id: string;
+  title: string;
+  /**
+   * The version that was here.
+   */
+  before: string;
+  version: string;
+  /**
+   * In milliseconds since 1970.
+   */
+  at: number;
 }
 /**
  * GET /api/monitors: the monitors of this PC that are on now.

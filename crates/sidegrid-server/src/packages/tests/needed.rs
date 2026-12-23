@@ -474,3 +474,28 @@ fn what_goes_in_together_is_compared_with_what_the_user_agreed_to() {
         assert!(super::needed::desk(&scratch).gone.is_empty());
     }
 }
+
+#[test]
+fn one_that_is_off_goes_on_with_what_was_updated_meanwhile() {
+    let scratch = Scratch::new("off-meanwhile");
+    let packages = scratch.open();
+    let root = scratch.data();
+    put_in(&packages, &scratch, &plain("1.0.0"));
+    let first = made(DESK, "1.0.0", &[(ANY, "1.0.0")]).desk(&card("x"), &json!({}));
+    put_in(&packages, &scratch, &first);
+    let mut market = Market::default();
+    let off = Off {
+        file: scratch.list().packages[DESK].file.clone(),
+        state: State::Unvouched,
+        why: "Its key was taken back".into(),
+    };
+    market.off.insert(DESK.into(), off);
+    let market = serde_json::to_vec(&market).expect("JSON");
+    fs::write(root.join(MARKET), market).expect("written");
+    assert_eq!(installed::state(&root, DESK), Use::Unvouched);
+    put_in(&packages, &scratch, &plain("1.1.0"));
+    // It is signed again.
+    fs::remove_file(root.join(MARKET)).expect("it goes");
+    assert_eq!(installed::state(&root, DESK), Use::Yes);
+    assert_eq!(installed::state_for(&root, Some(DESK), ANY), Use::Yes);
+}

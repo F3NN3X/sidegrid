@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { WirePackage, WirePackageNeed, WireUses } from "../../../formats/types.ts";
+import type { WireMarketUpdate, WirePackage, WirePackageNeed, WireUses } from "../../../formats/types.ts";
 import { Ask } from "../../../ui/ask.tsx";
 import { Button } from "../../../ui/button.tsx";
 import type { State } from "../../../ui/dot.tsx";
@@ -40,6 +40,10 @@ interface Props {
   onNewer?: () => void;
   /** Why there is no newer version of one that costs something. */
   paid?: string;
+  /** How it stands to what is on Themely. Undefined: nobody knows, or it is from nobody. */
+  update: WireMarketUpdate | undefined;
+  /** Tries again to update it by itself. Undefined: that goes on already. */
+  onAgain: (() => void) | undefined;
   /** Its screens are looked at, to make copies of them. */
   onScreens: () => void;
   /** `data`: what it kept goes too. */
@@ -80,7 +84,20 @@ function UsedBy({ told }: { told: WireUses | null | undefined }) {
 }
 
 /** One that is installed: what is in it, what it needs and may do, what uses it, and removing it. */
-export function Package({ own, on, busy, onLook, onUpdate, newer, onNewer, paid, onScreens, onRemove }: Props) {
+export function Package({
+  own,
+  on,
+  busy,
+  onLook,
+  onUpdate,
+  newer,
+  onNewer,
+  paid,
+  update,
+  onAgain,
+  onScreens,
+  onRemove,
+}: Props) {
   const [asked, setAsked] = useState(false);
   const [isOpen, setOpen] = useState(false);
   const [data, setData] = useState(false);
@@ -135,7 +152,17 @@ export function Package({ own, on, busy, onLook, onUpdate, newer, onNewer, paid,
     >
       <div ref={place} className={styles.about}>
         {own.say && <p>{own.say}</p>}
-        {paid && <p>{paid}</p>}
+        {paid && update?.state !== "account" && <p>{paid}</p>}
+        {update?.say && update.state !== "unbought" && !(own.state === "changed" && update.state === "changed") && (
+          <p>{update.version ? `Version ${update.version} is there. ${update.say}` : update.say}</p>
+        )}
+        {update?.state === "failed" && update.version && (
+          <div>
+            <Button aria-label={`Try again to update ${own.title}`} disabled={!onAgain} onClick={onAgain}>
+              Try again
+            </Button>
+          </div>
+        )}
         {own.state === "changed" && (
           <div>
             <Button onClick={onLook} disabled={busy}>

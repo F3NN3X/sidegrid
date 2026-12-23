@@ -14,7 +14,6 @@ const LEFT_OUT: Record<string, string> = {
   "look.refresh": "nothing reads it",
   "network.data.source": "nothing reads it: Sidegrid finds it out by asking",
   names: "a value has its name changed where the value is, in Data sources",
-  "updates.packages": "nothing reads it: packages have no updates by themselves yet",
   "notices.apps": "it is about one source, and belongs where that is",
   "notices.every": "it is about one source, and belongs where that is",
   "pc.cpu": "the same",

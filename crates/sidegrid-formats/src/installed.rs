@@ -297,6 +297,23 @@ fn of(root: &Path, written: &Written, id: &str) -> Use {
     if is_it { Use::Yes } else { Use::Changed }
 }
 
+/// Whether its folder is what was installed, looked at now. It says nothing of whether it is off, and what is known of it stays: this is
+/// for who is about to put another one in its place.
+pub fn is_untouched(root: &Path, id: &str) -> Result<bool, Use> {
+    let written = written(root)?;
+    let own = written.list.packages.get(id).filter(|own| own.was_here());
+    let own = own.ok_or(Use::Missing)?;
+    let folder = root.join("packages").join(id);
+    if !is_dir(&folder) {
+        return Err(Use::Missing);
+    }
+    match digest(&folder) {
+        Ok(now) => Ok(now == own.folder),
+        Err(why) if why.link => Ok(false),
+        Err(_) => Err(Use::Later),
+    }
+}
+
 const PLUGIN: &str = "plugin/plugin.json";
 const SCRIPT: &str = "plugin/plugin.js";
 
@@ -320,6 +337,22 @@ pub fn all(root: &Path) -> Result<BTreeMap<String, String>, Use> {
     Ok(here
         .map(|(id, own)| (id.clone(), own.folder.clone()))
         .collect())
+}
+
+/// The same, each with something that is another one when its folder is, and when it goes off or can be used again.
+pub fn marks(root: &Path) -> Result<BTreeMap<String, String>, Use> {
+    let written = written(root)?;
+    let one = |(id, own): (&String, &Record)| {
+        let off = written.market.off(id, &own.file).map(|off| off.state);
+        let mark = match off {
+            None => own.folder.clone(),
+            Some(State::Pulled) => format!("{}-pulled", own.folder),
+            Some(State::Unvouched) => format!("{}-unvouched", own.folder),
+        };
+        (id.clone(), mark)
+    };
+    let here = written.list.packages.iter();
+    Ok(here.filter(|(_, own)| own.was_here()).map(one).collect())
 }
 
 /// The plugin of a package, from the very bytes that are held against what was installed: nothing is read again after that, so nothing

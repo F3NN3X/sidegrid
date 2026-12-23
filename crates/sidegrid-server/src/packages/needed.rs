@@ -4,7 +4,7 @@ use super::Not;
 use super::here::Here;
 use super::offer::{is_new_enough, manifest, oldest, setup};
 use crate::store::{Refused, Store};
-use sidegrid_formats::installed::{List, Record, Use};
+use sidegrid_formats::installed::{self, List, Record, Use};
 use sidegrid_formats::{Access, Known, asks_again, check_with};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -38,13 +38,26 @@ pub struct New<'a> {
     pub record: &'a Record,
 }
 
+/// Whether this one can be checked. One that Themely's word is missing for can: it is used again when that is there, and then with what
+/// is worked out now.
+fn state(store: &Store, here: &Here, id: &str) -> Use {
+    match here.state(store.root(), id) {
+        Use::Pulled | Use::Unvouched => match installed::is_untouched(store.root(), id) {
+            Ok(true) => Use::Yes,
+            Ok(false) => Use::Changed,
+            Err(why) => why,
+        },
+        state => state,
+    }
+}
+
 /// Checks all of them with the new one. Gives those that can do more with it, or don't work with it any more.
 pub fn check(store: &Store, here: &Here, new: New<'_>) -> Result<(Vec<Other>, Changes), Not> {
     let (mut others, mut changes) = (Vec::new(), Changes::new());
     let list = &here.list;
     let before = list.packages.get(new.id);
     for (id, own) in needing(list, new.id) {
-        let after = match here.state(store.root(), id) {
+        let after = match state(store, here, id) {
             Use::Yes => with(store, here, (id, own), new)?,
             Use::Later => return Err(Refused::Busy.into()),
             // It isn't used, and is checked with what is here before it is again.
@@ -98,7 +111,9 @@ fn with(
     let (mut rest, mut is_all) = (Vec::new(), true);
     for other in own.with.keys() {
         if other != new.id && list.is_agreed(id, other) {
-            match here.state(root, other) {
+            // What was agreed with one that is off stays, whatever can be found of it now.
+            is_all &= here.state(root, other) == Use::Yes;
+            match state(store, here, other) {
                 Use::Yes => rest.push(other),
                 Use::Later => return Err(Refused::Busy.into()),
                 _ => is_all = false,

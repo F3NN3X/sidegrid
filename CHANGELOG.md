@@ -41,6 +41,7 @@ Sidegrid is written anew. What is there so far:
 - Themes and templates of your own can be deleted, and taken back with what was changed in them.
 - The Marketplace shows what is on Themely, with a search, pictures, stars and what each package may do, and installs or updates it with what it needs.
 - What costs something is bought on Themely in your browser, and then installed here. You sign in there with a code, and Sidegrid never sees a card or a password.
+- Packages from Themely update by themselves when they want to do nothing more, and what Themely took back stops, on your displays too.
 - F1 opens Help at the article for where you are, beside your work or in a window of its own, with a search over all of it.
 - Settings has a window of its own, with a search over all of it.
 - The server goes to another port while it runs, and the displays that are on go along.

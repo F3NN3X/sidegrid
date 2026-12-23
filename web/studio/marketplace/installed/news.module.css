@@ -1,0 +1,37 @@
+.news {
+  display: grid;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.now {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.now > div {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.now small,
+.news summary,
+.news li > small {
+  color: var(--dim);
+}
+
+.news ul {
+  display: grid;
+  gap: 4px;
+  max-height: 200px;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  list-style: none;
+}

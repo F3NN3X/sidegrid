@@ -46,6 +46,11 @@ impl Studio {
     /// Starts the server again on the same folder.
     pub fn restart(&mut self, stand_in: SocketAddr, sources: &str, more: &[(&str, &str)]) {
         self.stops();
+        self.starts(stand_in, sources, more);
+    }
+
+    /// Starts it once it has ended.
+    pub fn starts(&mut self, stand_in: SocketAddr, sources: &str, more: &[(&str, &str)]) {
         let _ = self.server.child.wait();
         let root = self.server.root.clone();
         let command = Self::command(&root, stand_in, sources, more);
