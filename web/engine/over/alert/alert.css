@@ -189,6 +189,11 @@
   row-gap: 0.5em;
   max-width: 85%;
 }
+/* It covers all but what the island says when nothing is the matter, the time for one. A touch there is one on the alert. */
+.over:not([data-under]):has(> .alert[data-look="full"]) > .island[data-mode="idle"] {
+  z-index: 3;
+  pointer-events: none;
+}
 .alert[data-look="full"] small {
   justify-content: center;
   font-size: 0.65em;

@@ -13,7 +13,7 @@
       "type": "object",
       "properties": {
         "color": {
-          "$ref": "color.schema.json"
+          "$ref": "line-color.schema.json"
         },
         "width": {
           "anyOf": [

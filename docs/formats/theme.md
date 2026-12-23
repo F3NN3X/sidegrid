@@ -36,6 +36,80 @@ The colours of Classic and two of its styles.
 
 From `builtin/themes/classic/theme.json`, cut down.
 
+## Finer points, by example
+
+What these fields are is said below. Each piece stands where its first names say.
+
+A line round a box, the line of a graph and the bars of a spectrum take a gradient as well as a colour. In a graph it runs over the whole of it, and what is under the line has it too. It holds for the first line: a second one keeps its colour, so that the two can be told apart.
+
+```json
+{ "styles": { "card": { "box": { "line": { "color": { "gradient": ["accent", "my-pink"], "angle": 135 }, "width": 2 } } } },
+  "elements": { "trend": { "color": { "gradient": ["accent", "my-pink"], "angle": 90 } },
+                "spectrum": { "color": { "gradient": ["accent", "my-pink"], "angle": 90 } } } }
+```
+
+Bars at half the usual thickness. A gradient that fills a bar from its start to its end does so in an upright one too, from the foot up.
+
+```json
+{ "elements": { "bar": { "thick": 0.5 } }, "styles": { "bar-fill": { "box": { "fill": { "gradient": ["accent", "my-pink"], "angle": 90 } } } } }
+```
+
+A block of a timeline, and the line at the time it is now:
+
+```json
+{ "styles": { "block": { "box": { "fill": "accent/20", "corners": "round 4" } }, "now": { "box": { "fill": "my-pink" } } } }
+```
+
+A drawing that covers a box and is cut off at the top, so that its hills stay on the ground:
+
+```json
+{ "styles": { "card": { "box": { "fill": [{ "drawing": "hills", "size": "cover", "at": "b" }, "card"] } } } }
+```
+
+Two ornaments: a sun that is cut off by the card's round corner, and lights that stay on a small card, where an ornament otherwise goes when the text reaches it.
+
+```json
+{ "styles": { "card": { "box": { "decor": [
+  { "name": "sun", "at": "br", "x": -20, "y": -20, "w": 60, "h": 60, "fill": "accent", "corners": "round 50%", "clip": true },
+  { "name": "lights", "at": "t", "w": "100%", "h": 18, "fill": { "drawing": "lights" }, "keep": true }
+] } } } }
+```
+
+An option that only palettes set. The user is not shown it:
+
+```json
+{ "options": [{ "id": "season", "title": "Season", "default": "summer", "hidden": true,
+    "choices": [{ "value": "summer", "title": "Summer" }, { "value": "winter", "title": "Winter" }] }],
+  "palettes": [{ "id": "winter", "title": "Winter", "values": { "season": "winter" } }] }
+```
+
+## What moves in a drawing
+
+A `<g>` or a shape in `drawings/<name>.svg` moves by itself with `data-loop="<how> <seconds>"`, where the seconds are what one round takes, 1 to 600. A third number says how many seconds it is ahead of the others, so that they take turns. With calm effects, or none, all of them stand still.
+
+- `blink`: on, then low, in one step. It costs almost nothing, however many cards have it, so it is the one for lights on every card. A drawing with three groups that take turns:
+
+```xml
+<svg viewBox="0 0 96 18" preserveAspectRatio="xMinYMin slice">
+  <g data-loop="blink 2.4"><circle cx="16" cy="9" r="5" fill="danger"/></g>
+  <g data-loop="blink 2.4 0.8"><circle cx="48" cy="9" r="5" fill="ok"/></g>
+  <g data-loop="blink 2.4 1.6"><circle cx="80" cy="9" r="5" fill="accent"/></g>
+</svg>
+```
+
+- `fall`: down through the whole drawing, and in again from above. Draw what falls once, spread over the height of the `viewBox`. It is one layer that the browser moves, so use one or two, behind the cards:
+
+```xml
+<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+  <g data-loop="fall 40" fill="text/60"><circle cx="300" cy="120" r="4"/><circle cx="900" cy="480" r="5"/><circle cx="1400" cy="760" r="4"/></g>
+  <path d="M0 850C400 800 1100 890 1600 838V900H0Z" fill="text/20"/>
+</svg>
+```
+
+- `spin`, `sway`, `bob`, `drift`, `pulse`, `breathe` and `stream` move without a stop. Each is a layer of its own that costs a little all the time: keep them to the page and to a gauge, and off what every card has.
+
+A drawing whose shape is not that of its box is cut or stretched as its own `preserveAspectRatio` says: with `xMidYMax slice` it covers the box and what is at the bottom stays.
+
 Back to [the index](README.md).
 
 ## Theme
@@ -176,14 +250,16 @@ One layer of a fill.
 | `image` | text | A file in images/. | yes |
 | `size` | `cover` or `contain` or number (4 to 4000) | cover fills the box, contain shows all of it, and a number repeats it as a tile that wide. | no |
 | `alpha` | number (0 to 1) or `{option}` | 0 to 1. | no |
+| `at` | `tl`, `t`, `tr`, `l`, `c`, `r`, `bl`, `b` or `br` | Where it sits: what cover cuts off is on the other side, and tiles begin there. Left out: c, and tl for tiles. | no |
 
 ## DrawingFill
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `drawing` | text | One of your drawings, as a tile. | yes |
-| `size` | number (4 to 4000) or `{option}` | How wide a tile is. | no |
+| `size` | `cover`, number (4 to 4000) or `{option}` | How wide a tile is. cover fills the box with one. | no |
 | `alpha` | number (0 to 1) or `{option}` | 0 to 1. | no |
+| `at` | `tl`, `t`, `tr`, `l`, `c`, `r`, `bl`, `b` or `br` | As for an image: b keeps hills on the ground. | no |
 
 ## Line
 
@@ -199,10 +275,26 @@ It is one of:
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `color` | [Color](README.md#color) | A role, one of your own names (my-brass), or either at a share: accent/40. | yes |
+| `color` | [LineColor](#linecolor) | What a line is drawn in: one colour, or a gradient. | yes |
 | `width` | number (0 to 40) or `{option}` | — | no |
 | `style` | `solid`, `dashed`, `dotted` or `double` | — | no |
 | `sides` | list of `top`, `right`, `bottom` or `left` | — | no |
+
+## LineColor
+
+What a line is drawn in: one colour, or a gradient.
+
+| Form | What it is |
+| --- | --- |
+| [Color](README.md#color) | A role, one of your own names (my-brass), or either at a share: accent/40. |
+| [LineGradient](#linegradient) | An object with `gradient`. |
+
+## LineGradient
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `gradient` | list of [Color](README.md#color) or [GradientStop](#gradientstop) | Colours in order, each with a place in per cent if you like. | yes |
+| `angle` | number (-360 to 360) or `{option}` | In degrees. 180 is downwards. | no |
 
 ## Shadows
 
@@ -268,6 +360,8 @@ Something small on a box.
 | `turn` | number (-360 to 360) or `{option}` | In degrees. | no |
 | `alpha` | number (0 to 1) or `{option}` | 0 to 1. | no |
 | `min` | list of number | Hidden on boxes smaller than this: width, height. | no |
+| `clip` | `true` or `false` | Cut off at the edge of the box it lies on, round corners and cut ones too. | no |
+| `keep` | `true` or `false` | Stays where the text of a card reaches it, on a small card too. It lies under the text. | no |
 
 ## Style
 
@@ -379,6 +473,7 @@ Ready-made choices for the elements a theme doesn't draw itself.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `style` | `solid` or `cells` | — | no |
+| `thick` | number (0.3 to 2) | How thick it is against the usual: 0.5 is half as thick. | no |
 
 ## TrendStyle
 
@@ -389,7 +484,7 @@ Ready-made choices for the elements a theme doesn't draw itself.
 | `fill` | number (0 to 100) | How strong, 0 to 100. | no |
 | `grid` | `none`, `lines` or `dashed` | — | no |
 | `lead` | `none`, `dot` or `square` | — | no |
-| `color` | [Color](README.md#color) | While nothing is wrong. | no |
+| `color` | [LineColor](#linecolor) | While nothing is wrong. Also for what is under the line, and for the first line of a chart. | no |
 | `pitch` | number (2 to 40) | For segments: px a step. | no |
 
 ## FaderStyle
@@ -431,7 +526,7 @@ Ready-made choices for the elements a theme doesn't draw itself.
 | `style` | `bars`, `segments`, `dots`, `line` or `mirror` | — | no |
 | `width` | number (1 to 60) | — | no |
 | `gap` | number (0 to 30) | — | no |
-| `color` | [Color](README.md#color) | A role, one of your own names (my-brass), or either at a share: accent/40. | no |
+| `color` | [LineColor](#linecolor) | What a line is drawn in: one colour, or a gradient. | no |
 | `off` | [Color](README.md#color) | A role, one of your own names (my-brass), or either at a share: accent/40. | no |
 | `peak` | `true` or `false` | — | no |
 
@@ -539,6 +634,7 @@ Ready-made choices for the elements a theme doesn't draw itself.
 | `title` | text | — | yes |
 | `default` | text or number | — | yes |
 | `choices` | list of [Choice](#choice) | — | no |
+| `hidden` | `true` or `false` | The user doesn't see it: only palettes set it, with values. | no |
 
 ## Choice
 

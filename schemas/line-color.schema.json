@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LineColor",
+  "description": "What a line is drawn in: one colour, or a gradient.",
+  "anyOf": [
+    {
+      "$ref": "color.schema.json"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "gradient": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 16,
+          "description": "Colours in order, each with a place in per cent if you like.",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "color.schema.json"
+              },
+              {
+                "$ref": "gradient-stop.schema.json"
+              }
+            ]
+          }
+        },
+        "angle": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -360,
+              "maximum": 360
+            },
+            {
+              "type": "string",
+              "pattern": "^\\{[a-z0-9-]+\\}$"
+            }
+          ],
+          "description": "In degrees. 180 is downwards."
+        }
+      },
+      "required": [
+        "gradient"
+      ],
+      "additionalProperties": false,
+      "title": "LineGradient"
+    }
+  ]
+}

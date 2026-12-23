@@ -24,13 +24,13 @@
 .timeline .span .text {
   font-size: clamp(11px, calc(12px * var(--text)), 14px);
 }
+/* Its colours and corners are the theme's: what one leaves out comes from Classic. */
 .timeline .span > div {
   height: 100%;
   overflow: hidden;
-  padding: 3px 6px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--own-series-1) 22%, transparent);
-  border-inline-start: 3px solid var(--own-series-1);
+}
+.timeline :where(.span > div) {
+  padding: 3px 6px 3px 9px;
 }
 .timeline .span > div > * {
   max-width: 100%;
@@ -47,7 +47,7 @@
 /* A narrow one still has room for the whole time. */
 @container (max-width: 64px) {
   .timeline .span > div {
-    padding-inline: 3px;
+    padding-inline: 6px 3px;
   }
   .timeline .span .text {
     font-size: 11px;
@@ -114,7 +114,6 @@
   bottom: 0;
   width: 2px;
   translate: -50%;
-  background: var(--shape-accent);
 }
 .timeline > .probe {
   position: absolute;

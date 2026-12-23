@@ -22,7 +22,9 @@ import { isFineText } from "./text";
 
 export const PARTS = new Set(
   `screen card heading index title rule note icon number decimals unit digit ghost cue lamp avatar spectrum label text chip list row
-  row-head time cell bar bar-fill button toggle fader tab divider cover art tile heat trend alert island`.split(/\s+/),
+  row-head time cell bar bar-fill button toggle fader tab divider cover art tile block now heat trend alert island`.split(
+    /\s+/,
+  ),
 );
 /** In this order one wins over those before it. */
 export const STATES = "normal big dial icon odd up down ok info off on current missing warning danger pressed".split(

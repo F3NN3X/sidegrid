@@ -59,9 +59,18 @@ function reach(node: SVGSVGElement, height: number) {
   node.style.setProperty("--to", (Math.min(to, height) / height).toFixed(3));
 }
 
+/** What the drawing says of all of it goes on a group, since the node is ours. */
+function whole(own: Drawing): Element {
+  const { childNodes, attributes } = copyOf(own);
+  const group = shape(["g", {}]);
+  for (const { name, value } of attributes) if (/^(fill|stroke|opacity)/.test(name)) group.setAttribute(name, value);
+  group.append(...childNodes);
+  return group;
+}
+
 /** Puts an icon into its node: the theme's own, or ours. A name there is no icon for leaves it empty. */
 export function drawIcon(node: SVGSVGElement, name: string, own: Drawing | undefined, isWhole = false) {
-  if (own) node.replaceChildren(...copyOf(own).childNodes);
+  if (own) node.replaceChildren(whole(own));
   else {
     const shapes = Object.hasOwn(icons, name) ? icons[name] : [];
     node.replaceChildren(...(isWhole ? solid(shapes) : shapes.map(shape)));

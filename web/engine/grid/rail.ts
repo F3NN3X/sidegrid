@@ -111,6 +111,9 @@ export function spotsOf(
     down
       ? { left: box.left + pad, top: box.top + at, width: wide, height: long }
       : { left: box.left + at, top: box.top + pad, width: long, height: wide };
+  // A widget has no plate of its own, so its words may go nearer to the edge than a key: a rail is about as wide as one word.
+  const wider = (spot: Part["spot"], one: Box): Box =>
+    down && spot && "widget" in spot.item ? { ...one, left: one.left - pad / 2, width: one.width + pad } : one;
   let at = pad;
   let within: Box | undefined;
   return parts.flatMap(({ spot }, i) => {
@@ -120,7 +123,7 @@ export function spotsOf(
     }
     const isScrolled = scrolled.includes(i);
     if (isScrolled) within ??= along(at, window);
-    const place = { ...spot, box: along(at, lengths[i]), within: isScrolled ? within : undefined } as Spot;
+    const place = { ...spot, box: wider(spot, along(at, lengths[i])), within: isScrolled ? within : undefined } as Spot;
     at += lengths[i] + gap;
     // What follows stands after the window, and not after all that is in it.
     if (within && i === scrolled.at(-1)) at = (down ? within.top - box.top : within.left - box.left) + window + gap;

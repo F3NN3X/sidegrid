@@ -20,7 +20,7 @@ import { Names, within } from "../engine/values/names";
 import type { Screen, Source as SourceFile, ThemeChoice, Widget, WireOwnScreen } from "../formats/types";
 import { boardOf, boardWidgets } from "./board";
 import { at, type Frame, fileOf, given, heard, tell } from "./given";
-import { look, type Problem } from "./look";
+import { look, lookAtRail, type Problem } from "./look";
 import "./picture.css";
 import { CHOSEN, historyOf, knownOf, NOW, nowOf, pictureOf, playedOf, SAMPLES, type Sample, valuesOf } from "./samples";
 import { slowIn } from "./slow";
@@ -435,11 +435,14 @@ function emptyIn(card: Element): Pick<Problem, "what" | "of">[] {
 function saidOf(hosts: Element[], late: Late): Said[] {
   return hosts.flatMap((host, i) => {
     const { name, sample, ...one } = made.flat()[i];
-    return cardsIn(host).flatMap((card) => {
+    const rails = [...(host.shadowRoot?.querySelectorAll(".rail") ?? [])].flatMap(lookAtRail);
+    const onRails = rails.map((said) => ({ name, size: sizeOf(one), sample, ...(given && { picture: i }), ...said }));
+    const onCards = cardsIn(host).flatMap((card) => {
       const where = given && { picture: i, card: card.getAttribute("data-card") ?? undefined };
       const found = [...look(card), ...(late.get(card) ?? []), ...(given ? emptyIn(card) : [])];
       return found.map((said) => ({ name, size: sizeOf(one), sample, ...where, ...said }));
     });
+    return [...onCards, ...onRails];
   });
 }
 

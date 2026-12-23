@@ -20,32 +20,7 @@
                 "$ref": "color.schema.json"
               },
               {
-                "type": "object",
-                "title": "GradientStop",
-                "properties": {
-                  "color": {
-                    "$ref": "color.schema.json"
-                  },
-                  "at": {
-                    "anyOf": [
-                      {
-                        "type": "number",
-                        "minimum": 0,
-                        "maximum": 100
-                      },
-                      {
-                        "type": "string",
-                        "pattern": "^\\{[a-z0-9-]+\\}$"
-                      }
-                    ],
-                    "description": "Where, in per cent."
-                  }
-                },
-                "required": [
-                  "color",
-                  "at"
-                ],
-                "additionalProperties": false
+                "$ref": "gradient-stop.schema.json"
               }
             ]
           }
@@ -167,6 +142,21 @@
             }
           ],
           "description": "0 to 1."
+        },
+        "at": {
+          "type": "string",
+          "enum": [
+            "tl",
+            "t",
+            "tr",
+            "l",
+            "c",
+            "r",
+            "bl",
+            "b",
+            "br"
+          ],
+          "description": "Where it sits: what cover cuts off is on the other side, and tiles begin there. Left out: c, and tl for tiles."
         }
       },
       "required": [
@@ -186,6 +176,12 @@
         "size": {
           "anyOf": [
             {
+              "type": "string",
+              "enum": [
+                "cover"
+              ]
+            },
+            {
               "type": "number",
               "minimum": 4,
               "maximum": 4000
@@ -195,7 +191,7 @@
               "pattern": "^\\{[a-z0-9-]+\\}$"
             }
           ],
-          "description": "How wide a tile is."
+          "description": "How wide a tile is. cover fills the box with one."
         },
         "alpha": {
           "anyOf": [
@@ -210,6 +206,21 @@
             }
           ],
           "description": "0 to 1."
+        },
+        "at": {
+          "type": "string",
+          "enum": [
+            "tl",
+            "t",
+            "tr",
+            "l",
+            "c",
+            "r",
+            "bl",
+            "b",
+            "br"
+          ],
+          "description": "As for an image: b keeps hills on the ground."
         }
       },
       "required": [

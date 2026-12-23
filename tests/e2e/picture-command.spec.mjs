@@ -56,7 +56,7 @@ const FILES = {
     effects: { own: [{ name: "Endless", file: "endless.js", layer: "over" }] },
   },
   // Only on the page that a theme is drawn on.
-  "themes/bad/effects/endless.js": "export default (fx) => fx.frame(() => { if (fx.size.w === 1440) for (;;); });",
+  "themes/bad/effects/endless.js": "export default (fx) => fx.frame(() => { if (fx.size.w === 1520) for (;;); });",
 };
 
 test("the command draws a package in Edge, and names the mistakes that are seen on the pictures", () => {

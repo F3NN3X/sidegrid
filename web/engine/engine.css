@@ -116,6 +116,12 @@
 /* Nobody sees it. Everything that goes round for ever reads this, also in the roots of what a theme draws. */
 .stage[data-dark] {
   --play: paused;
+  --blinked: 1;
+}
+/* The effects of the theme are calm or off, so nothing in its drawings goes round either: see drawn.css. */
+.stage[data-calm] {
+  --rounds: 0;
+  --blinked: 1;
 }
 @keyframes drift {
   from {

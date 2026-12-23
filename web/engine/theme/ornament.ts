@@ -32,6 +32,10 @@ interface Placed {
   place: DOMRect;
   /** How many nodes its drawing has. */
   nodes: number;
+  /** It ends where the box does. */
+  isCut: boolean;
+  /** It stays where something stands on it. */
+  isKept: boolean;
 }
 
 /** 12, "50%" or "100%-20", of a side this long. */
@@ -141,5 +145,5 @@ export function ornament(given: Ornament, box: Size, dressing: Dressing): Placed
   }
   if (words) made.insertBefore(words, nodes > 0 ? made.lastChild : null);
   if (made.childElementCount === 0) return undefined;
-  return { node: made, place, nodes };
+  return { node: made, place, nodes, isCut: given.clip === true, isKept: given.keep === true };
 }

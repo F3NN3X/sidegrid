@@ -10,7 +10,7 @@ import { mark, say } from "../../write";
 import { common } from "../common";
 import { Drawn } from "../drawn";
 import { Line } from "../text/text";
-import { axis, COLUMNED, placing, scaleOf } from "../trend/trend";
+import { axis, COLUMNED, ink, placing, scaleOf } from "../trend/trend";
 
 const [WIDTH, HEIGHT] = [1000, 100];
 /** The most places along the time: the same as a list has rows. */
@@ -112,6 +112,7 @@ export function ChartElement({ spec, scope }: { spec: Chart; scope: Scope }) {
       const readList = scope.raw(spec.chart);
       const lines = of.map((field) => scope.column(spec.chart, field, spec));
       const columns = bars === undefined ? undefined : scope.column(spec.chart, bars);
+      const svg = node.querySelector(".plot > svg") as SVGElement;
       const drawings = [...node.querySelectorAll(".lines")];
       const places = [...node.querySelectorAll(".axis > span")];
       const moments = [...node.querySelectorAll(".times > span")];
@@ -125,6 +126,7 @@ export function ChartElement({ spec, scope }: { spec: Chart; scope: Scope }) {
       redraw = () => again && row && icons(row, named, when, scope, again);
       return (look: Look) => {
         const { value, isOld } = readList(look);
+        ink(svg, scope.worn(look));
         const list = Array.isArray(value) ? value : [];
         when = timesOf(list, spec.at);
         const all = lines.map((read) => read(look));
@@ -232,6 +234,7 @@ export function ChartElement({ spec, scope }: { spec: Chart; scope: Scope }) {
         )}
         <div className="plot">
           <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
+            <defs />
             {shade && <path className="shade" />}
             <path className="grid" d={`M0 0H${WIDTH}M0 ${HEIGHT / 2}H${WIDTH}M0 ${HEIGHT}H${WIDTH}`} />
             {bars && <path className="bars" data-role={`series-${of.length + 1}`} />}

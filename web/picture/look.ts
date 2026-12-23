@@ -106,19 +106,41 @@ const imagesOf = (all: string) => all.split(/, (?=[a-z-]*gradient\()/);
 const filledBy = (node: Element) =>
   (node.hasAttribute("data-drawn") ? node.shadowRoot?.querySelector(".surface > .fill") : undefined) ?? node;
 
-/** The colours there are behind it: several where it stands on a gradient. */
-function behind(node: Element): Color[] {
-  const { backgroundColor, backgroundImage, backgroundSize } = getComputedStyle(filledBy(node));
+/** Its letters are what is filled, and not the box round them. */
+const isInLetters = (node: Element) => getComputedStyle(node).backgroundClip === "text";
+
+/** What it lies on: a widget on the rail has no surface of its own, and isn't in that of the rail. */
+function underOf(node: Element): Element | null {
+  if (!node.matches("[data-on-rail]")) return node.parentElement;
+  const { left, top, width, height } = node.getBoundingClientRect();
+  const [x, y] = [left + width / 2, top + height / 2];
+  const rails = [...(node.closest(".stage")?.querySelectorAll(".rail") ?? [])];
+  const isOn = (rail: Element) => {
+    const box = rail.getBoundingClientRect();
+    return x > box.left && x < box.right && y > box.top && y < box.bottom;
+  };
+  return rails.find(isOn) ?? node.parentElement;
+}
+
+/** The colours of what a node is filled with, on each of these. */
+function filled(node: Element, under: Color[]): Color[] {
+  const { backgroundColor, backgroundImage, backgroundSize } = getComputedStyle(node);
   const own = painted(backgroundColor);
-  let under =
-    own[3] >= 0.999 ? [own] : (node.parentElement ? behind(node.parentElement) : [BLACK]).map((c) => over(own, c));
+  let now = own[3] >= 0.999 ? [own] : under.map((one) => over(own, one));
   const sizes = backgroundSize.split(", ");
   const layers = imagesOf(backgroundImage).map((image, i) =>
     sizes[i % sizes.length] === "auto" ? colorsIn(image).map(painted) : [],
   );
   for (const colors of layers.toReversed())
-    if (colors.length > 0) under = under.flatMap((one) => colors.map((color) => over(color, one)));
-  return under;
+    if (colors.length > 0) now = now.flatMap((one) => colors.map((color) => over(color, one)));
+  return now;
+}
+
+/** The colours there are behind it: several where it stands on a gradient. */
+function behind(node: Element): Color[] {
+  const next = underOf(node);
+  const under = next ? behind(next) : [BLACK];
+  return isInLetters(node) ? under : filled(filledBy(node), under);
 }
 const BLACK: Color = [0, 0, 0, 1];
 function light([red, green, blue]: Color): number {
@@ -128,12 +150,21 @@ function light([red, green, blue]: Color): number {
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
+/** The part whose letters it is written in, when those are filled with a gradient. */
+function lettersOf(node: Element): Element | undefined {
+  for (let at: Element | null = node; at && !at.matches(".card"); at = at.parentElement) if (isInLetters(at)) return at;
+  return undefined;
+}
 function contrast(node: Element): number {
   const color = painted(getComputedStyle(node).color);
-  const all = behind(node).map((back) => {
-    const [a, b] = [light(over(color, back)), light(back)];
-    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-  });
+  // Through letters without a colour of their own their gradient is seen: where that is read the worst is what counts.
+  const letters = color[3] < 0.01 ? lettersOf(node) : undefined;
+  const all = behind(node).flatMap((back) =>
+    (letters ? filled(letters, [back]) : [over(color, back)]).map((ink) => {
+      const [a, b] = [light(ink), light(back)];
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    }),
+  );
   return Math.min(...all);
 }
 
@@ -216,6 +247,14 @@ export function look(card: Element): Problem[] {
   const texts = textsIn(card);
   return [...goneFrom(card), ...lookAtDrawings(card), ...placed(card, texts), ...texts.flatMap(lookAtText)];
 }
+
+/** What of the keys of a rail is hard to read, and what isn't whole. */
+export const lookAtRail = (rail: Element): Problem[] =>
+  textsIn(rail).flatMap((text) => {
+    const { scrollWidth, clientWidth } = text.node;
+    const seen = clientWidth / Math.max(scrollWidth, 1);
+    return [...lookAtText(text), ...(seen < 0.998 ? [{ what: "cut" as const, of: text.text, seen }] : [])];
+  });
 
 /** What of a card has no room where it is. */
 export function placed(card: Element, texts = textsIn(card)): Problem[] {

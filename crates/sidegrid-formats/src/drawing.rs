@@ -238,7 +238,9 @@ const MARKS: [&str; 13] = [
     "data-slice",
     "data-sides",
 ];
-const LOOPS: [&str; 7] = ["spin", "sway", "bob", "drift", "pulse", "breathe", "stream"];
+const LOOPS: [&str; 9] = [
+    "spin", "sway", "bob", "drift", "pulse", "breathe", "stream", "blink", "fall",
+];
 const SLOTS: [&str; 4] = ["number", "label", "unit", "icon"];
 
 /// The weather art of every theme: `art-<word>`.
@@ -1721,6 +1723,7 @@ impl Check<'_, '_> {
                 let mut words = value.split_whitespace();
                 let (kind, seconds) = (words.next().unwrap_or_default(), words.next());
                 let seconds = seconds.and_then(|s| s.parse::<f64>().ok());
+                let ahead = words.next().map(|s| s.parse::<f64>().ok());
                 if !LOOPS.contains(&kind) {
                     bad(
                         self,
@@ -1737,6 +1740,14 @@ impl Check<'_, '_> {
                             short(value)
                         ),
                         format!("write data-loop=\"{kind} 4\": the seconds for one round"),
+                    )
+                } else if ahead
+                    .is_some_and(|s| !s.is_some_and(|s| (0.0..=LONGEST_LOOP).contains(&s)))
+                {
+                    bad(
+                        self,
+                        format!("\"{}\" does not say how many seconds it is ahead", short(value)),
+                        format!("write data-loop=\"{kind} 4 1\": a second ahead of the others that take four"),
                     )
                 } else {
                     true

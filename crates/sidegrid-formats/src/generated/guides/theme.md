@@ -73,6 +73,7 @@ A style is named for a part (`card`, `title`, `number`, `bar`, `tab` and so on) 
 - Try a dark and a light palette: it shows at once whether the colours are well named.
 - A theme must work at every size a widget can have, with missing data and with long text. A larger `scale` or a heavier font only changes the balance; the app still fits everything to the card.
 - Keep names from one version to the next: `my-` colours, palettes, fonts and named ornaments. People choose their own colours, boxes and ornaments by those names, so renaming or removing one undoes their choice.
+- Lights on every card go with `data-loop="blink …"`, which costs almost nothing; anything that moves without a stop belongs on the page or in a gauge. The theme file's page has an example of each.
 - Give each ornament (`decor`) a `name`, so the user can hide it.
 - Respect people who want less motion: an effect marked `"calm": false` is left out when they ask for less.
 - Credit fonts and pictures made by others in `credits` in `sidegrid.json`, and only use what may be shared.
@@ -208,12 +209,14 @@ One layer of a fill.
 - `image` (text, needed): A file in images/.
 - `size` (`cover` or `contain` or number (4 to 4000)): cover fills the box, contain shows all of it, and a number repeats it as a tile that wide.
 - `alpha` (number (0 to 1) or `{option}`): 0 to 1.
+- `at` (`tl`, `t`, `tr`, `l`, `c`, `r`, `bl`, `b` or `br`): Where it sits: what cover cuts off is on the other side, and tiles begin there. Left out: c, and tl for tiles.
 
 ## DrawingFill
 
 - `drawing` (text, needed): One of your drawings, as a tile.
-- `size` (number (4 to 4000) or `{option}`): How wide a tile is.
+- `size` (`cover`, number (4 to 4000) or `{option}`): How wide a tile is. cover fills the box with one.
 - `alpha` (number (0 to 1) or `{option}`): 0 to 1.
+- `at` (`tl`, `t`, `tr`, `l`, `c`, `r`, `bl`, `b` or `br`): As for an image: b keeps hills on the ground.
 
 ## Line
 
@@ -227,10 +230,22 @@ It is one of:
 
 ## LineStyle
 
-- `color` (Color, needed): A role, one of your own names (my-brass), or either at a share: accent/40.
+- `color` (LineColor, needed): What a line is drawn in: one colour, or a gradient.
 - `width` (number (0 to 40) or `{option}`): —
 - `style` (`solid`, `dashed`, `dotted` or `double`): —
 - `sides` (list of `top`, `right`, `bottom` or `left`): —
+
+## LineColor
+
+What a line is drawn in: one colour, or a gradient.
+
+- Color. A role, one of your own names (my-brass), or either at a share: accent/40.
+- LineGradient. An object with `gradient`.
+
+## LineGradient
+
+- `gradient` (list of Color or GradientStop, needed): Colours in order, each with a place in per cent if you like.
+- `angle` (number (-360 to 360) or `{option}`): In degrees. 180 is downwards.
 
 ## Shadows
 
@@ -290,6 +305,8 @@ Something small on a box.
 - `turn` (number (-360 to 360) or `{option}`): In degrees.
 - `alpha` (number (0 to 1) or `{option}`): 0 to 1.
 - `min` (list of number): Hidden on boxes smaller than this: width, height.
+- `clip` (`true` or `false`): Cut off at the edge of the box it lies on, round corners and cut ones too.
+- `keep` (`true` or `false`): Stays where the text of a card reaches it, on a small card too. It lies under the text.
 
 ## Style
 
@@ -379,6 +396,7 @@ Ready-made choices for the elements a theme doesn't draw itself.
 ## BarStyle
 
 - `style` (`solid` or `cells`): —
+- `thick` (number (0.3 to 2)): How thick it is against the usual: 0.5 is half as thick.
 
 ## TrendStyle
 
@@ -387,7 +405,7 @@ Ready-made choices for the elements a theme doesn't draw itself.
 - `fill` (number (0 to 100)): How strong, 0 to 100.
 - `grid` (`none`, `lines` or `dashed`): —
 - `lead` (`none`, `dot` or `square`): —
-- `color` (Color): While nothing is wrong.
+- `color` (LineColor): While nothing is wrong. Also for what is under the line, and for the first line of a chart.
 - `pitch` (number (2 to 40)): For segments: px a step.
 
 ## FaderStyle
@@ -417,7 +435,7 @@ Ready-made choices for the elements a theme doesn't draw itself.
 - `style` (`bars`, `segments`, `dots`, `line` or `mirror`): —
 - `width` (number (1 to 60)): —
 - `gap` (number (0 to 30)): —
-- `color` (Color): A role, one of your own names (my-brass), or either at a share: accent/40.
+- `color` (LineColor): What a line is drawn in: one colour, or a gradient.
 - `off` (Color): A role, one of your own names (my-brass), or either at a share: accent/40.
 - `peak` (`true` or `false`): —
 
@@ -499,6 +517,7 @@ Ready-made choices for the elements a theme doesn't draw itself.
 - `title` (text, needed): —
 - `default` (text or number, needed): —
 - `choices` (list of Choice): —
+- `hidden` (`true` or `false`): The user doesn't see it: only palettes set it, with values.
 
 ## Choice
 

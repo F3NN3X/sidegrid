@@ -56,6 +56,12 @@
             "solid",
             "cells"
           ]
+        },
+        "thick": {
+          "type": "number",
+          "description": "How thick it is against the usual: 0.5 is half as thick.",
+          "minimum": 0.3,
+          "maximum": 2
         }
       },
       "additionalProperties": false,
@@ -104,8 +110,8 @@
           ]
         },
         "color": {
-          "$ref": "color.schema.json",
-          "description": "While nothing is wrong."
+          "$ref": "line-color.schema.json",
+          "description": "While nothing is wrong. Also for what is under the line, and for the first line of a chart."
         },
         "pitch": {
           "type": "number",
@@ -221,7 +227,7 @@
           "maximum": 30
         },
         "color": {
-          "$ref": "color.schema.json"
+          "$ref": "line-color.schema.json"
         },
         "off": {
           "$ref": "color.schema.json"

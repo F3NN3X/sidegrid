@@ -51,6 +51,8 @@
   line-height: 1;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  /* The letters of some fonts are higher than their line. That is no lack of room: see lacksIn in measure.ts. */
+  contain: layout;
 }
 .chart .none {
   display: none;

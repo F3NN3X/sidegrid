@@ -183,6 +183,14 @@
       "description": "Hidden on boxes smaller than this: width, height.",
       "minItems": 2,
       "maxItems": 2
+    },
+    "clip": {
+      "type": "boolean",
+      "description": "Cut off at the edge of the box it lies on, round corners and cut ones too."
+    },
+    "keep": {
+      "type": "boolean",
+      "description": "Stays where the text of a card reaches it, on a small card too. It lies under the text."
     }
   },
   "required": [

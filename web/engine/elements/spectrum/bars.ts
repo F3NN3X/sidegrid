@@ -1,6 +1,8 @@
 // Sound by pitch on one canvas. A frame is a few paths on it: nothing is laid out, no node is made, and nothing is drawn while
 // nobody can see it or while it would look the same.
 import type { ElementStyles } from "../../../formats/types";
+import type { Palette } from "../../theme/colors";
+import { endsOf, isGradient, stopsOf } from "../../theme/gradient";
 import { within } from "../../theme/paint";
 import { Drawing, Follower, soonest } from "../sound/follow";
 import { type Lately, PLAIN, placed, type Shape, shaped } from "./shape";
@@ -35,6 +37,7 @@ export const AS_IT_COMES: How = { shape: PLAIN, rise: 0, fall: 0 };
 export class Bars {
   readonly #canvas: HTMLCanvasElement;
   #style: Style = {};
+  #palette: Palette = {};
   #bands: number[] = [];
   #how = AS_IT_COMES;
   /** How high each band is to be, and each bar on its way there. */
@@ -44,7 +47,7 @@ export class Bars {
   readonly #drawing = new Drawing((now) => this.#draw(now));
   #size: [number, number] = [0, 0];
   /** The colours of what is lit and what isn't, read from the sheet once for a theme. */
-  #colors: [string, string] | undefined;
+  #colors: [string | CanvasGradient, string] | undefined;
 
   constructor(canvas: HTMLCanvasElement) {
     this.#canvas = canvas;
@@ -60,8 +63,8 @@ export class Bars {
     this.draw();
   }
 
-  wear(style: Style) {
-    this.#style = style;
+  wear(style: Style, palette: Palette = {}) {
+    [this.#style, this.#palette] = [style, palette];
     this.#colors = undefined;
     this.draw();
   }
@@ -108,13 +111,29 @@ export class Bars {
     this.#tell(now);
   }
 
+  /** The gradient of the theme over all of it, or undefined for one that has a colour. */
+  #gradient(context: CanvasRenderingContext2D): CanvasGradient | undefined {
+    const { color } = this.#style;
+    const stops = isGradient(color) ? stopsOf(color, "shape", this.#palette) : undefined;
+    if (!isGradient(color) || !stops) return undefined;
+    const made = context.createLinearGradient(...endsOf(color, ...this.#size));
+    const { style } = this.#canvas;
+    // A canvas knows no colour by its name, so each is asked for.
+    for (const [name, at] of stops) {
+      style.setProperty("color", name);
+      made.addColorStop(at, getComputedStyle(this.#canvas).color);
+    }
+    style.removeProperty("color");
+    return made;
+  }
+
   #draw(now: number): number | undefined {
     const [width, height] = this.#size;
     const context = this.#canvas.getContext("2d");
     if (!context || width < 1 || height < 1 || document.hidden) return undefined;
     if (!this.#colors) {
       const { color, caretColor } = getComputedStyle(this.#canvas);
-      this.#colors = [color, caretColor];
+      this.#colors = [this.#gradient(context) ?? color, caretColor];
     }
     const [lit, off] = this.#colors;
     const { style = "bars" } = this.#style;
@@ -180,7 +199,12 @@ export class Bars {
     return after;
   }
 
-  #line(context: CanvasRenderingContext2D, levels: number[], peaks: number[] | undefined, color: string) {
+  #line(
+    context: CanvasRenderingContext2D,
+    levels: number[],
+    peaks: number[] | undefined,
+    color: string | CanvasGradient,
+  ) {
     const [width, height] = this.#size;
     const x = (i: number) => (i / Math.max(levels.length - 1, 1)) * width;
     const y = (level: number) => height - 1 - level * (height - 2);

@@ -4,6 +4,8 @@ import type { Element, Screen, StateWord, ThemeChoice, Widget } from "../formats
 const STATES: StateWord[] = ["ok", "info", "warning", "danger", "on", "off", "current", "up", "down"];
 
 type Several = [Element, ...Element[]];
+/** Without a surface of its own: its text stands on the page. */
+const BARE = "bare";
 type At = [column: number, row: number, wide: number, high: number];
 const VIEWS: Record<string, [At, Element]> = {
   states: [
@@ -191,16 +193,39 @@ const VIEWS: Record<string, [At, Element]> = {
   faders: [
     [10, 9, 2, 3],
     {
-      repeat: "wavelink.channels",
-      limit: 2,
-      overflow: "cut",
-      across: 2,
-      grow: 1,
+      row: [
+        {
+          repeat: "wavelink.channels",
+          limit: 2,
+          overflow: "cut",
+          across: 2,
+          grow: 1,
+          gap: 8,
+          as: { fader: "item.level" } as Element,
+        },
+        { bar: "cpu.load", upright: true },
+        { bar: "gpu.temp", upright: true, blocks: 10 },
+      ],
       gap: 8,
-      as: { fader: "item.level" },
+      grow: 1,
     } as Element,
   ],
 };
+
+VIEWS[BARE] = [
+  [0, 12, 12, 1],
+  {
+    row: [
+      { text: "A card without a surface", style: "title" },
+      { text: "A label on the page", style: "label", grow: 1 },
+      { number: "cpu.load" },
+      { symbol: "bell" },
+      { bar: "cpu.load", grow: 1 },
+    ],
+    gap: 14,
+    align: "center",
+  } as Element,
+];
 
 const nameOf = (id: string) => `board/${id}`;
 
@@ -216,9 +241,32 @@ export const boardOf = (size: { width: number; height: number }, theme: ThemeCho
     format: 1,
     title: "Every element",
     size,
-    grid: { columns: 12, rows: 12, gap: 10, pad: 14 },
+    grid: { columns: 12, rows: 13, gap: 10, pad: 14 },
     theme,
+    pinned: [
+      {
+        id: "rail",
+        edge: "left",
+        size: 72,
+        rail: [
+          { pages: true, labels: true },
+          { key: "A key", icon: "bell", labels: true },
+          { space: true },
+          { id: "rail-cpu", widget: "sidegrid/value", settings: { value: "cpu.load" } },
+          { id: "rail-gpu", widget: "sidegrid/value", settings: { value: "gpu.temp" } },
+        ],
+      },
+    ],
     pages: [
-      { id: "one", title: "One", cards: Object.entries(VIEWS).map(([id, [at]]) => ({ id, widget: nameOf(id), at })) },
+      {
+        id: "one",
+        title: "One",
+        cards: Object.entries(VIEWS).map(([id, [at]]) => ({
+          id,
+          widget: nameOf(id),
+          at,
+          ...(id === BARE && { surface: "none" }),
+        })),
+      },
     ],
   }) as unknown as Screen;

@@ -77,8 +77,20 @@ function gradient(layer: Gradient, painted: Painter): string | undefined {
   return turned === undefined ? undefined : `linear-gradient(${turned}deg, ${stops.join(", ")})`;
 }
 
-/** A picture for a background: how large it is, and where, when it is there once and no tile. */
-export type Image = [image: string, size: string, at?: string];
+/** A picture for a background: how large it is, and where. One with a place is there once, when it isn't said to be a tile. */
+export type Image = [image: string, size: string, at?: string, isTile?: boolean];
+/** The nine places of a box, as a background has them. */
+const PLACES: Record<string, string> = {
+  tl: "0 0",
+  t: "50% 0",
+  tr: "100% 0",
+  l: "0 50%",
+  c: "50% 50%",
+  r: "100% 50%",
+  bl: "0 100%",
+  b: "50% 100%",
+  br: "100% 100%",
+};
 
 /** A pattern as pictures for a background, each with the size of its tile. */
 function pattern(layer: Pattern, painted: Painter): Image[] | undefined {
@@ -118,10 +130,12 @@ function picture(layer: ImageFill | DrawingFill, pictures: Pictures | undefined)
   const wide = typeof size === "string" ? size : within(size, 4, 4000);
   if (wide === undefined || (typeof wide === "string" && !["cover", "contain", "auto"].includes(wide)))
     return undefined;
+  const at = layer.at === undefined ? undefined : own(PLACES, layer.at);
+  if (layer.at !== undefined && !at) return undefined;
   const image = pictures?.(layer);
   if (!image) return [];
-  if (typeof wide === "number") return [[image, `${wide}px auto`]];
-  return [wide === "auto" ? [image, wide] : [image, wide, "center"]];
+  if (wide === "cover" || wide === "contain") return [[image, wide, at ?? "center"]];
+  return [[image, wide === "auto" ? wide : `${wide}px auto`, at, true]];
 }
 
 export interface Painted {
@@ -181,7 +195,7 @@ export function backgroundRules({ color, images }: Painted): Record<string, stri
   if (images.length === 0) return rules;
   const each = (of: (image: Image) => string) => images.map(of).join(", ");
   rules["background-size"] = each(([, size]) => size);
-  rules["background-repeat"] = each(([, , at]) => (at ? "no-repeat" : "repeat"));
+  rules["background-repeat"] = each(([, , at, isTile]) => (at && !isTile ? "no-repeat" : "repeat"));
   rules["background-position"] = each(([, , at]) => at ?? "0 0");
   return rules;
 }
@@ -189,6 +203,16 @@ export function backgroundRules({ color, images }: Painted): Record<string, stri
 /** Where a picture lies that is cut off. */
 export const middleOf = (middle: [number, number] | undefined) =>
   middle ? middle.map((at) => `${within(at, 0, 100) ?? 50}%`).join(" ") : "center";
+
+/** The same for a bar that stands: what goes along one that lies goes up in it. */
+export function uprighted(fill: Fill | undefined): Fill | undefined {
+  const isTurned = (layer: FillLayer): layer is Gradient =>
+    typeof layer === "object" && layer !== null && "gradient" in layer && layer.radial === undefined;
+  const layers = fill ? layersOf(fill) : [];
+  if (!layers.some(isTurned)) return undefined;
+  const turned = (angle: unknown) => (typeof angle === "number" ? (angle - 90) % 360 : 90);
+  return layers.map((one) => (isTurned(one) ? { ...one, angle: turned(one.angle) } : one)) as Fill;
+}
 
 /** The one colour that says most of a fill: the lowest plain one. */
 export const plainOf = (fill: Fill | undefined): Color | undefined => {

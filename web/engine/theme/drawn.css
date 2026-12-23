@@ -95,10 +95,10 @@ svg[data-cut] {
     transition-property: stroke-dasharray, clip-path, transform;
   }
   [data-loop] {
-    animation: var(--round) ease-in-out var(--begun) infinite var(--play, running);
+    animation: var(--round) ease-in-out var(--begun) var(--rounds, infinite) var(--play, running);
   }
   [data-run] {
-    animation: loop-run var(--round) linear var(--begun) infinite var(--play, running);
+    animation: loop-run var(--round) linear var(--begun) var(--rounds, infinite) var(--play, running);
   }
   [data-loop="spin"] {
     animation-name: loop-spin;
@@ -118,8 +118,19 @@ svg[data-cut] {
   [data-loop="breathe"] {
     animation-name: loop-breathe;
   }
+  /* No animation: see blink.ts. On a page that stands still it is on. */
+  [data-loop="blink"] {
+    animation: none;
+  }
+  [data-loop="blink"][data-dark] {
+    opacity: var(--blinked, 0.3);
+  }
+  [data-loop="fall"] {
+    animation-name: loop-fall;
+  }
   [data-loop="spin"],
-  [data-loop="drift"] {
+  [data-loop="drift"],
+  [data-loop="fall"] {
     animation-timing-function: linear;
   }
   [data-still] :is([data-loop], [data-run]) {
@@ -162,6 +173,11 @@ svg[data-cut] {
 @keyframes loop-breathe {
   50% {
     transform: scale(1.06);
+  }
+}
+@keyframes loop-fall {
+  to {
+    transform: translateY(var(--far));
   }
 }
 /* As far as RUN in stream.ts. */

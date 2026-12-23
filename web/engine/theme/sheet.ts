@@ -4,16 +4,29 @@ import type { Box, Card, Style } from "../../formats/types";
 import { own } from "../own";
 import { boxRules, isDressed, type Painting, type Rules } from "./box";
 import { contrast, mix, type Palette, READ, readOnAll, resolve } from "./colors";
-import { backgroundRules, behind, filling, isRole, type Pictures, paint, within } from "./paint";
+import { firstOf, isGradient } from "./gradient";
+import { backgroundRules, behind, filling, isRole, type Pictures, paint, uprighted, within } from "./paint";
 import { digitOf, type Families, familyOf, textRules } from "./text";
 import { behindCards, plainWeight, QUIET, recolored, STATES, type Whole, WIDENS } from "./whole";
 
 /** Parts that hold text of other parts: what a theme says of the text in them holds for that. */
-const HOLDERS = new Set(["card", "heading", "row", "row-head", "tile", "button", "toggle", "tab", "alert", "island"]);
+const HOLDERS = new Set([
+  "card",
+  "heading",
+  "row",
+  "row-head",
+  "tile",
+  "block",
+  "button",
+  "toggle",
+  "tab",
+  "alert",
+  "island",
+]);
 /** What of it goes on to the text inside. */
 const REACH = ["fill", "weight", "shadow", "glow", "underline"];
 /** Parts whose fill is what they are, and not what something stands on. */
-const NO_GROUND = new Set("bar bar-fill divider rule lamp spectrum heat screen cover fader toggle".split(" "));
+const NO_GROUND = new Set("bar bar-fill divider rule now lamp spectrum heat screen cover fader toggle".split(" "));
 /** These have a look of their own wherever they stand. */
 const INSIDE = ':is([data-part], [data-room]):not([data-part="chip"], [data-part="digit"], [data-part="ghost"])';
 
@@ -69,6 +82,14 @@ const orderOf = (states: string[]) => ({
 const inOrder = (a: { order: number; rank?: number }, b: { order: number; rank?: number }) =>
   a.order - b.order || (a.rank ?? 0) - (b.rank ?? 0);
 
+/** The filled part of a bar that stands. */
+const standing = (selector: string) => `${selector}:is(.bar[data-upright] *)`;
+/** What such a one has beside its box: a gradient that goes up. */
+const upright = (part: string, box: Box | undefined): Box | undefined => {
+  const fill = part === "bar-fill" ? uprighted(box?.fill) : undefined;
+  return fill ? { fill } : undefined;
+};
+
 /** One of the boxes a part can have, and where it has it. */
 export interface Boxed {
   selector: string;
@@ -80,7 +101,10 @@ export function boxesOf({ styles }: Whole): Map<string, Boxed[]> {
   const all = [...styles].flatMap(([key, { box }]) => {
     const [part, ...states] = key.split(":");
     const selectors = box && places(part, states, undefined);
-    return selectors ? [{ part, box, selector: selectors.join(", "), ...orderOf(states) }] : [];
+    if (!selectors) return [];
+    const [order, up] = [orderOf(states), upright(part, box)];
+    const all = [{ part, box, selector: selectors.join(", "), ...order }];
+    return up ? [...all, { part, box: up, selector: selectors.map(standing).join(", "), ...order }] : all;
   });
   const vary = styles.get("card")?.vary ?? [];
   for (const [i, box] of vary.entries())
@@ -182,6 +206,14 @@ function* rulesOf({ whole, palette, pictures, families, ground, card }: Sheet): 
     const bold = isQuiet ? {} : bolder(style.text?.weight, plainWeight(styles, part), text);
     Object.assign(rules, bold);
     yield { order, rank, selector: selectors.join(", "), rules };
+    const up = upright(part, style.box);
+    if (up)
+      yield {
+        order,
+        rank,
+        selector: selectors.map(standing).join(", "),
+        rules: boxRules(up, ["fill"], { palette, pictures }),
+      };
     const reach = written.filter((field) => REACH.includes(field));
     // What a card says of its text is what the parts on it begin with, and not what they are.
     if (!HOLDERS.has(part) || (reach.length === 0 && Object.keys(bold).length === 0) || (isCard && isQuiet)) continue;
@@ -279,8 +311,13 @@ function* onChosen({ whole: { styles }, palette }: Sheet): Generator<Rule> {
 
 /** How the elements are drawn that a theme only chooses something of. */
 function* elementRules({ whole, palette, families }: Sheet): Generator<Rule> {
-  const { trend, heading, spectrum } = whole.elements;
-  const [lit, unlit] = [spectrum?.color, spectrum?.off].map((one) => one && paint(one, "shape", palette));
+  const { trend, heading, spectrum, bar } = whole.elements;
+  const thick = within(bar?.thick, 0.3, 2);
+  if (thick) yield { order: BASE, selector: ".bar", rules: { "--thick": String(thick) } };
+  // A gradient is drawn by the elements themselves: see gradient.ts.
+  const [lit, unlit] = [spectrum?.color && firstOf(spectrum.color), spectrum?.off].map(
+    (one) => one && paint(one, "shape", palette),
+  );
   if (lit || unlit)
     yield {
       order: BASE,
@@ -325,14 +362,15 @@ function* elementRules({ whole, palette, families }: Sheet): Generator<Rule> {
     yield { order: BASE, selector: ".body", rules: { "font-size-adjust": "0.5" } };
     yield { order: BASE, selector: ".number", rules: { "font-size-adjust": "cap-height 0.7" } };
   }
-  const color = trend?.color && paint(trend.color, "shape", palette);
-  if (color)
-    yield {
-      order: BASE,
-      selector:
-        '.trend .lines:not([data-role="ok"], [data-role="warning"], [data-role="danger"], [data-role^="series"])',
-      rules: { "--shape-level": color },
-    };
+  const color = trend?.color && paint(firstOf(trend.color), "shape", palette);
+  const calm =
+    '.trend .lines:not([data-role="ok"], [data-role="warning"], [data-role="danger"], [data-role^="series"])';
+  if (color) yield { order: BASE, selector: calm, rules: { "--shape-level": color } };
+  if (isGradient(trend?.color)) {
+    const drawn = "var(--inked, var(--shape-level))";
+    yield { order: BASE, selector: `${calm} > :is(.line, .lead)`, rules: { stroke: drawn } };
+    yield { order: BASE, selector: `${calm} > .area`, rules: { fill: drawn } };
+  }
   for (const [part, isThere] of [
     ["index", heading?.number],
     ["rule", heading?.rule],
@@ -373,6 +411,7 @@ const TAKES_ROOM = new Set([
   "padding",
   "display",
   "--scale",
+  "--thick",
 ]);
 
 function made(sheet: Sheet): { sheet: CSSStyleSheet; shape: string } {

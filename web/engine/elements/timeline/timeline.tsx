@@ -152,7 +152,7 @@ const Span = memo(function Span({ spec, scope, seen, id }: Block) {
   };
   return (
     <div className="span" ref={scope.write(start)}>
-      <div data-part="tile">{spec.as && <Element spec={spec.as} scope={scope} />}</div>
+      <div data-part="block">{spec.as && <Element spec={spec.as} scope={scope} />}</div>
     </div>
   );
 });
@@ -268,7 +268,7 @@ export function TimelineElement({ spec, scope }: { spec: Timeline; scope: Scope 
         <span className="unknown" data-part="label">
           {UNKNOWN}
         </span>
-        <i className="now" />
+        <i className="now" data-part="now" />
       </div>
       <span className="probe" data-part="label" aria-hidden="true" />
       <div className="hours" data-part="label" />

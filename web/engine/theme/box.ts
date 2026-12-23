@@ -2,6 +2,7 @@
 // its real size.
 import type { Box, Line, LineStyle, Shadow, Shadows } from "../../formats/types";
 import type { Palette } from "./colors";
+import { firstOf, isGradient, stopsOf } from "./gradient";
 import { backgroundRules, filling, type Pictures, paint, within } from "./paint";
 import { type Corner, cornersOf } from "./shape";
 
@@ -41,7 +42,8 @@ function edge(line: Line, palette: Palette): Edge | undefined {
   if (given === null) return { shadows: [], width: 0 };
   if (typeof given !== "object") return undefined;
   const { style = "solid", sides } = given;
-  const [color, width] = [paint(given.color, "own", palette), within(given.width ?? 1, 0, 40)];
+  if (isGradient(given.color) && !stopsOf(given.color, "own", palette)) return undefined;
+  const [color, width] = [paint(firstOf(given.color), "own", palette), within(given.width ?? 1, 0, 40)];
   if (!color || width === undefined || !["solid", "dashed", "dotted", "double"].includes(style)) return undefined;
   const isRound = sides === undefined || new Set(sides).size === 4;
   if (isRound && (style === "dashed" || style === "dotted"))
@@ -146,10 +148,12 @@ const FINE: Record<string, (box: Box, palette: Palette) => unknown> = {
 export const isFine = (box: Box, field: string, palette: Palette) =>
   Object.hasOwn(FINE, field) && Boolean(FINE[field](box, palette));
 
-/** A line that CSS has only for all four sides, or not at all. */
+/** A line that CSS has only for all four sides, or not at all, or in one colour. */
 function isOddLine(line: Line | undefined): boolean {
-  const { style = "solid", sides } = (line && styled(line)) || {};
-  return style === "double" || (style !== "solid" && sides !== undefined && new Set(sides).size < 4);
+  const { style = "solid", sides, color } = (line && styled(line)) || {};
+  return (
+    isGradient(color) || style === "double" || (style !== "solid" && sides !== undefined && new Set(sides).size < 4)
+  );
 }
 
 /** Whether its surface has to be drawn: CSS has nothing for it. */

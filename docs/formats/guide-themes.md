@@ -71,6 +71,7 @@ A style is named for a part (`card`, `title`, `number`, `bar`, `tab` and so on) 
 - Try a dark and a light palette: it shows at once whether the colours are well named.
 - A theme must work at every size a widget can have, with missing data and with long text. A larger `scale` or a heavier font only changes the balance; the app still fits everything to the card.
 - Keep names from one version to the next: `my-` colours, palettes, fonts and named ornaments. People choose their own colours, boxes and ornaments by those names, so renaming or removing one undoes their choice.
+- Lights on every card go with `data-loop="blink …"`, which costs almost nothing; anything that moves without a stop belongs on the page or in a gauge. The theme file's page has an example of each.
 - Give each ornament (`decor`) a `name`, so the user can hide it.
 - Respect people who want less motion: an effect marked `"calm": false` is left out when they ask for less.
 - Credit fonts and pictures made by others in `credits` in `sidegrid.json`, and only use what may be shared.

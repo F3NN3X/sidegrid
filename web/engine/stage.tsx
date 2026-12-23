@@ -317,6 +317,7 @@ function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut
               ref={stage}
               data-page={shown?.id}
               data-dark={isDark ? "" : undefined}
+              data-calm={isCalm ? "" : undefined}
               data-bare={display.cursor === false ? "" : undefined}
               data-jumps={display.glide === false ? "" : undefined}
             >
