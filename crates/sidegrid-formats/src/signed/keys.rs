@@ -1,6 +1,6 @@
 //! Themely's keys. The root signs one thing, the list of the others, and Sidegrid knows only the root: when Themely changes the key it
 //! signs with, or takes one back, the list says so, and Sidegrid needs no update for it.
-use super::{What, Wrong, read, time};
+use super::{What, Wrong, read, time, whole};
 use jiff::Timestamp;
 use minisign_verify::{PublicKey, Signature};
 use serde::Deserialize;
@@ -93,6 +93,7 @@ impl Key {
 struct File {
     #[serde(rename = "format")]
     _format: u64,
+    #[serde(deserialize_with = "whole")]
     sequence: u64,
     #[serde(deserialize_with = "time")]
     issued_at: Timestamp,
@@ -193,14 +194,14 @@ impl Keys {
         })
     }
 
-    /// Whether one of them signed the label and these bytes.
+    /// The id of the one that signed the label and these bytes.
     pub(super) fn check(
         &self,
         what: What,
         label: &str,
         bytes: &[u8],
         minisig: &str,
-    ) -> Result<(), Wrong> {
+    ) -> Result<String, Wrong> {
         let key = signer(minisig).ok_or(Wrong::Signature(what))?;
         if let Some(reason) = self.taken_back.get(&key) {
             let reason = reason.clone();
@@ -208,9 +209,18 @@ impl Keys {
         }
         match self.keys.get(&key) {
             None => Err(Wrong::UnknownKey { what, key }),
-            Some(own) if own.signed(label, bytes, minisig) => Ok(()),
+            Some(own) if own.signed(label, bytes, minisig) => Ok(key),
             Some(_) => Err(Wrong::Signature(what)),
         }
+    }
+
+    /// The highest of these numbers, each by the key that signed it. One of a key that was taken back says nothing: whoever stole it
+    /// could have signed the highest there is, and no real one would ever be new again.
+    pub(super) fn highest(&self, numbers: &BTreeMap<String, u64>) -> u64 {
+        let good = numbers
+            .iter()
+            .filter(|(key, _)| !self.taken_back.contains_key(*key));
+        good.map(|(_, number)| *number).max().unwrap_or(0)
     }
 }
 

@@ -42,6 +42,11 @@ const server = createServer(async (request, reply) => {
     const here = `http://127.0.0.1:${server.address().port}`;
     const { pathname: path, searchParams: query } = new URL(request.url, here);
     const { method, headers } = request;
+    // A page from elsewhere in the browser presses no button here, also not under a name that leads to this PC.
+    if (headers.host !== new URL(here).host || (headers.origin ?? here) !== here) {
+      reply.writeHead(403).end();
+      return;
+    }
     const parts = [];
     for await (const part of request) parts.push(part);
     let given = own(method, path, query);

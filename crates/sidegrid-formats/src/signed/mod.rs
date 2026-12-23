@@ -159,6 +159,17 @@ fn sum<'de, D: Deserializer<'de>>(from: D) -> Result<String, D::Error> {
     Err(D::Error::custom("a sum in it is no SHA-256"))
 }
 
+/// The highest whole number that everybody who reads JSON has exactly: 2^53 - 1.
+const HIGHEST: u64 = (1 << 53) - 1;
+
+fn whole<'de, D: Deserializer<'de>>(from: D) -> Result<u64, D::Error> {
+    let number = u64::deserialize(from)?;
+    if number <= HIGHEST {
+        return Ok(number);
+    }
+    Err(D::Error::custom("a number in it is too high"))
+}
+
 fn time<'de, D: Deserializer<'de>>(from: D) -> Result<Timestamp, D::Error> {
     let text = String::deserialize(from)?;
     text.parse()

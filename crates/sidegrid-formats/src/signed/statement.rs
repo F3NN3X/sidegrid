@@ -1,5 +1,5 @@
 //! What Themely says of one version of one package: which file it looked at, and what came out of it.
-use super::{Keys, Reviewed, What, Wrong, read, sum, time};
+use super::{Keys, Reviewed, What, Wrong, read, sum, time, whole};
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -30,6 +30,7 @@ struct File {
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct Signed {
+    #[serde(deserialize_with = "whole")]
     checks_version: u64,
     grants_hash: String,
     issued_at: String,

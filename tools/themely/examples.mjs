@@ -20,6 +20,9 @@ const may = [
   { id: "server:pve#3657c4072f46", title: "Proxmox", detail: "Connects to the Proxmox you add." },
 ];
 
+// The highest number there may be: 2^53 - 1.
+const HIGHEST = Number.MAX_SAFE_INTEGER;
+
 const list = {
   sequence: 7,
   root,
@@ -52,6 +55,19 @@ const listed = {
   pulled: [{ version: "2.0.0", reason: "Lost its connection after an hour", at: "2027-01-09T09:00:00Z" }],
 };
 const books = { sequence: 12, key: active, packages: [listed], at };
+// While the lost key was still good, whoever had it signed the highest number there is.
+const stolen = {
+  keys: keyList({
+    ...list,
+    sequence: 6,
+    keys: [
+      { key: lost, status: "active" },
+      { key: active, status: "next" },
+    ],
+    revoked: [],
+  }),
+  catalog: catalog({ ...books, key: lost, sequence: HIGHEST, packages: [] }),
+};
 const said = { id, version, file: sha256(FILE), folder: FOLDER, may, reviewLevel: "reviewed", key: active, at };
 
 /** A list or a catalog that is changed and then signed all the same. */
@@ -62,6 +78,11 @@ function changed(of, key, change) {
   const label = doc.format ? LABELS.keys : LABELS.catalog;
   return { body, minisig: sign(label, body, key, "changed") };
 }
+/** The catalog with one version more, an older one that is changed. */
+const beside = (change) =>
+  changed(sold, active, ({ packages: [{ versions }] }) =>
+    versions.push(Object.assign(structuredClone(versions[0]), { version: "1.0.0" }, change)),
+  );
 /** The whole of `themely.json` as it is served. */
 const served = (doc) => ({ body: JSON.stringify(doc) });
 const labelled = (label, body, key) => ({ body, minisig: sign(label, body, key, "another label") });
@@ -90,6 +111,7 @@ const cases = {
       changed(keys, root, (doc) => Object.assign(doc.keys[0], { key: stranger.line })),
       "damaged",
     ],
+    ["with a number above 2^53 - 1", keyList({ ...list, sequence: HIGHEST + 1 }), "damaged"],
     ["of a later format", changed(keys, root, (doc) => Object.assign(doc, { format: 2 })), "newer"],
   ],
   catalog: [
@@ -110,13 +132,29 @@ const cases = {
     ["signed with a key that isn't on the list", catalog({ ...books, key: stranger }), "unknown-key"],
     ["with a lower number than one before", catalog({ ...books, sequence: 11 }), "older"],
     ["of a later schema", changed(sold, active, (doc) => Object.assign(doc, { schema: 3 })), "newer"],
+    ["with a number above 2^53 - 1", catalog({ ...books, sequence: HIGHEST + 1 }), "damaged"],
     [
-      "with a file that is somewhere else",
-      changed(sold, active, (doc) =>
-        Object.assign(doc.packages[0].versions[0], { download: "https://a.example/x.zip" }),
-      ),
+      "with a version that ends in a dot",
+      beside({
+        version: "2.0.1-a.",
+        download: `/api/v1/packages/${id}/2.0.1-a..zip`,
+        statement: `/api/v1/packages/${id}/2.0.1-a./themely.json`,
+      }),
+      undefined,
+      [version, "2.0.1-a."],
+    ],
+    // Only that one version is passed over.
+    ["with a version that is none", beside({ version: "1.0" }), undefined, [version]],
+    ["with a file that is somewhere else", beside({ download: "https://a.example/x.zip" }), undefined, [version]],
+    ["with a path that goes up", beside({ statement: "/api/v1/../x.json" }), undefined, [version]],
+    ["with a path that has an empty part", beside({ download: "/api//x.zip" }), undefined, [version]],
+    ["with a size above 2^53 - 1", beside({ size: HIGHEST + 1 }), undefined, [version]],
+    [
+      "with a pulled version that is none",
+      changed(sold, active, (doc) => Object.assign(doc.packages[0].pulled[0], { version: "2.0" })),
       "damaged",
     ],
+    ["without what was pulled", changed(sold, active, (doc) => delete doc.packages[0].pulled), "damaged"],
   ],
   statement: [
     ["the statement", served(word)],
@@ -145,14 +183,16 @@ const examples = {
     "What Themely signs for Sidegrid 2, right and wrong. Made by tools/themely/examples.mjs in the repository of Sidegrid. `wrong` says why one is refused; without it, it is believed. The secret halves of the keys are gone.",
   root: root.line,
   labels: LABELS,
-  seen: { keys: 7, catalog: 12 },
+  // Of the catalog by the key that signed it. The one that was taken back doesn't count.
+  seen: { keys: 7, catalog: { [active.keyId]: 12, [lost.keyId]: HIGHEST } },
+  stolen: Object.fromEntries(Object.entries(stolen).map(([what, { body, minisig }]) => [what, { body, minisig }])),
   package: { id, version, file: FILE, folder: FOLDER },
   // What stands behind the label when the statement is signed: whoever signs has to come to the same.
   canonical: canonical(word.statement),
   cases: Object.fromEntries(
     Object.entries(cases).map(([what, all]) => [
       what,
-      all.map(([name, own, wrong]) => ({ name, wrong, body: own.body, minisig: own.minisig })),
+      all.map(([name, own, wrong, versions]) => ({ name, wrong, versions, body: own.body, minisig: own.minisig })),
     ]),
   ),
 };

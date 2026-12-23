@@ -12,9 +12,10 @@ const FORMAT: u32 = 1;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Market {
     format: u32,
-    /// The highest number of a list of keys, and of a catalog, that was believed.
+    /// The highest number of a list of keys that was believed.
     pub keys: u64,
-    pub catalog: u64,
+    /// The highest number of a catalog that was believed, by the id of the key that signed it: [`Market::saw`].
+    pub catalog: BTreeMap<String, u64>,
     /// The packages that are off, by id.
     pub off: BTreeMap<String, Off>,
 }
@@ -43,7 +44,7 @@ impl Default for Market {
         Self {
             format: FORMAT,
             keys: 0,
-            catalog: 0,
+            catalog: BTreeMap::new(),
             off: BTreeMap::new(),
         }
     }
@@ -57,6 +58,12 @@ impl Market {
         fits.then_some(own)
     }
 
+    /// This catalog was believed.
+    pub fn saw(&mut self, catalog: &Catalog) {
+        let highest = self.catalog.entry(catalog.key.clone()).or_default();
+        *highest = catalog.sequence.max(*highest);
+    }
+
     /// Whether what was installed from this file is off.
     pub fn off(&self, id: &str, file: &str) -> Option<&Off> {
         self.off.get(id).filter(|off| off.file == file)
@@ -64,8 +71,15 @@ impl Market {
 }
 
 /// Whether a package from Themely has to be off, by the newest catalog and keys. `statement`: its `themely.json`.
-pub fn off(about: &About<'_>, statement: &[u8], keys: &Keys, catalog: &Catalog) -> Option<Off> {
-    let listed = catalog.package(about.id);
+/// Without a catalog that is believed the keys alone say it. Nothing is known of what was pulled then, so one that is off as pulled
+/// already stays so.
+pub fn off(
+    about: &About<'_>,
+    statement: &[u8],
+    keys: &Keys,
+    catalog: Option<&Catalog>,
+) -> Option<Off> {
+    let listed = catalog.and_then(|own| own.package(about.id));
     let pulled = listed.and_then(|own| own.pulled(about.version));
     let (state, why) = match pulled {
         Some(pulled) => (State::Pulled, pulled.reason.clone()),

@@ -23,8 +23,9 @@ name says "SHA-256", it is 64 small hex digits. Times are RFC 3339 in UTC, such 
 node tools/themely/themely.mjs [--port <n>] <package folder>...
 ```
 
-It listens on 127.0.0.1 only, and prints one line when it is ready: `{ "port", "address", "root" }`. It makes its keys when it starts,
-packs the folders, keeps nothing on the disk, and is forgotten when it ends. The folders stay as they are. A real key is never given to it.
+It listens on 127.0.0.1 only, answers `403` to another `Host` or `Origin` than its own address, and prints one line when it is ready:
+`{ "port", "address", "root" }`. It makes its keys when it starts, packs the folders, keeps nothing on the disk, and is forgotten when it
+ends. The folders stay as they are. A real key is never given to it.
 
 Its page has a button for each thing that can happen. A test presses them with `POST /made-up/<button>?of=<package id>`:
 
@@ -60,9 +61,13 @@ All signatures are minisign's pre-hashed kind (`ED`): Ed25519 over the BLAKE2b-5
 another, so a signature for one is never good for another.
 
 **Canonical JSON**: the keys of each object in the order of their bytes, no spaces, text escaped as `JSON.stringify` does it, whole numbers
-that aren't negative.
+from 0 to 2^53 - 1 (9007199254740991).
 
-No key is written twice in one object of any of the three.
+No key is written twice in one object of any of the three. No number in them is higher than 2^53 - 1: more than that isn't read as the same
+number everywhere, and is refused.
+
+**A version** is three whole numbers without zeros in front, with dots between, and perhaps a dash and a word of letters, digits, `.` and
+`-`: `2.0.1`, `2.1.0-beta.1`. It has 40 characters at most. The word may end in a dot: `2.0.1-a.` is a version.
 
 ## The list of keys
 
@@ -75,24 +80,24 @@ list, so it is as it always was. Header: `X-Key-List-Sequence`.
   "issuedAt": "2027-01-10T12:00:00Z",
   "keys": [
     {
-      "key": "RWQ9gSCzgXWRZdRIWWqw87KUqLUtUDeVLX5sWsiQjhGzWzjdTcA5OSTo",
-      "keyId": "65917581B320813D",
+      "key": "RWQWDMibmFS6t9WYEf4JI6Ha6N0KT/XZ+YLxsoUWTIJ1/7BSXGTolHRZ",
+      "keyId": "B7BA54989BC80C16",
       "status": "active"
     },
     {
-      "key": "RWQTWT/kr1LHhn5Y18q7Nt+EvTje+jsYH79JRFhax8kH6gciPRIpGVMr",
-      "keyId": "86C752AFE43F5913",
+      "key": "RWQZv9a+p0FU4YsVY6U9ab3ncA6A69gKKqDZaWRA7ecY7yvw8nHNeRjU",
+      "keyId": "E15441A7BED6BF19",
       "status": "retired"
     }
   ],
   "revoked": [
     {
       "at": "2027-01-08T09:00:00Z",
-      "keyId": "29CBDCB8732F99E4",
+      "keyId": "7E842397C15E1102",
       "reason": "It was lost"
     }
   ],
-  "root": "231B4659EE12BA5B",
+  "root": "6DDCFB01997BB897",
   "sequence": 7
 }
 ```
@@ -165,14 +170,20 @@ stale-while-revalidate=60`. Those by number never change.
 ```
 
 - `kinds` is what lies in the package: `plugin`, `widgets`, `themes`, `screens`. It is one product, shown under each of them.
-- `sequence` only rises, and has nothing to do with the one of the catalog for 1.x. `expiresAt` is 30 days on. It is signed again at least
-  once a week.
-- `versions` has the newest first, and none that was pulled. A package that has only pulled ones has `versions: []` and `latest: ""`.
+- `sequence` only rises, also when another key signs, and has nothing to do with the one of the catalog for 1.x. The app keeps the highest
+  one it believed for each key, and refuses a catalog with a lower number than the highest of the keys that aren't taken back. So a stolen
+  key that signed a very high number does no harm once it is taken back, and Themely goes on counting from its own last one.
+- `expiresAt` is 30 days on. It is signed again at least once a week.
+- `versions` has the newest first, and none that was pulled. `latest` is `versions[0].version`, or `""` when there is none, as in a package
+  that has only pulled ones.
+- An entry of `versions` that can't be read is passed over, and nothing else: the newest is then the first that can. `pulled` is always
+  there, `[]` when nothing was, and is read whole: with one entry that can't be read the catalog is refused.
 - `sha256` and `size` are the file's. `moves`: a theme in it has something that moves.
 - `may` is what Themely found that it may do. It is shown. The app works out its own list and asks about that, because the two can be of
   different versions of the checker.
 - `reviewLevel` is `automated` (a program looked at it) or `reviewed` (a person did).
-- `download` and `statement` are paths on the same address. They begin with `/api/` and have only letters, digits and `/ . - _`.
+- `download` and `statement` are paths on the same address. They begin with `/api/`, and each part between two `/` has
+  only letters, digits, `.`, `-` and `_`, and isn't empty, `.` or `..`. So `/api/v1/packages/f3nn3x.proxmox/2.0.1-a..zip` is one.
 - **`pulled` is how a version is taken back.** It is off in every app that has it. There is no second list for Sidegrid 2:
   `/api/v1/revoked.json` never names one of its packages. What a catalog pulls holds after its date too, and nothing is installed from it
   then.
@@ -200,7 +211,7 @@ more for the one with the number in `X-Catalog-Sequence`.
     "issuedAt": "2027-01-10T12:00:00Z"
   },
   "publisherKey": null,
-  "minisign": "untrusted comment: signature from the key 65917581B320813D\nRUQ9gSCzgXWRZXzpg1IXriXsqOSkOa+eCuUcGx2eyZ1SY0feS8E69Udnna5hqbNrjuZzO4XmhbKUh7FITlCIDqyfOrxlqohYgw0=\ntrusted comment: f3nn3x.proxmox 2.0.1 reviewed\nbREibb75eycaJhLAevu4RvZmgdJihiE+Aj9hovOvEycN0Hy7kmGV4JzrZso6JcH+9EwMkbpaNg8CRaVjJmdzBQ==\n"
+  "minisign": "untrusted comment: signature from the key B7BA54989BC80C16\nRUQWDMibmFS6tyUnADwADrtHFc9HwUyl9Fz5LFOtrzZuvgcdQD9uldefMk0Z9Lu2NRMrTnsCq2lAEWrRpVCWOn/bzw4J6nwUbww=\ntrusted comment: f3nn3x.proxmox 2.0.1 reviewed\nhhOKYdNyI/W0/a1I4++Xoj2abrcO0ZJE5Y6OeZA/kNmFlfGk+NxM3UkMnChXC6AhKuSjLxGQYGLlXYLeH1gyBA==\n"
 }
 ```
 
@@ -286,7 +297,8 @@ Buying is on Themely, at the shelf's `url`. No money and no card is ever in the 
 2. The catalog, against the keys.
 3. The file: its size and its `sha256`.
 4. The statement: its signature, then id and version, then `sourceHash`.
-5. The file is unpacked and checked, and the folder's number is `manifestSha256`.
+5. The file is unpacked and checked, the folder's number is `manifestSha256`, and the id and version in its `sidegrid.json` are the
+   statement's.
 6. The app works out what it may do, and asks.
 
 What isn't right at one step ends it, and nothing is installed. The code is `crates/sidegrid-formats/src/signed/`.
@@ -297,9 +309,12 @@ What isn't right at one step ends it, and nothing is installed. The code is `cra
 and at Themely read the same file.
 
 - `cases.keys`, `cases.catalog` and `cases.statement` are lists of `{ name, body, minisig, wrong }`. `body` is what is served. For a
-  statement the signature is in it. Without `wrong` it is believed.
-- `seen` has the highest numbers there were before, and `package` what the statement has to be about, with the text its file consists of
-  and the number of its folder.
+  statement the signature is in it. Without `wrong` it is believed. `versions`, where a catalog has it, are the versions
+  that can be read of its first package.
+- `seen` has the highest numbers there were before, those of a catalog by the id of the key that signed it.
+- `package` is what the statement has to be about, with the text its file consists of and the number of its folder.
+- `stolen` has a list of keys from before one was taken back, and a catalog with the highest number that was signed with that key. Both
+  were believed then. After the list in `cases.keys` the first catalog in `cases.catalog` is believed all the same.
 - `canonical` is what stands behind the label when the right statement is signed. Whoever signs has to come to these bytes. The
   signatures themselves can't be made again, because the secret halves of the keys are gone: they can only be checked.
 

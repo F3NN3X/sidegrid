@@ -5,6 +5,7 @@ use sidegrid_formats::signed::{
     About, Catalog, Keys, MARKET, Market, State, Statement, Wrong, off, stand_in,
 };
 use sidegrid_formats::unpack_in;
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
@@ -94,16 +95,21 @@ impl Themely {
         Keys::read(&self.get(path), &self.signature(path), 0).expect("its keys")
     }
 
+    /// `seen`: the number of the one before, by whichever key.
     fn catalog(&self, keys: &Keys, seen: u64) -> Result<Catalog, Wrong> {
         let path = "/api/v2/catalog.json";
-        Catalog::read(&self.get(path), &self.signature(path), keys, seen)
+        Catalog::read(&self.get(path), &self.signature(path), keys, &numbers(seen))
     }
+}
+
+fn numbers(seen: u64) -> BTreeMap<String, u64> {
+    BTreeMap::from([("a key".into(), seen)])
 }
 
 /// What the newest version may do.
 fn may(catalog: &Catalog) -> Vec<&str> {
     let own = catalog.package(ID).expect("listed");
-    let latest = own.version(&own.latest).expect("the latest");
+    let latest = own.latest().expect("the latest");
     latest.may.iter().map(|may| may.id.as_str()).collect()
 }
 
@@ -116,7 +122,7 @@ fn each_button_has_the_right_answer() {
 
     // From the catalog to a folder that is what was signed for.
     let listed = first.package(ID).expect("listed");
-    let version = listed.version(&listed.latest).expect("the latest");
+    let version = listed.latest().expect("the latest");
     let file = themely.get(&version.download);
     assert_eq!(version.check(&file), Ok(()));
     let word = themely.get(&version.statement);
@@ -132,7 +138,7 @@ fn each_button_has_the_right_answer() {
     fs::create_dir_all(root.join("packages/.sidegrid")).expect("made");
     let package = unpack_in(&file, &root.join("packages")).expect("a package");
     assert_eq!(statement.check(package.digest()), Ok(()));
-    assert_eq!(off(&about, &word, &keys, &first), None);
+    assert_eq!(off(&about, &word, &keys, Some(&first)), None);
 
     // It is installed, and used until it is off.
     package
@@ -175,7 +181,12 @@ fn each_button_has_the_right_answer() {
     let more = themely.catalog(&keys, newer.sequence).expect("a newer one");
     assert!(may(&more).len() > may(&newer).len());
     let path = "/api/v2/catalog/1.json";
-    let old = Catalog::read(&themely.get(path), &themely.signature(path), &keys, 2);
+    let old = Catalog::read(
+        &themely.get(path),
+        &themely.signature(path),
+        &keys,
+        &numbers(2),
+    );
     assert!(matches!(
         old,
         Err(Wrong::Older {
@@ -193,7 +204,7 @@ fn each_button_has_the_right_answer() {
     ));
     let keys = themely.keys();
     let catalog = themely.catalog(&keys, 0).expect("by the new key");
-    assert_eq!(off(&about, &word, &keys, &catalog), None);
+    assert_eq!(off(&about, &word, &keys, Some(&catalog)), None);
 
     // The one before is taken back: its packages are off until they are signed again.
     themely.press("revoke");
@@ -201,12 +212,12 @@ fn each_button_has_the_right_answer() {
     let catalog = themely.catalog(&keys, 0).expect("by the new key");
     let wrong = Statement::read(&word, &keys, &about);
     assert!(matches!(wrong, Err(Wrong::TakenBack { .. })));
-    let state = off(&about, &word, &keys, &catalog).expect("off");
+    let state = off(&about, &word, &keys, Some(&catalog)).expect("off");
     assert_eq!(state.state, State::Unvouched);
     assert_eq!(used_with(Some(state)), Use::Unvouched);
     themely.press("again");
     let word = themely.get(&version.statement);
-    let state = off(&about, &word, &keys, &catalog);
+    let state = off(&about, &word, &keys, Some(&catalog));
     assert_eq!(state, None);
     assert_eq!(used_with(state), Use::Yes);
 
@@ -215,10 +226,10 @@ fn each_button_has_the_right_answer() {
         themely.press("pull");
     }
     let catalog = themely.catalog(&keys, 0).expect("a catalog");
-    assert_eq!(catalog.package(ID).expect("still listed").latest, "");
+    assert_eq!(catalog.package(ID).expect("still listed").versions.len(), 0);
     let (status, _) = themely.ask("GET", &version.download).expect("there");
     assert_eq!(status, 410);
-    let state = off(&about, &word, &keys, &catalog).expect("off");
+    let state = off(&about, &word, &keys, Some(&catalog)).expect("off");
     assert_eq!(state.state, State::Pulled);
     let other = state.file.replace(|c: char| c.is_ascii_digit(), "a");
     let of_other = sidegrid_formats::signed::Off {
@@ -231,13 +242,19 @@ fn each_button_has_the_right_answer() {
         "another file isn't meant"
     );
     assert_eq!(used_with(Some(state)), Use::Pulled);
+    // Damaged while it runs, that is told once and the last good one goes on. It is forgotten with a start.
+    fs::write(root.join(MARKET), "{").expect("written");
+    assert_eq!(installed::state(root, ID), Use::Pulled);
+    assert!(installed::is_market_damaged(root));
+    assert_eq!(installed::state(root, ID), Use::Pulled);
+    assert!(!installed::is_market_damaged(root));
     assert!(installed::plugin(root, ID).is_err());
 
     // It gets old, and goes on pulling.
     themely.press("old");
     let old = themely.catalog(&keys, catalog.sequence).expect("believed");
     assert!(!old.is_current(catalog.issued_at));
-    assert!(off(&about, &word, &keys, &old).is_some());
+    assert!(off(&about, &word, &keys, Some(&old)).is_some());
 
     // It costs something, and is bought with a sign-in.
     themely.press("newer");

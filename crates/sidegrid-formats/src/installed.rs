@@ -132,11 +132,21 @@ struct Written {
     market: Market,
 }
 
+/// Whether what is off could be read at the last look.
+#[derive(Default, PartialEq)]
+enum Damage {
+    #[default]
+    None,
+    New,
+    Told,
+}
+
 /// What was found out about a data folder, so it isn't found out at every question.
 #[derive(Default)]
 struct Looked {
     /// The last that could be read.
     written: Option<Arc<Written>>,
+    market: Damage,
     /// By id: what its folder had to be, and whether it was that.
     folders: BTreeMap<String, (String, bool)>,
     /// Another one when something was forgotten: what was looked at before that says nothing any more.
@@ -172,20 +182,35 @@ fn bytes(root: &Path, file: &str) -> Result<Option<Vec<u8>>, Use> {
 }
 
 /// Both as they are now. While another program holds one the last good ones go on. When the list can't be read nothing is installed.
-/// When what is off can't be read nothing is: the next look at Themely writes it again.
+/// When what is off is damaged, the last that was known of it goes on, and after a start nothing is off: the next look at Themely writes
+/// it again.
 fn written(root: &Path) -> Result<Arc<Written>, Use> {
     let read = || {
         let list = match bytes(root, INSTALLED)? {
             Some(bytes) => List::parse(&bytes).ok_or(Use::Missing)?,
             None => List::default(),
         };
-        let market = bytes(root, MARKET)?.and_then(|bytes| Market::parse(&bytes));
-        let market = market.unwrap_or_default();
-        Ok(Arc::new(Written { list, market }))
+        // Whoever writes it writes it whole or not at all: beside it first, and then in its place. Otherwise half of it is read here,
+        // and after a start what Themely took back would be used again.
+        let market = match bytes(root, MARKET)? {
+            Some(bytes) => Market::parse(&bytes),
+            None => Some(Market::default()),
+        };
+        Ok((list, market))
     };
     match read() {
-        Ok(now) => {
-            looked().entry(root.to_path_buf()).or_default().written = Some(Arc::clone(&now));
+        Ok((list, market)) => {
+            let mut all = looked();
+            let looked = all.entry(root.to_path_buf()).or_default();
+            if market.is_some() {
+                looked.market = Damage::None;
+            } else if looked.market == Damage::None {
+                looked.market = Damage::New;
+            }
+            let last = || looked.written.as_ref().map(|own| own.market.clone());
+            let market = market.or_else(last).unwrap_or_default();
+            let now = Arc::new(Written { list, market });
+            looked.written = Some(Arc::clone(&now));
             Ok(now)
         }
         Err(Use::Later) => {
@@ -195,6 +220,13 @@ fn written(root: &Path) -> Result<Arc<Written>, Use> {
         }
         Err(why) => Err(why),
     }
+}
+
+/// Whether the file that says what is off was found damaged since this was last asked. It is said once, until it could be read again.
+pub fn is_market_damaged(root: &Path) -> bool {
+    let mut all = looked();
+    let looked = all.get_mut(root).filter(|own| own.market == Damage::New);
+    looked.map(|own| own.market = Damage::Told).is_some()
 }
 
 /// Why this package is off, when it is.

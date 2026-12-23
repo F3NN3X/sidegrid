@@ -1,11 +1,13 @@
 //! Themely's catalog for Sidegrid 2: which packages there are, the file of each version by its sum, and which versions were pulled.
 //! A field that isn't known here is passed over. One that has to be acted on comes with another `schema`.
-use super::{Keys, What, Wrong, read, sum, time, version};
+use super::{Keys, What, Wrong, read, sum, time, version, whole};
 use crate::access::Access;
 use crate::names::is_package;
 use crate::pack::hex;
 use jiff::Timestamp;
-use serde::Deserialize;
+use serde::de::Error;
+use serde::{Deserialize, Deserializer};
+use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
@@ -14,6 +16,10 @@ const LABEL: &str = "sidegrid 2 catalog\n";
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Catalog {
+    /// The id of the key that signed it.
+    #[serde(skip)]
+    pub key: String,
+    #[serde(deserialize_with = "whole")]
     pub sequence: u64,
     #[serde(deserialize_with = "time")]
     pub issued_at: Timestamp,
@@ -29,11 +35,10 @@ pub struct Listed {
     pub author: Author,
     /// What lies in it: `plugin`, `widgets`, `themes`, `screens`.
     pub kinds: Vec<String>,
-    /// Empty when all of its versions were pulled.
-    pub latest: String,
-    /// The newest first. None that was pulled.
+    /// The newest first. None that was pulled, and none that can't be read here: such a one takes nobody the others.
+    #[serde(deserialize_with = "readable")]
     pub versions: Vec<Version>,
-    #[serde(default)]
+    /// All of them, or the catalog isn't believed: one that is passed over would go on being used.
     pub pulled: Vec<Pulled>,
 }
 
@@ -53,6 +58,7 @@ pub struct Version {
     pub needs: Needs,
     #[serde(deserialize_with = "sum")]
     pub sha256: String,
+    #[serde(deserialize_with = "whole")]
     pub size: u64,
     /// Whether a theme in it has something that moves.
     pub moves: bool,
@@ -60,7 +66,9 @@ pub struct Version {
     pub may: Vec<Access>,
     pub review_level: Reviewed,
     /// Where its file and its statement are, on Themely.
+    #[serde(deserialize_with = "path")]
     pub download: String,
+    #[serde(deserialize_with = "path")]
     pub statement: String,
 }
 
@@ -90,32 +98,49 @@ pub struct Pulled {
 
 /// Whether it leads to Themely's own addresses and nowhere else.
 fn is_path(path: &str) -> bool {
-    path.starts_with("/api/")
-        && !path.contains("..")
-        && !path.contains("//")
-        && path
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'/' | b'.' | b'-' | b'_'))
+    let is_part = |part: &str| {
+        !matches!(part, "" | "." | "..")
+            && part
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
+    };
+    path.strip_prefix("/api/")
+        .is_some_and(|rest| rest.split('/').all(is_part))
+}
+
+fn path<'de, D: Deserializer<'de>>(from: D) -> Result<String, D::Error> {
+    let text = String::deserialize(from)?;
+    if is_path(&text) {
+        return Ok(text);
+    }
+    Err(D::Error::custom("a file in it is somewhere else"))
+}
+
+/// Those that can be read.
+fn readable<'de, D: Deserializer<'de>>(from: D) -> Result<Vec<Version>, D::Error> {
+    let all = Vec::<Value>::deserialize(from)?;
+    Ok(all
+        .into_iter()
+        .filter_map(|own| Version::deserialize(own).ok())
+        .collect())
 }
 
 impl Listed {
     /// What is wrong with it, in words that go behind "can't be read".
     fn wrong(&self) -> Option<&'static str> {
         let has = |version: &str| self.versions.iter().any(|own| own.version == version);
-        let is_there = |own: &Version| is_path(&own.download) && is_path(&own.statement);
         if !is_package(&self.id) {
             Some("a package in it has a name that is none")
-        } else if !self.versions.iter().all(is_there) {
-            Some("a file in it is somewhere else")
         } else if self.pulled.iter().any(|own| has(&own.version)) {
             Some("a version in it is there and pulled")
-        } else if self.versions.is_empty() != self.latest.is_empty()
-            || !(self.latest.is_empty() || has(&self.latest))
-        {
-            Some("the latest version of a package isn't in it")
         } else {
             None
         }
+    }
+
+    /// The newest that can be read here. None when all were pulled.
+    pub fn latest(&self) -> Option<&Version> {
+        self.versions.first()
     }
 
     pub fn version(&self, version: &str) -> Option<&Version> {
@@ -138,12 +163,20 @@ impl Version {
 }
 
 impl Catalog {
-    /// The catalog in these bytes, when one of the keys signed exactly them. `seen`: the highest number of one that was ever here.
+    /// The catalog in these bytes, when one of the keys signed exactly them. `seen`: the highest
+    /// number of one that was ever here, for each key that signed one: [`Market::catalog`](super::Market).
     /// Whether it is past its date is for who uses it: what it pulls holds then too, and nothing is installed from it.
-    pub fn read(bytes: &[u8], minisig: &str, keys: &Keys, seen: u64) -> Result<Self, Wrong> {
+    pub fn read(
+        bytes: &[u8],
+        minisig: &str,
+        keys: &Keys,
+        seen: &BTreeMap<String, u64>,
+    ) -> Result<Self, Wrong> {
         let what = What::Catalog;
-        keys.check(what, LABEL, bytes, minisig)?;
+        let key = keys.check(what, LABEL, bytes, minisig)?;
         let own: Self = read(what, bytes, Some(("schema", 2)))?;
+        let own = Self { key, ..own };
+        let seen = keys.highest(seen);
         if own.sequence < seen {
             let sequence = own.sequence;
             return Err(Wrong::Older {
