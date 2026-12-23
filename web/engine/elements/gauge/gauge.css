@@ -91,6 +91,6 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .gauge .filled {
-    transition: stroke-dashoffset 0.4s;
+    transition: stroke-dashoffset 0.4s var(--glides, ease);
   }
 }

@@ -1,5 +1,6 @@
 // Where a theme draws on a part: in a root of its own, under everything the part holds. The nodes of a card stay exactly those its widget
 // has, whatever a theme draws there, so nothing that looks through a card ever meets them, and another theme takes none of them away.
+import { keepsPace } from "../frames";
 import drawn from "./drawn.css?inline";
 
 let sheet: CSSStyleSheet | undefined;
@@ -33,6 +34,7 @@ export function underOf(node: Element): Under | undefined {
     return undefined;
   }
   root.adoptedStyleSheets = [drawnSheet()];
+  keepsPace(root);
   const under = document.createElement("div");
   under.className = "under";
   under.setAttribute("aria-hidden", "true");

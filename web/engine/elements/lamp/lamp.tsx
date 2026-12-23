@@ -1,4 +1,5 @@
 import type { Lamp, StateWord } from "../../../formats/types";
+import { setRound } from "../../frames";
 import type { Scope, Shown } from "../../scope";
 import { within } from "../../theme/paint";
 import type { Look } from "../../values/readers";
@@ -35,7 +36,7 @@ export function LampElement({ spec, scope }: { spec: Lamp; scope: Scope }) {
       // All that pulse are at the same place of a round, whenever they began.
       if (mark(node, "data-pulses", (pulse as string[]).includes(word) ? String(round) : undefined)) {
         const now = Number(document.timeline.currentTime ?? 0) / 1000;
-        node.style.setProperty("--round", `${round}s`);
+        setRound(node, `${round}s`);
         node.style.setProperty("--begun", `${-(now % round).toFixed(3)}s`);
       }
     };

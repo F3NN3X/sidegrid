@@ -35,7 +35,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .symbol[data-fills] > [data-part="icon"] {
-    transition: clip-path 0.4s;
+    transition: clip-path 0.4s var(--glides, ease);
   }
   .symbol[data-spins] > [data-part="icon"] {
     animation: round var(--round, 2s) linear infinite var(--play, running);

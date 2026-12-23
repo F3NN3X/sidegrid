@@ -354,14 +354,17 @@ impl Desk {
 
     pub fn lock(&mut self, now: u64) {
         self.touched = now;
-        let is_locked = self.pages.state().locked;
-        self.pages.lock(now, !is_locked);
+        self.pages.lock(now, !self.is_locked_now());
         self.note_lock();
+    }
+
+    pub fn is_locked_now(&self) -> bool {
+        self.pages.state().locked
     }
 
     fn is_locked(&self, screen: &str) -> bool {
         match self.name() == screen {
-            true => self.pages.state().locked,
+            true => self.is_locked_now(),
             false => self.locks.contains_key(screen),
         }
     }

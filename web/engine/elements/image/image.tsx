@@ -1,5 +1,6 @@
 import { type CSSProperties, useMemo } from "react";
 import type { Image } from "../../../formats/types";
+import { setRound } from "../../frames";
 import type { Scope } from "../../scope";
 import { Shown } from "../../theme/pictures";
 import type { Look } from "../../values/readers";
@@ -54,7 +55,7 @@ export function ImageElement({ spec, scope }: { spec: Image; scope: Scope }) {
         mark(node, "data-old", isOld ? "" : undefined);
         const round = roundOf(turns ? turns(look).value : spin);
         mark(node, "data-spins", round ? "" : undefined);
-        if (round) node.style.setProperty("--round", round);
+        if (round) setRound(node, round);
       });
       return () => {
         stop();

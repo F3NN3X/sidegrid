@@ -1,6 +1,6 @@
 // A value under a finger: which one that is, what is sent of it, and what is shown until the server says the same. No React.
 import type { Went } from "../source";
-import { type End, type Fingers, type Point, type Press, pressed, SLOP, type Touched } from "./fingers";
+import { type End, type Fingers, type Point, type Press, pressed, type Touched } from "./fingers";
 import { Marks } from "./marks";
 
 /** Milliseconds between two that are sent. */
@@ -182,7 +182,7 @@ export class Drag implements Touched {
 
   start(from: Point, isTyped: boolean): Press | undefined {
     if (isTyped || !this.#given.scale()) return undefined;
-    const { node, isUpright, ends } = this.#given;
+    const { node, isUpright, ends, fingers } = this.#given;
     let [at, isMeant] = [from, false];
     let along: [number, number] | undefined;
     pressed(node, true);
@@ -202,7 +202,7 @@ export class Drag implements Touched {
       follow(node, true);
       put();
     };
-    const timer = setTimeout(begin, RESTS);
+    const timer = fingers.isHoldTaken ? undefined : setTimeout(begin, RESTS);
     return {
       isUsed: () => isMeant,
       move: (to) => {
@@ -212,7 +212,7 @@ export class Drag implements Touched {
           const [x, y] = [Math.abs(to.x - from.x), Math.abs(to.y - from.y)];
           const [own, across] = isUpright ? [y, x] : [x, y];
           if (own >= MEANT && own >= across) begin();
-          else if (across > SLOP) return false;
+          else if (across > fingers.tuning.slop) return false;
         }
         return true;
       },

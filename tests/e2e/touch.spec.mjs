@@ -240,6 +240,31 @@ test("a key is down at once, does what its command asks for, and says how it wen
   }
 });
 
+test("a pointer that goes up outside the page leaves the swipes after it", async ({ page }) => {
+  const { display, touch, turned } = await opened(page, {
+    screen: { ...screen, pages: [screen.pages[1], screen.pages[0]] },
+  });
+  try {
+    await page.mouse.move(500, 450);
+    await page.mouse.down();
+    await page.mouse.move(500, 560);
+    await page.mouse.up();
+    for (const [by, to] of [
+      [-200, "one"],
+      [200, "two"],
+    ]) {
+      await touch("touchStart", { x: 500, y: 480 });
+      for (const share of [0.5, 1]) await touch("touchMove", { x: 500 + by * share, y: 480 });
+      await touch("touchEnd");
+      await expect.poll(() => turned().at(-1)).toBe(to);
+      display.show(to);
+      await expect(page.locator(`[data-page="${to}"]`)).toHaveCount(1);
+    }
+  } finally {
+    await display.remove();
+  }
+});
+
 test("a swipe that begins on what has its own turns no page and presses nothing", async ({ page }) => {
   const press = (id) => key(id, { do: "deck.press", with: { deck: "sidegrid-1", key: id } }, { grow: 1 });
   const go = (how) => ({ do: "made.good", with: { how } });

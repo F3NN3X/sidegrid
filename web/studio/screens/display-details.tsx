@@ -13,6 +13,7 @@ import type { Doc } from "../files/document.ts";
 import { Name } from "../form/name.tsx";
 import { remove, set } from "./changes.ts";
 import { wordsOf } from "./display-card.tsx";
+import { More, Turn } from "./display-more.tsx";
 
 /** What they are when nothing is said: see schemas/display.schema.json. */
 const [REST, BRIGHT] = [5, 100];
@@ -136,6 +137,7 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
         <Field label="Island" across>
           <Switch {...flip("island", true)} />
         </Field>
+        <Turn label="Mouse pointer" value={own.cursor} usual={true} onValue={(cursor) => put({ cursor })} />
         <Field label="Effects of the theme" across>
           <Segments
             options={EFFECTS}
@@ -177,6 +179,13 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
             </Field>
           </>
         )}
+        <Turn
+          label="Move the picture a little"
+          hint="A px a minute, for panels that burn in."
+          value={own.shift}
+          usual={false}
+          onValue={(shift) => put({ shift })}
+        />
       </Group>
       <Group title="What a touch on it may do">
         <Field label="Answer coding agents" across>
@@ -186,6 +195,7 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
           <Switch {...flip("press", false)} />
         </Field>
       </Group>
+      <More own={own} put={put} />
     </Details>
   );
 }

@@ -64,6 +64,8 @@ export interface Given {
   theme?: WireTheme;
   palette?: string;
   changes?: ThemeChanges;
+  /** Without the glow on graphs. */
+  isMatt?: boolean;
 }
 
 /** The four every theme has to have. */
@@ -221,6 +223,16 @@ function hidden(all: Map<string, Style>, hide: string[]) {
   }
 }
 
+const GRAPHS = new Set(["trend", "spectrum"]);
+/** The same with graphs that don't glow. */
+function matt(all: Map<string, Style>) {
+  for (const [key, { box, text, ...style }] of all) {
+    if (!GRAPHS.has(key.split(":")[0])) continue;
+    const glow = { glow: null };
+    all.set(key, { ...style, box: without<Box>(box, glow), text: without<TextStyle>(text, glow) });
+  }
+}
+
 /** Elements a theme can say something of, and that aren't drawn yet, or not as it says. */
 const LATER = ["avatar"];
 /** What a theme says that isn't drawn yet. */
@@ -289,6 +301,7 @@ export function wholeOf(given: Given): Whole {
   put(theme?.theme);
   put(changes);
   hidden(styles, changes?.hide ?? []);
+  if (given.isMatt) matt(styles);
 
   const isAbove = ([of]: [string, Style]) => above.has(of);
   const odd: Odd[] = [...styles].filter(isAbove).flatMap((one) => widened(styles, one));

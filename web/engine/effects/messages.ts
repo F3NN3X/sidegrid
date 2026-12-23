@@ -62,6 +62,8 @@ export interface Scene {
   moment?: Moment;
   /** Nobody can see the page. */
   isHidden?: boolean;
+  /** Milliseconds there are at least from one picture to the next. 0: as the pace has it. */
+  least?: number;
 }
 
 export interface Start {

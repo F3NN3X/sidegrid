@@ -21,6 +21,17 @@ main {
   inset: 0;
 }
 
+/* All that is seen moves together: see shift.ts. */
+.page {
+  position: fixed;
+  inset: 0;
+  translate: var(--shift, none);
+}
+:root[data-bare],
+:root[data-bare][data-bare] * {
+  cursor: none;
+}
+
 /* Nobody keeps the values up any more. */
 .page[data-gone] {
   opacity: 0.5;
@@ -47,6 +58,12 @@ aside {
   display: grid;
   justify-items: end;
   gap: 8px;
+  translate: var(--shift, none);
+}
+
+/* A mark stands in the corner. */
+.mark ~ aside {
+  bottom: 36px;
 }
 
 aside p {

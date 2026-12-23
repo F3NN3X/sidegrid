@@ -2,6 +2,7 @@
 // is on it when that is something else. Each effect is in a closed room of its own (scripts/guest.ts), what it hands out is read as a
 // stranger's (marks.ts), and what is drawn is looked at in little before anybody sees it (little.ts): one that makes the page flash is over.
 import type { QuickJSWASMModule } from "quickjs-emscripten-core";
+import { untilNext } from "../frames";
 import { type Fault, Guest, TOO_SLOW } from "../scripts/guest";
 import type { Pulse } from "../scripts/pulse";
 import { draw } from "./draw";
@@ -17,6 +18,8 @@ import { FLASH_SHARE, Flashes } from "./turns.js";
 const now = () => performance.now();
 
 const LAYERS: Layer[] = ["behind", "cards", "over"];
+/** A picture may begin so many ms before its moment. */
+const EARLY = 4;
 /** A step of time is never longer than this, however long nothing was drawn. */
 const LONGEST_STEP = 200;
 
@@ -73,6 +76,7 @@ export class Show {
   #cards: CardTold[] = [];
   #events: { at: number; event: Happened }[] = [];
   #isHidden = false;
+  #least = 0;
   #isDirty = true;
   #t = 0;
   #last = now();
@@ -152,7 +156,7 @@ export class Show {
     this.#isDirty = true;
   }
 
-  #take({ size, palette, cards, isNew, events, moment, isHidden }: Scene) {
+  #take({ size, palette, cards, isNew, events, moment, isHidden, least }: Scene) {
     if (size) {
       this.#size = size;
       // Another size is an empty canvas as well.
@@ -168,6 +172,7 @@ export class Show {
       this.#events.push({ at: this.#t + (event.name === "arrive" ? (event.after ?? 0) : 0), event });
     if (moment) this.#count(moment);
     this.#isHidden = isHidden ?? this.#isHidden;
+    this.#least = least ?? this.#least;
     for (const one of this.#running) {
       if (size) one.told.hasSize = false;
       if (cards) one.told.hasCards = false;
@@ -224,7 +229,8 @@ export class Show {
     this.#spent.add(end - start, drawing, start - this.#due);
     this.#judge(end);
     if (this.#running.length === 0) return this.#pulse.settle();
-    const wait = Math.max(this.#pace.every - (end - start), 1);
+    let wait = Math.max(this.#pace.every - (end - start), 1);
+    if (this.#least > 0) wait = Math.max(wait - EARLY + untilNext(this.#least, end + wait - EARLY), 1);
     this.#due = end + wait;
     this.#timer = setTimeout(this.#frame, wait);
   };

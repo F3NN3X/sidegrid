@@ -1,0 +1,61 @@
+/* Over the page, and never in the way of a finger: a hold there is read by whoever reads all fingers. */
+.mark {
+  position: fixed;
+  right: 4px;
+  bottom: var(--below);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px 0 9px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 15px;
+  background: #1c1c1fe6;
+  color: #ededf0;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  translate: var(--shift, none);
+}
+.mark:focus-visible {
+  outline: 2px solid #ededf0;
+}
+.mark svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mark[data-small] {
+  gap: 4px;
+  height: var(--high);
+  padding: 0 5px;
+  font-size: 12px;
+}
+.mark[data-small] svg {
+  width: 14px;
+  height: 14px;
+}
+/* It fills up while it is held. */
+.mark[data-held]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: currentColor;
+  transform-origin: left;
+  animation: held var(--lasts) linear both;
+}
+@keyframes held {
+  from {
+    transform: scaleX(0);
+  }
+}

@@ -220,6 +220,11 @@ fn is_on(shared: &Shared, caller: &Caller, command: &str) -> bool {
     }
 }
 
+/// What the mark of a locked page asks. A display may do it also when no key on its screen does, and it never locks one.
+fn unlocks(command: &str, with: &Map<String, Value>) -> bool {
+    command == "screen.lock" && with.len() == 1 && with.get("on") == Some(&Value::Bool(false))
+}
+
 /// What a finger does and whose it is, when the command is one of a finger. It is held to the live connection of the page: when that ends,
 /// every key it holds goes up.
 fn finger_of(
@@ -249,6 +254,11 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
         Value::Object(with) => with,
         _ => Map::new(),
     };
+    if unlocks(&command, &with) {
+        let display = display(&caller, &uri)?;
+        shared.logic.act(Some(&display), Act::Unlock).await?;
+        return Ok(StatusCode::ACCEPTED.into_response());
+    }
     let finger = finger_of(&shared, &caller, &asked)?;
     // What was pressed can always go up again: also when the screen is another one by now, or it was switched off.
     if finger.as_ref().is_none_or(|(finger, _)| finger != "up") {

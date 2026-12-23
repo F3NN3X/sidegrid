@@ -1,5 +1,6 @@
 // How the cards of another page come in, as its theme has it. What stays while the pages change doesn't move.
 import type { PageMotion } from "../../formats/types";
+import { inSteps } from "../frames";
 
 /** Milliseconds it takes. */
 const LASTS = 320;
@@ -25,9 +26,9 @@ export function comeIn(cards: Element[], motion: PageMotion | undefined, by: num
   const style = motion?.style;
   const from = style && style !== "none" ? FROM[style] : undefined;
   if (!from || cards.length === 0) return () => {};
-  const all = cards.map((card) =>
-    card.animate(from(by), { duration: LASTS, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" }),
-  );
+  const [first, last] = from(by);
+  const all = cards.map((card) => card.animate([{ ...first, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" }, last], LASTS));
+  for (const one of all) inSteps(one);
   let isOver = false;
   void Promise.allSettled(all.map(({ finished }) => finished)).then(() => {
     if (!isOver) done();
