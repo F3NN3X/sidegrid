@@ -241,6 +241,11 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
         onPointerDownCapture={pressed}
         onPointerMove={moved}
         onLostPointerCapture={() => setFrom(undefined)}
+        // One that the keys lead to can lie out of a view of the user's own.
+        onFocus={({ target }) => {
+          const its = target.dataset.card && target.matches(":focus-visible") && desk.boxes.get(target.dataset.card);
+          if (its) see(its);
+        }}
         onContextMenu={(event) => {
           if (event.defaultPrevented) return;
           event.preventDefault();
@@ -267,7 +272,13 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
           </div>
         )}
       </div>
-      <div className={`${styles.bar} ${styles.tools}`} hidden={shape !== undefined}>
+      <div
+        role="toolbar"
+        aria-label="Add"
+        data-part-of-window
+        className={`${styles.bar} ${styles.tools}`}
+        hidden={shape !== undefined}
+      >
         <AddButton picker={picker} />
         <Button
           kind="bare"
@@ -277,7 +288,7 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
           onClick={() => list(!hasList)}
         />
       </div>
-      {!shape && !isPreview && !picker.isOpen && edit.cards.length > 0 && (
+      {linesOf(looked) === 0 && !isPreview && !picker.isOpen && edit.cards.length > 0 && (
         <Tip name="place" className={styles.learn}>
           Press a widget to choose it, and pull it to move it. Hold Space to move the view.
         </Tip>
@@ -292,8 +303,14 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
           hasMoved={!picker.isPinned && beside > 0}
         />
       )}
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: a press on the bar leaves the focus where it was, so the keys go on with that. */}
-      <div className={`${styles.bar} ${styles.view}`} onMouseDown={(event) => event.preventDefault()}>
+      <div
+        role="toolbar"
+        aria-label="View"
+        data-part-of-window
+        className={`${styles.bar} ${styles.view}`}
+        // A press on the bar leaves the focus where it was, so the keys go on with that.
+        onMouseDown={(event) => event.preventDefault()}
+      >
         <Button kind="bare" icon="pointer" tip="Choose" aria-pressed={tool === "one"} onClick={() => setTool("one")} />
         <Button
           kind="bare"

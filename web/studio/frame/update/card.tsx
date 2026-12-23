@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";
 import { Button, Buttons } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { newsSince } from "./news.ts";
@@ -23,6 +23,21 @@ function News({ from, onClose }: { from: string; onClose: () => void }) {
   );
 }
 
+/** The section can be scrolled on under it, so nothing of that is out of reach (frame/layout.module.css). */
+function Corner({ label, children }: { label: string; children: ReactNode }) {
+  useLayoutEffect(() => {
+    document.documentElement.dataset.corner = "";
+    return () => {
+      delete document.documentElement.dataset.corner;
+    };
+  }, []);
+  return (
+    <aside className={styles.card} role="status" aria-label={label}>
+      {children}
+    </aside>
+  );
+}
+
 /** In a corner, in nobody's way: there is a newer version, or how the update went. `isAfterOnly`: where the first is said already. */
 export function UpdateCard({ isAfterOnly }: { isAfterOnly?: boolean }) {
   const update = useUpdate();
@@ -34,7 +49,7 @@ export function UpdateCard({ isAfterOnly }: { isAfterOnly?: boolean }) {
   if (isAsking && found) return <UpdateQuestion update={update} onClose={() => setAsking(false)} />;
   if (after)
     return (
-      <aside className={styles.card} role="status" aria-label="The update">
+      <Corner label="The update">
         {after.done ? (
           <p>
             <b>Sidegrid was updated</b> to version {version}.
@@ -60,11 +75,11 @@ export function UpdateCard({ isAfterOnly }: { isAfterOnly?: boolean }) {
             </Button>
           )}
         </Buttons>
-      </aside>
+      </Corner>
     );
   if (!found || found.later || isAfterOnly) return null;
   return (
-    <aside className={styles.card} role="status" aria-label="An update">
+    <Corner label="An update">
       <p>
         <b>Version {found.version} is here.</b> You have {version}.
       </p>
@@ -74,6 +89,6 @@ export function UpdateCard({ isAfterOnly }: { isAfterOnly?: boolean }) {
         </Button>
         <Button onClick={() => setAsking(true)}>What is new</Button>
       </Buttons>
-    </aside>
+    </Corner>
   );
 }

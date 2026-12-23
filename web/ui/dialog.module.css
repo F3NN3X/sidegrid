@@ -59,6 +59,11 @@
   flex: none;
 }
 
+/* One that is longer than there is room for is scrolled by the keys. */
+.body:focus-visible {
+  outline-offset: -2px;
+}
+
 .dialog > footer {
   display: flex;
   justify-content: flex-end;

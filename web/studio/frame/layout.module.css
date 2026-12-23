@@ -39,10 +39,6 @@
   outline-offset: -2px;
 }
 
-:where(:root[data-by="pointer"]) .middle:focus-visible {
-  outline: none;
-}
-
 .canvas > .middle {
   position: relative;
   margin: calc(-1 * var(--rim)) 0 calc(-1 * var(--rim)) calc(-1 * (var(--rim) + var(--dock)));
@@ -66,4 +62,9 @@
   padding: 12px 10px;
   border-radius: 0 14px 14px 0;
   box-shadow: none;
+}
+
+/* The card about an update lies in the corner: what is under it can be scrolled up from there. */
+:global(:root[data-corner]) .layout:not(.canvas) > .middle {
+  padding-bottom: 180px;
 }

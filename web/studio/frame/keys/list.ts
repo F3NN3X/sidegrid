@@ -23,6 +23,12 @@ export const SHORTCUTS = {
   shortcuts: { keys: ["?"], does: "Show the shortcuts", in: ["all"] },
   help: { keys: ["F1"], does: "Open Help for where you are", in: ["all"] },
   settings: { keys: ["Ctrl+,"], does: "Open Settings", in: ["all"] },
+  part: {
+    keys: ["F6", "Shift+F6"],
+    does: "Go to the next part of the window, or back",
+    in: ["all"],
+    as: "F6 or Shift+F6",
+  },
   undo: { keys: ["Ctrl+Z"], does: "Undo", in: UNDOES },
   redo: { keys: ["Ctrl+Y", "Ctrl+Shift+Z"], does: "Redo", in: UNDOES },
 

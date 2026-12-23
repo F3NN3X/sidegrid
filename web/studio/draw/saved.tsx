@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Screen, WireFinding } from "../../formats/types.ts";
 import { type State as Color, Dot } from "../../ui/dot.tsx";
 import { Pop } from "../../ui/pop.tsx";
 import type { State } from "../files/document.ts";
 import { useDisplays } from "../frame/displays.ts";
+import { hear } from "../frame/messages.tsx";
 import styles from "./saved.module.css";
 
 interface Now {
@@ -11,6 +12,8 @@ interface Now {
   words: string;
   /** More about it, in a sentence. */
   about: string;
+  /** What a screen reader says of it, when that isn't both of them. */
+  heard?: string;
   /** Something isn't as it should be, so there is more to read. */
   isWrong?: boolean;
 }
@@ -22,7 +25,8 @@ type Stands = Pick<State<object>, "is" | "why" | "findings">;
 function nowOf({ is, why }: Stands, name: string, displays: ReturnType<typeof useDisplays>): Now {
   if (is === "gone" || displays === "gone") {
     const about = "You can go on. What you change is kept on this PC, and is saved when the server is back.";
-    return { color: "warn", words: "The server is gone", about, isWrong: true };
+    const heard = `The server doesn't answer. ${about}`;
+    return { color: "warn", words: "The server is gone", about, heard, isWrong: true };
   }
   const wrong = (words: string, about: string): Now => ({ color: "warn", words, about, isWrong: true });
   if (is === "refused") return wrong("Not on the displays yet", why ?? "Something isn't right yet.");
@@ -54,8 +58,15 @@ interface Props {
 
 /** Whether it is saved and live. When it isn't, a press says why, and leads to where it is. */
 export function Saved({ state, screen, name, onGo }: Props) {
-  const { color, words, about, isWrong } = nowOf(state, name, useDisplays());
+  const { color, words, about, heard = `${words}. ${about}`, isWrong } = nowOf(state, name, useDisplays());
   const [by, setBy] = useState<Element>();
+  /** Not each time it is saved, but when it isn't, and when it is again. */
+  const was = useRef(isWrong);
+  useEffect(() => {
+    if (was.current === isWrong || state.is === "saving") return;
+    was.current = isWrong;
+    hear(isWrong ? heard : words);
+  }, [isWrong, words, heard, state.is]);
   const errors = state.is === "refused" ? state.findings.filter(({ level }) => level === "error") : [];
   const inside = (
     <>

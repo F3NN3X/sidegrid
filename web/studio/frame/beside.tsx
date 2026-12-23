@@ -6,6 +6,7 @@ import { useFocusKept } from "./focus.ts";
 import styles from "./frame.module.css";
 import { useLook } from "./look.ts";
 import { Messages } from "./messages.tsx";
+import { useParts } from "./parts.ts";
 import { Line } from "./title-line.tsx";
 import top from "./top.module.css";
 import { LeaveQuestion } from "./unsaved.tsx";
@@ -23,6 +24,7 @@ interface Props {
 export function Beside({ title, tools, save, children }: Props) {
   useLook();
   useFocusKept();
+  useParts();
   useClosing(save);
   useHelpKeys();
   return (

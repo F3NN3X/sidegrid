@@ -6,7 +6,7 @@ import { WindowButtons } from "./window-buttons.tsx";
 /** The top line of any window: the mark, what is in it, and the window's buttons. In the app it is the title bar. */
 export function Line({ children }: { children: ReactNode }) {
   return (
-    <header className={styles.top}>
+    <header className={styles.top} data-part-of-window>
       <svg className={styles.mark} viewBox="0 0 40 40" role="img" data-tip={`Sidegrid ${version}`}>
         <title>Sidegrid</title>
         <rect width="40" height="40" rx="10" fill="#ededf0" />

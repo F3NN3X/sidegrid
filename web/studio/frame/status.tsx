@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Dot, type State } from "../../ui/dot.tsx";
 import { Pop } from "../../ui/pop.tsx";
 import { isEditor } from "../editor.ts";
 import { useDisplays } from "./displays.ts";
+import { hear } from "./messages.tsx";
 import styles from "./status.module.css";
 import { StatusPanel } from "./status-panel.tsx";
 
@@ -18,6 +19,13 @@ function wordsOf(displays: ReturnType<typeof useDisplays>): [State, string] {
 export function Status() {
   const displays = useDisplays();
   const [state, words] = wordsOf(displays);
+  /** What was so last. At the start nothing has changed yet. */
+  const last = useRef<string>(undefined);
+  useEffect(() => {
+    if (displays === undefined) return;
+    if (last.current !== undefined && last.current !== words) hear(words);
+    last.current = words;
+  }, [displays, words]);
   const [by, setBy] = useState<Element>();
   /** Whether it was open when it was pressed: the press has closed it by then. */
   const was = useRef(false);

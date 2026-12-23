@@ -262,6 +262,7 @@ export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, onLeave, o
     <>
       <section
         data-picker
+        data-part-of-window
         data-side
         aria-label={isLayer ? "Pin to every page" : "Add to the page"}
         className={isAway ? `${styles.panel} ${styles.away}` : styles.panel}

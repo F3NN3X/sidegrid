@@ -15,6 +15,7 @@
   margin: 0;
   border-radius: 10px;
   background: none;
+  forced-color-adjust: none;
 }
 
 .slider > input::-webkit-slider-runnable-track {
@@ -22,7 +23,7 @@
   border-radius: 2px;
   /* The knob is 14 wide, and its middle is never at the very end. */
   background:
-    linear-gradient(var(--solid), var(--solid)) no-repeat left / calc(7px + (100% - 14px) * var(--part)) var(--line-up);
+    linear-gradient(var(--solid), var(--solid)) no-repeat left / calc(7px + (100% - 14px) * var(--part)) var(--edge);
 }
 
 .slider > input::-webkit-slider-thumb {
@@ -32,6 +33,7 @@
   margin-top: -5px;
   border-radius: 50%;
   background: var(--solid);
+  forced-color-adjust: none;
   box-shadow: 0 0 0 3px var(--tray);
 }
 

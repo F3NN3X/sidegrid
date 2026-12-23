@@ -19,7 +19,7 @@
 
 /* The pointer moves the focus, so there is only ever one that is lit. */
 .menu > button:focus {
-  outline: none;
+  outline-offset: -2px;
   background: var(--on);
 }
 

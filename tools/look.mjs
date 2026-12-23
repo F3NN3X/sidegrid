@@ -3,6 +3,7 @@
 // what is cut off, what sticks out and text that is hard to read. It fails nothing: whether it is good is for who looks at it.
 // The server is one of its own, on a folder of its own, and every name and value is made up.
 // `node tools/look.mjs over` is for what lies over a page of a display instead, `over <folder of a theme>` for that in a theme: see look/over.mjs.
+// `node tools/look.mjs keys [section]` goes through the states without a mouse: see look/keys.mjs.
 // `node tools/look.mjs targets` is what a display shows while its touch is set up: see look/targets.mjs.
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -12,6 +13,7 @@ import { chromium } from "@playwright/test";
 import { build } from "vite";
 import { giveToken, ownServer } from "../tests/e2e/server.mjs";
 import { findings } from "./look/findings.mjs";
+import * as keys from "./look/keys.mjs";
 import { sensors } from "./look/made-up.mjs";
 import { lookOver } from "./look/over.mjs";
 import { lookTargets } from "./look/targets.mjs";
@@ -65,6 +67,8 @@ if (only[0] === "targets") {
   await lookTargets();
   process.exit(0);
 }
+const isKeys = only[0] === "keys";
+if (isKeys) only.shift();
 const jobs = states.filter(
   ({ section, name }) => only.length === 0 || only.includes(section) || only.includes(`${section}-${name}`),
 );
@@ -79,8 +83,11 @@ if (jobs.length === 0) {
 
 await build({ logLevel: "warn" });
 await build({ logLevel: "warn", configFile: "vite.rescue.config.ts" });
-rmSync(OUT, { recursive: true, force: true });
-mkdirSync(OUT, { recursive: true });
+if (isKeys) keys.begin();
+else {
+  rmSync(OUT, { recursive: true, force: true });
+  mkdirSync(OUT, { recursive: true });
+}
 // The studio shows where its files are, and the usual folder for that has the name of who runs this in it.
 const scratch = resolve("target/look-data");
 rmSync(scratch, { recursive: true, force: true });
@@ -101,12 +108,14 @@ const server = ownServer("clock,sensor-api,agents", more);
 const network = { data: { address: `http://127.0.0.1:${api.address().port}` }, edit: true };
 writeFileSync(join(server.folder, "state/settings.json"), JSON.stringify({ format: 1, network }));
 for (const { before } of all) before?.(server.folder);
-const browser = await chromium.launch();
+// Each of them does one thing after the other for all of its pages.
+const browsers = await Promise.all(Array.from({ length: isKeys ? 2 : 1 }, () => chromium.launch()));
+let opened = 0;
 let pictures = 0;
 
 /** The studio in one state, ready to be looked at. */
 async function open(state, options) {
-  const page = await browser.newPage(options);
+  const page = await browsers[opened++ % browsers.length].newPage(options);
   page.setDefaultTimeout(15_000);
   const wrong = [];
   page.on("pageerror", (error) => wrong.push(`an error: ${error.message}`));
@@ -247,12 +256,14 @@ try {
   await Promise.all(files.filter(isScreen).map(put));
   const waiting = [...jobs];
   const one = async () => {
-    for (let state = waiting.shift(); state; state = waiting.shift()) await look(state);
+    for (let state = waiting.shift(); state; state = waiting.shift())
+      await (isKeys ? keys.walk(state, open) : look(state));
   };
-  await Promise.all(Array.from({ length: AT_ONCE }, one));
-  console.log(`\n${pictures} pictures in ${OUT}`);
+  await Promise.all(Array.from({ length: isKeys ? 2 * AT_ONCE : AT_ONCE }, one));
+  if (isKeys) await keys.end(browsers[0]);
+  else console.log(`\n${pictures} pictures in ${OUT}`);
 } finally {
-  await browser.close();
+  await Promise.all(browsers.map((browser) => browser.close()));
   await server.remove();
   api.close();
   rmSync(scratch, { recursive: true, force: true, maxRetries: 5 });

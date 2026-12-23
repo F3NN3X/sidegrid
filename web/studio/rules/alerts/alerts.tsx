@@ -92,6 +92,8 @@ interface Props {
 
 function Middle({ id, about, doc, file, now }: Props) {
   const [isNew, setNew] = useState(false);
+  /** The form was just closed. */
+  const isBack = useRef(false);
   const [failed, setFailed] = useState<string>();
   const nameOf = useNameOf();
   const written = useWritten();
@@ -133,14 +135,18 @@ function Middle({ id, about, doc, file, now }: Props) {
       </Empty>
     );
   }
+  const close = () => {
+    isBack.current = true;
+    setNew(false);
+  };
   if (isNew)
     return (
       <NewAlert
         usual={doc.look}
-        onClose={() => setNew(false)}
+        onClose={close}
         onAdd={(alert) => {
           file.change(addAlert(alert));
-          setNew(false);
+          close();
           say(`${alert.title} is added.`);
         }}
       />
@@ -151,6 +157,11 @@ function Middle({ id, about, doc, file, now }: Props) {
       icon="plus"
       disabled={isFull}
       onClick={() => setNew(true)}
+      // The form took its place, and the keys come back to it.
+      ref={(node) => {
+        if (isBack.current) node?.focus();
+        if (node) isBack.current = false;
+      }}
     >
       New alert
     </Button>

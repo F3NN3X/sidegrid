@@ -18,7 +18,7 @@ export function Dock({ here, joined }: { here: string; joined: boolean }) {
   const { waits = 0, stopped = 0 } = useUpdates() ?? {};
   const market = [stopped && `${stopped} stopped`, waits && `${waits} to update`].filter(Boolean).join(", ");
   return (
-    <nav className={joined ? `${styles.dock} ${styles.joined}` : styles.dock} aria-label="Sections">
+    <nav className={joined ? `${styles.dock} ${styles.joined}` : styles.dock} aria-label="Sections" data-part-of-window>
       {SECTIONS.filter(({ id, of }) => !of && !isShut(id)).map(({ id, title, icon }) => {
         const isMarket = id === "marketplace";
         const count = id === "rules" ? wrong : isMarket ? stopped + waits : 0;

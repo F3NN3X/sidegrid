@@ -19,6 +19,7 @@ import { useLook } from "./look.ts";
 import { Messages } from "./messages.tsx";
 import { OnlyHere } from "./only-here.tsx";
 import { Files } from "./open/files.tsx";
+import { useParts } from "./parts.ts";
 import { Finder } from "./search/finder.tsx";
 import { isShut, SECTIONS, type Section, type SectionProps } from "./sections.ts";
 import { Top, TopLine, TopPlace } from "./top.tsx";
@@ -94,6 +95,7 @@ export function Frame() {
   useFocusKept();
   useClosing(save);
   useSettingsKey();
+  useParts();
   useHelpKeys();
   useFirstStart(SECTIONS[0].id);
   const { section: name, rest } = useAddress();

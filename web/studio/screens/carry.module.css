@@ -8,6 +8,7 @@
   overflow: hidden;
   border-radius: 8px;
   background: var(--solid);
+  forced-color-adjust: none;
   box-shadow: var(--lift);
   color: var(--on-solid);
   font-weight: 600;

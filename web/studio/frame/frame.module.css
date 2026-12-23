@@ -25,5 +25,5 @@
 .beside {
   min-height: 0;
   overflow: auto;
-  outline: none;
+  outline-offset: -2px;
 }
