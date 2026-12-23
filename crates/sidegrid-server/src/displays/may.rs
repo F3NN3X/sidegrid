@@ -21,6 +21,8 @@ pub struct May {
     fonts: BTreeSet<String>,
     themes: BTreeSet<String>,
     widgets: BTreeSet<String>,
+    /// Of another PC that edits: what is drawn with, all of it. Nothing else that is asked for here is for it.
+    is_editor: bool,
 }
 
 impl May {
@@ -41,6 +43,16 @@ impl May {
             fonts: fonts.iter().map(|font| font.to_lowercase()).collect(),
             themes: shown.themes.keys().cloned().collect(),
             widgets: shown.widgets.keys().cloned().collect(),
+            is_editor: false,
+        }
+    }
+
+    /// What another PC that edits may see of this: every theme, widget, font and file of the library.
+    pub fn of_editor() -> Self {
+        let is_editor = true;
+        Self {
+            is_editor,
+            ..Self::default()
         }
     }
 
@@ -119,13 +131,14 @@ impl May {
     /// A file of the user's library: a picture by its name, or a font by the name it has without its ending.
     pub fn library(&self, name: &str) -> bool {
         let font = name.rsplit_once('.').filter(|(_, end)| *end == "woff2");
-        self.files.contains(&format!("mine/{name}"))
+        self.is_editor
+            || self.files.contains(&format!("mine/{name}"))
             || font.is_some_and(|(font, _)| self.font(font))
     }
 
     /// A font of the library, by the name it has without its ending.
     pub fn font(&self, name: &str) -> bool {
-        self.fonts.contains(&name.to_lowercase())
+        self.is_editor || self.fonts.contains(&name.to_lowercase())
     }
 
     /// A picture from the internet, by its address just as it is written.
@@ -134,11 +147,11 @@ impl May {
     }
 
     pub fn theme(&self, name: &str) -> bool {
-        self.themes.contains(name)
+        self.is_editor || self.themes.contains(name)
     }
 
     pub fn widget(&self, name: &str) -> bool {
-        self.widgets.contains(name)
+        self.is_editor || self.widgets.contains(name)
     }
 }
 

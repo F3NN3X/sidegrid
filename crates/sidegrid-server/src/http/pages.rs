@@ -1,12 +1,13 @@
 //! The built pages and what they load: in a release build from the program itself, in a debug build from `dist/`.
 use super::answer::{Answer, Wrong};
-use super::guard;
 use super::table::is_this_pc;
-use axum::extract::ConnectInfo;
+use super::{Shared, guard};
+use axum::extract::{ConnectInfo, State};
 use axum::http::{HeaderMap, StatusCode, Uri, header};
 use axum::response::IntoResponse;
 use std::borrow::Cow;
 use std::net::SocketAddr;
+use std::sync::Arc;
 
 /// Their names change with what is in them, so a browser can keep them.
 const HASHED: &str = "assets/";
@@ -72,8 +73,10 @@ pub(super) fn kind(name: &str) -> &'static str {
 }
 
 /// A file a page loads, or the page itself: the studio's below `/studio`, and a display's anywhere else. The studio has a name of its
-/// own, on this PC only, and a display's page has none of it.
+/// own, on this PC only, and a display's page has none of it. By another name `/studio` is the page of another PC that edits, which asks
+/// for a code first, and is only there while the user lets one.
 pub async fn page(
+    State(shared): State<Arc<Shared>>,
     ConnectInfo(from): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
     uri: Uri,
@@ -84,8 +87,9 @@ pub async fn page(
     }
     let host = headers.get(header::HOST).and_then(|h| h.to_str().ok());
     let at_studio = host.is_some_and(guard::is_studio) && is_this_pc(from.ip());
-    if is_studio(path) && !at_studio {
-        let say = "The studio opens in the Sidegrid app.";
+    let is_editor = is_studio(path) && !at_studio;
+    if is_editor && !shared.displays.may_edit() {
+        let say = "The studio opens in the Sidegrid app. For another PC, switch on \"Other PCs may edit\" there, in Settings under Network.";
         return Err(Wrong::new(StatusCode::FORBIDDEN, "studio", say));
     }
     let name = path.trim_start_matches('/');
@@ -104,6 +108,8 @@ pub async fn page(
     }
     let name = if at_studio {
         "studio/index.html"
+    } else if is_editor {
+        "editor/index.html"
     } else {
         "screen/index.html"
     };

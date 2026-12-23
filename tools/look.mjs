@@ -38,6 +38,7 @@ const AT_ONCE = 4;
  *   name      what the picture is called
  *   at        where it is, when that is not just the section
  *   window    which of the app's other windows it is, such as "settings"
+ *   elsewhere the studio on another PC: `in` is one that was let in, and `new` one that wasn't yet
  *   isInApp   whether it is looked at as in the app, for what a browser doesn't show
  *   app       for the page that is in the app itself: what the app says to it, by its command. `{ no }`: it isn't done, and why
  *   says      what the app says to a page of the studio, by its command
@@ -97,7 +98,7 @@ const api = createServer((_, answer) => {
 await new Promise((done) => api.listen(0, "127.0.0.1", done));
 const more = { SIDEGRID_HOME: home, SIDEGRID_HOOK_PROGRAM: join(home, "sidegrid-hook.exe") };
 const server = ownServer("clock,sensor-api,agents", more);
-const network = { data: { address: `http://127.0.0.1:${api.address().port}` } };
+const network = { data: { address: `http://127.0.0.1:${api.address().port}` }, edit: true };
 writeFileSync(join(server.folder, "state/settings.json"), JSON.stringify({ format: 1, network }));
 for (const { before } of all) before?.(server.folder);
 const browser = await chromium.launch();
@@ -146,10 +147,17 @@ async function open(state, options) {
     await page.addInitScript((says) => {
       window.__TAURI_INTERNALS__ = { invoke: async (command) => says[command] };
     }, state.says ?? {});
-  if (state.window && !state.app) {
+  if (state.elsewhere) {
+    const studio = `${server.display()}studio/`;
+    await page.goto(studio);
+    if (state.elsewhere === "in") {
+      await page.evaluate((key) => localStorage.setItem("sidegrid-editor", key), editor);
+      await page.goto(`${studio}?#${state.at ?? "screens"}`);
+    }
+  } else if (state.window && !state.app) {
     await page.goto(server.studio(state.at).replace("/studio/", `/studio/?window=${state.window}`));
   } else if (!state.app) await page.goto(server.studio(state.at ?? state.section));
-  await giveToken(page, token);
+  if (!state.elsewhere) await giveToken(page, token);
   await state.until(page).first().waitFor();
   await state.act?.(page);
   return { page, wrong };
@@ -215,9 +223,21 @@ async function put([name, file]) {
   if (!answer.ok) throw new Error(`${name}: ${answer.status} ${await answer.text()}`);
 }
 
+/** Lets another PC in to edit, and gives its key. */
+async function letIn() {
+  const pair = `${server.display()}api/pair`;
+  const { code, secret } = await (await fetch(pair, { method: "POST" })).json();
+  const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };
+  const body = JSON.stringify({ code, title: "Laptop" });
+  await fetch(`${server.display()}api/editors/pair`, { method: "POST", headers, body });
+  return (await (await fetch(pair, { headers: { authorization: `Bearer ${secret}` } })).json()).key;
+}
+
 let token;
+let editor;
 try {
   token = await server.start();
+  editor = await letIn();
   const files = all.flatMap((state) => Object.entries(state.files ?? {}));
   const isScreen = ([name]) => name.startsWith("screens/");
   // What a screen has on it is there before it.

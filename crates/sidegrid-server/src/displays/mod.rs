@@ -14,6 +14,7 @@ use left::{Left, Ports};
 use pairing::{Fetched, Given, Pairing};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+use sidegrid_sources::Host;
 use std::collections::{HashMap, HashSet};
 use std::net::IpAddr;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -29,6 +30,9 @@ pub struct Remote {
     /// The user lets it read values.
     #[serde(default)]
     pub reads: bool,
+    /// It is no remote but another PC that may edit. Said once, when its code was typed, and never changed.
+    #[serde(default)]
+    pub edits: bool,
     /// That port.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub left: Option<u16>,
@@ -43,6 +47,8 @@ pub enum Caller {
     Display { id: String, key: String },
     /// The same for a remote.
     Remote { id: String, key: String },
+    /// The same for another PC that may edit.
+    Editor { id: String, key: String },
 }
 
 /// Why nobody was let in.
@@ -55,6 +61,8 @@ pub enum NotIn {
     NoWindow,
     /// There are as many remotes as there can be.
     Most,
+    /// The user lets no other PC edit.
+    NoEditors,
     Files(Refused),
 }
 
@@ -268,18 +276,26 @@ impl Displays {
         match caller {
             Caller::App => true,
             Caller::Display { id, key } => self.has(id, key),
-            Caller::Remote { id, key } => {
-                let known = lock(&self.known);
-                let mut all = known.remotes.iter();
-                all.any(|r| r.id == *id && keys::same(&r.key, key))
-            }
+            Caller::Remote { id, key } => self.has_remote(id, key, false),
+            Caller::Editor { id, key } => self.may_edit() && self.has_remote(id, key, true),
         }
+    }
+
+    fn has_remote(&self, id: &str, key: &str, edits: bool) -> bool {
+        let known = lock(&self.known);
+        let mut all = known.remotes.iter();
+        all.any(|r| r.id == id && r.edits == edits && keys::same(&r.key, key))
+    }
+
+    /// Whether the user lets other PCs edit at all.
+    pub fn may_edit(&self) -> bool {
+        self.values.setting("network.edit") == Some(Value::Bool(true))
     }
 
     /// Whether somebody who was let in may read values as a remote does.
     pub fn reads(&self, caller: &Caller) -> bool {
         let Caller::Remote { id, key } = caller else {
-            return *caller == Caller::App;
+            return matches!(caller, Caller::App | Caller::Editor { .. }) && self.still(caller);
         };
         let known = lock(&self.known);
         let mut all = known.remotes.iter();
@@ -304,9 +320,10 @@ impl Displays {
         }
         for remote in &known.remotes {
             if keys::same(&remote.key, &hash) {
-                found = Some(Caller::Remote {
-                    id: remote.id.clone(),
-                    key: hash.clone(),
+                let (id, key) = (remote.id.clone(), hash.clone());
+                found = Some(match remote.edits {
+                    true => Caller::Editor { id, key },
+                    false => Caller::Remote { id, key },
                 });
             }
         }
@@ -315,7 +332,10 @@ impl Displays {
 
     /// Whoever was let in came by this port.
     pub fn came_by(&self, caller: &Caller, port: u16) {
-        if let Caller::Display { key, .. } | Caller::Remote { key, .. } = caller {
+        if let Caller::Display { key, .. }
+        | Caller::Remote { key, .. }
+        | Caller::Editor { key, .. } = caller
+        {
             let mut known = lock(&self.known);
             if known.ports.get(key) != Some(&port) {
                 known.ports.insert(key.clone(), port);
@@ -456,6 +476,27 @@ impl Displays {
             }
         })
         .map_err(NotAway::NotWritten)
+    }
+
+    /// Has a display show this screen from now on, or, without one, what displays without their own show.
+    pub fn give_screen(&self, id: &str, screen: Option<&str>) -> Result<(), NotIn> {
+        let _files = lock(&self.files);
+        if !list(&self.stored()?).iter().any(|d| id_of(d) == id) {
+            return Err(NotIn::Missing);
+        }
+        self.change(&|all| {
+            let own = all.iter_mut().find(|d| id_of(d) == id);
+            let Some(own) = own.and_then(Value::as_object_mut) else {
+                return;
+            };
+            // The page it was held to is one of the screen before.
+            own.remove("page");
+            match screen {
+                Some(screen) => own.insert("screen".into(), screen.into()),
+                None => own.remove("screen"),
+            };
+        })?;
+        Ok(())
     }
 
     /// The file as it is. For who holds `files`.

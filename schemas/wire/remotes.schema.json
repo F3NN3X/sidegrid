@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireRemotes",
-  "description": "GET /api/remotes: what can control the displays with a key of its own.",
+  "description": "GET /api/remotes: what can control the displays with a key of its own, and the other PCs that may edit.",
   "type": "object",
   "properties": {
     "remotes": {
@@ -28,6 +28,10 @@
             "type": "boolean",
             "description": "It may read values, but never private ones."
           },
+          "edits": {
+            "type": "boolean",
+            "description": "It is no remote but another PC that may edit."
+          },
           "left": {
             "type": "integer",
             "description": "The port where its key was good last. The server left that one, or another program had it, so it has to be let in again. Left out: its key is good."
@@ -38,7 +42,8 @@
           "title",
           "since",
           "connected",
-          "reads"
+          "reads",
+          "edits"
         ],
         "additionalProperties": false
       }

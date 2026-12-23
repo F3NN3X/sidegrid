@@ -1,11 +1,13 @@
 //! What one live connection says, and when: changes at most four times a second, meters at most twenty times, and otherwise that it is
 //! still there. The next message is only made when the last one is on its way.
-use super::{Ended, Hearing};
+use super::{Ended, Hearing, Reading};
+use crate::clock;
 use crate::http::Writing;
 use crate::stop::Stop;
-use crate::store::{Hears, Name};
+use crate::store::{Hears, Kind, Name};
 use crate::values::Values;
 use crate::values::message::{Listener, News};
+use crate::values::pattern::Asked;
 use serde_json::{Value, json};
 use sidegrid_sources::Host;
 use std::sync::Arc;
@@ -28,8 +30,10 @@ pub struct Feed {
     new_names: Arc<Notify>,
     /// What the display it is for is told beside the values.
     display: Option<Hearing>,
-    /// Which files are others now. Only for the app.
+    /// Which files are others now. Only for the app and for another PC that edits.
     files: Option<Hears>,
+    /// Of another PC that edits: it is told the values in this way, and in no other.
+    editor: Option<(Arc<Asked>, Reading)>,
     slow: watch::Receiver<()>,
     fast: watch::Receiver<()>,
     moved: watch::Receiver<Option<u16>>,
@@ -61,8 +65,8 @@ fn events(to: &mut Vec<u8>, news: &mut News) {
     }
 }
 
-/// The files that are others now, as `WireLive` has them.
-fn changed(to: &mut Vec<u8>, files: &mut Hears) {
+/// The files that are others now, as `WireLive` has them. Another PC that edits hears of those it may read.
+fn changed(to: &mut Vec<u8>, files: &mut Hears, is_editor: bool) {
     let one = |(name, version): (Name, Option<String>)| {
         let mut told = json!({ "kind": name.kind });
         for (key, value) in [
@@ -79,7 +83,10 @@ fn changed(to: &mut Vec<u8>, files: &mut Hears) {
     if files.was_restored() {
         event(to, "restored", &json!({}));
     }
-    let all: Vec<Value> = files.changed().into_iter().map(one).collect();
+    let is_its = |kind: &str| Kind::named(kind).is_ok_and(Kind::is_for_editors);
+    let all = files.changed().into_iter();
+    let all = all.filter(|(name, _)| !is_editor || is_its(name.kind));
+    let all: Vec<Value> = all.map(one).collect();
     if !all.is_empty() {
         event(to, "files", &json!({ "files": all }));
     }
@@ -105,6 +112,7 @@ impl Feed {
             new_names,
             display,
             files,
+            editor: None,
             port,
             writing,
             stop,
@@ -116,6 +124,23 @@ impl Feed {
             said_fast: now,
             spoke: now,
         }
+    }
+
+    /// The same for another PC that edits.
+    pub(super) fn of_editor(mut self) -> Self {
+        self.editor = Some(Default::default());
+        self
+    }
+
+    /// The values that another PC that edits has not heard yet. None for everybody else, and when there is nothing new.
+    fn read_as_editor(&mut self) -> Option<Value> {
+        let (asked, reading) = self.editor.as_mut()?;
+        let now = self.values.connections.asked_by(&self.id);
+        if !Arc::ptr_eq(&now, asked) {
+            (*asked, *reading) = (now, Reading::default());
+        }
+        let mut told = reading.next(&self.values, asked, true)?;
+        Some(json!({ "at": clock::millis(), "set": told["values"].take() }))
     }
 
     /// Its last word, when the server is at another port than the one it came by.
@@ -184,9 +209,11 @@ impl Feed {
                         self.new_names.notify_one();
                         return Some(said);
                     }
-                    let asked = self.values.connections.asked_by(&self.id);
-                    let listener = &mut self.listener;
-                    self.values.look(|held, _, _| listener.ask(held, asked));
+                    if self.editor.is_none() {
+                        let asked = self.values.connections.asked_by(&self.id);
+                        let listener = &mut self.listener;
+                        self.values.look(|held, _, _| listener.ask(held, asked));
+                    }
                     self.has_slow = true;
                     continue;
                 }
@@ -242,6 +269,15 @@ impl Feed {
     fn open(&mut self) -> Vec<u8> {
         let open =
             json!({ "connection": self.id, "version": VERSION, "every": EVERY.as_millis() as u64 });
+        if self.editor.is_some() {
+            let mut said = Vec::new();
+            event(&mut said, "open", &open);
+            let values = self.read_as_editor();
+            let mut values = values.unwrap_or_else(|| json!({ "at": clock::millis(), "set": {} }));
+            values["full"] = true.into();
+            event(&mut said, "values", &values);
+            return said;
+        }
         let asked = self.values.connections.asked_by(&self.id);
         let listener = &mut self.listener;
         let may = self.display.as_mut().and_then(Hearing::may);
@@ -264,6 +300,18 @@ impl Feed {
     }
 
     fn message(&mut self, slow: bool, heartbeat: bool) -> Option<Vec<u8>> {
+        if self.editor.is_some() {
+            let mut said = Vec::new();
+            if let Some(files) = self.files.as_mut().filter(|files| files.has_news) {
+                changed(&mut said, files, true);
+            }
+            let values = slow.then(|| self.read_as_editor()).flatten();
+            let still = || heartbeat.then(|| json!({ "at": clock::millis() }));
+            if let Some(values) = values.or_else(still) {
+                event(&mut said, "values", &values);
+            }
+            return (!said.is_empty()).then_some(said);
+        }
         let (values, listener) = (&self.values, &mut self.listener);
         let may = self.display.as_mut().and_then(Hearing::may);
         let mut news = values.look(|held, at, now| {
@@ -279,7 +327,7 @@ impl Feed {
             display.own(&mut news, &self.listener);
         }
         if let Some(files) = self.files.as_mut().filter(|files| files.has_news) {
-            changed(&mut said, files);
+            changed(&mut said, files, false);
         }
         events(&mut said, &mut news);
         if said.is_empty() && heartbeat {

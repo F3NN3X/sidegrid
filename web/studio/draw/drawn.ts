@@ -5,6 +5,7 @@ import type { Screen, ThemeChanges, WireOwnScreen } from "../../formats/types.ts
 import { files } from "../files/use.ts";
 import { ask } from "../server.ts";
 import { AGAIN, type Around, isAway, type Part, useAround } from "./around.ts";
+import { withExamplesKnown } from "./examples.ts";
 
 /** In Edit any value can be asked for, whatever the screen names now: a name of so many parts, each of them anything. */
 const EVERYTHING = Array.from({ length: 12 }, (_, i) =>
@@ -154,7 +155,7 @@ export function useDrawn(screen: Screen | undefined, display: AsDisplay): Drawn 
       commands,
       units,
     };
-    return { own, known, units };
+    return { own, known: withExamplesKnown(known), units };
   }, [
     screen,
     display,

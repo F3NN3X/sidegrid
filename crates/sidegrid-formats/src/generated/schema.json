@@ -13148,7 +13148,7 @@
               },
               "island": {
                 "type": "boolean",
-                "description": "Its island can be seen."
+                "description": "Its island can be seen. Another PC that edits isn't told, and gets an empty page."
               }
             },
             "required": [
@@ -13476,6 +13476,18 @@
       "required": [
         "google"
       ],
+      "additionalProperties": false
+    },
+    "WireGiveScreen": {
+      "title": "WireGiveScreen",
+      "description": "The body of PUT /api/displays/{id}/screen.",
+      "type": "object",
+      "properties": {
+        "screen": {
+          "$ref": "#/$defs/PartName",
+          "description": "What the display shows from now on. Left out: what the settings say for those without a screen of their own."
+        }
+      },
       "additionalProperties": false
     },
     "WireGuide": {
@@ -15696,7 +15708,8 @@
           "type": "string",
           "enum": [
             "display",
-            "remote"
+            "remote",
+            "editor"
           ],
           "description": "What it was let in as."
         },
@@ -15718,7 +15731,7 @@
     },
     "WirePairing": {
       "title": "WirePairing",
-      "description": "The body of POST /api/displays/pair and POST /api/remotes/pair: the code that a display or a remote shows.",
+      "description": "The body of POST /api/displays/pair, POST /api/remotes/pair and POST /api/editors/pair: the code that a display, a remote or another PC shows.",
       "type": "object",
       "properties": {
         "code": {
@@ -16065,7 +16078,7 @@
     },
     "WireRemotes": {
       "title": "WireRemotes",
-      "description": "GET /api/remotes: what can control the displays with a key of its own.",
+      "description": "GET /api/remotes: what can control the displays with a key of its own, and the other PCs that may edit.",
       "type": "object",
       "properties": {
         "remotes": {
@@ -16092,6 +16105,10 @@
                 "type": "boolean",
                 "description": "It may read values, but never private ones."
               },
+              "edits": {
+                "type": "boolean",
+                "description": "It is no remote but another PC that may edit."
+              },
               "left": {
                 "type": "integer",
                 "description": "The port where its key was good last. The server left that one, or another program had it, so it has to be let in again. Left out: its key is good."
@@ -16102,7 +16119,8 @@
               "title",
               "since",
               "connected",
-              "reads"
+              "reads",
+              "edits"
             ],
             "additionalProperties": false
           }

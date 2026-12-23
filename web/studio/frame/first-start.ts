@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { isEditor } from "../editor.ts";
 import { ask, onServer } from "../server.ts";
 import { address, go } from "./address.ts";
 
@@ -39,7 +40,7 @@ const wasSent = location.hash.length > 1;
 /** Goes there by itself when nobody has been through it. `usual` is where the studio opens: whoever is somewhere else by then stays. */
 export function useFirstStart(usual: string) {
   useEffect(() => {
-    if (wasSent) return;
+    if (wasSent || isEditor) return;
     let isAsked = false;
     return onServer(async () => {
       if (isAsked) return;

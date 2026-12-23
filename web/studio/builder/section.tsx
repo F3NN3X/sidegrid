@@ -4,6 +4,7 @@ import { Button } from "../../ui/button.tsx";
 import { Empty } from "../../ui/note.tsx";
 import { type Around, useAround } from "../draw/around.ts";
 import { Old } from "../draw/where.tsx";
+import { isHeld, NO_CHANGE } from "../editor.ts";
 import { idOf } from "../files/own.ts";
 import { troubleOf } from "../files/trouble.ts";
 import { files } from "../files/use.ts";
@@ -31,6 +32,7 @@ export default function Builder({ rest: [from = "", id = "", screen, card] }: Se
   const name = `${from}/${id}`;
   if (!around) return <Nothing />;
   const doc = around.widgets.get(name)?.doc;
+  if (isHeld(doc)) return <Nothing title="This widget can't be changed here">{NO_CHANGE}</Nothing>;
   const given = { around, name, from: { screen, card }, isFile, onFile };
   if (name.startsWith(MINE)) return <Own key={name} {...given} />;
   if (doc) return <Other key={name} {...given} widget={doc} />;

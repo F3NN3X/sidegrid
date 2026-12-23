@@ -187,11 +187,11 @@ impl Connections {
         })
     }
 
-    /// Whether this remote is connected now.
+    /// Whether this remote, or this other PC that edits, is connected now.
     pub fn has_remote(&self, remote: &str) -> bool {
         let all = self.all();
         let mut callers = all.values().map(|page| &page.caller);
-        callers.any(|caller| matches!(caller, Caller::Remote { id, .. } if id == remote))
+        callers.any(|caller| matches!(caller, Caller::Remote { id, .. } | Caller::Editor { id, .. } if id == remote))
     }
 
     /// Has the pages load anew that are open now, of one display or of all.
@@ -275,7 +275,8 @@ impl Connections {
 
 /// A new connection that listens to these names. None when there are too many. `writing` is set while the other side takes nothing.
 /// `told` is what the display it is for is told, and `shows_asks` that its page has a place for what the coding agents ask.
-/// `files`: it is told of the files that change, which only the app is. It came by this port.
+/// `files`: it is told of the files that change, which only the app is, and of its own kinds another PC that edits. That one is told the
+/// values as a remote is. It came by this port.
 pub fn connect(
     values: &Arc<Values>,
     patterns: Vec<Pattern>,
@@ -285,16 +286,18 @@ pub fn connect(
     line: (Arc<Writing>, u16),
     stop: Stop,
 ) -> Option<Feed> {
+    let is_editor = matches!(caller, Caller::Editor { .. });
     let is_shut_in = caller != Caller::App;
     // What an agent asks is only for a display, and never for the app that looks at one.
     let shows_asks = shows_asks && matches!(caller, Caller::Display { .. });
     let asks = shows_asks.then(|| values.asks.hear());
     let connections = &values.connections;
-    let (id, new) = connections.enter(patterns, caller, shows_asks, false)?;
+    let (id, new) = connections.enter(patterns, caller, shows_asks, is_editor)?;
     let told = told.map(|told| Hearing::new(told, is_shut_in, asks));
-    let files = files.filter(|_| !is_shut_in);
+    let files = files.filter(|_| !is_shut_in || is_editor);
     let hears = (told, files);
-    Some(Feed::new(Arc::clone(values), id, new, hears, line, stop))
+    let feed = Feed::new(Arc::clone(values), id, new, hears, line, stop);
+    Some(if is_editor { feed.of_editor() } else { feed })
 }
 
 #[cfg(test)]

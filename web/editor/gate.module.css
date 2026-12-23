@@ -1,0 +1,45 @@
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-content: center;
+  overflow: auto;
+  padding: 24px;
+  background: var(--desk);
+}
+
+.card {
+  display: grid;
+  gap: 14px;
+  width: min(440px, 100vw - 48px);
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--tray);
+}
+
+.card h1 {
+  font-size: 18px;
+}
+
+.card p {
+  color: var(--dim);
+}
+
+.code {
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--field);
+  font:
+    600 34px / 1.2 "Geist Mono",
+    monospace;
+  letter-spacing: 0.22em;
+  text-align: center;
+  text-indent: 0.22em;
+  user-select: text;
+}
+
+.card a {
+  color: var(--text);
+}

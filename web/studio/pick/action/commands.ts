@@ -29,7 +29,9 @@ export function offered(
       return [{ name: about.name, about, of: source?.title ?? inWords(about.of), lack: lackOf(source?.reader) }];
     }
     const from = `pkg.${about.of}`;
-    const own = connections.filter((one) => one.of === from && (!about.connection || one.kind === about.connection));
+    const own = connections.filter(
+      (one) => one.of === from && (!about.connection || !one.kind || one.kind === about.connection),
+    );
     if (own.length === 0)
       return [{ about, of: packages[about.of] ?? about.of, lack: "Add a connection under Data sources first" }];
     return own.map(({ id, name }) => ({

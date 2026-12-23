@@ -27,6 +27,11 @@ impl From<NotIn> for Wrong {
                 "no-window",
                 "This display is no window on a monitor.",
             ),
+            NotIn::NoEditors => (
+                Is::CONFLICT,
+                "edit-off",
+                "Switch on \"Other PCs may edit\" first, in Settings under Network.",
+            ),
             NotIn::Pairing(Refused::Failed) => return Self::failed(),
             NotIn::Most => (
                 Is::CONFLICT,
@@ -133,11 +138,22 @@ pub async fn remote(State(shared): App, body: Bytes) -> Answer {
     Ok(json(StatusCode::CREATED, &WireLetIn { id }))
 }
 
+/// Another PC, which may edit from then on.
+pub async fn editor(State(shared): App, body: Bytes) -> Answer {
+    let pairing: WirePairing = said(&body)?;
+    let pair = move |shared: &Shared| {
+        let title = title(&pairing, "PC");
+        shared.displays.pair_editor(&pairing.code, &title)
+    };
+    let id = write(&shared, pair).await?;
+    Ok(json(StatusCode::CREATED, &WireLetIn { id }))
+}
+
 pub async fn remotes(State(shared): App) -> Answer {
     let connections = &shared.values.connections;
     let one = |r: Remote| {
         let is_connected = connections.has_remote(&r.id);
-        let mut told = value!({ "id": r.id, "title": r.title, "since": r.since, "connected": is_connected, "reads": r.reads });
+        let mut told = value!({ "id": r.id, "title": r.title, "since": r.since, "connected": is_connected, "reads": r.reads, "edits": r.edits });
         if let Some(port) = r.left {
             told["left"] = port.into();
         }

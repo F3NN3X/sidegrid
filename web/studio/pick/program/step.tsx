@@ -1,5 +1,6 @@
 import { Button } from "../../../ui/button.tsx";
 import { Note } from "../../../ui/note.tsx";
+import { isEditor, ONLY_HERE } from "../../editor.ts";
 import { useFile } from "../../files/use.ts";
 import { Line } from "../../form/line.tsx";
 import { Opener } from "../opener.tsx";
@@ -8,8 +9,21 @@ import { Exact } from "./exact.tsx";
 import { useStarts } from "./known.ts";
 import { calledBy, switchedOn } from "./list.ts";
 
+interface Props {
+  id: string;
+  onChoose: (id: string) => void;
+}
+
+/** Which programs there are, and which of them may start, another PC isn't told. */
+const Elsewhere = ({ id }: Props) => (
+  <Note>
+    <p>{id === "" ? "No program is chosen yet." : `It starts “${calledBy(id)}”, if that is allowed there.`}</p>
+    <p>{ONLY_HERE}</p>
+  </Note>
+);
+
 /** Which program a step starts, all of what that is, and why it would start nothing now. */
-export function ProgramStep({ id, onChoose }: { id: string; onChoose: (id: string) => void }) {
+function Step({ id, onChoose }: Props) {
   const { file, doc } = useFile("settings");
   const starts = useStarts(false, doc?.safety);
   const { approved = [], commands, try: isTrial } = doc?.safety ?? {};
@@ -68,3 +82,5 @@ export function ProgramStep({ id, onChoose }: { id: string; onChoose: (id: strin
     </>
   );
 }
+
+export const ProgramStep = isEditor ? Elsewhere : Step;

@@ -9115,7 +9115,7 @@ export interface WireDisplay {
   waits?: number;
   brightness: number;
   /**
-   * Its island can be seen.
+   * Its island can be seen. Another PC that edits isn't told, and gets an empty page.
    */
   island: boolean;
 }
@@ -9320,6 +9320,15 @@ export interface WireGetFont {
    * Its name there, as the list has it that comes with the app.
    */
   google: string;
+}
+/**
+ * The body of PUT /api/displays/{id}/screen.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireGiveScreen".
+ */
+export interface WireGiveScreen {
+  screen?: PartName;
 }
 /**
  * The answer to POST /api/files/themes/{id}/guide: the folder of the theme, with a guide for an agent in it.
@@ -10756,7 +10765,7 @@ export interface WirePaired {
   /**
    * What it was let in as.
    */
-  as: "display" | "remote";
+  as: "display" | "remote" | "editor";
   /**
    * Its id.
    */
@@ -10767,7 +10776,7 @@ export interface WirePaired {
   key: string;
 }
 /**
- * The body of POST /api/displays/pair and POST /api/remotes/pair: the code that a display or a remote shows.
+ * The body of POST /api/displays/pair, POST /api/remotes/pair and POST /api/editors/pair: the code that a display, a remote or another PC shows.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WirePairing".
@@ -10969,7 +10978,7 @@ export interface WireRemoteReads {
   reads: boolean;
 }
 /**
- * GET /api/remotes: what can control the displays with a key of its own.
+ * GET /api/remotes: what can control the displays with a key of its own, and the other PCs that may edit.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireRemotes".
@@ -10992,6 +11001,10 @@ export interface WireRemote {
    * It may read values, but never private ones.
    */
   reads: boolean;
+  /**
+   * It is no remote but another PC that may edit.
+   */
+  edits: boolean;
   /**
    * The port where its key was good last. The server left that one, or another program had it, so it has to be let in again. Left out: its key is good.
    */

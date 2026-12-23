@@ -1,4 +1,4 @@
-//! The remotes: how one is let in and sent away, and the file they are in.
+//! The remotes, and beside them the other PCs that may edit: how one is let in and sent away, and the file they are in.
 use super::{Displays, NotAway, NotIn, Remote, lock, new_id};
 use crate::clock;
 use crate::log;
@@ -46,32 +46,54 @@ impl Displays {
             .flatten()
             .map_or_else(|| known.remotes.clone(), |found| found.remotes);
         if known.are_remotes_read {
-            // The file can still say that one may read values that was told it may not.
-            for remote in &mut remotes {
-                let mut own = known.remotes.iter();
-                remote.reads &= own.any(|own| own.id == remote.id && own.reads);
-            }
+            remotes.retain_mut(|remote| {
+                let own = known.remotes.iter().find(|own| own.id == remote.id);
+                // The file can still say that one may read values that was told it may not.
+                remote.reads &= own.is_some_and(|own| own.reads);
+                // None becomes another PC that edits because its file says so, and nothing else either.
+                !remote.edits || own.is_some_and(|own| own.edits)
+            });
         }
         known.is_behind |= known.leave_remotes(&mut remotes);
         Ok(remotes)
     }
 
     pub fn pair_remote(&self, code: &str, title: &str, reads: bool) -> Result<String, NotIn> {
-        self.pair(code, "remote", |hash| {
+        self.pair_as("remote", code, title, reads)
+    }
+
+    /// Lets in another PC, which may edit from then on. Only while the user lets any.
+    pub fn pair_editor(&self, code: &str, title: &str) -> Result<String, NotIn> {
+        if !self.may_edit() {
+            return Err(NotIn::NoEditors);
+        }
+        self.pair_as("editor", code, title, false)
+    }
+
+    fn pair_as(
+        &self,
+        kind: &'static str,
+        code: &str,
+        title: &str,
+        reads: bool,
+    ) -> Result<String, NotIn> {
+        let edits = kind == "editor";
+        self.pair(code, kind, |hash| {
             let _files = lock(&self.files);
             let mut remotes = self.stored_remotes()?;
             // The same one, let in again.
-            remotes.retain(|r| r.left.is_none() || r.title != title);
+            remotes.retain(|r| r.left.is_none() || r.title != title || r.edits != edits);
             if remotes.len() >= MOST_REMOTES {
                 return Err(NotIn::Most);
             }
-            let id = new_id(title, "remote", |id| remotes.iter().any(|r| r.id == id));
+            let id = new_id(title, kind, |id| remotes.iter().any(|r| r.id == id));
             remotes.push(Remote {
                 id: id.clone(),
                 title: title.to_string(),
                 key: hash.to_string(),
                 since: clock::iso(clock::now()),
                 reads,
+                edits,
                 left: None,
             });
             self.keep_remotes(remotes)?;
@@ -87,7 +109,7 @@ impl Displays {
         let title = {
             let mut known = lock(&self.known);
             let mut all = known.remotes.iter_mut();
-            let own = all.find(|r| r.id == id && r.left.is_none());
+            let own = all.find(|r| r.id == id && r.left.is_none() && !r.edits);
             let own = own.ok_or(NotAway::Missing)?;
             own.reads &= reads;
             let title = own.title.clone();
@@ -143,8 +165,8 @@ impl Displays {
         }
     }
 
-    /// Ends every connection of a display or a remote that isn't among them any more, and has those of the remotes read values or not.
-    pub(super) fn end_others(&self) {
+    /// Ends every connection of who isn't among them any more, or may not edit any more, and has those of the remotes read values or not.
+    pub fn end_others(&self) {
         let connections = &self.values.connections;
         connections.keep(|caller| self.still(caller));
         connections.let_read(|caller| self.reads(caller));

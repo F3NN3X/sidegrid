@@ -27,7 +27,13 @@ pub async fn read(State(shared): App, Extension(caller): Extension<Caller>, uri:
         // One of a row is of the list: who may see that, may see it.
         may.value(&name) || shared.values.list_of(&name).is_some_and(|l| may.value(l))
     };
-    if shared.may(&caller).is_some_and(|its| !may(its)) {
+    if matches!(caller, Caller::Editor { .. }) {
+        // Nothing tells one that is private from one that isn't there.
+        let list = shared.values.list_of(&name).unwrap_or(&name);
+        if !shared.values.is_open(list) {
+            return Err(not_kept());
+        }
+    } else if shared.may(&caller).is_some_and(|its| !may(its)) {
         return Err(not_on_it());
     }
     if !shared.values.has_history(&name) {

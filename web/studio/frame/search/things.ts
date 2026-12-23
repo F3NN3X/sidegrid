@@ -3,12 +3,13 @@ import articles from "virtual:help/list";
 import type { WireConnectionKind } from "../../../formats/types.ts";
 import type { Around } from "../../draw/around.ts";
 import { lastOpen, ownOf } from "../../draw/own.ts";
+import { isEditor } from "../../editor.ts";
 import { openHelp } from "../../help/open.ts";
 import { widgetsOf } from "../../pick/widget/kinds.ts";
 import { go } from "../address.ts";
 import { openSettings } from "../app.ts";
 import { chooseFile } from "../open/files.tsx";
-import { SECTIONS } from "../sections.ts";
+import { isShut, SECTIONS } from "../sections.ts";
 import type { Thing } from "./find.ts";
 import { offersNow } from "./offers.ts";
 
@@ -23,9 +24,16 @@ const action = (title: string, run: () => void): Thing => ({ id: `do:${title}`, 
 
 function places(): Thing[] {
   return [
-    ...SECTIONS.filter(({ of }) => !of).map(({ id, title }) => section(id, title, () => go(id))),
-    section("settings", "Settings", () => openSettings()),
+    ...SECTIONS.filter(({ id, of }) => !of && !isShut(id)).map(({ id, title }) => section(id, title, () => go(id))),
     section("help", "Help", () => openHelp()),
+    // What another PC can't do isn't offered there.
+    ...(isEditor ? [] : placesHere()),
+  ];
+}
+
+function placesHere(): Thing[] {
+  return [
+    section("settings", "Settings", () => openSettings()),
     section("values", "All values", () => go("sources", "values")),
     section("connections", "Connections", () => go("sources", "connections")),
     section("agents", "Coding agents", () => go("sources", "agents")),
@@ -38,7 +46,7 @@ function things(shortcuts: () => void): Thing[] {
     action("New widget", () => go("builder", "new")),
     action("Open a file…", chooseFile),
     ...offersNow().map(({ title, run }) => action(title, run)),
-    action("Go through the first start again", () => go("first-run")),
+    ...(isEditor ? [] : [action("Go through the first start again", () => go("first-run"))]),
     action("Keyboard shortcuts", shortcuts),
   ];
 }
@@ -96,6 +104,16 @@ function connectionsOf(around: Around, kinds: readonly WireConnectionKind[]): Th
   return [...there, ...free];
 }
 
+const valuesOf = (around: Around): Thing[] =>
+  around.known.map((value) => ({
+    id: `value:${value.id}`,
+    kind: "Value" as const,
+    title: value.label,
+    about: around.sources.find(({ id }) => id === value.source)?.title,
+    more: `${value.id} ${value.given ?? ""}`,
+    run: () => go("sources", "values", "open", value.id),
+  }));
+
 const help = (): Thing[] =>
   articles.map(({ id, title, headings }) => ({
     id: `help:${id}`,
@@ -115,7 +133,7 @@ export function allThings(
   if (!around) return always;
   return [
     ...always,
-    ...connectionsOf(around, kinds),
+    ...(isEditor ? [] : [...connectionsOf(around, kinds), ...valuesOf(around)]),
     ...screensOf(around),
     ...widgetsOf(around).map((one) => ({
       id: `widget:${one.name}`,
@@ -125,13 +143,5 @@ export function allThings(
       run: () => go("widgets", "open", one.name),
     })),
     ...themesOf(around),
-    ...around.known.map((value) => ({
-      id: `value:${value.id}`,
-      kind: "Value" as const,
-      title: value.label,
-      about: around.sources.find(({ id }) => id === value.source)?.title,
-      more: `${value.id} ${value.given ?? ""}`,
-      run: () => go("sources", "values", "open", value.id),
-    })),
   ];
 }

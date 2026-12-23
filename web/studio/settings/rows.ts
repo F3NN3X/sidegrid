@@ -167,6 +167,14 @@ const ALL = [
     path: "network.others",
   },
   {
+    id: "edit",
+    group: "network",
+    title: "Other PCs may edit",
+    hint: "A PC that you let in by its code, under Screens, can change your screens, widgets, themes and library in its browser. Off: only this PC, and whoever is connected is out at once.",
+    words: "studio laptop remote edit browser",
+    path: "network.edit",
+  },
+  {
     id: "port",
     group: "network",
     title: "Port",

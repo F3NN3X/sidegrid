@@ -91,6 +91,7 @@ export const WAYS: Record<RowId, Way> = {
   server: { Whole: Running },
   restart: { control: onOff(true) },
   others: { Whole: Others },
+  edit: { control: onOff(false) },
   port: { Whole: Port },
   names: { control: lines({ placeholder: "desk.lan", read: nameOf, what: "the name" }), isTall: true },
   pages: {

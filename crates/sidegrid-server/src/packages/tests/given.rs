@@ -357,6 +357,7 @@ fn nothing_private_leaves_and_somebody_else_can_use_it() {
                     (&chosen, &BTreeMap::new()),
                     &BTreeMap::new(),
                 );
+                Ok(())
             },
         )
     };
@@ -567,6 +568,7 @@ fn a_widget_by_itself_goes_and_is_somebody_elses_own_then() {
                 (&none, &none),
                 &BTreeMap::new(),
             );
+            Ok(())
         })
     };
     let ids: Vec<String> = all

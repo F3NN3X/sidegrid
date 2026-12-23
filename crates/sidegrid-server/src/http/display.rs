@@ -145,7 +145,7 @@ pub async fn theme_file(
     Ok((headers, read.await?).into_response())
 }
 
-/// A picture of a widget that is on the screen, as `files/<name>` in the widget. The app gets its script too: a display has that with its
+/// A picture of a widget that is on the screen, as `files/<name>` in the widget. The studio gets its script too: a display has that with its
 /// screen.
 pub async fn widget_file(
     State(shared): App,
@@ -157,7 +157,8 @@ pub async fn widget_file(
         return Err(not_on_it());
     }
     let folder = part_folder(shared.store.root(), &name, "widgets");
-    if caller == Caller::App && file == SCRIPT && shared.values.may_run() {
+    let is_studio = matches!(caller, Caller::App | Caller::Editor { .. });
+    if is_studio && file == SCRIPT && shared.values.may_run() {
         let read = shared.files(move |store| {
             // One whose files are others now than those the user said yes to doesn't run.
             let is_used =

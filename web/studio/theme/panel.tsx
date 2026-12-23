@@ -7,6 +7,7 @@ import { Note } from "../../ui/note.tsx";
 import { Segments } from "../../ui/segments.tsx";
 import { Switch } from "../../ui/switch.tsx";
 import { useMistake } from "../draw/worn.ts";
+import { isEditor } from "../editor.ts";
 import { FormProvider } from "../form/around.tsx";
 import { Fold } from "../form/fold.tsx";
 import { Form } from "../form/form.tsx";
@@ -91,7 +92,9 @@ export function Panel(props: Props) {
               Save as theme
             </Button>
             <Button onClick={() => onAsk("others")}>Put on other screens</Button>
-            {name.startsWith("mine/") && <Button onClick={() => onAsk("agent")}>Go on with an agent</Button>}
+            {name.startsWith("mine/") && !isEditor && (
+              <Button onClick={() => onAsk("agent")}>Go on with an agent</Button>
+            )}
           </Buttons>
         </Group>
       )}
@@ -106,7 +109,7 @@ function Gone({ theming: { choice, title, drawn } }: { theming: Theming }) {
     from === "mine"
       ? `${title} isn't there any more. It was deleted, or its folder “${id}” has another name now.`
       : drawn.own.lacks?.[from]
-        ? `${title} isn't there now, because its package ${from} is missing or can't be used. Marketplace says more about it.`
+        ? `${title} isn't there now, because its package ${from} is missing or can't be used.${isEditor ? "" : " Marketplace says more about it."}`
         : `${title} isn't there any more: ${from === "sidegrid" ? "Sidegrid" : `its package ${from}`} no longer has it.`;
   return (
     <>

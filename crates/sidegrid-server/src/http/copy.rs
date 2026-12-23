@@ -1,10 +1,11 @@
 //! A copy of a screen, a widget or a theme, with its files, as one of the user's own.
 use super::answer::{Answer, Wrong};
-use super::{Shared, copy_alerts, files, said};
+use super::{Shared, copy_alerts, editors, files, said};
+use crate::displays::Caller;
 use crate::log;
 use crate::store::{Doc, Kind, Refused, Store};
 use axum::body::Bytes;
-use axum::extract::{Path, State};
+use axum::extract::{Extension, Path, State};
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 use sidegrid_formats::types::{Id, WireMakeCopy};
@@ -18,12 +19,23 @@ const SIDE: std::ops::RangeInclusive<i64> = 100..=16384;
 
 pub async fn copy(
     State(shared): State<Arc<Shared>>,
+    Extension(caller): Extension<Caller>,
     Path((kind, id)): Path<(String, String)>,
     body: Bytes,
 ) -> Answer {
     let kind = Kind::named(&kind)?;
     let to = Doc::new(kind, Some(&id))?;
     let asked: WireMakeCopy = said(&body)?;
+    let is_editor = matches!(caller, Caller::Editor { .. });
+    let has_more = asked.alerts == Some(true) || !asked.connections.is_empty();
+    if is_editor && (has_more || !asked.pages.is_empty()) {
+        // Alerts and connections are none of another PC.
+        return Err(Wrong::only_here());
+    }
+    if is_editor {
+        editors::may_call(asked.title.as_ref().map_or("", |title| title.as_str()))?;
+        editors::may_add(&shared, &caller, 0).await?;
+    }
     let fits = |px: i64| SIDE.contains(&px);
     if asked
         .size
@@ -44,12 +56,15 @@ pub async fn copy(
     let pages: OnPages = asked.pages.iter().map(on_page).collect();
     let copy = Arc::clone(&shared).files(move |store| {
         let only = match kind {
-            Kind::Screens => only_ones(store, &chosen, &pages)?,
+            Kind::Screens if !is_editor => only_ones(store, &chosen, &pages)?,
             _ => BTreeMap::new(),
         };
         let from = asked.from.to_string();
         let alerts = RefCell::new((Vec::new(), Vec::new()));
         let saved = store.copy(&from, &to, &|root, doc| {
+            if is_editor {
+                editors::may_copy(kind, doc)?;
+            }
             let unsure = copied(
                 root,
                 kind.word(),
@@ -69,6 +84,7 @@ pub async fn copy(
             if let Some(size) = asked.size.as_ref().filter(|_| kind == Kind::Screens) {
                 doc["size"] = json!(size);
             }
+            Ok(())
         })?;
         let (alerts, unsure) = alerts.into_inner();
         let added = match asked.alerts == Some(true) && !alerts.is_empty() {

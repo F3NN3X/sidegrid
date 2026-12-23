@@ -5,14 +5,16 @@ import { icons } from "./tools/icons.mjs";
 import { THIS } from "./tools/release/names.mjs";
 import { shapes } from "./tools/shapes.mjs";
 
-/** Two pages: the studio in the app, and the page a display opens. What they ask goes on to the server, on its usual port. */
+/** Three pages: the studio in the app, the page a display opens, and the way to the studio for another PC. What they ask goes on to the server, on its usual port. */
 export default defineConfig({
   root: "web",
   plugins: [react(), icons(), shapes(), help()],
   build: {
     outDir: "../dist",
     emptyOutDir: true,
-    rolldownOptions: { input: { studio: "web/studio/index.html", screen: "web/screen/index.html" } },
+    rolldownOptions: {
+      input: { studio: "web/studio/index.html", screen: "web/screen/index.html", editor: "web/editor/index.html" },
+    },
   },
   // The worker for scripts is one file, in a folder the server knows: what runs there has rules of its own (http/headers.rs).
   worker: {

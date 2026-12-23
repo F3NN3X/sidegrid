@@ -1,15 +1,17 @@
 //! `/api/files`: the user's documents. An answer has the version as its `ETag`, and a change says in `If-Match` which version it was
 //! made from, or `If-None-Match: *` when it is new.
-use super::Shared;
 use super::answer::{Answer, Wrong, findings, json, raw_json};
+use super::{Shared, editors};
+use crate::displays::Caller;
 use crate::store::{Doc, Kind, MadeFrom, Read, Refused, Saved, Store};
 use axum::body::Bytes;
-use axum::extract::{Path, State};
+use axum::extract::{Extension, Path, State};
 use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use sidegrid_formats::types::{
     WireChecked, WireFile, WireFiles, WireGuide, WirePicture, WireSaved,
 };
+use sidegrid_sources::Host;
 use std::sync::Arc;
 
 /// Which backup was put back last, in the answer to a read, also when there is no such file. Whoever saves can say which one it knows of, and is told `stale` when there
@@ -130,11 +132,14 @@ pub async fn kind(State(shared): App, Path(kind): Path<String>) -> Answer {
 
 pub async fn save_only(
     State(shared): App,
+    Extension(caller): Extension<Caller>,
     Path(kind): Path<String>,
     headers: HeaderMap,
     body: Bytes,
 ) -> Answer {
     let doc = Doc::new(Kind::named(&kind)?, None)?;
+    editors::may_add(&shared, &caller, body.len()).await?;
+    editors::may_say(&shared, &caller, &doc, || serde_json::from_slice(&body)).await?;
     write(shared, doc, &headers, body).await
 }
 
@@ -144,16 +149,45 @@ pub async fn one(State(shared): App, Path((kind, id)): Name) -> Answer {
 
 pub async fn save(
     State(shared): App,
+    Extension(caller): Extension<Caller>,
     Path((kind, id)): Name,
     headers: HeaderMap,
     body: Bytes,
 ) -> Answer {
     let doc = Doc::new(Kind::named(&kind)?, Some(&id))?;
+    editors::may_add(&shared, &caller, body.len()).await?;
+    editors::may_say(&shared, &caller, &doc, || serde_json::from_slice(&body)).await?;
     write(shared, doc, &headers, body).await
 }
 
-pub async fn delete(State(shared): App, Path((kind, id)): Name, headers: HeaderMap) -> Answer {
+/// Why another PC that edits can't delete this screen: the files that name it are none of its, and can't be saved any more without it.
+fn needed(shared: &Shared, screen: &str) -> Result<(), Wrong> {
+    let displays = shared.displays.all();
+    let say = if displays.iter().any(|d| d["screen"] == screen) {
+        "A display is set to show it. Give that one another screen first."
+    } else if shared
+        .values
+        .setting("screen")
+        .is_some_and(|usual| usual == screen)
+    {
+        "Displays without a screen of their own show it. That is chosen on the PC that runs Sidegrid."
+    } else {
+        return Ok(());
+    };
+    Err(Wrong::new(StatusCode::CONFLICT, "used", say))
+}
+
+pub async fn delete(
+    State(shared): App,
+    Extension(caller): Extension<Caller>,
+    Path((kind, id)): Name,
+    headers: HeaderMap,
+) -> Answer {
     let doc = Doc::new(Kind::named(&kind)?, Some(&id))?;
+    if doc.kind == Kind::Screens && matches!(caller, Caller::Editor { .. }) {
+        needed(&shared, &format!("mine/{id}"))?;
+    }
+    editors::may_delete(&shared, &caller, &doc).await?;
     let from = made_from(&headers)?;
     let delete = Arc::clone(&shared).files(move |store| store.delete(&doc, &from));
     delete.await?;
@@ -162,11 +196,17 @@ pub async fn delete(State(shared): App, Path((kind, id)): Name, headers: HeaderM
 }
 
 /// The one that was thrown away in the version of `If-Match`, as it was, and with this name from now on.
-pub async fn put_back(State(shared): App, Path((kind, id)): Name, headers: HeaderMap) -> Answer {
+pub async fn put_back(
+    State(shared): App,
+    Extension(caller): Extension<Caller>,
+    Path((kind, id)): Name,
+    headers: HeaderMap,
+) -> Answer {
     let doc = Doc::new(Kind::named(&kind)?, Some(&id))?;
     let MadeFrom::Version(version) = made_from(&headers)? else {
         return Err(Wrong::missing());
     };
+    editors::may_put_back(&shared, &caller, &doc, &version).await?;
     let put = Arc::clone(&shared).files(move |store| store.put_back(&doc, &version));
     saved(&shared, StatusCode::CREATED, put.await?).await
 }
@@ -218,11 +258,17 @@ pub async fn guide(State(shared): App, Path((kind, id)): Name) -> Answer {
 }
 
 /// A picture beside a screen: the body is the picture itself.
-pub async fn picture(State(shared): App, Path((kind, id)): Name, body: Bytes) -> Answer {
+pub async fn picture(
+    State(shared): App,
+    Extension(caller): Extension<Caller>,
+    Path((kind, id)): Name,
+    body: Bytes,
+) -> Answer {
     if Kind::named(&kind)? != Kind::Screens {
         return Err(Wrong::missing());
     }
     let screen = Doc::new(Kind::Screens, Some(&id))?;
+    editors::may_add(&shared, &caller, body.len()).await?;
     let keep = shared.files(move |store| store.picture(&screen, &body));
     let picture = keep.await?;
     Ok(json(StatusCode::CREATED, &WirePicture { picture }))

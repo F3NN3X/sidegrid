@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Dot, type State } from "../../ui/dot.tsx";
 import { Pop } from "../../ui/pop.tsx";
+import { isEditor } from "../editor.ts";
 import { useDisplays } from "./displays.ts";
 import styles from "./status.module.css";
 import { StatusPanel } from "./status-panel.tsx";
@@ -20,6 +21,14 @@ export function Status() {
   const [by, setBy] = useState<Element>();
   /** Whether it was open when it was pressed: the press has closed it by then. */
   const was = useRef(false);
+  // What it opens is done on the PC that runs Sidegrid.
+  if (isEditor)
+    return (
+      <div className={styles.status}>
+        <Dot state={state} />
+        <span>{words}</span>
+      </div>
+    );
   return (
     <>
       <button

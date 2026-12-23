@@ -4,6 +4,7 @@ import type { WireConnectionKind, WireConnectionKinds } from "../../../formats/t
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Text } from "../../../ui/field.tsx";
 import { useAround } from "../../draw/around.ts";
+import { isEditor } from "../../editor.ts";
 import { useFile } from "../../files/use.ts";
 import { useAlertsNow } from "../../rules/alerts/now.ts";
 import { ask } from "../../server.ts";
@@ -41,7 +42,7 @@ function useKinds() {
 }
 
 /** What can be done on the displays and with the alerts, as the server says they are. */
-function useRightNow() {
+function useAllNow() {
   const displays = useDisplays();
   const { doc: own } = useFile("displays");
   const alerts = useAlertsNow("");
@@ -51,6 +52,10 @@ function useRightNow() {
     [displays, own, isMuted],
   );
 }
+
+const NONE: Thing[] = [];
+/** Another PC does none of it. */
+const useRightNow = isEditor ? () => NONE : useAllNow;
 
 interface Props {
   onClose: () => void;

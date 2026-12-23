@@ -21,6 +21,7 @@ import type {
   WireValueList,
 } from "../../formats/types.ts";
 import { seldom } from "../../screen/seldom.ts";
+import { isEditor } from "../editor.ts";
 import { onAgain, theLive } from "../live.ts";
 import { ask, onServer } from "../server.ts";
 
@@ -244,6 +245,13 @@ function begin() {
 const wondering = seldom(readKnown);
 /** There is a value by this name, and nobody has said what it is. */
 export const wonder = wondering.wonder;
+
+/** Whether another PC isn't told what this value of a plugin is, nor that there is one. */
+export function isUntold(name: string): boolean {
+  if (!isEditor || !name.startsWith("pkg.") || !now.known) return false;
+  // One of a row has its list's name before its own.
+  return !now.known.some(({ id }) => name === id || name.startsWith(`${id}.`));
+}
 
 const listen = (call: () => void) => {
   listeners.add(call);

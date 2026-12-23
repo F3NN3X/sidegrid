@@ -12,6 +12,7 @@ use crate::displays::keys::same;
 use crate::displays::{Caller, Displays};
 use crate::listen::Way;
 use crate::log;
+use crate::store::Kind;
 use axum::Router;
 use axum::body::Body;
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Extension, Request, State};
@@ -58,6 +59,8 @@ pub struct Route {
     pub method: Method,
     pub path: &'static str,
     pub who: Who,
+    /// Another PC that edits may call it too. Of what is in files only the kinds that are for it.
+    pub edits: bool,
     /// The most bytes it takes.
     most: usize,
     handler: MethodRouter<Arc<Shared>>,
@@ -73,6 +76,7 @@ where
         method,
         path,
         who,
+        edits: false,
         // Whoever has no token has nothing to bring.
         most: match who {
             Who::Anyone => 0,
@@ -86,6 +90,11 @@ where
 impl Route {
     fn most(self, most: usize) -> Self {
         Self { most, ..self }
+    }
+
+    fn and_editors(self) -> Self {
+        let edits = true;
+        Self { edits, ..self }
     }
 }
 
@@ -114,6 +123,7 @@ const DISPLAY_KEY: &str = "/api/displays/{id}/key";
 const DISPLAY_WINDOW: &str = "/api/displays/{id}/window";
 const DISPLAY_ADDRESS: &str = "/api/displays/{id}/address";
 const DISPLAY_SETUP: &str = "/api/displays/{id}/setup";
+const DISPLAY_SCREEN: &str = "/api/displays/{id}/screen";
 const REMOTE: &str = "/api/remotes/{id}";
 const CONNECTIONS: &str = "/api/connections";
 const CONNECTION: &str = "/api/connections/{id}";
@@ -158,25 +168,29 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, "/api/status", Anyone, status::status),
         route(Method::POST, "/api/app", ThisPc, own::follow),
         route(Method::POST, "/api/stop", ThisPc, own::stop),
-        route(Method::GET, FILES, ThisPc, files::kind),
-        route(Method::PUT, FILES, ThisPc, files::save_only),
-        route(Method::GET, FILE, ThisPc, files::one),
-        route(Method::PUT, FILE, ThisPc, files::save),
-        route(Method::DELETE, FILE, ThisPc, files::delete),
-        route(Method::POST, PICTURES, ThisPc, files::picture).most(MOST_PICTURE),
-        route(Method::POST, COPY, ThisPc, copy::copy),
-        route(Method::POST, PUT_BACK, ThisPc, files::put_back),
-        route(Method::GET, SCRIPT, ThisPc, files::script),
+        route(Method::GET, FILES, ThisPc, files::kind).and_editors(),
+        route(Method::PUT, FILES, ThisPc, files::save_only).and_editors(),
+        route(Method::GET, FILE, ThisPc, files::one).and_editors(),
+        route(Method::PUT, FILE, ThisPc, files::save).and_editors(),
+        route(Method::DELETE, FILE, ThisPc, files::delete).and_editors(),
+        route(Method::POST, PICTURES, ThisPc, files::picture)
+            .most(MOST_PICTURE)
+            .and_editors(),
+        route(Method::POST, COPY, ThisPc, copy::copy).and_editors(),
+        route(Method::POST, PUT_BACK, ThisPc, files::put_back).and_editors(),
+        route(Method::GET, SCRIPT, ThisPc, files::script).and_editors(),
         route(Method::PUT, SCRIPT, ThisPc, files::save_script),
         route(Method::POST, GUIDE, ThisPc, files::guide),
-        route(Method::POST, CHECK, ThisPc, files::check),
-        route(Method::GET, "/api/parts", ThisPc, parts::all),
-        route(Method::GET, PART_FILE, ThisPc, parts::screen_file),
-        route(Method::GET, LIBRARY, ThisPc, library::all),
-        route(Method::POST, LIBRARY, ThisPc, library::add).most(MOST_PACKAGE),
-        route(Method::DELETE, LIBRARY_FILE, ThisPc, library::delete),
-        route(Method::GET, LIBRARY_SMALL, ThisPc, library::small),
-        route(Method::POST, LIBRARY_BACK, ThisPc, library::put_back),
+        route(Method::POST, CHECK, ThisPc, files::check).and_editors(),
+        route(Method::GET, "/api/parts", ThisPc, parts::all).and_editors(),
+        route(Method::GET, PART_FILE, ThisPc, parts::screen_file).and_editors(),
+        route(Method::GET, LIBRARY, ThisPc, library::all).and_editors(),
+        route(Method::POST, LIBRARY, ThisPc, library::add)
+            .most(MOST_PACKAGE)
+            .and_editors(),
+        route(Method::DELETE, LIBRARY_FILE, ThisPc, library::delete).and_editors(),
+        route(Method::GET, LIBRARY_SMALL, ThisPc, library::small).and_editors(),
+        route(Method::POST, LIBRARY_BACK, ThisPc, library::put_back).and_editors(),
         route(Method::POST, FONTS, ThisPc, fonts::get),
         route(Method::GET, "/api/programs", ThisPc, programs::all),
         route(Method::GET, PROGRAM_ICON, ThisPc, programs::icon),
@@ -187,9 +201,9 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, NETWORK, ThisPc, network::read),
         route(Method::POST, NETWORK, ThisPc, network::change),
         route(Method::GET, LOG, ThisPc, logs::read),
-        route(Method::GET, DRAFT, ThisPc, drafts::read),
-        route(Method::PUT, DRAFT, ThisPc, drafts::keep),
-        route(Method::DELETE, DRAFT, ThisPc, drafts::remove),
+        route(Method::GET, DRAFT, ThisPc, drafts::read).and_editors(),
+        route(Method::PUT, DRAFT, ThisPc, drafts::keep).and_editors(),
+        route(Method::DELETE, DRAFT, ThisPc, drafts::remove).and_editors(),
         route(Method::POST, "/api/copies/seen", ThisPc, copies::seen),
         route(Method::GET, BACKUPS, ThisPc, backups::all),
         route(Method::POST, BACKUPS, ThisPc, backups::make),
@@ -201,13 +215,14 @@ pub fn table() -> Vec<Route> {
         route(Method::POST, "/api/reset", ThisPc, reset::reset),
         route(Method::POST, "/api/pair", Anyone, pair::ask),
         route(Method::GET, "/api/pair", Anyone, pair::fetch),
-        route(Method::GET, "/api/displays", ThisPc, displays::all),
+        route(Method::GET, "/api/displays", ThisPc, displays::all).and_editors(),
         route(Method::GET, "/api/monitors", ThisPc, monitors::all),
         route(Method::GET, "/api/touchscreens", ThisPc, panel::all),
         route(Method::GET, FIRST_START, ThisPc, first_start::read),
         route(Method::DELETE, FIRST_START, ThisPc, first_start::over),
         route(Method::GET, "/api/rules", ThisPc, rules::all),
         route(Method::POST, "/api/rules/try", ThisPc, rules::try_out),
+        route(Method::PUT, DISPLAY_SCREEN, ThisPc, displays::give).and_editors(),
         route(Method::POST, "/api/displays/pair", ThisPc, pair::display),
         route(Method::DELETE, DISPLAY_KEY, ThisPc, pair::send_away),
         route(Method::POST, DISPLAY_WINDOW, ThisPc, pair::window),
@@ -216,6 +231,7 @@ pub fn table() -> Vec<Route> {
         route(Method::DELETE, DISPLAY_SETUP, ThisPc, setup::end),
         route(Method::GET, "/api/remotes", ThisPc, pair::remotes),
         route(Method::POST, "/api/remotes/pair", ThisPc, pair::remote),
+        route(Method::POST, "/api/editors/pair", ThisPc, pair::editor),
         route(Method::PUT, REMOTE, ThisPc, pair::let_read),
         route(Method::DELETE, REMOTE, ThisPc, pair::send_remote_away),
         route(Method::GET, CONNECTIONS, ThisPc, connections::all),
@@ -274,12 +290,12 @@ pub fn table() -> Vec<Route> {
         route(Method::POST, "/api/answer", Display, agents::answer),
         route(Method::GET, "/api/screen", Display, display::screen),
         route(Method::GET, SCREEN_FILE, Display, display::file),
-        route(Method::GET, LIBRARY_FILE, Display, library::one),
-        route(Method::GET, FONT, Display, fonts::faces),
-        route(Method::GET, FONT_FILE, Display, fonts::face),
-        route(Method::GET, THEME, Display, display::theme),
-        route(Method::GET, THEME_FILE, Display, display::theme_file),
-        route(Method::GET, WIDGET_FILE, Display, display::widget_file),
+        route(Method::GET, LIBRARY_FILE, Display, library::one).and_editors(),
+        route(Method::GET, FONT, Display, fonts::faces).and_editors(),
+        route(Method::GET, FONT_FILE, Display, fonts::face).and_editors(),
+        route(Method::GET, THEME, Display, display::theme).and_editors(),
+        route(Method::GET, THEME_FILE, Display, display::theme_file).and_editors(),
+        route(Method::GET, WIDGET_FILE, Display, display::widget_file).and_editors(),
         route(Method::POST, "/api/touch", Display, display::touch),
         route(Method::GET, "/api/panel", Display, panel::fingers),
         route(Method::POST, "/api/setup", Display, setup::tell),
@@ -301,11 +317,13 @@ pub fn table() -> Vec<Route> {
             control_values::now,
         ),
         route(Method::POST, CONTROL_VALUES, Control, control_values::ask).most(MOST_OF_REMOTE),
-        route(Method::GET, "/api/values", Display, values::list),
+        route(Method::GET, "/api/values", Display, values::list).and_editors(),
         route(Method::GET, "/api/value-uses", ThisPc, uses::of_value),
         route(Method::GET, "/api/values/now", Display, values::now),
-        route(Method::GET, LIVE, Display, live::live),
-        route(Method::POST, NAMES, Display, live::names).most(MOST_NAMES),
+        route(Method::GET, LIVE, Display, live::live).and_editors(),
+        route(Method::POST, NAMES, Display, live::names)
+            .most(MOST_NAMES)
+            .and_editors(),
         route(
             Method::GET,
             "/api/picture/{version}",
@@ -323,17 +341,53 @@ pub fn table() -> Vec<Route> {
             "/api/outside-picture",
             Display,
             outside_picture::picture,
-        ),
+        )
+        .and_editors(),
         route(Method::POST, "/api/stream", Display, ticket::ask),
         route(Method::GET, "/api/stream/{ticket}", Anyone, ticket::stream),
-        route(Method::GET, HISTORY, Display, history::read),
+        route(Method::GET, HISTORY, Display, history::read).and_editors(),
         route(Method::DELETE, HISTORY, ThisPc, history::clear),
     ]
 }
 
+/// What `admit` knows of a route.
+#[derive(Clone, Copy)]
+struct Rule {
+    who: Who,
+    edits: bool,
+    most: usize,
+    path: &'static str,
+}
+
+impl Rule {
+    fn of(route: &Route) -> Self {
+        let Route {
+            who,
+            edits,
+            most,
+            path,
+            ..
+        } = *route;
+        Self {
+            who,
+            edits,
+            most,
+            path,
+        }
+    }
+
+    /// Whether the kind of file that is asked for is for another PC that edits. As it is written in the address, so nothing is taken for
+    /// another word than it is.
+    fn is_for_editors(&self, asked: &str) -> bool {
+        let mut kind = self.path.split('/').zip(asked.split('/'));
+        let kind = kind.find(|(part, _)| *part == "{kind}");
+        kind.is_none_or(|(_, kind)| Kind::named(kind).is_ok_and(Kind::is_for_editors))
+    }
+}
+
 pub fn router(shared: &Arc<Shared>) -> Router<Arc<Shared>> {
     let router = table().into_iter().fold(Router::new(), |router, route| {
-        let rule = (Arc::clone(shared), route.who, route.most, route.path);
+        let rule = (Arc::clone(shared), Rule::of(&route));
         // On the handler alone: what is not in the table is answered without a look at who asks.
         let handler = route.handler.route_layer(from_fn_with_state(rule, admit));
         router.route(route.path, handler)
@@ -360,7 +414,7 @@ pub fn is_app(from: IpAddr, headers: &HeaderMap, token: &str) -> bool {
 
 /// Who it is that asks for what is for `who`, or why not. None when it is for anyone.
 pub fn may(
-    who: Who,
+    (who, edits): (Who, bool),
     from: IpAddr,
     headers: &HeaderMap,
     token: &str,
@@ -378,16 +432,33 @@ pub fn may(
     if is_app(from, headers, token) {
         return Ok(Some(Caller::App));
     }
+    let caller = given(headers).and_then(|key| displays.who(key));
+    if let Some(caller @ Caller::Editor { .. }) = caller {
+        // Only what is marked for it, whoever else may call the rest.
+        if !edits {
+            return Err(Wrong::only_here());
+        }
+        if !displays.may_edit() {
+            let say = "Other PCs may not edit now. That is switched on in Settings, under Network, on the PC that runs Sidegrid.";
+            return no(StatusCode::FORBIDDEN, "edit-off", say);
+        }
+        return Ok(Some(caller));
+    }
     if who == Who::ThisPc {
         return if is_this_pc(from) {
             let say = "Open this from the Sidegrid app.";
             no(StatusCode::UNAUTHORIZED, "token", say)
+        } else if edits && caller.is_none() && given(headers).is_some() {
+            // One that was sent away hears that it was.
+            if displays.wrong(from) {
+                return Err(too_many());
+            }
+            let say = "This PC is not let in, or was sent away.";
+            no(StatusCode::UNAUTHORIZED, "paired", say)
         } else {
-            let say = "This can only be done on the PC that runs Sidegrid.";
-            no(StatusCode::FORBIDDEN, "this-pc", say)
+            Err(Wrong::only_here())
         };
     }
-    let caller = given(headers).and_then(|key| displays.who(key));
     match (caller, who) {
         (Some(caller @ Caller::Display { .. }), Who::Display)
         | (Some(caller @ Caller::Remote { .. }), Who::Control) => Ok(Some(caller)),
@@ -395,10 +466,7 @@ pub fn may(
             let say = "This is not for a display, or not for a remote.";
             no(StatusCode::FORBIDDEN, "not-yours", say)
         }
-        (None, _) if given(headers).is_some() && displays.wrong(from) => {
-            let say = "Too many wrong keys came from here. Try again in a minute.";
-            no(StatusCode::TOO_MANY_REQUESTS, "wait", say)
-        }
+        (None, _) if given(headers).is_some() && displays.wrong(from) => Err(too_many()),
         (None, _) => {
             let say = "This display or remote is not paired.";
             no(StatusCode::UNAUTHORIZED, "paired", say)
@@ -406,15 +474,21 @@ pub fn may(
     }
 }
 
+fn too_many() -> Wrong {
+    let say = "Too many wrong keys came from here. Try again in a minute.";
+    Wrong::new(StatusCode::TOO_MANY_REQUESTS, "wait", say)
+}
+
 async fn admit(
-    State((shared, who, most, path)): State<(Arc<Shared>, Who, usize, &'static str)>,
+    State((shared, rule)): State<(Arc<Shared>, Rule)>,
     ConnectInfo(from): ConnectInfo<SocketAddr>,
     Extension(way): Extension<Way>,
     request: Request,
     next: Next,
 ) -> Response {
     let (method, began) = (request.method().clone(), Instant::now());
-    let answer = admitted(&shared, (who, most), (from.ip(), &way), request, next).await;
+    let path = rule.path;
+    let answer = admitted(&shared, rule, (from.ip(), &way), request, next).await;
     // The route and not the address: names, and what opens a stream, are in that. The log isn't about who reads it.
     if path != LOG {
         let (status, took) = (answer.status().as_u16(), began.elapsed().as_millis());
@@ -425,20 +499,28 @@ async fn admit(
 
 async fn admitted(
     shared: &Arc<Shared>,
-    (who, most): (Who, usize),
+    rule: Rule,
     (from, way): (IpAddr, &Way),
     mut request: Request,
     next: Next,
 ) -> Response {
+    let Rule {
+        who, edits, most, ..
+    } = rule;
     if who == Who::Hook
         && let Some(hook) = hook(shared, from, &request)
     {
         request.extensions_mut().insert(hook);
         return handed(shared, request, most, next).await;
     }
+    let who = (who, edits);
     match may(who, from, request.headers(), &way.token, &shared.displays) {
         Ok(None) => {}
         Ok(Some(caller)) => {
+            let is_editor = matches!(caller, Caller::Editor { .. });
+            if is_editor && !rule.is_for_editors(request.uri().path()) {
+                return Wrong::only_here().into_response();
+            }
             shared.displays.came_by(&caller, way.spot.port);
             request.extensions_mut().insert(caller);
         }
@@ -460,7 +542,14 @@ async fn handed(shared: &Shared, request: Request, most: usize, next: Next) -> R
     }
     // Read here, and only from who may: a handler gets all of it or is not called.
     let (head, body) = request.into_parts();
+    let caller = head.extensions.get::<Caller>().cloned();
+    let caller = caller.filter(|caller| matches!(caller, Caller::Editor { .. }));
     match shared.bodies.read(body, most).await {
+        // What it sent took its time, and it can have been sent away since.
+        Ok(_) if caller.is_some_and(|caller| !shared.displays.still(&caller)) => {
+            let say = "This PC may not edit any more.";
+            Wrong::new(StatusCode::UNAUTHORIZED, "paired", say).into_response()
+        }
         Ok((body, _room)) => next.run(Request::from_parts(head, Body::from(body))).await,
         Err(wrong) => wrong.into_response(),
     }
@@ -494,5 +583,54 @@ mod tests {
             assert!(!ask("127.0.0.1", given), "{given:?}");
         }
         assert!(!ask("192.168.1.5", Some("Bearer secret")));
+    }
+
+    /// The address is made up: no test listens beyond this PC.
+    #[test]
+    fn another_pc_that_edits_is_let_in_by_its_own_key_alone() {
+        let name = format!("sidegrid-other-pc-{}", std::process::id());
+        let root = std::env::temp_dir().join(name);
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("state")).expect("made");
+        let put = |file: &str, doc: serde_json::Value| {
+            std::fs::write(root.join("state").join(file), doc.to_string()).expect("written");
+        };
+        let one = |id: &str, edits: bool| serde_json::json!({ "id": id, "title": id, "key": crate::displays::keys::hash(id), "since": "2026-01-01T00:00:00Z", "edits": edits });
+        let all = [one("laptop", true), one("deck", false)];
+        put(
+            "remotes.json",
+            serde_json::json!({ "format": 1, "remotes": all }),
+        );
+        let settings = |edit: bool| serde_json::json!({ "format": 1, "network": { "edit": edit } });
+        put("settings.json", settings(true));
+        let store = Arc::new(crate::store::Store::open(&root, "2.0.0"));
+        let readings = Arc::new(crate::history::History::open(Arc::clone(&store)));
+        let values = crate::values::Values::new(Arc::clone(&store), readings, &[]);
+        let displays = Displays::new(store, Arc::clone(&values), 1);
+        displays.read();
+        values.read_settings();
+        let ask = |who: (Who, bool), key: &str| {
+            let given = HeaderValue::try_from(format!("Bearer {key}")).expect("a header");
+            let headers = [(header::AUTHORIZATION, given)].into_iter().collect();
+            let from = "192.168.1.5".parse().expect("an address");
+            let let_in = may(who, from, &headers, "secret", &displays);
+            let_in.map_err(|wrong| wrong.into_response().status().as_u16())
+        };
+        let is_editor = |given| matches!(given, Ok(Some(Caller::Editor { .. })));
+        for who in [Who::ThisPc, Who::Display] {
+            assert!(is_editor(ask((who, true), "laptop")));
+        }
+        for who in [Who::ThisPc, Who::Display, Who::Control] {
+            assert_eq!(ask((who, false), "laptop"), Err(403));
+        }
+        // Neither the app's token nor a remote's key is one from there, and one that was sent away hears so.
+        assert_eq!(ask((Who::ThisPc, true), "deck"), Err(403));
+        assert_eq!(ask((Who::ThisPc, true), "secret"), Err(401));
+        assert_eq!(ask((Who::ThisPc, false), "secret"), Err(403));
+        put("settings.json", settings(false));
+        values.read_settings();
+        assert_eq!(ask((Who::ThisPc, true), "laptop"), Err(403));
+        drop((displays, values));
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

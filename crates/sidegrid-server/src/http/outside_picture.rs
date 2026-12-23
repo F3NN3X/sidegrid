@@ -1,5 +1,5 @@
 //! `/api/outside-picture`: a picture from the internet, by its address. A display is given only one that its own screen names just like that,
-//! and the app one that any screen names: nobody can have the server ask for an address that isn't in a file.
+//! and the app and another PC that edits one that any screen names: nobody can have the server ask for an address that isn't in a file.
 use super::answer::{Answer, Wrong};
 use super::live::not_on_it;
 use super::{Shared, asked};
@@ -35,7 +35,8 @@ pub async fn picture(
     uri: Uri,
 ) -> Answer {
     let address = asked(&uri, "address").ok_or_else(Wrong::missing)?;
-    let may = match shared.may(&caller) {
+    let may = shared.may(&caller);
+    let may = match may.filter(|_| !matches!(caller, Caller::Editor { .. })) {
         Some(may) => may.picture(&address),
         None => {
             let address = address.clone();

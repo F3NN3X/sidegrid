@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { MenuButton, type MenuItem } from "../../../ui/menu.tsx";
+import { isEditor } from "../../editor.ts";
 import { chooseFile } from "../open/files.tsx";
 import { useOffers } from "../search/offers.ts";
 import type { What } from "./export.tsx";
@@ -22,7 +23,8 @@ interface Props {
 }
 
 /** What is done with a whole file: giving it away, and opening one. */
-export function FileMenu({ exports = NONE, items = [] }: Props) {
+export function FileMenu({ exports: all = NONE, items = [] }: Props) {
+  const exports = isEditor ? NONE : all;
   const [what, setWhat] = useState<What>();
   useOffers(exports.map(({ title, what }) => ({ title, run: () => setWhat(what) })));
   return (
