@@ -109,11 +109,13 @@ fn the_report_has_nothing_of_the_user_in_it() {
         "Kari",
         PASSWORD,
         "127.0.0.1",
-        "4455",
         &root.display().to_string(),
     ] {
         assert!(!report.contains(theirs), "{theirs}:\n{report}");
     }
+    // As a number of its own: the server of this test can have the port 14455.
+    let mut numbers = report.split(|c: char| !c.is_ascii_digit());
+    assert!(!numbers.any(|number| number == "4455"), "4455:\n{report}");
     for ours in [
         "  1920 x 550, 24 x 8 cells, pages: 1, not let in, connected: 0",
         "Own screens: 1",
