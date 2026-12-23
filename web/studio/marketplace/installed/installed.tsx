@@ -82,7 +82,7 @@ export function Installed({ here: { packages, unread, look }, market, account, a
     <Parts>
       <section className={styles.packages}>
         <h2>Packages</h2>
-        <div className={styles.ways}>
+        <div className={styles.ways} data-help="own-packages/from-a-file-or-a-folder">
           <label className={styles.file} data-off={busy !== "" || undefined}>
             <Icon name="upload" />
             Install from a file
@@ -108,13 +108,15 @@ export function Installed({ here: { packages, unread, look }, market, account, a
         {busy && <Note kind="status">{busy}</Note>}
         {said && <Why said={said} />}
         {offer && offer.ask !== "no" && (
-          <PackageQuestion
-            key={offer.offer}
-            offer={offer}
-            busy={busy !== ""}
-            onYes={(remove) => install(offer, true, remove)}
-            onNo={cancel}
-          />
+          <div data-help="own-packages/from-a-file-or-a-folder">
+            <PackageQuestion
+              key={offer.offer}
+              offer={offer}
+              busy={busy !== ""}
+              onYes={(remove) => install(offer, true, remove)}
+              onNo={cancel}
+            />
+          </div>
         )}
         {packages.length > 0 && updates && <News told={updates} />}
         {packages.length === 0 && !offer && !unread && (

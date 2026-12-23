@@ -21,7 +21,8 @@ What Sidegrid is and how it works. In the studio, `F1` opens the article about w
 - [Themes](themes.md)
 - [Backgrounds and pictures](backgrounds.md)
 - [The library](library.md)
-- [The Marketplace and packages](packages.md)
+- [The Marketplace](packages.md)
+- [Packages of your own](own-packages.md)
 - [A widget of your own](own-widgets.md)
 
 ## Values

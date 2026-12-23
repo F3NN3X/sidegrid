@@ -4,7 +4,7 @@ Give a page, screen, theme or widget to somebody else as a file, bring one in, a
 
 ## Bring in a file
 
-Drop it on the studio, or in Edit press **File** and then **Open a file…**. Sidegrid says what is in it before anything happens. A `.sidegrid` file holds a screen, a theme, a widget or a [package](packages.md). A widget somebody gave you is under **Your own** in [Widgets](studio:widgets) then. Pictures, videos and fonts go to your [library](library.md).
+Drop it on the studio, or in Edit press **File** and then **Open a file…**. Sidegrid says what is in it before anything happens. A `.sidegrid` file holds a screen, a theme, a widget or a [package](own-packages.md#from-a-file-or-a-folder). A widget somebody gave you is under **Your own** in [Widgets](studio:widgets) then. Pictures, videos and fonts go to your [library](library.md).
 
 ## Give something away
 
@@ -16,6 +16,8 @@ Drop it on the studio, or in Edit press **File** and then **Open a file…**. Si
 Sidegrid leaves out the addresses, keys and names of yours that it recognises. It can't recognise them all, so check your titles, texts and pictures before you give it away.
 
 An alert that shows notifications goes without the programs it is for. What you allowed on this PC never goes along.
+
+[Share something you made](own-packages.md#share-something-you-made) says what the file holds, and how to make a package of it for Themely.
 
 **Save as template**, under **File** in Edit, keeps a screen as something new screens can start from.
 

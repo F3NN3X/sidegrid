@@ -32,6 +32,12 @@ You see it at **Smallest that works**, **Usual** and **Large**. In place of **Us
 
 Settings are what each card chooses for itself. Press **Let each card choose this** beside a field, or **Add a setting**. A **preset** is a set of choices to take with one press: choose under **Try its settings**, then press **Make a preset**. In Edit they are under **Presets**.
 
+## A web page in it
+
+A part can show a web page. Its address starts with `https://` and has no name before an `@`. A page on your own network is shown only when [Settings](settings:network) lists it under **Pages in your own network**. Sidegrid doesn't show its own pages there.
+
+An address can have values and settings in it, such as `https://example.com/?city={set.city}`. The site is then told what they are. In a package, write the name of the site out: with a value in its place, the question before installing says **Can show any web page**.
+
 ## Its file as text
 
 Press **As text**, or `Ctrl+E`, to see the widget's file beside it. Change the text and press **Save the text**. What is wrong in it is listed with its line.
