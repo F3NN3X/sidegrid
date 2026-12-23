@@ -1,187 +1,175 @@
-import { type FormEvent, Fragment, useCallback, useRef, useState } from "react";
-import type { WirePackage, WirePackages } from "../../formats/types.ts";
+import { useEffect, useMemo, useState } from "react";
+import type { WireMarketPackage, WirePackage } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
 import { Dialog } from "../../ui/dialog.tsx";
-import { Text } from "../../ui/field.tsx";
-import { Icon } from "../../ui/icon.tsx";
-import { Empty, Note } from "../../ui/note.tsx";
-import { Parts } from "../../ui/parts.tsx";
-import { Rows } from "../../ui/rows.tsx";
-import { useEvery } from "../frame/every.ts";
+import { Entry } from "../../ui/list.tsx";
+import { Note } from "../../ui/note.tsx";
+import { go, replace } from "../frame/address.ts";
 import { Layout } from "../frame/layout.tsx";
-import { offerFile, useOffer, whyNot } from "../frame/open/offer.ts";
-import { PackageQuestion } from "../frame/open/package-question.tsx";
+import { InstallDialog } from "../frame/open/install.tsx";
 import { UseScreen } from "../frame/open/use-screen.tsx";
-import { Why } from "../frame/open/why.tsx";
 import type { SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
-import { ask, send } from "../server.ts";
-import { Package } from "./package.tsx";
+import { ask } from "../server.ts";
+import { type Asked, Browse } from "./browse/browse.tsx";
+import { PackageDetails } from "./browse/details.tsx";
+import { Installed } from "./installed/installed.tsx";
+import { useMarket } from "./market.ts";
+import { usePackages } from "./packages.ts";
 import styles from "./section.module.css";
+import { KINDS } from "./words.ts";
 
-const EVERY = 5000;
-/** From a publisher, and what somebody exported or was a file by itself. */
-const GROUPS = [
-  { title: "Installed packages", about: undefined, isShared: false },
-  {
-    title: "Shared files",
-    about: "Somebody exported these, or they were a file by themselves. No publisher stands behind them.",
-    isShared: true,
-  },
-];
+const INSTALLED = "installed";
 
-/** What is installed, and installing and removing it. The address names a package that is looked for: `#marketplace/acme.box`. */
-export default function Marketplace({ rest: [asked] }: SectionProps) {
-  const [packages, setPackages] = useState<WirePackage[]>();
-  /** Why nobody can say what is installed, and whether that is for good. */
-  const [unread, setUnread] = useState<{ say: string; broken: boolean }>();
+/**
+ * What others made: what there is on Themely, and what is installed here. The address says what is shown: `#marketplace`, one of its kinds
+ * as `#marketplace/themes`, or `#marketplace/installed`. With a package behind it, `#marketplace/acme.box` leads to where that can be got,
+ * and `#marketplace/installed/acme.box` to the one that is here.
+ */
+export default function Marketplace({ rest: [asked, one] }: SectionProps) {
+  const here = usePackages();
+  const { now: market, isAsking, look } = useMarket();
+  const [filter, setFilter] = useState<Asked>({ typed: "", sort: "recommended" });
+  const [chosen, choose] = useState<string>();
+  /** The one that is being installed. */
+  const [got, setGot] = useState<{ one: WireMarketPackage; isUpdate: boolean }>();
   /** The one whose screens are looked at. */
   const [shown, setShown] = useState<WirePackage>();
-  const file = useRef<HTMLInputElement>(null);
-  const last = useRef(0);
+  const { packages } = here;
+  const mine = useMemo(() => new Map(packages?.map((own) => [own.id, own])), [packages]);
 
-  const look = useCallback(async () => {
-    const mine = ++last.current;
-    try {
-      const answer = await ask("/api/packages");
-      const told = answer.ok ? ((await answer.json()) as WirePackages) : await whyNot(answer);
-      // Asked for again since: what comes then is newer than this.
-      if (mine !== last.current) return;
-      if ("packages" in told) {
-        setPackages(told.packages);
-        setUnread(told.broken === undefined ? undefined : { say: told.broken, broken: true });
-      } else {
-        setPackages([]);
-        setUnread({ say: told.say, broken: false });
-      }
-    } catch {
-      // It is asked for again soon.
-    }
-  }, []);
+  const isInstalled = asked === INSTALLED;
+  // Back from there nothing is chosen: the details would take the focus from who comes with the keys.
+  if (isInstalled && chosen !== undefined) choose(undefined);
+  const kind = KINDS.find(({ id }) => id === asked)?.id;
+  /** One that somebody was sent here for. */
+  const brought = asked?.includes(".") ? asked : undefined;
+  const isKnown = market !== undefined && packages !== undefined;
+  const isOnThemely = market?.packages.some(({ id }) => id === brought);
+  const isHere = brought !== undefined && mine.has(brought) && mine.get(brought)?.state !== "missing";
+  useEffect(() => {
+    if (brought === undefined || !isKnown) return;
+    if (isOnThemely) {
+      setFilter((before) => ({ ...before, typed: "" }));
+      choose(brought);
+      replace("marketplace");
+    } else if (isHere) replace("marketplace", INSTALLED, brought);
+  }, [brought, isKnown, isOnThemely, isHere]);
 
-  useEvery(EVERY, look);
-  const { offer, said, busy, act, install, cancel, choose } = useOffer(look);
+  const listed = isInstalled ? undefined : market?.packages.find(({ id }) => id === chosen);
+  const isThere = listed !== undefined;
+  // It can be far down.
+  useEffect(() => {
+    if (!isThere || chosen === undefined) return;
+    const tile = document.querySelector(`main [data-package="${CSS.escape(chosen)}"]`);
+    tile?.scrollIntoView({ block: "nearest" });
+  }, [chosen, isThere]);
 
-  const chooseFile = async () => {
-    const chosen = file.current?.files?.[0];
-    if (!chosen) return;
-    await choose(() => offerFile(chosen));
-    // The same file can be chosen again.
-    if (file.current) file.current.value = "";
+  /** The one that was got last. The button for that goes with what it did, and whoever pressed it goes on from the package. */
+  const [from, setFrom] = useState<string>();
+  const now = from === undefined ? undefined : mine.get(from);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: when the question is gone, and when the package is another one.
+  useEffect(() => {
+    if (got || from === undefined || !document.activeElement?.matches("body, main")) return;
+    const name = CSS.escape(from);
+    const head = document.querySelector('aside:not([hidden]) > [data-help="packages/find-one-on-themely"]');
+    const other = document.querySelector<HTMLElement>(`main :is([data-package="${name}"], [data-remove="${name}"])`);
+    (head?.parentElement ?? other)?.focus();
+  }, [got, from, now?.version, now?.state]);
+
+  const get = (one: WireMarketPackage) => {
+    setFrom(one.id);
+    const own = mine.get(one.id);
+    setGot({ one, isUpdate: own !== undefined && own.state !== "missing" });
+  };
+  const after = () => {
+    void here.look();
+    void look();
   };
 
-  const chooseFolder = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const folder = String(new FormData(event.currentTarget).get("folder") ?? "");
-    void choose(() => send("POST", "/api/package-folder", { folder }));
-  };
+  const entry = (title: string, icon: Parameters<typeof Entry>[0]["icon"], count: number | undefined, to?: string) => (
+    <Entry
+      key={title}
+      {...{ title, icon, count }}
+      on={to === INSTALLED ? isInstalled : !isInstalled && kind === to}
+      onChoose={() => (to === undefined ? go("marketplace") : go("marketplace", to))}
+    />
+  );
+  const countOf = (id: string) => market?.packages.filter(({ kinds }) => kinds.includes(id)).length;
+  const list = (
+    <>
+      {entry("Everything", "marketplace", market?.packages.length)}
+      {KINDS.map(({ id, title, icon }) => entry(title, icon, countOf(id), id))}
+      <h2 className={styles.head}>On this PC</h2>
+      {entry("Installed", "check", packages?.length, INSTALLED)}
+    </>
+  );
 
-  const remove = (id: string, data: boolean) =>
-    act("Removing…", () => ask(`/api/packages/${id}${data ? "?data=true" : ""}`, { method: "DELETE" }));
-
-  const startOver = () => act("Starting again…", () => ask("/api/package-list", { method: "POST" }));
-
-  if (!packages) {
+  const body = () => {
+    if (isInstalled)
+      return packages ? (
+        <Installed here={{ ...here, packages }} market={market} asked={one} onGet={get} onScreens={setShown} />
+      ) : (
+        <Waiting />
+      );
+    if (!market || !packages) return <Waiting />;
     return (
-      <>
-        <Top title="Marketplace" />
-        <Layout>
-          <Waiting />
-        </Layout>
-      </>
+      <Browse
+        {...{ market, mine, kind, isAsking, chosen }}
+        asked={filter}
+        onAsked={setFilter}
+        onAgain={() => void look(true)}
+        onChoose={choose}
+      >
+        {brought !== undefined && !isOnThemely && !isHere && (
+          <Note>
+            <p>
+              {market.say
+                ? `Themely can't be asked for ${brought} now.`
+                : `Themely doesn't have ${brought}, or has none that wasn't taken back.`}{" "}
+              When you have its file, install that: what you have of it is as before then, with all its settings.
+            </p>
+            <Button onClick={() => go("marketplace", INSTALLED)}>Install from a file</Button>
+          </Note>
+        )}
+      </Browse>
     );
-  }
-  const isLookedFor = asked !== undefined && !offer && !packages.some(({ id }) => id === asked);
+  };
+
   return (
     <>
-      <Top title="Marketplace" about="What is installed" />
-      <Layout>
-        <Parts>
-          <section className={styles.packages}>
-            <h2>Packages</h2>
-            <div className={styles.ways}>
-              <label className={styles.file} data-off={busy !== "" || undefined}>
-                <Icon name="upload" />
-                Install from a file
-                <input ref={file} type="file" accept=".sidegrid" onChange={chooseFile} disabled={busy !== ""} />
-              </label>
-              <form onSubmit={chooseFolder}>
-                <Text
-                  name="folder"
-                  aria-label="Folder of a package"
-                  placeholder="Or the folder of a package"
-                  required
-                />
-                <Button type="submit" disabled={busy !== ""}>
-                  Look
-                </Button>
-              </form>
-            </div>
-            {unread && (
-              <Note kind="alert">
-                <p>{unread.say}</p>
-                {unread.broken && (
-                  <Button onClick={startOver} disabled={busy !== ""}>
-                    Start with an empty list
-                  </Button>
-                )}
-              </Note>
-            )}
-            {busy && <Note kind="status">{busy}</Note>}
-            {said && <Why said={said} />}
-            {offer && offer.ask !== "no" && (
-              <PackageQuestion
-                key={offer.offer}
-                offer={offer}
-                busy={busy !== ""}
-                onYes={(remove) => install(offer, true, remove)}
-                onNo={cancel}
-              />
-            )}
-            {packages.length === 0 && !offer && !unread && (
-              <Empty icon="marketplace" title="Nothing is installed yet">
-                <p>
-                  A package brings widgets, themes, screens or a new data source. It is a file that ends in .sidegrid.
-                </p>
-              </Empty>
-            )}
-            {isLookedFor && (
-              <Note>
-                <p>{`${asked} isn't installed. Install it from its file: what you have of it is as before then, with all its settings.`}</p>
-              </Note>
-            )}
-            {GROUPS.map(({ title, about, isShared }) => {
-              const some = packages.filter(({ shared }) => shared === isShared);
-              if (some.length === 0) return null;
-              return (
-                <Fragment key={title}>
-                  {about && (
-                    <div className={styles.group}>
-                      <h3>{title}</h3>
-                      <p>{about}</p>
-                    </div>
-                  )}
-                  <Rows label={title}>
-                    {some.map((own) => (
-                      <Package
-                        key={own.id}
-                        own={own}
-                        on={own.id === asked}
-                        busy={busy !== ""}
-                        onLook={() => choose(() => ask(`/api/packages/${own.id}/offer`, { method: "POST" }))}
-                        onUpdate={() => file.current?.click()}
-                        onScreens={() => setShown(own)}
-                        onRemove={(data) => remove(own.id, data)}
-                      />
-                    ))}
-                  </Rows>
-                </Fragment>
-              );
-            })}
-          </section>
-        </Parts>
+      <Top title="Marketplace" about={isInstalled ? "What is installed" : "What others made"} />
+      <Layout
+        list={list}
+        details={
+          listed &&
+          market && (
+            <PackageDetails
+              key={listed.id}
+              one={listed}
+              {...{ market, mine }}
+              onGet={get}
+              onScreens={setShown}
+              onClose={() => choose(undefined)}
+            />
+          )
+        }
+        detailsOf={listed?.id}
+      >
+        {body()}
       </Layout>
+      {got && (
+        <InstallDialog
+          help="packages/install-one"
+          title={`${got.one.title} from Themely`}
+          of={got.one.id}
+          get={() => ask(`/api/market/${got.one.id}/offer`, { method: "POST" })}
+          after={after}
+          isUpdate={got.isUpdate}
+          onClose={() => setGot(undefined)}
+        />
+      )}
       {shown && (
         <Dialog
           title={`Screens of ${shown.title}`}

@@ -1,7 +1,7 @@
 import { whyGone } from "../../../engine/missing.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Note } from "../../../ui/note.tsx";
-import { go } from "../../frame/address.ts";
+import { toPackage } from "../../frame/open/to-package.ts";
 import type { Editing } from "../editing.ts";
 
 /** What a widget that can't be shown now needs. Undefined: no package brings it, or it is there. */
@@ -26,7 +26,7 @@ export function Gone({ edit, widget }: { edit: Editing; widget: string }) {
       </p>
       <p>The card keeps its place and all that was chosen for it, and is as before when the widget is back.</p>
       {needs && (
-        <Button onClick={() => go("marketplace", needs.id)}>
+        <Button onClick={() => toPackage(needs)}>
           {needs.isMissing ? "Install it in the Marketplace" : "Look in the Marketplace"}
         </Button>
       )}

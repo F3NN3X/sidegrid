@@ -1,0 +1,138 @@
+import { type KeyboardEvent, type ReactNode, useMemo, useRef } from "react";
+import type { WireMarket } from "../../../formats/types.ts";
+import { Button } from "../../../ui/button.tsx";
+import { Choice } from "../../../ui/choice.tsx";
+import { Text } from "../../../ui/field.tsx";
+import { Empty, Note } from "../../../ui/note.tsx";
+import { go } from "../../frame/address.ts";
+import { beside } from "../../pick/beside.ts";
+import { KINDS, whenHeard } from "../words.ts";
+import styles from "./browse.module.css";
+import { found, type Mine, SORTS, type Sort } from "./find.ts";
+import { Tiles } from "./tiles.tsx";
+
+/** What is looked for, and how it is shown. It stays while the user is among what is installed. */
+export interface Asked {
+  typed: string;
+  sort: Sort;
+}
+
+interface Props {
+  market: WireMarket;
+  mine: Mine;
+  /** One of KINDS. Left out: all of them. */
+  kind: string | undefined;
+  asked: Asked;
+  onAsked: (asked: Asked) => void;
+  isAsking: boolean;
+  /** Has Themely asked again. */
+  onAgain: () => void;
+  chosen: string | undefined;
+  onChoose: (id: string) => void;
+  /** What is to be said first. */
+  children?: ReactNode;
+}
+
+/** What there is on Themely, as pictures, with a search over it. */
+export function Browse(props: Props) {
+  const { market, mine, kind, asked, onAsked, isAsking, onAgain, chosen, onChoose, children } = props;
+  const box = useRef<HTMLDivElement>(null);
+  const { typed, sort } = asked;
+  const listed = useMemo(
+    () => market.packages.filter(({ kinds }) => kind === undefined || kinds.includes(kind)),
+    [market, kind],
+  );
+  const all = useMemo(() => found(listed, typed, sort, mine), [listed, typed, sort, mine]);
+  const again = (
+    <Button disabled={isAsking} onClick={onAgain}>
+      {isAsking ? "Asking Themely…" : "Look again"}
+    </Button>
+  );
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const from = event.target as HTMLElement;
+    const tiles = [...(box.current?.querySelectorAll<HTMLElement>("[data-package]") ?? [])];
+    const search = box.current?.querySelector<HTMLElement>("input[type=search]");
+    if (from === search) {
+      const [first] = all;
+      if (event.key === "Enter" && first) onChoose(first.id);
+      else if (event.key === "ArrowDown") tiles[0]?.focus();
+      else return;
+    } else {
+      if (!event.key.startsWith("Arrow") || !tiles.includes(from)) return;
+      const next = beside(tiles, from, event.key);
+      // Up from the first ones is the search again.
+      if (next) next.focus();
+      else if (event.key === "ArrowUp") search?.focus();
+    }
+    event.preventDefault();
+  };
+
+  if (market.packages.length === 0)
+    return (
+      <div className={styles.browse}>
+        {children}
+        <Empty icon="marketplace" title={market.say ? "Nothing from Themely now" : "Themely has nothing yet"}>
+          <p>{market.say ?? "Packages that others made will be here."}</p>
+          <p>What is installed goes on as it is.</p>
+          {again}
+        </Empty>
+      </div>
+    );
+  const none = KINDS.find(({ id }) => id === kind);
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: what is in it has the focus, and the arrows go from one to the next.
+    <div ref={box} className={styles.browse} onKeyDown={onKeyDown}>
+      {children}
+      {market.say && (
+        <Note kind="alert">
+          <p>{market.say}</p>
+          {market.asked !== undefined && <p>{`What you see is from ${whenHeard(market.asked)}.`}</p>}
+        </Note>
+      )}
+      {market.old && (
+        <Note kind="alert">
+          <p>
+            This list from Themely is past its date, so nothing can be installed from it until there is a newer one.
+            What is installed goes on.
+          </p>
+        </Note>
+      )}
+      <div className={styles.tools}>
+        <Text
+          type="search"
+          aria-label="Search the Marketplace"
+          placeholder="Search the Marketplace"
+          value={typed}
+          onChange={({ target }) => onAsked({ ...asked, typed: target.value })}
+        />
+        <Choice
+          aria-label="In which order"
+          value={sort}
+          options={SORTS}
+          onChange={({ target }) => onAsked({ ...asked, sort: target.value as Sort })}
+        />
+        {again}
+      </div>
+      {all.length > 0 ? (
+        <Tiles label="Packages" all={all} mine={mine} chosen={chosen} onChoose={onChoose} />
+      ) : typed.trim() ? (
+        <Empty icon="search" title="No package is about that">
+          <p>Names, authors, tags and descriptions are looked through.</p>
+          <Button
+            onClick={() => {
+              onAsked({ ...asked, typed: "" });
+              go("marketplace");
+            }}
+          >
+            Show all
+          </Button>
+        </Empty>
+      ) : (
+        <Empty icon={none?.icon ?? "marketplace"} title="Nothing of this kind yet">
+          <Button onClick={() => go("marketplace")}>Show all</Button>
+        </Empty>
+      )}
+    </div>
+  );
+}

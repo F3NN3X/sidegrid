@@ -1,5 +1,5 @@
 // Installing a package: what is chosen is looked at by the server, the user says yes to what it may do, and then it goes in.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { WireError, WireOffer } from "../../../formats/types.ts";
 import { ask, send } from "../../server.ts";
 import { say } from "../messages.tsx";
@@ -25,9 +25,17 @@ export async function whyNot(answer: Response): Promise<Said> {
 
 export const offerFile = (file: Blob) => ask("/api/packages", { method: "POST", body: file });
 
-/** `after`: called each time something was done or refused. `onInstalled`: with what is there now. */
+/** `after`: called each time something was done or refused. `onInstalled`: with what is there now, unless the user has let go of it meanwhile. */
 export function useOffer(after?: () => void, onInstalled?: (offer: WireOffer) => void) {
   const [offer, setOffer] = useState<WireOffer>();
+  /** The same, for when all of this goes away. */
+  const held = useRef<WireOffer>(undefined);
+  const put = (one: WireOffer | undefined) => {
+    held.current = one;
+    setOffer(one);
+  };
+  /** Which question is the last one: a package can take a while to come, and the user may not want it any more. */
+  const last = useRef(0);
   const [said, setSaid] = useState<Said>();
   /** What goes on, in a word. */
   const [busy, setBusy] = useState("");
@@ -54,28 +62,38 @@ export function useOffer(after?: () => void, onInstalled?: (offer: WireOffer) =>
   };
 
   const install = async (offer: WireOffer, yes: boolean, remove?: boolean) => {
+    const mine = last.current;
     const done = await act("Installing…", () =>
       send("POST", `/api/package-offers/${offer.offer}`, { yes, delete: remove }),
     );
     if (done instanceof Response) {
       say(`${offer.title} is installed.`);
-      onInstalled?.(offer);
     }
-    if (done instanceof Response || !AGAIN.includes(done.code)) setOffer(undefined);
+    if (mine !== last.current) return;
+    if (done instanceof Response || !AGAIN.includes(done.code)) put(undefined);
+    if (done instanceof Response) onInstalled?.(offer);
   };
 
+  const letGo = (one: WireOffer) => void ask(`/api/package-offers/${one.offer}`, { method: "DELETE" }).catch(() => {});
+
   const cancel = () => {
-    setOffer(undefined);
+    last.current += 1;
+    if (held.current) letGo(held.current);
+    put(undefined);
     setSaid(undefined);
-    if (offer) ask(`/api/package-offers/${offer.offer}`, { method: "DELETE" }).catch(() => {});
   };
+  const leave = useRef(cancel);
+  leave.current = cancel;
+  useEffect(() => () => leave.current(), []);
 
   const choose = async (doing: () => Promise<Response>) => {
     cancel();
+    const mine = last.current;
     const answer = await act("Looking at it…", doing);
     if (!(answer instanceof Response)) return;
     const chosen = (await answer.json()) as WireOffer;
-    setOffer(chosen);
+    if (mine !== last.current) return letGo(chosen);
+    put(chosen);
     // Only a newer one that does nothing more goes in as it is.
     if (chosen.ask === "no") await install(chosen, false);
   };

@@ -1,0 +1,71 @@
+.pictures {
+  display: grid;
+  gap: 8px;
+}
+
+.pictures button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: none;
+  cursor: default;
+}
+
+.others > button {
+  border-radius: 7px;
+}
+
+.pictures button:hover {
+  border-color: var(--line-up);
+}
+
+.others {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 8px;
+}
+
+.others > button[aria-pressed="true"] {
+  border-color: var(--pick);
+  box-shadow: 0 0 0 1px var(--pick);
+}
+
+.whole {
+  overflow-wrap: anywhere;
+}
+
+.dim {
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+
+/* As somebody wrote it on Themely, with their lines. */
+.written {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.list,
+.changes {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.changes {
+  gap: 12px;
+}
+
+.changes small {
+  color: var(--dim);
+}
+
+details > .changes {
+  margin-top: 12px;
+}

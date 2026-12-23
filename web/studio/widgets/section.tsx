@@ -234,7 +234,7 @@ function All({ around, asked: address, brought }: AllProps) {
                   </li>
                 ))}
               </ul>
-              <Button onClick={() => go("marketplace")}>Go to Marketplace</Button>
+              <Button onClick={() => go("marketplace", "installed")}>Go to Marketplace</Button>
             </Note>
           )}
           <Shelf

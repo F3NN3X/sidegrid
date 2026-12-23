@@ -4,12 +4,12 @@ const may = [
   { say: "Reads your sensors." },
   { say: "Asks box.example for its state.", more: "GET https://box.example/state" },
 ];
-const one = (title) => ({ id: title.toLowerCase().replace(/[^a-z]+/g, "-"), title });
+const named = (title) => ({ id: title.toLowerCase().replace(/[^a-z]+/g, "-"), title });
 const inside = ({ plugin = false, widgets = [], themes = [], screens = [] }) => ({
   plugin,
-  widgets: widgets.map(one),
-  themes: themes.map(one),
-  screens: screens.map(one),
+  widgets: widgets.map(named),
+  themes: themes.map(named),
+  screens: screens.map(named),
 });
 const installed = (id, title, more = {}) => ({
   id,
@@ -100,10 +100,178 @@ const signed = {
   ],
 };
 
+/** One on Themely. */
+const listed = (id, title, { shown, ...more } = {}) => ({
+  id,
+  title,
+  publisher: id.split(".")[0],
+  verified: true,
+  kinds: ["widgets"],
+  version: "1.3.0",
+  size: 73_972,
+  moves: false,
+  may,
+  needs: [],
+  reviewed: "person",
+  ...more,
+  shown: shown === null ? undefined : { ...shelf, ...shown },
+});
+const shelf = {
+  about: "Shows how the box is doing, on one card or on four.",
+  description: "Add your box under Data sources, and its cards fill by themselves.\n\nWorks with every box since 2019.",
+  tags: ["server", "home"],
+  url: "https://themely.dev/product/box",
+  icon: "https://storage.themely.dev/icon.png",
+  pictures: range(3).map((i) => `https://storage.themely.dev/${i}.png`),
+  author: "Acme & daughters",
+  authorUrl: "https://themely.dev/authors/acme",
+  price: { amount: 0, currency: "USD" },
+  rating: { average: 4.5, count: 12 },
+  downloads: 3400,
+  released: "2027-01-10T12:00:00Z",
+  changes: range(5).map((i) => ({
+    version: `1.${3 - (i % 3)}.${i}`,
+    text: "Says when a fan stands still.",
+    at: `2027-01-0${9 - i}T12:00:00Z`,
+  })),
+};
+const market = {
+  asked: Date.UTC(2027, 0, 10, 12),
+  old: false,
+  packages: [
+    listed("acme.box", "Box", { kinds: ["plugin", "widgets", "themes"] }),
+    listed("acme.tile", "Tile", { version: "1.2.0", shown: { downloads: 1, rating: undefined, pictures: [] } }),
+    listed("acme.wall", "Wall", { version: "1.2.0", kinds: ["screens"] }),
+    listed("acme.hall", "Hall", {
+      kinds: ["screens"],
+      needs: [{ id: "acme.box", title: "Box", version: "1.3.0" }],
+      reviewed: "program",
+    }),
+    listed("acme.bare", "Bare", { verified: false, may: [], shown: null }),
+    listed("acme.holo", "Holo", {
+      kinds: ["themes"],
+      moves: true,
+      may: [],
+      shown: { price: { amount: 4.5, currency: "USD" }, about: "Blue light on glass.", tags: ["dark"] },
+    }),
+    listed("acme.later", "Later", { sidegrid: "2.3.0", kinds: ["themes"] }),
+    listed("acme.long", LONG, {
+      publisher: "somebody-with-a-very-long-name-on-themely",
+      shown: { about: LONG.repeat(4) },
+    }),
+  ],
+};
+const there = {
+  "/api/packages": {
+    packages: [
+      ...packages.map((own) =>
+        own.id === "acme.wall"
+          ? {
+              ...own,
+              state: "pulled",
+              version: "1.3.0",
+              say: "Taken back by Themely, so it isn't used: Lost its connection.",
+            }
+          : own,
+      ),
+    ],
+  },
+  "/api/market": market,
+};
+/** Chooses one of the tiles. */
+const choose = (id) => (p) => p.locator(`[data-package="${id}"]`).click();
+const one = (id) => ({ answers: there, until: text("Hall"), act: choose(`acme.${id}`) });
+const away = "Themely can't be reached now. Try again later.";
+const old = { ...there, "/api/market": { ...market, old: true } };
+
+const INSTALLED = "marketplace/installed";
+
 export const states = [
-  { name: "empty", answers: { "/api/packages": { packages: [] } }, until: text("Nothing is installed yet") },
+  { name: "all", answers: there, until: text("Hall") },
+  { name: "one", ...one("hall") },
+  { name: "newer", ...one("box") },
+  { name: "here", ...one("tile") },
+  { name: "taken-back", ...one("wall") },
+  { name: "bare", ...one("bare") },
+  { name: "paid", ...one("holo") },
+  { name: "unfit", ...one("later") },
+  { name: "long", ...one("long") },
   {
-    name: "usual",
+    name: "picture",
+    answers: there,
+    until: text("Hall"),
+    act: async (p) => {
+      await choose("acme.hall")(p);
+      await button(p, "Show the picture large").click();
+      await button(p, "Next").click();
+    },
+  },
+  {
+    name: "search-none",
+    answers: there,
+    until: text("Hall"),
+    act: (p) => p.getByLabel("Search the Marketplace").fill("nothing like that"),
+  },
+  {
+    name: "kind-none",
+    at: "marketplace/plugin",
+    answers: { ...there, "/api/market": { ...market, packages: [market.packages[1]] } },
+    until: text("Nothing of this kind yet"),
+  },
+  { name: "away", answers: { ...there, "/api/market": { ...market, say: away } }, until: text(away) },
+  {
+    name: "away-empty",
+    answers: { ...there, "/api/market": { packages: [], old: false, say: away } },
+    until: text(away),
+  },
+  {
+    name: "nothing-yet",
+    answers: { ...there, "/api/market": { packages: [], old: false } },
+    until: text("Themely has nothing yet"),
+  },
+  { name: "old", answers: old, until: text("Hall"), act: choose("acme.hall") },
+  { name: "sent-missing", at: "marketplace/acme.nas", answers: there, until: text("Hall") },
+  {
+    name: "forty",
+    answers: {
+      ...there,
+      "/api/market": {
+        ...market,
+        packages: range(40).map((i) => listed(`acme.p${i}`, i % 7 ? `Package ${i}` : `${LONG} ${i}`)),
+      },
+    },
+    until: text("Package 1"),
+  },
+  {
+    name: "install",
+    answers: { ...there, "/api/market/acme.hall/offer": signed },
+    until: text("Hall"),
+    act: async (p) => {
+      await choose("acme.hall")(p);
+      await button(p, "Install").click();
+      await p.getByRole("region", { name: "Install Hall" }).waitFor();
+    },
+  },
+  {
+    name: "install-not",
+    answers: { ...there, "/api/market/acme.hall/offer": { refuses: { status: 503, code: "away", say: away } } },
+    until: text("Hall"),
+    act: async (p) => {
+      await choose("acme.hall")(p);
+      await button(p, "Install").click();
+      await p.getByRole("alert").waitFor();
+    },
+  },
+  { name: "installed-newer", at: "marketplace/installed", answers: there, until: text("Update to 1.3.0") },
+  {
+    name: "installed-empty",
+    at: INSTALLED,
+    answers: { "/api/packages": { packages: [] } },
+    until: text("Nothing is installed yet"),
+  },
+  {
+    name: "installed",
+    at: INSTALLED,
     answers: {
       "/api/packages": { packages },
       "/api/packages/acme.box/uses": uses,
@@ -116,21 +284,27 @@ export const states = [
       await button(p.getByRole("row", { name: "Tile" }), "Remove Tile").click();
     },
   },
-  { name: "asked", at: "marketplace/acme.rack", answers: { "/api/packages": { packages } }, until: text("Rack") },
+  {
+    name: "installed-asked",
+    at: "marketplace/installed/acme.rack",
+    answers: { "/api/packages": { packages } },
+    until: text("Rack"),
+  },
   {
     name: "shared",
-    at: "marketplace/shared.garden-1a2b3c4d",
+    at: "marketplace/installed/shared.garden-1a2b3c4d",
     answers: { "/api/packages": { packages } },
     until: text("Rack"),
   },
   {
     name: "asked-missing",
-    at: "marketplace/acme.nas",
+    at: "marketplace/installed/acme.nas",
     answers: { "/api/packages": { packages } },
     until: text("Rack"),
   },
   {
-    name: "much",
+    name: "installed-much",
+    at: INSTALLED,
     answers: {
       "/api/packages": {
         packages: range(40).map((i) => installed(`acme.p${i}`, i % 7 ? `Package ${i}` : `${LONG} ${i}`)),
@@ -140,6 +314,7 @@ export const states = [
   },
   {
     name: "question",
+    at: INSTALLED,
     answers: { "/api/packages": { packages }, "/api/package-folder": offer },
     until: text("Wall"),
     act: async (p) => {
@@ -150,6 +325,7 @@ export const states = [
   },
   {
     name: "signed",
+    at: INSTALLED,
     answers: { "/api/packages": { packages }, "/api/package-folder": signed },
     until: text("Wall"),
     act: async (p) => {
@@ -160,6 +336,7 @@ export const states = [
   },
   {
     name: "error",
+    at: INSTALLED,
     answers: { "/api/packages": { packages: [] } },
     until: text("Nothing is installed yet"),
     act: async (p) => {

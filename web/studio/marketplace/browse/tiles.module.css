@@ -1,0 +1,123 @@
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  display: grid;
+  min-width: 0;
+}
+
+.tile > button {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 0 10px;
+  overflow: hidden;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--tray);
+  cursor: default;
+  text-align: left;
+}
+
+.tile > button:hover {
+  border-color: var(--line-up);
+}
+
+.tile > button[aria-pressed="true"] {
+  border-color: var(--pick);
+  box-shadow: 0 0 0 1px var(--pick);
+}
+
+.tile > button > :not([data-kind]) {
+  margin: 0 12px;
+}
+
+.tile > button > :first-child:not([data-kind]) {
+  margin-top: 12px;
+}
+
+/* A picture that can't be had takes no room from the others. */
+.tile > button > [data-lost] {
+  height: 48px;
+  aspect-ratio: auto;
+}
+
+.facts > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.names {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.names > b,
+.names > small > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.names > small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--dim);
+  --icon: 13px;
+}
+
+.names > small > span:last-child {
+  display: flex;
+  flex: 0 1 auto;
+}
+
+.about {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+  --icon: 13px;
+}
+
+.tile > button > .facts {
+  margin-top: auto;
+}
+
+.facts > b {
+  margin-left: auto;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.facts > b[data-bad="true"] {
+  color: var(--warn);
+}

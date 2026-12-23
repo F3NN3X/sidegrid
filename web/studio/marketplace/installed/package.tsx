@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import type { WirePackage, WirePackageNeed, WireUses } from "../../formats/types.ts";
-import { Ask } from "../../ui/ask.tsx";
-import { Button } from "../../ui/button.tsx";
-import type { State } from "../../ui/dot.tsx";
-import { Note } from "../../ui/note.tsx";
-import { Row } from "../../ui/rows.tsx";
-import { Tick } from "../../ui/switch.tsx";
-import { Uses } from "../draw/uses.tsx";
-import { Inside } from "../frame/open/inside.tsx";
-import { MayList } from "../frame/open/package-question.tsx";
-import { ask as askServer } from "../server.ts";
+import type { WirePackage, WirePackageNeed, WireUses } from "../../../formats/types.ts";
+import { Ask } from "../../../ui/ask.tsx";
+import { Button } from "../../../ui/button.tsx";
+import type { State } from "../../../ui/dot.tsx";
+import { Note } from "../../../ui/note.tsx";
+import { Row } from "../../../ui/rows.tsx";
+import { Tick } from "../../../ui/switch.tsx";
+import { Uses } from "../../draw/uses.tsx";
+import { Inside } from "../../frame/open/inside.tsx";
+import { MayList } from "../../frame/open/package-question.tsx";
+import { ask as askServer } from "../../server.ts";
 import styles from "./package.module.css";
 
 const DOTS: Record<WirePackage["state"], State> = {
@@ -35,6 +35,9 @@ interface Props {
   /** Shows what is in it now, after its files were changed. */
   onLook: () => void;
   onUpdate: () => void;
+  /** What the button for the one on Themely says, when that can be installed instead of this. */
+  newer?: string;
+  onNewer?: () => void;
   /** Its screens are looked at, to make copies of them. */
   onScreens: () => void;
   /** `data`: what it kept goes too. */
@@ -75,7 +78,7 @@ function UsedBy({ told }: { told: WireUses | null | undefined }) {
 }
 
 /** One that is installed: what is in it, what it needs and may do, what uses it, and removing it. */
-export function Package({ own, on, busy, onLook, onUpdate, onScreens, onRemove }: Props) {
+export function Package({ own, on, busy, onLook, onUpdate, newer, onNewer, onScreens, onRemove }: Props) {
   const [asked, setAsked] = useState(false);
   const [isOpen, setOpen] = useState(false);
   const [data, setData] = useState(false);
@@ -111,12 +114,17 @@ export function Package({ own, on, busy, onLook, onUpdate, onScreens, onRemove }
                 {screens === 1 ? "Use its screen" : "Use its screens"}
               </Button>
             )}
-            {isInstalled && (
+            {newer && (
+              <Button kind="main" aria-label={`${newer}: ${own.title}`} disabled={busy} onClick={onNewer}>
+                {newer}
+              </Button>
+            )}
+            {isInstalled && !newer && (
               <Button aria-label={`Update ${own.title}`} disabled={busy} onClick={onUpdate}>
                 Update from a file
               </Button>
             )}
-            <Button ref={button} aria-label={`Remove ${own.title}`} onClick={ask}>
+            <Button ref={button} data-remove={own.id} aria-label={`Remove ${own.title}`} onClick={ask}>
               Remove
             </Button>
           </>
