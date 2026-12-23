@@ -35,11 +35,6 @@ impl Known {
         self.values.get(name)
     }
 
-    /// What it reads.
-    pub fn names(&self) -> &[String] {
-        &self.names
-    }
-
     pub fn unit(&self, name: &str) -> Option<&str> {
         self.units.get(name).map(String::as_str)
     }

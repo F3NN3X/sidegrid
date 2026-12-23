@@ -124,6 +124,18 @@ pub struct Brain {
 /// Every name that a rule, an alert or an island in these files reads or says. Also of the screens that no display shows now: one that
 /// is shown later is decided about at once.
 pub fn names_of(found: &Found) -> Vec<String> {
+    let mut names = decided_by(found);
+    let screens = found.screens.values();
+    let shown = screens.filter_map(|screen| screen.island.as_ref());
+    let shown = shown.flat_map(|island| &island.rules);
+    names.extend(ours_apart(
+        shown.flat_map(|rule| text::names_of(&rule.show)),
+    ));
+    names.into_iter().collect()
+}
+
+/// Those that something is decided by, and what an alert says, which is written down as it is then. What an island says can come later.
+pub fn decided_by(found: &Found) -> BTreeSet<String> {
     let alerts = &*found.alerts;
     let said = alerts.alerts.iter().filter(|a| a.off != Some(true));
     let said = said.filter_map(|a| a.text.as_ref());
@@ -133,16 +145,17 @@ pub fn names_of(found: &Found) -> Vec<String> {
         let mut names = Pages::new(rules).names();
         if let Some(island) = &screen.island {
             names.extend(island::Machine::new(island.clone()).names());
-            let shows = island.rules.iter();
-            names.extend(shows.flat_map(|rule| text::names_of(&rule.show)));
         }
         names
     });
     let read = Machine::new(alerts.clone()).names().into_iter();
-    let all = read.chain(said).chain(of_screens);
+    ours_apart(read.chain(said).chain(of_screens)).collect()
+}
+
+/// Without those that no source gives.
+fn ours_apart(names: impl Iterator<Item = String>) -> impl Iterator<Item = String> {
     let ours = ["screen.", "alert.", "notice."];
-    let all = all.filter(|name| !ours.iter().any(|front| name.starts_with(front)));
-    all.collect::<BTreeSet<_>>().into_iter().collect()
+    names.filter(move |name| !ours.iter().any(|front| name.starts_with(front)))
 }
 
 impl Brain {
