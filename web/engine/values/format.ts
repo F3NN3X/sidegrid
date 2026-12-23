@@ -140,10 +140,16 @@ function seconds(value: number, format: ValueFormat | undefined): Written {
 const WIND = { "m/s": 1, "km/h": 3.6, mph: 2.236_936, kn: 1.943_844 };
 
 /** The number and its unit as the user wants them: °F for °C, and the wind in what they chose. */
-function chosen(value: number, unit: string, units: WireUnits): [number, string] {
+export function chosen(value: number, unit: string, units: WireUnits): [number, string] {
   if (unit === "°C" && units.temperature === "F") return [value * 1.8 + 32, "°F"];
   if (unit === "m/s") return [value * WIND[units.wind], units.wind];
   return [value, unit];
+}
+
+/** The other way round: what somebody typed in the unit they chose, in the value's own. */
+export function unchosen(value: number, unit: string, units: WireUnits): number {
+  if (unit === "°C" && units.temperature === "F") return (value - 32) / 1.8;
+  return unit === "m/s" ? value / WIND[units.wind] : value;
 }
 
 function compact(value: number): Written {

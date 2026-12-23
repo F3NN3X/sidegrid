@@ -27,7 +27,7 @@ The icons on the left are the sections of the studio.
 | [Widgets](studio:widgets) | All widgets, drawn with your values |
 | [Library](studio:library) | Your own pictures, videos, icons and fonts |
 | [Marketplace](studio:marketplace) | What others made |
-| [Rules](studio:rules) | Which page is shown by itself, and when |
+| [Rules](studio:rules) | Which page is shown by itself and when, and what [warns you](alerts.md) |
 | [Data sources](studio:sources) | Where the values come from |
 
 `Ctrl+K` finds anything from anywhere: a page, a widget, a value, an article of this Help, or something to do.
@@ -38,7 +38,7 @@ The icons on the left are the sections of the studio.
 
 ## Rules
 
-A rule shows a page by itself for as long as something is so, such as a page for games while a game runs. You find them under [Rules](studio:rules), and those of one page beside that page in Edit.
+A rule for a page shows it by itself for as long as something is so, such as a page for games while a game runs. You find them under [Rules › Pages](studio:rules/pages), and those of one page beside that page in Edit.
 
 1. Press **New rule**.
 2. Under **When**, choose a value and what it has to be.

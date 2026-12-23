@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { cases, levels, now, scales, units } from "../../../tests/cases/formats.json";
 import type { ValueChange, ValueFormat, WireUnits } from "../../formats/types";
-import { format, joined, type Units, type Way } from "./format";
+import { chosen, format, joined, type Units, unchosen, type Way } from "./format";
 import { about, endsOf, type Info, manner, reading } from "./reading";
 
 interface Case {
@@ -46,4 +46,10 @@ it.each([
   const there = { ...units, zone } as Units;
   const said = (way: ValueFormat) => format(moment(at), { type: "time", format: way }, there, moment(now))[0];
   expect([said("seconds"), said("weekday")]).toEqual([time, day]);
+});
+
+it("gives a number typed in the chosen unit back in the value's own", () => {
+  const other = { ...units, temperature: "F", wind: "km/h" } as WireUnits;
+  expect(unchosen(185, "°C", other)).toBeCloseTo(85);
+  for (const unit of ["°C", "m/s", "%"]) expect(unchosen(chosen(80, unit, other)[0], unit, other)).toBeCloseTo(80);
 });

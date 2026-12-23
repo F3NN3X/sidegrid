@@ -1,4 +1,4 @@
-import { type CSSProperties, type KeyboardEvent, useRef, useState } from "react";
+import { type ComponentProps, type CSSProperties, type KeyboardEvent, useRef, useState } from "react";
 import type { Screen } from "../../formats/types.ts";
 import { Button } from "../../ui/button.tsx";
 import { Small } from "../draw/small.tsx";
@@ -10,6 +10,8 @@ export interface Drawn {
   title: string;
   /** What is drawn: the same object as long as nothing of it is another. */
   screen: Screen;
+  /** What lies over it. The same object as long as it is the same. */
+  says?: ComponentProps<typeof Small>["says"];
 }
 
 interface Props {
@@ -22,6 +24,8 @@ interface Props {
   onValue: (id: string) => void;
   /** They are what the place is for, so all of them are there from the start. */
   isWhole?: boolean;
+  /** What counts can be anywhere on it, such as an alert: none is cut off, and they are larger for it. */
+  isUncut?: boolean;
 }
 
 /** So many times as wide as high, and it has a line of its own. */
@@ -34,11 +38,11 @@ const HIGHEST = 150;
 const [MANY, MANY_WIDE] = [6, 3];
 
 /** One of several, each as a small live picture of what it makes. */
-export function Pictures({ label, name, options, value, onValue, isWhole = false }: Props) {
+export function Pictures({ label, name, options, value, onValue, isWhole = false, isUncut = false }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [hasAll, setAll] = useState(false);
   const { width = 1, height = 1 } = options[0]?.screen.size ?? {};
-  const isWide = width / height > WIDE;
+  const isWide = !isUncut && width / height > WIDE;
   const many = isWide ? MANY_WIDE : MANY;
   const isShort = !hasAll && !isWhole && options.length > many + 1;
   const shown = isShort ? options.filter(({ id }, i) => i < many || id === value) : options;
@@ -52,7 +56,7 @@ export function Pictures({ label, name, options, value, onValue, isWhole = false
     onValue(shown[to].id);
     (box.current?.children[to] as HTMLElement | undefined)?.focus();
   };
-  const least = width * (isWide ? LEAST_WIDE : LEAST);
+  const least = isUncut ? 0 : width * (isWide ? LEAST_WIDE : LEAST);
   const size = { "--least": `${least}px`, "--most": `${(HIGHEST * width) / height}px` } as CSSProperties;
   return (
     <>
@@ -60,7 +64,7 @@ export function Pictures({ label, name, options, value, onValue, isWhole = false
         ref={box}
         role="radiogroup"
         aria-label={label}
-        className={isWide ? `${styles.pictures} ${styles.wide}` : styles.pictures}
+        className={[styles.pictures, isWide && styles.wide, isUncut && styles.uncut].filter(Boolean).join(" ")}
         style={size}
         onKeyDown={onKeyDown}
       >
@@ -77,7 +81,7 @@ export function Pictures({ label, name, options, value, onValue, isWhole = false
           >
             <span>
               <span>
-                <Small name={name} screen={one.screen} />
+                <Small name={name} screen={one.screen} says={one.says} />
               </span>
             </span>
             <b>{one.title}</b>

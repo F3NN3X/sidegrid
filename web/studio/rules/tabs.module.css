@@ -1,0 +1,10 @@
+.tabs {
+  display: grid;
+}
+
+/* What comes after them is about the one that is open. */
+.tabs:not(:last-child) {
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--hair);
+}

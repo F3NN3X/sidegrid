@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ComponentProps, type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Screen, Widget, WireValue } from "../../formats/types.ts";
 import { Drawing } from "./drawing.tsx";
 import { type AsDisplay, useDrawn } from "./drawn.ts";
@@ -24,13 +24,15 @@ interface Props {
    * long as they are the same. Left out: the values of now.
    */
   known?: readonly WireValue[];
+  /** What lies over the page. The same object as long as it is the same. */
+  says?: ComponentProps<typeof Drawing>["says"];
 }
 
 /**
  * A small picture of a page, with the values of this moment or made-up ones, and without effects. It is drawn when it is seen, one after the other: until its
  * turn its place is empty. Out of sight for long it is let go. It is never kept. What it is of is said beside it.
  */
-export function Small({ name, screen, page, isLive, widgets, known }: Props) {
+export function Small({ name, screen, page, isLive, widgets, known, says }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [isMine, setMine] = useState(false);
   const [width, setWidth] = useState(0);
@@ -52,7 +54,7 @@ export function Small({ name, screen, page, isLive, widgets, known }: Props) {
       className={styles.small}
       style={{ aspectRatio: `${size.width} / ${size.height}`, "--k": width / size.width } as CSSProperties}
     >
-      {isMine && width > 0 && <Drawn {...{ name, screen, page, isLive, widgets, known }} />}
+      {isMine && width > 0 && <Drawn {...{ name, screen, page, isLive, widgets, known, says }} />}
     </div>
   );
 }
@@ -75,7 +77,7 @@ function useMadeUp(isWanted: boolean): MadeUp | "none" | undefined {
   return isWanted ? madeUp : "none";
 }
 
-function Drawn({ name, screen, page, isLive, widgets, known }: Props) {
+function Drawn({ name, screen, page, isLive, widgets, known, says }: Props) {
   const found = useDrawn(screen, PLAIN);
   const drawn = useMemo(() => {
     if (!found || !widgets) return found;
@@ -87,5 +89,5 @@ function Drawn({ name, screen, page, isLive, widgets, known }: Props) {
     const still = stillSourceOf(name);
     return known && madeUp && madeUp !== "none" ? madeUp.madeUp(still, known, "usual") : still;
   }, [name, isLive, known, madeUp]);
-  return drawn && madeUp && <Drawing name={name} drawn={drawn} page={page} source={source} />;
+  return drawn && madeUp && <Drawing name={name} drawn={drawn} page={page} source={source} says={says} />;
 }

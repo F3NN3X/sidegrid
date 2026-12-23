@@ -1,0 +1,76 @@
+.new > p {
+  color: var(--dim);
+}
+
+.new h3 {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.first > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.first small {
+  color: var(--dim);
+}
+
+.new {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  outline: none;
+}
+
+.first,
+.tiles button {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--tray);
+}
+
+.first {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 14px 16px;
+}
+
+.tiles {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.tiles > li {
+  display: grid;
+}
+
+.tiles button {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-height: 58px;
+  padding: 10px 14px;
+  text-align: left;
+}
+
+.tiles button:hover {
+  border-color: var(--line-up);
+  background: var(--key-up);
+}
+
+.tiles small {
+  color: var(--dim);
+}

@@ -20,6 +20,7 @@ Sidegrid is written anew. What is there so far:
 - A widget is changed or put together from its parts, with settings and presets of its own.
 - Ctrl+K finds screens, pages, widgets, values, themes and connections, and ? lists the shortcuts.
 - Rules change the page or what a widget shows when something is so.
+- An alert is made in a minute under Rules, with its value as a graph, your limits across it, and how often it would have warned you.
 - What stays on a display while its pages change, such as the page rail or a status bar, is put there and moved in Edit.
 - The page rail has keys, small widgets and marks of your own, and a swipe on a card can do something.
 - A page you locked stays locked when Sidegrid starts again, until you unlock it.
