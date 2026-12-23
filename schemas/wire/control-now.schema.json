@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireControlNow",
+  "description": "What values are now, by GET /api/control/values/now and by the values event of GET /api/control/live.",
+  "type": "object",
+  "properties": {
+    "values": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "By their names. null: there is none by this name that a remote may read, or nothing is known of it now."
+    }
+  },
+  "required": [
+    "values"
+  ],
+  "additionalProperties": false
+}

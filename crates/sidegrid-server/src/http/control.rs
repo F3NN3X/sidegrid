@@ -1,6 +1,6 @@
 //! `/api/control`: what a remote, a script or a Stream Deck can change and what it is told, with a key of its own. These routes are all it
 //! has. It is told which displays there are, their pages, how many alerts and agents wait, and what the screens and the alerts are
-//! called: no value, no text of an alert, and nothing that an agent asks.
+//! called: no text of an alert, and nothing that an agent asks. Values are apart from that, in `control_values.rs`.
 use super::answer::{Answer, Wrong, json};
 use super::live::{goes_on, too_many};
 use super::patient::Writing;
@@ -85,7 +85,8 @@ fn state(shared: &Shared) -> Value {
     told
 }
 
-fn still(shared: &Shared, caller: &Caller) -> Result<(), Wrong> {
+/// Whether it wasn't sent away meanwhile.
+pub fn still(shared: &Shared, caller: &Caller) -> Result<(), Wrong> {
     if shared.displays.still(caller) {
         return Ok(());
     }
@@ -104,10 +105,11 @@ pub async fn live(
     Extension(caller): Extension<Caller>,
     Extension(way): Extension<Way>,
 ) -> Answer {
-    let own = Arc::clone(&shared);
+    let (own, displays, who) = (Arc::clone(&shared), Arc::clone(&shared), caller.clone());
     let heard = Heard {
         logic: shared.logic.changed.subscribe(),
         state: Box::new(move || state(&own)),
+        reads: Box::new(move || displays.displays.reads(&who)),
     };
     let (line, stop) = ((writing, way.spot.port), shared.stop.clone());
     let remote = Remote::connect(&shared.values, caller.clone(), heard, line, stop);

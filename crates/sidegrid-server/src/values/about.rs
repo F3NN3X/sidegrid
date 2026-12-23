@@ -7,6 +7,11 @@ use std::collections::HashMap;
 use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
+/// What isn't private, but says which sources there are, those of something private too.
+const OF_SOURCES: [&str; 2] = ["services", "source.back"];
+/// Each display has its own of these, so there is none for a remote.
+const OF_DISPLAY: &str = "screen.";
+
 /// What the server has to know of a value to keep it.
 #[derive(Debug, Clone, Default)]
 pub struct Traits {
@@ -23,9 +28,17 @@ pub struct Traits {
     pub bools: Vec<String>,
     /// It asks before it is shown.
     pub private: bool,
+    /// A remote may read it when the user lets it: neither it nor anything in it is private, and it is no picture, which a remote can't fetch.
+    pub for_remotes: bool,
     /// The base unit of a number, and of the fields of a list.
     pub unit: Option<String>,
     pub units: HashMap<String, String>,
+}
+
+/// Whether it or anything in it is private, however deep the lists in it are.
+fn is_private(def: &Value) -> bool {
+    let mut inside = def["fields"].as_object().into_iter().flatten();
+    def["private"] == true || inside.any(|(_, field)| is_private(field))
 }
 
 fn traits(def: &Value, keep: Option<Duration>) -> Traits {
@@ -41,6 +54,7 @@ fn traits(def: &Value, keep: Option<Duration>) -> Traits {
     let bools = def["fields"].as_object().into_iter().flatten();
     let bools = bools.filter(|(_, field)| kind(field) == "bool");
     Traits {
+        for_remotes: !is_private(def) && !matches!(kind(def).as_str(), "picture" | "video"),
         is_bool: kind(def) == "bool",
         bools: bools.map(|(name, _)| name.clone()).collect(),
         private: def["private"] == true,
@@ -57,7 +71,7 @@ fn traits(def: &Value, keep: Option<Duration>) -> Traits {
 
 /// The values of one that brings some, by the names it gives them.
 #[derive(Default)]
-struct Declared {
+pub struct Declared {
     names: HashMap<String, Traits>,
     /// Names with `*` for a part of them.
     patterns: Vec<(String, Traits)>,
@@ -79,6 +93,16 @@ impl Declared {
         let pattern = || self.patterns.iter().find(|(p, _)| fits(p, name));
         let own = self.names.get(name);
         own.or_else(|| pattern().map(|(_, traits)| traits))
+    }
+
+    /// Whether remotes may read it. When several patterns fit, each has to say so.
+    fn is_for_remotes(&self, name: &str) -> bool {
+        if let Some(own) = self.names.get(name) {
+            return own.for_remotes;
+        }
+        let mut like = self.patterns.iter().filter(|(p, _)| fits(p, name));
+        let first = like.next().is_some_and(|(_, traits)| traits.for_remotes);
+        first && like.all(|(_, traits)| traits.for_remotes)
     }
 }
 
@@ -171,6 +195,29 @@ impl About {
         let plugins = plugins.unwrap_or_else(PoisonError::into_inner);
         let own = plugins.get(named.package);
         own.and_then(|own| own.find(named.path)).cloned()
+    }
+
+    /// What the package of a plugin's value brings now.
+    pub fn brought(&self, name: &str) -> Option<Arc<Declared>> {
+        let plugins = self.plugins.read();
+        let plugins = plugins.unwrap_or_else(PoisonError::into_inner);
+        plugins.get(named(name)?.package).cloned()
+    }
+
+    /// Whether a remote may read this value, and know that there is one. Not one that nobody declares.
+    pub fn is_for_remotes(&self, name: &str) -> bool {
+        self.was_for_remotes(name, self.brought(name).as_deref())
+    }
+
+    /// The same when its package brings, or brought, this.
+    pub fn was_for_remotes(&self, name: &str, brought: Option<&Declared>) -> bool {
+        if OF_SOURCES.contains(&name) || name.starts_with(OF_DISPLAY) {
+            return false;
+        }
+        let Some(named) = named(name) else {
+            return self.own.is_for_remotes(name);
+        };
+        brought.is_some_and(|own| own.is_for_remotes(named.path))
     }
 
     pub fn traits(&self, name: &str) -> Traits {

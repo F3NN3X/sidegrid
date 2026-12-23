@@ -1,12 +1,14 @@
-//! What a remote hears on its connection: how the displays are, all of it each time any of it is something else, at most four times a second.
+//! What a remote hears on its connection: how the displays are, all of it each time any of it is something else, at most four times a second,
+//! and with it the values it asked for, when it may read them.
 //! Nothing waits in a line for one that reads slowly: what it gets next is how it is then.
 use super::feed::{EVERY, SLOW, VERSION, event};
-use super::{Connections, Ended};
+use super::{Connections, Ended, Reading};
 use crate::agents::requests::All;
 use crate::displays::Caller;
 use crate::http::Writing;
 use crate::stop::Stop;
 use crate::values::Values;
+use crate::values::pattern::Asked;
 use serde_json::{Value, json};
 use std::sync::Arc;
 use tokio::sync::{Notify, watch};
@@ -16,6 +18,8 @@ use tokio::time::{Instant, sleep_until};
 pub struct Heard {
     pub state: Box<dyn Fn() -> Value + Send>,
     pub logic: watch::Receiver<()>,
+    /// Whether it may read values at this moment.
+    pub reads: Box<dyn Fn() -> bool + Send>,
 }
 
 pub struct Remote {
@@ -28,12 +32,18 @@ pub struct Remote {
     moved: watch::Receiver<Option<u16>>,
     /// The port it came by.
     port: u16,
-    /// Told when it has to end.
+    /// Told when it asks for other values, may read them or not any more, and when it has to end.
     end: Arc<Notify>,
     writing: Arc<Writing>,
     stop: Stop,
     said: Option<Value>,
     has_news: bool,
+    /// The values it asked for, what it has of them, and what says that one can be another.
+    asked: Arc<Asked>,
+    reading: Reading,
+    slow: watch::Receiver<()>,
+    fast: watch::Receiver<()>,
+    has_values: bool,
     /// It has said its last.
     over: bool,
     /// When it was last looked how the displays are, and when it last said anything at all.
@@ -66,6 +76,11 @@ impl Remote {
             stop,
             said: None,
             has_news: true,
+            asked: Arc::default(),
+            reading: Reading::default(),
+            slow: values.slow.subscribe(),
+            fast: values.fast.subscribe(),
+            has_values: false,
             over: false,
             looked: now,
             spoke: now,
@@ -95,27 +110,30 @@ impl Remote {
             if let Some(to) = to.filter(|to| *to != self.port) {
                 return self.last("moved", &json!({ "from": self.port, "to": to }));
             }
-            let due = match (&self.said, self.has_news) {
+            let due = match (&self.said, self.has_news || self.has_values) {
                 (None, _) => self.looked,
                 (_, true) => self.looked + SLOW,
                 (_, false) => self.spoke + EVERY,
             };
             let quiet = !self.has_news;
+            let listens = !self.has_values && !self.asked.is_empty();
             // Their senders are held by the values and by what `state` holds, so none of them ends.
             tokio::select! {
                 biased;
                 () = self.stop.wait() => return None,
-                () = self.end.notified() => continue,
+                () = self.end.notified() => { self.has_values = true; continue }
                 _ = self.moved.changed() => continue,
                 _ = self.heard.logic.changed(), if quiet => { self.has_news = true; continue }
                 _ = self.asks.changed(), if quiet => { self.has_news = true; continue }
                 _ = self.came.changed(), if quiet => { self.has_news = true; continue }
+                _ = self.slow.changed(), if listens => { self.has_values = true; continue }
+                _ = self.fast.changed(), if listens => { self.has_values = true; continue }
                 () = sleep_until(due) => {}
             }
             tokio::select! {
                 biased;
                 () = self.stop.wait() => return None,
-                () = self.end.notified() => continue,
+                () = self.end.notified() => { self.has_values = true; continue }
                 () = self.writing.done() => {}
             }
             if let Some(said) = self.message() {
@@ -128,19 +146,37 @@ impl Remote {
     fn message(&mut self) -> Option<Vec<u8>> {
         let mut said = Vec::new();
         if self.said.is_none() {
-            let open = json!({ "version": VERSION, "every": EVERY.as_millis() as u64 });
+            let open = json!({ "connection": self.id, "version": VERSION, "every": EVERY.as_millis() as u64 });
             event(&mut said, "open", &open);
         }
         // Whatever comes from here on is news again.
-        (self.has_news, self.looked) = (false, Instant::now());
-        let state = (self.heard.state)();
-        if self.said.as_ref() != Some(&state) {
-            event(&mut said, "state", &state);
-            self.said = Some(state);
-        } else if self.spoke.elapsed() >= EVERY {
+        self.looked = Instant::now();
+        if std::mem::take(&mut self.has_news) {
+            let state = (self.heard.state)();
+            if self.said.as_ref() != Some(&state) {
+                event(&mut said, "state", &state);
+                self.said = Some(state);
+            }
+        }
+        if std::mem::take(&mut self.has_values)
+            && let Some(values) = self.values()
+        {
+            event(&mut said, "values", &values);
+        }
+        if said.is_empty() && self.spoke.elapsed() >= EVERY {
             said.extend_from_slice(b": still here\n\n");
         }
         (!said.is_empty()).then_some(said)
+    }
+
+    /// The values that are others now, and all of them when it has asked anew.
+    fn values(&mut self) -> Option<Value> {
+        let asked = self.values.connections.asked_by(&self.id);
+        if !Arc::ptr_eq(&asked, &self.asked) {
+            (self.asked, self.reading) = (asked, Reading::default());
+        }
+        let reads = (self.heard.reads)();
+        self.reading.next(&self.values, &self.asked, reads)
     }
 }
 

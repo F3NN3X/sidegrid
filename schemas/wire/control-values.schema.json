@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireControlValues",
+  "description": "What GET /api/control/values answers a remote that may read values: every one it can ask for. Private ones are left out.",
+  "type": "object",
+  "properties": {
+    "values": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireControlValue",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What it is asked for by, such as cpu.temp."
+          },
+          "title": {
+            "type": "string",
+            "description": "What people call it: the user's own name for it, when there is one."
+          },
+          "from": {
+            "type": "string",
+            "description": "What people call the source it comes from: of a plugin, the name the user gave the connection. It tells two of the same title apart."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "number",
+              "text",
+              "word",
+              "bool",
+              "time",
+              "list",
+              "series",
+              "color",
+              "meter",
+              "id"
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "description": "The unit of a number, such as °C. Left out: it has none."
+          }
+        },
+        "required": [
+          "name",
+          "title",
+          "from",
+          "type"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "values"
+  ],
+  "additionalProperties": false
+}

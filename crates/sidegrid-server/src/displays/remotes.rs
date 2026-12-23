@@ -45,11 +45,18 @@ impl Displays {
         let mut remotes = usable
             .flatten()
             .map_or_else(|| known.remotes.clone(), |found| found.remotes);
+        if known.are_remotes_read {
+            // The file can still say that one may read values that was told it may not.
+            for remote in &mut remotes {
+                let mut own = known.remotes.iter();
+                remote.reads &= own.any(|own| own.id == remote.id && own.reads);
+            }
+        }
         known.is_behind |= known.leave_remotes(&mut remotes);
         Ok(remotes)
     }
 
-    pub fn pair_remote(&self, code: &str, title: &str) -> Result<String, NotIn> {
+    pub fn pair_remote(&self, code: &str, title: &str, reads: bool) -> Result<String, NotIn> {
         self.pair(code, "remote", |hash| {
             let _files = lock(&self.files);
             let mut remotes = self.stored_remotes()?;
@@ -64,12 +71,37 @@ impl Displays {
                 title: title.to_string(),
                 key: hash.to_string(),
                 since: clock::iso(clock::now()),
+                reads,
                 left: None,
             });
             self.keep_remotes(remotes)?;
             self.is_here(hash);
             Ok(id)
         })
+    }
+
+    /// Has a remote read values, or not any more. That it may not counts at once, whatever its file is like, and that it may only once it is
+    /// written.
+    pub fn let_read(&self, id: &str, reads: bool) -> Result<(), NotAway> {
+        let _files = lock(&self.files);
+        let title = {
+            let mut known = lock(&self.known);
+            let mut all = known.remotes.iter_mut();
+            let own = all.find(|r| r.id == id && r.left.is_none());
+            let own = own.ok_or(NotAway::Missing)?;
+            own.reads &= reads;
+            let title = own.title.clone();
+            known.is_behind |= !reads;
+            title
+        };
+        self.end_others();
+        let mut remotes = self.stored_remotes().map_err(NotAway::NotWritten)?;
+        let own = remotes.iter_mut().find(|r| r.id == id);
+        own.ok_or(NotAway::Missing)?.reads = reads;
+        self.keep_remotes(remotes).map_err(NotAway::NotWritten)?;
+        let how = if reads { "may read" } else { "reads no" };
+        log::say(&format!("the remote {title:?} {how} values from now on"));
+        Ok(())
     }
 
     /// The same for a remote.
@@ -111,10 +143,11 @@ impl Displays {
         }
     }
 
-    /// Ends every connection of a display or a remote that isn't among them any more.
+    /// Ends every connection of a display or a remote that isn't among them any more, and has those of the remotes read values or not.
     pub(super) fn end_others(&self) {
         let connections = &self.values.connections;
         connections.keep(|caller| self.still(caller));
+        connections.let_read(|caller| self.reads(caller));
     }
 
     fn keep_remotes(&self, remotes: Vec<Remote>) -> Result<(), Refused> {

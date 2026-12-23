@@ -5,6 +5,7 @@ import { Choice } from "../../../ui/choice.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Field, Text } from "../../../ui/field.tsx";
 import { Note } from "../../../ui/note.tsx";
+import { Switch } from "../../../ui/switch.tsx";
 import { isTyped, useUnsaved } from "../../frame/unsaved.tsx";
 import { send, whyNot } from "../../server.ts";
 import styles from "./let-in.module.css";
@@ -13,6 +14,12 @@ const NEW = "new display";
 const REMOTE = "remote";
 /** Where the page of a display is, on this PC. */
 export const PAGE = `http://localhost:${location.port}/`;
+
+/** What it means that a remote may read values. */
+export const READS = {
+  label: "May read values",
+  hint: "All but private ones, such as appointments, and if the remote is on another PC, they go over the network unencrypted.",
+};
 
 interface Props {
   displays: WireDisplays["displays"];
@@ -39,7 +46,12 @@ export function LetIn({ displays, which, others, onClose, onDone }: Props) {
     event.preventDefault();
     const typed = new FormData(event.currentTarget);
     const title = String(typed.get("title") ?? "").trim();
-    const body = { code: typed.get("code"), ...(title && { title }), ...(!isNew && { display: kind }) };
+    const body = {
+      code: typed.get("code"),
+      ...(title && { title }),
+      ...(!isNew && { display: kind }),
+      ...(kind === REMOTE && { reads: typed.has("reads") }),
+    };
     setBusy(true);
     try {
       const answer = await send("POST", kind === REMOTE ? "/api/remotes/pair" : "/api/displays/pair", body);
@@ -97,6 +109,11 @@ export function LetIn({ displays, which, others, onClose, onDone }: Props) {
         {isNew && (
           <Field label="Name">
             <Text name="title" maxLength={60} placeholder={kind === REMOTE ? "Phone" : "Kitchen tablet"} />
+          </Field>
+        )}
+        {kind === REMOTE && (
+          <Field {...READS} across>
+            <Switch name="reads" />
           </Field>
         )}
         {said && <Note kind="alert">{said}</Note>}

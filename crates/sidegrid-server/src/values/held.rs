@@ -1,5 +1,5 @@
 //! Every value there is, once: what it is now, when it was read, and in which version of the whole it last changed.
-use super::about::{About, Traits, named};
+use super::about::{About, Declared, Traits, named};
 use super::pasts::Pasts;
 use super::rows::Rows;
 use serde_json::Value;
@@ -38,6 +38,8 @@ pub struct Slot {
     pub name: Arc<str>,
     source: usize,
     traits: Traits,
+    /// A remote may read what is in it, by what its source brought when it began: what was private stays so until it is emptied.
+    pub for_remotes: bool,
     now: Now,
     read: Instant,
     /// The version in which its value changed.
@@ -56,6 +58,8 @@ struct Source {
     down: Option<Instant>,
     /// What it published last.
     last: Vec<usize>,
+    /// Of a plugin: what its package brought when it began to be read. The package can bring something else while it still is.
+    brought: Option<Arc<Declared>>,
 }
 
 /// What came of something that was told: which of the two lanes has something new, and what the history is to keep.
@@ -203,6 +207,7 @@ impl Source {
             changed: version,
             down: Some(now),
             last: Vec::new(),
+            brought: None,
         }
     }
 }
@@ -264,13 +269,19 @@ impl Held {
     /// Takes in a source that is there from now on, with nothing read. What its values are can be different from the last time.
     pub fn come(&mut self, id: &str, now: Instant) {
         self.version += 1;
-        let new = Source::new(id, self.version, now);
+        let brought = self.about.brought(&format!("{id}."));
+        let new = Source {
+            brought: brought.clone(),
+            ..Source::new(id, self.version, now)
+        };
         let at = self.sources.iter().position(|s| *s.id == *id);
         match at {
             Some(at) => {
                 self.sources[at] = new;
                 for slot in self.slots.iter_mut().filter(|s| s.source == at) {
                     slot.traits = self.about.traits(&slot.name);
+                    // A name from the time it was private can say something itself, so it waits until it is read anew.
+                    slot.for_remotes &= self.about.was_for_remotes(&slot.name, brought.as_deref());
                 }
             }
             None => self.sources.push(new),
@@ -335,7 +346,9 @@ impl Held {
         }
         *left -= 1;
         let name: Arc<str> = name.into();
+        let brought = self.sources[source].brought.as_deref();
         self.slots.push(Slot {
+            for_remotes: self.about.was_for_remotes(&name, brought),
             traits: self.about.traits(&name),
             name: Arc::clone(&name),
             source,
@@ -378,6 +391,11 @@ impl Held {
             slot.source = source;
             slot.traits.keep = keep.or(slot.traits.keep);
             let mut new = slot.read_again(now, version) || first;
+            if !slot.for_remotes {
+                let brought = self.sources[source].brought.as_deref();
+                slot.for_remotes = self.about.was_for_remotes(&slot.name, brought);
+                new |= slot.for_remotes;
+            }
             if slot.traits.history {
                 told.keep
                     .push((Arc::clone(&slot.name), number(&reading.value)));

@@ -80,9 +80,9 @@ const answers = (displays, screens, more) => ({
 const usual = answers(three, own, {
   "/api/remotes": {
     remotes: [
-      { id: "phone", title: "Phone", since: "2026-01-31T18:30:00Z", connected: true },
-      { id: "desk", title: LONG, since: "2026-02-28T07:05:00Z", connected: false },
-      { id: "deck", title: "Deck", since: "2026-02-28T07:05:00Z", connected: false, left: 3932 },
+      { id: "phone", title: "Phone", since: "2026-01-31T18:30:00Z", connected: true, reads: true },
+      { id: "desk", title: LONG, since: "2026-02-28T07:05:00Z", connected: false, reads: false },
+      { id: "deck", title: "Deck", since: "2026-02-28T07:05:00Z", connected: false, reads: false, left: 3932 },
     ],
   },
 });
@@ -322,6 +322,18 @@ export const states = [
       await p.getByLabel("Code").fill("bcdfgh");
       await button(p, "Let in").click();
       await p.getByRole("alert").waitFor();
+    },
+  },
+  {
+    name: "let-in-remote",
+    answers: none,
+    until: text("No display yet"),
+    act: async (p) => {
+      await button(p, "Add a display").click();
+      await p.getByRole("menuitem", { name: "A browser or another device" }).click();
+      await p.getByLabel("What it is").selectOption("remote");
+      await p.getByLabel("May read values").check();
+      await p.getByLabel("May read values").scrollIntoViewIfNeeded();
     },
   },
   {

@@ -107,6 +107,9 @@ fn every_route_refuses_who_it_should() {
         ("GET", "/api/control"),
         ("GET", "/api/control/live"),
         ("POST", "/api/control"),
+        ("GET", "/api/control/values"),
+        ("GET", "/api/control/values/now"),
+        ("POST", "/api/control/live/{connection}/values"),
     ];
     assert_eq!(of_remotes, all);
     for route in &routes {
@@ -157,7 +160,10 @@ fn every_route_refuses_who_it_should() {
             Who::Control => {
                 refused(&[], 401, "paired");
                 refused(&[("Authorization", "Bearer 0")], 401, "paired");
-                if method == "POST" {
+                if path.contains("/values") {
+                    // Nobody has let it read them.
+                    refused(&[remote], 403, "values");
+                } else if method == "POST" {
                     refused(&[remote], 400, "request");
                 }
                 refused(&[display], 403, "not-yours");

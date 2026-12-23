@@ -24,6 +24,10 @@
             "type": "boolean",
             "description": "It has a live connection now."
           },
+          "reads": {
+            "type": "boolean",
+            "description": "It may read values, but never private ones."
+          },
           "left": {
             "type": "integer",
             "description": "The port where its key was good last. The server left that one, or another program had it, so it has to be let in again. Left out: its key is good."
@@ -33,7 +37,8 @@
           "id",
           "title",
           "since",
-          "connected"
+          "connected",
+          "reads"
         ],
         "additionalProperties": false
       }

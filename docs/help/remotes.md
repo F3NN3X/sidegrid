@@ -12,7 +12,7 @@ If you want it the other way round, and press the keys of your Stream Deck on a 
 1. Start the remote. It shows a code of six letters, which is good for ten minutes.
 2. Under [Screens](studio:screens), press **Add a display**, then **A browser or another device**.
 3. Type the code, and choose **A remote** under **What it is**.
-4. Give it a name, and press **Let in**.
+4. Give it a name, choose whether it [may read values](#let-it-read-values), and press **Let in**.
 
 It is now under **Remotes**, below your screens. There you also see whether it is connected.
 
@@ -28,9 +28,20 @@ A remote on another device, such as a phone, can only connect when **Let other d
 
 For that it is told what your displays, pages, screens and alerts are called, what each display shows, and how many alerts and coding agents wait.
 
+## Let it read values
+
+A key of a Stream Deck can show a temperature, or whether something is on. For that, switch on **May read values** beside the remote, under **Remotes**, or when you let it in. It is off until you do.
+
+It can then read every value there is but the private ones, such as your appointments, your chat, your alerts and what coding agents do. Of a package, the values that the package says are private are left out.
+
+> [!WARNING]
+> What a remote reads goes over your network unencrypted when it is on another PC. Others in that network can read it.
+
+Switch it off again, and the remote reads nothing more from that moment on.
+
 ## What it can't do
 
-It reads no values, no text of an alert, and nothing that a coding agent asks. It answers no agent, starts no program, and changes nothing you have made.
+It reads no private value, no text of an alert, and nothing that a coding agent asks. It answers no agent, starts no program, and changes nothing you have made.
 
 ## Send it away
 

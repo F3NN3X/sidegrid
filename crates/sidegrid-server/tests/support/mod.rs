@@ -181,13 +181,16 @@ impl Page {
 
     /// At a port where the server is, or was.
     pub fn at(port: u16, token: &str, query: &str) -> Self {
+        Self::on(port, token, &format!("/api/live?{query}"))
+    }
+
+    /// Any live connection, by its address.
+    pub fn on(port: u16, token: &str, path: &str) -> Self {
         use std::io::Write;
         let host = format!("127.0.0.1:{port}");
         let mut stream = std::net::TcpStream::connect(&host).expect("connected");
         stream.set_read_timeout(Some(PATIENCE)).expect("set");
-        let ask = format!(
-            "GET /api/live?{query} HTTP/1.1\r\nHost: {host}\r\nAuthorization: {token}\r\n\r\n"
-        );
+        let ask = format!("GET {path} HTTP/1.1\r\nHost: {host}\r\nAuthorization: {token}\r\n\r\n");
         stream.write_all(ask.as_bytes()).expect("asked");
         Self(BufReader::new(stream))
     }

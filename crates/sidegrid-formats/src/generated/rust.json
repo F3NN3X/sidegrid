@@ -12415,6 +12415,10 @@
           "type": "object",
           "description": "The first event.",
           "properties": {
+            "connection": {
+              "type": "string",
+              "description": "Its name, for POST /api/control/live/{connection}/values."
+            },
             "version": {
               "const": 1,
               "description": "The version of this format."
@@ -12426,6 +12430,7 @@
             }
           },
           "required": [
+            "connection",
             "version",
             "every"
           ],
@@ -12434,6 +12439,10 @@
         "state": {
           "$ref": "#/$defs/WireControlState",
           "description": "All of it, at the start and each time any of it is something else, at most four times a second."
+        },
+        "values": {
+          "$ref": "#/$defs/WireControlNow",
+          "description": "The values it asked for: all of them once, and then those that are others now, at most four times a second."
         },
         "moved": {
           "type": "object",
@@ -12465,9 +12474,43 @@
       },
       "additionalProperties": false
     },
+    "WireControlNames": {
+      "title": "WireControlNames",
+      "description": "The body of POST /api/control/live/{connection}/values: the values that a remote wants from here on, in the place of those it asked for before.",
+      "type": "object",
+      "properties": {
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "At most 200, each written out. Empty: none any more."
+        }
+      },
+      "required": [
+        "names"
+      ],
+      "additionalProperties": false
+    },
+    "WireControlNow": {
+      "title": "WireControlNow",
+      "description": "What values are now, by GET /api/control/values/now and by the values event of GET /api/control/live.",
+      "type": "object",
+      "properties": {
+        "values": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "By their names. null: there is none by this name that a remote may read, or nothing is known of it now."
+        }
+      },
+      "required": [
+        "values"
+      ],
+      "additionalProperties": false
+    },
     "WireControlState": {
       "title": "WireControlState",
-      "description": "What a remote is told, by GET /api/control and by the state event of GET /api/control/live. No value, no text of an alert and nothing that an agent asks.",
+      "description": "What a remote is told, by GET /api/control and by the state event of GET /api/control/live. No values, no text of an alert and nothing that an agent asks.",
       "type": "object",
       "properties": {
         "displays": {
@@ -12629,6 +12672,64 @@
         "agents",
         "screens",
         "tests"
+      ],
+      "additionalProperties": false
+    },
+    "WireControlValues": {
+      "title": "WireControlValues",
+      "description": "What GET /api/control/values answers a remote that may read values: every one it can ask for. Private ones are left out.",
+      "type": "object",
+      "properties": {
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireControlValue",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "What it is asked for by, such as cpu.temp."
+              },
+              "title": {
+                "type": "string",
+                "description": "What people call it: the user's own name for it, when there is one."
+              },
+              "from": {
+                "type": "string",
+                "description": "What people call the source it comes from: of a plugin, the name the user gave the connection. It tells two of the same title apart."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "number",
+                  "text",
+                  "word",
+                  "bool",
+                  "time",
+                  "list",
+                  "series",
+                  "color",
+                  "meter",
+                  "id"
+                ]
+              },
+              "unit": {
+                "type": "string",
+                "description": "The unit of a number, such as °C. Left out: it has none."
+              }
+            },
+            "required": [
+              "name",
+              "title",
+              "from",
+              "type"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "values"
       ],
       "additionalProperties": false
     },
@@ -15248,6 +15349,10 @@
         "screen": {
           "$ref": "#/$defs/PartName",
           "description": "What a new display shows. Left out: what the settings say."
+        },
+        "reads": {
+          "type": "boolean",
+          "description": "true: a remote may read values, but never private ones."
         }
       },
       "required": [
@@ -15553,6 +15658,21 @@
       ],
       "additionalProperties": false
     },
+    "WireRemoteReads": {
+      "title": "WireRemoteReads",
+      "description": "The body of PUT /api/remotes/{id}.",
+      "type": "object",
+      "properties": {
+        "reads": {
+          "type": "boolean",
+          "description": "Whether it may read values. Never private ones."
+        }
+      },
+      "required": [
+        "reads"
+      ],
+      "additionalProperties": false
+    },
     "WireRemotes": {
       "title": "WireRemotes",
       "description": "GET /api/remotes: what can control the displays with a key of its own.",
@@ -15578,6 +15698,10 @@
                 "type": "boolean",
                 "description": "It has a live connection now."
               },
+              "reads": {
+                "type": "boolean",
+                "description": "It may read values, but never private ones."
+              },
               "left": {
                 "type": "integer",
                 "description": "The port where its key was good last. The server left that one, or another program had it, so it has to be let in again. Left out: its key is good."
@@ -15587,7 +15711,8 @@
               "id",
               "title",
               "since",
-              "connected"
+              "connected",
+              "reads"
             ],
             "additionalProperties": false
           }

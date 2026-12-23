@@ -37,6 +37,7 @@ const SENTENCES: &[&str] = &[
     "keys that were left are still in the file: *",
     "the remotes can't be read: *",
     "who was sent away is still in the file: *",
+    "what a remote may read isn't in the file: *",
     "the connections can't be read again for the plugins yet",
     "the coding agents are switched on, but there is no key for them",
     "the settings of * have our lines",

@@ -1,10 +1,12 @@
 //! The live connections: who is there, and what each one listens to.
 mod feed;
 mod hearing;
+mod reading;
 mod remote;
 
 pub use feed::Feed;
 use hearing::Hearing;
+pub use reading::Reading;
 pub use remote::{Heard, Remote};
 
 use crate::displays::Caller;
@@ -39,8 +41,10 @@ struct Page {
     shows_asks: bool,
     /// It is to load anew, and wasn't told yet.
     reloads: bool,
-    /// It is told what a remote is told, and no value.
+    /// It is told what a remote is told, and only the values that a remote may read.
     for_remote: bool,
+    /// Of a remote that may read no values any more: nothing is read for what it asked for.
+    is_shut: bool,
     ended: Option<Ended>,
 }
 
@@ -77,28 +81,39 @@ impl Connections {
     }
 
     /// Whether any page asks for a name that fits. One that asks for all there are names none of them.
-    pub fn want(&self, pattern: &Pattern) -> bool {
+    /// `for_remotes`: whether a remote may read a value. What else a remote asks for isn't read because of it.
+    pub fn want(&self, pattern: &Pattern, for_remotes: impl Fn(&str) -> bool) -> bool {
         let all = self.all();
-        all.values().any(|page| page.asked.names_some(pattern))
+        all.values().any(|page| {
+            if page.for_remote {
+                return !page.is_shut && page.asked.names_one(pattern, &for_remotes);
+            }
+            page.asked.names_some(pattern)
+        })
     }
 
     /// What each page asks for.
     pub fn asked(&self) -> Vec<Arc<Asked>> {
         let all = self.all();
-        all.values().map(|page| Arc::clone(&page.asked)).collect()
+        all.values()
+            .filter(|page| !page.is_shut)
+            .map(|page| Arc::clone(&page.asked))
+            .collect()
     }
 
-    /// Has a page listen to these names instead of what it did. Only whoever opened the connection can.
+    /// Has a page listen to these names instead of what it did. Only whoever opened the connection can. `seq`: the number of the request,
+    /// or None when the last one that comes counts.
     pub fn ask(
         &self,
         id: &str,
         caller: &Caller,
-        seq: u64,
+        seq: Option<u64>,
         patterns: Vec<Pattern>,
     ) -> Result<(), NotTaken> {
         let mut all = self.all();
         let page = all.get_mut(id).filter(|page| page.caller == *caller);
         let page = page.ok_or(NotTaken::Gone)?;
+        let seq = seq.unwrap_or(page.seq + 1);
         if seq <= page.seq {
             return Err(NotTaken::Late(page.seq));
         }
@@ -125,6 +140,17 @@ impl Connections {
         for page in self.all().values_mut() {
             if !stays(&page.caller) {
                 page.ended = Some(Ended::SentAway);
+                page.new.notify_one();
+            }
+        }
+    }
+
+    /// Has the remotes hear what they may from now on: those that may read values, by this, and the others.
+    pub fn let_read(&self, reads: impl Fn(&Caller) -> bool) {
+        for page in self.all().values_mut().filter(|page| page.for_remote) {
+            let is_shut = !reads(&page.caller);
+            if page.is_shut != is_shut {
+                page.is_shut = is_shut;
                 page.new.notify_one();
             }
         }
@@ -211,6 +237,7 @@ impl Connections {
             shows_asks,
             reloads: false,
             for_remote,
+            is_shut: false,
             number: self.opened.fetch_add(1, Ordering::Relaxed),
             ended: None,
         };
@@ -252,4 +279,34 @@ pub fn connect(
     let files = files.filter(|_| !is_shut_in);
     let hears = (told, files);
     Some(Feed::new(Arc::clone(values), id, new, hears, line, stop))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::values::about::About;
+
+    #[test]
+    fn a_remote_has_nothing_read_that_it_may_not_read() {
+        let (connections, about) = (Connections::default(), About::default());
+        let key = "key".to_string();
+        let id = "deck".to_string();
+        let caller = Caller::Remote { id, key };
+        let (page, _) = connections
+            .enter(Vec::new(), caller.clone(), false, true)
+            .expect("room");
+        let read = |name: &str| Pattern::read(name).expect("a pattern");
+        let wants = |name: &str| connections.want(&read(name), |name| about.is_for_remotes(name));
+        let asks = |names: &[&str]| {
+            let names = names.iter().map(|name| read(name)).collect();
+            assert!(connections.ask(&page, &caller, None, names).is_ok());
+        };
+        asks(&["calendar.next", "agents.claude.today", "chat"]);
+        for name in ["calendar.next", "calendar.*", "agents.*", "chat", "*"] {
+            assert!(!wants(name), "{name}");
+        }
+        asks(&["calendar.next", "ping.nas.ms"]);
+        assert!(wants("ping.nas.ms") && wants("ping.nas.*") && wants("*"));
+        assert!(!wants("calendar.next") && !wants("ping.box.*"));
+    }
 }

@@ -60,6 +60,8 @@ impl Values {
         let all = plugins.iter().map(|(id, brought)| (id, &brought.plugin));
         self.about.brings(all);
         lock(&self.of_plugins).brought = plugins.clone();
+        // One that was open can be private now, and whoever reads it has to lose it.
+        self.slow.send_replace(());
         self.saved.brings(plugins.clone())
     }
 

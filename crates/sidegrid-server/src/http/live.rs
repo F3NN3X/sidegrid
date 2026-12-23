@@ -117,7 +117,7 @@ pub async fn names(
     let names = Pattern::read_all(asked.names.iter().map(|n| n.as_str())).map_err(no_names)?;
     all_on_it(shared.may(&caller).as_deref(), &names)?;
     let connections = &shared.values.connections;
-    match connections.ask(&connection, &caller, asked.seq.get(), names) {
+    match connections.ask(&connection, &caller, Some(asked.seq.get()), names) {
         Ok(()) => Ok(StatusCode::NO_CONTENT.into_response()),
         Err(NotTaken::Gone) => Err(Wrong::missing()),
         Err(NotTaken::Late(seq)) => Ok(json(StatusCode::CONFLICT, &WireLiveStale { seq })),

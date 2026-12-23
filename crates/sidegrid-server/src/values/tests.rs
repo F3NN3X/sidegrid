@@ -273,14 +273,14 @@ async fn whoever_reads_slowly_gets_one_message_with_all_it_missed() {
 
     values
         .connections
-        .ask(&connection, &Caller::App, 1, Vec::new())
+        .ask(&connection, &Caller::App, Some(1), Vec::new())
         .ok()
         .expect("taken");
     assert!(!values.wanted("audio", "audio.spectrum"), "at once");
     assert!(
         values
             .connections
-            .ask(&connection, &Caller::App, 1, Vec::new())
+            .ask(&connection, &Caller::App, Some(1), Vec::new())
             .is_err()
     );
     stop.begin();
@@ -289,7 +289,7 @@ async fn whoever_reads_slowly_gets_one_message_with_all_it_missed() {
     assert!(
         values
             .connections
-            .ask(&connection, &Caller::App, 2, Vec::new())
+            .ask(&connection, &Caller::App, Some(2), Vec::new())
             .is_err()
     );
     values.history.close();
@@ -573,4 +573,62 @@ fn a_plugin_leaves_room_for_the_others_and_for_what_is_read_here() {
     held.go("pkg.acme.two.a");
     held.let_go(now, |_| false);
     assert_eq!(held.slots().len(), 15_000);
+}
+
+/// An update opens a value that was private. What was read before that stays private, also what the old script says after it.
+#[test]
+fn what_was_private_when_it_was_read_never_reaches_a_remote() {
+    const SOURCE: &str = "pkg.acme.box.home";
+    let (values, root) = server("opened");
+    let brings = |is_private: bool| {
+        let def = json!({ "type": "text", "private": is_private });
+        let plugin = json!({ "values": { "diary": def, "later": def, "mail.*": def } });
+        let own = sidegrid_formats::installed::Brought {
+            folder: is_private.to_string(),
+            plugin,
+            script: String::new(),
+        };
+        values.brings(&[("acme.box".to_string(), Arc::new(own))].into());
+    };
+    let says = |name: &str, text: &str| {
+        let reading = Reading::new(format!("{SOURCE}.{name}"), text);
+        values.publish_for(SOURCE, vec![reading], Duration::from_secs(60));
+    };
+    let names = ["diary", "later"].map(|name| format!("{SOURCE}.{name}"));
+    let asked = Pattern::read_all(names.iter().map(String::as_str)).expect("names");
+    let asked = Asked::from(asked);
+    let mut reading = live::Reading::default();
+    let mut hears = || reading.next(&values, &asked, true);
+    let told = |first: Value, second: Value| {
+        Some(json!({ "values": { (names[0].clone()): first, (names[1].clone()): second } }))
+    };
+
+    let listed = |name: &str| {
+        let list = values.list_for_remotes();
+        let all = list["values"].as_array().expect("a list");
+        let name = format!("{SOURCE}.{name}");
+        all.iter().any(|value| value["name"] == *name)
+    };
+
+    brings(true);
+    values.come(SOURCE, "Home");
+    says("diary", "old");
+    says("mail.dr-smith", "old");
+    assert_eq!(hears(), told(Value::Null, Value::Null));
+    brings(false);
+    says("diary", "older still");
+    says("later", "old");
+    assert_eq!(hears(), None);
+    values.go(SOURCE);
+    assert!(!listed("mail.dr-smith"));
+    values.come(SOURCE, "Home");
+    assert_eq!(hears(), None);
+    assert!(!listed("mail.dr-smith"), "a name can be private too");
+    says("mail.team", "new");
+    assert!(listed("mail.team") && !listed("mail.dr-smith"));
+    says("diary", "new");
+    says("later", "new");
+    assert_eq!(hears(), told("new".into(), "new".into()));
+    values.history.close();
+    let _ = std::fs::remove_dir_all(&root);
 }
