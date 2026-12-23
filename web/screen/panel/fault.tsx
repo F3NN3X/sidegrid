@@ -2,6 +2,7 @@
 // to. A tap with three fingers shows the strip, and hides it.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { type Read, Strokes, speedOf, type Tuning, wayOf } from "../../engine/actions/strokes.ts";
+import type { WirePanel } from "../../formats/types.ts";
 import type { Did } from "./did.ts";
 import "./fault.css";
 
@@ -23,14 +24,25 @@ function wordsOf({ is, strokes }: Read, { slop, hold }: Tuning): string {
   return is === "swipe" ? `Swipe ${way}${fingers}, ${how}` : `No tap (over ${slop} px) and no swipe${fingers}: ${how}`;
 }
 
+/** How the touchscreen is that Sidegrid reads itself. */
+const saidOf = ({ state, why }: WirePanel) =>
+  ({
+    connected: "Touchscreen connected",
+    missing: "Touchscreen not found",
+    elsewhere: "Another page has the touchscreen",
+    wrong: why ?? "The touchscreen can't be read",
+  })[state ?? "wrong"];
+
 interface Props {
   tuning: Tuning;
   show: readonly string[];
   did: Did;
   isLinked: boolean;
+  /** Of a touchscreen that Sidegrid reads itself. */
+  panel?: WirePanel;
 }
 
-export function Fault({ tuning, show, did, isLinked }: Props) {
+export function Fault({ tuning, show, did, isLinked, panel }: Props) {
   const dots = useRef<HTMLDivElement>(null);
   const [said, setSaid] = useState("Nothing was touched yet");
   /** Three fingers turned it to the other way than it is set to. */
@@ -47,6 +59,8 @@ export function Fault({ tuning, show, did, isLinked }: Props) {
     const listening = { capture: true, passive: true, signal: stop.signal };
     const put = (dot: HTMLElement | undefined, { clientX, clientY }: PointerEvent) =>
       dot?.style.setProperty("translate", `${clientX}px ${clientY}px`);
+    // Ours says where a finger will be by the time it is drawn. A browser's own would leave the dot there.
+    const drawn = (event: PointerEvent) => (event.isTrusted ? event : (event.getPredictedEvents?.()[0] ?? event));
     const down = (event: PointerEvent) => {
       strokes.down(event.pointerId, { x: event.clientX, y: event.clientY }, event.timeStamp, event.isPrimary);
       if (!now.current.hasDots) return;
@@ -64,7 +78,13 @@ export function Fault({ tuning, show, did, isLinked }: Props) {
     const up = (event: PointerEvent) => {
       leave(event);
       const { tuning } = now.current;
-      const read = strokes.up(event.pointerId, { x: event.clientX, y: event.clientY }, event.timeStamp, tuning);
+      const read = strokes.up(
+        event.pointerId,
+        { x: event.clientX, y: event.clientY },
+        event.timeStamp,
+        tuning,
+        innerWidth,
+      );
       if (!read) return;
       setSaid(wordsOf(read, tuning));
       if (read.is === "tap" && read.strokes.length === 3) setTurned((was) => !was);
@@ -75,7 +95,7 @@ export function Fault({ tuning, show, did, isLinked }: Props) {
       setSaid("The browser took the touch, such as for a list that scrolls");
     };
     addEventListener("pointerdown", down, listening);
-    addEventListener("pointermove", (event) => put(all.get(event.pointerId), event), listening);
+    addEventListener("pointermove", (event) => put(all.get(event.pointerId), drawn(event)), listening);
     addEventListener("pointerup", up, listening);
     addEventListener("pointercancel", lost, listening);
     return () => {
@@ -92,7 +112,8 @@ export function Fault({ tuning, show, did, isLinked }: Props) {
           {hasActions && <p>{lines.join("\n") || "No touch did anything yet"}</p>}
           {hasStrip && (
             <p>
-              {isLinked ? "Connected" : "Not connected"} · {innerWidth} × {innerHeight} · {said}
+              {isLinked ? "Connected" : "Not connected"} · {panel?.state && `${saidOf(panel)} · `}
+              {innerWidth} × {innerHeight} · {said}
             </p>
           )}
         </div>

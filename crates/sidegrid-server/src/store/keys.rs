@@ -1,6 +1,7 @@
 //! The keys of the displays when a backup is put back. A backup can be older than the day somebody was sent away, so no key comes from
 //! it: each display keeps the one it has now, or has none. The remotes are in no backup, so they stay as they are. What comes from a file
-//! gives a display no right either: whoever is let in here would have it. And where a display is stays as it is now: a window that was sent
+//! gives a display no right either: whoever is let in here would have it. Nor does it have a touchscreen read: a port is another one on each
+//! PC. And where a display is stays as it is now: a window that was sent
 //! away since doesn't open again, and an address that was made since goes on.
 //!
 //! A save brings no key either: the studio can undo what ended one, and then has it in its hands once more.
@@ -11,7 +12,8 @@ use std::path::Path;
 
 const DISPLAYS: &str = "state/displays.json";
 const KEY: &str = "key";
-const RIGHTS: [&str; 2] = ["press", "answer"];
+/// What only this PC says, whatever a file has: what a display may do, and which touchscreen is read for it.
+const OWN: [&str; 3] = ["press", "answer", "panel"];
 
 /// The displays in a file. None when there is no such file, or when it can't be used.
 fn read(root: &Path, file: &Path) -> Result<Option<Value>, Refused> {
@@ -36,8 +38,8 @@ pub fn only_known(new: &Value, old: Option<&[u8]>) -> Option<Value> {
     differs.then_some(new)
 }
 
-/// Puts the keys that are good now in what was unpacked, and what each display may do now when that came from a file. For whoever lets
-/// nobody else change the files.
+/// Puts the keys that are good now in what was unpacked, and what each display may do and which touchscreen it has now when that came from
+/// a file. For whoever lets nobody else change the files.
 pub fn keep(root: &Path, is_from_file: bool) -> Result<(), Refused> {
     let file = restore::new(root, DISPLAYS);
     let Some(mut new) = read(root, &file)? else {
@@ -45,8 +47,8 @@ pub fn keep(root: &Path, is_from_file: bool) -> Result<(), Refused> {
     };
     let now = read(root, &root.join(DISPLAYS))?.unwrap_or_default();
     let now = now["displays"].as_array().cloned().unwrap_or_default();
-    let rights = RIGHTS.iter().filter(|_| is_from_file);
-    let stays: Vec<&str> = rights.chain([&KEY]).copied().collect();
+    let own = OWN.iter().filter(|_| is_from_file);
+    let stays: Vec<&str> = own.chain([&KEY]).copied().collect();
     for display in new["displays"].as_array_mut().into_iter().flatten() {
         let own = now.iter().find(|d| d["id"] == display["id"]);
         let own = own.and_then(Value::as_object);

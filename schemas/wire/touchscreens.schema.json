@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireTouchscreens",
+  "description": "GET /api/touchscreens: the touchscreens that are plugged in to this PC over USB, and how those are that displays have.",
+  "type": "object",
+  "properties": {
+    "touchscreens": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireTouchscreen",
+        "properties": {
+          "port": {
+            "type": "string",
+            "description": "Where it is plugged in, as the panel of a display names it."
+          },
+          "title": {
+            "type": "string",
+            "description": "What it calls itself. Left out: nothing."
+          },
+          "usb": {
+            "type": "string",
+            "description": "Its numbers, such as 222A:0001."
+          },
+          "driver": {
+            "type": "string",
+            "description": "The driver it has. Left out: Windows doesn't say."
+          },
+          "ready": {
+            "type": "boolean",
+            "description": "It has the driver that lets Sidegrid read it. Otherwise Windows handles it."
+          }
+        },
+        "required": [
+          "port",
+          "usb",
+          "ready"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "displays": {
+      "type": "array",
+      "description": "Those that are read now: a display has a panel, and a page of it is open.",
+      "items": {
+        "type": "object",
+        "title": "WirePanelNow",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The display."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "missing",
+              "wrong"
+            ],
+            "description": "As WirePanel has it. Left out: it isn't known yet."
+          },
+          "why": {
+            "type": "string",
+            "description": "With wrong: a sentence for the user."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "touchscreens",
+    "displays"
+  ],
+  "additionalProperties": false
+}

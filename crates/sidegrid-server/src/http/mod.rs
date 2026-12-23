@@ -30,6 +30,7 @@ pub mod own;
 mod packages;
 mod pages;
 mod pair;
+mod panel;
 mod parts;
 mod patient;
 mod places;
@@ -70,6 +71,7 @@ use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use limits::Bodies;
 pub use network::{Here, usable_port};
+pub use panel::Panels;
 pub use patient::Writing;
 pub use rounds::serve;
 use serde::de::DeserializeOwned;
@@ -98,6 +100,7 @@ pub struct Shared {
     pub themes: Arc<Themes>,
     pub outside: Outside,
     pub tickets: Tickets,
+    pub panels: Arc<Panels>,
 }
 
 impl Shared {

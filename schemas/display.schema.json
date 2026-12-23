@@ -146,17 +146,17 @@
       "properties": {
         "port": {
           "type": "string",
-          "description": "The USB port.",
+          "description": "Where it is plugged in, as GET /api/touchscreens names it. No other touchscreen is ever read for this display.",
           "maxLength": 200
         },
         "width": {
           "type": "number",
-          "description": "Of the panel, in px. Left out: what the panel says.",
+          "description": "Of the panel, in px. Left out: the display's page covers all of it.",
           "minimum": 1
         },
         "height": {
           "type": "number",
-          "description": "Of the panel, in px. Left out: what the panel says.",
+          "description": "Of the panel, in px. Left out: the display's page covers all of it.",
           "minimum": 1
         },
         "turn": {
@@ -167,15 +167,54 @@
             180,
             270
           ],
-          "description": "How far it is turned. Left out: 0."
+          "description": "Degrees to the right that its touches are turned by. Left out: 0."
         },
         "flipX": {
           "type": "boolean",
-          "description": "Left out: false."
+          "description": "Left and right are the other way round. Left out: false."
         },
         "flipY": {
           "type": "boolean",
-          "description": "Left out: false."
+          "description": "Top and bottom are the other way round. Left out: false."
+        },
+        "points": {
+          "type": "array",
+          "description": "Four places that were touched to set it right, not all on one line. Left out: it is right as it is.",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "title": "TouchPoint",
+            "properties": {
+              "touch": {
+                "type": "array",
+                "description": "Where the touchscreen said the finger was, turned and flipped: from the left and from the top, as shares of the whole from 0 to 1.",
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "at": {
+                "type": "array",
+                "description": "Where the finger was, as shares of the display.",
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "required": [
+              "touch",
+              "at"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
@@ -183,7 +222,7 @@
       ],
       "additionalProperties": false,
       "title": "TouchPanel",
-      "description": "A touch panel Windows doesn't handle itself. Left out: it is not one."
+      "description": "A touchscreen that Sidegrid reads over USB itself, past Windows. Left out: it has none, or Windows handles it."
     },
     "key": {
       "type": "string",

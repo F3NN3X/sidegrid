@@ -21,6 +21,7 @@ const WITHOUT = {
   "jsonschema-value": { as: "jsonschema" },
   "rquickjs-core": { as: "rquickjs" },
   selectors: { as: "cssparser" },
+  "touch-core": { mit: "2026 F3NN3X" },
   typespace: { as: "serde_tokenstream" },
   typify: { as: "serde_tokenstream" },
   "typify-impl": { as: "serde_tokenstream" },

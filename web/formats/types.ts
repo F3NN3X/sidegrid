@@ -4033,33 +4033,56 @@ export interface TouchTuning {
     | ["dots" | "strip" | "actions", "dots" | "strip" | "actions", "dots" | "strip" | "actions"];
 }
 /**
- * A touch panel Windows doesn't handle itself. Left out: it is not one.
+ * A touchscreen that Sidegrid reads over USB itself, past Windows. Left out: it has none, or Windows handles it.
  */
 export interface TouchPanel {
   /**
-   * The USB port.
+   * Where it is plugged in, as GET /api/touchscreens names it. No other touchscreen is ever read for this display.
    */
   port: string;
   /**
-   * Of the panel, in px. Left out: what the panel says.
+   * Of the panel, in px. Left out: the display's page covers all of it.
    */
   width?: number;
   /**
-   * Of the panel, in px. Left out: what the panel says.
+   * Of the panel, in px. Left out: the display's page covers all of it.
    */
   height?: number;
   /**
-   * How far it is turned. Left out: 0.
+   * Degrees to the right that its touches are turned by. Left out: 0.
    */
   turn?: 0 | 90 | 180 | 270;
   /**
-   * Left out: false.
+   * Left and right are the other way round. Left out: false.
    */
   flipX?: boolean;
   /**
-   * Left out: false.
+   * Top and bottom are the other way round. Left out: false.
    */
   flipY?: boolean;
+  /**
+   * Four places that were touched to set it right, not all on one line. Left out: it is right as it is.
+   *
+   * @minItems 4
+   * @maxItems 4
+   */
+  points?: [TouchPoint, TouchPoint, TouchPoint, TouchPoint];
+}
+export interface TouchPoint {
+  /**
+   * Where the touchscreen said the finger was, turned and flipped: from the left and from the top, as shares of the whole from 0 to 1.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  touch: [number, number];
+  /**
+   * Where the finger was, as shares of the display.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  at: [number, number];
 }
 /**
  * state/displays.json: every display and what it shows.
@@ -9314,7 +9337,7 @@ export interface WireOwnScreen {
    */
   name?: string;
   /**
-   * What the display itself is set to, without its key and without what is only this PC's.
+   * What the display itself is set to, without its key and without what is only this PC's. Of a panel it only has that there is one, as true.
    */
   display: {
     [k: string]: unknown;
@@ -9552,6 +9575,43 @@ export interface WirePairing {
   display?: Id;
   title?: string;
   screen?: PartName;
+}
+/**
+ * GET /api/panel: what the touchscreen of a display says that Sidegrid reads over USB, as server-sent events without a name. Only for a page on this PC with that display's key. Each has a state, or fingers. When there is nothing to say, a line that begins with a colon says that the connection is still there.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WirePanel".
+ */
+export interface WirePanel {
+  /**
+   * With each one, also the same again, every finger there was is gone without having gone up. missing: it isn't plugged in. wrong: it can't be read. elsewhere: another page of this display has its fingers, which is the one that was opened last.
+   */
+  state?: "connected" | "missing" | "wrong" | "elsewhere";
+  /**
+   * With wrong: a sentence for the user.
+   */
+  why?: string;
+  /**
+   * With a state: of the panel, in px. Left out: the page covers all of it.
+   */
+  width?: number;
+  height?: number;
+  /**
+   * What fingers did, in that order.
+   */
+  fingers?: WirePanelFinger[];
+}
+export interface WirePanelFinger {
+  /**
+   * Its number as long as it is there.
+   */
+  id: number;
+  is: "down" | "move" | "up";
+  /**
+   * From the left, as a share of the panel.
+   */
+  x: number;
+  y: number;
 }
 /**
  * GET /api/parts: every widget, theme, screen and command there is. Those that come with Sidegrid, those of the packages that can be used, and the user's own.
@@ -10223,6 +10283,55 @@ export interface WireTouch {
    * A tap on the mark: the rules don't wait any longer.
    */
   end?: boolean;
+}
+/**
+ * GET /api/touchscreens: the touchscreens that are plugged in to this PC over USB, and how those are that displays have.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireTouchscreens".
+ */
+export interface WireTouchscreens {
+  touchscreens: WireTouchscreen[];
+  /**
+   * Those that are read now: a display has a panel, and a page of it is open.
+   */
+  displays: WirePanelNow[];
+}
+export interface WireTouchscreen {
+  /**
+   * Where it is plugged in, as the panel of a display names it.
+   */
+  port: string;
+  /**
+   * What it calls itself. Left out: nothing.
+   */
+  title?: string;
+  /**
+   * Its numbers, such as 222A:0001.
+   */
+  usb: string;
+  /**
+   * The driver it has. Left out: Windows doesn't say.
+   */
+  driver?: string;
+  /**
+   * It has the driver that lets Sidegrid read it. Otherwise Windows handles it.
+   */
+  ready: boolean;
+}
+export interface WirePanelNow {
+  /**
+   * The display.
+   */
+  id: string;
+  /**
+   * As WirePanel has it. Left out: it isn't known yet.
+   */
+  state?: "connected" | "missing" | "wrong";
+  /**
+   * With wrong: a sentence for the user.
+   */
+  why?: string;
 }
 /**
  * The answer to POST /api/connection-try. Nothing is saved.

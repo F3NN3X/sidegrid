@@ -27,7 +27,20 @@
       "answer": false,
       "press": false,
       "touch": { "slop": 12, "hold": 500, "swipe": 80, "flick": 600, "together": 40, "predict": 16 },
-      "panel": { "port": "COM3", "width": 800, "height": 480, "turn": 90, "flipX": false, "flipY": true },
+      "panel": {
+        "port": "PCIROOT(0)#PCI(1400)#USBROOT(0)-4.2",
+        "width": 800,
+        "height": 480,
+        "turn": 90,
+        "flipX": false,
+        "flipY": true,
+        "points": [
+          { "touch": [0.1, 0.12], "at": [0.1, 0.1] },
+          { "touch": [0.9, 0.12], "at": [0.9, 0.1] },
+          { "touch": [0.9, 0.88], "at": [0.9, 0.9] },
+          { "touch": [0.1, 0.88], "at": [0.1, 0.9] }
+        ]
+      },
       "key": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
     },
     { "id": "tablet", "title": "Tablet", "kind": "page", "screen": "sidegrid/starter" }

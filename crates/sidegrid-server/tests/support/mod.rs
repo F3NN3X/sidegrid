@@ -17,6 +17,7 @@ pub fn command(root: &PathBuf) -> Command {
         .env("SIDEGRID_PORT", "0")
         // Not what plays on the PC that runs this.
         .env("SIDEGRID_SOURCES", "clock")
+        .env_remove("SIDEGRID_TOUCH")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
