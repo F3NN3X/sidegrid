@@ -10144,6 +10144,10 @@ export interface WireSaved {
    * The document was changed by hand while it was saved: where that text is now, in the data folder. Left out when it was not.
    */
   copy?: string;
+  /**
+   * Of a copy: what the user has to know of it, such as which of its alerts are switched off.
+   */
+  say?: string;
 }
 /**
  * That the user has seen a text that was written by hand.

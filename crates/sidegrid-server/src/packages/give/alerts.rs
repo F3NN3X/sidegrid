@@ -157,7 +157,11 @@ impl Making<'_> {
                 None => "On every screen of whoever adds it.",
             };
             let more = match alert.get("notice") {
-                Some(_) => format!("{where_} Of which programs isn't in it: they choose that."),
+                Some(notice) => {
+                    let has = text(notice, "has").map(|has| format!(" It looks for “{has}”."));
+                    let has = has.unwrap_or_default();
+                    format!("{where_}{has} Of which programs isn't in it: they choose that.")
+                }
                 None => where_.to_string(),
             };
             let line = Line(format!("The alert “{title}”"), Some(more));

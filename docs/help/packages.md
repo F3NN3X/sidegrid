@@ -18,7 +18,7 @@ Press **Use its screen** to get a copy of your own with **Add to my screens**. W
 
 When you have several connections of a kind, and several pages show one, tick **Choose it for each page** to have another one on each.
 
-When the screen brings alerts, tick **Add its alerts to mine too** if you want them. One that needs something you don't have yet, such as a connection or a program whose notifications may be read, is added switched off. You find them under [Rules › Alerts](studio:rules/alerts).
+When the screen brings alerts, tick **Add its alerts to mine too** if you want them. Under it stands of each whether it comes on this screen or on all of yours, and whether it shows notifications of Windows. One that does is always added switched off, and so is one that needs a connection you don't have. With another connection on each page, an alert is about the one of the page it opens or of the cards it lights up. When neither tells, it is switched off too, and Sidegrid says so. You find them under [Rules › Alerts](studio:rules/alerts).
 
 ## A newer one
 

@@ -1,5 +1,5 @@
 // What the server does with a whole screen, widget or theme of the user's own: copies it, throws it away and puts it back.
-import type { WireError, WireMakeCopy } from "../../formats/types.ts";
+import type { WireError, WireMakeCopy, WireSaved } from "../../formats/types.ts";
 import { AGAIN, isAway } from "../draw/around.ts";
 import { ask, send } from "../server.ts";
 import { nextId } from "./names.ts";
@@ -29,6 +29,18 @@ export const pathOf = (kind: Kind, id: string) => `/api/files/${kind}/${encodeUR
 
 export const copy = (kind: Kind, id: string, asked: WireMakeCopy) =>
   whyNot(send("POST", `${pathOf(kind, id)}/copy`, asked));
+
+/** The same, with what the server says of the copy when it is there. */
+export async function copySaying(kind: Kind, id: string, asked: WireMakeCopy): Promise<{ not?: Not; say?: string }> {
+  let say: string | undefined;
+  const asks = async () => {
+    const answer = await send("POST", `${pathOf(kind, id)}/copy`, asked);
+    if (answer.ok) ({ say } = (await answer.json()) as WireSaved);
+    return answer;
+  };
+  const not = await whyNot(asks());
+  return { not, say };
+}
 
 /** The version it has now, and none when it isn't there. `why`: that can't be told. */
 export async function versionOf(kind: Kind, id: string): Promise<{ version?: string; why?: string }> {

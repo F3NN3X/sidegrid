@@ -48,9 +48,9 @@ pub async fn copy(
             _ => BTreeMap::new(),
         };
         let from = asked.from.to_string();
-        let alerts = RefCell::new(Vec::new());
+        let alerts = RefCell::new((Vec::new(), Vec::new()));
         let saved = store.copy(&from, &to, &|root, doc| {
-            copied(
+            let unsure = copied(
                 root,
                 kind.word(),
                 (&from, to.id()),
@@ -61,7 +61,7 @@ pub async fn copy(
             if let Some(Value::Array(own)) =
                 doc.as_object_mut().and_then(|doc| doc.remove("alerts"))
             {
-                alerts.replace(own);
+                alerts.replace((own, unsure));
             }
             if let Some(title) = &asked.title {
                 doc["title"] = title.to_string().into();
@@ -70,17 +70,18 @@ pub async fn copy(
                 doc["size"] = json!(size);
             }
         })?;
-        let alerts = alerts.into_inner();
+        let (alerts, unsure) = alerts.into_inner();
         let added = match asked.alerts == Some(true) && !alerts.is_empty() {
-            true => copy_alerts::add(store, alerts),
-            false => Ok(()),
+            true => copy_alerts::add(store, alerts, &unsure),
+            false => Ok(None),
         };
         Ok((saved, added))
     });
     let (done, added) = copy.await?;
-    let answer = files::saved(&shared, StatusCode::CREATED, done).await?;
+    let say = added.as_ref().ok().cloned().flatten();
+    let answer = files::saved_saying(&shared, StatusCode::CREATED, done, say).await?;
     match added {
-        Ok(()) => Ok(answer),
+        Ok(_) => Ok(answer),
         // The screen is there all the same, and whoever asked goes on with it.
         Err(why) => {
             log::say(&format!("the alerts of a screen weren't added: {why:?}"));

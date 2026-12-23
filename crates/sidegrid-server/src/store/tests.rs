@@ -941,6 +941,24 @@ fn a_backup_from_a_file_allows_nothing_and_has_no_key() {
     let now = read("state/settings.json");
     assert_eq!(now, json!({ "format": 1, "debug": true }));
 
+    // That every program may be read is held for each time, also when the backup is one of this PC.
+    let notices = |notices: Value| json!({ "format": 1, "notices": notices }).to_string();
+    let [every, some] = [
+        json!({ "apps": ["Mail"], "every": true }),
+        json!({ "apps": ["Chat"] }),
+    ];
+    scratch.put("state/settings.json", &notices(every));
+    let with = store.back_up().expect("a backup").name;
+    scratch.put("state/settings.json", &notices(some));
+    let without = store.back_up().expect("a backup").name;
+    store.restore(&with, false).expect("restored");
+    let now = read("state/settings.json");
+    assert_eq!(now["notices"], json!({ "apps": ["Mail"] }));
+    scratch.put("state/settings.json", &notices(json!({ "every": true })));
+    store.restore(&without, false).expect("restored");
+    let now = read("state/settings.json");
+    assert_eq!(now["notices"], json!({ "apps": ["Chat"], "every": true }));
+
     // One that was made here brings back which touchscreen it had.
     scratch.put("state/displays.json", &here.to_string());
     let made = store.back_up().expect("a backup").name;

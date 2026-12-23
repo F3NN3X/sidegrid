@@ -110,10 +110,14 @@ fn settings(root: &Path, is_from_file: bool) -> Result<(), Refused> {
         // What holds while the file can't be used, and not what makes it so.
         now[SAFETY] = super::settings::without_file(root)[SAFETY].clone();
     }
+    // Every program's notifications are read only once that was held for here, whichever backup it is.
+    let every = is_usable && now["notices"]["every"] == true;
     let new = read(root, &file)?;
     let new = new.and_then(|new| serde_json::from_slice(text::without_mark(&new)).ok());
     let new = new.filter(Value::is_object);
-    if !is_from_file && new.as_ref().unwrap_or(&Value::Null)[SAFETY] == now[SAFETY] {
+    let was = new.as_ref().unwrap_or(&Value::Null);
+    let is_same = was[SAFETY] == now[SAFETY] && (was["notices"]["every"] == true) == every;
+    if !is_from_file && is_same {
         return Ok(());
     }
     // Also when it has none that can be used: this PC keeps its own then too.
@@ -125,8 +129,24 @@ fn settings(root: &Path, is_from_file: bool) -> Result<(), Refused> {
     for name in &stays {
         new[*name] = now[*name].clone();
     }
+    if every && !new["notices"].is_object() {
+        new["notices"] = json!({});
+    }
+    let notices = new.get_mut("notices").and_then(Value::as_object_mut);
+    if let Some(notices) = notices {
+        notices.remove("every");
+        if every {
+            notices.insert("every".into(), true.into());
+        }
+        if notices.is_empty() {
+            new["notices"].take();
+        }
+    }
     if let Some(new) = new.as_object_mut() {
-        new.retain(|name, value| !stays.contains(&name.as_str()) || is_set(value));
+        new.retain(|name, value| {
+            let is_kept = name == "notices" || stays.contains(&name.as_str());
+            !is_kept || is_set(value)
+        });
     }
     let new = text::tidy(new.to_string().as_bytes());
     disk::write(root, &file, &new).map_err(|e| disk::refused(&e))

@@ -1,4 +1,5 @@
-//! The alerts that came with a screen, put with the user's own. One that needs something that isn't here is there, and off.
+//! The alerts that came with a screen, put with the user's own. One that shows notifications is always off at first, as is one
+//! that needs something that isn't here, or of which nobody can tell which connection it is about.
 use crate::connections::kinds;
 use crate::store::{Doc, Kind, Refused, Store, names};
 use serde_json::Value;
@@ -10,32 +11,20 @@ const MOST: usize = 300;
 /// What the chat is read with.
 const CHATS: [&str; 2] = ["twitch", "youtube"];
 
-/// What of this PC an alert can need.
-struct Here {
-    /// What is connected: the sources and the kinds of plugins.
-    connected: BTreeSet<String>,
-    /// Some program's notifications may be read.
-    notices: bool,
-}
+/// What is connected on this PC: the sources and the kinds of plugins.
+struct Here(BTreeSet<String>);
 
 impl Here {
     fn read(store: &Store) -> Self {
         // What can't be read now isn't there, so an alert that needs it is off.
-        let read = |kind| -> Value {
-            let doc = Doc::new(kind, None).and_then(|doc| store.read(&doc));
-            let json = doc.map(|read| read.json).unwrap_or_default();
-            serde_json::from_slice(&json).unwrap_or_default()
-        };
-        let connections = read(Kind::Connections);
-        let connected = connections["connections"].as_array().into_iter().flatten();
-        let settings = read(Kind::Settings);
-        let (notices, apps) = (&settings["notices"], &settings["notices"]["apps"]);
-        Self {
-            connected: connected
-                .filter_map(|one| one["for"].as_str().map(str::to_string))
+        let doc = Doc::new(Kind::Connections, None).and_then(|doc| store.read(&doc));
+        let json = doc.map(|read| read.json).unwrap_or_default();
+        let found: Value = serde_json::from_slice(&json).unwrap_or_default();
+        let all = found["connections"].as_array().into_iter().flatten();
+        Self(
+            all.filter_map(|one| one["for"].as_str().map(str::to_string))
                 .collect(),
-            notices: notices["every"] == true || apps.as_array().is_some_and(|a| !a.is_empty()),
-        }
+        )
     }
 
     /// Whether nobody here says what this value is, until something is connected or switched on.
@@ -45,24 +34,50 @@ impl Here {
         match parts.next().unwrap_or_default() {
             // Nobody chose which one, or there is none.
             "pkg" => parts.nth(2) == Some("*"),
-            "chat" => !CHATS.iter().any(|of| self.connected.contains(*of)),
-            of => kinds::own(of).is_some() && !self.connected.contains(of),
+            "chat" => !CHATS.iter().any(|of| self.0.contains(*of)),
+            of => kinds::own(of).is_some() && !self.0.contains(of),
         }
     }
 
     fn has_all(&self, alert: &Value) -> bool {
-        let has_notices = alert.get("notice").is_none() || self.notices;
-        has_notices && !names(alert, &|name| self.lacks(name))
+        !names(alert, &|name| self.lacks(name))
     }
 }
 
-/// Puts them at the end, each with an id of its own.
-pub fn add(store: &Store, mut new: Vec<Value>) -> Result<(), Refused> {
+fn titles<'a>(all: impl Iterator<Item = &'a Value>) -> String {
+    let all: Vec<_> = all
+        .filter_map(|alert| Some(format!("“{}”", alert["title"].as_str()?)))
+        .collect();
+    all.join(", ")
+}
+
+/// Puts them at the end, each with an id of its own. `unsure`: of these nobody can tell which connection they are about. Gives what the
+/// user has to know of it.
+pub fn add(
+    store: &Store,
+    mut new: Vec<Value>,
+    unsure: &[String],
+) -> Result<Option<String>, Refused> {
     let here = Here::read(store);
     for alert in &mut new {
-        if !here.has_all(alert) {
+        // Whatever may be read here already: that the user allowed it for alerts of their own says nothing of this one.
+        if alert.get("notice").is_some() || !here.has_all(alert) {
             alert["off"] = true.into();
         }
+    }
+    let off = titles(new.iter().filter(|alert| alert["off"] == true));
+    let open = titles(new.iter().filter(|alert| {
+        let id = alert["id"].as_str();
+        id.is_some_and(|id| unsure.iter().any(|one| one == id))
+    }));
+    let mut say = Vec::new();
+    if !off.is_empty() {
+        say.push(format!("Switched off at first, under Rules: {off}."));
+    }
+    if !open.is_empty() {
+        say.push(format!(
+            "Your pages show different connections, so look which one this is about: {open}."
+        ));
     }
     let doc = Doc::new(Kind::Alerts, None)?;
     let is_full = Cell::new(false);
@@ -86,6 +101,6 @@ pub fn add(store: &Store, mut new: Vec<Value>) -> Result<(), Refused> {
     saved?;
     match is_full.get() {
         true => Err(Refused::Unusable(format!("There can be {MOST}."))),
-        false => Ok(()),
+        false => Ok((!say.is_empty()).then(|| say.join(" "))),
     }
 }

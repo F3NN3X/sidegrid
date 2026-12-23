@@ -13,7 +13,8 @@ pub type Picks<'a> = (&'a BTreeMap<String, String>, &'a BTreeMap<String, String>
 pub type OnPages = BTreeMap<String, BTreeMap<String, String>>;
 
 /// Makes `doc`, which is `from`, the user's own with the id `to`. `kind` is the folder it is in, such as `screens`. `connections` says
-/// which ones a screen of a package can show.
+/// which ones a screen of a package can show. Gives the ids of the alerts of which nobody can tell which connection they are about: those
+/// are off.
 pub fn copied(
     root: &Path,
     kind: &str,
@@ -21,7 +22,8 @@ pub fn copied(
     doc: &mut Value,
     connections: Picks<'_>,
     pages: &OnPages,
-) {
+) -> Vec<String> {
+    let mut unsure = Vec::new();
     let package = from.split('/').next().unwrap_or_default();
     match kind {
         "widgets" => {
@@ -59,6 +61,7 @@ pub fn copied(
                         .for_each(|card| connect(card, &known, (&here, only)));
                     name(page, &names(&known, (&here, only)));
                 }
+                unsure = alerts(doc, &known, connections, pages);
                 // What a page has by now stays.
                 cards(doc, &mut |card| connect(card, &known, connections));
                 name(doc, &names(&known, connections));
@@ -66,6 +69,69 @@ pub fn copied(
         }
         _ => {}
     }
+    unsure
+}
+
+/// Gives each alert the connection of the page it goes to, or else of the cards it lights. When neither tells, and the pages show
+/// different ones, it has the one for all of the screen and is off. Gives the ids of those.
+fn alerts(
+    doc: &mut Value,
+    known: &[Known],
+    (chosen, only): Picks<'_>,
+    pages: &OnPages,
+) -> Vec<String> {
+    let mut all = doc["alerts"].take();
+    let usual = names(known, (chosen, only));
+    let on = |page: &str| match pages.get(page) {
+        Some(own) => {
+            let mut here = chosen.clone();
+            here.extend(own.clone());
+            names(known, (&here, only))
+        }
+        None => usual.clone(),
+    };
+    let list = |of: &Value, key: &str| of[key].as_array().cloned().unwrap_or_default();
+    let mut unsure = Vec::new();
+    for alert in all.as_array_mut().into_iter().flatten() {
+        let mut can: Vec<_> = if let Some(page) = alert["go"]["page"].as_str() {
+            vec![on(page)]
+        } else {
+            let lit = list(alert, "highlight");
+            let has = |of: &Value, key: &str| list(of, key).iter().any(|c| lit.contains(&c["id"]));
+            let its = list(doc, "pages");
+            let its = its.iter().filter(|page| has(page, "cards"));
+            let mut can: Vec<_> = its.filter_map(|p| p["id"].as_str().map(on)).collect();
+            let pinned = list(doc, "pinned");
+            let is_beside = |one: &Value| lit.contains(&one["id"]) || has(one, "rail");
+            if pinned.iter().any(is_beside) {
+                can.push(usual.clone());
+            }
+            can
+        };
+        if can.is_empty() {
+            can = pages.keys().map(|page| on(page)).collect();
+            can.push(usual.clone());
+        }
+        let as_in = |names: &[(String, String)]| {
+            let mut alert = alert.clone();
+            name(&mut alert, names);
+            alert
+        };
+        let first = as_in(&can[0]);
+        if can.iter().all(|names| as_in(names) == first) {
+            *alert = first;
+            continue;
+        }
+        *alert = as_in(&usual);
+        alert["off"] = true.into();
+        unsure.extend(alert["id"].as_str().map(str::to_string));
+    }
+    if all.is_null() {
+        doc.as_object_mut().map(|doc| doc.remove("alerts"));
+    } else {
+        doc["alerts"] = all;
+    }
+    unsure
 }
 
 /// What the values of each plugin are called with its connection, and what they are called in a package.

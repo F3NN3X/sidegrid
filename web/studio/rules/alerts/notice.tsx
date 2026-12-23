@@ -156,8 +156,9 @@ export function Programs({ alert, waiting, onChange }: ProgramsProps) {
     event.preventDefault();
     const name = typed.trim();
     if (!name) return;
-    onChange?.(setFor(name, true, isNew));
-    allow(name);
+    // With every program allowed there is none to allow: it only says whether this alert is for it.
+    onChange?.(setFor(name, !(saved.every && isAny), isNew));
+    if (!saved.every) allow(name);
     setTyped("");
   };
   return (
@@ -224,35 +225,37 @@ export function Programs({ alert, waiting, onChange }: ProgramsProps) {
           ))}
         </ul>
       )}
-      <form onSubmit={add}>
-        <Field
-          label={saved.every ? "A program to choose here" : "Another program"}
-          hint={[
-            "Its name as it stands over its notifications in Windows.",
-            ...(others.length > 0
-              ? [
-                  `${listed.format(others)} ${others.length > 1 ? "show" : "shows"} every allowed program, so this one too.`,
-                ]
-              : []),
-          ].join(" ")}
-        >
-          <Text
-            value={typed}
-            maxLength={LONGEST}
-            list={known}
-            disabled={!isThere || apps.length >= MOST}
-            onChange={({ target }) => setTyped(target.value)}
-          />
-          <Button type="submit" disabled={typed.trim() === ""}>
-            {saved.every ? "Add" : "Allow"}
-          </Button>
-        </Field>
-        <datalist id={known}>
-          {running.map((title) => (
-            <option key={title} value={title} />
-          ))}
-        </datalist>
-      </form>
+      {(notice || !saved.every) && (
+        <form onSubmit={add}>
+          <Field
+            label={!saved.every ? "Another program" : isAny ? "A program to leave out" : "A program to choose"}
+            hint={[
+              "Its name as it stands over its notifications in Windows.",
+              ...(others.length > 0 && !saved.every
+                ? [
+                    `${listed.format(others)} ${others.length > 1 ? "show" : "shows"} every allowed program, so this one too.`,
+                  ]
+                : []),
+            ].join(" ")}
+          >
+            <Text
+              value={typed}
+              maxLength={LONGEST}
+              list={known}
+              disabled={!isThere || (apps.length >= MOST && !saved.every)}
+              onChange={({ target }) => setTyped(target.value)}
+            />
+            <Button type="submit" disabled={typed.trim() === ""}>
+              {!saved.every ? "Allow" : isAny ? "Leave out" : "Choose"}
+            </Button>
+          </Field>
+          <datalist id={known}>
+            {running.map((title) => (
+              <option key={title} value={title} />
+            ))}
+          </datalist>
+        </form>
+      )}
       <Every {...saved} />
       {trouble && <Note kind="alert">{trouble}</Note>}
     </div>

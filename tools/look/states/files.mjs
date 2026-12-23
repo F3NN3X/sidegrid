@@ -55,7 +55,7 @@ const alerts = [
     when: { value: "cpu.temp", above: 85 },
     highlight: ["cpu"],
   },
-  { id: "mail", title: "Mail", severity: "info", notice: { apps: ["Mail"] }, text: "{notice.title}" },
+  { id: "mail", title: "Mail", severity: "info", notice: { apps: ["Mail"], has: "invoice" }, text: "{notice.title}" },
   { id: "full", title: "Memory is almost full", severity: "danger", when: { value: "mem.load", above: 90 } },
 ];
 const places = {
@@ -72,7 +72,7 @@ const outside = {
     title,
     cards: [{ ...card("forecast", [0, 0, 6, 6]), id: `weather-${title}`.toLowerCase() }],
   })),
-  alerts: [{ ...alerts[0], highlight: undefined }, alerts[2]],
+  alerts: [{ ...alerts[0], highlight: undefined }, { ...alerts[1], notice: { has: "invoice" } }, alerts[2]],
 };
 
 const crossed = screen("Crossed", [card("clock", [0, 0, 6, 6]), card("cpu", [3, 0, 6, 6])]);

@@ -1,6 +1,6 @@
 // A screen of a package is used as a copy: that is the user's own, and shows what they connected.
 import { Fragment, useEffect, useState } from "react";
-import type { Screen, WireConnectionKind, WireConnectionKinds } from "../../../formats/types.ts";
+import type { Alert, Screen, WireConnectionKind, WireConnectionKinds } from "../../../formats/types.ts";
 import { Button, Buttons } from "../../../ui/button.tsx";
 import { Choice } from "../../../ui/choice.tsx";
 import { Field } from "../../../ui/field.tsx";
@@ -8,7 +8,7 @@ import { Note } from "../../../ui/note.tsx";
 import { Tick } from "../../../ui/switch.tsx";
 import { type Around, useAround } from "../../draw/around.ts";
 import { ownOf } from "../../draw/own.ts";
-import { copy, idFor } from "../../files/whole.ts";
+import { copySaying, idFor } from "../../files/whole.ts";
 import { ask } from "../../server.ts";
 import { go } from "../address.ts";
 import { say } from "../messages.tsx";
@@ -71,6 +71,15 @@ function wantedBy(screen: Screen, around: Around, kinds: WireConnectionKind[]) {
 
 const listed = new Intl.ListFormat("en", { type: "conjunction" });
 
+/** Where it comes, and what it would read. */
+const aboutOf = ({ screens, notice }: Alert) =>
+  [
+    screens ? "On this screen." : "On all your screens.",
+    notice && "It shows notifications of Windows, so it is added switched off.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
 /** For the button that is next once what had the focus is gone. */
 export const takeFocus = (button: HTMLButtonElement | null) => button?.focus();
 
@@ -120,10 +129,15 @@ export function UseScreen({ name, isNext, onDone }: Props) {
     const pages: Record<string, Record<string, string>> = {};
     for (const one of wanted.filter(({ kind, all }) => split[kind.for] && all.length > 0))
       for (const { id } of one.pages) pages[id] = { ...pages[id], [one.kind.for]: pickOn(id, one) as string };
-    const not = await copy("screens", id, { from: name, connections, pages, alerts: isWithAlerts });
+    const { not, say: more } = await copySaying("screens", id, {
+      from: name,
+      connections,
+      pages,
+      alerts: isWithAlerts,
+    });
     setBusy(false);
     if (not && not.code !== "alerts") return setWhy(not.say);
-    say([`“${screen.title}” is one of your screens now.`, not?.say].filter(Boolean).join(" "));
+    say([`“${screen.title}” is one of your screens now.`, not?.say ?? more].filter(Boolean).join(" "));
     onDone();
     go("edit", id);
   };
@@ -177,9 +191,17 @@ export function UseScreen({ name, isNext, onDone }: Props) {
       {alerts.length > 0 && (
         <div className={styles.alerts}>
           <Tick checked={isWithAlerts} onChange={({ target }) => setWithAlerts(target.checked)}>
-            {`Add its alerts to mine too: ${listed.format(alerts.map(({ title }) => title))}`}
+            Add its alerts to mine too
           </Tick>
-          <small>One that needs something you don't have is added switched off. You find them under Rules.</small>
+          <ul>
+            {alerts.map((alert) => (
+              <li key={alert.id}>
+                {alert.title}
+                <small>{aboutOf(alert)}</small>
+              </li>
+            ))}
+          </ul>
+          <small>One that needs something you don't have is added switched off too. You find them under Rules.</small>
         </div>
       )}
       {why && (

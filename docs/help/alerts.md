@@ -81,4 +81,4 @@ Sidegrid reads no notification until you allow a program, and then only those of
 
 ### Every program
 
-To name none of them, press and hold **Hold to allow** beside **Every program**. Then Sidegrid reads the notifications of all programs, those you install later too, and what they say can be read on your displays: private messages and codes to sign in as well. **Only those I allow** ends it. It is off until you hold that, and it never comes from a file or from a backup of another PC.
+To name none of them, press and hold **Hold to allow** beside **Every program**. Then Sidegrid reads the notifications of all programs, those you install later too, and what they say can be read on your displays: private messages and codes to sign in as well. **Only those I allow** ends it. It is off until you hold that, and no file and no backup switches it on. While it is on, the field above only chooses programs for this alert, or leaves them out.
