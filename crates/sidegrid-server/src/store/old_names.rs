@@ -1,5 +1,5 @@
 //! The user's own documents from before 2.0, by the names the formats have now. It goes out with 2.1, with the line in `mod.rs` that
-//! says it is here and the three that call it.
+//! says it is here and those that call it, one of them in `settings.rs` and one in `backup.rs`.
 //!
 //! At a start, and after a backup is put back, each document is read once. One that has a name from before is written again with only
 //! its names changed, the way a save does it: a write that is cut off is finished at the next start, and the text as it was is kept in
@@ -18,7 +18,7 @@ enum Node {
 }
 
 /// The text by the names of now. None when there is nothing old in it, or it is no JSON.
-fn renamed(kind: Kind, json: &[u8]) -> Option<Vec<u8>> {
+pub fn renamed(kind: Kind, json: &[u8]) -> Option<Vec<u8>> {
     let json = text::without_mark(json);
     serde_json::from_slice::<Value>(json).ok()?;
     let mut doc = read(&mut std::str::from_utf8(json).ok()?);
@@ -52,7 +52,7 @@ pub fn any(root: &Path, docs: &[Doc]) -> bool {
 pub fn rename_all(root: &Path, docs: &[Doc]) -> Vec<Doc> {
     let (mut many, mut left) = (0, Vec::new());
     // The others have every name they had.
-    let same = [Kind::Settings, Kind::Displays, Kind::Alerts, Kind::Library];
+    let same = [Kind::Displays, Kind::Alerts, Kind::Library];
     for doc in docs.iter().filter(|doc| !same.contains(&doc.kind)) {
         match rename_one(root, doc) {
             Ok(is_old) => many += usize::from(is_old),
@@ -138,7 +138,22 @@ fn rename(kind: Kind, doc: &mut Node) -> bool {
         }
         Kind::Themes | Kind::Changes => is_old |= theme(doc),
         Kind::Connections => is_old |= doc.drop(&["values"]),
-        Kind::Settings | Kind::Displays | Kind::Alerts | Kind::Library => {}
+        Kind::Settings => {
+            // What nothing ever read.
+            let gone: [&[&str]; 7] = [
+                &["start", "server"],
+                &["start", "studio"],
+                &["look", "language"],
+                &["look", "quiet"],
+                &["look", "free"],
+                &["look", "refresh"],
+                &["network", "data", "source"],
+            ];
+            for path in gone {
+                is_old |= doc.drop(path);
+            }
+        }
+        Kind::Displays | Kind::Alerts | Kind::Library => {}
     }
     is_old
 }
@@ -421,6 +436,11 @@ mod tests {
                 r#"{"effects":{"scanlines":{"pitch":3},"grain":{"strength":0.10}}}"#,
             ),
             (
+                Kind::Settings,
+                r#"{"format":1,"start":{"studio":"window"},"look":{"quiet":true,"zoom":90},"network":{"port":4000,"data":{"address":"http://a","source":"other"}}}"#,
+                r#"{"format":1,"look":{"zoom":90},"network":{"port":4000,"data":{"address":"http://a"}}}"#,
+            ),
+            (
                 Kind::Connections,
                 r#"{"format":1,"connections":[{"values":1}],"values":{}}"#,
                 r#"{"format":1,"connections":[{"values":1}]}"#,
@@ -444,8 +464,17 @@ mod tests {
             "drafts/screens/desk.json",
             &format!(r#"{{"from":"{before}","doc":{SCREEN}}}"#),
         );
+        let settings = r#"{"format":1,"look":{"quiet":true},"network":{"port":4000}}"#;
+        folder.put("state/settings.json", settings);
+        // The server asks for its port before anything is renamed.
+        let port = |root: &Path| {
+            let (settings, _) = crate::store::settings(root, std::time::Duration::ZERO);
+            settings.network.and_then(|network| network.port)
+        };
+        assert_eq!(port(&folder.0), Some(4000));
         let store = Store::open(&folder.0, "2");
         assert_eq!(folder.text("mine/screens/desk/screen.json"), SCREEN);
+        assert_eq!(folder.text("state/settings.json"), settings);
         store.settle(|| {
             let now = folder.text("mine/screens/desk/screen.json");
             assert_eq!(now, laid_out(SCREEN_NOW), "before anyone reads it");
@@ -457,6 +486,8 @@ mod tests {
             serde_json::from_str(&folder.text("drafts/screens/desk.json")).expect("a draft");
         assert_eq!(draft["from"].as_str(), version.as_deref());
         assert_eq!(draft["doc"]["island"]["every"], 8);
+        assert!(!folder.text("state/settings.json").contains("quiet"));
+        assert_eq!(port(&folder.0), Some(4000));
         drop(store);
 
         drop(Store::open(&folder.0, "2"));

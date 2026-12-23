@@ -339,7 +339,7 @@ fn pack(
         }
         // Written by hand while the server runs, it can have a password in an address, and that isn't in the backup.
         if doc.kind == Kind::Settings
-            && text::usable(&json, "Settings").is_err()
+            && text::usable(&super::settings::now(&json), "Settings").is_err()
             && let Some(rest) = super::settings::without_address(&json)
         {
             json = rest;

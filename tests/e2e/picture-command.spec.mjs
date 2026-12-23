@@ -106,7 +106,7 @@ test("a screen is drawn with the widgets of the packages that are given, and wha
     expect(draw()).toContain("This needs the package acme.nearby");
     const whole = draw("--with", "acme.nearby");
     expect(whole).not.toContain("isn't drawn");
-    expect(whole).toContain('"The lantern keeper of the northern harbour and all of its lig…" is cut');
+    expect(whole).toContain('"The lantern keeper of the northern harbour and all of its li…" is cut');
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }

@@ -32,10 +32,6 @@
           "type": "boolean",
           "description": "Opens the studio at start. Left out: true."
         },
-        "server": {
-          "type": "boolean",
-          "description": "Starts the displays' server at start. Left out: true."
-        },
         "tray": {
           "type": "boolean",
           "description": "Closing the window leaves it running in the tray. Left out: true."
@@ -43,15 +39,6 @@
         "bounds": {
           "type": "boolean",
           "description": "Remembers the size and place of its windows. Left out: true."
-        },
-        "studio": {
-          "type": "string",
-          "enum": [
-            "window",
-            "edge",
-            "browser"
-          ],
-          "description": "Where the studio opens. Left out: window."
         }
       },
       "additionalProperties": false,
@@ -75,30 +62,6 @@
           "description": "In per cent. Left out: 100.",
           "minimum": 50,
           "maximum": 200
-        },
-        "language": {
-          "type": "string",
-          "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
-          "description": "Left out: the language of Windows."
-        },
-        "quiet": {
-          "type": "boolean",
-          "description": "Less movement in the studio when it isn't in front. Left out: true."
-        },
-        "free": {
-          "type": "number",
-          "description": "Minutes until a hidden studio is closed to free memory. 0: never. Left out: 10.",
-          "minimum": 0,
-          "maximum": 1440
-        },
-        "refresh": {
-          "type": "string",
-          "enum": [
-            "idle",
-            "night",
-            "never"
-          ],
-          "description": "When the studio loads again to free memory. Left out: idle."
         }
       },
       "additionalProperties": false,
@@ -206,15 +169,6 @@
               "pattern": "^https?://[^\\s@?#]+$",
               "maxLength": 300,
               "description": "Where the program with the readings answers."
-            },
-            "source": {
-              "type": "string",
-              "enum": [
-                "rust-panel",
-                "infopanel",
-                "other"
-              ],
-              "description": "What it is. Left out: Sidegrid finds out by asking it."
             }
           },
           "required": [

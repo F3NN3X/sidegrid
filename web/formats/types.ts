@@ -6805,10 +6805,6 @@ export interface StartSettings {
    */
   open?: boolean;
   /**
-   * Starts the displays' server at start. Left out: true.
-   */
-  server?: boolean;
-  /**
    * Closing the window leaves it running in the tray. Left out: true.
    */
   tray?: boolean;
@@ -6816,10 +6812,6 @@ export interface StartSettings {
    * Remembers the size and place of its windows. Left out: true.
    */
   bounds?: boolean;
-  /**
-   * Where the studio opens. Left out: window.
-   */
-  studio?: "window" | "edge" | "browser";
 }
 /**
  * How Sidegrid's own windows look.
@@ -6833,22 +6825,6 @@ export interface LookSettings {
    * In per cent. Left out: 100.
    */
   zoom?: number;
-  /**
-   * Left out: the language of Windows.
-   */
-  language?: string;
-  /**
-   * Less movement in the studio when it isn't in front. Left out: true.
-   */
-  quiet?: boolean;
-  /**
-   * Minutes until a hidden studio is closed to free memory. 0: never. Left out: 10.
-   */
-  free?: number;
-  /**
-   * When the studio loads again to free memory. Left out: idle.
-   */
-  refresh?: "idle" | "night" | "never";
 }
 /**
  * How values are written.
@@ -7185,10 +7161,6 @@ export interface DataApi {
    * Where the program with the readings answers.
    */
   address: string;
-  /**
-   * What it is. Left out: Sidegrid finds out by asking it.
-   */
-  source?: "rust-panel" | "infopanel" | "other";
 }
 /**
  * New versions of the app and of packages.

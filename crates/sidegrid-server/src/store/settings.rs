@@ -1,9 +1,11 @@
 //! The settings as whoever starts needs them: also while another program holds their file, and when it can't be used.
 use super::{
-    Doc, Kind, LAST_GOOD, MadeFrom, Refused, Saved, Store, disk, lock, replaced, restore, text,
+    Doc, Kind, LAST_GOOD, MadeFrom, Refused, Saved, Store, disk, lock, old_names, replaced,
+    restore, text,
 };
 use serde_json::{Value, json};
 use sidegrid_formats::types::Settings;
+use std::borrow::Cow;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -39,7 +41,13 @@ fn reads(root: &Path) -> impl Fn() -> Result<Option<Vec<u8>>, Refused> {
     }
 }
 
+/// The same by the names of now: the server asks for its port before the file is written by them.
+pub(super) fn now(json: &[u8]) -> Cow<'_, [u8]> {
+    old_names::renamed(Kind::Settings, json).map_or(Cow::Borrowed(json), Cow::Owned)
+}
+
 pub(super) fn usable(json: &[u8]) -> Option<Settings> {
+    let json = &*now(json);
     let read = |json: &[u8]| {
         let doc = text::usable(json, "Settings").ok()?;
         serde_json::from_value::<Settings>(doc).ok()
