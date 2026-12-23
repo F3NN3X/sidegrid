@@ -83,7 +83,7 @@ const inOrder = (a: { order: number; rank?: number }, b: { order: number; rank?:
   a.order - b.order || (a.rank ?? 0) - (b.rank ?? 0);
 
 /** The filled part of a bar that stands. */
-const standing = (selector: string) => `${selector}:is(.bar[data-upright] *)`;
+const standing = (selector: string) => `${selector}:is(.bar[data-upright] *, .meter[data-upright] *)`;
 /** What such a one has beside its box: a gradient that goes up. */
 const upright = (part: string, box: Box | undefined): Box | undefined => {
   const fill = part === "bar-fill" ? uprighted(box?.fill) : undefined;

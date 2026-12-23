@@ -125,13 +125,15 @@ export function MeterElement({ spec, scope }: { spec: Meter; scope: Scope }) {
       places.set(fill, rest);
       fill.style.setProperty("clip-path", upright ? `inset(${rest} 0 0)` : `inset(0 ${rest} 0 0)`);
     };
+    /** Whether it is another way now: then it is drawn at once, for until then a fill has no end. */
     const reveal = (wanted: boolean) => {
-      if (wanted === isRevealed) return;
+      if (wanted === isRevealed) return false;
       isRevealed = wanted;
       for (const fill of bars.flatMap(({ fills }) => fills)) {
         places.delete(fill);
         fill.style.removeProperty(wanted ? "transform" : "clip-path");
       }
+      return true;
     };
     /** Of the fill of a colour only its own part is seen, so it moves only there: before it is empty, and after it full. */
     const within = (share: number, i: number) => {
@@ -193,14 +195,15 @@ export function MeterElement({ spec, scope }: { spec: Meter; scope: Scope }) {
     const stop = scope.add((look: Look) => {
       const { value, isOld } = read(look);
       lay(scaled(look), isScaled(look));
-      reveal(scope.worn(look)?.whole.elements.bar?.reveal === true);
+      const isOther = reveal(scope.worn(look)?.whole.elements.bar?.reveal === true);
       const calm = isCalm();
       moves = { ...RESPONSES[(!calm && response(look)) || "instant"], hold: hold(look) ?? 0, drops: calm };
       const now = performance.now();
       sides(value).forEach((loud, i) => {
         bars[i].now.tell(loud, now);
       });
-      drawing.wake();
+      if (isOther) drawing.now();
+      else drawing.wake();
       mark(node, "data-old", isOld ? "" : undefined);
     });
     return () => {
