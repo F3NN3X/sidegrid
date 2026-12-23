@@ -105,11 +105,13 @@
 [data-dragged] {
   --glide: 0s;
 }
+/* Who comes to a slider with the keyboard sees where it is. */
 .focus {
   position: absolute;
+  z-index: 1;
   inset: 0;
   display: none;
-  border: 2px solid var(--shape-accent);
+  border: 2px solid currentColor;
   border-radius: 4px;
   pointer-events: none;
 }

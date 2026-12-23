@@ -143,7 +143,7 @@ export const Over = memo(function Over({ edit, desk, adds, framed }: Props) {
     // Whoever chooses several goes from one to the next.
     if (isKey(event, "round") && chosen && !adds && tabbed(target, event.shiftKey)) event.preventDefault();
     if (isKey(event, "unchoose")) {
-      if (picked[0] && target.closest(LABEL)) frameOf(picked[0].id)?.focus();
+      if (picked[0] && target.closest(`${LABEL}, aside`)) frameOf(picked[0].id)?.focus();
       choose(undefined);
     }
     // Something goes only when it is surely meant: with the focus in the panel or on another button nothing does.

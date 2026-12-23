@@ -735,3 +735,56 @@ test("a touch on an alert counts when it was meant for it, and an ask is answere
     await display.remove();
   }
 });
+
+test("a line shows what the keyboard is on, and never what was touched", async ({ page }) => {
+  const { display, tap, touch, at, button } = await opened(page);
+  /** How many of all there is have a line because of the focus. */
+  const lines = () =>
+    page.evaluate(() => {
+      // The slider itself is never seen, and has a line beside it.
+      const isLined = (one) =>
+        one.matches(":focus-visible:not(input)") && getComputedStyle(one).outlineStyle !== "none";
+      const isRound = (one) => one.matches(".focus") && getComputedStyle(one).display !== "none";
+      const all = [...document.querySelector(".host").shadowRoot.querySelectorAll("*")];
+      return all.filter((one) => isLined(one) || isRound(one)).length;
+    });
+  try {
+    const [turn, bar] = [page.locator(".toggle > button"), page.locator(".bar[data-dragging]")];
+    for (const one of [button("Good"), turn, bar, page.locator(".fader")]) {
+      await tap(one);
+      await pause(50);
+      expect(await lines()).toBe(0);
+    }
+    const from = await at(bar);
+    await touch("touchStart", from);
+    await touch("touchMove", { ...from, x: from.x + 40 });
+    await touch("touchEnd");
+    expect(await lines()).toBe(0);
+    // What opens is gone into only by the keyboard, and what had the focus before has no line when it closes.
+    await tap(button("More"));
+    await expect(page.locator(".panel")).toHaveCount(1);
+    expect(await lines()).toBe(0);
+    await tap(button("Close"));
+    await expect(page.locator(".panel")).toHaveCount(0);
+    expect(await lines()).toBe(0);
+
+    // A key, a switch, a bar and a card that is touched as a whole.
+    const seen = new Set();
+    for (let i = 0; i < 20; i++) {
+      await page.keyboard.press("Tab");
+      const on = await page.evaluate(() => {
+        const now = document.querySelector(".host").shadowRoot.activeElement;
+        return now && (now.dataset.card ?? now.parentElement.classList[0]);
+      });
+      if (!on) continue;
+      seen.add(on);
+      expect([on, await lines()]).toEqual([on, 1]);
+    }
+    expect([...seen]).toEqual(expect.arrayContaining(["row", "toggle", "bar", "fader", "rows"]));
+    await tap(button("Good"));
+    await pause(50);
+    expect(await lines()).toBe(0);
+  } finally {
+    await display.remove();
+  }
+});

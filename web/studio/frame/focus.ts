@@ -64,19 +64,28 @@ export function useFocusTaken(box: RefObject<HTMLElement | null>) {
   }, [box]);
 }
 
-/** The keys can lead to what lies under something that stays while the rest is scrolled: a head, or a card in the corner. Then it is scrolled on. */
+/** The keys can lead to what lies under something that stays while the rest is scrolled: a head, notes at the end, or a card in the corner. Then it is
+ * scrolled on. */
 function uncover(node: Element) {
   const { left, top, bottom, width, height } = node.getBoundingClientRect();
-  let over = document.elementFromPoint(left + width / 2, top + Math.min(height / 2, 12));
-  if (!over || node.contains(over)) return;
-  while (over && !/sticky|fixed/.test(getComputedStyle(over).position)) over = over.parentElement;
+  const inwards = Math.min(height / 2, 2);
+  let over = [top + inwards, bottom - inwards]
+    .map((y) => document.elementFromPoint(left + width / 2, y))
+    .find((one) => one && !node.contains(one) && !one.contains(node));
+  if (!over) return;
+  while (over && !/sticky|fixed/.test(getComputedStyle(over).position)) over = over.parentElement ?? undefined;
   if (!over || over.contains(node)) return;
   const its = over.getBoundingClientRect();
-  const isHead = getComputedStyle(over).position === "sticky";
   let box = node.parentElement;
   while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY)))
     box = box.parentElement;
-  box?.scrollBy(0, isHead ? top - its.bottom - ROOM : bottom - its.top + ROOM);
+  if (!box) return;
+  // Whether it stays at the top or at the end of what is scrolled. What lies wholly under it says nothing of that.
+  const room = box.getBoundingClientRect();
+  const isHead = its.top - room.top < room.bottom - its.bottom;
+  // What is higher than there is room for is seen from its top.
+  const most = Math.max(0, top - room.top - ROOM);
+  box.scrollBy(0, isHead ? top - its.bottom - ROOM : Math.min(bottom - its.top + ROOM, most));
 }
 const ROOM = 8;
 
@@ -127,7 +136,7 @@ export function useFocusKept() {
     root.dataset.by = "pointer";
     const used = (event: Event) => {
       if (!(event instanceof KeyboardEvent)) root.dataset.by = "pointer";
-      else if (/^(Tab|Arrow)/.test(event.key)) delete root.dataset.by;
+      else if (/^(Tab|Arrow|F6)/.test(event.key)) delete root.dataset.by;
     };
     for (const one of ["pointerdown", "keydown"]) document.addEventListener(one, used, true);
     document.addEventListener("focusin", got);
