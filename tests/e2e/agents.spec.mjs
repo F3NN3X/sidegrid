@@ -54,3 +54,26 @@ test("the lines are shown before they are written, and go out again", async ({ p
   await expect(claude).toContainText("These lines would be added.");
   expect(written()).toBe(SETTINGS);
 });
+
+test("what Sidegrid 1 wrote goes when somebody presses for it, and only then", async ({ page }) => {
+  const of1x = (name) =>
+    readFileSync(`crates/sidegrid-server/tests/fixtures/agents/claude-${name}.json`, "utf8").replaceAll("\r\n", "\n");
+  writeFileSync(file, of1x("beta9"));
+  await page.goto(server.studio("sources/agents"));
+  await giveToken(page, token);
+  const agents = page.getByRole("region", { name: "Coding agents" });
+  await agents.getByRole("button", { name: "Show the lines" }).click();
+  await expect(agents.getByRole("region", { name: "What goes" }).locator("code")).toHaveCount(13);
+  const goes = await agents.getByRole("region", { name: "What goes" }).locator("code").allTextContents();
+  const comes = await agents.getByRole("region", { name: "What comes" }).locator("code").allTextContents();
+  for (const line of goes) expect(written()).toContain(line);
+  expect(written()).toBe(of1x("beta9"));
+
+  await agents.getByRole("button", { name: "Take over from Sidegrid 1" }).click();
+  await expect(agents).toContainText("The file from before");
+  for (const line of goes) expect(written()).not.toContain(line);
+  for (const line of comes) expect(written()).toContain(line);
+  await agents.getByRole("button", { name: "Switch off and take the lines out" }).click();
+  await expect(agents.getByRole("button", { name: "Write these lines and switch on" })).toBeVisible();
+  expect(written()).toBe(of1x("own"));
+});

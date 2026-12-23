@@ -12,6 +12,33 @@ Add the **Coding agents** widget to a page to see it. Sidegrid keeps the names o
 
 **Switch off and take the lines out** undoes it.
 
+## Take over from Sidegrid 1
+
+If you connected your agents in Sidegrid 1, its lines are still in their settings: short instructions that make an agent start a small program when something happens.
+
+1. Open [Data sources › Coding agents](studio:sources/agents) and press **Show the lines**. For each file you see which lines go and which come.
+2. Press **Take over from Sidegrid 1**. Sidegrid 1 then hears nothing of your agents any more.
+3. If you go on using Sidegrid 1, switch **Connect coding agents** off in its settings too. Otherwise it may write its lines again after an update.
+
+Your own lines stay, and so does your own line below Claude Code's prompt. A line that isn't exactly as Sidegrid 1 wrote it stays too, and Sidegrid says so. If a file was changed after you looked at it, nothing is written: look at it once more, and press again.
+
+If you want both to hear your agents, open **Keep the lines of Sidegrid 1 instead**. Claude's limits and cost are then only known in Sidegrid 1. If lines of this Sidegrid are missing later, press **Write the lines again**.
+
+### Go back to Sidegrid 1
+
+1. Press **Switch off and take the lines out**.
+2. In the settings of Sidegrid 1, switch **Connect coding agents** off and on again.
+
+Each file is copied before Sidegrid 1's lines go. **Going back to Sidegrid 1**, under the agent, says where that copy is. If Sidegrid 1 isn't on this PC any more, it is called **The file from before**. Only you can open it. To use it:
+
+1. Close the agent.
+2. Copy the file, and name the copy `settings.json` for Claude Code or `hooks.json` for Codex.
+3. Put it in the place of the agent's own file. What was changed there since then is lost.
+
+## Copies of the settings
+
+Before Sidegrid changes a settings file of an agent, it keeps a copy that only you can open. A copy can have keys in it, such as those under `env`. The copies stay when you switch the coding agents off. The folder is at the bottom of [Data sources › Coding agents](studio:sources/agents), and you can delete what is in it.
+
 ## Claude's limits
 
 Claude Code only tells your limits while you use it on this PC. To have them otherwise, press **Read the login and ask for Claude's limits**. Read what it says there first: it uses the login that Claude Code keeps.

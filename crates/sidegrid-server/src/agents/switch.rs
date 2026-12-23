@@ -1,12 +1,14 @@
 //! Putting our lines into the settings of the agents, and taking them out again. What a file was like before is written down first, so
 //! that what comes out later is what was there, also after a stop in between or a new version of Sidegrid.
-use super::file::{self, NOT_READ, Settings};
+use super::file::{self, CHANGED, NOT_READ, Settings};
 use super::lines::{self, ANYBODY, Added, LINE_IN_1X, Line, Start};
+use super::of_1x;
 use super::text::Empty;
 use crate::pc::private_file;
 use crate::store::disk;
 use crate::{clock, log};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use sidegrid_agent::Agent;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -20,6 +22,8 @@ pub struct Kept {
     pub limits: bool,
     /// The files that have something of ours, by the id of the agent.
     files: BTreeMap<Agent, Written>,
+    /// Where the lines of 1.x were taken out: the name of the copy from before that.
+    from_1x: BTreeMap<Agent, String>,
 }
 
 /// What a file was like before we wrote in it.
@@ -36,6 +40,8 @@ pub const NAME: &str = "agents.json";
 /// of Sidegrid.
 const BEFORE: &str = "agents-before";
 const COPIES: usize = 5;
+/// Before the name of a copy from which the lines of 1.x were taken out. They are counted apart, so no later one pushes them out.
+const FROM_1X: &str = "from-1x-";
 /// A file that we make has its brackets on lines of their own.
 const NEW: &str = "{\n}\n";
 
@@ -43,6 +49,8 @@ pub const NO_HOME: &str =
     "Sidegrid runs with a data folder of its own here, so it leaves the agents of this PC alone.";
 const OLDER: &str = "What Sidegrid wrote in this file is from another version, or was changed. Switch it on again to write it anew.";
 const STILL: &str = "Lines of Sidegrid are still in this file. They do nothing now.";
+
+const LIKE_1X: &str = "A line in it looks like one of Sidegrid 1's, but isn't as Sidegrid 1 wrote it, so it stays as it is. If you don't know it, look at the file in an editor.";
 
 /// How a file is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,6 +72,27 @@ pub struct Seen {
     /// What there is to say about it.
     pub say: Option<String>,
     pub lines: Vec<Line>,
+    /// What 1.x has in it, and what taking over from it does.
+    pub old: Option<Old>,
+    /// The copy from before 1.x's lines were taken out.
+    pub copy: Option<Copy>,
+    /// Stands for all that is in the file, so that it is known when that isn't what was shown any more.
+    pub print: String,
+}
+
+/// A file as it was before the lines of 1.x went.
+pub struct Copy {
+    pub file: PathBuf,
+    /// What those lines start isn't on this PC any more, so there is nothing to go back to.
+    pub is_gone: bool,
+}
+
+/// Taking over from 1.x, in one file.
+pub struct Old {
+    pub goes: Vec<Line>,
+    pub comes: Vec<Line>,
+    pub is_gone: bool,
+    pub own: Option<String>,
 }
 
 pub struct Switch {
@@ -80,6 +109,18 @@ struct Made {
     settings: Settings,
     had: bool,
     added: Added,
+    old: Option<MadeOver>,
+}
+
+/// The same without what 1.x wrote, when there is something of it.
+struct MadeOver {
+    taken: of_1x::Taken,
+    added: Added,
+}
+
+fn print(bytes: Option<&[u8]>) -> String {
+    let print = |bytes| disk::hex(&Sha256::digest(bytes));
+    bytes.map_or_else(String::new, print)
 }
 
 /// Whether there is nothing in a file but its brackets.
@@ -101,19 +142,29 @@ impl Switch {
         |data| self.start.is_mine(data)
     }
 
-    fn make(&self, home: &Path, agent: Agent, kept: &Kept) -> Result<Option<Made>, &'static str> {
+    fn make(&self, home: &Path, agent: Agent, kept: &Kept) -> Result<Option<Made>, String> {
         let Some(settings) = file::read(home, agent)? else {
             return Ok(None);
         };
         let empty = kept.files.get(&agent).map(|w| w.empty.clone());
+        let empty = empty.unwrap_or_default();
         let text = settings.text().unwrap_or(NEW);
-        let found = lines::without(text, &empty.unwrap_or_default(), &self.mine());
-        let (before, had) = found.ok_or(NOT_READ)?;
-        let added = lines::with(agent, &before, &self.start).ok_or(NOT_READ)?;
+        let make = |text: &str| lines::with(agent, text, &empty, &self.start);
+        let (added, had) = make(text).ok_or(NOT_READ)?;
+        // 1.x's first: it can have our line in its own, but never the other way round.
+        let old = match of_1x::without(text, &empty) {
+            Some(taken) => {
+                let swapped = of_1x::swapped(text, &empty, &self.start.line(None));
+                let (added, _) = swapped.and_then(|text| make(&text)).ok_or(NOT_READ)?;
+                Some(MadeOver { taken, added })
+            }
+            None => None,
+        };
         Ok(Some(Made {
             settings,
             had,
             added,
+            old,
         }))
     }
 
@@ -124,9 +175,12 @@ impl Switch {
             is: Is::Missing,
             say: None,
             lines: Vec::new(),
+            old: None,
+            copy: self.copy_from_1x(agent, kept),
+            print: String::new(),
         };
         let made = match &self.home {
-            None => Err(NO_HOME),
+            None => Err(NO_HOME.to_string()),
             Some(home) => self.make(home, agent, kept),
         };
         let (is, say) = match made {
@@ -136,7 +190,9 @@ impl Switch {
                 seen.lines = made.added.lines.clone();
                 let text = made.settings.text().unwrap_or_default();
                 let is_same = || self.is_same(text, &made.added.text);
-                match (made.had, kept.on) {
+                seen.print = print(made.settings.bytes());
+                let like = |text: &str| of_1x::is_like_it(text).then_some(LIKE_1X);
+                let (is, say) = match (made.had, kept.on) {
                     (false, _) if lines::is_in_1x(text, &self.mine()) => {
                         (Is::Other, Some(LINE_IN_1X))
                     }
@@ -144,10 +200,31 @@ impl Switch {
                     (true, false) => (Is::Other, Some(STILL)),
                     (true, true) if is_same() => (Is::With, made.added.note),
                     (true, true) => (Is::Other, Some(OLDER)),
-                }
+                };
+                let (is, say) = match made.old {
+                    None => (is, say.or_else(|| like(text))),
+                    Some(MadeOver { taken, added }) => {
+                        // They are there, so there is no going back to them.
+                        seen.copy = None;
+                        // What is still so after it.
+                        let say = added.note.or_else(|| like(&taken.text));
+                        seen.old = Some(Old {
+                            goes: taken.lines,
+                            comes: added.lines,
+                            is_gone: taken.is_gone,
+                            own: taken.own,
+                        });
+                        (is, say)
+                    }
+                };
+                let goes = lines::beside_ours(text, &self.mine()).map(|set| {
+                    format!("There was no line below Claude Code's prompt before ours, so statusLine goes when our lines are taken out, and this with it: {set}.")
+                });
+                let say: Vec<_> = say.map(str::to_string).into_iter().chain(goes).collect();
+                (is, (!say.is_empty()).then(|| say.join(" ")))
             }
         };
-        (seen.is, seen.say) = (is, say.map(str::to_string));
+        (seen.is, seen.say) = (is, say);
         seen
     }
 
@@ -155,32 +232,74 @@ impl Switch {
         lines::ours(a, &self.mine()) == lines::ours(b, &self.mine())
     }
 
-    /// Puts our lines in. Those that are there already are left as they are.
+    fn copy_from_1x(&self, agent: Agent, kept: &Kept) -> Option<Copy> {
+        let file = self.start.data.join(BEFORE).join(kept.from_1x.get(&agent)?);
+        let text = std::fs::read_to_string(&file).ok()?;
+        let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+        let taken = of_1x::without(text, &Empty::new());
+        Some(Copy {
+            file,
+            is_gone: taken.is_some_and(|taken| taken.is_gone),
+        })
+    }
+
+    /// The folder with the copies, when there are any.
+    pub fn copies(&self) -> Option<PathBuf> {
+        let folder = self.start.data.join(BEFORE);
+        let mut all = std::fs::read_dir(&folder).ok()?;
+        all.next().is_some().then_some(folder)
+    }
+
+    /// Puts our lines in the file that was shown. Those that are there already are left as they are. `instead`: what 1.x has in it goes.
     pub fn put_in(
         &self,
-        agent: Agent,
+        seen: &Seen,
+        instead: bool,
         kept: &mut Kept,
         save: Save,
         data: &Path,
     ) -> Result<(), String> {
-        let home = self.home.as_ref().ok_or(NO_HOME)?;
+        let (agent, home) = (seen.agent, self.home.as_ref().ok_or(NO_HOME)?);
         let Some(made) = self.make(home, agent, kept)? else {
             return Ok(());
         };
-        let text = made.settings.text();
-        if made.had && self.is_same(text.unwrap_or_default(), &made.added.text) {
+        if print(made.settings.bytes()) != seen.print {
+            return Err(CHANGED.into());
+        }
+        let old = made.old.filter(|_| instead);
+        let text = match &old {
+            Some(old) => Some(old.taken.text.as_str()),
+            None => made.settings.text(),
+        };
+        let is_there = || made.had && self.is_same(text.unwrap_or_default(), &made.added.text);
+        if old.is_none() && is_there() {
             return Ok(());
         }
         let before = kept.files.get(&agent).filter(|_| made.had);
         let written = Written {
             made: before.map_or_else(|| is_made(text), |w| w.made),
-            empty: made.added.empty,
+            empty: Empty::new(),
         };
-        kept.files.insert(agent, written);
+        let is_from_1x = old.is_some();
+        let added = old.map_or(made.added, |old| old.added);
+        let kind = if is_from_1x { FROM_1X } else { "" };
+        let copy = copy(
+            data,
+            &format!("{kind}{}", agent.id()),
+            made.settings.bytes(),
+            kept.from_1x.get(&agent),
+        )?;
+        let empty = added.empty;
+        kept.files.insert(agent, Written { empty, ..written });
+        if let Some(copy) = copy.filter(|_| is_from_1x) {
+            kept.from_1x.insert(agent, copy);
+        }
         save(kept)?;
-        copy(data, agent, made.settings.bytes())?;
-        made.settings.write(&made.added.text)?;
+        made.settings.write(&added.text)?;
         log::say(&format!("the settings of {} have our lines", agent.title()));
+        if is_from_1x {
+            log::say(&format!("those of 1.x are out of {}", agent.title()));
+        }
         Ok(())
     }
 
@@ -204,7 +323,7 @@ impl Switch {
                 None => (String::new(), false),
             };
             if had {
-                copy(data, agent, settings.bytes())?;
+                copy(data, agent.id(), settings.bytes(), None)?;
                 if written.made && is_bare(&before) {
                     settings.remove()?;
                 } else {
@@ -226,13 +345,19 @@ impl Switch {
     }
 }
 
-/// Keeps the file as it is now in the data folder. Without that nothing is written.
-fn copy(data: &Path, agent: Agent, bytes: Option<&[u8]>) -> Result<(), String> {
+/// Keeps the file as it is now in the data folder, and tells the name of that. Without that nothing is written. Of the older ones only some
+/// stay, whatever the clock says: never without this one, and the one that is `named` as the way back.
+fn copy(
+    data: &Path,
+    kind: &str,
+    bytes: Option<&[u8]>,
+    named: Option<&String>,
+) -> Result<Option<String>, String> {
     let Some(bytes) = bytes else {
-        return Ok(());
+        return Ok(None);
     };
     let folder = data.join(BEFORE);
-    let front = format!("{}-", agent.id());
+    let front = format!("{kind}-");
     let no = |_| "No copy of the settings could be made, so nothing was changed.".to_string();
     if disk::has_link(data, &folder) {
         return Err(no(()));
@@ -240,17 +365,22 @@ fn copy(data: &Path, agent: Agent, bytes: Option<&[u8]>) -> Result<(), String> {
     std::fs::create_dir_all(&folder).map_err(|_| no(()))?;
     let stamp = format!("{front}{}", clock::stamp(clock::now()));
     let made = (1..100).find_map(|n| {
-        let file = folder.join(format!("{stamp}-{n:02}.json"));
+        let name = format!("{stamp}-{n:02}.json");
+        let file = folder.join(&name);
         match private_file::create(&file, bytes) {
             Err(_) if !disk::is_missing(&file) => None,
-            made => Some(made),
+            made => Some(made.map(|()| name)),
         }
     });
-    made.unwrap_or(Ok(())).map_err(|_| no(()))?;
+    let made = made.and_then(Result::ok).ok_or_else(|| no(()))?;
     let all = disk::names(data, &folder).unwrap_or_default();
     let own: Vec<_> = all.iter().filter(|name| name.starts_with(&front)).collect();
-    for old in own.iter().take(own.len().saturating_sub(COPIES)) {
+    let too_many = own.len().saturating_sub(COPIES);
+    let may_go = own
+        .into_iter()
+        .filter(|name| **name != made && Some(*name) != named);
+    for old in may_go.take(too_many) {
         let _ = disk::remove(data, &folder.join(old));
     }
-    Ok(())
+    Ok(Some(made))
 }

@@ -11,6 +11,10 @@
       "type": "string",
       "maxLength": 100,
       "description": "Of the answer that was shown. Needed to switch on."
+    },
+    "instead": {
+      "type": "boolean",
+      "description": "Take over from Sidegrid 1: the lines in old.goes are taken out, and those in old.comes written. Left out: they stay, beside ours. Only when on is true."
     }
   },
   "required": [

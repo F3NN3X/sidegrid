@@ -3,6 +3,7 @@
 mod file;
 mod lines;
 mod log;
+mod of_1x;
 pub mod requests;
 mod switch;
 mod text;
@@ -167,7 +168,16 @@ impl Agents {
             return self.told(&kept, &[]);
         }
         let answers = self.answers.all(&self.store);
-        json!({ "on": false, "limits": self.limits(&kept), "answers": answers })
+        let view = json!({ "on": false, "limits": self.limits(&kept), "answers": answers });
+        self.with_copies(view)
+    }
+
+    /// Says where the copies of the settings are. They stay when this is switched off.
+    fn with_copies(&self, mut view: Value) -> Value {
+        if let Some(folder) = self.switch.copies() {
+            view["copies"] = folder.to_string_lossy().into();
+        }
+        view
     }
 
     /// Whether Claude's limits are asked for directly, how that goes, and which file is read for it. That is not opened here.
@@ -222,20 +232,21 @@ impl Agents {
             as_file(one)
         };
         let files: Vec<Value> = all.into_iter().map(file).collect();
-        json!({
+        self.with_copies(json!({
             "on": kept.on, "limits": self.limits(kept), "seen": seen, "files": files,
             "answers": self.answers.all(&self.store),
-        })
+        }))
     }
 
-    /// Switches it, and says how it is then. A file that couldn't be changed says why, and the rest goes on.
-    pub fn turn(&self, on: bool, seen: Option<&str>) -> Result<Value, NotSwitched> {
+    /// Switches it, and says how it is then. A file that couldn't be changed says why, and the rest goes on. `instead`: what 1.x wrote goes.
+    pub fn turn(&self, on: bool, seen: Option<&str>, instead: bool) -> Result<Value, NotSwitched> {
         let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
         let why = |why: &str| NotSwitched::Why(why.to_string());
         let save = |kept: &Kept| {
             let done = self.store.write_own_file(switch::NAME, &written(kept));
             done.map_err(|_| NOT_SAVED.to_string())
         };
+        let all = if on { self.look(&kept) } else { Vec::new() };
         if on {
             if self.switch.home.is_none() {
                 return Err(why(switch::NO_HOME));
@@ -243,7 +254,7 @@ impl Agents {
             if !self.switch.start.program.is_file() {
                 return Err(why(NO_PROGRAM));
             }
-            if seen != Some(&stands_for(&self.look(&kept))) {
+            if seen != Some(&stands_for(&all)) {
                 return Err(NotSwitched::Changed);
             }
         }
@@ -264,14 +275,11 @@ impl Agents {
             self.end();
         }
         let mut not_done = Vec::new();
+        let root = self.store.root();
         for agent in Agent::ALL {
-            let done = match on {
-                true => self
-                    .switch
-                    .put_in(agent, &mut kept, &save, self.store.root()),
-                false => self
-                    .switch
-                    .take_out(agent, &mut kept, &save, self.store.root()),
+            let done = match all.iter().find(|one| one.agent == agent) {
+                Some(shown) => self.switch.put_in(shown, instead, &mut kept, &save, root),
+                None => self.switch.take_out(agent, &mut kept, &save, root),
             };
             not_done.extend(done.err().map(|why| (agent, why)));
         }
@@ -279,12 +287,14 @@ impl Agents {
     }
 }
 
-/// All files and lines that are shown, in a word.
+/// All files and lines that are shown, in a word, and all that is in those files besides.
 fn stands_for(all: &[Seen]) -> String {
     let mut hash = Sha256::new();
     for one in all {
-        hash.update(format!("{:?} {:?}\n", one.agent, one.file));
-        for line in &one.lines {
+        hash.update(format!("{:?} {:?} {}\n", one.agent, one.file, one.print));
+        let of_old = |old: &'_ switch::Old| [old.goes.clone(), old.comes.clone()].concat();
+        let old = one.old.as_ref().map(of_old).unwrap_or_default();
+        for line in one.lines.iter().chain(&old) {
             hash.update(format!("{}: {}\n", line.name, line.text));
         }
     }
@@ -293,6 +303,7 @@ fn stands_for(all: &[Seen]) -> String {
 
 fn as_file(one: Seen) -> Value {
     let line = |line: &lines::Line| json!({ "name": line.name, "text": line.text });
+    let all = |lines: &[lines::Line]| lines.iter().map(line).collect::<Vec<_>>();
     let mut file = json!({
         "agent": one.agent, "title": one.agent.title(),
         "state": match one.is {
@@ -302,10 +313,20 @@ fn as_file(one: Seen) -> Value {
             Is::With => "with",
             Is::Other => "other",
         },
-        "lines": one.lines.iter().map(line).collect::<Vec<_>>(),
+        "lines": all(&one.lines),
     });
     if let Some(path) = one.file {
         file["file"] = path.to_string_lossy().into();
+    }
+    if let Some(old) = one.old {
+        let (goes, comes) = (all(&old.goes), all(&old.comes));
+        file["old"] = json!({ "goes": goes, "comes": comes, "gone": old.is_gone });
+        if let Some(own) = old.own {
+            file["old"]["own"] = own.into();
+        }
+    }
+    if let Some(copy) = one.copy {
+        file["copy"] = json!({ "file": copy.file.to_string_lossy(), "gone": copy.is_gone });
     }
     if let Some(say) = one.say {
         file["say"] = say.into();

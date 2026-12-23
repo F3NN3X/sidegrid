@@ -48,6 +48,42 @@ const unsure = [{ kind: "screens", id: "mine/hall", title: "Hall" }];
 const alone = (p) => p.getByRole("region", { name: "Sensors of this PC" });
 const isThere = text("Clear its history");
 
+const HOOK = "C:/Users/you/AppData/Local/Programs/Sidegrid/sidegrid-hook.exe";
+const OLD_HOOK = "C:/Users/you/AppData/Local/Programs/Old/sidegrid-agent.exe";
+const EVENTS = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PermissionRequest", "Stop", "SessionEnd"];
+const OWN = 'node "C:/Users/you/my-line.mjs" --colour';
+/** A file of an agent that Sidegrid 1 has its lines in, with what taking over does. */
+const agentFile = (agent, title, file, more) => {
+  const hook = (does) => `{"type": "command", "command": ${JSON.stringify(does)}, "timeout": 5}`;
+  const comes = EVENTS.map((name) => ({
+    name: `hooks.${name}`,
+    text: `{"hooks": [${hook(`${HOOK} hook ${agent} --at=QzovVXNlcnMveW91L21hZGUtdXA`)}]}`,
+  }));
+  const goes = EVENTS.map((name) => ({
+    name: `hooks.${name}`,
+    text: `{\n      "hooks": [\n        ${hook(`"${OLD_HOOK}" hook ${agent} --url=http://127.0.0.1:3922`)}\n      ]\n    }`,
+  }));
+  if (agent === "claude") {
+    const line = (program) => ({
+      name: "statusLine.command",
+      text: JSON.stringify(`"${program}" statusline --wrap=bXk`),
+    });
+    comes.push(line(HOOK));
+    goes.push(line(OLD_HOOK));
+  }
+  const own = agent === "claude" ? { own: OWN } : {};
+  const old = { goes, comes, gone: false, ...own };
+  return { agent, title, file: `C:\\Users\\you\\${file}`, state: "without", lines: comes, old, ...more };
+};
+const claudeFile = (more) => agentFile("claude", "Claude Code", ".claude\\settings.json", more);
+const codexFile = (more) => agentFile("codex", "Codex", ".codex\\hooks.json", more);
+const COPIES = "C:\\Users\\you\\AppData\\Local\\made-up\\agents-before";
+const agents = (on, files) => ({
+  "/api/agents": { on, limits: { on: false }, seen: "made-up", files, answers: [], copies: COPIES },
+});
+const gone = (file) => ({ ...file, old: { ...file.old, gone: true } });
+const copy = (agent, gone) => ({ file: `${COPIES}\\from-1x-${agent}-20261223-101500-01.json`, gone });
+
 export const states = [
   {
     name: "fresh",
@@ -137,6 +173,55 @@ export const states = [
     act: async (p) => {
       await button(p, "Show the lines").click();
       await p.getByRole("article").first().waitFor();
+    },
+  },
+  {
+    name: "agents-from-1x",
+    at: "sources/agents",
+    answers: agents(false, [claudeFile(), codexFile()]),
+    until: text("Sidegrid 1 hears your agents"),
+    act: (p) => p.getByText("Keep the lines of Sidegrid 1 instead").click(),
+  },
+  {
+    name: "agents-1x-gone",
+    at: "sources/agents",
+    answers: agents(false, [
+      gone(
+        claudeFile({
+          say: "A line in it looks like one of Sidegrid 1's, but isn't as Sidegrid 1 wrote it, so it stays as it is. If you don't know it, look at the file in an editor.",
+        }),
+      ),
+      codexFile({
+        state: "closed",
+        lines: [],
+        old: undefined,
+        say: "C:\\Users\\you\\.codex\\hooks.json is in two places on this PC at once (a hard link). Changing it here would part them, so it stays as it is. To undo the link, copy the file, delete this one, and give the copy its name. Or take the lines of Sidegrid out in an editor: those with sidegrid-hook.exe in them.",
+      }),
+    ]),
+    until: text("Sidegrid 1 is gone, but its lines are still there"),
+  },
+  {
+    name: "agents-beside-1x",
+    at: "sources/agents",
+    answers: agents(true, [claudeFile({ state: "other" }), codexFile({ state: "with" })]),
+    until: text("Sidegrid 1 hears your agents"),
+  },
+  {
+    name: "agents-taken-over",
+    at: "sources/agents",
+    answers: agents(true, [
+      claudeFile({
+        state: "with",
+        old: undefined,
+        copy: copy("claude", false),
+        say: "There was no line below Claude Code's prompt before ours, so statusLine goes when our lines are taken out, and this with it: padding: 3.",
+      }),
+      codexFile({ state: "with", old: undefined, copy: copy("codex", true) }),
+    ]),
+    until: text("Going back to Sidegrid 1"),
+    act: async (p) => {
+      await p.getByText("Going back to Sidegrid 1").click();
+      await p.getByText("The file from before").click();
     },
   },
   { name: "values", at: "sources/values", until: (p) => p.getByRole("table") },

@@ -22,6 +22,31 @@
   margin: 2px 0 0;
 }
 
+.both {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 20px;
+}
+
+.both > section {
+  min-width: 0;
+}
+
+.file > p {
+  margin-top: 8px;
+}
+
+.file > button {
+  margin-top: 12px;
+}
+
+.steps {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding-left: 20px;
+}
+
 .answers {
   margin-top: 10px;
   border-spacing: 0;

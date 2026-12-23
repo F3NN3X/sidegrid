@@ -1,0 +1,186 @@
+{
+  "model": "opus",
+  "env": {
+    "GREETING": "blåbær \\ \" }{ ][",
+    "LEVEL": 1.5
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/tools/my-sidegrid-agent.exe\" hook claude"
+          },
+          {
+            "type": "command",
+            "command": "check.sh",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Users/someone else/Programs/Sidegrid/sidegrid-agent.exe\" hook claude --url=http://127.0.0.1:3922",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bell"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Users/someone else/Programs/Sidegrid/sidegrid-agent.exe\" hook claude --url=http://127.0.0.1:3922",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Users/someone else/Programs/Sidegrid/sidegrid-agent.exe\" hook claude --url=http://127.0.0.1:3922",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Users/someone else/Programs/Sidegrid/sidegrid-agent.exe\" hook claude --url=http://127.0.0.1:3922",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Users/someone else/Programs/Sidegrid/sidegrid-agent.exe\" hook claude --url=http://127.0.0.1:3922",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Users/someone else/Programs/Sidegrid/sidegrid-agent.exe\" hook claude --url=http://127.0.0.1:3922",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Users/someone else/Programs/Sidegrid/sidegrid-agent.exe\" hook claude --url=http://127.0.0.1:3922",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Users/someone else/Programs/Sidegrid/sidegrid-agent.exe\" permission claude --url=http://127.0.0.1:3922 --key=QzovVXNlcnMvc29tZW9uZSBlbHNlL21hZGUgdXAvYWdlbnQtaG9vay5rZXk",
+            "timeout": 30,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Users/someone else/Programs/Sidegrid/sidegrid-agent.exe\" hook claude --url=http://127.0.0.1:3922",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Users/someone else/Programs/Sidegrid/sidegrid-agent.exe\" hook claude --url=http://127.0.0.1:3922",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Users/someone else/Programs/Sidegrid/sidegrid-agent.exe\" hook claude --url=http://127.0.0.1:3922",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Users/someone else/Programs/Sidegrid/sidegrid-agent.exe\" hook claude --url=http://127.0.0.1:3922",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "\"C:/Users/someone else/Programs/Sidegrid/sidegrid-agent.exe\" statusline --wrap=bm9kZSAiQzovVXNlcnMvc29tZW9uZSBlbHNlL2xpbmUubWpzIiAtLXNheT0nYmzDpWLDpnIn --url=http://127.0.0.1:3922",
+    "padding": 1
+  },
+  "permissions": {
+    "allow": [
+      "Bash(ls:*)"
+    ],
+    "deny": []
+  }
+}

@@ -156,6 +156,11 @@ fn at<'a>(top: &'a Node, way: &[usize]) -> Option<&'a Node> {
     })
 }
 
+/// What stands at the end of a way, as it does in the file.
+pub fn part<'a>(text: &'a str, top: &Node, way: &[usize]) -> Option<&'a str> {
+    Some(&text[at(top, way)?.span.clone()])
+}
+
 /// The names on the way, as they are written down.
 fn names(top: &Node, way: &[usize]) -> String {
     let mut names = String::new();

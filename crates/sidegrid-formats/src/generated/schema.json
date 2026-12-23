@@ -11439,24 +11439,63 @@
                 "type": "array",
                 "description": "What is written in it, or would be. Nothing else in the file is changed.",
                 "items": {
-                  "type": "object",
-                  "title": "WireAgentLine",
-                  "properties": {
-                    "name": {
-                      "type": "string",
-                      "description": "Under which name it goes, such as hooks.Stop."
-                    },
-                    "text": {
-                      "type": "string",
-                      "description": "As it stands in the file."
+                  "$ref": "#/$defs/WireAgentsLine"
+                }
+              },
+              "old": {
+                "type": "object",
+                "title": "WireAgentOld",
+                "description": "What Sidegrid 1 wrote in it, and what taking over from it does. Left out: there is nothing of it that is as Sidegrid 1 wrote it.",
+                "properties": {
+                  "goes": {
+                    "type": "array",
+                    "description": "What would be taken out.",
+                    "items": {
+                      "$ref": "#/$defs/WireAgentsLine"
                     }
                   },
-                  "required": [
-                    "name",
-                    "text"
-                  ],
-                  "additionalProperties": false
-                }
+                  "comes": {
+                    "type": "array",
+                    "description": "What is written in it then.",
+                    "items": {
+                      "$ref": "#/$defs/WireAgentsLine"
+                    }
+                  },
+                  "gone": {
+                    "type": "boolean",
+                    "description": "The program that these lines start isn't on this PC any more."
+                  },
+                  "own": {
+                    "type": "string",
+                    "description": "The user's own line below the prompt, which Sidegrid 1 runs inside its own. It goes on in ours."
+                  }
+                },
+                "required": [
+                  "goes",
+                  "comes",
+                  "gone"
+                ],
+                "additionalProperties": false
+              },
+              "copy": {
+                "type": "object",
+                "title": "WireAgentCopy",
+                "description": "The copy of the file as it was before the lines of Sidegrid 1 were taken out.",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "description": "Where it is on this PC."
+                  },
+                  "gone": {
+                    "type": "boolean",
+                    "description": "The program that its lines start isn't on this PC any more."
+                  }
+                },
+                "required": [
+                  "file",
+                  "gone"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -11467,6 +11506,10 @@
             ],
             "additionalProperties": false
           }
+        },
+        "copies": {
+          "type": "string",
+          "description": "The folder with the copies of the settings from before each change. They stay when it is switched off. Left out: there are none."
         },
         "answers": {
           "type": "array",
@@ -11522,6 +11565,25 @@
         "on",
         "limits",
         "answers"
+      ],
+      "additionalProperties": false
+    },
+    "WireAgentsLine": {
+      "type": "object",
+      "title": "WireAgentLine",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Under which name it goes, such as hooks.Stop."
+        },
+        "text": {
+          "type": "string",
+          "description": "As it stands in the file."
+        }
+      },
+      "required": [
+        "name",
+        "text"
       ],
       "additionalProperties": false
     },
@@ -15764,6 +15826,10 @@
           "type": "string",
           "maxLength": 100,
           "description": "Of the answer that was shown. Needed to switch on."
+        },
+        "instead": {
+          "type": "boolean",
+          "description": "Take over from Sidegrid 1: the lines in old.goes are taken out, and those in old.comes written. Left out: they stay, beside ours. Only when on is true."
         }
       },
       "required": [
