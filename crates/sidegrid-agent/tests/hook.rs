@@ -116,10 +116,8 @@ fn server(
 
 #[test]
 fn an_agent_is_never_failed_or_held_up() {
-    let gone = TcpListener::bind("127.0.0.1:0").expect("a port");
-    let port = gone.local_addr().expect("one").port();
-    drop(gone);
-    let dead = Data::new("dead", port);
+    // Nobody listens there, and Windows never gives it to the server of a test beside this one, as it could a free one that was let go of.
+    let dead = Data::new("dead", 1);
     let silent = Data::new("silent", server(|_| None).0);
     let started = json!({ "hook_event_name": "SessionStart", "session_id": "s" }).to_string();
     let soon = Duration::from_millis(2500);

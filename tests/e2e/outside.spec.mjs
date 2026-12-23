@@ -292,7 +292,8 @@ test("a clip and a camera play with a ticket while they are seen, and one that i
 });
 
 test("a picture that wasn't there comes by itself, and stays when its server is gone", async ({ page }) => {
-  await page.clock.install();
+  // It goes an hour on, and between 4 and 6 at night a display loads itself again.
+  await page.clock.install({ time: new Date(2026, 5, 1, 12) });
   const jpeg = await made(page);
   let [isThere, asked] = [false, 0];
   const serves = (request, answer) => {
