@@ -3,7 +3,7 @@ use super::{Doc, Kind, Refused, disk, kind};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-fn file(root: &Path, doc: &Doc) -> PathBuf {
+pub fn file(root: &Path, doc: &Doc) -> PathBuf {
     root.join("drafts")
         .join(doc.kind.word())
         .join(format!("{}.json", doc.id()))

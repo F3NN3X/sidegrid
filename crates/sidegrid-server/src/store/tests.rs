@@ -1335,4 +1335,22 @@ fn what_is_saved_says_which_version_did_and_what_a_later_one_saved_can_be_used()
     let draft = br#"{"doc":{"title":""}}"#;
     store.keep_draft(&screen("desk"), draft).expect("kept");
     assert_eq!(by("drafts/screens/desk.json"), own);
+
+    // Unsaved work is nowhere else, so a later version's isn't written over, whichever part of it says whose it is.
+    for later in [
+        r#"{"doc":{"title":""},"savedBy":"99.1.0"}"#,
+        r#"{"doc":{"savedBy":"99.1.0"}}"#,
+    ] {
+        scratch.put("drafts/screens/desk.json", later);
+        let Err(Refused::OfLater(why, _)) = store.keep_draft(&screen("desk"), draft) else {
+            panic!("it is written over");
+        };
+        assert!(
+            why.starts_with(
+                "Sidegrid 99.1 saved work that isn't finished (drafts/screens/desk.json), "
+            ),
+            "{why}"
+        );
+        assert_eq!(scratch.text("drafts/screens/desk.json"), later);
+    }
 }

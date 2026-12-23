@@ -33,15 +33,20 @@ fn is_later(kind: Kind, doc: &Value) -> bool {
     sidegrid_formats::later(kind.format(), doc).is_some() || saved_by_later(doc).is_some()
 }
 
-/// The same for a draft, and for the version it says it was made from.
+/// Whether this draft, or the document in it, is of a later version.
+pub fn is_draft_of_later(kind: Kind, json: &[u8]) -> bool {
+    let draft = serde_json::from_slice::<Value>(text::without_mark(json));
+    draft.is_ok_and(|draft| is_later(kind, &draft) || is_later(kind, &draft["doc"]))
+}
+
+/// A draft by the names of now, and the version it says it was made from.
 fn renamed_draft(
     root: &Path,
     kind: Kind,
     json: &[u8],
     doc: Option<&(String, String)>,
 ) -> Option<Vec<u8>> {
-    let now: Value = serde_json::from_slice(json).ok()?;
-    if is_later(kind, &now) || is_later(kind, &now["doc"]) {
+    if is_draft_of_later(kind, json) {
         return None;
     }
     let mut draft = read(&mut std::str::from_utf8(json).ok()?);

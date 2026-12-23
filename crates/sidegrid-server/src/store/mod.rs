@@ -1032,7 +1032,22 @@ impl Store {
 
     pub fn keep_draft(&self, doc: &Doc, json: &[u8]) -> Result<(), Refused> {
         let _inside = self.enter_to_change()?;
-        self.change(|| drafts::write(&self.root, doc, &tree::saved(json)))
+        self.change(|| {
+            match drafts::read(&self.root, doc) {
+                Ok(old) if old_names::is_draft_of_later(doc.kind, &old) => {
+                    let file = drafts::file(&self.root, doc);
+                    return Err(of_later(
+                        &self.root,
+                        "work that isn't finished",
+                        &file,
+                        &old,
+                    ));
+                }
+                Ok(_) | Err(Refused::Missing) => {}
+                Err(why) => return Err(why),
+            }
+            drafts::write(&self.root, doc, &tree::saved(json))
+        })
     }
 
     pub fn drop_draft(&self, doc: &Doc) -> Result<(), Refused> {
