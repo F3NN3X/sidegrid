@@ -40,3 +40,24 @@ fn the_same_file_gives_the_same_report_everywhere_and_no_script_is_run() {
         assert_eq!((run.status.code(), left), (Some(0), 1), "{id}");
     }
 }
+
+/// Where it cannot unpack, that is not the package's fault.
+#[test]
+fn a_failure_of_the_machine_is_no_refused_package() {
+    let tests = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
+    let bytes = packed(&tests.join("packages/acme.trap"), &Setup::reading()).expect("packed");
+    let file = Path::new(env!("CARGO_TARGET_TMPDIR")).join("checker good.sidegrid");
+    fs::write(&file, bytes).expect("the file");
+    let mut run = Command::new(env!("CARGO_BIN_EXE_sidegrid-checker"));
+    for name in ["TMP", "TEMP", "TMPDIR"] {
+        run.env(name, file.with_file_name("there is none"));
+    }
+    let run = run.arg(&file).output().expect("it runs");
+    fs::remove_file(&file).expect("removed");
+    let said = String::from_utf8_lossy(&run.stdout);
+    assert_eq!(run.status.code(), Some(2), "{said}");
+    assert!(
+        said.contains("couldNotLook") && !said.contains("findings"),
+        "{said}"
+    );
+}

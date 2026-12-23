@@ -51,6 +51,8 @@ Themely reads the package with the same checker, but runs nothing of it: no plug
 | `notRun` | The scripts in it. None of them was run. |
 | `findings` | What is wrong, each with `level`, `rule`, `file`, `at`, `problem` and `fix`. |
 
+When the PC could not look, for a full drive or a missing folder, that says nothing of the package. The command then exits 2, and the JSON has only `checksVersion` and `couldNotLook`, which says why.
+
 What could not be read is `null`. A script that breaks is not found this way, so run `sidegrid check <folder> --strict` and `sidegrid picture <folder>` yourself first: those do run it, shut in.
 
 Back to [the index](README.md).

@@ -50,7 +50,7 @@ jobs:
   # holds it to the same reports. In the image that Themely builds it in.
   checker:
     runs-on: ubuntu-latest
-    container: rust:1.98.1-alpine
+    container: rust:1.98.1-alpine@sha256:7cc1c22d77d9432f7fe012a70e6d3e555af54c2a6832700ed7d553f1769ae89f
     timeout-minutes: 30
     steps:
       - run: apk add --no-cache git musl-dev

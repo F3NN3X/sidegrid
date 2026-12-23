@@ -109,7 +109,14 @@ fn check(args: &[String]) -> ExitCode {
         if giving || !path.is_file() {
             return cannot("--read takes one packed file, and no --with: sidegrid pack makes one");
         }
-        return show_reading(&read_file(path), json, strict);
+        return match read_file(path) {
+            Ok(reading) => show_reading(&reading, json, strict),
+            Err(why) if json => {
+                let _ = printed(Some(&why), String::new, false);
+                ExitCode::from(2)
+            }
+            Err(why) => cannot(&why.could_not_look),
+        };
     }
     let mut given = Vec::new();
     for other in with {

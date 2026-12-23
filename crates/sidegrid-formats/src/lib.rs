@@ -51,7 +51,7 @@ pub use package::{
     check_package_with, check_with, embedded_sources,
 };
 pub use path::{fill_path, percent_decode};
-pub use reading::{Reading, read_file};
+pub use reading::{NotLooked, Reading, read_file};
 pub use scaffold::{Kind, create, guide_for_own_theme};
 pub use sidegrid_scripts::Helper;
 pub use state::{check_state, hide_secrets, keep_secrets};

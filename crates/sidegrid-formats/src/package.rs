@@ -704,8 +704,15 @@ impl Run<'_> {
         }
         let valid = brought.is_some() && sink.findings.iter().all(|f| f.level != Level::Error);
         self.take(sink);
-        if let (Some(doc), true, true) = (&doc, valid, self.setup.answers) {
-            for sink in plugin_run::run(self.root, doc, &self.setup.helper) {
+        if let Some(doc) = doc.as_ref().filter(|_| valid) {
+            let sinks = if self.setup.answers {
+                plugin_run::run(self.root, doc, &self.setup.helper)
+            } else if plugin_run::is_there(self.root) {
+                vec![plugin_run::look(self.root)]
+            } else {
+                Vec::new()
+            };
+            for sink in sinks {
                 self.take(sink);
             }
         }

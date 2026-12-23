@@ -15,6 +15,12 @@ use std::time::Duration;
 const CHECKS: u32 = 1;
 /// Checking a file nobody knows yet takes no longer.
 const LONGEST: Duration = Duration::from_secs(30);
+/// The letters of the longest text that is said again, which is the name of a package. A longer one is an error, and cut short.
+const LONGEST_TEXT: usize = 97;
+/// The format allows no more.
+const MOST_PACKAGES: usize = 32;
+/// The letters of the longest text in a finding, which can have words of the package in it.
+const LONGEST_FINDING: usize = 2000;
 
 /// The same file gives the same one on every system. What could not be read is null.
 #[derive(Debug, Clone, Serialize)]
@@ -44,32 +50,56 @@ pub struct Needs {
     pub packages: BTreeMap<String, String>,
 }
 
+/// The file could not be looked at, and nothing is known of the package: a full drive, or no folder to unpack into.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NotLooked {
+    pub checks_version: u32,
+    /// Why.
+    pub could_not_look: String,
+}
+
+fn not_looked(why: impl Into<String>) -> NotLooked {
+    NotLooked {
+        checks_version: CHECKS,
+        could_not_look: why.into(),
+    }
+}
+
 /// Reads a packed package: everything the checker can say of it without running a script. Its findings name the files from the
 /// package's folder down.
-pub fn read_file(file: &Path) -> Reading {
+pub fn read_file(file: &Path) -> Result<Reading, NotLooked> {
     let unpacked = match unpack_file(file) {
         Ok(unpacked) => unpacked,
-        Err(refused) => return Reading::new(refused),
+        Err(Ok(refused)) => return Ok(Reading::new(refused)),
+        Err(Err(why)) => return Err(not_looked(why)),
     };
     let root = unpacked.path();
     let mut report = check_with(root, &[], &[], &Setup::reading().within(LONGEST));
     let kinds = kinds(root);
-    if kinds.contains(&"plugin") {
+    if kinds.contains(&"plugin") && !plugin_run::is_there(root) {
         report.findings.extend(plugin_run::look(root).findings);
     }
     // What is wrong with it is in the report already.
     let manifest = read_json(&root.join("sidegrid.json"), &mut Sink::new("")).unwrap_or_default();
-    let text = |at: &str| manifest.pointer(at).and_then(Value::as_str).map(clean);
+    let text = |at: &str| manifest.pointer(at).and_then(Value::as_str).map(said);
     let packages = manifest
         .pointer("/needs/packages")
         .and_then(Value::as_object)
         .into_iter()
         .flatten()
-        .filter_map(|(id, version)| Some((clean(id), clean(version.as_str()?))))
+        .take(MOST_PACKAGES)
+        .filter_map(|(id, version)| Some((said(id), said(version.as_str()?))))
         .collect();
     let mut not_run = Vec::new();
     scripts(root, "", &mut not_run);
-    Reading {
+    // A file that went or can't be read any more would be the package's fault above.
+    if !unpacked.is_unchanged() {
+        return Err(not_looked(
+            "what was unpacked changed or could not be read while it was checked",
+        ));
+    }
+    Ok(Reading {
         id: root.file_name().map(|n| n.to_string_lossy().to_string()),
         title: text("/title"),
         version: text("/version"),
@@ -81,7 +111,20 @@ pub fn read_file(file: &Path) -> Reading {
         digest: Some(unpacked.digest().to_string()),
         not_run,
         ..Reading::new(report)
+    })
+}
+
+/// What the package says of itself, no longer than the format allows any of it.
+fn said(text: &str) -> String {
+    short(clean(text), LONGEST_TEXT)
+}
+
+fn short(mut text: String, most: usize) -> String {
+    if let Some((end, _)) = text.char_indices().nth(most) {
+        text.truncate(end);
+        text.push('…');
     }
+    text
 }
 
 impl Reading {
@@ -92,6 +135,12 @@ impl Reading {
         let may = report.access.into_iter().map(|one| Access {
             title: clean(&one.title),
             detail: clean(&one.detail),
+            ..one
+        });
+        let findings = report.findings.into_iter().map(|one| Finding {
+            at: short(one.at, LONGEST_FINDING),
+            problem: short(one.problem, LONGEST_FINDING),
+            fix: short(one.fix, LONGEST_FINDING),
             ..one
         });
         Self {
@@ -105,7 +154,7 @@ impl Reading {
             may: (!has_errors).then(|| may.collect()),
             digest: None,
             not_run: Vec::new(),
-            findings: report.findings,
+            findings: findings.collect(),
         }
     }
 

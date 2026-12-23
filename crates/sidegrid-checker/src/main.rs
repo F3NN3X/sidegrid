@@ -7,23 +7,25 @@ use std::process::ExitCode;
 
 const USAGE: &str = "usage: sidegrid-checker <file.sidegrid>
 Prints what the package is and what is wrong with it, as JSON. It runs none of its scripts.
-Exits 0 when there are no errors, 1 when there are, 2 when it could not look.";
+Exits 0 when there are no errors, 1 when there are, 2 when it could not look: then the JSON has only couldNotLook, which says why.";
 
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let [file] = args.as_slice() else {
         return cannot(USAGE);
     };
-    let file = Path::new(file);
-    if !file.is_file() {
-        return cannot(&format!("{} is not a file\n{USAGE}", file.display()));
-    }
-    let reading = read_file(file);
-    match serde_json::to_string_pretty(&reading) {
+    let (text, code) = match read_file(Path::new(file)) {
+        Ok(reading) => {
+            let code = u8::from(reading.count(Level::Error) > 0);
+            (serde_json::to_string_pretty(&reading), code)
+        }
+        Err(why) => (serde_json::to_string_pretty(&why), 2),
+    };
+    match text {
         Ok(text) => println!("{text}"),
         Err(why) => return cannot(&format!("cannot write the report: {why}")),
     }
-    ExitCode::from(u8::from(reading.count(Level::Error) > 0))
+    ExitCode::from(code)
 }
 
 fn cannot(why: &str) -> ExitCode {

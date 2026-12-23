@@ -87,6 +87,11 @@ pub fn run(root: &Path, doc: &Value, helper: &Helper) -> Vec<Sink> {
     sinks
 }
 
+/// Whether there is a plugin.js.
+pub fn is_there(root: &Path) -> bool {
+    exact_file(root, SCRIPT)
+}
+
 /// What can be said of plugin.js without running it.
 pub fn look(root: &Path) -> Sink {
     let mut sink = Sink::new(SCRIPT);
