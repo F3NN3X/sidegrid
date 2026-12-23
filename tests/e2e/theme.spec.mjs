@@ -103,9 +103,9 @@ test("a theme is tried without anybody seeing it, kept, changed on every screen 
   await details.getByLabel("Card", { exact: true }).fill("#aa0000");
   await shows.desk(red);
   await shows.hall(red);
-  await expect(studio.getByText("Saved, live")).toBeVisible();
+  await expect(studio.getByRole("banner").getByText("Saved, live")).toBeVisible();
   await server.kill();
-  await expect(studio.getByText("The server is gone")).toBeVisible({ timeout: 15_000 });
+  await expect(studio.getByRole("banner").getByText("The server is gone")).toBeVisible({ timeout: 15_000 });
   token = await server.start();
   await studio.reload();
   await giveToken(studio, token);
