@@ -48,6 +48,17 @@ impl Kind {
         }
     }
 
+    /// The format it is held to.
+    pub fn format(self) -> &'static str {
+        match self {
+            Self::Screens => Place::Screen("").title(),
+            Self::Widgets => Place::Widget("").title(),
+            Self::Themes => Place::Theme("").title(),
+            Self::Changes => Place::Changes("", "").title(),
+            single => Place::State(single.word()).title(),
+        }
+    }
+
     pub fn named(word: &str) -> Result<Self, Refused> {
         let found = Self::ALL.into_iter().find(|k| k.word() == word);
         found.ok_or(Refused::Missing)
@@ -182,7 +193,7 @@ impl Doc {
 
     /// The format it is held to.
     pub fn format(&self) -> &'static str {
-        self.place().title()
+        self.kind.format()
     }
 
     pub fn file(&self, root: &Path) -> PathBuf {

@@ -20,9 +20,14 @@ use walk::walk;
 /// The text by the names of now. None when there is nothing old in it, or it is no JSON.
 pub fn renamed(root: &Path, kind: Kind, json: &[u8]) -> Option<Vec<u8>> {
     let json = text::without_mark(json);
-    serde_json::from_slice::<Value>(json).ok()?;
+    let is_later = is_later(kind, &serde_json::from_slice(json).ok()?);
     let mut doc = read(&mut std::str::from_utf8(json).ok()?);
-    rename(root, kind, &mut doc).then(|| written(&doc))
+    (!is_later && rename(root, kind, &mut doc)).then(|| written(&doc))
+}
+
+/// One of a later version has the names of that, and what it calls by a name from before is something new.
+fn is_later(kind: Kind, doc: &Value) -> bool {
+    sidegrid_formats::later(kind.format(), doc).is_some()
 }
 
 /// The same for a draft, and for the version it says it was made from.
@@ -32,7 +37,9 @@ fn renamed_draft(
     json: &[u8],
     doc: Option<&(String, String)>,
 ) -> Option<Vec<u8>> {
-    serde_json::from_slice::<Value>(json).ok()?;
+    if is_later(kind, &serde_json::from_slice::<Value>(json).ok()?["doc"]) {
+        return None;
+    }
     let mut draft = read(&mut std::str::from_utf8(json).ok()?);
     let mut is_old = draft
         .field("doc")
@@ -411,6 +418,26 @@ mod tests {
         let new = renamed(&folder.0, Kind::Screens, screen("set").as_bytes()).expect("it is old");
         assert_eq!(String::from_utf8_lossy(&new), laid_out(&screen("remember")));
         assert_eq!(renamed(&folder.0, Kind::Screens, &new), None);
+    }
+
+    #[test]
+    fn a_file_of_a_later_version_stays_as_it_is_to_the_byte() {
+        let folder = Folder::new("later");
+        let later = SCREEN.replacen(r#""format":1"#, r#""format":2"#, 1);
+        let draft = format!(r#"{{"from":"x","doc":{later}}}"#);
+        folder.put("state/program.json", r#"{"version":"1"}"#);
+        folder.put("mine/screens/desk/screen.json", &later);
+        folder.put("mine/screens/hall/screen.json", SCREEN);
+        folder.put("drafts/screens/desk.json", &draft);
+        folder.put("drafts/screens/gone.json", &draft);
+        let store = Store::open(&folder.0, "2");
+        store.settle(|| {});
+        assert_eq!(folder.text("mine/screens/desk/screen.json"), later);
+        assert_eq!(folder.text("drafts/screens/desk.json"), draft);
+        assert_eq!(folder.text("drafts/screens/gone.json"), draft);
+        let hall = folder.text("mine/screens/hall/screen.json");
+        assert_eq!(hall, laid_out(SCREEN_NOW));
+        assert!(store.aside().is_empty());
     }
 
     #[test]
