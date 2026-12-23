@@ -1251,12 +1251,15 @@ fn what_a_later_version_saved_stays_where_it_is_and_is_never_written_over() {
     );
     for (file, _) in OF_LATER {
         let doc = Doc::at(file).expect("a document");
-        let Err(Refused::Broken(why, version)) = store.read(&doc) else {
+        let Err(Refused::OfLater(why, version)) = store.read(&doc) else {
             panic!("{file} can be read");
         };
+        let what = doc.kind.said();
         assert_eq!(
             why,
-            "Sidegrid 99.1 saved it, and this version can't read it"
+            format!(
+                "Sidegrid 99.1 saved {what} ({file}), and this version can't read that file. Update Sidegrid, or put back a backup from before the update."
+            )
         );
         let over = doc
             .default()

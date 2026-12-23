@@ -48,6 +48,21 @@ impl Kind {
         }
     }
 
+    /// What it is to the user, in a sentence.
+    pub fn said(self) -> &'static str {
+        match self {
+            Self::Settings => "the settings",
+            Self::Displays => "your displays",
+            Self::Connections => "your connections",
+            Self::Alerts => "your alerts",
+            Self::Library => "the tags of your library",
+            Self::Screens => "this screen",
+            Self::Widgets => "this widget",
+            Self::Themes => "this theme",
+            Self::Changes => "your changes to this theme",
+        }
+    }
+
     /// The format it is held to.
     pub fn format(self) -> &'static str {
         match self {

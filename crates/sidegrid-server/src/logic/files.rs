@@ -164,7 +164,7 @@ fn read(store: &Store, name: &str, values: &Values) -> Result<Option<Screen>, Re
                 let found = serde_json::from_slice(&found.json).unwrap_or_default();
                 changes.insert(theme.clone(), found);
             }
-            Err(Refused::Missing | Refused::Broken(..)) => {}
+            Err(Refused::Missing | Refused::Broken(..) | Refused::OfLater(..)) => {}
             Err(why) => return Err(why),
         }
     }

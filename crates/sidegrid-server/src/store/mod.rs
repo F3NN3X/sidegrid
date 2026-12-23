@@ -89,6 +89,8 @@ pub enum Refused {
     Unusable(String),
     /// The file there now cannot be used: why, and its version.
     Broken(String, String),
+    /// The same of one that a later version saved: what it is, who saved it and what can be done, and its version.
+    OfLater(String, String),
     /// The backup doesn't have all there was, and nobody has said that is all right.
     LeavesOut(Vec<String>),
     /// Something on the way to the file is a link.
@@ -100,6 +102,27 @@ pub enum Refused {
     /// A restore came to a stop halfway, and goes on when nobody holds its files.
     Halfway,
     Failed(String),
+}
+
+/// Why this document, as it is in its file, can't be used.
+fn cannot_use(root: &Path, doc: &Doc, bytes: &[u8], why: String) -> Refused {
+    if text::is_later(bytes, doc.format()) {
+        of_later(root, doc.kind.said(), &doc.file(root), bytes)
+    } else {
+        Refused::Broken(why, disk::version(bytes))
+    }
+}
+
+/// `what`: what the file is to the user.
+fn of_later(root: &Path, what: &str, file: &Path, bytes: &[u8]) -> Refused {
+    let doc = serde_json::from_slice::<Value>(text::without_mark(bytes)).unwrap_or_default();
+    let by = saved_by_later(&doc).or_else(|| saved_by_later(&doc["doc"]));
+    let by = by.map_or("A later Sidegrid".into(), |by| format!("Sidegrid {by}"));
+    let file = aside::within(root, file);
+    let say = format!(
+        "{by} saved {what} ({file}), and this version can't read that file. Update Sidegrid, or put back a backup from before the update."
+    );
+    Refused::OfLater(say, disk::version(bytes))
 }
 
 /// Which version a change was made from.
@@ -598,7 +621,7 @@ impl Store {
         };
         let version = disk::version(&bytes);
         let mut found = text::usable(&bytes, doc.format())
-            .map_err(|why| Refused::Broken(why, version.clone()))?;
+            .map_err(|why| cannot_use(&self.root, doc, &bytes, why))?;
         let json = if doc.kind == Kind::Connections {
             hide_secrets(&mut found, &self.root);
             found.to_string().into_bytes()
@@ -761,7 +784,7 @@ impl Store {
                 Some(bytes) => {
                     let version = disk::version(bytes);
                     let old = text::usable(bytes, doc.format())
-                        .map_err(|why| Refused::Broken(why, version.clone()))?;
+                        .map_err(|why| cannot_use(&self.root, doc, bytes, why))?;
                     (old, MadeFrom::Version(version))
                 }
                 None => (
@@ -795,7 +818,7 @@ impl Store {
             && let Err(why) = text::usable(old, doc.format())
             && text::is_later(old, doc.format())
         {
-            return Err(Refused::Broken(why, disk::version(old)));
+            return Err(cannot_use(&self.root, doc, old, why));
         }
         if old.is_none() && doc.is_of_no_theme(&self.root) {
             return Err(Refused::NoTheme);

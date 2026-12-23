@@ -246,6 +246,20 @@ fn a_file_that_cant_be_read_is_said_and_all_goes_on() {
     assert!(saved.told(|_| None)["note"].is_null() && saved.store.notes().is_empty());
 }
 
+/// It isn't broken, and what can be done about it is something else.
+#[test]
+fn a_file_of_a_later_version_is_said_with_the_way_back() {
+    let (root, saved) = scratch("later");
+    let later = br#"{"format":2,"savedBy":"99.1.0","connections":[]}"#;
+    by_hand(&root, &saved, FILES[0], later);
+    let say = "Sidegrid 99.1 saved your connections (state/connections.json), and this version can't read that file. Update Sidegrid, or put back a backup from before the update.";
+    assert_eq!(why(saved.add(obs(HERE, json!({ "password": "one" })))), say);
+    assert_eq!(saved.told(|_| None)["note"], say);
+    assert_eq!(saved.store.notes(), [say]);
+    let now = std::fs::read(root.0.join(FILES[0])).expect("read");
+    assert_eq!(now, later);
+}
+
 #[test]
 fn a_key_goes_only_when_its_connection_is_removed() {
     let (root, saved) = scratch("lost-keys");
