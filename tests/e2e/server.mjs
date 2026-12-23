@@ -83,6 +83,7 @@ export function ownServer(sources, more = {}) {
     folder,
     start,
     kill,
+    pid: () => server.pid,
     /** Where a display's page is. */
     display: () => `http://127.0.0.1:${port}/`,
     /** Where the studio is, with one of its sections open. */

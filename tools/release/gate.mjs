@@ -1,9 +1,10 @@
 // The first step of a release (.github/workflows/release.yml): whether the commit may be released under this tag.
 //   node tools/release/gate.mjs <tag> <commit>
 // The tag fits the version everywhere, the changelog has a part about it, and `check` passed on main for this very commit.
+// One that is no beta also needs the last night to have been green (nightly.yml).
 import { execFileSync } from "node:child_process";
 import { globSync, readFileSync } from "node:fs";
-import { newsOf, REPO, versionOf } from "./names.mjs";
+import { isBeta, newsOf, REPO, versionOf } from "./names.mjs";
 
 export const gh = (...args) => execFileSync("gh", args, { encoding: "utf8" });
 const MANIFESTS = () => ["desktop/Cargo.toml", ...globSync("crates/*/Cargo.toml")];
@@ -30,9 +31,19 @@ export function wrongWithCheck(commit) {
   return how === "success" ? [] : [`check on main says "${how}" for ${commit}: ${last.html_url}`];
 }
 
+/** Whether the last night that ran to its end was green. */
+export function wrongWithNight() {
+  const path = `repos/${REPO}/actions/workflows/nightly.yml/runs?branch=main&status=completed&per_page=1`;
+  const [last] = JSON.parse(gh("api", path)).workflow_runs;
+  if (!last) return ["no night has run on main"];
+  return last.conclusion === "success" ? [] : [`the last night says "${last.conclusion}": ${last.html_url}`];
+}
+
 if (import.meta.main) {
   const [tag, commit] = process.argv.slice(2);
-  const wrong = [...wrongInFiles(versionOf(tag)), ...wrongWithCheck(commit)];
+  const version = versionOf(tag);
+  // A beta goes out after a red night too.
+  const wrong = [...wrongInFiles(version), ...wrongWithCheck(commit), ...(isBeta(version) ? [] : wrongWithNight())];
   for (const why of wrong) console.error(`::error::${why}`);
   if (wrong.length > 0) process.exit(1);
   console.log(`${tag} may be released`);

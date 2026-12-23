@@ -166,5 +166,5 @@ export async function startNow(browser) {
     );
   /** How often sizes were found: nothing of a change is left when this stays the same. */
   const fits = (page) => page.locator(".host").getAttribute("data-fits");
-  return { addresses, first: FIRST, wear, worn, fits, save, letIn, screens, stop: pc.remove };
+  return { addresses, first: FIRST, wear, worn, fits, save, letIn, screens, stop: pc.remove, pid: pc.server.pid };
 }
