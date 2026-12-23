@@ -179,7 +179,7 @@ fn a_wrong_password_is_not_sent_again_and_again() {
         "423 Locked",
         "429 Too Many Requests\r\nRetry-After: 1",
         "500 Internal Server Error",
-        "503 Service Unavailable",
+        "503 Service Unavailable\r\nRetry-After: 1",
     ] {
         let server = StandIn::start(move |_| Some((format!("{status}{gone}"), Vec::new())));
         let id = studio.add(&at_box(&server, "not the password"));
@@ -202,10 +202,12 @@ fn a_wrong_password_is_not_sent_again_and_again() {
     });
     assert_eq!(logins(&polite), 1);
     for (status, id, server) in &all {
-        assert!(
-            studio.until(id, "wrong").contains("lock you out"),
-            "{status}"
-        );
+        // One that isn't ready says nothing of the password.
+        let says = match status.starts_with("503") {
+            true => "isn't ready",
+            false => "lock you out",
+        };
+        assert!(studio.until(id, "wrong").contains(says), "{status}");
         assert_eq!((logins(server), server.asked().len()), (1, 1), "{status}");
     }
     studio.stops();

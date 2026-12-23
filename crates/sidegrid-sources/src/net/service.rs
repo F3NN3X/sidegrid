@@ -1,8 +1,9 @@
 //! What a service with an account is asked, with a key in the address, a header or a form. Such a request follows no redirect, so
 //! what is in it goes nowhere else. An answer of 400 to 499 is no failure here: who asked knows what it means.
-use super::plain::NOT_VALID;
+use super::plain::{ELSEWHERE, NOT_VALID};
 use super::{
-    Fail, Held, Left, Net, Pace, Reach, TIMEOUT, Turn, asked_to_wait, not_allowed, not_sent, read,
+    Fail, Held, Left, Net, Pace, Reach, TIMEOUT, TOO_LARGE, Turn, asked_to_wait, not_allowed,
+    not_sent, read,
 };
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
@@ -98,6 +99,8 @@ impl Ask<'_> {
 pub struct Said {
     pub status: u16,
     pub body: Vec<u8>,
+    /// Whether the server said all of it. Only for [`Ask::takes_any`] it can be false, and then the body is empty.
+    pub is_whole: bool,
     pub headers: HeaderMap,
 }
 
@@ -138,15 +141,20 @@ impl Net {
             let mut response = self.send(ask, ask.longest).await?;
             let status = response.status().as_u16();
             let headers = std::mem::take(response.headers_mut());
-            let body = if ask.takes_any {
-                let body = timeout(REST, read(&mut response, ask.largest)).await;
-                body.ok().and_then(Result::ok).unwrap_or_default()
+            let (body, is_whole) = if ask.takes_any {
+                match timeout(REST, read(&mut response, ask.largest)).await {
+                    Ok(Ok(body)) => (body, true),
+                    // It said more than anybody wants to hear.
+                    Ok(Err((Fail::Error(why), _))) if why == TOO_LARGE => (Vec::new(), true),
+                    _ => (Vec::new(), false),
+                }
             } else {
-                read(&mut response, ask.largest).await?
+                (read(&mut response, ask.largest).await?, true)
             };
             Ok(Said {
                 status,
                 body,
+                is_whole,
                 headers,
             })
         };
@@ -217,7 +225,13 @@ impl Net {
         let response = request.send().await.map_err(|error| {
             let shown = way.as_ref().and_then(|way| way.refused(&target));
             shown.map_or_else(
-                || not_sent(error),
+                || {
+                    let is_unsent = ask.takes_any && error.is_connect();
+                    let (fail, held) = not_sent(error);
+                    // Whoever sends a password wants to know that nobody heard it, also when that took long.
+                    let unsent = || Fail::Error("it could not be reached".into());
+                    (if is_unsent { unsent() } else { fail }, held)
+                },
                 |shown| (not_trusted(shown, is_own), Held::default()),
             )
         })?;
@@ -230,7 +244,7 @@ impl Net {
             // What whoever asks has already is still right.
             304 if ask.headers.iter().any(|(name, _)| *name == KNOWN) => Ok(response),
             429 | 503 => Err(asked_to_wait(status, after)),
-            300..=399 => Err(failed("it redirects to another host".into())),
+            300..=399 => Err(failed(ELSEWHERE.into())),
             _ => Err(failed(format!("HTTP {status}"))),
         }
     }

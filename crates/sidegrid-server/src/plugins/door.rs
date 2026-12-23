@@ -31,7 +31,12 @@ const MOVED: &str = "Where it connects to was changed just now. Try again.";
 /// Said of a connection whose server answers with a key of it.
 pub const REPEATS: &str = "The server repeats the key in an answer, so the plugin isn't given that answer. A password that is an ordinary word can look like that: choose another one.";
 
-const NOT_TAKEN: &str = "It doesn't take the name and the password. Correct them here. With the same ones Sidegrid tries again in half an hour, so that the server doesn't lock you out.";
+const NOT_TAKEN: &str = "It doesn't take the name and the password. Correct them here. With the same ones Sidegrid tries again in half an hour, and later each time, so that the server doesn't lock you out.";
+const UNANSWERED: &str =
+    "It didn't answer when Sidegrid signed in. Sidegrid tries again by itself.";
+const UNREADY: &str =
+    "It can't sign anybody in now: the server isn't ready. Sidegrid tries again by itself.";
+const UNSURE: &str = "The server sent Sidegrid on to another page, probably because it had signed it out. Sidegrid has signed in again. Look whether it was done, and try again if it wasn't.";
 
 /// Why there is no answer.
 #[derive(Debug, Clone, PartialEq)]
@@ -49,6 +54,12 @@ pub enum No {
     Over,
     /// The name and the password aren't taken, so there is no session.
     SignIn,
+    /// Nobody knows whether they are: the server didn't say.
+    Unanswered,
+    /// The server can't say yet whether they are.
+    Unready,
+    /// A command was answered as if the session was over, but it may have been done.
+    Unsure,
 }
 
 impl No {
@@ -66,12 +77,28 @@ impl No {
             Self::Key => REPEATS.into(),
             Self::Over => "It isn't read now.".into(),
             Self::SignIn => NOT_TAKEN.into(),
+            Self::Unanswered => UNANSWERED.into(),
+            Self::Unready => UNREADY.into(),
+            Self::Unsure => UNSURE.into(),
         }
     }
 
     /// Whether the server answered, and only said no to this one thing. One that doesn't know the key says no to everything.
     pub fn is_only_this(&self) -> bool {
         matches!(self, Self::Net(Fail::Error(why)) if why.starts_with("HTTP 4") && why != "HTTP 401")
+    }
+
+    /// Whether the server can't have heard what was to be sent.
+    pub(super) fn is_unsent(&self) -> bool {
+        match self {
+            Self::Net(fail) => fail.is_unsent(),
+            Self::Limit => true,
+            _ => false,
+        }
+    }
+
+    fn is_elsewhere(&self) -> bool {
+        matches!(self, Self::Net(fail) if fail.is_elsewhere())
     }
 
     pub fn certificate(&self) -> Option<&str> {
@@ -416,18 +443,39 @@ impl Door {
     /// Asks or sends, and gives the bytes that came back. A status that isn't a yes is an error. When the server doesn't know the session
     /// any more, there is a new one, and it is asked once more: it did nothing with the first.
     pub async fn send(&self, url: Url, sends: Option<&Sends>) -> Result<Vec<u8>, No> {
+        self.sent(url, sends, false).await
+    }
+
+    /// The same for a command, which does something. Many servers send whoever gave one on to a page when it is done, so after such an
+    /// answer it isn't sent a second time.
+    pub async fn command(&self, url: Url, sends: &Sends) -> Result<Vec<u8>, No> {
+        self.sent(url, Some(sends), true).await
+    }
+
+    async fn sent(&self, url: Url, sends: Option<&Sends>, is_command: bool) -> Result<Vec<u8>, No> {
         let said = match &self.session {
             None => self.service(url, sends, None).await?,
             Some(session) => {
-                let is_no = |said: &Said| is_refusal(said.status) || session.is_over(&said.body);
+                let is_no = |said: &Result<Said, No>| match said {
+                    Ok(said) => is_refusal(said.status) || session.is_over(&said.body),
+                    // To its page for signing in, most likely.
+                    Err(no) => no.is_elsewhere(),
+                };
                 let signed = session.get(self).await?;
-                let mut said = self.service(url.clone(), sends, Some(&signed)).await?;
+                let mut said = self.service(url.clone(), sends, Some(&signed)).await;
                 let mut is_refused = is_no(&said);
                 if is_refused && let Some(signed) = session.renew(&signed, &url, self).await? {
-                    said = self.service(url.clone(), sends, Some(&signed)).await?;
+                    if is_command && said.is_err() {
+                        session.forget(&url);
+                        return Err(No::Unsure);
+                    }
+                    said = self.service(url.clone(), sends, Some(&signed)).await;
                     is_refused = is_no(&said);
-                    session.renewed(is_refused).await;
+                    if is_refused || said.is_ok() {
+                        session.renewed(is_refused, &url).await;
+                    }
                 }
+                let said = said?;
                 if !is_refused && (200..300).contains(&said.status) {
                     session.has_worked(&url);
                 }
@@ -445,12 +493,12 @@ impl Door {
         let Some(session) = &self.session else {
             return self.passed(url, None).await;
         };
-        let is_no = |begun: &Result<Stream, No>| {
-            let Err(No::Net(Fail::Error(why))) = begun else {
-                return false;
-            };
-            let status = why.strip_prefix("HTTP ").and_then(|s| s.parse().ok());
-            status.is_some_and(is_refusal)
+        let is_no = |begun: &Result<Stream, No>| match begun {
+            Err(No::Net(Fail::Error(why))) if why.starts_with("HTTP ") => {
+                why[5..].parse().is_ok_and(is_refusal)
+            }
+            Err(no) => no.is_elsewhere(),
+            Ok(_) => false,
         };
         let signed = session.get(self).await?;
         let mut begun = self.passed(url.clone(), Some(&signed)).await;
@@ -458,7 +506,7 @@ impl Door {
             && let Some(signed) = session.renew(&signed, &url, self).await?
         {
             begun = self.passed(url.clone(), Some(&signed)).await;
-            session.renewed(is_no(&begun)).await;
+            session.renewed(is_no(&begun), &url).await;
         }
         if begun.is_ok() {
             session.has_worked(&url);
@@ -511,6 +559,11 @@ impl Door {
 mod tests {
     use super::*;
     use serde_json::json;
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    type Counted = Arc<AtomicUsize>;
 
     fn door(kind: &Value, connection: &Connection) -> Door {
         let mut connection = connection.clone();
@@ -623,5 +676,114 @@ mod tests {
         assert!(!fits("api/*/now", "b/x/api/a/now"));
         assert!(fits("api/{folder}/now", "*/x/api/%2A/now"));
         assert!(!fits("api/{folder}/now", "*/x/api/a/now"));
+    }
+
+    /// A door that signs in by a session at a server on this PC. `answers` gets the path and the cookie of each request; none hangs.
+    fn at(answers: impl Fn(&str, &str) -> Option<String> + Send + 'static) -> (Door, Counted) {
+        let server = TcpListener::bind("127.0.0.1:0").expect("a port");
+        let address = format!("http://{}", server.local_addr().expect("its address"));
+        let logins = Counted::default();
+        let counted = Arc::clone(&logins);
+        std::thread::spawn(move || {
+            let mut open = Vec::new();
+            for mut stream in server.incoming().flatten() {
+                let mut asked = String::new();
+                while !asked.contains("\r\n\r\n") {
+                    let mut some = [0; 4096];
+                    let n = stream.read(&mut some).unwrap_or(0);
+                    if n == 0 {
+                        break;
+                    }
+                    asked.push_str(&String::from_utf8_lossy(&some[..n]));
+                }
+                let path = asked.split(' ').nth(1).unwrap_or_default();
+                let mut lines = asked.lines();
+                let cookie = lines.find_map(|line| line.strip_prefix("cookie: "));
+                if path == "/login" {
+                    counted.fetch_add(1, Ordering::SeqCst);
+                }
+                match answers(path, cookie.unwrap_or_default()) {
+                    Some(answer) => {
+                        let head = format!("HTTP/1.1 {answer}\r\nConnection: close");
+                        let _ = write!(stream, "{head}\r\nContent-Length: 2\r\n\r\n{{}}");
+                    }
+                    None => open.push(stream),
+                }
+            }
+        });
+        let connection = Connection::new("a", "A")
+            .with_address(&address)
+            .with_secret("key", "s3cret");
+        let session = json!({ "path": "login", "form": { "password": "{key}" }, "cookie": "SID" });
+        let kind = json!({ "address": "yours", "auth": { "session": session }, "fields": [{ "type": "secret", "id": "key" }] });
+        let mut door = door(&kind, &connection);
+        door.net = Net::relaxed();
+        (door, logins)
+    }
+
+    async fn asks(door: &Door, path: &str) -> Result<Vec<u8>, No> {
+        let url = door.url(path, &Map::new()).expect("an address");
+        door.send(url, None).await
+    }
+
+    #[tokio::test]
+    async fn a_login_that_hangs_is_not_sent_again_at_once() {
+        let (door, logins) = at(|_, _| None);
+        let gone = timeout(Duration::from_millis(500), asks(&door, "now")).await;
+        assert!(gone.is_err(), "whoever asked is gone before the answer");
+        let url = door.url("cover", &Map::new()).expect("an address");
+        assert_eq!(door.stream(url).await.err(), Some(No::Unanswered));
+        assert_eq!(asks(&door, "now").await, Err(No::Unanswered));
+        assert_eq!(logins.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn a_server_that_is_not_ready_says_nothing_of_the_password() {
+        let ready = Arc::new(AtomicUsize::new(0));
+        let kept = Arc::clone(&ready);
+        let (door, logins) = at(move |path, _| {
+            let status = match (path, kept.load(Ordering::SeqCst)) {
+                ("/login", 0) => "503 Service Unavailable",
+                ("/login", _) => "200 OK\r\nSet-Cookie: SID=one",
+                _ => "200 OK",
+            };
+            Some(status.into())
+        });
+        for _ in 0..2 {
+            assert_eq!(asks(&door, "now").await, Err(No::Unready));
+        }
+        assert!(!No::Unready.plain().contains("password"));
+        assert_eq!(logins.load(Ordering::SeqCst), 1);
+        ready.store(1, Ordering::SeqCst);
+        door.session.as_ref().expect("one").waited().await;
+        assert!(asks(&door, "now").await.is_ok());
+        assert_eq!(logins.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn a_session_is_over_when_the_server_sends_on_to_its_login() {
+        let given = Arc::new(AtomicUsize::new(1));
+        let kept = Arc::clone(&given);
+        let (door, logins) = at(move |path, cookie| {
+            let now = format!("SID=number-{}", kept.load(Ordering::SeqCst));
+            Some(match path {
+                "/login" => format!("200 OK\r\nSet-Cookie: {now}"),
+                _ if cookie == now => "200 OK".into(),
+                _ => "302 Found\r\nLocation: /login".into(),
+            })
+        });
+        assert!(asks(&door, "now").await.is_ok());
+        given.store(2, Ordering::SeqCst);
+        assert!(asks(&door, "now").await.is_ok());
+        assert_eq!(logins.load(Ordering::SeqCst), 2);
+
+        // A command may have been done, so it isn't sent twice.
+        let url = door.url("stop", &Map::new()).expect("an address");
+        let sends = Sends::new("POST", &json!({}), &Map::new());
+        assert!(door.command(url.clone(), &sends).await.is_ok());
+        given.store(3, Ordering::SeqCst);
+        assert_eq!(door.command(url.clone(), &sends).await, Err(No::Unsure));
+        assert_eq!(logins.load(Ordering::SeqCst), 3);
+        assert!(door.command(url, &sends).await.is_ok());
     }
 }

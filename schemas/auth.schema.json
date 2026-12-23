@@ -182,7 +182,7 @@
               ],
               "additionalProperties": false,
               "title": "SessionOver",
-              "description": "For a server that says so in an answer of 200. An answer of 401 or 403 always means it."
+              "description": "For a server that says so in an answer of 200. An answer of 401 or 403, or one that sends the app on to another page, always means it."
             }
           },
           "required": [

@@ -79,7 +79,7 @@ A widget in the same package then reads the values as `this.cpu`, `this.name` an
 
 ## When a server asks for more
 
-**It gives a session for a name and a password.** Sign in with `session`: where they go, what is sent, and the cookie that comes back. The app holds it, sends it along, and signs in once more when the server answers with 401 or 403.
+**It gives a session for a name and a password.** Sign in with `session`: where they go, what is sent, and the cookie that comes back. The app holds it, sends it along, and signs in once more when the server answers with 401 or 403, or sends it on to another page, as many do with their page for signing in.
 
 ```json
 "auth": {
@@ -91,7 +91,7 @@ A widget in the same package then reads the values as `this.cpu`, `this.name` an
 }
 ```
 
-Send a `body` in place of `form` when the server wants JSON. When the session comes in the answer and not as a cookie, say where it stands and how it goes along: `"at": "data.sid", "query": { "_sid": "{session}" }`. When the server says with 200 that the session is over, name the field: `"over": { "at": "error.code", "is": [106, 119] }`. A name and password that weren't taken are tried again after half an hour, since some servers lock out whoever tries often. An answer that sends the app on to a page counts as signed in when the session comes with it. Give the page of the sign-in as `path`: whoever installs the plugin reads where the name and the password go.
+Send a `body` in place of `form` when the server wants JSON. When the session comes in the answer and not as a cookie, say where it stands and how it goes along: `"at": "data.sid", "query": { "_sid": "{session}" }`. When the server says with 200 that the session is over, name the field: `"over": { "at": "error.code", "is": [106, 119] }`. A name and password that weren't taken are tried again after half an hour, then after an hour, and so on up to a day, since some servers lock out whoever tries often. Saving the connection tries them at once. When the server doesn't answer, or answers with 502, 503 or 504, it is tried again after a minute, and later each time up to half an hour. A command that is answered with another page isn't sent a second time, because it may have been done: give one the address that answers with 200. An answer that sends the app on to a page counts as signed in when the session comes with it. Give the page of the sign-in as `path`: whoever installs the plugin reads where the name and the password go.
 
 **The key is optional.** Leave `required` out of the secret field. While it is empty, the header, the query word or the session that holds it isn't sent at all, also when it holds more than that, so one kind of connection does for a server with a key and one without.
 

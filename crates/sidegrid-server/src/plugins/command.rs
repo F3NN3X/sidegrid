@@ -67,7 +67,7 @@ pub async fn send(
     let sends = Sends::new(method, what, &from);
     let said = tokio::select! {
         () = one.ends() => return Err(NotDone::Stopped),
-        done = one.door.send(url, Some(&sends)) => done.map_err(failed)?,
+        done = one.door.command(url, &sends) => done.map_err(failed)?,
     };
     if let Some(done) = def.get("done") {
         was_done(done, &said, one)?;

@@ -42,6 +42,7 @@ const OUTSIDE_AGENT: &str = "Mozilla/5.0 (compatible; Sidegrid)";
 /// The whole of a request, redirects included.
 const TIMEOUT: Duration = Duration::from_secs(20);
 const CONNECT: Duration = Duration::from_secs(8);
+const TOO_LARGE: &str = "the answer is too large";
 const REDIRECTS: usize = 3;
 /// The wait after a first failure; it doubles after each, up to an hour.
 const FIRST_WAIT: Duration = Duration::from_secs(30);
@@ -295,8 +296,9 @@ impl Net {
             .clone()
     }
 
-    #[cfg(test)]
-    pub(crate) fn relaxed() -> Arc<Self> {
+    /// One that reaches a server on this PC, for tests.
+    #[cfg(any(test, feature = "stand-in"))]
+    pub fn relaxed() -> Arc<Self> {
         Arc::new(Self::build(true).expect("a client"))
     }
 
@@ -704,12 +706,12 @@ async fn read(response: &mut reqwest::Response, largest: usize) -> Result<Vec<u8
         .content_length()
         .is_some_and(|n| n > largest as u64)
     {
-        return Err(failed("the answer is too large"));
+        return Err(failed(TOO_LARGE));
     }
     let mut body = Vec::new();
     while let Some(chunk) = response.chunk().await.map_err(|e| failed(&describe(&e)))? {
         if body.len() + chunk.len() > largest {
-            return Err(failed("the answer is too large"));
+            return Err(failed(TOO_LARGE));
         }
         body.extend_from_slice(&chunk);
     }

@@ -135,7 +135,7 @@ Signs in with a name and a password, and goes on with what the server gives for 
 | `at` | text | In place of cookie: where the session stands in the JSON that comes back, such as data.sid. It is sent as headers or query say. | no |
 | `headers` | object of text, by name | With at: headers that hold it, as {session}. | no |
 | `query` | object of text, by name | With at: words in the address that hold it, as {session}. | no |
-| `over` | [SessionOver](#sessionover) | For a server that says so in an answer of 200. An answer of 401 or 403 always means it. | no |
+| `over` | [SessionOver](#sessionover) | For a server that says so in an answer of 200. An answer of 401 or 403, or one that sends the app on to another page, always means it. | no |
 
 ## Form
 
@@ -147,7 +147,7 @@ What each takes: text.
 
 ## SessionOver
 
-For a server that says so in an answer of 200. An answer of 401 or 403 always means it.
+For a server that says so in an answer of 200. An answer of 401 or 403, or one that sends the app on to another page, always means it.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |

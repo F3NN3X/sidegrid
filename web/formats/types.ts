@@ -1131,7 +1131,7 @@ export interface SessionLogin {
   over?: SessionOver;
 }
 /**
- * For a server that says so in an answer of 200. An answer of 401 or 403 always means it.
+ * For a server that says so in an answer of 200. An answer of 401 or 403, or one that sends the app on to another page, always means it.
  */
 export interface SessionOver {
   /**
