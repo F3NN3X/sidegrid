@@ -116,6 +116,23 @@ export function MeterElement({ spec, scope }: { spec: Meter; scope: Scope }) {
       places.set(part, off);
       part.style.setProperty("transform", upright ? `translateY(${off.replace("-", "")})` : `translateX(${off})`);
     };
+    /** With a theme whose bars are uncovered the fill lies still: its colours are those of the whole meter. Else it is moved, which costs less. */
+    let isRevealed = false;
+    const fillTo = (fill: HTMLElement, share: number) => {
+      if (!isRevealed) return move(fill, share);
+      const rest = `${((1 - share) * 100).toFixed(1)}%`;
+      if (places.get(fill) === rest) return;
+      places.set(fill, rest);
+      fill.style.setProperty("clip-path", upright ? `inset(${rest} 0 0)` : `inset(0 ${rest} 0 0)`);
+    };
+    const reveal = (wanted: boolean) => {
+      if (wanted === isRevealed) return;
+      isRevealed = wanted;
+      for (const fill of bars.flatMap(({ fills }) => fills)) {
+        places.delete(fill);
+        fill.style.removeProperty(wanted ? "transform" : "clip-path");
+      }
+    };
     /** Of the fill of a colour only its own part is seen, so it moves only there: before it is empty, and after it full. */
     const within = (share: number, i: number) => {
       if (share <= (ends[i - 1] ?? 0)) return 0;
@@ -130,7 +147,7 @@ export function MeterElement({ spec, scope }: { spec: Meter; scope: Scope }) {
             const next = level.step(now, moves);
             const [share, highest] = [placed(level.level), placed(level.mark)];
             fills.forEach((fill, i) => {
-              move(fill, hasLevels ? within(share, i) : share);
+              fillTo(fill, hasLevels ? within(share, i) : share);
             });
             if (held) {
               mark(held, "data-none", moves.hold > 0 && highest > 0 ? undefined : "");
@@ -176,6 +193,7 @@ export function MeterElement({ spec, scope }: { spec: Meter; scope: Scope }) {
     const stop = scope.add((look: Look) => {
       const { value, isOld } = read(look);
       lay(scaled(look), isScaled(look));
+      reveal(scope.worn(look)?.whole.elements.bar?.reveal === true);
       const calm = isCalm();
       moves = { ...RESPONSES[(!calm && response(look)) || "instant"], hold: hold(look) ?? 0, drops: calm };
       const now = performance.now();
