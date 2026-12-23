@@ -10,7 +10,7 @@ Whoever is asked sees your internet address, as with any visit to a website. Mos
 | --- | --- | --- | --- | --- |
 | Look for a new version of Sidegrid | Shortly after it starts, and once a day | `sidegrid.themely.dev` and `github.com`, both | A request for the list of versions. Nothing about you or your PC | **Look for updates**, in [Settings › Updates](settings:updates) |
 | Fetch a new version | When you install it, or by itself with **Fetch them in the background** | The same two, and the file servers of GitHub | A request for the file | **Fetch them in the background** is off unless you switch it on |
-| Ask Themely for its list of packages | While a package from Themely is installed: two minutes after it starts, then every six hours | `themely.dev` | A request for the whole list. Nothing about what you have | It stops when you remove the last package from Themely |
+| Ask Themely for its list of packages | While a package from Themely is installed: two minutes after it starts, then every six hours, or half an hour after it couldn't be reached | `themely.dev` | A request for the whole list. When a package has to be signed anew, which one it is | It stops when you remove the last package from Themely |
 | Update packages from Themely | With that list | `themely.dev` | Which package it is, and your sign-in when the package costs something | **Update packages by themselves**, in [Settings › Updates](settings:updates) |
 | Read the sensors | All the time | Rust Panel or InfoPanel, on this PC at `127.0.0.1:39210` or `3921`, or at the address you gave | A request for the readings | It stays on this PC unless you give another address |
 
@@ -43,13 +43,14 @@ Nothing here is asked before you add the connection under [Data sources › Conn
 | Weather | While connected, about as often as the service has something new | `api.met.no`, or `api.open-meteo.com` | Where your place is, as latitude and longitude |
 | Weather, searching for a place | When you search | `geocoding-api.open-meteo.com`, whichever service you chose | The name you type, and the language |
 | Calendar | While connected, every 15 minutes | The private link you gave | The link |
-| Steam | While connected: what you play every half minute, so that your play time is counted; the rest only while something uses it | `api.steampowered.com`, and Steam's servers for pictures | Your key, and whose profile it is |
+| Steam | While connected: what you play, every half minute, so that your play time is counted, and every 3 seconds while something uses it. The rest only while something uses it | `api.steampowered.com`, and Steam's servers for pictures | Your key, and whose profile it is |
 | Twitch | While something uses it: every half minute, and the chat as it comes | `id.twitch.tv`, `api.twitch.tv`, `irc-ws.chat.twitch.tv` | Your sign-in, the channel, and for the chat your name |
 | YouTube | While something uses it: every half minute or minute, and the chat every 10 or 20 seconds | `accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com` | Your own client and your sign-in |
 | Ping | While something uses it, every 5 seconds or as you set | The hosts you named | Nothing: a connection is opened and closed |
 | OBS | While connected | This PC, or the address you gave | The password, in the way OBS asks for it, and what your keys do |
 | Stream Deck | While connected | The Stream Deck app on this PC | The decks and what their keys show |
-| Wave Link | While Wave Link runs | Wave Link on this PC | What you change with your keys and faders |
+
+**Wave Link** needs no connection: while it runs on this PC, Sidegrid talks to it, and tells it what you change with your keys and faders. None of that leaves the PC.
 
 "Something uses it" means that a display, the studio, a remote, a rule or an alert needs one of its values.
 
@@ -65,7 +66,7 @@ Music, volumes and notifications are read from Windows, and aren't sent to any s
 
 Sidegrid listens so that displays can show your screens. It listens to this PC only, until you switch on **Let other devices connect** in [Settings › Network](settings:network). The port is 3922 unless you change it.
 
-With it on, devices in the same network get an answer, and so do those in a VPN such as Tailscale that this PC is in. Others don't. What goes between them isn't encrypted. A device that you haven't let in gets nothing of yours but the version and the name of your PC. What one gets after you let it in with its code:
+With it on, devices with a private address get an answer, as those in your own network have, and so do those in a VPN such as Tailscale that this PC is in. The internet gets none. What goes between them isn't encrypted. A device that you haven't let in gets nothing of yours but the version and the name of your PC. What one gets after you let it in with its code:
 
 - A **display** gets what its screen shows, private things on it too.
 - A **remote** is told names of displays, pages, screens and alerts, and reads values only when you let it: see [Remotes](remotes.md).
@@ -75,7 +76,7 @@ Switch **Let other devices connect** off, or press **Send away** beside one.
 
 ## Proxies
 
-Sidegrid's own requests don't go through a proxy, except looking for updates, and reading a sensor program on another PC when the environment names one.
+Sidegrid's own requests don't go through a proxy, except looking for updates, and reading a sensor program at another address than `127.0.0.1` or `localhost`, when the environment names one.
 
 ## What opens in your browser
 
@@ -96,7 +97,7 @@ Everything of yours is in `%LOCALAPPDATA%\dev.themely.sidegrid\v2`.
 | Passwords, keys, private links, and your sign-ins to Themely and other services | Yes, by Windows, for your account on this PC |
 | The keys of displays, remotes and other PCs | Only a fingerprint of each is kept |
 | Screens, widgets, themes, library, settings, rules, and the addresses and names of your connections | No |
-| The history of values, for graphs | No |
+| The history of values, for graphs, and what you played on Steam in the last two weeks | No |
 | The history of alerts, with what each said, also a notification's message | No |
 | The logs, which can have names and addresses of yours | No |
 | Copies of the settings of coding agents, which can have keys in them | No. Only your Windows account can open them |

@@ -16,6 +16,7 @@ This is for you who have Sidegrid 1.4. I have written Sidegrid anew. It doesn't 
 
 - **InfoPanel profiles** can't be imported or edited.
 - **Panels, components and styles** that you saved, and your own CSS, are gone. A look is now [a theme](themes.md), and a widget of your own is made of [parts](own-widgets.md).
+- **The gauge editor**, and the gauges you made with it, are gone. A widget of your own can have [a gauge](own-widgets.md) as one of its parts.
 - **Code widgets** of 1.4 don't run. A widget can still have a script, which runs shut in.
 - **Widgets, themes and plugins made for 1.4** don't work, also those from Themely.
 - **Pages don't turn by themselves after a time.** A page changes by a [rule](sidegrid.md#rules), a touch or a key.

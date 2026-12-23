@@ -4,7 +4,7 @@ Sidegrid runs in the tray beside the clock of Windows, so your displays go on wh
 
 ## Behind a proxy
 
-Sidegrid's own requests don't go through a proxy, except looking for updates, and reading a sensor program on another PC when the environment names one.
+Sidegrid's own requests don't go through a proxy, except looking for updates, and reading a sensor program at another address than `127.0.0.1` or `localhost`, when the environment names one.
 
 ## Start with Windows
 

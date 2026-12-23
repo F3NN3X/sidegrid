@@ -412,9 +412,16 @@ impl Shop {
     /// Whether a package of Themely's is installed: only then is it asked by itself, for a newer version and for what was taken back.
     pub async fn has_theirs(&self) -> bool {
         let store = Arc::clone(&self.updates.store);
-        let look = move || store.within(all_here);
-        let all = tokio::task::spawn_blocking(look).await.unwrap_or_default();
-        all.iter().any(|own| !matches!(own.word, Word::Nobodys))
+        // With a list that can't be read just now there may be one.
+        let look = move || {
+            store.within(|root| {
+                installed_now(root).is_err()
+                    || all_here(root)
+                        .iter()
+                        .any(|own| !matches!(own.word, Word::Nobodys))
+            })
+        };
+        tokio::task::spawn_blocking(look).await.unwrap_or(true)
     }
 
     /// Looks for newer versions, and puts in those that nobody has to be asked about, one after the other. False: Themely couldn't be
