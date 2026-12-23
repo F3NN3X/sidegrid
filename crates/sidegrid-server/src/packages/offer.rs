@@ -405,6 +405,8 @@ fn asked(
         false => yes,
         true if is_unknown && new.folder != before.folder => Ask::Hold,
         true if is_older(new, before) => Ask::Yes,
+        // It can be their own, from a folder.
+        true if signed.now && !signed.before => Ask::Yes,
         true => Ask::No,
     };
     (ask, more)
@@ -504,6 +506,7 @@ mod tests {
             // One that Themely signed goes in as it is, and the next one that it didn't is asked about in full.
             let by_themely = |before| Vouched { now: true, before };
             assert!(how(by_themely(true)).0 == Ask::No);
+            assert!(how(by_themely(false)).0 == Ask::Yes);
             let (_, all) = how(Vouched {
                 now: false,
                 before: true,

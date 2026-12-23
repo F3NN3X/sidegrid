@@ -144,7 +144,7 @@ export function PackageQuestion({ isBare, offer, busy, onYes, onNo }: Props) {
 function Needed({ needed }: { needed: WireOfferNeeded }) {
   const { id, title, version, author, asks, before, kept } = needed;
   return (
-    <div title={id}>
+    <>
       <p>
         {`It needs ${title} ${version} by ${author}, which is installed with it`}
         {before && ` in the place of version ${before.version}`}.
@@ -160,7 +160,7 @@ function Needed({ needed }: { needed: WireOfferNeeded }) {
           There is data here from an earlier package called {id}. It is deleted, with its connections and their keys.
         </Note>
       )}
-    </div>
+    </>
   );
 }
 
