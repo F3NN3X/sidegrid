@@ -12,7 +12,7 @@ A theme is what everything on a screen looks like: colours, letters, cards and w
 
 **Is for** on the right says whether it is for the **Whole screen** or only for **This page**. A page with a theme of its own keeps it when you change the whole screen.
 
-A **Palette** is the same theme in other colours.
+A **Palette** is the same theme in other colours. A picture behind the cards is chosen in Edit: see [Backgrounds and pictures](backgrounds.md).
 
 ## Change it
 

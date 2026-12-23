@@ -8,7 +8,7 @@ The first time, Sidegrid leads you through it. To go through it again, open [the
 
 1. **Welcome**: what the words mean. If you come from another PC, press **Use a backup** here.
 2. **Your values**: what answers on this PC now. Without a sensor program there is still the time, and the rest can come later.
-3. **Your display**: a monitor of this PC, another device, or not now.
+3. **Your display**: a monitor of this PC, another device, or not now. A monitor gets a page in your browser here. For a window of its own, press that display later under [Screens](studio:screens), and then **On a monitor of this PC**.
 4. **Start with**: a screen that is ready, or an empty one. The pictures have made-up values, and yours are shown once it is made.
 5. **Ready**: whether Sidegrid starts with Windows, and where to go on.
 
@@ -18,4 +18,11 @@ The first time, Sidegrid leads you through it. To go through it again, open [the
 2. Under **What it is for**, choose the monitor it goes on, or a size. A screen has the shape of its display, so nothing is stretched.
 3. Under **Start with**, choose **Empty** or one that is ready, and press **Make it**.
 4. You are in Edit. Press **Add**, and then a widget: it goes where there is room. More about that is in [Edit](edit.md).
-5. [Let a display in](displays.md#let-a-display-in), and choose there which screen it shows.
+5. Under [Screens](studio:screens), press **Add a display**, and choose where it is: see [Displays](displays.md). Then drag your screen onto it.
+
+## Go on from here
+
+- [What stays on every page](pinned.md): a key for each page, and what is playing.
+- [Alerts](alerts.md): be told when the graphics card gets too hot.
+- [The island](island.md): a small sign that says what happens.
+- [Themes](themes.md): how it looks.

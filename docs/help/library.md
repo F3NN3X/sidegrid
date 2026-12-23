@@ -27,3 +27,5 @@ Press the file. **Used in** lists the places, and **Open** takes you there.
 3. Changed your mind? Press **Take it back**, or **Take them back**. That works as long as the studio window is open.
 
 **Select all but one of each**, under **The same**, helps with copies.
+
+To put a picture behind a page or a card, see [Backgrounds and pictures](backgrounds.md).

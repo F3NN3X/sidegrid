@@ -81,4 +81,4 @@ What is wrong stands at the display, under **Touch**:
 - **It works on one page and not on the other**: when a display is open twice, only the page that was opened last has the touchscreen.
 - **It works on another device only**: a touchscreen over USB works for a display on the PC that runs Sidegrid.
 
-How taps, holds and swipes are told apart is under **More** at the display. See [Displays](displays.md#more).
+When touches come, but a tap is taken for a swipe, look under **More** at the display: see [Displays](displays.md#more). What each finger does is under [Swipe and tap](displays.md#swipe-and-tap).

@@ -9,15 +9,18 @@ interface Props {
   title: string;
   /** How much in it was changed, seen while it is folded too. */
   changed?: number;
+  /** What F1 opens for who is in it. */
+  help?: string;
   children: ReactNode;
 }
 
 /** A group that is folded until somebody needs it. What is in it isn't there before that. */
-export function Fold({ id, title, changed = 0, children }: Props) {
+export function Fold({ id, title, changed = 0, help, children }: Props) {
   const [isOpen, setOpen] = useState(() => kept(`fold.${id}`) === "open");
   return (
     <details
       className={styles.fold}
+      data-help={help}
       open={isOpen}
       onToggle={(event) => {
         // One that is in it tells this one too.

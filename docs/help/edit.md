@@ -53,3 +53,5 @@ What is there on every page, such as the page rail, is under **Pinned** beside t
 - **Preview** shows the screen alone, as on a display, and it can be touched.
 - **Try it with other values** draws it with nothing there, with very long names, or with everything at its top.
 - **Look at it in another size** shows it in the shape of another display.
+
+To have it on a monitor or a tablet, see [Displays](displays.md). For other colours and cards, see [Themes](themes.md).

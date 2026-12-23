@@ -25,3 +25,5 @@ When the files of an installed package were changed, it isn't used until you pre
 ## Take one away
 
 Press **Remove**, and then **Remove** again. What uses it keeps its settings, and is empty until the package is installed again. Tick **Also remove what it kept, and its connections with their keys** to take those too. **What uses it** lists what will be empty.
+
+To make one widget yourself, see [A widget of your own](own-widgets.md).

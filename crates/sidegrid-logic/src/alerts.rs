@@ -309,7 +309,7 @@ fn passes(filter: &NoticeFilter, notice: &Notice) -> bool {
 }
 
 /// Text from somebody else, with nothing in it that is read as a value.
-fn plain(text: &str) -> String {
+pub(crate) fn plain(text: &str) -> String {
     text.replace('{', "(").replace('}', ")")
 }
 

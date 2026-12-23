@@ -27,7 +27,7 @@ export function Touch({ own, file }: { own: Display; file: Doc<Displays> }) {
   const state = now?.displays.find((one) => one.id === own.id);
   const close = () => setOpens(undefined);
   return (
-    <Group title="Touch">
+    <Group title="Touch" help="touch">
       {!panel && <span className={styles.lead}>When a finger on it does nothing, Sidegrid can find out why.</span>}
       {panel && (
         <span className={styles.lead}>

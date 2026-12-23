@@ -16,7 +16,7 @@ export function Where({ own, isPaired, file }: { own: Display; isPaired: boolean
   const close = () => setChanges(undefined);
   const isWindow = own.kind === "window";
   return (
-    <Group title="Where it is">
+    <Group title="Where it is" help="displays">
       {isWindow ? (
         <OnWhich own={own} all={file.state().doc?.displays ?? []} />
       ) : (

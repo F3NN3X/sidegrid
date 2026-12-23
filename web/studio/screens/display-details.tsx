@@ -70,7 +70,12 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
     file.change(remove(id));
   };
   return (
-    <Details title={own.title} about={wordsOf(display, isWindow)[1]} onClose={more.onClose}>
+    <Details
+      title={own.title}
+      about={wordsOf(display, isWindow)[1]}
+      help="displays/what-it-shows"
+      onClose={more.onClose}
+    >
       <Group>
         <Name
           title={own.title}
@@ -196,7 +201,7 @@ export function DisplayDetails({ display, own, file, screens, pages, onShow, onE
           onValue={(shift) => put({ shift })}
         />
       </Group>
-      <Group title="What a touch on it may do">
+      <Group title="What a touch on it may do" help="displays/what-a-touch-on-it-may-do">
         <Field label="Answer coding agents" across>
           <Switch {...flip("answer", false)} />
         </Field>

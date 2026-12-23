@@ -8,7 +8,7 @@ Claude Code and Codex can tell Sidegrid what they are doing, and you can answer 
 2. Press **Show the lines** to see what would be written into the agents' settings.
 3. Press **Write these lines and switch on**. An agent that runs already may only notice when it is started again. In Codex, type `/hooks` once.
 
-Add the **Coding agents** widget to a page to see it. Sidegrid keeps the names of the agent, the project and the tool, times and numbers. It never keeps what you or the agent write.
+Add the **Coding agents** widget to a page to see it, or switch on **Coding agents that wait** on [the island](island.md). Sidegrid keeps the names of the agent, the project and the tool, times and numbers. It never keeps what you or the agent write.
 
 **Switch off and take the lines out** undoes it.
 
