@@ -26,6 +26,7 @@ Sidegrid is written anew. What is there so far:
 - The page rail has keys, small widgets and marks of your own, and a swipe on a card can do something.
 - A page you locked stays locked when Sidegrid starts again, until you unlock it.
 - The Dynamic Island opens on a touch and for an alert, and moves like a spring, smoothly or not at all. It has colours, a line, a font and letters of its own if you want, lets what is behind it through, and shows values that are too high with a sign.
+- An alert over the page shows how serious it is, since when, how long it stays and how many wait behind it. A touch anywhere on it says you saw it, but not one that was on its way when the alert came.
 - A page, a screen, a theme or a widget of your own goes into one file, and such files are opened.
 - Themes and templates of your own can be deleted, and taken back with what was changed in them.
 - F1 opens Help at the article for where you are, beside your work or in a window of its own, with a search over all of it.

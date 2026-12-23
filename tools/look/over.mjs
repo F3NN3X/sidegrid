@@ -1,4 +1,5 @@
 // The island and alerts on a made-up display: node tools/look.mjs over [state, or several of them]
+// "alerts" are all looks, sizes and places of an alert that the page itself shows.
 // Each state in three sizes and three themes, over a bright picture and over cards. Says what of them is cut off, sticks out or is hard to
 // read. "film" is one movement in single pictures, at the same moments each time.
 import { cpSync, mkdirSync, readFileSync, rmSync } from "node:fs";
@@ -98,20 +99,49 @@ const ask = {
     { id: "b", agent: "Codex", tool: "shell", fields: [{ name: "command", text: "ls" }], left: 60_000 },
   ],
 };
-const card = {
-  alert: {
-    ...{
-      id: "x",
-      alert: "x",
-      title: "The disk is nearly full",
-      severity: "warning",
-      text: said("12 GB are left on C."),
-      since: 0,
-      test: false,
-    },
-    look: { style: "card", at: "t", behind: "nothing", size: "M", seconds: 0 },
+const SHORT = "12 GB are left on C.";
+/** An alert that the page itself shows. `look` is what is other than usual of how it looks. */
+const card = (look, more) => ({
+  card: {
+    ...{ id: "x", alert: "x", title: "The disk is nearly full", severity: "warning", text: said(SHORT) },
+    ...{ since: Date.now() - 125_000, test: false },
+    ...more,
+    look: { style: "card", at: "t", behind: "nothing", size: "M", seconds: 0, ...look },
   },
-};
+});
+const LEFT = { left: 60_000 };
+const FOR = { seconds: 90 };
+/** Every look, size and place, with a short and a long text. All over the page there is no place: there it is what else is on it. */
+const ALERTS = Object.fromEntries(
+  ["S", "M", "L"].flatMap((size) =>
+    [SHORT, LONG].flatMap((words) => {
+      const [text, end] = [said(words), `${size}-${words === LONG ? "long" : "short"}`];
+      const long = {
+        title: "The processor of this PC is much too hot",
+        severity: "danger",
+        waiting: 3,
+        count: 4,
+        test: true,
+      };
+      const more = { text, ...(words === LONG && long) };
+      const stands = ["card", "banner"].flatMap((style) =>
+        ["tl", "t", "r", "b"].map((at, i) => [
+          `${style}-${at}-${end}`,
+          { island: {}, ...card({ style, at, size, ...(i % 2 && FOR) }, { ...more, ...(i % 2 && LEFT) }) },
+        ]),
+      );
+      const full = { style: "full", size };
+      return [
+        ...stands,
+        [`full-${end}`, { island: {}, ...card(full, more) }],
+        [`full-left-${end}`, { island: {}, ...card({ ...full, ...FOR }, { ...more, ...LEFT }) }],
+        [`full-ask-${end}`, { island: {}, ...ask, ...card(full, more) }],
+        [`full-info-${end}`, { island: {}, ...card(full, { ...more, severity: "info" }) }],
+      ];
+    }),
+  ),
+);
+const WORDS = Array.from({ length: 12 }, () => LONG).join(" ");
 const touch = (page) => page.locator(".island").click();
 /** Another rule's text, with no more than another number in it, or in other letters. */
 const again =
@@ -172,7 +202,28 @@ const STATES = {
   "all-rule": { island: { ...all, rules }, ...rule("music", NAME) },
   "all-open": { island: { ...all, rules }, ...rule("music", NAME), act: touch },
   "all-alert": { island: all, ...alert(LONG, { waiting: 2, count: 3 }) },
-  "with-card": { island: {}, ...alert(LONG), card },
+  "with-card": { island: {}, ...alert(LONG), ...card() },
+  "with-card-bottom": { island: { edge: "bottom" }, ...alert(LONG), ...card({ at: "b" }) },
+  "with-card-left": { island: { ...full, edge: "left" }, ...card({ at: "l" }, LEFT) },
+  "with-card-ask": { island: {}, ...ask, ...card({ behind: "dim" }) },
+  "card-longest": { island: full, ...card({}, { text: said(WORDS) }) },
+  "banner-longest": { island: full, ...card({ style: "banner", at: "b" }, { text: said(WORDS) }) },
+  "full-longest": { island: {}, ...card({ style: "full" }, { text: said(WORDS) }) },
+  "card-dim": { island: full, ...card({ at: "c", behind: "dim" }) },
+  "card-blur": { island: full, ...card({ at: "c", behind: "blur", ...FOR }, LEFT) },
+  "card-info": { island: {}, ...card({ at: "br" }, { severity: "info", test: true }) },
+  "card-key": { island: {}, ...card(FOR, LEFT), act: (page) => page.locator(".alert .seen").focus() },
+  "ask-over-alert": {
+    island: {},
+    ...ask,
+    ...card({ style: "full" }, { severity: "danger" }),
+    // What is on an alert can't be touched the moment it comes.
+    act: async (page) => {
+      await page.waitForTimeout(550);
+      await page.locator(".alert .asks").click();
+    },
+  },
+  ...ALERTS,
 };
 const number = { format: 1, title: "Mine", icon: "cpu", view: { stat: "cpu.temp" } };
 const on = (id, at) => ({ id, widget: "mine/value", at });
@@ -221,7 +272,8 @@ function looked() {
   for (const e of root.querySelectorAll(".over *")) {
     if (e.closest("svg") || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const [box, style] = [e.getBoundingClientRect(), getComputedStyle(e)];
-    if (box.width === 0 || box.height === 0) continue;
+    // What only a keyboard brings up is one px large until then.
+    if (box.width === 0 || box.height === 0 || e.closest(".seen")?.clientWidth <= 1) continue;
     const words = (e.textContent ?? "").trim();
     const name = `${e.className || e.localName} “${words.slice(0, 40)}”`;
     const isCut = e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2;
@@ -272,14 +324,23 @@ async function shown(display, page, { island, alert, rule, asks, card, act, unti
   display.say("asks", { asks: [] });
   display.say("alert", { lit: [] });
   display.say("island", { hidden: false });
-  // The screen is asked for, and what was there has gone.
-  const asked = page.waitForResponse((answer) => answer.url().includes("/api/screen"));
-  display.put({ screen: screen(size, theme, island) });
-  await asked;
-  await page.waitForTimeout(350);
+  // The screen is asked for, and what was there has gone. The same one needn't be asked for again.
+  const next = JSON.stringify(island);
+  if (next !== "{}" || display.has !== next) {
+    const asked = page.waitForResponse((answer) => answer.url().includes("/api/screen"));
+    display.put({ screen: screen(size, theme, island) });
+    await asked;
+    await page.waitForTimeout(350);
+  } else
+    for (const one of [".alert", '.island:not([data-mode="idle"])'])
+      await page.locator(one).waitFor({ state: "detached" });
+  display.has = next;
   if (asks) display.say("asks", { asks });
   if (alert ?? rule) display.say("island", { hidden: false, show: alert ?? rule });
-  if (card) display.say("alert", { lit: [], show: card.alert });
+  if (card) {
+    display.say("alert", { lit: [], show: card });
+    await page.locator(".alert:not([data-goes])").waitFor();
+  }
   await page.locator(".island:not([data-goes])").waitFor();
   if (rule) await page.locator('.island[data-mode="rule"]').waitFor();
   if (asks || alert) await page.locator(".island[data-asks], .island .mark").first().waitFor();
@@ -307,12 +368,12 @@ async function film(display, page, name, where) {
         one.currentTime = at;
       }
     }, at);
-  const take = async (what) => {
+  const take = async (what, high = 180) => {
     for (const at of MOMENTS) {
       await stop(at);
       await page.screenshot({
         path: `${OUT}/film-${what}-${name}-${at}.png`,
-        clip: { x: where.size.width / 2 - 500, y: 0, width: 1000, height: 180 },
+        clip: { x: where.size.width / 2 - 500, y: 0, width: 1000, height: high },
       });
     }
     await page.evaluate(() => {
@@ -328,10 +389,22 @@ async function film(display, page, name, where) {
   await page.keyboard.press("Escape");
   await inFrame();
   await take("closes");
+  await shown(display, page, { island: {} }, where);
+  await still(page);
+  const { card: show } = card({ behind: "dim" });
+  display.say("alert", { lit: [], show });
+  await page.locator(".alert").waitFor();
+  await take("comes", 300);
+  display.say("alert", { lit: [] });
+  await page.locator(".alert[data-goes]").waitFor();
+  await take("goes", 300);
 }
 
 export async function lookOver(asked) {
-  const names = asked.length > 0 ? asked : [...Object.keys(STATES), "film"];
+  const names =
+    asked.length > 0
+      ? asked.flatMap((name) => (name === "alerts" ? Object.keys(ALERTS) : name))
+      : [...Object.keys(STATES), "film"];
   const unknown = names.find((name) => name !== "film" && !STATES[name]);
   if (unknown) throw new Error(`There is no ${unknown}. There are: ${Object.keys(STATES).join(", ")}, film.`);
   await build({ logLevel: "warn" });
@@ -405,10 +478,13 @@ export async function lookOver(asked) {
                 const { style } = document.querySelector(".host").shadowRoot.querySelector(".over");
                 style.setProperty("-webkit-text-fill-color", is ? "transparent" : "");
               }, is);
+            for (const what of wrong) add(what, state);
+            // The colours are the same in all of these.
+            if (ALERTS[state] && !state.includes("M-")) continue;
             await hide(true);
             const picture = (await page.screenshot()).toString("base64");
             await hide(false);
-            for (const what of [...wrong, ...(await page.evaluate(read, { picture, texts }))]) add(what, state);
+            for (const what of await page.evaluate(read, { picture, texts })) add(what, state);
           } catch (error) {
             add(`it isn't there: ${error.message.split("\n")[0]}`, state);
           }
