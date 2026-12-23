@@ -221,8 +221,7 @@ screen.json: a set of pages made for one shape of display.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `format` | `1` | The version of the format. | yes |
-| `needs` | object | What it needs. An older Sidegrid says so, and leaves the file as it is. | no |
-| `needs.sidegrid` | text | The oldest version of Sidegrid it works in. | no |
+| `savedBy` | [SavedBy](README.md#savedby) | The version of Sidegrid that saved it. Sidegrid writes it. | no |
 | `title` | text | The name people see. | yes |
 | `about` | text | What it's for, in a sentence. | no |
 | `size` | [ScreenSize](#screensize) | The display it was made for. | yes |

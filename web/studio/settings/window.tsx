@@ -239,7 +239,7 @@ function Found({ rows, typed, onChoose }: { rows: Row[]; typed: string; onChoose
 
 const FILE = "state/settings.json";
 /** What there is without a file: what may be done with this PC stays as it was last. */
-const WITHOUT = ["format", "safety"];
+const WITHOUT = ["format", "savedBy", "safety"];
 
 /** Seen wherever the page is scrolled to. */
 function Trouble(props: { state: State<Settings> }) {
@@ -255,10 +255,12 @@ function Why({ state }: { state: State<Settings> }) {
   const [why, setWhy] = useState<string>();
   const wrong = useWrong();
   const [aside, setAside] = useState<{ why: string; now: string }>();
+  const [isLater, setLater] = useState(false);
   const look = useCallback(async () => {
     const answer = await ask("/api/status").catch(() => undefined);
     const status = answer?.ok ? ((await answer.json()) as WireStatus) : undefined;
     setAside(status?.data?.aside.find(({ file }) => file === FILE));
+    setLater(status?.data?.later.some(({ file }) => file === FILE) === true);
   }, []);
   useEffect(() => onServer(look), [look]);
   const back = async () => {
@@ -273,6 +275,17 @@ function Why({ state }: { state: State<Settings> }) {
   };
   const again = <Button onClick={back}>Put the last good ones back</Button>;
   const folder = inApp && <Button onClick={() => openFolder("data")}>Show the folder</Button>;
+  if (state.is === "broken" && isLater)
+    return (
+      <Note kind="alert">
+        <p>
+          <b>A later Sidegrid saved the settings</b>, and this version can't read all of them. It goes on with what it
+          knows, and changes nothing in them.
+        </p>
+        <p>Update Sidegrid, or put back a backup from before the update.</p>
+        <Buttons>{folder}</Buttons>
+      </Note>
+    );
   if (state.is === "broken")
     return (
       <Note kind="alert">

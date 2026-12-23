@@ -52,7 +52,39 @@ pub(super) fn usable(json: &[u8]) -> Option<Settings> {
         let doc = text::usable(json, "Settings").ok()?;
         serde_json::from_value::<Settings>(doc).ok()
     };
-    read(json).or_else(|| read(&without_address(json)?))
+    read(json)
+        .or_else(|| read(&known_in_later(json)?))
+        .or_else(|| read(&without_address(json)?))
+}
+
+/// What this version knows of the settings that a later one saved: they are left as they are, and what they say of the port, and of what
+/// may be done with this PC, still holds.
+fn known_in_later(json: &[u8]) -> Option<Vec<u8>> {
+    let doc: Value = serde_json::from_slice(json).ok()?;
+    if !text::is_later(json, "Settings") {
+        return None;
+    }
+    let mut known = json!({ "format": 1 });
+    let can_be_used = |doc: &Value| text::usable(doc.to_string().as_bytes(), "Settings").is_ok();
+    for (name, value) in doc.as_object()? {
+        if ["format", "savedBy"].contains(&name.as_str()) {
+            continue;
+        }
+        let mut with = known.clone();
+        with[name] = value.clone();
+        if can_be_used(&with) {
+            known = with;
+            continue;
+        }
+        for (inner, value) in value.as_object().into_iter().flatten() {
+            let mut with = known.clone();
+            with[name][inner] = value.clone();
+            if can_be_used(&with) {
+                known = with;
+            }
+        }
+    }
+    Some(known.to_string().into_bytes())
 }
 
 /// When only the address of the sensors is wrong, all the others without it: one with a password in it goes no further than the file.
@@ -98,7 +130,9 @@ impl Store {
             if let Some(json) = &found {
                 if text::usable(json, doc.format()).is_ok() {
                     self.keep_good(json);
-                } else if let Some(rest) = without_address(json) {
+                } else if !text::is_later(json, doc.format())
+                    && let Some(rest) = without_address(json)
+                {
                     self.keep_good(&rest);
                 }
             }

@@ -1,7 +1,7 @@
 //! A screen, a widget or a theme of the user's own, made from another one with all its files. It is put together where nobody looks for
 //! one, and then moved to its place in one step: so it is whole, or not there at all.
 use super::beside::{self, Beside};
-use super::{Doc, Kind, Refused, Saved, Store, disk, lock, text, trash};
+use super::{Doc, Kind, Refused, Saved, Store, disk, lock, text, trash, tree};
 use crate::themes;
 use serde_json::Value;
 use sidegrid_formats::installed::{self, Use};
@@ -95,7 +95,7 @@ impl Store {
             && doc.is_object()
         {
             doc["theme"] = changes.id().into();
-            bytes = text::tidy(doc.to_string().as_bytes());
+            bytes = tree::saved(doc.to_string().as_bytes());
         }
         let file = changes.file(root);
         let new = disk::make_new(root, &file, &bytes).map_err(failed)?;
@@ -181,7 +181,7 @@ impl Store {
         change(root, &mut new)?;
         // As it is written there, when nothing in it is another one.
         let same = new == old;
-        let bytes = text::tidy(&if same {
+        let bytes = tree::saved(&if same {
             bytes
         } else {
             new.to_string().into_bytes()

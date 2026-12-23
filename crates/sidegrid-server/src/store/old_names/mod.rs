@@ -5,16 +5,15 @@
 //! its names changed, the way a save does it: a write that is cut off is finished at the next start, and the text as it was is kept in
 //! `state/replaced/`. What is no JSON, or has nothing old in it, isn't touched. A draft goes before its document, and says which
 //! version it is of by then: cut off between the two, the next start comes to the same.
-mod tree;
 mod walk;
 
+use super::tree::{Node, read, written};
 use super::{Doc, Kind, MadeFrom, Refused, disk, drafts, replaced, text};
 use crate::log;
 use serde_json::Value;
-use sidegrid_formats::{Known, names};
+use sidegrid_formats::{Known, names, saved_by_later};
 use std::collections::BTreeMap;
 use std::path::Path;
-use tree::{Node, read, written};
 use walk::walk;
 
 /// The text by the names of now. None when there is nothing old in it, or it is no JSON.
@@ -22,12 +21,15 @@ pub fn renamed(root: &Path, kind: Kind, json: &[u8]) -> Option<Vec<u8>> {
     let json = text::without_mark(json);
     let is_later = is_later(kind, &serde_json::from_slice(json).ok()?);
     let mut doc = read(&mut std::str::from_utf8(json).ok()?);
-    (!is_later && rename(root, kind, &mut doc)).then(|| written(&doc))
+    (!is_later && rename(root, kind, &mut doc)).then(|| {
+        doc.sign();
+        written(&doc)
+    })
 }
 
 /// One of a later version has the names of that, and what it calls by a name from before is something new.
 fn is_later(kind: Kind, doc: &Value) -> bool {
-    sidegrid_formats::later(kind.format(), doc).is_some()
+    sidegrid_formats::later(kind.format(), doc).is_some() || saved_by_later(doc).is_some()
 }
 
 /// The same for a draft, and for the version it says it was made from.
@@ -37,7 +39,8 @@ fn renamed_draft(
     json: &[u8],
     doc: Option<&(String, String)>,
 ) -> Option<Vec<u8>> {
-    if is_later(kind, &serde_json::from_slice::<Value>(json).ok()?["doc"]) {
+    let now: Value = serde_json::from_slice(json).ok()?;
+    if is_later(kind, &now) || is_later(kind, &now["doc"]) {
         return None;
     }
     let mut draft = read(&mut std::str::from_utf8(json).ok()?);
@@ -50,7 +53,10 @@ fn renamed_draft(
         *from = format!("\"{now}\"");
         is_old = true;
     }
-    is_old.then(|| written(&draft))
+    is_old.then(|| {
+        draft.sign();
+        written(&draft)
+    })
 }
 
 /// Whether one of these has a name from before.
@@ -291,7 +297,7 @@ fn theme(theme: &mut Node) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::store::Store;
+    use crate::store::{Store, tree};
     use std::fs;
     use std::path::PathBuf;
 
@@ -338,7 +344,7 @@ mod tests {
     }
 
     fn laid_out(json: &str) -> String {
-        String::from_utf8(text::tidy(json.as_bytes())).expect("text")
+        String::from_utf8(tree::saved(json.as_bytes())).expect("text")
     }
 
     #[test]
@@ -422,11 +428,16 @@ mod tests {
 
     #[test]
     fn a_file_of_a_later_version_stays_as_it_is_to_the_byte() {
+        for later in [r#""format":2"#, r#""format":1,"savedBy":"99.1.0""#] {
+            stays(&SCREEN.replacen(r#""format":1"#, later, 1));
+        }
+    }
+
+    fn stays(later: &str) {
         let folder = Folder::new("later");
-        let later = SCREEN.replacen(r#""format":1"#, r#""format":2"#, 1);
         let draft = format!(r#"{{"from":"x","doc":{later}}}"#);
         folder.put("state/program.json", r#"{"version":"1"}"#);
-        folder.put("mine/screens/desk/screen.json", &later);
+        folder.put("mine/screens/desk/screen.json", later);
         folder.put("mine/screens/hall/screen.json", SCREEN);
         folder.put("drafts/screens/desk.json", &draft);
         folder.put("drafts/screens/gone.json", &draft);

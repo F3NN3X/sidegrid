@@ -95,6 +95,7 @@ widget.json: which values to show and how they belong together. No colours, no s
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `format` | `1` | The version of the format. | yes |
+| `savedBy` | [SavedBy](README.md#savedby) | The version of Sidegrid that saved it. Sidegrid writes it. | no |
 | `title` | text | The name people see. | yes |
 | `about` | text | What it shows, in a sentence. | no |
 | `icon` | [IconName](README.md#iconname) | Its icon in the studio and in front of the title. | yes |

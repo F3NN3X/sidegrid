@@ -271,6 +271,10 @@ impl Making<'_> {
             Kind::Widgets => self.only_widget(&mut made)?,
             _ => self.screen(&mut made)?,
         }
+        // It is of the file here, and says nothing about the package.
+        for doc in made.all.docs.values_mut().filter_map(Value::as_object_mut) {
+            doc.remove("savedBy");
+        }
         Ok(made)
     }
 

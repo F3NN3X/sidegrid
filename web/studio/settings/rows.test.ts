@@ -6,7 +6,7 @@ import { valueAt, withValue } from "./values.ts";
 /** What is in settings.json and isn't shown in Settings, and why. */
 const LEFT_OUT: Record<string, string> = {
   format: "the version of the file",
-  "needs.sidegrid": "a later version writes it, for the ones before it",
+  savedBy: "the server writes it at each save",
   names: "a value has its name changed where the value is, in Data sources",
   "notices.apps": "it is about one source, and belongs where that is",
   "notices.every": "it is about one source, and belongs where that is",

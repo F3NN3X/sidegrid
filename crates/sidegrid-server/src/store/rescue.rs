@@ -168,6 +168,7 @@ mod tests {
         let mut want: Value = serde_json::from_str(OWN).expect("JSON");
         store.change_settings(&port(5001)).expect("changed");
         want["network"]["port"] = 5001.into();
+        want["savedBy"] = sidegrid_formats::VERSION.into();
         assert_eq!(json(&root, FILE), want);
         assert!(lost_settings(&root).is_none());
 

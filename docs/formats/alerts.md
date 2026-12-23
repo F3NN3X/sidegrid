@@ -36,6 +36,7 @@ state/alerts.json: every alert, and how they are shown.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `format` | `1` | The version of the format. | yes |
+| `savedBy` | [SavedBy](README.md#savedby) | The version of Sidegrid that saved it. Sidegrid writes it. | no |
 | `off` | `true` or `false` | No alerts at all. Left out: false. | no |
 | `look` | [AlertLook](#alertlook) | The usual look. Left out: auto, at t, behind nothing, size M, 8 seconds. | no |
 | `quiet` | [QuietHours](#quiethours) | Hours when alerts keep quiet. Left out: there are none. | no |

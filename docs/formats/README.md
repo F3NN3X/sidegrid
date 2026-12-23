@@ -35,7 +35,8 @@ Start with [the guide to widgets](guide-widgets.md) or [the guide to themes](gui
 - A field in `code` is written as it is; a word in `code` in the second column is written as text in quotes, such as `"center"`.
 - A field that is needed has to be there. One that is not needed can be left out, and what it does then is said in its row.
 - Everything that has fields of its own is described once, and linked where it is used.
-- A file with `"format": 2`, or one that `needs` a later Sidegrid, is not broken: an older Sidegrid says what it needs, as in "this needs Sidegrid 2.1", and touches nothing. So a file that uses what came with a later version names that version under `needs`.
+- A file with `"format": 2`, or a package that `needs` a later Sidegrid, is not broken: an older Sidegrid says so, as in "this needs Sidegrid 2.1", and touches nothing. So a package that uses what came with a later version names that version under `needs`.
+- `savedBy` is Sidegrid's own word, in every file it saves: the version that did. When an older one can't read such a file it leaves it as it is, and says which version to go back to. In a package it says nothing, so leave it out.
 - The settings of the app itself (`state/settings.json`, `state/connections.json` and `state/displays.json`) are written by the app and are not described here.
 
 ## Small types
@@ -97,6 +98,10 @@ The words: `normal`, `big`, `dial`, `icon`, `ok`, `up`, `down`, `info`, `warning
 ### Picture
 
 A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value, with a file's ending after it if you like: {media.cover}.png. Sidegrid fetches what is at an address and keeps it, so a display never goes there: a PNG, JPEG or WebP, by a public name, and with no value in the address.
+
+### SavedBy
+
+The version of Sidegrid that saved the file. Sidegrid writes it: an older one that can't read the file leaves it as it is, and says so.
 
 ### SeriesRole
 

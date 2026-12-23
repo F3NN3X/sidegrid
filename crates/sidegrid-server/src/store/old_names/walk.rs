@@ -1,6 +1,6 @@
 //! Goes through a document along the schema of its format, so a rule is only asked where that has an element, an action or a preset, and
 //! no name is taken for one because it looks like it. What the schema says nothing of, as a name of the user's, is left as it is.
-use super::tree::Node;
+use crate::store::tree::Node;
 use serde_json::Value;
 use sidegrid_formats::bundle;
 

@@ -30,6 +30,7 @@ mod settings;
 mod tests;
 mod text;
 mod trash;
+mod tree;
 mod value_uses;
 mod versions;
 mod watch;
@@ -58,7 +59,7 @@ use serde_json::Value;
 use sidegrid_formats::types::WireDataState;
 use sidegrid_formats::{
     Finding, Level, Rule, check_document, guide_for_own_theme, hide_secrets, keep_secrets,
-    written_twice,
+    saved_by_later, written_twice,
 };
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
@@ -144,6 +145,14 @@ pub struct Own {
     pub files: Vec<(String, String)>,
 }
 
+/// A file that a later version saved and this one can't read.
+pub struct Later {
+    /// Where it is, from the data folder down.
+    pub file: String,
+    /// Which version, when it says it.
+    pub by: Option<String>,
+}
+
 pub struct Restored {
     /// Where everything is that was replaced, from the data folder down.
     pub before: String,
@@ -170,6 +179,8 @@ pub struct Store {
     library: Mutex<library::Library>,
     /// Another word for each backup that was put back.
     restored: Mutex<Option<String>>,
+    /// What a later version saved and this one can't read.
+    later: Mutex<Vec<Doc>>,
 }
 
 /// A document with its bytes. None: another program holds it.
@@ -205,6 +216,7 @@ impl Store {
             watch: Arc::default(),
             library: Mutex::default(),
             restored: Mutex::default(),
+            later: Mutex::default(),
         };
         let found = restore::finish(root, MARK_PATIENCE);
         *lock(&store.restored) = restore::last(root);
@@ -444,8 +456,32 @@ impl Store {
     fn look_through(&self) {
         let all = self.documents();
         let left = old_names::rename_all(&self.root, &all);
+        let of_later = |doc: &&Doc| self.is_of_later(doc).is_some();
+        *lock(&self.later) = all.iter().filter(of_later).cloned().collect();
         let usual = all.iter().filter(|doc| !left.contains(doc));
         usual.for_each(|doc| self.look_at(doc));
+    }
+
+    /// What a later version saved and this one can't read, as it was found at the start or after a backup was put back.
+    pub fn later(&self) -> Vec<Later> {
+        let _inside = self.enter();
+        let found = lock(&self.later).clone();
+        found
+            .iter()
+            .filter_map(|doc| self.is_of_later(doc))
+            .collect()
+    }
+
+    fn is_of_later(&self, doc: &Doc) -> Option<Later> {
+        let file = doc.file(&self.root);
+        let bytes = disk::read(&self.root, &file).ok()??;
+        text::usable(&bytes, doc.format()).err()?;
+        let doc: Option<Value> = text::is_later(&bytes, doc.format())
+            .then(|| serde_json::from_slice(text::without_mark(&bytes)).ok())?;
+        Some(Later {
+            file: aside::within(&self.root, &file),
+            by: saved_by_later(&doc?),
+        })
     }
 
     fn documents(&self) -> Vec<Doc> {
@@ -477,7 +513,7 @@ impl Store {
                     && let Some(rest) = settings::without_address(&bytes)
                 {
                     // The rest of them goes on.
-                    if let Err(e) = disk::write(&self.root, &whole, &rest) {
+                    if let Err(e) = disk::write(&self.root, &whole, &tree::saved(&rest)) {
                         log::say(&format!("the settings are not written again: {e}"));
                     }
                     self.keep_good(&rest);
@@ -749,6 +785,13 @@ impl Store {
         let own = self.own(doc);
         let _own = lock(&own);
         let old = self.same(doc, from)?;
+        // Whatever this version makes of it, there was more in it.
+        if let Some(old) = &old
+            && let Err(why) = text::usable(old, doc.format())
+            && text::is_later(old, doc.format())
+        {
+            return Err(Refused::Broken(why, disk::version(old)));
+        }
         if old.is_none() && doc.is_of_no_theme(&self.root) {
             return Err(Refused::NoTheme);
         }
@@ -761,7 +804,7 @@ impl Store {
         let (json, kept) = self.with_kept(doc, json, old.as_deref())?;
         let findings = self.check(doc, &json, &kept, old_doc)?;
 
-        let tidied = text::tidy(&json);
+        let tidied = tree::saved(&json);
         let version = disk::version(&tidied);
         let mut saved = Saved {
             version,
@@ -953,7 +996,7 @@ impl Store {
 
     pub fn keep_draft(&self, doc: &Doc, json: &[u8]) -> Result<(), Refused> {
         let _inside = self.enter_to_change()?;
-        self.change(|| drafts::write(&self.root, doc, json))
+        self.change(|| drafts::write(&self.root, doc, &tree::saved(json)))
     }
 
     pub fn drop_draft(&self, doc: &Doc) -> Result<(), Refused> {

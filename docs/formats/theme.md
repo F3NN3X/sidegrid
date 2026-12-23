@@ -173,6 +173,7 @@ theme.json: how everything looks. Only four colours are needed: screen, card, te
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `format` | `1` | The version of the format. | yes |
+| `savedBy` | [SavedBy](README.md#savedby) | The version of Sidegrid that saved it. Sidegrid writes it. | no |
 | `title` | text | The name people see. | yes |
 | `about` | text | One sentence. | no |
 | `colors` | [Colors](#colors) | The only place where colours are written. | yes |

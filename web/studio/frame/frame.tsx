@@ -14,6 +14,7 @@ import { useFirstStart } from "./first-start.ts";
 import { useFocusKept } from "./focus.ts";
 import styles from "./frame.module.css";
 import { isKey } from "./keys/list.ts";
+import { LaterFiles } from "./later-files.tsx";
 import { Layout, TellListed } from "./layout.tsx";
 import { useLook } from "./look.ts";
 import { Messages } from "./messages.tsx";
@@ -133,6 +134,7 @@ export function Frame() {
           <Files />
           <Finder section={here.id} />
           {!isEditor && <UpdateCard />}
+          {!isEditor && <LaterFiles />}
           <Messages />
           <LeaveQuestion />
           <Tips />

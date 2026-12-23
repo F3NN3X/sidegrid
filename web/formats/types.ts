@@ -189,6 +189,13 @@ export type Severity = "info" | "warning" | "danger";
  */
 export type PartName = string;
 /**
+ * The version of Sidegrid that saved the file. Sidegrid writes it: an older one that can't read the file leaves it as it is, and says so.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "SavedBy".
+ */
+export type SavedBy = string;
+/**
  * An icon by name, a picture, or a few letters.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -898,6 +905,7 @@ export interface Alerts {
    * The version of the format.
    */
   format: 1;
+  savedBy?: SavedBy;
   /**
    * No alerts at all. Left out: false.
    */
@@ -4508,6 +4516,7 @@ export interface Connections {
    * The version of the format.
    */
   format: 1;
+  savedBy?: SavedBy;
   /**
    * Every connection.
    *
@@ -4768,6 +4777,7 @@ export interface Displays {
    * The version of the format.
    */
   format: 1;
+  savedBy?: SavedBy;
   /**
    * Every display.
    *
@@ -5220,6 +5230,7 @@ export interface Library {
    * The version of the format.
    */
   format: 1;
+  savedBy?: SavedBy;
   /**
    * Every file that has tags.
    *
@@ -6644,15 +6655,7 @@ export interface Screen {
    * The version of the format.
    */
   format: 1;
-  /**
-   * What it needs. An older Sidegrid says so, and leaves the file as it is.
-   */
-  needs?: {
-    /**
-     * The oldest version of Sidegrid it works in.
-     */
-    sidegrid?: string;
-  };
+  savedBy?: SavedBy;
   /**
    * The name people see.
    */
@@ -6759,15 +6762,7 @@ export interface Settings {
    * The version of the format.
    */
   format: 1;
-  /**
-   * What it needs. An older Sidegrid says so, and leaves the file as it is.
-   */
-  needs?: {
-    /**
-     * The oldest version of Sidegrid it works in.
-     */
-    sidegrid?: string;
-  };
+  savedBy?: SavedBy;
   start?: StartSettings;
   look?: LookSettings;
   units?: UnitSettings;
@@ -7780,6 +7775,7 @@ export interface Theme {
    * The version of the format.
    */
   format: 1;
+  savedBy?: SavedBy;
   /**
    * The name people see.
    */
@@ -8138,6 +8134,7 @@ export interface ThemeChanges {
    * The version of the format.
    */
   format: 1;
+  savedBy?: SavedBy;
   theme: PartName;
   /**
    * The theme's version when they were made.
@@ -8329,6 +8326,7 @@ export interface Widget {
    * The version of the format.
    */
   format: 1;
+  savedBy?: SavedBy;
   /**
    * The name people see.
    */
@@ -9457,6 +9455,7 @@ export interface WireDraft {
    * The document as it is now, finished or not.
    */
   doc: {};
+  savedBy?: SavedBy;
 }
 /**
  * What the server answers when it refuses or cannot do something.
@@ -11826,6 +11825,10 @@ export interface WireData {
    * Texts that were written by hand while the document was saved, until the user has seen them.
    */
   copies: WireCopy[];
+  /**
+   * Files that a later Sidegrid saved and this one can't read. They stay as they are.
+   */
+  later: WireLater[];
 }
 export interface WireAside {
   /**
@@ -11850,6 +11853,16 @@ export interface WireCopy {
    * Where the text is now, in the data folder.
    */
   now: string;
+}
+export interface WireLater {
+  /**
+   * Where it is in the data folder.
+   */
+  file: string;
+  /**
+   * The version that saved it, or what it needs. Left out when it doesn't say.
+   */
+  by?: string;
 }
 /**
  * The body of POST /api/stream: a clip or a stream that a value names, for an element that can't send a key. The answer is a WireStreamAddress.

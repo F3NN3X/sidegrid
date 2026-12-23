@@ -86,6 +86,28 @@
             ],
             "additionalProperties": false
           }
+        },
+        "later": {
+          "type": "array",
+          "description": "Files that a later Sidegrid saved and this one can't read. They stay as they are.",
+          "items": {
+            "type": "object",
+            "title": "WireLater",
+            "properties": {
+              "file": {
+                "type": "string",
+                "description": "Where it is in the data folder."
+              },
+              "by": {
+                "type": "string",
+                "description": "The version that saved it, or what it needs. Left out when it doesn't say."
+              }
+            },
+            "required": [
+              "file"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
@@ -93,7 +115,8 @@
         "folder",
         "notes",
         "aside",
-        "copies"
+        "copies",
+        "later"
       ],
       "additionalProperties": false
     }

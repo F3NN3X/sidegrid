@@ -8,6 +8,10 @@
       "const": 1,
       "description": "The version of the format."
     },
+    "savedBy": {
+      "$ref": "saved-by.schema.json",
+      "description": "The version of Sidegrid that saved it. Sidegrid writes it."
+    },
     "files": {
       "type": "array",
       "items": {

@@ -11,6 +11,10 @@
     "doc": {
       "type": "object",
       "description": "The document as it is now, finished or not."
+    },
+    "savedBy": {
+      "$ref": "../saved-by.schema.json",
+      "description": "The version of Sidegrid that kept it. The server writes it."
     }
   },
   "required": [

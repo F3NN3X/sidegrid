@@ -81,8 +81,7 @@ Everything a file of this kind may hold. Each thing is described once and linked
 screen.json: a set of pages made for one shape of display.
 
 - `format` (`1`, needed): The version of the format.
-- `needs` (object): What it needs. An older Sidegrid says so, and leaves the file as it is.
-- `needs.sidegrid` (text): The oldest version of Sidegrid it works in.
+- `savedBy` (SavedBy): The version of Sidegrid that saved it. Sidegrid writes it.
 - `title` (text, needed): The name people see.
 - `about` (text): What it's for, in a sentence.
 - `size` (ScreenSize, needed): The display it was made for.
@@ -574,6 +573,10 @@ Something in a package: sidegrid/cpu for what comes with Sidegrid, f3nn3x.proxmo
 ### Picture
 
 A picture or a video: files/desk.webp beside this file, mine/desk.webp from your own library, an https address, or {media.cover} for one that follows a value, with a file's ending after it if you like: {media.cover}.png. Sidegrid fetches what is at an address and keeps it, so a display never goes there: a PNG, JPEG or WebP, by a public name, and with no value in the address.
+
+### SavedBy
+
+The version of Sidegrid that saved the file. Sidegrid writes it: an older one that can't read the file leaves it as it is, and says so.
 
 ### Template
 

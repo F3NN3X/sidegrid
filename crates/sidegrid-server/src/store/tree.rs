@@ -1,6 +1,9 @@
-//! JSON as the renaming changes it: what nobody renames comes out as it was written.
-use crate::store::text;
+//! JSON in the order it was written in, to change something in it: everything else comes out as it was.
+use super::text;
 use serde_json::Value;
+use sidegrid_formats::VERSION;
+
+const SAVED_BY: &str = "savedBy";
 
 /// JSON in the order it was written in, with every value that is neither an object nor a list as it was written.
 pub enum Node {
@@ -59,6 +62,17 @@ impl Node {
         })
     }
 
+    /// Says which version writes it.
+    pub fn sign(&mut self) {
+        let Self::Fields(fields) = self else {
+            return;
+        };
+        fields.retain(|(name, _)| name != SAVED_BY);
+        let at = usize::from(fields.first().is_some_and(|(name, _)| name == "format"));
+        let version = Value::from(VERSION).to_string();
+        fields.insert(at, (SAVED_BY.into(), Self::Plain(version)));
+    }
+
     /// Takes a field out, and what has nothing in it any more without it.
     pub fn drop(&mut self, path: &[&str]) -> bool {
         let [name, rest @ ..] = path else {
@@ -79,6 +93,18 @@ impl Node {
         }
         true
     }
+}
+
+/// The document as it is kept: laid out, and with the version of the app that writes it, behind its format.
+pub fn saved(json: &[u8]) -> Vec<u8> {
+    let json = text::without_mark(json);
+    let is_object = serde_json::from_slice::<Value>(json).is_ok_and(|doc| doc.is_object());
+    let Some(json) = std::str::from_utf8(json).ok().filter(|_| is_object) else {
+        return text::tidy(json);
+    };
+    let mut doc = read(&mut &*json);
+    doc.sign();
+    written(&doc)
 }
 
 /// Reads one value from the front. Only for what is known to be JSON.
@@ -170,4 +196,19 @@ pub fn written(node: &Node) -> Vec<u8> {
     let mut out = String::new();
     put(node, &mut out);
     text::tidy(out.as_bytes())
+}
+
+#[test]
+fn what_is_saved_says_by_whom_and_keeps_its_order() {
+    let now = |json: &str| String::from_utf8(saved(json.as_bytes())).expect("text");
+    let of = |front: &str| String::from_utf8(text::tidy(front.as_bytes())).expect("text");
+    let new = now(r#"{"format":1,"b":1.50,"a":"\u00e9","savedBy":"99.0.0"}"#);
+    let should = format!(r#"{{"format":1,"savedBy":"{VERSION}","b":1.50,"a":"\u00e9"}}"#);
+    assert_eq!(new, of(&should));
+    assert_eq!(now(&new), new, "and a second time nothing at all");
+    assert_eq!(
+        now(r#"{"doc":1}"#),
+        of(&format!(r#"{{"savedBy":"{VERSION}","doc":1}}"#))
+    );
+    assert_eq!(now("[1]"), of("[1]"));
 }

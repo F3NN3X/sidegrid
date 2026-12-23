@@ -396,6 +396,10 @@
           "const": 1,
           "description": "The version of the format."
         },
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that saved it. Sidegrid writes it."
+        },
         "off": {
           "type": "boolean",
           "description": "No alerts at all. Left out: false."
@@ -2558,6 +2562,10 @@
           "const": 1,
           "description": "The version of the format."
         },
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that saved it. Sidegrid writes it."
+        },
         "connections": {
           "type": "array",
           "items": {
@@ -2842,6 +2850,10 @@
         "format": {
           "const": 1,
           "description": "The version of the format."
+        },
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that saved it. Sidegrid writes it."
         },
         "displays": {
           "type": "array",
@@ -5043,6 +5055,10 @@
         "format": {
           "const": 1,
           "description": "The version of the format."
+        },
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that saved it. Sidegrid writes it."
         },
         "files": {
           "type": "array",
@@ -7463,6 +7479,13 @@
       ],
       "additionalProperties": false
     },
+    "SavedBy": {
+      "title": "SavedBy",
+      "description": "The version of Sidegrid that saved the file. Sidegrid writes it: an older one that can't read the file leaves it as it is, and says so.",
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+([-+][0-9A-Za-z.+-]+)?$",
+      "maxLength": 40
+    },
     "SavedConnection": {
       "title": "SavedConnection",
       "description": "A connection the user has made. Secrets are kept elsewhere, sealed.",
@@ -7530,18 +7553,9 @@
           "const": 1,
           "description": "The version of the format."
         },
-        "needs": {
-          "type": "object",
-          "properties": {
-            "sidegrid": {
-              "type": "string",
-              "description": "The oldest version of Sidegrid it works in.",
-              "pattern": "^\\d+\\.\\d+\\.\\d+$",
-              "maxLength": 20
-            }
-          },
-          "additionalProperties": false,
-          "description": "What it needs. An older Sidegrid says so, and leaves the file as it is."
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that saved it. Sidegrid writes it."
         },
         "title": {
           "type": "string",
@@ -7912,18 +7926,9 @@
           "const": 1,
           "description": "The version of the format."
         },
-        "needs": {
-          "type": "object",
-          "properties": {
-            "sidegrid": {
-              "type": "string",
-              "description": "The oldest version of Sidegrid it works in.",
-              "pattern": "^\\d+\\.\\d+\\.\\d+$",
-              "maxLength": 20
-            }
-          },
-          "additionalProperties": false,
-          "description": "What it needs. An older Sidegrid says so, and leaves the file as it is."
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that saved it. Sidegrid writes it."
         },
         "start": {
           "type": "object",
@@ -9693,6 +9698,10 @@
           "const": 1,
           "description": "The version of the format."
         },
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that saved it. Sidegrid writes it."
+        },
         "title": {
           "type": "string",
           "description": "The name people see.",
@@ -10243,6 +10252,10 @@
         "format": {
           "const": 1,
           "description": "The version of the format."
+        },
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that saved it. Sidegrid writes it."
         },
         "theme": {
           "$ref": "#/$defs/PartName",
@@ -11440,6 +11453,10 @@
         "format": {
           "const": 1,
           "description": "The version of the format."
+        },
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that saved it. Sidegrid writes it."
         },
         "title": {
           "type": "string",
@@ -13288,6 +13305,10 @@
         "doc": {
           "type": "object",
           "description": "The document as it is now, finished or not."
+        },
+        "savedBy": {
+          "$ref": "#/$defs/SavedBy",
+          "description": "The version of Sidegrid that kept it. The server writes it."
         }
       },
       "required": [
@@ -17084,6 +17105,28 @@
                 ],
                 "additionalProperties": false
               }
+            },
+            "later": {
+              "type": "array",
+              "description": "Files that a later Sidegrid saved and this one can't read. They stay as they are.",
+              "items": {
+                "type": "object",
+                "title": "WireLater",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "description": "Where it is in the data folder."
+                  },
+                  "by": {
+                    "type": "string",
+                    "description": "The version that saved it, or what it needs. Left out when it doesn't say."
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "additionalProperties": false
+              }
             }
           },
           "required": [
@@ -17091,7 +17134,8 @@
             "folder",
             "notes",
             "aside",
-            "copies"
+            "copies",
+            "later"
           ],
           "additionalProperties": false
         }

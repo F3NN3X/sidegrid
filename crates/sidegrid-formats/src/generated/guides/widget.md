@@ -226,6 +226,7 @@ Everything a file of this kind may hold. Each thing is described once and linked
 widget.json: which values to show and how they belong together. No colours, no sizes in pixels.
 
 - `format` (`1`, needed): The version of the format.
+- `savedBy` (SavedBy): The version of Sidegrid that saved it. Sidegrid writes it.
 - `title` (text, needed): The name people see.
 - `about` (text): What it shows, in a sentence.
 - `icon` (IconName, needed): Its icon in the studio and in front of the title.
@@ -1134,6 +1135,10 @@ A name: small letters, digits and dashes, at most 48, not starting with a dash.
 How far back, in minutes: a number or a setting.
 
 It takes number (1 to 43200) or ValueName.
+
+### SavedBy
+
+The version of Sidegrid that saved the file. Sidegrid writes it: an older one that can't read the file leaves it as it is, and says so.
 
 ### SeriesRole
 

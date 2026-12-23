@@ -350,6 +350,7 @@ fn a_secret_is_never_told_and_a_save_keeps_it() {
     assert_eq!(now["connections"][1]["title"].take(), "Cellar");
     let mut was: Value = serde_json::from_str(WITH_SECRETS).expect("JSON");
     was["connections"][1]["title"].take();
+    was["savedBy"] = sidegrid_formats::VERSION.into();
     assert_eq!(now, was, "nothing else is another");
 
     // One that is new and says something is kept.
@@ -1213,25 +1214,100 @@ fn a_script_is_written_only_over_the_one_it_was_made_from_and_that_stays() {
     assert!(store.script(&widget).expect("read").restored.is_some());
 }
 
+/// Every document of the user's, as a version to come could save it.
+const OF_LATER: [(&str, &str); 9] = [
+    (
+        "state/settings.json",
+        r#""network":{"port":4100,"new":1},"safety":{"scripts":false},"new":1"#,
+    ),
+    (
+        "state/displays.json",
+        r#""displays":[{"id":"desk","title":"Desk","new":1}]"#,
+    ),
+    ("state/connections.json", r#""connections":[],"new":1"#),
+    ("state/alerts.json", r#""alerts":[],"new":1"#),
+    ("state/library.json", r#""files":[],"new":1"#),
+    ("mine/screens/desk/screen.json", r#""title":"Desk","new":1"#),
+    ("mine/widgets/own/widget.json", r#""title":"Own","new":1"#),
+    ("mine/themes/own/theme.json", r#""title":"Own","new":1"#),
+    ("mine/changes/mine/own.json", r#""new":1"#),
+];
+
 #[test]
-fn a_file_of_a_later_version_is_left_and_says_what_it_needs() {
+fn what_a_later_version_saved_stays_where_it_is_and_is_never_written_over() {
     let scratch = Scratch::new("later");
-    let mut doc: Value = serde_json::from_slice(&a_screen("Desk")).expect("JSON");
-    doc["needs"] = json!({ "sidegrid": "99.1.0" });
-    doc["new"] = json!(true);
-    let (screen_file, settings_file) = ("mine/screens/desk/screen.json", "state/settings.json");
-    let later = r#"{"format":1,"needs":{"sidegrid":"99.1.0"},"new":1}"#;
-    scratch.put(screen_file, &doc.to_string());
-    scratch.put(settings_file, later);
+    let of = |rest: &str| format!(r#"{{"format":1,"savedBy":"99.1.0",{rest}}}"#);
+    for (file, rest) in OF_LATER {
+        scratch.put(file, &of(rest));
+    }
     let store = scratch.open();
-    for doc in [screen("desk"), settings()] {
-        let said = store.read(&doc).err();
-        let said = said.is_some_and(
-            |e| matches!(e, Refused::Broken(why, _) if why == "this needs Sidegrid 99.1"),
+    let (now, _) = store.settings(Duration::ZERO);
+    let network = now.network.and_then(|network| network.port);
+    let scripts = now.safety.and_then(|safety| safety.scripts);
+    assert_eq!(
+        (network, scripts),
+        (Some(4100), Some(false)),
+        "what is known holds"
+    );
+    for (file, _) in OF_LATER {
+        let doc = Doc::at(file).expect("a document");
+        let Err(Refused::Broken(why, version)) = store.read(&doc) else {
+            panic!("{file} can be read");
+        };
+        assert_eq!(
+            why,
+            "Sidegrid 99.1 saved it, and this version can't read it"
         );
-        assert!(said, "{doc:?}");
+        let over = doc
+            .default()
+            .unwrap_or_else(|| json!({ "format": 1 }))
+            .to_string();
+        for from in [MadeFrom::Version(version), MadeFrom::Nothing] {
+            assert!(store.write(&doc, over.as_bytes(), &from).is_err(), "{file}");
+        }
+        assert!(store.amend(&doc, &|_| {}).is_err(), "{file}");
+    }
+    assert!(store.last_good_back().is_err());
+    assert!(
+        store
+            .change_settings(&|doc| doc["start"] = json!({}))
+            .is_err()
+    );
+    let told: Vec<_> = store
+        .later()
+        .into_iter()
+        .map(|one| (one.file, one.by))
+        .collect();
+    for (file, rest) in OF_LATER {
+        assert_eq!(scratch.text(file), of(rest));
+        assert!(told.contains(&(file.into(), Some("99.1".into()))), "{file}");
     }
     assert!(store.aside().is_empty());
-    assert_eq!(scratch.text(screen_file), doc.to_string());
-    assert_eq!(scratch.text(settings_file), later);
+}
+
+#[test]
+fn what_is_saved_says_which_version_did_and_what_a_later_one_saved_can_be_used() {
+    let scratch = Scratch::new("saved-by");
+    let mut doc: Value = serde_json::from_slice(&a_screen("Desk")).expect("JSON");
+    doc["savedBy"] = json!("99.1.0");
+    scratch.put("mine/screens/desk/screen.json", &doc.to_string());
+    let store = scratch.open();
+    let read = store.read(&screen("desk")).expect("it can be used");
+    assert!(store.later().is_empty());
+    let from = MadeFrom::Version(read.version.expect("there is one"));
+    let saved = store.write(&screen("desk"), &read.json, &from);
+    let text = scratch.text("mine/screens/desk/screen.json");
+    assert_eq!(
+        saved.expect("saved").version,
+        disk::version(text.as_bytes())
+    );
+    let by = |file: &str| {
+        let doc: Value = serde_json::from_str(&scratch.text(file)).expect("JSON");
+        doc["savedBy"].as_str().map(str::to_string)
+    };
+    let own = Some(sidegrid_formats::VERSION.to_string());
+    assert_eq!(by("mine/screens/desk/screen.json"), own);
+    let draft = br#"{"doc":{"title":""}}"#;
+    store.keep_draft(&screen("desk"), draft).expect("kept");
+    assert_eq!(by("drafts/screens/desk.json"), own);
 }

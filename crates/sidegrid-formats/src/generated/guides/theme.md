@@ -98,6 +98,7 @@ Everything a file of this kind may hold. Each thing is described once and linked
 theme.json: how everything looks. Only four colours are needed: screen, card, text and accent. What's left out comes from Classic.
 
 - `format` (`1`, needed): The version of the format.
+- `savedBy` (SavedBy): The version of Sidegrid that saved it. Sidegrid writes it.
 - `title` (text, needed): The name people see.
 - `about` (text): One sentence.
 - `colors` (Colors, needed): The only place where colours are written.
@@ -547,6 +548,10 @@ It takes number (0 to 1000), `{option}` or text.
 ### Id
 
 A name: small letters, digits and dashes, at most 48, not starting with a dash.
+
+### SavedBy
+
+The version of Sidegrid that saved the file. Sidegrid writes it: an older one that can't read the file leaves it as it is, and says so.
 
 ## A drawing of your own
 
