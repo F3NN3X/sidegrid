@@ -212,6 +212,28 @@ fn another_pc_may_do_what_is_listed_and_nothing_else() {
 }
 
 #[test]
+fn a_reset_sends_it_away_and_no_backup_lets_it_in_again() {
+    let server = Server::start("editors-reset");
+    let editor = Editor::new(&server);
+    let with = told(&server.as_app("POST", "/api/backups", &[], b""));
+    let with = with["name"].as_str().expect("a name");
+    let ask = || editor.ask("GET", "/api/displays", &Value::Null);
+    let accept = b"{ \"accept\": true }";
+    let back = format!("/api/backups/{with}/restore");
+    // The switch was turned off since: a backup of before doesn't turn it on.
+    let_edit(&server, false);
+    assert_eq!(server.as_app("POST", &back, &[], accept).status, 200);
+    assert_eq!(ask(), no(403, "edit-off"));
+    let_edit(&server, true);
+    assert_eq!(server.as_app("POST", &back, &[], accept).status, 200);
+    assert_eq!(ask().0, 200, "it was on, so it stays");
+
+    assert_eq!(server.as_app("POST", "/api/reset", &[], accept).status, 200);
+    let_edit(&server, true);
+    assert_eq!(ask(), no(401, "token"));
+}
+
+#[test]
 fn it_is_out_at_once() {
     let server = Server::start("editors-out");
     let editor = Editor::new(&server);
@@ -289,7 +311,7 @@ fn what_it_saves_gives_no_new_power() {
         }
         widget
     };
-    let web = widget(json!({ "view": { "col": [{ "web": "https://example.com/{cpu.load}" }] } }));
+    let web = widget(json!({ "view": { "col": [{ "web": "https://example.com/page" }] } }));
     let script = widget(json!({ "script": "view.js" }));
     for doc in [&web, &script] {
         assert_eq!(
@@ -522,8 +544,10 @@ fn addresses_come_from_this_pc(server: &Server, editor: &Editor) {
     editor.may_not_say("screens/out", &ruled("https://ours.example/?a"));
     // In a setting it is only what is typed. In the island it would be filled in.
     editor.may_not_say("screens/out", &island(ours));
-    put(server, "screens/out", &island(told));
-    editor.may_say("screens/out", &island(told));
+    let theirs = "https://theirs.example/";
+    editor.may_not_say("screens/out", &island(theirs));
+    put(server, "screens/out", &island(theirs));
+    editor.may_say("screens/out", &island(theirs));
 
     // Nothing else it writes brings one in either.
     let titled = json!({ "from": "sidegrid/starter", "title": "https://evil.example" });

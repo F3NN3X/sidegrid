@@ -26,11 +26,12 @@ pub fn asks_again(before: &[Access], now: &[Access]) -> Vec<Access> {
         .collect()
 }
 
-/// Twelve letters that change when what they stand for changes. SHA-256, so nobody can make two meanings share them.
+/// Letters that change when what they stand for changes. 128 bits of SHA-256: fewer, and somebody can look for two meanings that share
+/// them, so that an update does something else without being asked about.
 fn short_hash(what: &Value) -> String {
     Sha256::digest(what.to_string().as_bytes())
         .iter()
-        .take(6)
+        .take(16)
         .map(|b| format!("{b:02x}"))
         .collect()
 }

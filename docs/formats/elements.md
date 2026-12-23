@@ -578,13 +578,13 @@ It also takes everything in [ElementCommon](#elementcommon).
 
 ## Web
 
-A web page in a closed frame. Its scripts and forms work, but it has no sign-in of yours, no camera, microphone or sound of its own, opens no window and can't reach the page around it. Only https, or an address on your own network that is listed in settings.json under network.pages. Some sites refuse to be shown in a frame.
+A web page in a closed frame. Its scripts and forms work, but it has no sign-in of yours, no camera, microphone or sound of its own, opens no window and can't reach the page around it. Only https, or an address on your own network that is listed in settings.json under network.pages. Of what this PC knows nothing can be in the address, only what the user types or chooses in a setting. Some sites refuse to be shown in a frame.
 
 It starts with the word `web`.
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `web` | [Template](README.md#template) | A web page in a closed frame. Its scripts and forms work, but it has no sign-in of yours, no camera, microphone or sound of its own, opens no window and can't reach the page around it. Only https, or an address on your own network that is listed in settings.json under network.pages. Some sites refuse to be shown in a frame. | yes |
+| `web` | [Template](README.md#template) | A web page in a closed frame. Its scripts and forms work, but it has no sign-in of yours, no camera, microphone or sound of its own, opens no window and can't reach the page around it. Only https, or an address on your own network that is listed in settings.json under network.pages. Of what this PC knows nothing can be in the address, only what the user types or chooses in a setting. Some sites refuse to be shown in a frame. | yes |
 | `every` | number (0 to 1440) or [ValueName](README.md#valuename) | Loads it again after so many minutes. 0, or left out: never. | no |
 
 It also takes everything in [ElementCommon](#elementcommon).

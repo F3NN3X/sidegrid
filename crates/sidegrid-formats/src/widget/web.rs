@@ -27,6 +27,7 @@ impl Check<'_> {
                 Typed::Page
             },
         );
+        self.typed_or_chosen(text, at);
         let whole_setting = slots(text).ok().is_some_and(|found| {
             matches!(found.as_slice(), [Slot::Value { name, format: None }]
                 if text == format!("{{{name}}}")
@@ -81,6 +82,35 @@ impl Check<'_> {
             return;
         }
         self.reach_any();
+    }
+
+    /// Whoever has the page gets its address, so what stands in that is what the user typed or chose, and never a value of this PC.
+    fn typed_or_chosen(&mut self, text: &str, at: &str) {
+        let is_own = |name: &str| {
+            let id = name.strip_prefix("set.");
+            id.is_some_and(|id| !id.contains(['{', '.']) && !self.of_lists.contains(id))
+        };
+        let other = slots(text)
+            .into_iter()
+            .flatten()
+            .find_map(|slot| match slot {
+                // With a format it can be another thing than what was typed: a label is the name of what is meant.
+                Slot::Value {
+                    name,
+                    format: Some(format),
+                } => Some(format!("{name}:{format}")),
+                Slot::Value { name, format: None } => (!is_own(&name)).then_some(name),
+                Slot::Of(a, b) => Some(format!("{a} of {b}")),
+            });
+        let Some(other) = other else {
+            return;
+        };
+        self.sink.error(
+            Rule::Meaning,
+            at,
+            format!("the address of a web page can't have \"{other}\" in it: whoever has the page would get it"),
+            "write the address out, or take what the user types or chooses in a setting without \"from\"",
+        );
     }
 
     /// The pages a card of a package's screen makes a widget show, by the settings it gives it.

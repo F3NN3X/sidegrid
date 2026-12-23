@@ -103,7 +103,7 @@ function NotInIt({ backup: { why, packages, left, more } }: { backup: WireBackup
           asks for it.
         </li>
         <li>The way in for your displays. Those that are let in now stay so, and any other one needs a code again.</li>
-        <li>What is allowed on this PC. Safety stays as it is here.</li>
+        <li>What is allowed on this PC. Safety stays as it is here, and another PC may edit only if it may now.</li>
         {why === "file" && (
           <>
             <li>

@@ -31,13 +31,13 @@ pub struct Listeners {
 impl Listeners {
     /// The next connection, over either. One that comes from too far is closed here, before anything of it is read.
     pub async fn accept(&self) -> io::Result<(TcpStream, SocketAddr)> {
-        let Some(six) = &self.six else {
-            return self.four.accept().await;
-        };
         loop {
-            let (stream, from) = tokio::select! {
-                accepted = self.four.accept() => accepted,
-                accepted = six.accept() => accepted,
+            let (stream, from) = match &self.six {
+                Some(six) => tokio::select! {
+                    accepted = self.four.accept() => accepted,
+                    accepted = six.accept() => accepted,
+                },
+                None => self.four.accept().await,
             }?;
             if stream
                 .local_addr()
@@ -49,11 +49,13 @@ impl Listeners {
     }
 }
 
-/// Whether the other end of a connection is on this PC or on its own network. An IPv4 address is behind the router; one of IPv6 can be
-/// reached from everywhere when the router lets it.
+/// Whether the other end of a connection is on this PC or on its own network. A PC can be reached from everywhere when its router lets it,
+/// or when there is none.
 fn is_near(from: IpAddr, own: IpAddr) -> bool {
-    let (IpAddr::V6(from), IpAddr::V6(own)) = (from.to_canonical(), own.to_canonical()) else {
-        return true;
+    let (from, own) = match (from.to_canonical(), own.to_canonical()) {
+        (IpAddr::V6(from), IpAddr::V6(own)) => (from, own),
+        (IpAddr::V4(from), IpAddr::V4(own)) => return is_near_on_ipv4(from, own),
+        _ => return false,
     };
     let network = |address: Ipv6Addr| address.to_bits() >> 64;
     // Teredo gives strangers all over the world one network.
@@ -62,6 +64,17 @@ fn is_near(from: IpAddr, own: IpAddr) -> bool {
         || from.is_unicast_link_local()
         || (from.is_unique_local() && own.is_unique_local())
         || (network(from) == network(own) && !is_teredo)
+}
+
+/// Those that lead to nobody outside, and the ones beside our own where a network has others. 100.64.0.0/10 is what a VPN such as Tailscale gives.
+fn is_near_on_ipv4(from: Ipv4Addr, own: Ipv4Addr) -> bool {
+    let [first, second, ..] = from.octets();
+    let network = |address: Ipv4Addr| address.to_bits() >> 8;
+    from.is_loopback()
+        || from.is_private()
+        || from.is_link_local()
+        || (first == 100 && second & 0xc0 == 64)
+        || network(from) == network(own)
 }
 
 /// Where the server listens, and for whom.
@@ -341,7 +354,7 @@ mod tests {
     }
 
     #[test]
-    fn only_who_is_near_gets_in_over_ipv6() {
+    fn only_who_is_near_gets_in() {
         for (from, own, near) in [
             ("::1", "::1", true),
             ("fe80::1", "fe80::2", true),
@@ -356,6 +369,15 @@ mod tests {
             ("2a00:1450::1", "::1", false),
             ("2001:0:1:2::9", "2001:0:1:2::1", false),
             ("192.168.1.9", "192.168.1.2", true),
+            ("10.8.0.3", "192.168.1.2", true),
+            ("172.31.0.3", "172.16.0.2", true),
+            ("172.32.0.3", "172.16.0.2", false),
+            ("100.127.0.3", "100.64.0.2", true),
+            ("100.128.0.3", "100.64.0.2", false),
+            ("127.0.0.1", "127.0.0.1", true),
+            ("198.51.100.9", "192.168.1.2", false),
+            ("::ffff:198.51.100.9", "::ffff:192.168.1.2", false),
+            ("198.51.100.9", "198.51.100.2", true),
             ("::ffff:192.168.1.9", "::ffff:192.168.1.2", true),
         ] {
             let [a, b] = [from, own].map(|text| text.parse().expect("an address"));

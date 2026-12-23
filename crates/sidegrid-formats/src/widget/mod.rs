@@ -165,6 +165,8 @@ struct Check<'a> {
     settings: HashMap<String, (Info, Option<Vec<String>>, String)>,
     /// The choices whose Auto is the row that a value names: what they come out as is another one when that changes.
     autos: HashSet<String>,
+    /// The choices whose options come from a list.
+    of_lists: HashSet<String>,
     my: HashMap<String, Info>,
     /// The lists being walked, the innermost last.
     frames: Vec<Frame>,
@@ -218,6 +220,7 @@ impl<'a> Check<'a> {
             draws: strings(doc.get("draws")),
             settings: HashMap::new(),
             autos: HashSet::new(),
+            of_lists: HashSet::new(),
             my: HashMap::new(),
             frames: Vec::new(),
             used: HashSet::new(),
@@ -278,6 +281,7 @@ impl Check<'_> {
                 self.autos.insert(id.to_string());
             }
             if setting.get("from").is_some() {
+                self.of_lists.insert(id.to_string());
                 can_be.push(String::new());
             }
             if !can_be.is_empty() {

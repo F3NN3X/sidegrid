@@ -2,7 +2,7 @@
 use super::{Displays, NotAway, NotIn, Remote, lock, new_id};
 use crate::clock;
 use crate::log;
-use crate::store::Refused;
+use crate::store::{Refused, Store};
 use serde::{Deserialize, Serialize};
 
 /// Remotes with their keys. It is this PC's own, so it is in no backup.
@@ -13,6 +13,20 @@ const MOST_REMOTES: usize = 50;
 struct Remotes {
     format: u32,
     remotes: Vec<Remote>,
+}
+
+/// Takes the other PCs that may edit out of the file, for who begins anew while no server runs.
+pub fn forget_editors(store: &Store) -> Result<(), Refused> {
+    let Some(found) = store.own_file(REMOTES)? else {
+        return Ok(());
+    };
+    // One that can't be read lets nobody in.
+    let Ok(mut all) = serde_json::from_slice::<Remotes>(&found) else {
+        return Ok(());
+    };
+    all.remotes.retain(|remote| !remote.edits);
+    let json = serde_json::to_vec(&all).map_err(|e| Refused::Failed(e.to_string()))?;
+    store.write_own_file(REMOTES, &json)
 }
 
 impl Displays {
@@ -148,6 +162,13 @@ impl Displays {
         written.map_err(NotAway::NotWritten)
     }
 
+    /// Every other PC that may edit. One whose going couldn't be written is out too, and that is tried again.
+    pub fn send_editors_away(&self) {
+        for editor in self.remotes().iter().filter(|remote| remote.edits) {
+            let _ = self.send_remote_away(&editor.id);
+        }
+    }
+
     /// Writes the remotes without the keys that are gone. For who holds `files`.
     fn without_gone_remotes(&self) -> Result<(), Refused> {
         self.keep_remotes(self.stored_remotes()?)
@@ -183,5 +204,27 @@ impl Displays {
         }
         self.end_others();
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn who_begins_anew_without_a_server_lets_no_other_pc_edit() {
+        let root = std::env::temp_dir().join(format!("sidegrid-editors-{}", std::process::id()));
+        fs::create_dir_all(root.join("state")).expect("a folder");
+        let one = |id: &str, edits: bool| serde_json::json!({ "id": id, "title": id, "key": "sha256:00", "since": "2026-12-23T10:00:00Z", "reads": false, "edits": edits });
+        let all = serde_json::json!({ "format": 1, "remotes": [one("phone", false), one("laptop", true)] });
+        let file = root.join("state").join(REMOTES);
+        fs::write(&file, all.to_string()).expect("written");
+        forget_editors(&Store::open(&root, "test")).expect("forgotten");
+        let left: Remotes =
+            serde_json::from_slice(&fs::read(&file).expect("the file")).expect("JSON");
+        let _ = fs::remove_dir_all(&root);
+        let left: Vec<_> = left.remotes.iter().map(|r| r.id.as_str()).collect();
+        assert_eq!(left, ["phone"]);
     }
 }

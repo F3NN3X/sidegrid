@@ -15,6 +15,8 @@ pub async fn reset(State(shared): State<Arc<Shared>>, body: Bytes) -> Answer {
     let accept = said.is_some_and(|s| s.get("accept") == Some(&Value::Bool(true)));
     let done = Arc::clone(&shared).files(move |store| store.begin_anew(accept));
     let Before { before, backup } = done.await?;
+    let own = Arc::clone(&shared);
+    let _ = tokio::task::spawn_blocking(move || own.displays.send_editors_away()).await;
     shared.tell().await?;
     Ok(json(StatusCode::OK, &WireRestored { before, backup }))
 }

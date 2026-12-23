@@ -344,6 +344,7 @@ fn what_a_widget_reaches_is_found_however_it_is_written() {
             Some(json!([
                 { "type": "text", "id": "addr", "title": "Address", "default": "" },
                 { "type": "text", "id": "site", "title": "Site", "default": "example.com" },
+                { "type": "choice", "id": "which", "title": "Which", "from": "lab.items", "auto": "lab.item" },
             ])),
         );
         let dir = package(600, Widget, &doc.to_string());
@@ -412,6 +413,14 @@ fn what_a_widget_reaches_is_found_however_it_is_written() {
         "http://example.com/x",
         "https://user@evil.example/x",
         "https://example.com@evil.example/x",
+        // Whoever has the page would be told these.
+        "https://example.com/x?at={cpu.load}",
+        "https://{cpu.load}.example.com/",
+        "https://example.com/{{set.site}}",
+        "https://example.com/{set.which}",
+        "https://example.com/{my.x}",
+        "https://example.com/{set.site:label}",
+        "https://example.com/{set.site}{memory.used of memory.total}",
     ] {
         let (_, said) = page(text);
         assert!(said.contains("ERROR meaning"), "{text} passed:\n{said}");
@@ -524,6 +533,15 @@ fn an_update_that_changes_what_something_does_asks_again() {
             "update {n}: {wanted} is not asked again: {again:?}"
         );
         assert!(asks_again(&now, &now).is_empty());
+    }
+    // Short ones could be made alike on purpose: 128 bits can't.
+    for one in before.iter().filter(|a| a.id.contains('#')) {
+        assert_eq!(
+            one.id.rsplit('#').next().map(str::len),
+            Some(32),
+            "{}",
+            one.id
+        );
     }
     // Nothing changed, nothing to ask.
     assert!(asks_again(&before, &plugin_access(99, vec![])).is_empty());

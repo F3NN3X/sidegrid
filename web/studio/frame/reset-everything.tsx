@@ -90,7 +90,7 @@ export function ResetEverything({ reset, onDone }: Props) {
                   <ul>
                     <li>Your screens, widgets, themes, and what is in the library</li>
                     <li>The settings, rules and alerts</li>
-                    <li>Your displays: each is let in again by its code</li>
+                    <li>Your displays, and other PCs that may edit: each is let in again by its code</li>
                     <li>Your connections</li>
                   </ul>
                 </section>

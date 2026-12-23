@@ -33,11 +33,11 @@ A setting is saved and used at once, and `Ctrl+Z` takes it back. Two wait for a 
 
 - **The server.** Your displays get everything from it. When it starts again they wait a few seconds and go on by themselves.
 - **Start the server again when it stops by itself.** Your displays come back without you then. Off: they wait until you open Sidegrid from the tray.
-- **Let other devices connect.** A tablet or a phone in your network can be a display then. Off: only this PC.
+- **Let other devices connect.** A tablet or a phone in your network can be a display then. Whoever isn't in your own network gets no answer. Off: only this PC.
 - **Other PCs may edit.** A PC that you let in by its code, under Screens, can change your screens, widgets, themes and library in its browser. Off: only this PC, and whoever is connected is out at once.
 - **Port.** Another one is only needed when a program on this PC has this one.
 - **Other names of this PC.** Sidegrid answers only to names it knows. Add one that your router or your own name server gives this PC.
-- **Pages in your own network.** Where the Web page widget may show pages from, beside the internet. A display knows a new one once its page is loaded again.
+- **Pages in your own network.** Where the Web page widget may show pages from, beside the internet. A display knows a new one once its page is loaded again. While other devices may connect, every device in your network can see these addresses.
 - **Address of the sensor program.** Rust Panel or InfoPanel. Left empty, Sidegrid finds it on this PC by itself. Data sources shows how it is doing.
 
 ## Updates
