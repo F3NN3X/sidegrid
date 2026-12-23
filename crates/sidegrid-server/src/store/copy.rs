@@ -216,6 +216,7 @@ impl Store {
             version,
             findings,
             copy: None,
+            renamed: None,
         })
     }
 }

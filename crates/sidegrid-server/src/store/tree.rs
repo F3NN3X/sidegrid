@@ -49,13 +49,16 @@ impl Node {
         }
     }
 
-    /// Calls a field something else, unless there is one of that name.
+    /// Calls a field something else. One that has that name already goes: only what was put on the document later can have both.
     pub fn call(&mut self, from: &str, to: &str) -> bool {
-        let is_new = self.field(to).is_some();
         let Self::Fields(fields) = self else {
             return false;
         };
-        let old = fields.iter_mut().find(|(n, _)| n == from && !is_new);
+        if !fields.iter().any(|(n, _)| n == from) {
+            return false;
+        }
+        fields.retain(|(n, _)| n != to);
+        let old = fields.iter_mut().find(|(n, _)| n == from);
         old.is_some_and(|(name, _)| {
             *name = to.to_string();
             true

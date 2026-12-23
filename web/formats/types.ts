@@ -11634,6 +11634,10 @@ export interface WireSaved {
    */
   copy?: string;
   /**
+   * The document as it is saved, when it was sent with names from before 2.0: those have the names of now. Left out otherwise.
+   */
+  doc?: {};
+  /**
    * Of a copy: what the user has to know of it, such as which of its alerts are switched off.
    */
   say?: string;

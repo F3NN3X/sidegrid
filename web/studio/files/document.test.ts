@@ -687,3 +687,21 @@ it("takes a change back that was done again on somebody else's file, and leaves 
   expect(await again.save()).toBe(true);
   expect(titles(server.doc)).toEqual(["Chosen there", "Second"]);
 });
+
+it("goes on with the names of now when it had some from before an update, and says nothing of it", async () => {
+  const doc = await opened();
+  type Old = Screen & { island?: { turn?: number; every?: number } };
+  server.next = (save) => {
+    save();
+    const now = server.doc as Old;
+    server.doc = { ...now, island: { every: now.island?.turn } } as Screen;
+    return answer(200, { version: server.version(), findings: [], doc: server.doc });
+  };
+  doc.change((now) => ({ ...now, island: { turn: 9 } }) as unknown as Screen);
+  await stands(doc, "saved");
+  expect(doc.state().doc?.island).toEqual({ every: 9 });
+  expect(doc.state().said).toBeUndefined();
+  doc.change((now) => ({ ...now, island: { ...now.island, every: 4 } }));
+  await stands(doc, "saved");
+  expect(server.doc?.island).toEqual({ every: 4 });
+});

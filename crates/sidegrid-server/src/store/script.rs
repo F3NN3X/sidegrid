@@ -74,6 +74,7 @@ impl Store {
             version: disk::version(text.as_bytes()),
             findings: Vec::new(),
             copy: None,
+            renamed: None,
         })
     }
 }

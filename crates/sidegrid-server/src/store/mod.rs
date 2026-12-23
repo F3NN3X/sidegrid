@@ -125,6 +125,8 @@ pub struct Saved {
     pub findings: Vec<Finding>,
     /// Where the text is that was written by hand while this was saved, from the data folder down.
     pub copy: Option<String>,
+    /// What is saved, when what was sent had names from before.
+    pub renamed: Option<Vec<u8>>,
 }
 
 pub struct Listed {
@@ -798,6 +800,13 @@ impl Store {
         if old.is_none() && doc.is_of_no_theme(&self.root) {
             return Err(Refused::NoTheme);
         }
+        // What a page kept in its browser since before an update is saved too.
+        let renamed = doc
+            .kind
+            .many()
+            .then(|| old_names::renamed(&self.root, doc.kind, json));
+        let renamed = renamed.flatten();
+        let json = renamed.as_deref().unwrap_or(json);
         let known = if doc.kind == Kind::Displays && old_doc.is_none() {
             keys::only_known(&parsed(json)?, old.as_deref()).map(|known| known.to_string())
         } else {
@@ -813,6 +822,7 @@ impl Store {
             version,
             findings,
             copy: None,
+            renamed: renamed.is_some().then(|| tidied.clone()),
         };
         if old.as_ref() == Some(&tidied) {
             return Ok(saved);

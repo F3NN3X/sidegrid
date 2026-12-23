@@ -585,7 +585,7 @@ export class Doc<T extends object> {
   }
 
   /** The file is another one: what isn't saved is done again on it. */
-  #renew(found: File<T>, old: File<T>) {
+  #renew(found: File<T>, old: File<T>, isQuiet = false) {
     if (this.#sent) {
       const { doc, count } = this.#sent;
       if (holds(found.doc, diff(old.doc, doc))) this.#pending.splice(0, count);
@@ -612,7 +612,8 @@ export class Doc<T extends object> {
     this.#done = this.#done.filter(({ parts }) => parts.length > 0);
     this.#undone = this.#undone.filter(({ parts }) => parts.length > 0);
     // What was changed in a theme goes with it, and that it is gone is seen.
-    if (this.#said === said && found.version !== undefined && !same(before, this.#now)) this.#say("changed");
+    if (!isQuiet && this.#said === said && found.version !== undefined && !same(before, this.#now))
+      this.#say("changed");
     this.#refused = undefined;
     this.#late = undefined;
   }
@@ -676,6 +677,8 @@ export class Doc<T extends object> {
     this.#late = late && { is: "late", why: late.say, at: Date.now() + AGAIN };
     this.#find(late ? [] : saved.findings, doc);
     if (!late && saved.copy) this.#say("copy");
+    // It had names from before an update, and goes on with those of now.
+    if (!late && saved.doc) this.#renew({ doc: saved.doc as T, version: saved.version }, this.#saved, true);
   }
 }
 

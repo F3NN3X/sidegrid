@@ -1285,6 +1285,28 @@ fn what_a_later_version_saved_stays_where_it_is_and_is_never_written_over() {
     assert!(store.aside().is_empty());
 }
 
+/// A page can have kept changes in its browser since before an update.
+#[test]
+fn what_is_saved_by_names_from_before_gets_those_of_now_and_is_told() {
+    let scratch = Scratch::new("saved-old");
+    let store = scratch.open();
+    let mut doc: Value = serde_json::from_slice(&a_screen("Desk")).expect("JSON");
+    let save = |doc: &Value, from: &MadeFrom| {
+        let saved = store.write(&screen("desk"), doc.to_string().as_bytes(), from);
+        saved.expect("saved")
+    };
+    let saved = save(&doc, &MadeFrom::Nothing);
+    assert_eq!(saved.renamed, None);
+    // The file has the new name by then, and what was kept puts the old one beside it.
+    doc["island"] = json!({ "every": 5, "turn": 9 });
+    let saved = save(&doc, &MadeFrom::Version(saved.version));
+    let text = scratch.text("mine/screens/desk/screen.json");
+    assert_eq!(saved.renamed.as_deref(), Some(text.as_bytes()));
+    assert_eq!(saved.version, disk::version(text.as_bytes()));
+    let now: Value = serde_json::from_str(&text).expect("JSON");
+    assert_eq!(now["island"], json!({ "every": 9 }));
+}
+
 #[test]
 fn what_is_saved_says_which_version_did_and_what_a_later_one_saved_can_be_used() {
     let scratch = Scratch::new("saved-by");

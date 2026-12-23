@@ -102,12 +102,16 @@ pub(super) async fn saved_saying(
         version,
         findings: found,
         copy,
+        renamed,
     } = saved;
     shared.tell().await.map_err(|late| late.at(&version))?;
     let saved = WireSaved {
         version: version.clone(),
         findings: findings(found),
         copy,
+        doc: renamed
+            .and_then(|json| serde_json::from_slice(&json).ok())
+            .unwrap_or_default(),
         say,
     };
     Ok(versioned(json(status, &saved), Some(version)))
