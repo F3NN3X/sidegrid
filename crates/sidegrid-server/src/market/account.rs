@@ -39,6 +39,7 @@ const REFUSED: &str = "You said no on Themely's page.";
 const NOT_TAKEN: &str = "Themely didn't take the sign-in. Get a new code.";
 const NOT_SAVED: &str = "The sign-in couldn't be saved. Get a new code.";
 const NO_CODE: &str = "Themely gives out no code right now. Try again later.";
+const STAYS: &str = "You are signed out, but that couldn't be saved, so the sign-in may be back after Sidegrid is started again. Sign out again then.";
 const ELSEWHERE: &str = "Themely named a page that isn't its own, so Sidegrid doesn't open it. You aren't signed in. Try again later.";
 
 #[derive(Clone, PartialEq)]
@@ -335,18 +336,17 @@ impl Account {
     /// Forgets the sign-in here, and what was bought with it. Themely isn't asked for that, so it is the same when it is away.
     pub async fn sign_out(self: &Arc<Self>) -> Result<(), Not> {
         self.with_files(|own| {
-            // Before the file: a token that comes now isn't kept.
+            // Before the file: a token that comes now isn't kept, and the one there was goes nowhere any more.
             let mut now = lock(&own.now);
             now.number += 1;
             (now.waits, now.said) = (None, None);
-            drop(now);
-            own.saved.keep_account(None)?;
-            own.store.within(Bought::forget);
-            let mut now = lock(&own.now);
             (now.token, now.bought) = (Some(Token::Out), Bought::default());
-            Ok(())
+            drop(now);
+            own.store.within(Bought::forget);
+            own.saved.keep_account(None)
         })
         .await
+        .map_err(|_| Not::Say(STAYS.into()))
     }
 
     /// Themely takes this token no more.
@@ -388,7 +388,7 @@ impl Account {
         let why = match ask::any(PURCHASES, how).await {
             Ok(said) if said.status == 200 => match purchases(&said.json()) {
                 Some(all) => {
-                    self.know(token, all).await;
+                    self.know(token.clone(), all).await;
                     None
                 }
                 None => Some(away("its answer can't be used")),
@@ -403,7 +403,11 @@ impl Account {
         *last = Some(began);
         if let Some(why) = why {
             log::say(&format!("what was bought on Themely isn't known: {why:?}"));
-            lock(&self.now).said = Some((Instant::now(), why.to_string()));
+            let mut now = lock(&self.now);
+            // Somebody can have signed out meanwhile, or in with another account.
+            if now.token == Some(Token::In(token)) {
+                now.said = Some((Instant::now(), why.to_string()));
+            }
         }
     }
 

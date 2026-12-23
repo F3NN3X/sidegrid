@@ -507,6 +507,13 @@ fn an_account_gets_what_it_bought_and_its_token_goes_nowhere_else() {
     shop.signs_in();
     assert_eq!(shop.bought(), json!(["in", [NOTE], []]));
 
+    // It was downloaded as often as one purchase allows, which isn't as if Themely was away. From here on it is left alone for a while.
+    spoil(&shop, ".zip", |_, said| match said.status {
+        200 => no("429 Limit"),
+        _ => whole(said),
+    });
+    assert_eq!(shop.refused(NOTE), "limit");
+
     // Neither a file, the log, a backup, the report, nor anything a page was ever told has a token in it.
     assert_eq!(shop.studio.ask("POST", "/api/backups", &Value::Null).0, 201);
     shop.studio.get("/api/report");
@@ -530,6 +537,19 @@ fn an_account_gets_what_it_bought_and_its_token_goes_nowhere_else() {
     let sealed = || fs::read_to_string(root.join("state/secrets.json")).expect("there");
     assert!(sealed().contains("@themely"));
     shop.themely.press("away", NOTE);
+    // While another program holds the file it is forgotten here all the same, and it says that it may be back.
+    let held = {
+        use std::os::windows::fs::OpenOptionsExt;
+        let mut alone = fs::OpenOptions::new();
+        alone.read(true).share_mode(0);
+        alone.open(root.join("state/secrets.json")).expect("held")
+    };
+    let path = "/api/market-account";
+    let (status, told) = shop.studio.ask("DELETE", path, &Value::Null);
+    let say = told["error"]["say"].as_str().unwrap_or_default();
+    assert!(status == 422 && say.contains("may be back"), "{told}");
+    drop(held);
+    assert_eq!(shop.account("GET", "")["state"], "out");
     let out = shop.account("DELETE", "");
     assert_eq!(
         json!([out["state"], out["packages"], out["back"]]),

@@ -3,7 +3,7 @@
 //! never to another host than Themely's own.
 use super::Not;
 use sidegrid_formats::signed::{What, Wrong};
-use sidegrid_sources::asking::{Ask, KNOWN, Pace, Said, Sent, is_stand_in};
+use sidegrid_sources::asking::{Ask, Fail, KNOWN, Pace, Said, Sent, is_stand_in};
 use sidegrid_sources::{Net, Secret, accounts};
 use std::time::Duration;
 use url::Url;
@@ -59,7 +59,7 @@ pub struct How<'a> {
 }
 
 async fn said(url: Url, how: How<'_>) -> Result<Said, Not> {
-    let is_home = url.scheme() == "https" && url.host_str() == Some(HOST);
+    let is_home = url.scheme() == "https" && url.host_str() == Some(HOST) && url.port().is_none();
     let token = how.token.filter(|_| is_home);
     let token = token.map(|token| format!("Bearer {}", token.expose()));
     let known = how.known.map(|known| (KNOWN, known));
@@ -75,7 +75,16 @@ async fn said(url: Url, how: How<'_>) -> Result<Said, Not> {
     };
     let net = Net::shared().map_err(Not::Away)?;
     let said = net.service(&ask).await;
-    said.map_err(|fail| Not::Away(fail.to_string()))
+    said.map_err(not)
+}
+
+/// Why there is no answer.
+fn not(fail: Fail) -> Not {
+    match fail {
+        Fail::Wait(left) if left.asked => Not::Wait,
+        Fail::Error(why) if why == "HTTP 429" => Not::Often,
+        fail => Not::Away(fail.to_string()),
+    }
 }
 
 /// Sends a form, which holds nobody else up. Whatever Themely answers to it.
@@ -91,7 +100,7 @@ pub async fn form(path: &str, form: &[(&str, &str)], pace: Pace) -> Result<Said,
     };
     let net = Net::shared().map_err(Not::Away)?;
     let said = net.service(&ask).await;
-    said.map_err(|fail| Not::Away(fail.to_string()))
+    said.map_err(not)
 }
 
 /// Whether Themely itself says that a token isn't good any more, or that there has to be one, and not something on the way to it.

@@ -43,7 +43,7 @@ export function AccountDialog({ account, wanted, packages, onGet, onShow, onClos
   const main = useRef<HTMLButtonElement>(null);
   const waits = now?.signIn;
   const isIn = now?.state === "in" && !waits;
-  const isKnown = isIn && (now.asked !== undefined || now.say !== undefined);
+  const isKnown = isIn && (now.asked !== undefined || now.say !== undefined || said !== undefined);
   const phase = waits ? waits.code : isIn ? `in ${isKnown}` : now?.state;
   // What was pressed is gone by then, and the keys go on from what is next.
   // biome-ignore lint/correctness/useExhaustiveDependencies: each time something else is next.

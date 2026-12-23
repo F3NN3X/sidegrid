@@ -107,7 +107,12 @@ async fn file(account: &Arc<Account>, listed: &Listed, version: &Version) -> Res
             token: Some(&token),
             ..how
         };
-        said = ask::any(&version.download, how).await?;
+        let asked = ask::any(&version.download, how).await;
+        // Themely says the same to both, and what tells them apart isn't kept.
+        said = asked.map_err(|why| match why {
+            Not::Often => Not::Limit(title()),
+            why => why,
+        })?;
         if ask::is_no_token(&said) {
             account.over(&token).await;
             return Err(Not::SignInAgain(title()));

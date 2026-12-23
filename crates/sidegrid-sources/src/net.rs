@@ -104,7 +104,7 @@ pub enum Answer {
 pub struct Left {
     time: Duration,
     /// The host asked for it (429, 503).
-    asked: bool,
+    pub asked: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]

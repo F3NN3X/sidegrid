@@ -38,6 +38,8 @@ export function useAccount(): Account {
   const [isBusy, setBusy] = useState(false);
   const [buying, setBuying] = useState(went?.id);
   const count = useRef(0);
+  /** What was pressed is on its way. Nothing else is asked then, or its answer would count as an old one. */
+  const isPressed = useRef(false);
 
   const get = useCallback(async (path: string, method = "GET") => {
     const mine = ++count.current;
@@ -59,36 +61,46 @@ export function useAccount(): Account {
 
   const press = useCallback(
     async (path: string, method?: string) => {
+      isPressed.current = true;
       setBusy(true);
       setSaid(undefined);
       const why = await get(path, method);
+      // Something of it can be done all the same.
+      if (why !== undefined) await get("");
+      isPressed.current = false;
       setSaid(why);
       setBusy(false);
       return why === undefined;
     },
     [get],
   );
+  const poll = useCallback(async (path: string) => void (isPressed.current || (await get(path))), [get]);
   const look = useCallback(
     async (isNow = false) => {
-      if (!isNow) return void (await get(""));
+      if (!isNow) return poll("");
       last = Date.now();
       await press("?now=true");
     },
-    [get, press],
+    [poll, press],
   );
   useEffect(() => onServer(() => void look()), [look]);
 
-  const isWaiting =
-    now !== undefined && (now.signIn !== undefined || (now.state === "in" && now.asked === undefined && !now.say));
+  const isWaiting = now?.signIn !== undefined;
   useEffect(() => {
-    if (!isWaiting) return;
-    const timer = setInterval(() => void get(""), WAITS);
+    if (!isWaiting || isBusy) return;
+    const timer = setInterval(() => void poll(""), WAITS);
     return () => clearInterval(timer);
-  }, [isWaiting, get]);
+  }, [isWaiting, isBusy, poll]);
 
   const isIn = now?.state === "in";
+  /** Nobody knows what was bought, nor why not: just signed in, or that was cut off. */
+  const isUnasked = isIn && now.asked === undefined && !now.say && !isWaiting;
   useEffect(() => {
-    if (buying === undefined || !isIn) return;
+    if (isUnasked) void look(true);
+  }, [isUnasked, look]);
+
+  useEffect(() => {
+    if (buying === undefined || !isIn || isBusy) return;
     let later: ReturnType<typeof setTimeout> | undefined;
     const askSoon = () => {
       clearTimeout(later);
@@ -96,7 +108,7 @@ export function useAccount(): Account {
       if (left > 0) later = setTimeout(askSoon, left);
       else {
         last = Date.now();
-        void get("?now=true");
+        void poll("?now=true");
       }
     };
     const timer = setInterval(() => {
@@ -108,7 +120,7 @@ export function useAccount(): Account {
       clearInterval(timer);
       window.removeEventListener("focus", askSoon);
     };
-  }, [buying, isIn, get]);
+  }, [buying, isIn, isBusy, poll]);
 
   const isBought = buying !== undefined && isIn && now.packages.includes(buying);
   useEffect(() => {

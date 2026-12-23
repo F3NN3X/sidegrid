@@ -14,7 +14,8 @@ impl From<Not> for Wrong {
         let (status, code) = match why {
             Not::Package(why) => return why.into(),
             Not::Failed => return Self::failed(),
-            Not::Away(_) => (StatusCode::SERVICE_UNAVAILABLE, "away"),
+            Not::Away(_) | Not::Often | Not::Wait => (StatusCode::SERVICE_UNAVAILABLE, "away"),
+            Not::Limit(_) => (StatusCode::SERVICE_UNAVAILABLE, "limit"),
             Not::Wrong(_) => (StatusCode::BAD_GATEWAY, "not-believed"),
             Not::Old => (StatusCode::SERVICE_UNAVAILABLE, "old"),
             Not::Missing => (StatusCode::NOT_FOUND, "missing"),

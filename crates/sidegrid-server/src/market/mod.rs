@@ -45,6 +45,12 @@ pub const NAME: &str = "themely";
 pub enum Not {
     /// It can't be asked now: why, in a few words.
     Away(String),
+    /// It was asked too often, and says so.
+    Often,
+    /// It wanted to be left alone for a while, and that isn't over.
+    Wait,
+    /// The same of a file that somebody bought: that can also be downloaded only so many times.
+    Limit(String),
     /// What came isn't believed.
     Wrong(Wrong),
     /// The catalog is past its date.
@@ -82,6 +88,13 @@ impl fmt::Display for Not {
             "If you are making it yourself, type its folder in the Marketplace instead.";
         match self {
             Self::Away(_) => f.write_str("Themely can't be reached now. Try again later."),
+            Self::Often | Self::Wait => {
+                f.write_str("Themely asks Sidegrid to wait. Try again later.")
+            }
+            Self::Limit(title) => write!(
+                f,
+                "Themely doesn't give out {title} now. Either too much was asked of it at once, or you have downloaded this as often as one purchase allows. Try again later."
+            ),
             Self::Wrong(why) => write!(f, "{why} Nothing was installed or changed."),
             Self::Old => f.write_str(
                 "The list from Themely is past its date, so nothing is installed from it. It is asked for again each time you look.",
@@ -395,7 +408,7 @@ impl Shop {
         let found = known(seen, sum)?;
         let bytes = (**file).as_ref().to_vec();
         match self.offer_of(packages, seen, found, Some(bytes)).await {
-            Err(Not::Away(_)) => None,
+            Err(Not::Away(_) | Not::Often | Not::Wait) => None,
             done => Some(done),
         }
     }

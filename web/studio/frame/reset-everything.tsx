@@ -99,6 +99,7 @@ export function ResetEverything({ reset, onDone }: Props) {
                   <ul>
                     <li>Installed packages</li>
                     <li>The keys of your connections, for when you put the backup back</li>
+                    <li>Your sign-in to Themely. Sign out in the Marketplace</li>
                     <li>Remotes, and what coding agents tell Sidegrid</li>
                     <li>Earlier values, backups and the log</li>
                   </ul>
