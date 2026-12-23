@@ -341,8 +341,8 @@ async fn session(ctx: &Context, socket: &mut Socket, mic: Option<&str>) -> Resul
                     let events = if meters { EVENTS | METERS } else { EVENTS };
                     send(socket, json!({"op":3,"d":{"eventSubscriptions":events}})).await?;
                 }
+                live.level = live.heard.take();
                 live.publish(ctx, true);
-                live.level = None;
             }
             msg = receive(socket) => {
                 let msg = msg?;
@@ -387,7 +387,11 @@ async fn event(
             | "CurrentSceneCollectionChanged",
         ) => request(socket, "GetSceneList", Value::Null).await?,
         Some("StreamStateChanged") => {
-            live.output(true, data);
+            // While it tries to connect again OBS may call it not active. A key that says "Go live" then would end the stream.
+            let state = data["outputState"].as_str().unwrap_or_default();
+            if !state.ends_with("_RECONNECTING") {
+                live.output(true, data);
+            }
             if live.streaming == Some(true) {
                 request(socket, "GetStreamStatus", Value::Null).await?;
             }

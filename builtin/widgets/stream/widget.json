@@ -481,6 +481,12 @@
               "state": "obs.state"
             },
             {
+              "text": "Paused",
+              "style": "chip",
+              "state": "warning",
+              "if": "obs.paused"
+            },
+            {
               "text": "{obs.since:h}:{obs.since:m}:{obs.since:s}",
               "style": "title",
               "size": "L",
@@ -911,6 +917,12 @@
               "if": "obs.since"
             },
             {
+              "text": "Paused",
+              "style": "chip",
+              "state": "warning",
+              "if": "obs.paused"
+            },
+            {
               "button": "End stream",
               "icon": "close",
               "tap": [
@@ -1019,6 +1031,44 @@
                 "is": false
               },
               "drop": 3
+            },
+            {
+              "button": "Resume",
+              "icon": "play",
+              "tap": [
+                {
+                  "do": "obs.pause"
+                }
+              ],
+              "grow": 1,
+              "if": {
+                "all": [
+                  "obs.recording",
+                  "obs.paused"
+                ]
+              },
+              "state": "warning",
+              "drop": 4
+            },
+            {
+              "button": "Pause",
+              "icon": "pause",
+              "tap": [
+                {
+                  "do": "obs.pause"
+                }
+              ],
+              "grow": 1,
+              "if": {
+                "all": [
+                  "obs.recording",
+                  {
+                    "value": "obs.paused",
+                    "is": false
+                  }
+                ]
+              },
+              "drop": 4
             },
             {
               "button": "Save replay",

@@ -13,6 +13,8 @@ pub(super) struct Live {
     paused: Value,
     /// The loudest the microphone has been since the last reading went out, 0-100.
     pub level: Option<f64>,
+    /// The loudest since the last second. Only the tick makes it the level, or each answer of OBS would wipe that.
+    pub heard: Option<f64>,
     pub fps: Value,
     bitrate: Value,
     dropped: Value,
@@ -123,7 +125,7 @@ impl Live {
             .filter_map(|channel| channel[1].as_f64())
             .fold(0.0, f64::max);
         let level = ((20.0 * peak.log10() + 60.0) / 60.0 * 100.0).clamp(0.0, 100.0);
-        self.level = Some(self.level.unwrap_or(0.0).max(level.round()));
+        self.heard = Some(self.heard.unwrap_or(0.0).max(level.round()));
     }
     pub fn scene(&self, target: &str) -> Option<Value> {
         let scenes = self.scenes.as_array()?;
