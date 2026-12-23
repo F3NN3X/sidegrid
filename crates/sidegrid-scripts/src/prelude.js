@@ -126,7 +126,7 @@
     const done = (async () => {
       const run = namespace[name];
       if (typeof run !== "function") return stringify({ missing: true });
-      const answer = await run(input.args, freeze({ ask, last: input.last, fields: input.fields, notes, earlier, log }));
+      const answer = await run(input.args, freeze({ ask, last: input.last, fields: input.fields, watched: input.watched, notes, earlier, log }));
       const value = answer === undefined ? null : answer;
       const wrong = unfit(value);
       if (wrong) return stringify({ bad: wrong });

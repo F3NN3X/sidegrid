@@ -105,6 +105,7 @@ fn run_call(
     let extras = Extras {
         last: object("last"),
         fields: object("fields"),
+        watched: serde_json::from_value(call["watched"].clone()).unwrap_or_default(),
     };
     let function = call["function"].as_str().unwrap_or_default().to_string();
     let mut broke = false;

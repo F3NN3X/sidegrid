@@ -90,7 +90,8 @@ impl Engine {
         asker: &mut Asker<'_>,
     ) -> Result<Outcome, Trouble> {
         let input = serde_json::json!({
-            "args": args, "last": extras.last, "fields": extras.fields, "notes": self.notes,
+            "args": args, "last": extras.last, "fields": extras.fields, "watched": extras.watched,
+            "notes": self.notes,
         })
         .to_string();
         if input.len() > LARGEST_JSON {

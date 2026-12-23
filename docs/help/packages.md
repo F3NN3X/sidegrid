@@ -22,7 +22,7 @@ When Themely can't be reached, you see the list from before, and what is install
 2. Read what it says: who made it, what is in it, and **What it does**. What it needs is installed with it, and is in the same question.
 3. Press **Install**.
 
-It asks because a package can run small programs of its own and reach a service. Each program is shut in, and reaches only what is listed there. Themely signs the packages that it has looked at, and the question says so.
+It asks because a package can run small programs of its own and reach a service. Each program is shut in, and reaches only what is listed there. Themely signs the packages that it has looked at, and the question says so. Where it says **Asks with POST**, the package sends the server a question, and its maker says that this changes nothing there.
 
 A theme with moving parts may contain flashing, and Sidegrid says so before you install it.
 

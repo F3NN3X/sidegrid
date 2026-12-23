@@ -65,6 +65,8 @@ pub struct Connections {
     pub moved: watch::Sender<Option<u16>>,
     /// Told when a page of a display comes or goes.
     pub came: watch::Sender<()>,
+    /// Told when any page asks for other names.
+    pub asks: watch::Sender<()>,
 }
 
 /// Why a page doesn't listen to something else.
@@ -120,6 +122,8 @@ impl Connections {
         page.seq = seq;
         page.asked = Arc::new(patterns.into());
         page.new.notify_one();
+        drop(all);
+        self.asks.send_replace(());
         Ok(())
     }
 
@@ -243,6 +247,7 @@ impl Connections {
         };
         all.insert(id.clone(), page);
         drop(all);
+        self.asks.send_replace(());
         if is_display {
             self.came.send_replace(());
         }

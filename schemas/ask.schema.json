@@ -51,6 +51,17 @@
       },
       "maxProperties": 20,
       "description": "What the function may ask afterwards, such as once for each server: nodes/{node}/status."
+    },
+    "watches": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)*\\.\\*(\\.[a-z0-9-]+)*$",
+        "maxLength": 200
+      },
+      "minItems": 1,
+      "maxItems": 8,
+      "description": "Names under values with one *, such as plays.*. The function gets in its second argument `watched`: what stands for the * in the names that open pages show now, 50 at most. When there is a new one, the ask is done at once."
     }
   },
   "required": [

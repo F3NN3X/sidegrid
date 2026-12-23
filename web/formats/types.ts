@@ -217,12 +217,12 @@ export type StateWord = "ok" | "info" | "warning" | "danger" | "on" | "off" | "c
  */
 export type Request = string | RequestOptions;
 /**
- * How a connection signs in. The app does it. The plugin's code never sees the key.
+ * How a connection signs in. The app does it. The plugin's code never sees the key. A sign-in whose secret was left empty is not sent.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "Auth".
  */
-export type Auth = BearerAuth | BasicAuth | HeaderAuth | QueryAuth;
+export type Auth = BearerAuth | BasicAuth | HeaderAuth | QueryAuth | SessionAuth;
 /**
  * When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit: a number, or the setting that has it, such as set.hot. Without any of them it never has a colour.
  *
@@ -935,6 +935,12 @@ export interface Answer {
    * Each path that is asked, with its answer. null when it isn't there.
    */
   answers: {};
+  /**
+   * What an ask with watches is told that pages show.
+   *
+   * @maxItems 50
+   */
+  watched?: string[];
 }
 export interface Letters {
   letters: string;
@@ -1007,6 +1013,21 @@ export interface Ask {
   then?: {
     [k: string]: string;
   };
+  /**
+   * Names under values with one *, such as plays.*. The function gets in its second argument `watched`: what stands for the * in the names that open pages show now, 50 at most. When there is a new one, the ask is done at once.
+   *
+   * @minItems 1
+   * @maxItems 8
+   */
+  watches?:
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string];
 }
 export interface RequestOptions {
   path: string;
@@ -1018,6 +1039,24 @@ export interface RequestOptions {
    * How the answer is read. json when left out.
    */
   as?: "json" | "text";
+  /**
+   * Only for a question that has to be sent and changes nothing on the server. Whoever installs the plugin is told of it. Left out: GET.
+   */
+  method?: "POST";
+  /**
+   * With POST: sent as JSON. Fields in braces are filled in.
+   */
+  body?: {};
+  form?: Form;
+}
+/**
+ * Sent as a web form (application/x-www-form-urlencoded). Names in braces are filled in, and a part whose name has nothing is left out.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "Form".
+ */
+export interface Form {
+  [k: string]: string;
 }
 export interface BearerAuth {
   /**
@@ -1049,6 +1088,294 @@ export interface QueryAuth {
   query: {
     [k: string]: string;
   };
+}
+export interface SessionAuth {
+  session: SessionLogin;
+}
+/**
+ * Signs in with a name and a password, and goes on with what the server gives for them. When the server no longer takes that, the app signs in once more.
+ */
+export interface SessionLogin {
+  /**
+   * Where the name and the password go, always by POST.
+   */
+  path: string;
+  form?: Form;
+  /**
+   * The same as JSON, in place of form.
+   */
+  body?: {};
+  /**
+   * The name of the cookie that comes back. It goes along with every request.
+   */
+  cookie?: string;
+  /**
+   * In place of cookie: where the session stands in the JSON that comes back, such as data.sid. It is sent as headers or query say.
+   */
+  value?: string;
+  /**
+   * With value: headers that hold it, as {session}.
+   */
+  headers?: {
+    [k: string]: string;
+  };
+  /**
+   * With value: words in the address that hold it, as {session}.
+   */
+  query?: {
+    [k: string]: string;
+  };
+  over?: SessionOver;
+}
+/**
+ * For a server that says so in an answer of 200. An answer of 401 or 403 always means it.
+ */
+export interface SessionOver {
+  /**
+   * A field of the JSON, such as error.code.
+   */
+  value: string;
+  /**
+   * The session is over when it is this, or one of these.
+   */
+  is:
+    | (string | number | boolean)
+    | [string | number | boolean]
+    | [string | number | boolean, string | number | boolean]
+    | [string | number | boolean, string | number | boolean, string | number | boolean]
+    | [string | number | boolean, string | number | boolean, string | number | boolean, string | number | boolean]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ];
 }
 /**
  * A picture from the data, behind the content. The app keeps the text on it readable.
@@ -5560,7 +5887,7 @@ export interface Plugin {
         string
       ];
   /**
-   * Pictures and streams that need the sign-in: paths under the connection. The app fetches them.
+   * Pictures and streams that need the sign-in: paths under the connection. The app fetches them. A * stands for one whole part of the path, such as Items/* /Images/Primary, and never for the first one, several, or anything after the ?.
    *
    * @maxItems 20
    */
@@ -5800,6 +6127,7 @@ export interface PluginCommand {
    * An ask to do again right after, so the change is seen at once.
    */
   then?: string;
+  done?: CommandDone;
 }
 /**
  * What is sent to the connection.
@@ -5811,6 +6139,261 @@ export interface SendRequest {
    * Sent as JSON. Names in braces are filled in.
    */
   body?: {};
+  form?: Form;
+}
+/**
+ * For a server that answers with 200 also when it refuses. Without it, every such answer means that it was done.
+ */
+export interface CommandDone {
+  /**
+   * A field of the JSON that comes back, such as status.
+   */
+  value: string;
+  /**
+   * It was done when the field is this, or one of these.
+   */
+  is:
+    | (string | number | boolean)
+    | [string | number | boolean]
+    | [string | number | boolean, string | number | boolean]
+    | [string | number | boolean, string | number | boolean, string | number | boolean]
+    | [string | number | boolean, string | number | boolean, string | number | boolean, string | number | boolean]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ]
+    | [
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean,
+        string | number | boolean
+      ];
+  /**
+   * The field that says why not, such as error. Left out: the text of value itself.
+   */
+  why?: string;
 }
 /**
  * When a page is shown by itself. The first rule in the list that holds wins.

@@ -266,6 +266,9 @@ impl Trial<'_> {
             .and_then(Value::as_object)
             .cloned()
             .unwrap_or_default();
+        let watched = self.answer.get("watched").and_then(Value::as_array);
+        let watched = watched.map(|all| all.iter().filter_map(Value::as_str));
+        let watched: Vec<String> = watched.into_iter().flatten().map(str::to_string).collect();
         let mut last = Map::new();
         let mut ran = false;
         let mut missing = BTreeSet::new();
@@ -274,9 +277,11 @@ impl Trial<'_> {
             let ask = &doc["asks"][name.as_str()];
             let before = missing.len();
             let got = self.get(ask, &fields, &answers, &mut missing);
+            let is_told = ask.get("watches").is_some();
             let extras = Extras {
                 last: last.clone(),
                 fields: fields.clone(),
+                watched: if is_told { watched.clone() } else { Vec::new() },
             };
             let mut asker = |what: &str, params: &Value| {
                 let path = ask

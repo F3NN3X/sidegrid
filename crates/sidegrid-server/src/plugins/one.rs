@@ -177,6 +177,16 @@ impl One {
         self.over.send_replace(true);
     }
 
+    /// What stands for the `*` of these names of its values in what pages show now.
+    pub fn watched(&self, names: &[String]) -> BTreeSet<String> {
+        self.values.watched(&self.source, names)
+    }
+
+    /// Told when a page shows something else.
+    pub fn pages(&self) -> watch::Receiver<()> {
+        self.values.connections.asks.subscribe()
+    }
+
     /// Has an ask be done again right away.
     pub fn do_again(&self, ask: &str) {
         lock(&self.again).insert(ask.to_string());

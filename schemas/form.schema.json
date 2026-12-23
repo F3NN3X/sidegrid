@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Form",
+  "description": "Sent as a web form (application/x-www-form-urlencoded). Names in braces are filled in, and a part whose name has nothing is left out.",
+  "type": "object",
+  "propertyNames": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 100
+  },
+  "additionalProperties": {
+    "type": "string",
+    "maxLength": 4000
+  },
+  "minProperties": 1,
+  "maxProperties": 40
+}

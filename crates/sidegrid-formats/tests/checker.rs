@@ -156,6 +156,7 @@ fn every_form_is_valid_and_survives_a_round_trip() {
     round_trip_file::<types::Screen>(&everything().join("screens/all/screen.json"));
     round_trip_file::<types::Answer>(&everything().join("dev/answer-box.json"));
     round_trip_file::<types::Answer>(&everything().join("dev/answer-cloud.json"));
+    round_trip_file::<types::Answer>(&everything().join("dev/answer-vault.json"));
 }
 
 /// What to change in a file: a place in it, and what goes there, or nothing to take it away.
@@ -176,16 +177,22 @@ fn a_package_may_do_what_its_files_say() {
         ids(&now),
         [
             "code",
+            "command:pause",
             "command:refresh",
             "command:restart",
             "host:img.example.com",
             "package:f3nn3x.other",
             "pictures:api.example.com",
+            // What it asks by sending something.
+            "post:vault.found",
+            "post:vault.top",
             // The next appointment, on the island of its screen.
             "private:calendar.next",
             "private:calendar.next.at",
             "script",
+            "server:archive",
             "server:box",
+            "server:vault",
             "signin:cloud@api.example.com",
             // What the user types in the settings of its widgets.
             "typed:address:all/label",
@@ -212,6 +219,12 @@ fn a_package_may_do_what_its_files_say() {
         restart.detail.contains("POST api/nodes/{node}/restart"),
         "{}",
         restart.detail
+    );
+    let top = now.iter().find(|a| a.id.starts_with("post:vault.top"));
+    let (said, _) = top.expect("a question that is sent").told();
+    assert_eq!(
+        said,
+        "Asks with POST api/report with data. Its maker says that this changes nothing there."
     );
 }
 
@@ -1544,6 +1557,66 @@ fn a_plugin_that_does_not_fit_itself_is_told_so() {
             vec![("/connections/0/title", Some(json!("Box\u{7}")))],
             "connections[0].title",
             "control character",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/pictures/1", Some(json!("api/items/a*/cover")))],
+            "pictures[1]",
+            "not a whole part",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/pictures/1", Some(json!("*/cover")))],
+            "pictures[1]",
+            "is its first",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/asks/vault/get/top/method", None)],
+            "asks.vault.get.top",
+            "is sent with POST",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/asks/vault/get/found/form/for", Some(json!("{password}")))],
+            "asks.vault.get.found",
+            "a secret is only for signing in",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/asks/parts/watches/0", Some(json!("part.*")))],
+            "asks.parts.watches[0]",
+            "did you mean \"parts.*\"",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/commands/pause/send/method", Some(json!("PUT")))],
+            "commands.pause.send.form",
+            "only sent with POST",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![(
+                "/connections/2/auth/session/path",
+                Some(json!("api/login/{password}")),
+            )],
+            "connections[2].auth.session.path",
+            "a secret is only for signing in",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![("/connections/2/auth/session/cookie", None)],
+            "connections[2].auth.session",
+            "what comes back",
+        ),
+        slip(
+            "plugin/plugin.json",
+            vec![(
+                "/connections/3/auth/session/query/_sid",
+                Some(json!("{password}")),
+            )],
+            "connections[3].auth.session.query._sid",
+            "holds the session",
         ),
         slip(
             "dev/answer-box.json",

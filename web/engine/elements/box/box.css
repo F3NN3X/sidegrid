@@ -26,6 +26,10 @@
 .col > * {
   max-width: 100%;
 }
+/* An item of a list is as high as what is in it. What grows there starts from no height, so its own is the least it has. */
+.rows > .item .col > :is(.row, .col, .text:not([data-tall])) {
+  min-height: min-content;
+}
 :is(.row, .col)[data-align="start"] {
   align-items: flex-start;
 }

@@ -453,6 +453,16 @@
         "answers": {
           "type": "object",
           "description": "Each path that is asked, with its answer. null when it isn't there."
+        },
+        "watched": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "maxItems": 50,
+          "description": "What an ask with watches is told that pages show."
         }
       },
       "required": [
@@ -612,6 +622,17 @@
           },
           "maxProperties": 20,
           "description": "What the function may ask afterwards, such as once for each server: nodes/{node}/status."
+        },
+        "watches": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)*\\.\\*(\\.[a-z0-9-]+)*$",
+            "maxLength": 200
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "description": "Names under values with one *, such as plays.*. The function gets in its second argument `watched`: what stands for the * in the names that open pages show now, 50 at most. When there is a new one, the ask is done at once."
         }
       },
       "required": [
@@ -621,7 +642,7 @@
     },
     "Auth": {
       "title": "Auth",
-      "description": "How a connection signs in. The app does it. The plugin's code never sees the key.",
+      "description": "How a connection signs in. The app does it. The plugin's code never sees the key. A sign-in whose secret was left empty is not sent.",
       "anyOf": [
         {
           "type": "object",
@@ -703,6 +724,121 @@
           ],
           "additionalProperties": false,
           "title": "QueryAuth"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "session": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500,
+                  "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$",
+                  "description": "Where the name and the password go, always by POST."
+                },
+                "form": {
+                  "$ref": "#/$defs/Form",
+                  "description": "What is sent there, with fields in braces: { \"username\": \"{user}\", \"password\": \"{password}\" }. Only here and in body may a secret be sent."
+                },
+                "body": {
+                  "type": "object",
+                  "description": "The same as JSON, in place of form."
+                },
+                "cookie": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+                  "description": "The name of the cookie that comes back. It goes along with every request."
+                },
+                "value": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,60}(\\.[A-Za-z0-9_-]{1,60}){0,7}$",
+                  "description": "In place of cookie: where the session stands in the JSON that comes back, such as data.sid. It is sent as headers or query say."
+                },
+                "headers": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "maxProperties": 6,
+                  "propertyNames": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9-]{1,60}$"
+                  },
+                  "additionalProperties": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "description": "With value: headers that hold it, as {session}."
+                },
+                "query": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "maxProperties": 6,
+                  "propertyNames": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,60}$"
+                  },
+                  "additionalProperties": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "description": "With value: words in the address that hold it, as {session}."
+                },
+                "over": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,60}(\\.[A-Za-z0-9_-]{1,60}){0,7}$",
+                      "description": "A field of the JSON, such as error.code."
+                    },
+                    "is": {
+                      "anyOf": [
+                        {
+                          "type": [
+                            "string",
+                            "number",
+                            "boolean"
+                          ]
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": [
+                              "string",
+                              "number",
+                              "boolean"
+                            ]
+                          },
+                          "minItems": 1,
+                          "maxItems": 20
+                        }
+                      ],
+                      "description": "The session is over when it is this, or one of these."
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "is"
+                  ],
+                  "additionalProperties": false,
+                  "title": "SessionOver",
+                  "description": "For a server that says so in an answer of 200. An answer of 401 or 403 always means it."
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false,
+              "title": "SessionLogin",
+              "description": "Signs in with a name and a password, and goes on with what the server gives for them. When the server no longer takes that, the app signs in once more."
+            }
+          },
+          "required": [
+            "session"
+          ],
+          "additionalProperties": false,
+          "title": "SessionAuth"
         }
       ]
     },
@@ -3832,6 +3968,22 @@
         }
       ]
     },
+    "Form": {
+      "title": "Form",
+      "description": "Sent as a web form (application/x-www-form-urlencoded). Names in braces are filled in, and a part whose name has nothing is left out.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 4000
+      },
+      "minProperties": 1,
+      "maxProperties": 40
+    },
     "FreeColor": {
       "title": "FreeColor",
       "description": "A colour the user picks: a role of the theme, or #rrggbb.",
@@ -6265,7 +6417,7 @@
             "maxLength": 500,
             "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$"
           },
-          "description": "Pictures and streams that need the sign-in: paths under the connection. The app fetches them.",
+          "description": "Pictures and streams that need the sign-in: paths under the connection. The app fetches them. A * stands for one whole part of the path, such as Items/*/Images/Primary, and never for the first one, several, or anything after the ?.",
           "maxItems": 20
         },
         "asks": {
@@ -6370,6 +6522,10 @@
             "body": {
               "type": "object",
               "description": "Sent as JSON. Names in braces are filled in."
+            },
+            "form": {
+              "$ref": "#/$defs/Form",
+              "description": "Sent as a form, in place of body. Only with POST."
             }
           },
           "required": [
@@ -6388,6 +6544,52 @@
           "type": "string",
           "pattern": "^[a-z][A-Za-z0-9]{0,47}$",
           "description": "An ask to do again right after, so the change is seen at once."
+        },
+        "done": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,60}(\\.[A-Za-z0-9_-]{1,60}){0,7}$",
+              "description": "A field of the JSON that comes back, such as status."
+            },
+            "is": {
+              "anyOf": [
+                {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  },
+                  "minItems": 1,
+                  "maxItems": 20
+                }
+              ],
+              "description": "It was done when the field is this, or one of these."
+            },
+            "why": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,60}(\\.[A-Za-z0-9_-]{1,60}){0,7}$",
+              "description": "The field that says why not, such as error. Left out: the text of value itself."
+            }
+          },
+          "required": [
+            "value",
+            "is"
+          ],
+          "additionalProperties": false,
+          "title": "CommandDone",
+          "description": "For a server that answers with 200 also when it refuses. Without it, every such answer means that it was done."
         }
       },
       "required": [
@@ -6879,6 +7081,21 @@
                 "text"
               ],
               "description": "How the answer is read. json when left out."
+            },
+            "method": {
+              "type": "string",
+              "enum": [
+                "POST"
+              ],
+              "description": "Only for a question that has to be sent and changes nothing on the server. Whoever installs the plugin is told of it. Left out: GET."
+            },
+            "body": {
+              "type": "object",
+              "description": "With POST: sent as JSON. Fields in braces are filled in."
+            },
+            "form": {
+              "$ref": "#/$defs/Form",
+              "description": "With POST: sent as a form, in place of body."
             }
           },
           "required": [

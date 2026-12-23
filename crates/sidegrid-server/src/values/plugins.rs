@@ -9,10 +9,19 @@ use serde_json::{Map, Value, json};
 use sidegrid_formats::installed::Brought;
 
 use sidegrid_sources::{Connection, Reading, State};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
+
+/// So many things that pages show are told to a plugin.
+const MOST_WATCHED: usize = 50;
+
+/// Whether it is what a page makes of the key of a row, and of what is in a setting: see `safe` in web/engine/values/names.ts.
+fn is_key(part: &str) -> bool {
+    let is_fine = |c: char| matches!(c, 'a'..='z' | '0'..='9' | '-');
+    !part.is_empty() && part.chars().all(is_fine)
+}
 
 /// A connection as a source: `pkg.publisher.name.connection`.
 pub fn source_id(package: &str, connection: &str) -> String {
@@ -100,6 +109,25 @@ impl Values {
 
     pub fn publish_for(&self, source: &str, readings: Vec<Reading>, keep: Duration) {
         self.change(|held, now| held.publish_for(source, readings, Some(keep), now));
+    }
+
+    /// What stands for the `*` of these names of a source's values in the names that pages ask for now. A display can only ask for what is
+    /// on its screen, and of the names of another source nothing is told.
+    pub fn watched(&self, source: &str, names: &[String]) -> BTreeSet<String> {
+        let mut found = BTreeSet::new();
+        for page in self.connections.asked() {
+            for path in page.names().filter_map(|name| name.strip_prefix(source)) {
+                let Some(path) = path.strip_prefix('.') else {
+                    continue;
+                };
+                for name in names.iter().filter(|name| fits(name, path)) {
+                    let mut parts = name.split('.').zip(path.split('.'));
+                    let part = parts.find(|(own, _)| *own == "*").map(|(_, part)| part);
+                    found.extend(part.filter(|part| is_key(part)).map(str::to_string));
+                }
+            }
+        }
+        found.into_iter().take(MOST_WATCHED).collect()
     }
 
     /// Who reads this value of a plugin. While nobody knows yet which plugins there are, it is taken for one that will be.

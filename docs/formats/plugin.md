@@ -58,7 +58,7 @@ plugin.json: what a plugin asks for and which values it brings. Readable without
 | `format` | `1` | The version of the format. | yes |
 | `connections` | list of [Connection](#connection) | What the user adds. | yes |
 | `hosts` | list of text | Other addresses its pictures and clips come from. | no |
-| `pictures` | list of text | Pictures and streams that need the sign-in: paths under the connection. The app fetches them. | no |
+| `pictures` | list of text | Pictures and streams that need the sign-in: paths under the connection. The app fetches them. A * stands for one whole part of the path, such as Items/*/Images/Primary, and never for the first one, several, or anything after the ?. | no |
 | `asks` | object of [Ask](#ask), by name | What to ask, by name. | yes |
 | `values` | object of [Value](values.md#value), by name | Every value, by name. A widget reads them as this. and the name. | yes |
 | `commands` | object of [PluginCommand](#plugincommand), by name | Every command, by name. | no |
@@ -82,7 +82,7 @@ Something the user adds: a server, an account or a place. The plugin runs once f
 
 ## Auth
 
-How a connection signs in. The app does it. The plugin's code never sees the key.
+How a connection signs in. The app does it. The plugin's code never sees the key. A sign-in whose secret was left empty is not sent.
 
 | Starts with | Form | What it is |
 | --- | --- | --- |
@@ -90,6 +90,7 @@ How a connection signs in. The app does it. The plugin's code never sees the key
 | `basic` | [BasicAuth](#basicauth) | An object with `basic`. |
 | `headers` | [HeaderAuth](#headerauth) | An object with `headers`. |
 | `query` | [QueryAuth](#queryauth) | An object with `query`. |
+| `session` | [SessionAuth](#sessionauth) | An object with `session`. |
 
 ## BearerAuth
 
@@ -114,6 +115,44 @@ How a connection signs in. The app does it. The plugin's code never sees the key
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `query` | object of text, by name | Words in the address and what they hold, with fields in braces: { "apikey": "{key}" }. | yes |
+
+## SessionAuth
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `session` | [SessionLogin](#sessionlogin) | Signs in with a name and a password, and goes on with what the server gives for them. When the server no longer takes that, the app signs in once more. | yes |
+
+## SessionLogin
+
+Signs in with a name and a password, and goes on with what the server gives for them. When the server no longer takes that, the app signs in once more.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `path` | text | Where the name and the password go, always by POST. | yes |
+| `form` | [Form](#form) | What is sent there, with fields in braces: { "username": "{user}", "password": "{password}" }. Only here and in body may a secret be sent. | no |
+| `body` | object | The same as JSON, in place of form. | no |
+| `cookie` | text | The name of the cookie that comes back. It goes along with every request. | no |
+| `value` | text | In place of cookie: where the session stands in the JSON that comes back, such as data.sid. It is sent as headers or query say. | no |
+| `headers` | object of text, by name | With value: headers that hold it, as {session}. | no |
+| `query` | object of text, by name | With value: words in the address that hold it, as {session}. | no |
+| `over` | [SessionOver](#sessionover) | For a server that says so in an answer of 200. An answer of 401 or 403 always means it. | no |
+
+## Form
+
+Sent as a web form (application/x-www-form-urlencoded). Names in braces are filled in, and a part whose name has nothing is left out.
+
+The names: text.
+
+What each takes: text.
+
+## SessionOver
+
+For a server that says so in an answer of 200. An answer of 401 or 403 always means it.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `value` | text | A field of the JSON, such as error.code. | yes |
+| `is` | text, number or `true` or `false` or list of text, number or `true` or `false` | The session is over when it is this, or one of these. | yes |
 
 ## ConnectionField
 
@@ -236,6 +275,7 @@ What is asked together, and how often. plugin.js has a function with the same na
 | `connection` | [Id](README.md#id) | Which kind of connection this is for, when there are several kinds. | no |
 | `get` | object of [Request](#request), by name | What to ask, by the name the answer gets. | no |
 | `then` | object of text, by name | What the function may ask afterwards, such as once for each server: nodes/{node}/status. | no |
+| `watches` | list of text | Names under values with one *, such as plays.*. The function gets in its second argument `watched`: what stands for the * in the names that open pages show now, 50 at most. When there is a new one, the ask is done at once. | no |
 
 ## Request
 
@@ -253,6 +293,9 @@ It is one of:
 | `path` | text | — | yes |
 | `optional` | `true` or `false` | Fine when it's not there. The answer is then null. | no |
 | `as` | `json` or `text` | How the answer is read. json when left out. | no |
+| `method` | `POST` | Only for a question that has to be sent and changes nothing on the server. Whoever installs the plugin is told of it. Left out: GET. | no |
+| `body` | object | With POST: sent as JSON. Fields in braces are filled in. | no |
+| `form` | [Form](#form) | With POST: sent as a form, in place of body. | no |
 
 ## PluginCommand
 
@@ -267,6 +310,7 @@ Something the plugin can do. The app sends it, so what it does can be read here.
 | `send` | [SendRequest](#sendrequest) | What is sent to the connection. | yes |
 | `connection` | [Id](README.md#id) | Which kind of connection this is for, when there are several kinds. | no |
 | `then` | text | An ask to do again right after, so the change is seen at once. | no |
+| `done` | [CommandDone](#commanddone) | For a server that answers with 200 also when it refuses. Without it, every such answer means that it was done. | no |
 
 ## CommandParameter
 
@@ -294,3 +338,14 @@ What is sent to the connection.
 | `method` | `POST`, `PUT`, `PATCH` or `DELETE` | — | yes |
 | `path` | text | — | yes |
 | `body` | object | Sent as JSON. Names in braces are filled in. | no |
+| `form` | [Form](#form) | Sent as a form, in place of body. Only with POST. | no |
+
+## CommandDone
+
+For a server that answers with 200 also when it refuses. Without it, every such answer means that it was done.
+
+| Field | Takes | What it does | Needed |
+| --- | --- | --- | --- |
+| `value` | text | A field of the JSON that comes back, such as status. | yes |
+| `is` | text, number or `true` or `false` or list of text, number or `true` or `false` | It was done when the field is this, or one of these. | yes |
+| `why` | text | The field that says why not, such as error. Left out: the text of value itself. | no |

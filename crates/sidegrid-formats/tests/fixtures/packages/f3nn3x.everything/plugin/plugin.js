@@ -47,3 +47,22 @@ export function slow({ disks }, { last }) {
 export function account({ me }) {
   return { "account.name": me.name };
 }
+
+export function vault({ items, top, found }) {
+  return {
+    items: items.map(({ id, title }) => ({ id, title, cover: `api/items/${encodeURIComponent(id)}/cover?size=300` })),
+    top: top.rows[0],
+    found: found ? found.count : null,
+  };
+}
+
+// Only of the items that a page has open now.
+export async function parts(_, { ask, watched }) {
+  const shown = {};
+  for (const item of watched) shown[`parts.${item}`] = await ask("parts", { item });
+  return shown;
+}
+
+export function archive({ size }) {
+  return { "archive.size": size.data.used };
+}

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Auth",
-  "description": "How a connection signs in. The app does it. The plugin's code never sees the key.",
+  "description": "How a connection signs in. The app does it. The plugin's code never sees the key. A sign-in whose secret was left empty is not sent.",
   "anyOf": [
     {
       "type": "object",
@@ -83,6 +83,121 @@
       ],
       "additionalProperties": false,
       "title": "QueryAuth"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$",
+              "description": "Where the name and the password go, always by POST."
+            },
+            "form": {
+              "$ref": "form.schema.json",
+              "description": "What is sent there, with fields in braces: { \"username\": \"{user}\", \"password\": \"{password}\" }. Only here and in body may a secret be sent."
+            },
+            "body": {
+              "type": "object",
+              "description": "The same as JSON, in place of form."
+            },
+            "cookie": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,100}$",
+              "description": "The name of the cookie that comes back. It goes along with every request."
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,60}(\\.[A-Za-z0-9_-]{1,60}){0,7}$",
+              "description": "In place of cookie: where the session stands in the JSON that comes back, such as data.sid. It is sent as headers or query say."
+            },
+            "headers": {
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 6,
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9-]{1,60}$"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "description": "With value: headers that hold it, as {session}."
+            },
+            "query": {
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 6,
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,60}$"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "description": "With value: words in the address that hold it, as {session}."
+            },
+            "over": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,60}(\\.[A-Za-z0-9_-]{1,60}){0,7}$",
+                  "description": "A field of the JSON, such as error.code."
+                },
+                "is": {
+                  "anyOf": [
+                    {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean"
+                      ]
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
+                      },
+                      "minItems": 1,
+                      "maxItems": 20
+                    }
+                  ],
+                  "description": "The session is over when it is this, or one of these."
+                }
+              },
+              "required": [
+                "value",
+                "is"
+              ],
+              "additionalProperties": false,
+              "title": "SessionOver",
+              "description": "For a server that says so in an answer of 200. An answer of 401 or 403 always means it."
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false,
+          "title": "SessionLogin",
+          "description": "Signs in with a name and a password, and goes on with what the server gives for them. When the server no longer takes that, the app signs in once more."
+        }
+      },
+      "required": [
+        "session"
+      ],
+      "additionalProperties": false,
+      "title": "SessionAuth"
     }
   ]
 }

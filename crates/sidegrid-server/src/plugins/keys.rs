@@ -4,14 +4,24 @@
 //! This is no wall: a server that means to can write a key in a form that nobody looks for here (turned round, in pieces, sealed). It
 //! holds for one that repeats a key as it came: as it is, in the codes of an address or of JSON, or in the sign-in as it was sent. What
 //! a script does with an answer goes nowhere but to the connection's own server and into its values, so that is where it could show.
+use super::one::lock;
 use sidegrid_formats::percent_decode;
 use sidegrid_sources::asking::basic as signed;
+use std::collections::VecDeque;
+use std::sync::Mutex;
 
 /// A key that is shorter is looked for only within the sign-in: a password such as "admin" is also a word that many answers have.
 const SHORTEST: usize = 8;
 
+/// So many sessions of a connection are looked for: a server can still repeat one that was given up.
+const SESSIONS: usize = 4;
+
 /// No `Debug`: they are keys.
-pub struct Keys(Vec<String>);
+pub struct Keys {
+    own: Vec<String>,
+    /// Those that the server gave, the newest last.
+    sessions: Mutex<VecDeque<String>>,
+}
 
 impl Keys {
     /// `basic`: the name and the password, when those are sent as one.
@@ -31,7 +41,22 @@ impl Keys {
             all.push(both.trim_end_matches('=').to_string());
         }
         all.retain(|secret| secret.len() >= SHORTEST);
-        Self(all)
+        Self {
+            own: all,
+            sessions: Mutex::default(),
+        }
+    }
+
+    /// One more that nobody may be told: what the server gave for the name and the password.
+    pub fn add(&self, session: &str) {
+        if session.len() < SHORTEST {
+            return;
+        }
+        let mut sessions = lock(&self.sessions);
+        sessions.push_back(session.to_string());
+        if sessions.len() > SESSIONS {
+            sessions.pop_front();
+        }
     }
 
     /// Whether one of them is in this text, also when that is JSON, or has JSON in it.
@@ -40,7 +65,11 @@ impl Keys {
     }
 
     fn are_in_plain(&self, text: &str) -> bool {
-        let is_in = |text: &str| self.0.iter().any(|key| text.contains(key.as_str()));
+        let sessions = lock(&self.sessions);
+        let is_in = |text: &str| {
+            let mut all = self.own.iter().chain(sessions.iter());
+            all.any(|key| text.contains(key.as_str()))
+        };
         is_in(text) || (text.contains('%') && is_in(&percent_decode(text)))
     }
 }
