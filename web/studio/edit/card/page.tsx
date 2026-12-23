@@ -76,7 +76,7 @@ export function PagePanel({ edit }: { edit: Editing }) {
       <CommonConnection edit={edit} cards={cards} />
       <Group title="Shown by itself">
         {isEditor ? (
-          <p>{ONLY_HERE}</p>
+          <small className={styles.none}>{ONLY_HERE}</small>
         ) : (
           <>
             <Rules key={id} {...{ id: edit.id, file, screen, is: edit.is, drawn: edit.drawn }} only={id} />

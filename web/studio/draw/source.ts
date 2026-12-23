@@ -6,7 +6,7 @@ import { clock, drawnWith } from "../../screen/source.ts";
 import { files } from "../files/use.ts";
 import { theLive } from "../live.ts";
 import { ask } from "../server.ts";
-import { wonder } from "./around.ts";
+import { isUntold, wonder } from "./around.ts";
 import { withExamples } from "./examples.ts";
 
 const NOTHING = async (): Promise<Went> => ({ isDone: false, why: "Nothing is sent from the studio." });
@@ -15,7 +15,7 @@ const NOTHING = async (): Promise<Went> => ({ isDone: false, why: "Nothing is se
 export function sourceOf(screen: string): Source {
   const with_ = drawnWith(ask, `/api/screens/${screen}/files`);
   return {
-    values: withExamples(theLive()),
+    values: withExamples(theLive(), isUntold),
     clock,
     ...with_,
     async file(name, stop) {
@@ -66,7 +66,7 @@ export function stillSourceOf(screen: string): Source {
   const at = Date.now();
   return {
     ...sourceOf(screen),
-    values: ofNow(withExamples(theLive())),
+    values: ofNow(withExamples(theLive(), isUntold)),
     clock: { now: () => at, every: () => () => {} },
     stream: async () => undefined,
     video: async () => undefined,

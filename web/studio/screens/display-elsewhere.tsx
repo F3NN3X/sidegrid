@@ -3,6 +3,7 @@ import { Button, Buttons } from "../../ui/button.tsx";
 import { Choice } from "../../ui/choice.tsx";
 import { Details, Group } from "../../ui/details.tsx";
 import { Field } from "../../ui/field.tsx";
+import styles from "./cards.module.css";
 import { wordsOf } from "./display-card.tsx";
 
 interface Props {
@@ -34,7 +35,7 @@ export function DisplayElsewhere({ display, screens, onShow, onEdit, onClose }: 
             onChange={(event) => onShow(event.target.value || undefined)}
           />
         </Field>
-        <small>The other settings of a display are on the PC that runs Sidegrid.</small>
+        <p className={styles.remotes}>The other settings of a display are on the PC that runs Sidegrid.</p>
       </Group>
     </Details>
   );

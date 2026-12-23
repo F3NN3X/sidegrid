@@ -49,6 +49,23 @@ Another device can only connect when you allow it:
 
 What goes over your network isn't encrypted, so do this only at home.
 
+## Edit from another PC
+
+Another PC can have the studio in its browser. Two switches on this PC allow it, both in [Settings › Network](settings:network): **Let other devices connect**, and **Other PCs may edit**.
+
+1. On this PC, press **Add a display** under [Screens](studio:screens), then **A browser or another device**.
+2. Under **What it is**, choose **A PC that may edit**. It says which address to open.
+3. Open that address on the other PC. It shows a code.
+4. Type the code on this PC, give the other one a name, and press **Let in**.
+
+It can change your screens, widgets, themes and library, and choose which screen a display shows. A change is on your displays at once, and what two PCs change on one page comes together.
+
+Everything else stays on this PC: settings, connections, passwords, packages, rules, alerts and the programs that a key may start. A widget with a script or a web page in it can't be changed there either. What is private, such as your appointments, isn't sent: the widget shows an example there, or says **Not shown here**.
+
+**Send away**, under **PCs that may edit** in Screens, ends it at once. So does switching off **Other PCs may edit**, for all of them. What was typed there and isn't saved yet stays in its browser, and is saved when you let it in again.
+
+A phone or a tablet is no place to edit. The same address without `/studio` makes it a display.
+
 ## What it shows
 
 Press a display under [Screens](studio:screens), and choose on the right:

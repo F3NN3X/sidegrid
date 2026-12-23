@@ -54,7 +54,11 @@ test("another PC is let in by its code, edits, and is out at once", async ({ pag
   // Switched on where the settings are.
   await page.goto(`http://studio.localhost:${port}/studio/?window=settings#network`);
   await giveToken(page, token);
-  await page.getByRole("group", { name: "Other PCs may edit" }).getByRole("checkbox").or(page.getByRole("group", { name: "Other PCs may edit" }).getByRole("switch")).check();
+  await page
+    .getByRole("group", { name: "Other PCs may edit" })
+    .getByRole("checkbox")
+    .or(page.getByRole("group", { name: "Other PCs may edit" }).getByRole("switch"))
+    .check();
   await expect.poll(async () => (await read("/api/files/settings")).network.edit).toBe(true);
 
   await other.goto(studio);

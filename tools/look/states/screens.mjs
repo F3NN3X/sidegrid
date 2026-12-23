@@ -80,12 +80,37 @@ const answers = (displays, screens, more) => ({
 const usual = answers(three, own, {
   "/api/remotes": {
     remotes: [
-      { id: "phone", title: "Phone", since: "2026-01-31T18:30:00Z", connected: true, reads: true },
-      { id: "desk", title: LONG, since: "2026-02-28T07:05:00Z", connected: false, reads: false },
-      { id: "deck", title: "Deck", since: "2026-02-28T07:05:00Z", connected: false, reads: false, left: 3932 },
+      { id: "phone", title: "Phone", since: "2026-01-31T18:30:00Z", connected: true, reads: true, edits: false },
+      { id: "desk", title: LONG, since: "2026-02-28T07:05:00Z", connected: false, reads: false, edits: false },
+      {
+        id: "deck",
+        title: "Deck",
+        since: "2026-02-28T07:05:00Z",
+        connected: false,
+        reads: false,
+        edits: false,
+        left: 3932,
+      },
     ],
   },
 });
+/** Other PCs were let in to edit, and may or may not now. */
+const editors = (edit) => {
+  const since = "2026-02-28T07:05:00Z";
+  const one = (id, title, more) => ({ id, title, since, connected: false, reads: false, edits: true, ...more });
+  const remotes = [
+    one("laptop", "Laptop", { connected: edit }),
+    one("long", LONG),
+    one("old", "Old PC", { left: 3932 }),
+  ];
+  return {
+    ...usual,
+    "/api/files/settings": { format: 1, network: { others: true, edit } },
+    "/api/network": { port: 3932, others: true, pc: "LIVING-ROOM", usual: 3932 },
+    "/api/remotes": { remotes },
+  };
+};
+const seeEditors = (p) => p.getByRole("button", { name: "Send away" }).last().scrollIntoViewIfNeeded();
 const monitors = [
   { title: "Example 32", path: "a", main: true, shared: false, width: 3840, height: 2160 },
   { title: "Example 27", path: "b", main: false, shared: false, width: 2560, height: 1440 },
@@ -171,6 +196,18 @@ export const states = [
     name: "remotes",
     ...usually,
     open: (p) => p.getByRole("button", { name: "Send away" }).last().scrollIntoViewIfNeeded(),
+  },
+  { name: "editors", answers: editors(true), until, open: seeEditors },
+  { name: "editors-off", answers: editors(false), until, open: seeEditors },
+  {
+    name: "let-in-pc",
+    answers: editors(true),
+    until,
+    act: async (p) => {
+      await button(p, "Add a display").click();
+      await p.getByRole("menuitem", { name: "A browser or another device" }).click();
+      await p.getByLabel("What it is").selectOption("editor");
+    },
   },
   { name: "display", at: "screens/display/desk", ...usually },
   { name: "away", at: "screens/display/kitchen", ...usually },

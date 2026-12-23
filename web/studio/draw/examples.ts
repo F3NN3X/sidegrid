@@ -19,8 +19,11 @@ export const withExamplesKnown = (known: WireValue[]): WireValue[] => {
   return [...known, ...examples.known.filter(({ id }) => !there.has(id))];
 };
 
+/** In the place of a value of a plugin that nothing is known of here. */
+const UNTOLD = "Not shown here";
+
 /** The values of now, and the examples. */
-export function withExamples(live: Live): Live {
+export function withExamples(live: Live, isUntold: (name: string) => boolean): Live {
   const values = examples?.values;
   if (!values) return live;
   return {
@@ -30,7 +33,7 @@ export function withExamples(live: Live): Live {
       listener(name, values.get(name));
       return () => {};
     },
-    get: (name) => (values.has(name) ? values.get(name) : live.get(name)),
-    age: (name) => (values.has(name) ? 0 : live.age(name)),
+    get: (name) => (values.has(name) ? values.get(name) : isUntold(name) ? UNTOLD : live.get(name)),
+    age: (name) => (values.has(name) || isUntold(name) ? 0 : live.age(name)),
   };
 }

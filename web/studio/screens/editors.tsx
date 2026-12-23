@@ -16,7 +16,7 @@ export function Editors({ editors, isOn, letIn, onSendAway }: Props) {
   const aboutOf = ({ left, connected, since }: (typeof editors)[number]) =>
     left !== undefined
       ? `Has to be let in again: Sidegrid left port ${left}, where its key was good. Open the studio there at port ${location.port}`
-      : `${!isOn ? "Can’t edit now" : connected ? "Connected" : "Not connected"}, let in on ${letIn(since)}`;
+      : `${!isOn ? "Can't edit now" : connected ? "Connected" : "Not connected"}, let in on ${letIn(since)}`;
   return (
     <section data-help="displays/edit-from-another-pc">
       <div className={styles.head}>

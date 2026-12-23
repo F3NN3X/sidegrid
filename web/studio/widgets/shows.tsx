@@ -4,6 +4,7 @@ import { Button } from "../../ui/button.tsx";
 import { Group } from "../../ui/details.tsx";
 import { Note } from "../../ui/note.tsx";
 import type { Around } from "../draw/around.ts";
+import { isEditor } from "../editor.ts";
 import { go } from "../frame/address.ts";
 import { type Reads, useAnswers, useNow, useReads } from "../pick/value/now.ts";
 import type { Shown } from "../pick/widget/kinds.ts";
@@ -51,7 +52,9 @@ export function Shows({ widget, around }: { widget: Shown; around: Around }) {
   const [hasAll, setAll] = useState(false);
   const reads = useReads();
   const answers = useAnswers();
-  const lacks = useLacks(around)(widget);
+  // What helps is done on the PC that runs Sidegrid.
+  const found = useLacks(around)(widget);
+  const lacks = isEditor ? undefined : found;
   const isPlugin = widget.from?.startsWith("pkg.");
   const shown = hasAll ? all : all.slice(0, MANY);
   return (
@@ -78,7 +81,7 @@ export function Shows({ widget, around }: { widget: Shown; around: Around }) {
               <Value
                 key={value.id}
                 {...{ value, reads, isAway }}
-                isSaid={lacks !== undefined}
+                isSaid={isEditor || lacks !== undefined}
                 from={source?.title ?? value.source}
               />
             );

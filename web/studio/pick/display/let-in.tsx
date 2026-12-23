@@ -55,7 +55,7 @@ export function LetIn({ displays, which, others, editors, onClose, onDone }: Pro
   const way = WAYS[isWay(kind) ? kind : NEW];
   const { now: network } = useNetwork();
   const isEditor = kind === EDITOR;
-  const pc = others && network?.pc ? `http://${network.pc.toLowerCase()}:${network.port}/` : PAGE;
+  const pc = network?.pc ? `http://${network.pc.toLowerCase()}:${network.port}/` : PAGE;
 
   const letIn = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
