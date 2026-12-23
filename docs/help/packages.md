@@ -1,6 +1,8 @@
-# The Marketplace and packages
+# The Marketplace
 
-A package brings widgets, themes, screens or a new data source that somebody else made. Most are on Themely, a shop for them, and [Marketplace](studio:marketplace) shows what is there. One can also be a file that ends in `.sidegrid`.
+A package brings widgets, themes, screens or a new data source that somebody else made. Most are on Themely, a shop for them, and [Marketplace](studio:marketplace) shows what is there. One can also be a file that ends in `.sidegrid`: see [Packages of your own](own-packages.md), which also says how to share what you made.
+
+![The Marketplace with its packages as tiles, and on the right one that is chosen, with Install and what it does.](pictures/marketplace.png)
 
 ## Find one on Themely
 
@@ -34,6 +36,8 @@ There is no **Try it** beside a package that costs something, brings a data sour
 2. Read what it says: who made it, what is in it, and **What it does**. What it needs is installed with it, and is in the same question.
 3. Press **Install**.
 
+A package from a file asks too: see [From a file or a folder](own-packages.md#from-a-file-or-a-folder).
+
 It asks because a package can run small programs of its own and reach a service. Each program is shut in, and reaches only what is listed there. Themely signs the packages that it has looked at, and the question says so. Where it says **Asks with POST**, the package sends the server a question, and its maker says that this changes nothing there.
 
 A theme with moving parts may contain flashing, and Sidegrid says so before you install it.
@@ -58,12 +62,6 @@ What you bought says **Bought** in the list, also on another PC where you are si
 
 The sign-in stays on this PC, sealed by Windows. It is in no backup, and is sent to Themely only, when Sidegrid asks what you bought or when Themely wants it for a package that you install or update. To sign out, open your account and press **Sign out**. Sidegrid forgets it at once. To take it back on Themely as well, open Account settings, Security, Connected apps there.
 
-## From a file or a folder
-
-Open [Installed](studio:marketplace/installed), and press **Install from a file**. You can also drop the file on the studio.
-
-A file with a new data source has to be signed by Themely. If you are making one yourself, type its folder under **Or the folder of a package**, and press **Look**. When nobody has signed a package that has code, you press and hold **Hold to install**. Install it only when you trust where you got it.
-
 ## Its screens
 
 Press **Use its screen** to get a copy of your own with **Add to my screens**. When it needs a connection you don't have, Sidegrid says so and offers **Connect**.
@@ -74,18 +72,18 @@ When the screen brings alerts, tick **Add its alerts to mine too** if you want t
 
 ## What is installed
 
-[Installed](studio:marketplace/installed) lists every package on this PC, with what it may do, what it needs and what uses it.
+[Installed](studio:marketplace/installed) lists every package on this PC, with what it may do, what it needs and what uses it. Under **Shared files** are those that somebody exported, or that were a file by themselves.
 
 ## A newer one
 
 Packages from Themely update by themselves. Sidegrid looks two minutes after it starts, and then every six hours. A newer version goes in when it does nothing more than the one you have, and your displays show the old one until the new one is there. **What was updated** under [Installed](studio:marketplace/installed) lists them.
 
-A version that does more waits for you, and [Marketplace](studio:marketplace) has a number on its icon. Press **Update to** beside the package, and read what is new.
+A version that does more waits for you, and [Marketplace](studio:marketplace) has a number on its icon. Press **Update to** beside the package, read what is new, and press **Replace**.
 
 What you bought updates by itself too while you are signed in. When you aren't, or your sign-in ran out, it says **Sign in to update**. One that this account hasn't bought, or that you were paid back for, stays as it is.
 
 - **Look now** looks at once.
-- **Everything is up to date** stands there only when Themely could be asked about each one.
+- **Everything is up to date** stands there only when Themely could be asked about each one. When some packages aren't from Themely, it says **Everything from Themely is up to date**.
 - When one couldn't be updated, it says why. Press **Try again**. Sidegrid tries again by itself too, and after a day it counts in the number on the icon.
 - Switch **Update by themselves** off when you would rather press **Update to** yourself. Sidegrid goes on asking Themely what was taken back.
 

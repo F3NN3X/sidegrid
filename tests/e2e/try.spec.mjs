@@ -95,7 +95,7 @@ test("Preview sends nothing whatever is touched, and a copy for another size is 
 
   await studio.goto(server.studio("edit/desk/one"));
   await giveToken(studio, token);
-  await expect(studio.getByText("Saved, live")).toBeVisible();
+  await expect(studio.getByRole("banner").getByText("Saved, live")).toBeVisible();
   /** All that the page sends and doesn't only ask for. Which values it wants to hear of is no message to anybody. */
   const sent = [];
   studio.on("request", (request) => {

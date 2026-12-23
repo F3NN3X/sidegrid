@@ -140,7 +140,10 @@ export default function Export({ what, onClose }: { what: What; onClose: () => v
             <Field label="Name">
               <Text value={title ?? ""} maxLength={LONGEST} onChange={(event) => setTitle(event.target.value)} />
             </Field>
-            <Field label="Made by" hint="Everybody who gets the file can read this. Left empty, it names nobody.">
+            <Field
+              label="Made by"
+              hint="Everybody who gets the file can read this. Left empty, it says somebody made it."
+            >
               <Text value={author} maxLength={LONGEST} onChange={(event) => setAuthor(event.target.value)} />
             </Field>
             {what.kind === "screen" && mine.length > 0 && (

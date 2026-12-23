@@ -50,7 +50,7 @@ test("a screen is edited, a display shows it at once, and nothing is lost while 
   studio.on("request", (request) => request.method() !== "GET" && sent.push(new URL(request.url()).pathname));
   await studio.goto(server.studio("edit"));
   await giveToken(studio, token);
-  await expect(studio.getByText("Saved, live")).toBeVisible();
+  await expect(studio.getByRole("banner").getByText("Saved, live")).toBeVisible();
   const pages = studio.getByRole("navigation", { name: "Pages of the screen" });
   const rename = async (from, to) => {
     await pages.getByRole("button", { name: from }).dblclick();
@@ -152,12 +152,12 @@ test("a screen is edited, a display shows it at once, and nothing is lost while 
   await pages.getByRole("button", { name: "Morning" }).click();
 
   await server.kill();
-  await expect(studio.getByText("The server is gone")).toBeVisible({ timeout: 15_000 });
+  await expect(studio.getByRole("banner").getByText("The server is gone")).toBeVisible({ timeout: 15_000 });
   await rename("Second", "Evening");
   token = await server.start();
   await giveToken(studio, token);
   await expect(onDisplay("Evening")).toBeVisible({ timeout: 15_000 });
-  await expect(studio.getByText("Saved, live")).toBeVisible({ timeout: 15_000 });
+  await expect(studio.getByRole("banner").getByText("Saved, live")).toBeVisible({ timeout: 15_000 });
   await expect(onDisplay("Morning")).toBeVisible();
   // Its files, and which values it wants to hear of: nothing that does something.
   expect(sent.filter((path) => !/^\/api\/(files|live)\//.test(path))).toEqual([]);
