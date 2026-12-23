@@ -64,7 +64,7 @@
  * has there, and a little inside: a theme's own border can have that colour too. Over the line a theme may have there, and on what it draws.
  */
 .stage.stage.stage.stage [role="button"][tabindex]:focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--ink, currentColor);
   outline-offset: -4px;
 }
 .stage.stage.stage.stage .card[role="button"]:focus-visible {

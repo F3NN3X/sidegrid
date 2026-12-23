@@ -106,7 +106,8 @@
 }
 .list > .more[data-shown] {
   position: static;
-  visibility: visible;
+  /* Seen when the list is: one under open details isn't. */
+  visibility: inherit;
 }
 
 .table > .rows {
