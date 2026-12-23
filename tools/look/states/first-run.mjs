@@ -11,6 +11,7 @@ const answers = {
     title: "Sidegrid 1.4",
     folder: "C:\\Users\\you\\AppData\\Local\\example\\Dashboard",
     program: true,
+    instead: false,
   }),
   "/api/monitors": { monitors },
   "/api/displays": { displays: [] },
@@ -70,6 +71,29 @@ const drawn = (p) =>
 const earlier = (p) => p.getByText("was left alone").waitFor();
 const bar = (p) => p.getByRole("radio", { name: "Example bar" }).check();
 
+const replaced = {
+  ...{ title: "Sidegrid 1.4", folder: "C:\\Users\\you\\AppData\\Local\\example\\Dashboard" },
+  ...{ program: false, instead: true },
+};
+/** After everything was copied from the preview. */
+const came = (name, network, program, before) => ({
+  name,
+  isInApp: true,
+  until: (p) => p.getByRole("heading", { name: "What you made in the preview is here" }),
+  answers: {
+    ...answers,
+    "/api/first-start": {
+      ...{ first: false, earlier: before },
+      came: { from: "C:\\Users\\you\\AppData\\Local\\example.preview\\v2", program },
+    },
+    "/api/network": { ...network, others: true, pc: "LIVING-ROOM", usual: 3922 },
+    "/api/displays": {
+      displays: [...display(1).displays, { ...display(0).displays[0], id: "tablet", title: "Kitchen tablet" }],
+    },
+  },
+  act: (p) => p.getByRole("heading", { name: "The address" }).waitFor(),
+});
+
 export const states = [
   state("welcome", 0, earlier),
   state("welcome-gone", 0, earlier, {
@@ -77,7 +101,16 @@ export const states = [
       title: "InfoPanel Studio",
       folder: `C:\\Users\\${LONG}\\AppData\\Local\\example\\Dashboard`,
       program: false,
+      instead: false,
     }),
+  }),
+  // The one that comes in the place of 1.x.
+  state("welcome-instead", 0, earlier, { "/api/first-start": first(replaced) }),
+  came("came", { port: 3932 }, true),
+  came("came-moved", { port: 3922 }, false, replaced),
+  came("came-long", { port: 3932 }, true, {
+    ...replaced,
+    folder: `C:\\Users\\${LONG}\\AppData\\Local\\example\\Dashboard`,
   }),
   state("welcome-again", 0, undefined, { "/api/first-start": { first: false } }),
   state(

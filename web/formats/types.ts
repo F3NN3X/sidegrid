@@ -9842,6 +9842,10 @@ export interface WireRemote {
    * It has a live connection now.
    */
   connected: boolean;
+  /**
+   * The port where its key was good last. The server left that one, or another program had it, so it has to be let in again. Left out: its key is good.
+   */
+  left?: number;
 }
 /**
  * The answer to DELETE /api/connections/{id} when there is something left for the user to do. Without that it has no body. It is gone here either way.

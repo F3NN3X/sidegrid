@@ -19,7 +19,7 @@ Every answer that isn't good has a reason in it. `code` stays the same, and `say
 | Status | What it means |
 | --- | --- |
 | 400 | The request isn't written right, or doesn't say what to change |
-| 401 | The key is no good: the remote isn't let in, or was sent away |
+| 401 | The key is no good: the remote isn't let in, was sent away, or didn't come along to another port |
 | 403 | The key is good, but this address isn't for a remote |
 | 404 | There is no such display, page, screen or alert |
 | 409 | The page is locked (`locked`), the display is set to show one page only (`fixed`), or there is no island here to show or hide (`island`) |
@@ -51,7 +51,7 @@ The status is 202 until somebody has typed the code, and 404 when the code is to
 { "as": "remote", "id": "phone", "key": "9a41…" }
 ```
 
-Keep the key: nobody can show it again. It is good until you press **Send away** beside the remote, under Screens. When `as` is `display`, it was let in as a display, and its key doesn't open what follows.
+Keep the key: nobody can show it again. It is good until you press **Send away** beside the remote, under Screens, and as long as the remote comes along when Sidegrid moves to another port: some seconds after that, the key of a remote that hasn't shown it at the new port is no good any more, and you let it in again. When `as` is `display`, it was let in as a display, and its key doesn't open what follows.
 
 ## GET /api/control: how it is now
 
@@ -134,7 +134,7 @@ data: {"displays":[…],"alerts":0,"agents":0,"screens":[…],"tests":[…]}
 | `open` | The first one. `every` is how often the server speaks at least, in milliseconds. When nothing comes for three times as long, the connection is dead: open another one |
 | `state` | All of it, as GET /api/control has it: at the start, and whenever any of it changes, at most four times a second |
 | `moved` | The server is at port `to` now, and this connection ends. Connect there |
-| `pair` | The remote was sent away, and this connection ends. Its key is no good any more |
+| `pair` | The remote was sent away, or the server left its port, and this connection ends. Its key is no good any more |
 
 A line that begins with a colon only says that the connection is still there. A remote can have three such connections, and with one more the oldest ends. All remotes together can have 32.
 

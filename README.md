@@ -25,7 +25,7 @@ npm run app:build   the installer
 
 The coding agents of the PC are left alone then too. To try them, set `SIDEGRID_HOME` to a folder with a made-up `.claude` or `.codex` in it. Only a debug build looks at it.
 
-The preview installs beside Sidegrid 1.x, with its own name and data folder.
+The preview installs beside Sidegrid 1.x, with its own name and data folder. `crates/sidegrid-build/app.json` says in one place whether the preview or Sidegrid itself is built.
 
 The weather is from [MET Norway](https://api.met.no) and [Open-Meteo](https://open-meteo.com), both under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 

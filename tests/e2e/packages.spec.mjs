@@ -20,7 +20,7 @@ test.afterAll(() => server?.remove());
 function made(kind, id) {
   const folder = join(server.folder, "made");
   mkdirSync(folder, { recursive: true });
-  execFileSync(join(process.cwd(), "target/debug/sidegrid"), ["new", kind, id], { cwd: folder });
+  execFileSync(join(process.cwd(), "target/debug/sidegrid-cli"), ["new", kind, id], { cwd: folder });
   return join(folder, id);
 }
 

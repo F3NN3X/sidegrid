@@ -8,8 +8,8 @@ import { useFile } from "../files/use.ts";
 import { Line } from "../form/line.tsx";
 import { inApp, restartServer } from "../frame/app.ts";
 import { useDisplays } from "../frame/displays.ts";
+import { choose, isElsewhere, move, stay, useNetwork, wantedOf } from "../frame/network.ts";
 import { useWrong } from "../frame/wrong.ts";
-import { choose, isElsewhere, move, stay, useNetwork, wantedOf } from "./draft.ts";
 import type { Row } from "./rows.ts";
 
 const FIRST = 1024;
@@ -135,9 +135,8 @@ function Move({ state }: { state: ReturnType<typeof useNetwork> }) {
               address too.
             </p>
             <p>
-              A remote keeps its key. Until you give it the new address, it sends that key to whatever program has port{" "}
-              {now.port} by then. If you don't trust that, send the remote away under Screens and let it in again: it
-              gets a new key.
+              So does a remote, such as a Stream Deck or a script. One that doesn't come along at once has to be let in
+              again by its code: its key is no good any more, as another program can have port {now.port} then.
             </p>
           </>
         )}

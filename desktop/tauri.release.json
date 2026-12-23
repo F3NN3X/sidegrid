@@ -5,7 +5,7 @@
       "../target/release/sidegrid-server.exe": "sidegrid-server.exe",
       "../target/release/sidegrid-script-helper.exe": "sidegrid-script-helper.exe",
       "../target/release/sidegrid-hook.exe": "sidegrid-hook.exe",
-      "../target/release/sidegrid.exe": "cli/sidegrid.exe"
+      "../target/release/sidegrid-cli.exe": "cli/sidegrid.exe"
     }
   }
 }

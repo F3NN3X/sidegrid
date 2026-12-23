@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { giveToken, ownServer } from "./server.mjs";
@@ -31,7 +31,7 @@ test("an empty folder leads to a screen that lives on a display, once", async ({
 
   await open();
   await expect(step("Welcome to Sidegrid")).toBeFocused();
-  await expect(page.getByText("Sidegrid 1.4 is on this PC, and was left alone.")).toBeVisible();
+  await expect(page.getByText("What you made in Sidegrid 1.4 was left alone.")).toBeVisible();
   await press("Begin");
   await expect(step("Your values")).toBeFocused();
   await expect(page.getByRole("table", { name: "Right now" })).toContainText(/\d+:\d+/);
@@ -80,4 +80,15 @@ test("an empty folder leads to a screen that lives on a display, once", async ({
   await open();
   await expect(page.getByRole("button", { name: "Example bar, settings" })).toBeVisible();
   await expect(step("Welcome to Sidegrid")).toHaveCount(0);
+
+  // As it is after everything was copied from the preview. It is said once.
+  writeFileSync(join(server.folder, "state/came.json"), JSON.stringify({ from: "C:\\made up", settled: true }));
+  await open();
+  await expect(page.getByRole("heading", { name: "What you made in the preview is here" })).toBeFocused();
+  const over = page.waitForResponse((answer) => answer.request().method() === "DELETE" && answer.ok());
+  await press("Go to Screens");
+  await over;
+  await open();
+  await expect(page.getByRole("button", { name: "Example bar, settings" })).toBeVisible();
+  await expect(page).not.toHaveURL(/first-run/);
 });

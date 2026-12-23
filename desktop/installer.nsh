@@ -1,17 +1,43 @@
 ; The app and its server start each other again, so ending one of them is not enough before their files are replaced or removed.
-; Without a server beside it, it is a version from before there was one, and knows nothing of this.
+; Without a server beside it, it is a version from before there was one, and knows nothing of this. Neither does Sidegrid 1, which has the
+; same name and place: it would open. That one is closed by the installer's own part.
 !macro SIDEGRID_QUIT
   ${If} ${FileExists} "$INSTDIR\sidegrid-server.exe"
   ${AndIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
-    DetailPrint "Closing ${PRODUCTNAME}"
-    ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --quit'
+    ClearErrors
+    GetDLLVersion "$INSTDIR\${MAINBINARYNAME}.exe" $0 $1
+    ; The first number of the version. One that can't be read is taken for ours.
+    IntOp $0 $0 >> 16
+    ${If} ${Errors}
+    ${OrIf} $0 <> 1
+      DetailPrint "Closing ${PRODUCTNAME}"
+      ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --quit'
+    ${EndIf}
   ${EndIf}
+!macroend
+
+; Sidegrid 1 is where this one goes, so its program makes room. Its screens don't. The installer's own page then asks whether to uninstall
+; it first, and that is Sidegrid 1's own uninstaller, whose box for the data takes all of it: so what is chosen there is not to.
+!define SIDEGRID_1_GOES "Sidegrid 1 is on this PC. Sidegrid 2 has the same name and comes in its place, so its program goes.$\r$\n$\r$\nWhat you made with it stays where it is, and nothing in it is changed. To go back later, uninstall Sidegrid 2 and then install Sidegrid 1.4 again.$\r$\n$\r$\nThe installer asks whether to uninstall Sidegrid 1 first. That isn't needed. If you do, leave its box for the application data empty: with it Sidegrid 1 deletes everything you made."
+!define MUI_CUSTOMFUNCTION_GUIINIT SidegridTold
+; This is put in where everything it needs is there already.
+!macro NSIS_HOOK_PREFINISHPAGE
+  Function SidegridTold
+    ${If} $PassiveMode <> 1
+    ${AndIf} ${FileExists} "$INSTDIR\app\*.*"
+    ${AndIf} ${FileExists} "$INSTDIR\sidegrid-agent.exe"
+    ${AndIfNot} ${FileExists} "$INSTDIR\sidegrid-server.exe"
+      StrCpy $ReinstallPageCheck 2
+      MessageBox MB_OKCANCEL|MB_ICONINFORMATION "${SIDEGRID_1_GOES}" IDOK +2
+      Quit
+    ${EndIf}
+  FunctionEnd
 !macroend
 
 !define SIDEGRID_LINES_STAY "Lines of ${PRODUCTNAME} are still in the settings of Claude Code or Codex.$\r$\n$\r$\nClose both. If Sidegrid 1 is on this PC, switch the coding agents off there first. Then choose Retry.$\r$\n$\r$\nCancel goes on without that. Then take out the lines that have sidegrid-hook in them yourself: they are in .claude\settings.json and .codex\hooks.json, in your user folder."
 
 ; The box for the data is below this text, and only says "Delete the application data".
-!define MUI_UNCONFIRMPAGE_TEXT_TOP "This takes Sidegrid off this PC. Your screens, widgets, settings and backups stay, unless you tick the box below: then all of them are deleted too, for good."
+!define MUI_UNCONFIRMPAGE_TEXT_TOP "This takes Sidegrid off this PC. Your screens, widgets, settings and backups stay, unless you tick the box below: then all of them are deleted too, for good. What you made with Sidegrid 1 stays in any case."
 
 ; A program that is in use is waited for, or everything stays as it was: half of a version is worse than the old one.
 AllowSkipFiles off
@@ -30,7 +56,14 @@ AllowSkipFiles off
   !insertmacro SIDEGRID_NO_UPDATE
 !macroend
 
+; Whether the user ticked that box.
+Var SidegridDeletes
+
 !macro NSIS_HOOK_PREUNINSTALL
+  ; What the installer's own part does with the box is to empty the whole folder of this name, here and in the roaming one, and all that
+  ; Sidegrid 1 has is in those. So it never hears of it, whatever comes below.
+  StrCpy $SidegridDeletes $DeleteAppDataCheckboxState
+  StrCpy $DeleteAppDataCheckboxState 0
   !insertmacro SIDEGRID_QUIT
   !insertmacro SIDEGRID_NO_UPDATE
   ; What Sidegrid wrote into the settings of the coding agents goes with it. An update keeps it: the program they start is only replaced.
@@ -53,14 +86,14 @@ AllowSkipFiles off
     DetailPrint "Taking the sidegrid command out of the terminal"
     ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --forget-terminal'
   ${EndIf}
-  ; The user ticked that box. What comes after this goes into a folder that a link in it leads to, and empties that too. This only takes
-  ; the link.
-  ${If} $UpdateMode <> 1
-  ${AndIf} $DeleteAppDataCheckboxState = 1
+  ; Our own program takes away what is ours, and nothing beside it. Of a link in there only the link goes.
+  ${If} $SidegridDeletes = 1
+  ${AndIf} $UpdateMode <> 1
     DetailPrint "Deleting your screens, widgets, settings and backups"
-    nsExec::ExecToLog '"$SYSDIR\cmd.exe" /d /c rd /s /q "$APPDATA\${BUNDLEID}"'
+    nsExec::ExecToLog '"$INSTDIR\sidegrid-server.exe" --forget-data'
     Pop $0
-    nsExec::ExecToLog '"$SYSDIR\cmd.exe" /d /c rd /s /q "$LOCALAPPDATA\${BUNDLEID}"'
-    Pop $0
+    ${If} $0 != 0
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Not everything could be deleted. What is left is in $LOCALAPPDATA\${BUNDLEID}\v2.$\r$\n$\r$\nLeave what is beside that folder: it is Sidegrid 1's." /SD IDOK
+    ${EndIf}
   ${EndIf}
 !macroend

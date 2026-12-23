@@ -11,18 +11,22 @@ path = "src/main.rs"
 [features]
 # Only for trying an update: with a stand-in for the two addresses, and a folder and names of its own. Never in what is shipped, which
 # tools/release/built.mjs looks at.
-trial = ["sidegrid-server/trial"]
+trial = ["sidegrid-build/trial", "sidegrid-server/trial"]
 
 [build-dependencies]
+serde_json = "1"
+sidegrid-build = { path = "../crates/sidegrid-build" }
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-# For the one line that PowerShell is started with.
+# For the one line that PowerShell is started with, and for what a signature says of the file it is for: the updater itself only looks
+# at the version in it.
 base64 = "0.23"
 # Only to say where the updater may be sent on to. It is the one that the updater itself uses.
 reqwest = { version = "0.13", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sidegrid-build = { path = "../crates/sidegrid-build" }
 sidegrid-server = { path = "../crates/sidegrid-server" }
 sidegrid-touch = { path = "../crates/sidegrid-touch" }
 tauri = { version = "2", features = ["devtools", "tray-icon"] }
@@ -31,7 +35,7 @@ tauri-plugin-updater = { version = "2", default-features = false, features = ["r
 webview2-com = "0.39"
 windows = { version = "0.62", features = ["Win32_System_Com", "Win32_UI_Shell"] }
 windows-core = "0.62"
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 # Asks as a page does, without a window.

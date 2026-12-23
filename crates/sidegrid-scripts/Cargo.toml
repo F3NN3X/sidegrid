@@ -11,6 +11,7 @@ name = "sidegrid_scripts"
 rquickjs = { version = "0.15", features = ["loader"] }
 serde = "1"
 serde_json = "1"
+sidegrid-build = { path = "../sidegrid-build" }
 
 [target.'cfg(windows)'.dependencies]
 sha2 = "0.11"
@@ -20,7 +21,7 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Securit
 # Only for the test that shows what the helper cannot reach: a helper that can be asked to try is never shipped.
 probe = ["windows-sys/Wdk_Foundation", "windows-sys/Wdk_System_Registry", "windows-sys/Win32_System_Diagnostics_Debug", "windows-sys/Win32_System_Kernel", "windows-sys/Win32_System_LibraryLoader", "windows-sys/Win32_System_Memory"]
 # For trying an update: another name for the AppContainers, so that removing them leaves the app's alone.
-trial = []
+trial = ["sidegrid-build/trial"]
 
 [dev-dependencies]
 sidegrid-scripts = { path = ".", features = ["probe"] }

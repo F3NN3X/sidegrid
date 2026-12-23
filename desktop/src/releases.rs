@@ -1,6 +1,10 @@
 //! Where updates come from: two addresses that say which versions there are, and the files they name. What they say is only believed when
-//! our key signed the file, for that very version.
+//! our key signed the file, for that very version and as an installer of this app.
+use base64::Engine;
+use base64::prelude::BASE64_STANDARD;
 use serde::Serialize;
+#[cfg(not(feature = "trial"))]
+use sidegrid_build::Updates;
 use sidegrid_server::log;
 use std::cmp::Reverse;
 use std::fs::{self, File};
@@ -32,23 +36,47 @@ struct Place {
     files: Vec<String>,
 }
 
-/// Both are 2.0's own: 1.x reads others.
+/// All of them are 2.0's own: 1.x reads others. The preview and the real one have each their own lists, so neither is ever offered the
+/// other, which would be installed beside it.
 #[cfg(not(feature = "trial"))]
 fn places() -> Vec<Place> {
-    const LISTS: [&str; 2] = [
-        "https://sidegrid.themely.dev/updates/2/",
-        "https://github.com/F3NN3X/sidegrid/releases/download/sidegrid-2-updates/",
-    ];
-    const FILES: [&str; 2] = [
-        "https://sidegrid.themely.dev/updates/2/",
-        "https://github.com/F3NN3X/sidegrid/releases/download/app-",
-    ];
-    let place = |lists: &str| Place {
-        lists: lists.to_string(),
-        files: FILES.map(str::to_string).to_vec(),
-    };
-    LISTS.map(place).into()
+    const GITHUB: &str = "https://github.com/F3NN3X/sidegrid/releases/download/";
+    let Updates { site, lists, .. } = sidegrid_build::UPDATES;
+    let files = [site.to_string(), format!("{GITHUB}app-")];
+    [site.to_string(), format!("{GITHUB}{lists}/")]
+        .map(|lists| Place {
+            lists,
+            files: files.to_vec(),
+        })
+        .into()
 }
+
+/// Whether an address leads to an installer of this app, by its name.
+fn is_its_installer(file: &Url) -> bool {
+    let name = file.path().rsplit('/').next().unwrap_or_default();
+    name.starts_with(&format!("{}_", sidegrid_build::UPDATES.installer))
+}
+
+/// The same by what is signed with the file: its name, as with its version. Only for a signature that was found to be right. One key signs the
+/// preview and the real one, and whoever changes a list can put the one's file in the place of the other's.
+fn is_signed_as_its(signature: &str, version: &str) -> bool {
+    let name = format!(
+        "file:{}_{version}_x64-setup.exe",
+        sidegrid_build::UPDATES.installer
+    );
+    let text = BASE64_STANDARD.decode(signature.trim()).ok();
+    let text = text.and_then(|text| String::from_utf8(text).ok());
+    let said = text.as_deref().and_then(|text| text.lines().nth(2));
+    let said = said.and_then(|said| said.strip_prefix("trusted comment: "));
+    said.is_some_and(|said| said.split('\t').any(|part| part == name))
+}
+
+/// Whether a file that our key signed is for this app. A stand-in calls them what it likes.
+fn is_for_this(update: &Update) -> bool {
+    cfg!(feature = "trial") || is_signed_as_its(&update.signature, &update.version)
+}
+
+const OF_ANOTHER: &str = "what came is signed by us, but isn't an installer of this app";
 
 /// A stand-in on this PC, in a build that only tries updates.
 #[cfg(feature = "trial")]
@@ -121,7 +149,9 @@ async fn ask_one(
     })?;
     let is_ours = |update: &Update| {
         let mut files = place.files.iter();
-        files.any(|start| update.download_url.as_str().starts_with(start))
+        // A stand-in calls them what it likes.
+        let is_named = cfg!(feature = "trial") || is_its_installer(&update.download_url);
+        is_named && files.any(|start| update.download_url.as_str().starts_with(start))
     };
     if found.as_ref().is_some_and(|update| !is_ours(update)) {
         return Err(nobody("it names a file that is somewhere else".to_string()));
@@ -224,10 +254,18 @@ pub async fn fetch(
         why: "it is far too large for Sidegrid".to_string(),
         is_false: true,
     };
-    Ok(bytes.await.ok_or_else(too_large)??)
+    let bytes = bytes.await.ok_or_else(too_large)??;
+    if !is_for_this(update) {
+        return Err(Missed {
+            why: OF_ANOTHER.to_string(),
+            is_false: true,
+        });
+    }
+    Ok(bytes)
 }
 
-/// Opens the installer so that nobody can change it from here on, and then looks whether it is what was signed, for this version.
+/// Opens the installer so that nobody can change it from here on, and then looks whether it is what was signed, for this version
+/// and this app.
 pub fn open(file: &Path, update: &Update) -> Result<File, String> {
     let words = |e: std::io::Error| e.to_string();
     let mut options = File::options();
@@ -239,6 +277,9 @@ pub fn open(file: &Path, update: &Update) -> Result<File, String> {
     let mut bytes = Vec::new();
     opened.read_to_end(&mut bytes).map_err(words)?;
     update.verify(&bytes).map_err(|e| e.to_string())?;
+    if !is_for_this(update) {
+        return Err(OF_ANOTHER.to_string());
+    }
     Ok(opened)
 }
 
@@ -299,4 +340,31 @@ fn an_old_list_hides_nothing_newer() {
         all,
         ["2.1.0-beta.1", "2.0.0", "2.0.0-beta.10", "2.0.0-beta.9"]
     );
+}
+
+#[test]
+fn an_installer_of_the_other_one_is_never_taken() {
+    let name = sidegrid_build::UPDATES.installer;
+    let at = |file: &str| {
+        let address =
+            format!("https://github.com/F3NN3X/sidegrid/releases/download/app-2.0.0/{file}");
+        is_its_installer(&Url::parse(&address).expect("an address"))
+    };
+    assert!(at(&format!("{name}_2.0.0_x64-setup.exe")));
+    for other in ["Sidegrid", "Sidegrid-Preview", "Sidegrid-Trial"] {
+        let file = format!("{other}_2.0.0_x64-setup.exe");
+        assert_eq!(at(&file), other == name, "{file}");
+        // As Tauri's command line writes it.
+        let signed = |about: &str| {
+            BASE64_STANDARD.encode(format!("untrusted comment: x\nRUQ=\n{about}\nAA==\n"))
+        };
+        let about = format!("trusted comment: timestamp:1\tfile:{file}\tversion:2.0.0");
+        assert_eq!(
+            is_signed_as_its(&signed(&about), "2.0.0"),
+            other == name,
+            "{file}"
+        );
+        assert!(!is_signed_as_its(&signed(&about), "2.0.1"));
+    }
+    assert!(!is_signed_as_its("", "2.0.0"));
 }

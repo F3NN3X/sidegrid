@@ -13,6 +13,8 @@ Sidegrid is written anew. What is there so far:
 - Data sources shows what gives the values, and what helps when nothing does.
 - There are screens to start with: for this PC, games, music, streaming, a home server and a quiet clock.
 - The first start leads to a screen with live values on a display in five steps. Settings and Ctrl+K open it again.
+- When 2.0 takes the name Sidegrid, its first start brings over everything you made in the preview, and the preview keeps its own.
+- Uninstalling 2.0 never deletes what you made with Sidegrid 1, also when you have it delete its data.
 - A display is let in by a code, and each has a screen of its own.
 - A display has no pointer, fewer pictures a second, or a picture that moves a little against burn-in when you want that, and loads itself again at night.
 - A display says until when its rules wait after a touch, and that its page is locked. A hold ends either, and a tap there is for what lies under it.

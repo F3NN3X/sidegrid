@@ -1,0 +1,35 @@
+{
+  "is": "preview",
+  "builds": {
+    "preview": {
+      "name": "Sidegrid Preview",
+      "program": "sidegrid-preview",
+      "folder": "dev.themely.sidegrid.preview",
+      "port": 3932,
+      "scripts": "sidegrid.scripts.",
+      "installer": "Sidegrid-Preview",
+      "site": "https://sidegrid.themely.dev/updates/2/",
+      "lists": "sidegrid-2-updates"
+    },
+    "real": {
+      "name": "Sidegrid",
+      "program": "sidegrid",
+      "folder": "dev.themely.sidegrid",
+      "port": 3922,
+      "scripts": "sidegrid.scripts.app.",
+      "installer": "Sidegrid",
+      "site": "https://sidegrid.themely.dev/updates/2/app/",
+      "lists": "sidegrid-2-app-updates"
+    },
+    "trial": {
+      "name": "Sidegrid Trial",
+      "program": "sidegrid-trial",
+      "folder": "dev.themely.sidegrid.trial",
+      "port": 3932,
+      "scripts": "sidegrid.scripts.trial.",
+      "installer": "Sidegrid-Trial",
+      "site": "",
+      "lists": ""
+    }
+  }
+}

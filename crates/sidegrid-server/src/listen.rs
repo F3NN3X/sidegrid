@@ -11,8 +11,8 @@ use std::time::Duration;
 use tokio::net::{TcpListener, TcpSocket, TcpStream};
 use tokio::time::Instant;
 
-/// The preview app's port. The installed 1.x has 3922.
-pub const PORT: u16 = 3932;
+/// Where it is when the settings don't say. The real one has 1.x's, the preview another.
+pub const PORT: u16 = sidegrid_build::THIS.port;
 /// How long the connections of a server that was here before can keep the port.
 pub const CLOSING: Duration = Duration::from_secs(5);
 /// How long after another program had the port it is tried again.

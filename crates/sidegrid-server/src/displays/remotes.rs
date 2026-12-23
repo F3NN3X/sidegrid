@@ -16,10 +16,14 @@ struct Remotes {
 }
 
 impl Displays {
-    pub(super) fn read_remotes(&self) {
-        let _files = lock(&self.files);
+    /// For who holds `files`.
+    fn read_remotes(&self) {
         match self.stored_remotes() {
-            Ok(remotes) => lock(&self.known).remotes = remotes,
+            Ok(remotes) => {
+                let mut known = lock(&self.known);
+                known.remotes = remotes;
+                known.are_remotes_read = true;
+            }
             Err(why) => log::say(&format!("the remotes can't be read: {why:?}")),
         }
     }
@@ -37,11 +41,11 @@ impl Displays {
             let aside = self.store.put_aside(&file, "It can't be read.", 3);
             aside.map_err(|e| Refused::Failed(e.to_string()))?;
         }
-        let known = lock(&self.known);
+        let mut known = lock(&self.known);
         let mut remotes = usable
             .flatten()
             .map_or_else(|| known.remotes.clone(), |found| found.remotes);
-        remotes.retain(|r| !known.gone.contains(&r.key));
+        known.is_behind |= known.leave_remotes(&mut remotes);
         Ok(remotes)
     }
 
@@ -49,6 +53,8 @@ impl Displays {
         self.pair(code, "remote", |hash| {
             let _files = lock(&self.files);
             let mut remotes = self.stored_remotes()?;
+            // The same one, let in again.
+            remotes.retain(|r| r.left.is_none() || r.title != title);
             if remotes.len() >= MOST_REMOTES {
                 return Err(NotIn::Most);
             }
@@ -58,8 +64,10 @@ impl Displays {
                 title: title.to_string(),
                 key: hash.to_string(),
                 since: clock::iso(clock::now()),
+                left: None,
             });
             self.keep_remotes(remotes)?;
+            self.is_here(hash);
             Ok(id)
         })
     }
@@ -71,21 +79,32 @@ impl Displays {
             let mut known = lock(&self.known);
             let at = known.remotes.iter().position(|r| r.id == id);
             let gone = known.remotes.remove(at.ok_or(NotAway::Missing)?);
-            known.gone.insert(gone.key);
-            known.is_behind = true;
+            // One that was left has none any more.
+            if gone.left.is_none() {
+                known.left.retain(|left| left.key != gone.key);
+                known.gone.insert(gone.key);
+                known.is_behind = true;
+            }
         }
         self.end_others();
-        self.without_gone_remotes().map_err(NotAway::NotWritten)
+        let written = self.stored_remotes().and_then(|mut remotes| {
+            remotes.retain(|r| r.id != id);
+            self.keep_remotes(remotes)
+        });
+        written.map_err(NotAway::NotWritten)
     }
 
-    /// Writes the remotes without those that were sent away. For who holds `files`.
+    /// Writes the remotes without the keys that are gone. For who holds `files`.
     fn without_gone_remotes(&self) -> Result<(), Refused> {
         self.keep_remotes(self.stored_remotes()?)
     }
 
     /// The same when it couldn't be done yet: else one of them is let in again at the next start. That it couldn't was said when it was
-    /// sent away. For who holds `files`.
+    /// sent away. Also reads them when that couldn't be done. For who holds `files`.
     pub(super) fn catch_up(&self) {
+        if !lock(&self.known).are_remotes_read {
+            self.read_remotes();
+        }
         let is_behind = lock(&self.known).is_behind;
         if is_behind {
             let _ = self.without_gone_remotes();
@@ -105,7 +124,7 @@ impl Displays {
         {
             let mut known = lock(&self.known);
             known.remotes = file.remotes;
-            known.is_behind = false;
+            (known.is_behind, known.are_remotes_read) = (false, true);
         }
         self.end_others();
         Ok(())

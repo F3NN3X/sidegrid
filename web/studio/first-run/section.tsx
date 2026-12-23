@@ -20,6 +20,7 @@ import { monitorsOf, useMonitors } from "../pick/screen/sizes.tsx";
 import { startsOf, widgetsOf } from "../pick/screen/starts.tsx";
 import { SENSORS, useStates } from "../pick/sensors/states.ts";
 import { onServer } from "../server.ts";
+import { Came } from "./came.tsx";
 import { type Chosen, NOTHING, sizeOf, THIS_PC } from "./chosen.ts";
 import { Display } from "./display.tsx";
 import styles from "./first-run.module.css";
@@ -180,6 +181,7 @@ export default function FirstRun() {
     return "Next";
   };
   const { head: title, lead } = STEPS[at] as (typeof STEPS)[number];
+  if (known?.came && !isFirst) return <Came came={known.came} earlier={known.earlier} />;
   return (
     <>
       <Top title="First start">

@@ -203,6 +203,50 @@ fn at_a_start_at_another_port_no_display_is_let_in_with_its_key() {
     assert!(is_known(other.port, &key) && left(&other) == [Value::Null]);
 }
 
+/// A remote's key is as good as a display's: whoever has the port before hears it.
+#[test]
+fn a_remote_that_stays_behind_has_to_be_let_in_again() {
+    let mut server = Server::start("remotes-move");
+    let let_in = |server: &Server, title: &str| {
+        let (code, secret) = server.wait();
+        let done = server.let_in("remotes", &code, &json!({ "title": title }));
+        assert_eq!(done.status, 201);
+        let key = support::told(&server.fetch(&secret));
+        format!("Bearer {}", key["key"].as_str().expect("a key"))
+    };
+    let is_in = |port, key: &str| at(port, "GET", "/api/control", key).status == 200;
+    let left = |server: &Server| {
+        let told = support::told(&server.as_app("GET", "/api/remotes", &[], b""));
+        let all = told["remotes"].as_array().expect("a list").iter();
+        all.map(|remote| remote["left"].clone()).collect::<Vec<_>>()
+    };
+    let (awake, asleep) = (let_in(&server, "Awake"), let_in(&server, "Asleep"));
+    let first = server.port;
+    assert!(is_in(first, &awake) && is_in(first, &asleep));
+    assert_eq!(go(&mut server, free()).status, 200);
+    assert!(is_in(server.port, &awake));
+    until_free(first);
+    assert!(is_in(server.port, &awake) && !is_in(server.port, &asleep));
+    assert_eq!(left(&server), [Value::Null, first.into()]);
+    let again = let_in(&server, "Asleep");
+    assert!(is_in(server.port, &again));
+    assert_eq!(left(&server), [Value::Null, Value::Null]);
+
+    // Killed before the next port is given up: as with a display, nobody knows then who came along.
+    let second = server.port;
+    assert_eq!(go(&mut server, free()).status, 200);
+    server.child.kill().expect("killed");
+    server.child.wait().expect("ended");
+    let last = Server::at(server.root.clone(), server.port);
+    assert!(!is_in(last.port, &awake) && !is_in(last.port, &again));
+    assert_eq!(left(&last), [Value::from(second), second.into()]);
+    let away = last.as_app("DELETE", "/api/remotes/asleep", &[], b"");
+    assert_eq!(away.status, 204);
+    assert_eq!(left(&last), [second], "the other one is still told of");
+    let kept = std::fs::read_to_string(server.root.join("state/remotes.json"));
+    assert!(!kept.expect("the file").contains("sha256:"));
+}
+
 /// Stopped, and killed, before the port that it left is given up.
 #[test]
 fn who_has_not_come_along_when_the_server_ends_has_to_be_let_in_again() {

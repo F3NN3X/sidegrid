@@ -9,6 +9,8 @@ const USAGE: &str = "usage: sidegrid-server [--app <pid> [program]]
           takes what Sidegrid wrote out of the settings of the coding agents, before it is taken off this PC
        sidegrid-server --forget-scripts
           removes what Windows keeps for the scripts of packages, before it is taken off this PC
+       sidegrid-server --forget-data
+          deletes everything Sidegrid 2 keeps on this PC: screens, settings and backups. Nothing of Sidegrid 1
   SIDEGRID_DATA_DIR  the data folder
   SIDEGRID_PORT      the port, 0 for one that is free
   SIDEGRID_SOURCES   the only sources to read, such as clock,sensor-api
@@ -39,10 +41,28 @@ fn forget_agents() -> ExitCode {
     }
 }
 
+/// For good: the user ticked the box in the uninstaller.
+fn forget_data() -> ExitCode {
+    let done = match folder::local() {
+        Some(local) => folder::forget(&sidegrid_build::THIS, &local),
+        None => Err("nobody says where the app data is".into()),
+    };
+    match done {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(why) => {
+            eprintln!("{why}");
+            ExitCode::from(serve::CANNOT)
+        }
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     if args == ["--forget-agents"] {
         return forget_agents();
+    }
+    if args == ["--forget-data"] {
+        return forget_data();
     }
     if args == ["--forget-scripts"] {
         return match sidegrid_scripts::remove_all_containers() {

@@ -10,6 +10,7 @@ mod text;
 
 pub use requests::{End, Over, Requests, Waiting};
 
+use crate::came::Came;
 use crate::store::{Store, disk};
 use crate::values::Values;
 use lines::Start;
@@ -48,7 +49,7 @@ pub enum NotSwitched {
     Why(String),
 }
 
-fn switch(root: &Path) -> Switch {
+fn switch(root: &Path, before: Option<PathBuf>) -> Switch {
     let own = std::env::current_exe().unwrap_or_default();
     // A test runs the server from a folder of its own.
     let set = std::env::var_os("SIDEGRID_HOOK_PROGRAM").filter(|_| cfg!(debug_assertions));
@@ -58,6 +59,7 @@ fn switch(root: &Path) -> Switch {
         start: Start {
             program: set.map_or_else(beside, PathBuf::from),
             data: root.to_path_buf(),
+            before,
             by_powershell: shell::bash().is_none(),
         },
     }
@@ -76,7 +78,7 @@ impl Agents {
     pub fn open(store: Arc<Store>, values: Arc<Values>) -> Self {
         let kept = read(store.own_file(switch::NAME).ok().flatten());
         let agents = Self {
-            switch: switch(store.root()),
+            switch: switch(store.root(), Came::read(store.root()).map(|came| came.from)),
             kept: Mutex::new(kept.clone()),
             store,
             values,
@@ -344,7 +346,8 @@ pub fn forget(root: &Path) -> Vec<String> {
         let done = disk::write(root, &file, &written(kept));
         done.map_err(|e| format!("{} can't be written: {e}", file.display()))
     };
-    let switch = switch(root);
+    // What the preview wrote goes with the preview.
+    let switch = switch(root, None);
     let _ = disk::remove(root, &key::file(root));
     let mut not_done: Vec<String> = Vec::new();
     for agent in Agent::ALL {

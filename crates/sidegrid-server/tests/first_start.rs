@@ -76,10 +76,33 @@ fn an_earlier_sidegrid_is_named_and_left_alone() {
     );
     fs::create_dir_all(&data).expect("a folder");
     let server = start(folder("earlier"));
-    let found =
-        json!({ "title": "Sidegrid 1.4", "folder": data.display().to_string(), "program": false });
+    let found = json!({ "title": "Sidegrid 1.4", "folder": data.display().to_string(), "program": false,
+        "instead": sidegrid_build::IS_REAL });
     assert_eq!(known(&server)["earlier"], found);
     assert_eq!(fs::read_dir(&data).expect("the folder").count(), 0);
+    let is_there = || known(&server)["earlier"]["program"] == json!(true);
+    // Sidegrid 2 has the same name and place, and what it is put over stays beside it.
+    let home = earlier.join("Sidegrid");
+    fs::create_dir_all(home.join("app")).expect("a folder");
+    assert!(is_there());
+    fs::write(home.join("sidegrid-server.exe"), "").expect("a file");
+    assert!(!is_there());
     drop(server);
     let _ = fs::remove_dir_all(&earlier);
+}
+
+#[test]
+fn what_came_from_the_preview_is_told_until_the_user_is_through() {
+    let root = folder("came");
+    fs::create_dir_all(root.join("mine/screens")).expect("a folder");
+    fs::create_dir_all(root.join("state")).expect("a folder");
+    let came = json!({ "from": r"C:\made up\v2" });
+    fs::write(root.join("state/came.json"), came.to_string()).expect("a file");
+    let server = Server::on(root);
+    assert!(!is_first(&server));
+    let told = json!({ "from": r"C:\made up\v2", "program": false });
+    assert_eq!(known(&server)["came"], told);
+    let over = server.as_app("DELETE", "/api/first-start", &[], b"");
+    assert_eq!(over.status, 204);
+    assert_eq!(known(&server)["came"], Value::Null);
 }

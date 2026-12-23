@@ -31,15 +31,12 @@ use windows_sys::Win32::System::Threading::{CreateMutexW, ReleaseMutex, WaitForS
 
 /// What the name of every AppContainer of ours begins with. A build for tests has another, and so has every debug build, so that
 /// removing theirs leaves the app's alone.
-const PREFIX: &str = if cfg!(feature = "probe") {
-    "sidegrid.scripts.test."
-} else if cfg!(feature = "trial") {
-    "sidegrid.scripts.trial."
-} else if cfg!(debug_assertions) {
-    "sidegrid.scripts.test."
-} else {
-    "sidegrid.scripts."
-};
+const PREFIX: &str =
+    if cfg!(feature = "probe") || (cfg!(debug_assertions) && !cfg!(feature = "trial")) {
+        "sidegrid.scripts.test."
+    } else {
+        sidegrid_build::THIS.scripts
+    };
 /// The letters of the hash after it: 160 bits, and with the longer prefix still under the 64 letters Windows takes.
 const HASH: usize = 40;
 
@@ -63,7 +60,7 @@ fn is_ours(moniker: &str) -> bool {
     begins_with(PREFIX, moniker)
 }
 
-/// Whether it is one of the build that has this prefix. The app's is the beginning of the others, but a hash has no dot in it.
+/// Whether it is one of the build that has this prefix. The preview's is the beginning of the others, but a hash has no dot in it.
 fn begins_with(prefix: &str, moniker: &str) -> bool {
     moniker
         .strip_prefix(prefix)
@@ -330,8 +327,8 @@ mod tests {
             assert!(!is_ours(other), "{other}");
         }
         // Neither the app nor a build for tests takes the other's for its own.
-        let all = ["", "test.", "trial."].map(|kind| format!("sidegrid.scripts.{kind}"));
-        assert!(PREFIX != all[0] && all.iter().any(|prefix| prefix == PREFIX));
+        let all = ["", "app.", "test.", "trial."].map(|kind| format!("sidegrid.scripts.{kind}"));
+        assert!(PREFIX != all[0] && PREFIX != all[1] && all.iter().any(|prefix| prefix == PREFIX));
         for prefix in &all {
             let name = format!("{prefix}{}", &one[PREFIX.len()..]);
             assert!(name.len() <= 64, "Windows takes no longer one: {name}");

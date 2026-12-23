@@ -115,10 +115,12 @@ pub struct Taken {
     pub own: Option<String>,
 }
 
-/// Whether a program isn't there. Only one on a drive is looked for: nothing is asked of another PC because a file names it.
+/// Whether a program isn't there, or is only what is left of 1.x in a folder that Sidegrid 2 was put into: its server is beside it then. Only
+/// one on a drive is looked for: nothing is asked of another PC because a file names it.
 fn is_gone(program: &str) -> bool {
     let is_on_a_drive = program.as_bytes().get(1) == Some(&b':');
-    is_on_a_drive && !Path::new(program).is_file()
+    let program = Path::new(program);
+    is_on_a_drive && !(program.is_file() && !program.with_file_name("sidegrid-server.exe").exists())
 }
 
 /// The same file with this command where 1.x has a line below the prompt that runs none of the user's. Only that one is swapped: what

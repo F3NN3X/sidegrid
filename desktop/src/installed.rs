@@ -10,8 +10,14 @@ pub fn folder(name: &str) -> Option<PathBuf> {
         return None;
     }
     let own = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    let listed = listed(name)?.canonicalize();
+    (listed.ok()? == own.canonicalize().ok()?).then_some(own)
+}
+
+/// Where the installer put the program with this name, as Windows has it in its list.
+pub fn listed(name: &str) -> Option<PathBuf> {
     let line = registry::read(&format!(r"{KEY}\{name}"), "UninstallString");
     let line = String::from_utf16(&line.ok()??.units).ok()?;
-    let listed = Path::new(line.trim_matches('"')).parent()?.canonicalize();
-    (listed.ok()? == own.canonicalize().ok()?).then_some(own)
+    let folder = Path::new(line.trim_matches('"')).parent()?;
+    Some(folder.to_path_buf())
 }

@@ -308,6 +308,26 @@ pub fn keep_script(root: &Path, widget: &Doc, script: &[u8]) -> std::io::Result<
     Ok(())
 }
 
+/// What a mark says. None for one that nobody here wrote like this: the names in it are given here, and are no paths.
+fn read_mark(json: &[u8]) -> Option<Mark> {
+    let is_name = |name: &str| !name.contains(['/', '\\', ':']);
+    let mark: Mark = serde_json::from_slice(json).ok()?;
+    let is_ours = disk::is_new(&mark.new) && number(&mark.old).is_some();
+    (is_ours && is_name(&mark.new) && is_name(&mark.old)).then_some(mark)
+}
+
+/// What [`recover`] puts in the place of a document that has no file, without doing it. `file` is where that is missing.
+pub fn comes_back(root: &Path, doc: &Doc, file: &Path) -> std::io::Result<Option<Vec<u8>>> {
+    let mark = disk::read(root, &mark_of(root, doc))?;
+    let Some(mark) = mark.and_then(|json| read_mark(&json)) else {
+        return Ok(None);
+    };
+    if disk::is_missing(&file.with_file_name(&mark.new)) {
+        return Ok(None);
+    }
+    disk::read(root, &folder(root, doc).join(&mark.old))
+}
+
 /// The documents that have a mark.
 pub fn marked(root: &Path) -> Vec<Doc> {
     let names = disk::names(root, &root.join(MARKS)).unwrap_or_default();
@@ -323,12 +343,7 @@ pub fn recover(root: &Path, doc: &Doc) -> Result<(), Refused> {
     let Some(json) = disk::read(root, &mark_of(root, doc)).map_err(refused)? else {
         return Ok(());
     };
-    let mark: Option<Mark> = serde_json::from_slice(&json).ok();
-    // Names that are given here, and no paths.
-    let is_name = |name: &str| !name.contains(['/', '\\', ':']);
-    let mark = mark.filter(|m| disk::is_new(&m.new) && number(&m.old).is_some());
-    let mark = mark.filter(|m| is_name(&m.new) && is_name(&m.old));
-    let Some(mark) = mark else {
+    let Some(mark) = read_mark(&json) else {
         let _ = disk::remove(root, &mark_of(root, doc));
         return Ok(());
     };

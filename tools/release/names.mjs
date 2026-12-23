@@ -1,15 +1,28 @@
 // What a release of 2.0 is called, and what it may touch. 1.x is in the same repository, and its app reads two lists of its own: whatever
 // GitHub calls the latest release, and the release `updater-beta`, both for a file `latest.json`. Everything here that writes to GitHub
-// asks `own` first, and that knows only the names of 2.0.
+// asks `own` first, and that knows only the names of 2.0. The preview and the real one have each their own list and installer:
+// crates/sidegrid-build/app.json says which of them is built.
+//   node tools/release/names.mjs built|installer <version>    how the bundler calls the installer, and how a release does
+import { readFileSync } from "node:fs";
+
 export const REPO = "F3NN3X/sidegrid";
-/** The release that holds the lists. The app asks for them by this name (desktop/src/updater.rs). */
-export const LISTS = "sidegrid-2-updates";
+const { is, builds } = JSON.parse(
+  readFileSync(new URL("../../crates/sidegrid-build/app.json", import.meta.url), "utf8"),
+);
+export const BUILDS = builds;
+/** The one that is built. */
+export const THIS = builds[is];
+export const IS_REAL = is === "real";
+/** The release that holds the lists. The app asks for them by this name (desktop/src/releases.rs). */
+export const LISTS = THIS.lists;
 const TAG = /^app-(2\.\d+\.\d+(?:-(?:alpha|beta)\.\d+)?)$/;
 const LIST = /^(stable|beta)\.json$/;
 
 export const tagOf = (version) => `app-${version}`;
 /** GitHub makes dots of spaces, so there are none. */
-export const installerOf = (version) => `Sidegrid-Preview_${version}_x64-setup.exe`;
+export const installerOf = (version) => `${THIS.installer}_${version}_x64-setup.exe`;
+/** The bundler makes it of the program's name. */
+export const builtOf = (version) => `${THIS.name}_${version}_x64-setup.exe`;
 export const addressOf = (version) =>
   `https://github.com/${REPO}/releases/download/${tagOf(version)}/${installerOf(version)}`;
 
@@ -75,4 +88,11 @@ export function newsOf(changelog, version) {
   const all = changelog.replaceAll("\r\n", "\n").split(/^## /m).slice(1);
   const part = all.find((one) => one.split(/[\s,]/, 1)[0] === version);
   return part ? part.slice(part.indexOf("\n")).trim() : "";
+}
+
+if (import.meta.main) {
+  const [what, version] = process.argv.slice(2);
+  const known = { built: builtOf, installer: installerOf };
+  versionOf(tagOf(version));
+  console.log(known[what](version));
 }

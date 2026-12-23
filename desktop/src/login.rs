@@ -7,6 +7,44 @@ use std::path::Path;
 
 const KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 
+/// Whether a line there starts this program, wherever that is.
+fn starts(line: &[u16], program: &str) -> bool {
+    let line = String::from_utf16_lossy(line).to_lowercase();
+    let end = format!("\\{}.exe", program.to_lowercase());
+    let own = line.trim_start().trim_start_matches('"');
+    own.split('"').next().is_some_and(|own| own.ends_with(&end))
+}
+
+/// Windows doesn't start this other one any more. What isn't its own line stays.
+pub fn forget(name: &str, program: &str) {
+    let is_its = |line: &Text| starts(&line.units, program);
+    let line = registry::read(KEY, name).ok().flatten();
+    if line.is_some_and(|line| is_its(&line))
+        && let Err(e) = registry::write(KEY, name, None)
+    {
+        log::say(&format!("Windows still starts {name}: {e}"));
+    }
+}
+
+#[test]
+fn only_its_own_line_is_the_previews() {
+    let is_its = |line: &str| {
+        let line: Vec<u16> = line.encode_utf16().collect();
+        starts(&line, "sidegrid-preview")
+    };
+    assert!(is_its(
+        r#""C:\Local\Sidegrid Preview\sidegrid-preview.exe" --hidden"#
+    ));
+    for other in [
+        r#""C:\Local\Sidegrid\sidegrid.exe" --hidden"#,
+        r#""C:\mine.exe" "C:\Local\sidegrid-preview.exe""#,
+        r#""C:\mine-sidegrid-preview.exe""#,
+        "",
+    ] {
+        assert!(!is_its(other), "{other}");
+    }
+}
+
 /// Makes Windows do what the settings say. `name` is the program's.
 pub fn follow(root: &Path, name: &str) {
     // On a folder of its own it is a try, and Windows would start it on the real one.

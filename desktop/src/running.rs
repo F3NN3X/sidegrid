@@ -38,6 +38,11 @@ pub fn server(root: &Path) -> Option<(Process, Run)> {
     ours.then_some((process, run))
 }
 
+/// Whether the server of another folder has this port. Nothing is touched there.
+pub fn has_port(root: &Path, port: u16) -> bool {
+    run_file::read(root).is_some_and(|run| run.port == port && port::owns(port, run.pid))
+}
+
 fn is_server(program: &Path) -> bool {
     let name = program.file_name();
     name.is_some_and(|name| name.eq_ignore_ascii_case(PROGRAM))
