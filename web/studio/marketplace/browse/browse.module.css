@@ -1,0 +1,29 @@
+.browse {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 100%;
+}
+
+/* What is said where nothing is has the middle of it. */
+.browse > :last-child {
+  flex-grow: 1;
+  align-content: start;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.tools > input {
+  flex: 0 1 300px;
+  min-width: 160px;
+}
+
+.tools > span {
+  flex: 0 1 180px;
+  width: auto;
+}

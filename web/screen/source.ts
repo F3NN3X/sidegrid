@@ -100,7 +100,8 @@ async function stream(ask: Ask, name: string, stop: AbortSignal): Promise<Playab
   return answer.ok ? { address: ((await answer.json()) as WireStreamAddress).address } : undefined;
 }
 
-async function file(ask: Ask, path: string | undefined, stop?: AbortSignal): Promise<Blob | undefined> {
+/** A picture at a path of the server, when it is its turn. */
+export async function file(ask: Ask, path: string | undefined, stop?: AbortSignal): Promise<Blob | undefined> {
   if (path === undefined || stop?.aborted) return undefined;
   return inTurn(() => loaded(ask, path, stop), stop);
 }

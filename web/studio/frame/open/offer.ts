@@ -1,5 +1,5 @@
 // Installing a package: what is chosen is looked at by the server, the user says yes to what it may do, and then it goes in.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { WireError, WireOffer } from "../../../formats/types.ts";
 import { ask, send } from "../../server.ts";
 import { say } from "../messages.tsx";
@@ -64,17 +64,24 @@ export function useOffer(after?: () => void, onInstalled?: (offer: WireOffer) =>
     if (done instanceof Response || !AGAIN.includes(done.code)) setOffer(undefined);
   };
 
+  /** Which question is the last one: a package can take a while to come, and the user may not want it any more. */
+  const last = useRef(0);
+  const letGo = (one: WireOffer) => void ask(`/api/package-offers/${one.offer}`, { method: "DELETE" }).catch(() => {});
+
   const cancel = () => {
+    last.current += 1;
     setOffer(undefined);
     setSaid(undefined);
-    if (offer) ask(`/api/package-offers/${offer.offer}`, { method: "DELETE" }).catch(() => {});
+    if (offer) letGo(offer);
   };
 
   const choose = async (doing: () => Promise<Response>) => {
     cancel();
+    const mine = last.current;
     const answer = await act("Looking at it…", doing);
     if (!(answer instanceof Response)) return;
     const chosen = (await answer.json()) as WireOffer;
+    if (mine !== last.current) return letGo(chosen);
     setOffer(chosen);
     // Only a newer one that does nothing more goes in as it is.
     if (chosen.ask === "no") await install(chosen, false);

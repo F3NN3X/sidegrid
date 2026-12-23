@@ -14,6 +14,7 @@ export const OF_SECTION: Readonly<Record<string, string>> = {
   builder: "own-widgets",
   library: "library",
   marketplace: "packages",
+  "marketplace/installed": "packages/what-is-installed",
   rules: "sidegrid/rules",
   "rules/alerts": "alerts",
   "rules/island": "island",

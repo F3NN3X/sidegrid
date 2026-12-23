@@ -1,18 +1,16 @@
 // What is dropped on the window, wherever that is, or chosen with File › Open a file. It says what it is, and what it may do, before anything is
 // written.
 import { useEffect, useMemo, useState } from "react";
-import type { WireAddedFile, WireOffer } from "../../../formats/types.ts";
+import type { WireAddedFile } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { ask } from "../../server.ts";
 import { say } from "../messages.tsx";
+import { InstallDialog } from "./install.tsx";
 import { kindOf } from "./media.ts";
-import { offerFile, type Said, useOffer, whyNot } from "./offer.ts";
+import { offerFile, type Said, whyNot } from "./offer.ts";
 import styles from "./package-question.module.css";
-import { PackageQuestion } from "./package-question.tsx";
-import { takeFocus, UseScreen } from "./use-screen.tsx";
-import { UseWidget } from "./use-widget.tsx";
 import { Why } from "./why.tsx";
 
 /** The most the server takes. Of one that is larger it only says so when all of it was sent. */
@@ -64,64 +62,16 @@ interface OneProps {
 }
 
 function OfPackage({ file, about, onClose }: OneProps) {
-  const [done, setDone] = useState<WireOffer>();
-  const { offer, said, busy, choose, install, cancel } = useOffer(undefined, setDone);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: once for each file.
-  useEffect(() => void choose(() => offerFile(file)), [file]);
-  const close = () => {
-    cancel();
-    onClose();
-  };
-  const screens = done?.inside.screens ?? [];
-  const alone = done && widgetAlone(done);
-  const isAsking = offer && offer.ask !== "no" && !done;
   return (
-    <Dialog
+    <InstallDialog
       help="files-and-backups/bring-in-a-file"
-      title={done ? `${done.title} is installed` : "Open a file"}
-      onClose={close}
-      foot={
-        isAsking ? undefined : (
-          <Button ref={done ? takeFocus : undefined} onClick={close}>
-            {done && screens.length > 0 ? "Not now" : "Close"}
-          </Button>
-        )
-      }
-    >
-      {!done && <p className={styles.about}>{about}</p>}
-      {busy && <Note kind="status">{busy}</Note>}
-      {said && <Why said={said} />}
-      {isAsking && (
-        <PackageQuestion
-          key={offer.offer}
-          isBare
-          offer={offer}
-          busy={busy !== ""}
-          onYes={(remove) => install(offer, true, remove)}
-          onNo={close}
-        />
-      )}
-      {done && alone && <UseWidget offer={done} {...alone} onDone={onClose} />}
-      {done && !alone && screens.length === 0 && (
-        <p>
-          {done.inside.widgets.length > 0
-            ? "Its widgets are among the others now, in Edit and under Widgets."
-            : "You find it in the Marketplace, with all that is installed."}
-        </p>
-      )}
-      {done &&
-        screens.map(({ id }, at) => (
-          <UseScreen key={id} name={`${done.id}/${id}`} isNext={at === 0} onDone={onClose} />
-        ))}
-    </Dialog>
+      title="Open a file"
+      about={about}
+      of={file}
+      get={() => offerFile(file)}
+      onClose={onClose}
+    />
   );
-}
-
-/** The widget that is all there is in a file somebody gave. */
-function widgetAlone({ id, inside: { widgets, themes, screens, plugin } }: WireOffer) {
-  const [own, ...more] = widgets;
-  const isAlone = own && ![more, themes, screens].some(({ length }) => length > 0) && !plugin;
-  return isAlone && id.startsWith("shared.") ? { name: `${id}/${own.id}`, title: own.title } : undefined;
 }
 
 const inWords = (bytes: number) =>

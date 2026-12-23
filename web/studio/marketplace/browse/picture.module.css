@@ -1,0 +1,39 @@
+.picture {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  background: var(--key-up);
+  color: var(--dim);
+}
+
+.picture > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cover {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  --icon: 30px;
+}
+
+.icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  --icon: 18px;
+}
+
+.whole {
+  width: 100%;
+  min-height: 160px;
+  border-radius: 10px;
+  --icon: 30px;
+}
+
+.whole > img {
+  height: auto;
+}

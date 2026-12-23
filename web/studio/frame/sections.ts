@@ -50,7 +50,13 @@ export const SECTIONS: readonly [Section, ...Section[]] = [
     load: () => import("../builder/section.tsx"),
   },
   { id: "library", title: "Library", icon: "library", load: () => import("../library/section.tsx") },
-  { id: "marketplace", title: "Marketplace", icon: "marketplace", load: () => import("../marketplace/section.tsx") },
+  {
+    id: "marketplace",
+    title: "Marketplace",
+    icon: "marketplace",
+    parts: ["installed"],
+    load: () => import("../marketplace/section.tsx"),
+  },
   {
     id: "rules",
     title: "Rules",

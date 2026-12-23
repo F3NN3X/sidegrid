@@ -1,7 +1,7 @@
 import { Button } from "../../ui/button.tsx";
 import { Note } from "../../ui/note.tsx";
 import { useAround } from "../draw/around.ts";
-import { go } from "../frame/address.ts";
+import { toPackage } from "../frame/open/to-package.ts";
 
 /** The package that brings this command or value, when it can't be used now. */
 function useGone(name: string): { id: string; isMissing: boolean } | undefined {
@@ -17,7 +17,7 @@ export function ToPackage({ name }: { name: string }) {
   const gone = useGone(name);
   if (!gone) return null;
   return (
-    <Button onClick={() => go("marketplace", gone.id)}>
+    <Button onClick={() => toPackage(gone)}>
       {gone.isMissing ? "Install it in the Marketplace" : "Look in the Marketplace"}
     </Button>
   );
