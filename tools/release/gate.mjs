@@ -31,12 +31,18 @@ export function wrongWithCheck(commit) {
   return how === "success" ? [] : [`check on main says "${how}" for ${commit}: ${last.html_url}`];
 }
 
-/** Whether the last night that ran to its end was green. */
-export function wrongWithNight() {
-  const path = `repos/${REPO}/actions/workflows/nightly.yml/runs?branch=main&status=completed&per_page=1`;
-  const [last] = JSON.parse(gh("api", path)).workflow_runs;
-  if (!last) return ["no night has run on main"];
-  return last.conclusion === "success" ? [] : [`the last night says "${last.conclusion}": ${last.html_url}`];
+/** 2.0's first day with a night. Before it the file of that name was 1.x's. */
+const FIRST_NIGHT = "2026-12-23";
+
+/** Whether the last night that ran was green. One that skipped itself ran nothing, so it says nothing. */
+export function wrongWithNight(api = (path) => JSON.parse(gh("api", path))) {
+  const runs = `repos/${REPO}/actions/workflows/nightly.yml/runs?branch=main&status=completed&created=%3E%3D${FIRST_NIGHT}&per_page=100`;
+  for (const run of api(runs).workflow_runs) {
+    if (run.conclusion !== "success") return [`the last night says "${run.conclusion}": ${run.html_url}`];
+    const { jobs } = api(`repos/${REPO}/actions/runs/${run.id}/jobs?per_page=100`);
+    if (jobs.some((job) => job.name === "check" && job.conclusion === "success")) return [];
+  }
+  return ["no night has run on main"];
 }
 
 if (import.meta.main) {

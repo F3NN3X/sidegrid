@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { wrongWithNight } from "../release/gate.mjs";
 import { isDue } from "./due.mjs";
 import { failedLines, tell } from "./issue.mjs";
 
@@ -10,12 +11,36 @@ const env = {
   GITHUB_SHA: "new",
 };
 
-test("a night runs by the clock only when main has changed since the last green one", () => {
-  const last = (head_sha) => () => ({ workflow_runs: head_sha ? [{ head_sha }] : [] });
-  expect(isDue(env, last("new"))).toBe(false);
-  expect(isDue(env, last("old"))).toBe(true);
+test("a night is skipped only when the last one was green and of this commit", () => {
+  const last = (head_sha, conclusion) => () => ({ workflow_runs: head_sha ? [{ head_sha, conclusion }] : [] });
+  expect(isDue(env, last("new", "success"))).toBe(false);
+  // Red after green: the last one counts, not an older green one of the same commit.
+  expect(isDue(env, last("new", "failure"))).toBe(true);
+  expect(isDue(env, last("new", "cancelled"))).toBe(true);
+  expect(isDue(env, last("old", "success"))).toBe(true);
   expect(isDue(env, last())).toBe(true);
-  expect(isDue({ ...env, GITHUB_EVENT_NAME: "workflow_dispatch" }, last("new"))).toBe(true);
+  expect(isDue({ ...env, GITHUB_EVENT_NAME: "workflow_dispatch" }, last("new", "success"))).toBe(true);
+});
+
+/** GitHub with these runs, the newest first, each with whether its check ran. */
+const nights =
+  (...runs) =>
+  (path) => {
+    const id = /runs\/(\d+)\/jobs/.exec(path)?.[1];
+    if (id) return { jobs: [{ name: "check", conclusion: runs[id].ran ? "success" : "skipped" }] };
+    const since = /created=%3E%3D([\d-]+)/.exec(path)?.[1] ?? "";
+    const all = runs.map((run, id) => ({ id, conclusion: "success", created_at: "2026-12-30T00:23:00Z", ...run }));
+    return { workflow_runs: all.filter((run) => run.created_at >= since) };
+  };
+
+test("a release asks the last night that ran, and neither a skipped one nor 1.x's is one", () => {
+  const none = ["no night has run on main"];
+  const old = { ran: true, created_at: "2026-12-20T23:35:27Z" };
+  expect(wrongWithNight(nights())).toEqual(none);
+  expect(wrongWithNight(nights({ ran: false }))).toEqual(none);
+  expect(wrongWithNight(nights(old))).toEqual(none);
+  expect(wrongWithNight(nights({ ran: false }, { ran: true }))).toEqual([]);
+  expect(wrongWithNight(nights({ ran: false }, { ran: true, conclusion: "failure" }))[0]).toMatch(/"failure"/);
 });
 
 /** What is written to GitHub for these jobs, with this issue open. */
@@ -32,7 +57,7 @@ function written(conclusion, issue) {
 }
 
 test("a red night opens one issue, or writes under the open one, and a green one closes it", () => {
-  const open = { number: 3, title: "The night of 1 December failed" };
+  const open = { number: 3, title: "Renamed by hand", body: "Red.\n\n<!-- sidegrid-night -->" };
   const [[, path, opened]] = written("failure");
   expect(path).toBe("repos/o/r/issues");
   expect(opened.title).toMatch(/^The night of .+ failed$/);
@@ -40,8 +65,8 @@ test("a red night opens one issue, or writes under the open one, and a green one
   expect(written("cancelled", open).map((one) => one[1])).toEqual(["repos/o/r/issues/3/comments"]);
   expect(written("success", open).map((one) => one[0])).toEqual(["POST", "PATCH"]);
   expect(written("success")).toEqual([]);
-  // Another's issue with another title is left alone.
-  expect(written("success", { number: 4, title: "A bug" })).toEqual([]);
+  // Another's issue is left alone, whatever its title.
+  expect(written("success", { number: 4, title: "The night of 2 December failed" })).toEqual([]);
 });
 
 test("what failed is told from the step that failed, without what came before it", () => {

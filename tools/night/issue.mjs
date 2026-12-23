@@ -2,7 +2,8 @@
 //   node tools/night/issue.mjs     in the last job of .github/workflows/nightly.yml, with the token of that run
 import { execFileSync } from "node:child_process";
 
-const TITLE = /^The night of .+ failed$/;
+/** In the body of the night's issue, and seen by nobody: its title can be changed, and another can have one like it. */
+const MARK = "<!-- sidegrid-night -->";
 const RED = ["failure", "cancelled", "timed_out"];
 /** How many lines of what failed are told. */
 const LINES = 15;
@@ -50,7 +51,7 @@ export function tell({ GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_SERVER_URL, GITH
     RED.includes(job.conclusion),
   );
   const open = api(`${repo}/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100`).find(
-    (issue) => TITLE.test(issue.title) && !issue.pull_request,
+    (issue) => issue.body?.includes(MARK) && !issue.pull_request,
   );
   if (red.length === 0) {
     if (!open) return;
@@ -72,7 +73,7 @@ export function tell({ GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_SERVER_URL, GITH
   });
   const body = [`The night of ${day} on ${GITHUB_SHA}: ${run}`, ...parts].join("\n\n");
   if (open) api(`${repo}/issues/${open.number}/comments`, { body });
-  else api(`${repo}/issues`, { title: `The night of ${day} failed`, body });
+  else api(`${repo}/issues`, { title: `The night of ${day} failed`, body: `${body}\n\n${MARK}` });
 }
 
 if (import.meta.main) tell(process.env);

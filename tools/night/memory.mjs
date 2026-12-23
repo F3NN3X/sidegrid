@@ -1,6 +1,7 @@
-// A server and a display for two hours with values that keep changing. Memory at the end is no more than it was early on, plus a margin.
+// A server and a display for two hours with values that keep changing. Memory at the end is no more than it was early on, plus a margin,
+// and a line through the figures after that climbs no faster than a limit: a slow leak stays inside the margin.
 //   node tools/night/memory.mjs                 two hours, compared with what it was after ten minutes
-//   node tools/night/memory.mjs --minutes 10    a short run, compared with what it was after two
+//   node tools/night/memory.mjs --minutes 10    a short run, compared with what it was after two. It only finds large leaks
 // The server is one of its own on a folder of its own, and every value is made up.
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
@@ -17,7 +18,23 @@ const first = Math.min(10, Math.max(0.5, minutes / 5));
  * and 265, and the page's script went from 7.0 to 7.5: these are some times what one figure goes up and down by.
  */
 const MARGINS = { server: 10, display: 40, "page's script": 4 };
+/**
+ * MB an hour that the line may climb. In ten minutes on a PC what one figure goes up and down by was 0.1, 2 and 0.15 MB: over two hours
+ * that moves a line by less than 0.5 an hour, far under these. How sure they are: not very. Nobody has run two hours yet, and something
+ * that fills slowly and then stops would look like a leak.
+ */
+const SLOPES = { server: 3, display: 10, "page's script": 1.5 };
+/** A short line is moved much more by the same: in ten minutes the browser's climbed 44 MB an hour with nothing wrong. */
+const isShort = minutes < 60;
+const TIMES = isShort ? 10 : 1;
 const EVERY = 30_000;
+
+/** How steep the straight line is that lies nearest to these points. */
+function slope(points) {
+  const [x, y] = [0, 1].map((i) => points.reduce((sum, point) => sum + point[i], 0) / points.length);
+  const over = points.reduce((sum, [a, b]) => sum + (a - x) * (b - y), 0);
+  return over / points.reduce((sum, [a]) => sum + (a - x) ** 2, 0);
+}
 
 /** The private memory of these processes together, in MB. */
 function held(ids) {
@@ -28,6 +45,8 @@ function held(ids) {
 }
 
 execFileSync("npm run build --silent", { shell: true, stdio: "inherit" });
+if (isShort)
+  console.log(`A run of ${minutes} minutes only finds large leaks: ${TIMES} times what two hours would let through.`);
 const browser = await chromium.launch();
 let running;
 try {
@@ -82,6 +101,17 @@ try {
     console.log(grew > MARGINS[name] ? `FAILED  ${is}` : `passed  ${is}`);
     if (grew > MARGINS[name]) process.exitCode = 1;
   }
+  const since = all.filter(({ at }) => at >= first);
+  // Through fewer figures a line says nothing.
+  if (since.length < 10) console.log("too short to say how fast anything climbs");
+  else
+    for (const name of names) {
+      const climbs = slope(since.map((one) => [one.at / 60, one[name]]));
+      const limit = SLOPES[name] * TIMES;
+      const is = `${name} climbs ${climbs.toFixed(1)} MB an hour, and may ${limit}`;
+      console.log(climbs > limit ? `FAILED  ${is}` : `passed  ${is}`);
+      if (climbs > limit) process.exitCode = 1;
+    }
 } finally {
   await browser.close();
   await running?.stop();
