@@ -2,7 +2,7 @@
   "format": 1,
   "start": { "login": true, "open": true, "tray": true, "bounds": true },
   "look": { "mode": "dark", "zoom": 100 },
-  "units": { "temperature": "C", "wind": "m/s", "clock": "24", "seconds": false, "date": "en-GB", "week": "monday" },
+  "units": { "temperature": "C", "wind": "m/s", "clock": "24", "showSeconds": false, "date": "en-GB", "week": "monday" },
   "network": {
     "others": true,
     "port": 3932,

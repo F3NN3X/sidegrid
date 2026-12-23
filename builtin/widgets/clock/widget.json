@@ -44,7 +44,7 @@
     },
     {
       "type": "switch",
-      "id": "seconds",
+      "id": "show-seconds",
       "title": "Seconds",
       "default": true,
       "if": {
@@ -501,7 +501,7 @@
         "style": "title",
         "size": "XXL",
         "align": "center",
-        "if": "set.seconds"
+        "if": "set.show-seconds"
       },
       {
         "text": "{now:clock}",
@@ -509,7 +509,7 @@
         "style": "title",
         "size": "XXL",
         "align": "center",
-        "if": "!set.seconds"
+        "if": "!set.show-seconds"
       },
       {
         "text": "{now:weekday} {now:date}",
@@ -539,7 +539,7 @@
       "col": [
         {
           "clock": "now",
-          "seconds": "set.seconds",
+          "showSeconds": "set.show-seconds",
           "zone": "{set.zone}",
           "grow": 1
         },
@@ -568,7 +568,7 @@
       "row": [
         {
           "clock": "now",
-          "seconds": "set.seconds",
+          "showSeconds": "set.show-seconds",
           "zone": "{set.zone}",
           "grow": 1
         },
@@ -638,14 +638,14 @@
           "zone": "{set.zone}",
           "style": "title",
           "size": "L",
-          "if": "set.seconds"
+          "if": "set.show-seconds"
         },
         {
           "text": "{now:clock}",
           "zone": "{set.zone}",
           "style": "title",
           "size": "L",
-          "if": "!set.seconds"
+          "if": "!set.show-seconds"
         }
       ],
       "gap": 12,
@@ -702,7 +702,7 @@
           "style": "title",
           "size": "L",
           "align": "center",
-          "if": "set.seconds"
+          "if": "set.show-seconds"
         },
         {
           "text": "{now:clock}",
@@ -710,7 +710,7 @@
           "style": "title",
           "size": "L",
           "align": "center",
-          "if": "!set.seconds"
+          "if": "!set.show-seconds"
         },
         {
           "text": "{now:weekday} {now:date}",

@@ -27,7 +27,7 @@
     },
     {
       "type": "switch",
-      "id": "seconds",
+      "id": "show-seconds",
       "title": "With seconds",
       "default": false,
       "if": "set.elapsed"
@@ -51,7 +51,7 @@
         "size": "L",
         "align": "center",
         "if": {
-          "all": ["set.elapsed", "set.seconds", "obs.since"]
+          "all": ["set.elapsed", "set.show-seconds", "obs.since"]
         },
         "drop": 2
       },
@@ -60,7 +60,7 @@
         "size": "L",
         "align": "center",
         "if": {
-          "all": ["set.elapsed", "!set.seconds", "obs.since"]
+          "all": ["set.elapsed", "!set.show-seconds", "obs.since"]
         },
         "drop": 2
       },
@@ -73,7 +73,7 @@
             { "value": "obs.state", "is": "live" },
             "obs.recording",
             "set.elapsed",
-            "set.seconds",
+            "set.show-seconds",
             "obs.recording-since"
           ]
         },
@@ -88,7 +88,7 @@
             { "value": "obs.state", "is": "live" },
             "obs.recording",
             "set.elapsed",
-            "!set.seconds",
+            "!set.show-seconds",
             "obs.recording-since"
           ]
         },
@@ -122,13 +122,13 @@
         {
           "text": "{obs.since:h}:{obs.since:m}",
           "align": "center",
-          "if": { "all": ["set.elapsed", "set.seconds", "obs.since"] },
+          "if": { "all": ["set.elapsed", "set.show-seconds", "obs.since"] },
           "drop": 1
         },
         {
           "text": "{obs.since:ago}",
           "align": "center",
-          "if": { "all": ["set.elapsed", "!set.seconds", "obs.since"] },
+          "if": { "all": ["set.elapsed", "!set.show-seconds", "obs.since"] },
           "drop": 1
         }
       ],
@@ -151,7 +151,7 @@
           "size": "L",
           "align": "center",
           "if": {
-            "all": ["set.elapsed", "set.seconds", "obs.since"]
+            "all": ["set.elapsed", "set.show-seconds", "obs.since"]
           },
           "drop": 2
         },
@@ -160,7 +160,7 @@
           "size": "L",
           "align": "center",
           "if": {
-            "all": ["set.elapsed", "!set.seconds", "obs.since"]
+            "all": ["set.elapsed", "!set.show-seconds", "obs.since"]
           },
           "drop": 2
         }

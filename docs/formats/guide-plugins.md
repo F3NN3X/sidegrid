@@ -75,7 +75,7 @@ A widget in the same package then reads the values as `this.cpu`, `this.name` an
 - The function named like an ask gets the answers by the names in `get`. A second argument has more: the `fields` the user filled in, the `last` answers of earlier asks, what is `watched`, `ask` for a question that depends on an answer (listed under `then`), and `notes` to remember things between calls.
 - It returns an object with the names of `values`. What is not known is `null`, never 0 and never "N/A".
 - A list value declares every field of its items and names the one that names an item with `key`. Call no field `key` or `from`: when a card shows several connections, Sidegrid writes those two into every row itself.
-- An ask waits for another one with `after`, and a request that may fail has `"required": false`. A command names in `refresh` the asks that are done again after it.
+- An ask waits for another one with `after`, and a request the plugin can do without has `"mayFail": true`. A command names in `refresh` the asks that are done again after it.
 - A name with `*` in it, such as `temp.*`, stands for values that come in kinds; publish only the kinds you have.
 - A command is a `commands` entry: the app sends it, so what it does can be read in `plugin.json`. Say with `confirm` whether it has to be held or touched twice.
 

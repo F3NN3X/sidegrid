@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "CommandParameter",
-  "description": "One thing a command needs to know: its type as a word, or the type with more.",
+  "description": "One thing a command needs to know: its type as a word, or the type with more. As a word it can be left out.",
   "anyOf": [
     {
       "type": "string",
@@ -25,7 +25,7 @@
         },
         "required": {
           "type": "boolean",
-          "description": "false: the command does without it. Left out: true."
+          "description": "true: the command isn't sent without it. Left out: it does without."
         },
         "about": {
           "type": "string",

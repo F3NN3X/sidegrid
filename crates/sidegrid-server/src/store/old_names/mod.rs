@@ -131,6 +131,27 @@ fn rename_draft(
     }
 }
 
+/// What the settings of the widgets that come with Sidegrid were called.
+const SETTINGS: [(&str, &str, &str); 17] = [
+    ("sidegrid/adapters", "off", "away"),
+    ("sidegrid/alerts", "lines", "limit"),
+    ("sidegrid/chat-feed", "max", "limit"),
+    ("sidegrid/clock", "seconds", "show-seconds"),
+    ("sidegrid/countdown", "seconds", "show-seconds"),
+    ("sidegrid/frametime", "detail", "shows"),
+    ("sidegrid/mix", "hold", "linger"),
+    ("sidegrid/mix", "scale", "axis"),
+    ("sidegrid/now-playing", "colours", "colors"),
+    ("sidegrid/on-air", "seconds", "show-seconds"),
+    ("sidegrid/sound-bridge", "hold", "linger"),
+    ("sidegrid/sound-bridge", "scale", "axis"),
+    ("sidegrid/strip", "seconds", "show-seconds"),
+    ("sidegrid/uptime", "seconds", "show-seconds"),
+    ("sidegrid/values", "most", "limit"),
+    ("sidegrid/volumes", "hold", "linger"),
+    ("sidegrid/web-page", "every", "minutes"),
+];
+
 /// Whether anything was old.
 fn rename(root: &Path, kind: Kind, doc: &mut Node) -> bool {
     match kind {
@@ -155,6 +176,11 @@ fn rename(root: &Path, kind: Kind, doc: &mut Node) -> bool {
                 let mut is_old = rule(what, node);
                 if matches!(what, "Card" | "Pinned") {
                     let name = node.text("widget").unwrap_or_default();
+                    if let Some(settings) = node.field("settings") {
+                        for (_, from, to) in SETTINGS.iter().filter(|(of, ..)| *of == name) {
+                            is_old |= settings.call(from, to);
+                        }
+                    }
                     let own = widgets
                         .entry(name)
                         .or_insert_with_key(|name| settings_in(root, name));
@@ -176,7 +202,9 @@ fn rename(root: &Path, kind: Kind, doc: &mut Node) -> bool {
                 &["look", "refresh"],
                 &["network", "data", "source"],
             ];
-            gone.iter().fold(false, |old, path| doc.drop(path) | old)
+            let units = doc.field("units");
+            let is_old = units.is_some_and(|units| units.call("seconds", "showSeconds"));
+            gone.iter().fold(is_old, |old, path| doc.drop(path) | old)
         }
         Kind::Displays | Kind::Alerts | Kind::Library => false,
     }
@@ -189,13 +217,18 @@ fn rule(what: &str, node: &mut Node) -> bool {
             let is_memory = matches!(node.field("set"), Some(Node::Fields(_)));
             is_memory && node.has_only("set") && node.call("set", "remember")
         }
-        "Meter" => node.call("hold", "peak") | node.call("scale", "axis"),
-        "Spectrum" => node.call("hold", "peak"),
+        "Meter" => node.call("hold", "linger") | node.call("scale", "axis"),
+        "Spectrum" => node.call("hold", "linger"),
+        "Clock" => node.call("seconds", "showSeconds"),
         "Web" => node.call("every", "minutes"),
         "Share" => node.call("by", "of"),
         "Preset" => node.call("set", "settings"),
         "Opening" => node.call("for", "seconds"),
-        "Island" => node.call("turn", "every") | node.call("offset", "inset"),
+        "Island" => {
+            node.call("turn", "every")
+                | node.call("offset", "inset")
+                | node.call("seconds", "showSeconds")
+        }
         "Pinned" => {
             matches!(node.field("swipe"), Some(Node::Plain(_))) && node.call("swipe", "drawer")
         }
@@ -359,7 +392,7 @@ mod tests {
                 Kind::Widgets,
                 r#"{"view":{"col":[{"meter":1.50,"hold":true,"scale":true},{"web":"x","every":"{settings.a}"},{"share":1,"by":2},{"text":"a \" {,","every":1}],
                     "tap":[{"set":{"set":1}},{"keys":[{"tap":{"set":{"a":1}}}]}]},"presets":[{"title":"A","set":{"hold":2}}],"details":{"opens":[{"for":10}]}}"#,
-                r#"{"view":{"col":[{"meter":1.50,"peak":true,"axis":true},{"web":"x","minutes":"{settings.a}"},{"share":1,"of":2},{"text":"a \" {,","every":1}],
+                r#"{"view":{"col":[{"meter":1.50,"linger":true,"axis":true},{"web":"x","minutes":"{settings.a}"},{"share":1,"of":2},{"text":"a \" {,","every":1}],
                     "tap":[{"remember":{"set":1}},{"keys":[{"tap":{"remember":{"a":1}}}]}]},"presets":[{"title":"A","settings":{"hold":2}}],"details":{"opens":[{"seconds":10}]}}"#,
             ),
             (Kind::Screens, SCREEN, SCREEN_NOW),
@@ -370,8 +403,8 @@ mod tests {
             ),
             (
                 Kind::Settings,
-                r#"{"format":1,"start":{"studio":"window"},"look":{"quiet":true,"zoom":90},"network":{"port":4000,"data":{"address":"http://a","source":"other"}}}"#,
-                r#"{"format":1,"look":{"zoom":90},"network":{"port":4000,"data":{"address":"http://a"}}}"#,
+                r#"{"format":1,"start":{"studio":"window"},"look":{"quiet":true,"zoom":90},"units":{"seconds":false},"network":{"port":4000,"data":{"address":"http://a","source":"other"}}}"#,
+                r#"{"format":1,"look":{"zoom":90},"units":{"showSeconds":false},"network":{"port":4000,"data":{"address":"http://a"}}}"#,
             ),
             (
                 Kind::Connections,
@@ -409,7 +442,7 @@ mod tests {
                 {"type":"list","id":"keys","title":"B","fields":[{"type":"action","id":"set","title":"C"},{"type":"text","id":"meter","title":"D"}],"default":[{"set":{"remember":{"a":1}},"meter":"b"}]}],
             "presets":[{"id":"a","title":"A","settings":{"meter":"bar","hold":2,"scale":true,"set":{"remember":{"b":1}},"keys":[{"set":{"page":"one"}}]}}],
             "my":{"meter":1,"hold":2,"web":"a","every":3,"set":true},
-            "layouts":{"set":{"meter":"a.b","peak":1},"web":{"text":"x"},"every":{"text":"y"}}}"#;
+            "layouts":{"set":{"meter":"a.b","linger":1},"web":{"text":"x"},"every":{"text":"y"}}}"#;
         let only = r#"{"layouts":{"set":{"text":"x"}}}"#;
         assert_eq!(renamed(&folder.0, Kind::Widgets, only.as_bytes()), None);
         let new = renamed(&folder.0, Kind::Widgets, widget.as_bytes()).expect("it is old");
@@ -417,18 +450,47 @@ mod tests {
 
         // On a screen the file of the widget says what a value is, and without it nothing is touched.
         folder.put("mine/widgets/own/widget.json", now);
-        let screen = |set: &str| {
+        let screen = |set: &str, linger: &str, axis: &str| {
             format!(
                 r#"{{"pages":[{{"cards":[
-                    {{"widget":"sidegrid/mix","settings":{{"meter":"bar","hold":2,"scale":true}}}},
+                    {{"widget":"sidegrid/mix","settings":{{"meter":"bar","{linger}":2,"{axis}":true}}}},
                     {{"widget":"mine/own","settings":{{"set":{{"{set}":{{"a":1}}}},"keys":[{{"set":{{"{set}":{{"a":1}}}},"meter":"b"}}]}},"tap":{{"{set}":{{"set":1}}}}}},
                     {{"widget":"mine/gone","settings":{{"set":{{"set":{{"a":1}}}},"meter":1,"hold":2}}}}]}}],
                     "pinned":[{{"widget":"mine/own","settings":{{"set":{{"{set}":{{"a":1}}}}}}}}]}}"#
             )
         };
-        let new = renamed(&folder.0, Kind::Screens, screen("set").as_bytes()).expect("it is old");
-        assert_eq!(String::from_utf8_lossy(&new), laid_out(&screen("remember")));
+        let new = renamed(
+            &folder.0,
+            Kind::Screens,
+            screen("set", "hold", "scale").as_bytes(),
+        )
+        .expect("it is old");
+        assert_eq!(
+            String::from_utf8_lossy(&new),
+            laid_out(&screen("remember", "linger", "axis"))
+        );
         assert_eq!(renamed(&folder.0, Kind::Screens, &new), None);
+    }
+
+    /// Each is one the widget has now, and none of the names from before is.
+    #[test]
+    fn the_settings_of_the_built_in_widgets_get_the_names_they_have() {
+        for (widget, from, to) in SETTINGS {
+            let own = settings_in(Path::new(""), widget);
+            let has = |id: &str| own.iter().any(|setting| setting["id"] == id);
+            assert_eq!((has(from), has(to)), (false, true), "{widget} {from}");
+            let of = |id: &str, seconds: &str| {
+                format!(
+                    r#"{{"pinned":[{{"widget":"{widget}","settings":{{"{id}":1,"other":2}}}}],"island":{{"{seconds}":true,"rules":[{{"seconds":4,"open":{{"clock":"now","{seconds}":true}}}}]}}}}"#
+                )
+            };
+            let old = of(from, "seconds");
+            let new = renamed(Path::new(""), Kind::Screens, old.as_bytes()).expect("it is old");
+            assert_eq!(
+                String::from_utf8_lossy(&new),
+                laid_out(&of(to, "showSeconds"))
+            );
+        }
     }
 
     #[test]

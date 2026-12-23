@@ -69,7 +69,7 @@ export interface Needs {
   about?: string;
 }
 export const needsOf = (of: CommandParameter): Needs =>
-  typeof of === "string" ? { type: of, isOptional: false } : { ...of, isOptional: of.required === false };
+  typeof of === "string" ? { type: of, isOptional: true } : { ...of, isOptional: of.required !== true };
 
 /** What a word is before somebody says what. */
 export const NONE = { text: "", number: 0, bool: false };

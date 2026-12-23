@@ -146,7 +146,7 @@ impl<'a> Runs<'a> {
             let asked = (path, sends.as_ref());
             let answer = self.path(asked, fields, as_text, load).await;
             let answer = match answer {
-                Err(no) if request["required"] == false && no.is_only_this() => Value::Null,
+                Err(no) if request["mayFail"] == true && no.is_only_this() => Value::Null,
                 answer => answer?,
             };
             got.insert(name.clone(), answer);

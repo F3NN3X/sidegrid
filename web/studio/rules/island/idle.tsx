@@ -59,7 +59,7 @@ export function IdlePart({ island, onIsland }: Fields) {
   const words = wordsOf(island);
   /** The list there was before somebody looked at a line: its values aren't in the file then. */
   const before = useRef<Pick<Island, "idle" | "values">>(undefined);
-  const { values = [], every = FIRST.every, seconds, clock } = island;
+  const { values = [], every = FIRST.every, showSeconds, clock } = island;
   const nameOf = useNameOf();
   const hasClock = words?.includes("time") === true || (island.rules?.length ?? 0) > 0;
   const turns = (next: number) => onIsland(setOne("every", next), { as: "every" });
@@ -128,7 +128,7 @@ export function IdlePart({ island, onIsland }: Fields) {
         <Fold
           id="island.idle"
           title="Taking turns, and the clock"
-          changed={(["every", "seconds", "clock"] as const).filter((key) => !isUsual(island, key)).length}
+          changed={(["every", "showSeconds", "clock"] as const).filter((key) => !isUsual(island, key)).length}
         >
           {words && (
             <Line
@@ -146,9 +146,9 @@ export function IdlePart({ island, onIsland }: Fields) {
                 { value: "true", title: "Yes" },
                 { value: "false", title: "No" },
               ]}
-              value={seconds === undefined ? USUAL : String(seconds)}
+              value={showSeconds === undefined ? USUAL : String(showSeconds)}
               onChange={({ target }) =>
-                onIsland(setOne("seconds", target.value === USUAL ? undefined : target.value === "true"))
+                onIsland(setOne("showSeconds", target.value === USUAL ? undefined : target.value === "true"))
               }
             />
           </Line>

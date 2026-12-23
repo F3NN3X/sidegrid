@@ -1,6 +1,6 @@
 {
   "now": "2026-03-04T14:05:09",
-  "units": { "temperature": "C", "wind": "m/s", "clock": "24", "seconds": true, "date": "en-GB" },
+  "units": { "temperature": "C", "wind": "m/s", "clock": "24", "showSeconds": true, "date": "en-GB" },
   "cases": [
     { "value": 42.4, "way": { "unit": "%" }, "is": "42 %" },
     { "value": 1234.6, "way": { "unit": "rpm" }, "is": "1,235 rpm" },
@@ -62,7 +62,7 @@
     {
       "value": "2026-03-04T00:05:07",
       "way": { "type": "time", "format": "seconds" },
-      "units": { "seconds": false },
+      "units": { "showSeconds": false },
       "is": "00:05:07"
     },
     { "value": "2026-03-04T12:05:09", "way": { "type": "time", "format": "ago" }, "is": "2h 0m" },

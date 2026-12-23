@@ -72,7 +72,7 @@ const screen = {
   theme: "sidegrid/classic",
   pages,
 };
-const UNITS = { temperature: "C", wind: "m/s", clock: "24", seconds: true, date: "en-GB" };
+const UNITS = { temperature: "C", wind: "m/s", clock: "24", showSeconds: true, date: "en-GB" };
 const known = {
   "made.rows": { type: "list", key: "id", fields: { name: { type: "text" }, temp: { unit: "°C", max: 100 } } },
   "made.chat": { type: "list", key: "id", fields: { text: { type: "text" } } },

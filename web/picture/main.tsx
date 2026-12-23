@@ -205,7 +205,7 @@ function drawnOf(picture: Picture): Drawn {
     changes: {},
     ...lacking(screen),
     values: known.map(({ id }) => id),
-    units: { temperature: "C", wind: "m/s", clock: "24", seconds: true, date: "en-GB" },
+    units: { temperature: "C", wind: "m/s", clock: "24", showSeconds: true, date: "en-GB" },
   };
   return { own, known, units: own.units };
 }

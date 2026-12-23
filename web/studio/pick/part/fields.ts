@@ -227,7 +227,7 @@ const OF: Readonly<Record<string, Kind>> = {
     shows: [need("timeline", "List", value(...LIST)), ...list.filter(({ key }) => key === "where" || key === "empty")],
     looks: [upright, colour],
   },
-  clock: { shows: [need("clock", "Time", value("time")), byCard(f("seconds", "A hand for the seconds", SWITCH))] },
+  clock: { shows: [need("clock", "Time", value("time")), byCard(f("showSeconds", "A hand for the seconds", SWITCH))] },
   image: {
     shows: [need("image", "Picture", value("picture")), f("letters", "Letters of, without a picture", TEXT)],
     looks: [

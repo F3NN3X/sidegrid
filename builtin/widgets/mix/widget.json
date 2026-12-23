@@ -140,7 +140,7 @@
     },
     {
       "type": "number",
-      "id": "hold",
+      "id": "linger",
       "title": "Loudest stays",
       "hint": "A line where it was loudest. 0: no line.",
       "if": { "value": "set.meter", "not": "off" },
@@ -203,7 +203,7 @@
     },
     {
       "type": "switch",
-      "id": "scale",
+      "id": "axis",
       "title": "Numbers on the meters",
       "if": {
         "all": [{ "value": "set.view", "is": "rows" }, { "value": "set.meter", "not": "off" }]
@@ -344,7 +344,7 @@
                       "levels": { "warning": "set.amber", "danger": "set.red" },
                       "curve": "set.curve",
                       "response": "set.response",
-                      "peak": "set.hold",
+                      "linger": "set.linger",
                       "if": { "value": "set.meter", "is": "beside" },
                       "drop": 6
                     }
@@ -360,7 +360,7 @@
                   "levels": { "warning": "set.amber", "danger": "set.red" },
                   "curve": "set.curve",
                   "response": "set.response",
-                  "peak": "set.hold",
+                  "linger": "set.linger",
                   "if": { "value": "set.meter", "is": "under" },
                   "drop": 6
                 },
@@ -557,7 +557,7 @@
                       "levels": { "warning": "set.amber", "danger": "set.red" },
                       "curve": "set.curve",
                       "response": "set.response",
-                      "peak": "set.hold",
+                      "linger": "set.linger",
                       "if": { "value": "set.meter", "is": "beside" },
                       "drop": 6
                     }
@@ -573,7 +573,7 @@
                   "levels": { "warning": "set.amber", "danger": "set.red" },
                   "curve": "set.curve",
                   "response": "set.response",
-                  "peak": "set.hold",
+                  "linger": "set.linger",
                   "if": { "value": "set.meter", "is": "under" },
                   "drop": 6
                 },
@@ -772,7 +772,7 @@
                       "levels": { "warning": "set.amber", "danger": "set.red" },
                       "curve": "set.curve",
                       "response": "set.response",
-                      "peak": "set.hold",
+                      "linger": "set.linger",
                       "if": { "value": "set.meter", "is": "beside" },
                       "drop": 6
                     }
@@ -788,7 +788,7 @@
                   "levels": { "warning": "set.amber", "danger": "set.red" },
                   "curve": "set.curve",
                   "response": "set.response",
-                  "peak": "set.hold",
+                  "linger": "set.linger",
                   "if": { "value": "set.meter", "is": "under" },
                   "drop": 6
                 },
@@ -985,7 +985,7 @@
                       "levels": { "warning": "set.amber", "danger": "set.red" },
                       "curve": "set.curve",
                       "response": "set.response",
-                      "peak": "set.hold",
+                      "linger": "set.linger",
                       "if": { "value": "set.meter", "is": "beside" },
                       "drop": 6
                     }
@@ -1001,7 +1001,7 @@
                   "levels": { "warning": "set.amber", "danger": "set.red" },
                   "curve": "set.curve",
                   "response": "set.response",
-                  "peak": "set.hold",
+                  "linger": "set.linger",
                   "if": { "value": "set.meter", "is": "under" },
                   "drop": 6
                 },
@@ -1284,8 +1284,8 @@
                         "levels": { "warning": "set.amber", "danger": "set.red" },
                         "curve": "set.curve",
                         "response": "set.response",
-                        "peak": "set.hold",
-                        "axis": "set.scale",
+                        "linger": "set.linger",
+                        "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
                         "drop": 6
                       }
@@ -1300,8 +1300,8 @@
                     "levels": { "warning": "set.amber", "danger": "set.red" },
                     "curve": "set.curve",
                     "response": "set.response",
-                    "peak": "set.hold",
-                    "axis": "set.scale",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
                     "if": { "value": "set.meter", "is": "under" },
                     "drop": 6
                   }
@@ -1460,8 +1460,8 @@
                         "levels": { "warning": "set.amber", "danger": "set.red" },
                         "curve": "set.curve",
                         "response": "set.response",
-                        "peak": "set.hold",
-                        "axis": "set.scale",
+                        "linger": "set.linger",
+                        "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
                         "drop": 6
                       }
@@ -1476,8 +1476,8 @@
                     "levels": { "warning": "set.amber", "danger": "set.red" },
                     "curve": "set.curve",
                     "response": "set.response",
-                    "peak": "set.hold",
-                    "axis": "set.scale",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
                     "if": { "value": "set.meter", "is": "under" },
                     "drop": 6
                   }
@@ -1661,8 +1661,8 @@
                         "levels": { "warning": "set.amber", "danger": "set.red" },
                         "curve": "set.curve",
                         "response": "set.response",
-                        "peak": "set.hold",
-                        "axis": "set.scale",
+                        "linger": "set.linger",
+                        "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
                         "drop": 6
                       }
@@ -1677,8 +1677,8 @@
                     "levels": { "warning": "set.amber", "danger": "set.red" },
                     "curve": "set.curve",
                     "response": "set.response",
-                    "peak": "set.hold",
-                    "axis": "set.scale",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
                     "if": { "value": "set.meter", "is": "under" },
                     "drop": 6
                   }
@@ -1837,8 +1837,8 @@
                         "levels": { "warning": "set.amber", "danger": "set.red" },
                         "curve": "set.curve",
                         "response": "set.response",
-                        "peak": "set.hold",
-                        "axis": "set.scale",
+                        "linger": "set.linger",
+                        "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
                         "drop": 6
                       }
@@ -1853,8 +1853,8 @@
                     "levels": { "warning": "set.amber", "danger": "set.red" },
                     "curve": "set.curve",
                     "response": "set.response",
-                    "peak": "set.hold",
-                    "axis": "set.scale",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
                     "if": { "value": "set.meter", "is": "under" },
                     "drop": 6
                   }
@@ -2061,8 +2061,8 @@
                         "levels": { "warning": "set.amber", "danger": "set.red" },
                         "curve": "set.curve",
                         "response": "set.response",
-                        "peak": "set.hold",
-                        "axis": "set.scale",
+                        "linger": "set.linger",
+                        "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
                         "drop": 6
                       }
@@ -2077,8 +2077,8 @@
                     "levels": { "warning": "set.amber", "danger": "set.red" },
                     "curve": "set.curve",
                     "response": "set.response",
-                    "peak": "set.hold",
-                    "axis": "set.scale",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
                     "if": { "value": "set.meter", "is": "under" },
                     "drop": 6
                   }
@@ -2237,8 +2237,8 @@
                         "levels": { "warning": "set.amber", "danger": "set.red" },
                         "curve": "set.curve",
                         "response": "set.response",
-                        "peak": "set.hold",
-                        "axis": "set.scale",
+                        "linger": "set.linger",
+                        "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
                         "drop": 6
                       }
@@ -2253,8 +2253,8 @@
                     "levels": { "warning": "set.amber", "danger": "set.red" },
                     "curve": "set.curve",
                     "response": "set.response",
-                    "peak": "set.hold",
-                    "axis": "set.scale",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
                     "if": { "value": "set.meter", "is": "under" },
                     "drop": 6
                   }
@@ -2452,8 +2452,8 @@
                         "levels": { "warning": "set.amber", "danger": "set.red" },
                         "curve": "set.curve",
                         "response": "set.response",
-                        "peak": "set.hold",
-                        "axis": "set.scale",
+                        "linger": "set.linger",
+                        "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
                         "drop": 6
                       }
@@ -2468,8 +2468,8 @@
                     "levels": { "warning": "set.amber", "danger": "set.red" },
                     "curve": "set.curve",
                     "response": "set.response",
-                    "peak": "set.hold",
-                    "axis": "set.scale",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
                     "if": { "value": "set.meter", "is": "under" },
                     "drop": 6
                   }
@@ -2630,8 +2630,8 @@
                         "levels": { "warning": "set.amber", "danger": "set.red" },
                         "curve": "set.curve",
                         "response": "set.response",
-                        "peak": "set.hold",
-                        "axis": "set.scale",
+                        "linger": "set.linger",
+                        "axis": "set.axis",
                         "if": { "value": "set.meter", "is": "beside" },
                         "drop": 6
                       }
@@ -2646,8 +2646,8 @@
                     "levels": { "warning": "set.amber", "danger": "set.red" },
                     "curve": "set.curve",
                     "response": "set.response",
-                    "peak": "set.hold",
-                    "axis": "set.scale",
+                    "linger": "set.linger",
+                    "axis": "set.axis",
                     "if": { "value": "set.meter", "is": "under" },
                     "drop": 6
                   }

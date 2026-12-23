@@ -42,7 +42,7 @@
     "shadow": true,
     "font": "Atkinson Hyperlegible",
     "weight": 600,
-    "seconds": false,
+    "showSeconds": false,
     "motion": "lively",
     "group": true,
     "close": 30,

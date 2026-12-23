@@ -106,7 +106,7 @@ it("shows nothing that it would lose a part of", () => {
 it("takes over to another command what both need", () => {
   const command = {
     title: "Set",
-    with: { channel: "text", value: "number", more: { type: "bool", required: false } },
+    with: { channel: { type: "text", required: true }, value: { type: "number", required: true }, more: "bool" },
   } as const;
   const words = (before: Record<string, Word>) =>
     (begin("a.b", { command }, { do: "a.c", with: before }) as { with: Words }).with;

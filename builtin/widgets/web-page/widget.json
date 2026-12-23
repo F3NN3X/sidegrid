@@ -23,7 +23,7 @@
     },
     {
       "type": "choice",
-      "id": "every",
+      "id": "minutes",
       "title": "Load it again",
       "options": [
         {
@@ -51,7 +51,7 @@
   "hint": "Type one in the studio",
   "view": {
     "web": "{set.url}",
-    "minutes": "set.every",
+    "minutes": "set.minutes",
     "grow": 1
   }
 }

@@ -1943,7 +1943,7 @@
           "$ref": "#/$defs/ValueName",
           "description": "A time, such as now."
         },
-        "seconds": {
+        "showSeconds": {
           "$ref": "#/$defs/SwitchOrName",
           "description": "Shows a hand for the seconds."
         },
@@ -2274,7 +2274,7 @@
     },
     "CommandParameter": {
       "title": "CommandParameter",
-      "description": "One thing a command needs to know: its type as a word, or the type with more.",
+      "description": "One thing a command needs to know: its type as a word, or the type with more. As a word it can be left out.",
       "oneOf": [
         {
           "type": "string",
@@ -2298,7 +2298,7 @@
             },
             "required": {
               "type": "boolean",
-              "description": "false: the command does without it. Left out: true."
+              "description": "true: the command isn't sent without it. Left out: it does without."
             },
             "about": {
               "type": "string",
@@ -4837,7 +4837,7 @@
           "maximum": 900,
           "description": "How heavy the letters are. Left out: 600."
         },
-        "seconds": {
+        "showSeconds": {
           "type": "boolean",
           "description": "Seconds in the clock. Left out: as everywhere else."
         },
@@ -5486,7 +5486,7 @@
           ],
           "description": "How its dB are spread. even has the same room for each, and is what it does when this is left out. console has more room near 0 dB, where it matters, as on a mixer."
         },
-        "peak": {
+        "linger": {
           "oneOf": [
             {
               "type": "number",
@@ -7159,9 +7159,9 @@
               "pattern": "^[^\\s/\\\\:@.{][^\\s\\\\@]*$",
               "description": "Where it goes: a path under the address of the connection. Fields and names in braces are filled in."
             },
-            "required": {
+            "mayFail": {
               "type": "boolean",
-              "description": "false: fine when it isn't there, and the answer is then null. Left out: true, and the whole ask fails without it."
+              "description": "true: the plugin goes on without its answer, which is null then. Left out: the whole ask fails with it."
             },
             "as": {
               "type": "string",
@@ -8013,7 +8013,7 @@
               ],
               "description": "Left out: windows, as Windows has it."
             },
-            "seconds": {
+            "showSeconds": {
               "type": "boolean",
               "description": "Whether the time on the island shows seconds, where the island doesn't say. A clock on a card has a setting of its own. Left out: true."
             },
@@ -8787,7 +8787,7 @@
           ],
           "description": "How many seconds a bar takes for most of its way down. 0 when left out: at once."
         },
-        "peak": {
+        "linger": {
           "oneOf": [
             {
               "type": "number",
@@ -17649,7 +17649,7 @@
             "12"
           ]
         },
-        "seconds": {
+        "showSeconds": {
           "type": "boolean",
           "description": "Whether a clock shows seconds."
         },
@@ -17662,7 +17662,7 @@
         "temperature",
         "wind",
         "clock",
-        "seconds",
+        "showSeconds",
         "date"
       ],
       "additionalProperties": false

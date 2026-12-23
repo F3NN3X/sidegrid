@@ -319,7 +319,7 @@ It starts with the word `meter`.
 | `levels` | [SoundLevels](widget.md#soundlevels) | From how many dB on it is amber, and red. | no |
 | `response` | `instant`, `quick` or `smooth` or [ValueName](README.md#valuename) | How it follows the sound. instant shows each reading as it comes, and is what it does when this is left out. quick is up at once and down slowly, as on a mixer. smooth is slow both ways, as an old meter with a needle. | no |
 | `curve` | `even` or `console` or [ValueName](README.md#valuename) | How its dB are spread. even has the same room for each, and is what it does when this is left out. console has more room near 0 dB, where it matters, as on a mixer. | no |
-| `peak` | number (0 to 10) or [ValueName](README.md#valuename) | How many seconds a line stays where it was loudest, before it falls. 0 or left out: no line. | no |
+| `linger` | number (0 to 10) or [ValueName](README.md#valuename) | How many seconds a line stays where it was loudest, before it falls. 0 or left out: no line. | no |
 | `axis` | [SwitchOrName](README.md#switchorname) | Shows the numbers of its scale beside it, in dB. | no |
 
 It also takes everything in [ElementCommon](#elementcommon).
@@ -339,7 +339,7 @@ It starts with the word `spectrum`.
 | `tilt` | number (0 to 6) or [ValueName](README.md#valuename) | Lifts high pitches and lowers deep ones, by so many dB for each octave from 1 kHz. Music looks even with 3. 0 when left out. | no |
 | `rise` | number (0 to 2) or [ValueName](README.md#valuename) | How many seconds a bar takes for most of its way up. 0 when left out: at once. | no |
 | `fall` | number (0 to 5) or [ValueName](README.md#valuename) | How many seconds a bar takes for most of its way down. 0 when left out: at once. | no |
-| `peak` | number (0 to 10) or [ValueName](README.md#valuename) | How many seconds a mark stays where a bar was highest, before it falls. 0: no marks. Left out, the theme decides. | no |
+| `linger` | number (0 to 10) or [ValueName](README.md#valuename) | How many seconds a mark stays where a bar was highest, before it falls. 0: no marks. Left out, the theme decides. | no |
 | `boost` | [SwitchOrName](README.md#switchorname) | Makes quiet sound larger, up to four times, so that the highest bar comes near the top. | no |
 | `gain` | number (0.1 to 4) or [ValueName](README.md#valuename) | Makes every bar so many times as high, after boost. 1 when left out. | no |
 
@@ -526,7 +526,7 @@ It starts with the word `clock`.
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `clock` | [ValueName](README.md#valuename) | A time, such as now. | yes |
-| `seconds` | [SwitchOrName](README.md#switchorname) | Shows a hand for the seconds. | no |
+| `showSeconds` | [SwitchOrName](README.md#switchorname) | Shows a hand for the seconds. | no |
 | `zone` | [Template](README.md#template) | Another time zone, such as Europe/Oslo. Empty: this PC's. | no |
 
 It also takes everything in [ElementCommon](#elementcommon).

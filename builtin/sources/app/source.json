@@ -48,7 +48,7 @@
     "screen.dim": {
       "title": "Set the brightness",
       "with": {
-        "value": "number"
+        "value": { "type": "number", "required": true }
       }
     },
     "screen.island": {
@@ -57,10 +57,7 @@
     "screen.mute": {
       "title": "Mute alerts, or hear them again",
       "with": {
-        "minutes": {
-          "type": "number",
-          "required": false
-        }
+        "minutes": "number"
       }
     }
   }

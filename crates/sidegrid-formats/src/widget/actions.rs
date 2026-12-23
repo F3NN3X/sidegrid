@@ -355,7 +355,7 @@ impl<'a> Check<'a> {
             let optional = needs
                 .and_then(|n| n.get(key))
                 .and_then(|p| p.get("required"))
-                == Some(&Value::Bool(false));
+                != Some(&Value::Bool(true));
             let added = (adds_value && key == "value") || optional;
             if !added && !given.contains(&key) {
                 self.sink.error(

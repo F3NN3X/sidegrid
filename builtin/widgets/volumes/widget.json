@@ -115,7 +115,7 @@
     },
     {
       "type": "number",
-      "id": "hold",
+      "id": "linger",
       "title": "Loudest stays",
       "hint": "A line where it was loudest. 0: no line.",
       "if": { "value": "set.meter", "not": "off" },
@@ -464,7 +464,7 @@
                       "levels": { "warning": "set.amber", "danger": "set.red" },
                       "curve": "set.curve",
                       "response": "set.response",
-                      "peak": "set.hold",
+                      "linger": "set.linger",
                       "if": {
                         "all": [
                           { "value": "set.meter", "is": "beside" },
@@ -484,7 +484,7 @@
                   "levels": { "warning": "set.amber", "danger": "set.red" },
                   "curve": "set.curve",
                   "response": "set.response",
-                  "peak": "set.hold",
+                  "linger": "set.linger",
                   "if": {
                     "all": [
                       { "value": "set.meter", "is": "under" },
@@ -752,7 +752,7 @@
                       "levels": { "warning": "set.amber", "danger": "set.red" },
                       "curve": "set.curve",
                       "response": "set.response",
-                      "peak": "set.hold",
+                      "linger": "set.linger",
                       "if": {
                         "all": [
                           { "value": "set.meter", "is": "beside" },
@@ -772,7 +772,7 @@
                   "levels": { "warning": "set.amber", "danger": "set.red" },
                   "curve": "set.curve",
                   "response": "set.response",
-                  "peak": "set.hold",
+                  "linger": "set.linger",
                   "if": {
                     "all": [{ "value": "set.meter", "is": "under" }, "audio.devices.{item.id}.id"]
                   },
@@ -944,7 +944,7 @@
                     "levels": { "warning": "set.amber", "danger": "set.red" },
                     "curve": "set.curve",
                     "response": "set.response",
-                    "peak": "set.hold",
+                    "linger": "set.linger",
                     "if": {
                       "all": [
                         { "value": "set.meter", "is": "beside" },
@@ -965,7 +965,7 @@
                 "levels": { "warning": "set.amber", "danger": "set.red" },
                 "curve": "set.curve",
                 "response": "set.response",
-                "peak": "set.hold",
+                "linger": "set.linger",
                 "if": {
                   "all": [
                     { "value": "set.meter", "is": "under" },
@@ -1263,7 +1263,7 @@
                     "levels": { "warning": "set.amber", "danger": "set.red" },
                     "curve": "set.curve",
                     "response": "set.response",
-                    "peak": "set.hold",
+                    "linger": "set.linger",
                     "if": {
                       "all": [
                         { "value": "set.meter", "is": "beside" },
@@ -1284,7 +1284,7 @@
                 "levels": { "warning": "set.amber", "danger": "set.red" },
                 "curve": "set.curve",
                 "response": "set.response",
-                "peak": "set.hold",
+                "linger": "set.linger",
                 "if": {
                   "all": [{ "value": "set.meter", "is": "under" }, "audio.devices.{item.id}.id"]
                 },

@@ -524,7 +524,7 @@ export type ColorRole =
  */
 export type ColorSource = string | Mix;
 /**
- * One thing a command needs to know: its type as a word, or the type with more.
+ * One thing a command needs to know: its type as a word, or the type with more. As a word it can be left out.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "CommandParameter".
@@ -1055,9 +1055,9 @@ export interface RequestOptions {
    */
   path: string;
   /**
-   * false: fine when it isn't there, and the answer is then null. Left out: true, and the whole ask fails without it.
+   * true: the plugin goes on without its answer, which is null then. Left out: the whole ask fails with it.
    */
-  required?: boolean;
+  mayFail?: boolean;
   /**
    * How the answer is read. json when left out.
    */
@@ -2500,7 +2500,7 @@ export interface Clock {
         [k: string]: Condition;
       };
   clock: ValueName;
-  seconds?: SwitchOrName;
+  showSeconds?: SwitchOrName;
   zone?: Template;
 }
 /**
@@ -3115,7 +3115,7 @@ export interface Meter {
   /**
    * How many seconds a line stays where it was loudest, before it falls. 0 or left out: no line.
    */
-  peak?: number | ValueName;
+  linger?: number | ValueName;
   axis?: SwitchOrName;
 }
 /**
@@ -3193,7 +3193,7 @@ export interface Spectrum {
   /**
    * How many seconds a mark stays where a bar was highest, before it falls. 0: no marks. Left out, the theme decides.
    */
-  peak?: number | ValueName;
+  linger?: number | ValueName;
   boost?: SwitchOrName;
   /**
    * Makes every bar so many times as high, after boost. 1 when left out.
@@ -4062,7 +4062,7 @@ export interface Parameter {
    */
   type: "text" | "number" | "bool";
   /**
-   * false: the command does without it. Left out: true.
+   * true: the command isn't sent without it. Left out: it does without.
    */
   required?: boolean;
   /**
@@ -5157,7 +5157,7 @@ export interface Island {
   /**
    * Seconds in the clock. Left out: as everywhere else.
    */
-  seconds?: boolean;
+  showSeconds?: boolean;
   /**
    * The hours of its clock. Left out: as everywhere else.
    */
@@ -6840,7 +6840,7 @@ export interface UnitSettings {
   /**
    * Whether the time on the island shows seconds, where the island doesn't say. A clock on a card has a setting of its own. Left out: true.
    */
-  seconds?: boolean;
+  showSeconds?: boolean;
   /**
    * The language dates are written in. Left out: the language of Windows.
    */
@@ -11045,7 +11045,7 @@ export interface WireUnits {
   /**
    * Whether a clock shows seconds.
    */
-  seconds: boolean;
+  showSeconds: boolean;
   /**
    * The language dates are written in, such as en-GB.
    */

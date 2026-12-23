@@ -411,7 +411,7 @@
         },
         "response": "quick",
         "curve": "console",
-        "peak": 1.5,
+        "linger": 1.5,
         "axis": "set.big"
       },
       {
@@ -422,7 +422,7 @@
         "tilt": 3,
         "rise": 0.06,
         "fall": 0.3,
-        "peak": 1,
+        "linger": 1,
         "boost": true,
         "gain": 1.4
       },
@@ -656,12 +656,12 @@
       },
       {
         "clock": "lab.now",
-        "seconds": "lab.on",
+        "showSeconds": "lab.on",
         "zone": "Europe/Oslo"
       },
       {
         "clock": "lab.now",
-        "seconds": true
+        "showSeconds": true
       },
       {
         "image": "lab.cover",

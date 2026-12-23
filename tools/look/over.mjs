@@ -86,7 +86,7 @@ const all = {
   line: "glow",
   font: "rajdhani",
   weight: 700,
-  seconds: true,
+  showSeconds: true,
   clock: "12",
   group: true,
 };

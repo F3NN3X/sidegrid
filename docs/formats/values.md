@@ -23,7 +23,10 @@ A source with two values and a command.
     }
   },
   "commands": {
-    "media.seek": { "title": "Go to a place in the track", "with": { "value": "number" } }
+    "media.seek": {
+      "title": "Go to a place in the track",
+      "with": { "value": { "type": "number", "required": true } }
+    }
   }
 }
 ```

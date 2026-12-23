@@ -22,11 +22,11 @@ const TIME = { type: "time" };
 type Word = "time" | "date" | "next";
 
 /** What a word of `idle` shows. */
-function readOf(what: Word, scope: Scope, { seconds, clock }: Spec): Read<string | undefined> {
+function readOf(what: Word, scope: Scope, { showSeconds, clock }: Spec): Read<string | undefined> {
   const units = { ...scope.units, clock: clock ?? scope.units.clock };
   const at = (now: number, as: "seconds" | "clock" | "day" | "date") =>
     format(now, { ...TIME, format: as }, units, now)[0];
-  if (what === "time") return (look) => at(look.now(), (seconds ?? scope.units.seconds) ? "seconds" : "clock");
+  if (what === "time") return (look) => at(look.now(), (showSeconds ?? scope.units.showSeconds) ? "seconds" : "clock");
   if (what === "date") return (look) => `${at(look.now(), "day")} ${at(look.now(), "date")}`;
   const [name, until] = [scope.text("{calendar.next}"), scope.text("{calendar.next.at:until}")];
   return (look) => {

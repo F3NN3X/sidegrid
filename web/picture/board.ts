@@ -84,7 +84,7 @@ const VIEWS: Record<string, [At, Element]> = {
     } as Element,
   ],
   heat: [[8, 3, 2, 3], { heat: "cpu.cores", of: "load", grow: 1 } as Element],
-  clock: [[10, 3, 2, 3], { clock: "now", seconds: true, grow: 1 } as Element],
+  clock: [[10, 3, 2, 3], { clock: "now", showSeconds: true, grow: 1 } as Element],
   table: [
     [0, 6, 4, 3],
     {

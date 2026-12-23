@@ -177,7 +177,7 @@
       "maximum": 900,
       "description": "How heavy the letters are. Left out: 600."
     },
-    "seconds": {
+    "showSeconds": {
       "type": "boolean",
       "description": "Seconds in the clock. Left out: as everywhere else."
     },

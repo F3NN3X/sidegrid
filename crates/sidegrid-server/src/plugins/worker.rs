@@ -87,7 +87,7 @@ pub fn tried(plugin: &Value, kind: &str) -> Vec<String> {
     let all = all(plugin, kind, Instant::now());
     let is_sure = |due: &&Due| {
         let get = plugin["asks"][&due.name]["get"].as_object();
-        get.is_none_or(|get| get.is_empty() || get.values().any(|r| r["required"] != false))
+        get.is_none_or(|get| get.is_empty() || get.values().any(|r| r["mayFail"] != true))
     };
     let mut next = all.iter().find(is_sure).or(all.first());
     let mut tried = Vec::new();

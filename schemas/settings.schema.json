@@ -89,7 +89,7 @@
           ],
           "description": "Left out: windows, as Windows has it."
         },
-        "seconds": {
+        "showSeconds": {
           "type": "boolean",
           "description": "Whether the time on the island shows seconds, where the island doesn't say. A clock on a card has a setting of its own. Left out: true."
         },

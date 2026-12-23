@@ -78,14 +78,14 @@
     "wavelink.level": {
       "title": "Set a Wave Link volume",
       "with": {
-        "channel": "text",
-        "value": "number"
+        "channel": { "type": "text", "required": true },
+        "value": { "type": "number", "required": true }
       }
     },
     "wavelink.mute": {
       "title": "Mute or unmute in Wave Link",
       "with": {
-        "channel": "text"
+        "channel": { "type": "text", "required": true }
       }
     }
   }

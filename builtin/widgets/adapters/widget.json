@@ -7,7 +7,7 @@
   "needs": "net.cards",
   "idle": "No network adapters",
   "settings": [
-    { "type": "switch", "id": "off", "title": "Show those that aren't connected", "default": false },
+    { "type": "switch", "id": "away", "title": "Show those that aren't connected", "default": false },
     {
       "type": "switch",
       "id": "hide",
@@ -23,7 +23,7 @@
       { "heading": "Network adapters", "icon": "network", "id": "heading", "optional": "Heading", "drop": 5 },
       {
         "table": "net.cards",
-        "where": { "any": ["set.off", { "value": "item.state", "is": "Up" }] },
+        "where": { "any": ["set.away", { "value": "item.state", "is": "Up" }] },
         "empty": "Nothing is connected",
         "grow": 1,
         "columns": [
@@ -62,7 +62,7 @@
         { "heading": "Network adapters", "icon": "network", "id": "heading", "optional": "Heading", "drop": 5 },
         {
           "table": "net.cards",
-          "where": { "any": ["set.off", { "value": "item.state", "is": "Up" }] },
+          "where": { "any": ["set.away", { "value": "item.state", "is": "Up" }] },
           "empty": "Nothing is connected",
           "grow": 1,
           "columns": [

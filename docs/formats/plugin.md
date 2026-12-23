@@ -291,7 +291,7 @@ It is one of:
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `path` | text | Where it goes: a path under the address of the connection. Fields and names in braces are filled in. | yes |
-| `required` | `true` or `false` | false: fine when it isn't there, and the answer is then null. Left out: true, and the whole ask fails without it. | no |
+| `mayFail` | `true` or `false` | true: the plugin goes on without its answer, which is null then. Left out: the whole ask fails with it. | no |
 | `as` | `json` or `text` | How the answer is read. json when left out. | no |
 | `method` | `POST` | Only for a question that has to be sent and changes nothing on the server. Whoever installs the plugin is told of it. Left out: GET. | no |
 | `body` | object | With POST: sent as JSON. Fields in braces are filled in. | no |
@@ -314,7 +314,7 @@ Something the plugin can do. The app sends it, so what it does can be read here.
 
 ## CommandParameter
 
-One thing a command needs to know: its type as a word, or the type with more.
+One thing a command needs to know: its type as a word, or the type with more. As a word it can be left out.
 
 It is one of:
 
@@ -326,7 +326,7 @@ It is one of:
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `type` | `text`, `number` or `bool` | What it takes. | yes |
-| `required` | `true` or `false` | false: the command does without it. Left out: true. | no |
+| `required` | `true` or `false` | true: the command isn't sent without it. Left out: it does without. | no |
 | `about` | text | What it is. | no |
 
 ## SendRequest

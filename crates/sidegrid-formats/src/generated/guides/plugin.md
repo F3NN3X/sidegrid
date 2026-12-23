@@ -77,7 +77,7 @@ A widget in the same package then reads the values as `this.cpu`, `this.name` an
 - The function named like an ask gets the answers by the names in `get`. A second argument has more: the `fields` the user filled in, the `last` answers of earlier asks, what is `watched`, `ask` for a question that depends on an answer (listed under `then`), and `notes` to remember things between calls.
 - It returns an object with the names of `values`. What is not known is `null`, never 0 and never "N/A".
 - A list value declares every field of its items and names the one that names an item with `key`. Call no field `key` or `from`: when a card shows several connections, Sidegrid writes those two into every row itself.
-- An ask waits for another one with `after`, and a request that may fail has `"required": false`. A command names in `refresh` the asks that are done again after it.
+- An ask waits for another one with `after`, and a request the plugin can do without has `"mayFail": true`. A command names in `refresh` the asks that are done again after it.
 - A name with `*` in it, such as `temp.*`, stands for values that come in kinds; publish only the kinds you have.
 - A command is a `commands` entry: the app sends it, so what it does can be read in `plugin.json`. Say with `confirm` whether it has to be held or touched twice.
 
@@ -356,7 +356,7 @@ It is one of:
 ## RequestOptions
 
 - `path` (text, needed): Where it goes: a path under the address of the connection. Fields and names in braces are filled in.
-- `required` (`true` or `false`): false: fine when it isn't there, and the answer is then null. Left out: true, and the whole ask fails without it.
+- `mayFail` (`true` or `false`): true: the plugin goes on without its answer, which is null then. Left out: the whole ask fails with it.
 - `as` (`json` or `text`): How the answer is read. json when left out.
 - `method` (`POST`): Only for a question that has to be sent and changes nothing on the server. Whoever installs the plugin is told of it. Left out: GET.
 - `body` (object): With POST: sent as JSON. Fields in braces are filled in.
@@ -410,7 +410,7 @@ Something the plugin can do. The app sends it, so what it does can be read here.
 
 ## CommandParameter
 
-One thing a command needs to know: its type as a word, or the type with more.
+One thing a command needs to know: its type as a word, or the type with more. As a word it can be left out.
 
 It is one of:
 
@@ -420,7 +420,7 @@ It is one of:
 ## Parameter
 
 - `type` (`text`, `number` or `bool`, needed): What it takes.
-- `required` (`true` or `false`): false: the command does without it. Left out: true.
+- `required` (`true` or `false`): true: the command isn't sent without it. Left out: it does without.
 - `about` (text): What it is.
 
 ## SendRequest

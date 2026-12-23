@@ -10,7 +10,7 @@
   "settings": [
     {
       "type": "choice",
-      "id": "detail",
+      "id": "shows",
       "title": "The graph shows",
       "hint": "Every frame needs a sensor program that gives them, such as Rust Panel with its RTSS plugin.",
       "default": "frametime",
@@ -72,7 +72,7 @@
       "min": 1,
       "max": 30,
       "default": 2,
-      "if": { "value": "set.detail", "is": "frametime" }
+      "if": { "value": "set.shows", "is": "frametime" }
     }
   ],
   "pick": [
@@ -121,11 +121,11 @@
         "align": "end"
       },
       {
-        "trend": "game.{set.detail}",
+        "trend": "game.{set.shows}",
         "min": 0,
         "lines": [{ "at": "set.line", "role": "lit" }, { "at": "set.other", "role": "dim" }, { "at": "set.own", "role": "info" }],
         "grow": 1,
-        "if": { "all": [{ "value": "set.detail", "is": "frames" }, "game.{set.detail}"] }
+        "if": { "all": [{ "value": "set.shows", "is": "frames" }, "game.{set.shows}"] }
       },
       {
         "row": [
@@ -133,7 +133,7 @@
           { "text": "Now", "style": "label", "size": "XS" }
         ],
         "justify": "between",
-        "if": { "all": [{ "value": "set.detail", "is": "frames" }, "game.{set.detail}"] },
+        "if": { "all": [{ "value": "set.shows", "is": "frames" }, "game.{set.shows}"] },
         "drop": 5
       },
       {
@@ -142,7 +142,7 @@
         "axis": true,
         "lines": [{ "at": "set.line", "role": "lit" }, { "at": "set.other", "role": "dim" }, { "at": "set.own", "role": "info" }],
         "grow": 1,
-        "if": { "any": [{ "value": "set.detail", "is": "frametime" }, { "value": "game.every", "is": false }] }
+        "if": { "any": [{ "value": "set.shows", "is": "frametime" }, { "value": "game.every", "is": false }] }
       },
       {
         "col": [{ "text": "Waiting for frames", "style": "label", "align": "center" }],
@@ -150,8 +150,8 @@
         "grow": 1,
         "if": {
           "all": [
-            { "value": "set.detail", "is": "frames" },
-            { "value": "game.{set.detail}", "missing": true },
+            { "value": "set.shows", "is": "frames" },
+            { "value": "game.{set.shows}", "missing": true },
             { "any": ["game.every", { "value": "game.every", "missing": true }] }
           ]
         }
@@ -162,7 +162,7 @@
         "size": "XS",
         "align": "center",
         "lines": 2,
-        "if": { "all": [{ "value": "set.detail", "is": "frames" }, { "value": "game.every", "is": false }] }
+        "if": { "all": [{ "value": "set.shows", "is": "frames" }, { "value": "game.every", "is": false }] }
       },
       {
         "row": [
@@ -208,7 +208,7 @@
           "size": "M",
           "if": {
             "any": [
-              { "value": "set.detail", "is": "frametime" },
+              { "value": "set.shows", "is": "frametime" },
               "game.every",
               { "value": "game.every", "missing": true }
             ]
@@ -217,14 +217,14 @@
         {
           "number": "game.frametime",
           "size": "M",
-          "if": { "all": [{ "value": "set.detail", "is": "frames" }, { "value": "game.every", "is": false }] }
+          "if": { "all": [{ "value": "set.shows", "is": "frames" }, { "value": "game.every", "is": false }] }
         },
         {
-          "trend": "game.{set.detail}",
+          "trend": "game.{set.shows}",
           "min": 0,
           "lines": [{ "at": "set.line", "role": "lit" }, { "at": "set.other", "role": "dim" }, { "at": "set.own", "role": "info" }],
           "grow": 1,
-          "if": { "all": [{ "value": "set.detail", "is": "frames" }, "game.{set.detail}"] },
+          "if": { "all": [{ "value": "set.shows", "is": "frames" }, "game.{set.shows}"] },
           "drop": 2
         },
         {
@@ -232,7 +232,7 @@
           "minutes": "set.minutes",
           "lines": [{ "at": "set.line", "role": "lit" }, { "at": "set.other", "role": "dim" }, { "at": "set.own", "role": "info" }],
           "grow": 1,
-          "if": { "any": [{ "value": "set.detail", "is": "frametime" }, { "value": "game.every", "is": false }] },
+          "if": { "any": [{ "value": "set.shows", "is": "frametime" }, { "value": "game.every", "is": false }] },
           "drop": 2
         },
         {
@@ -241,8 +241,8 @@
           "grow": 1,
           "if": {
             "all": [
-              { "value": "set.detail", "is": "frames" },
-              { "value": "game.{set.detail}", "missing": true },
+              { "value": "set.shows", "is": "frames" },
+              { "value": "game.{set.shows}", "missing": true },
               { "any": ["game.every", { "value": "game.every", "missing": true }] }
             ]
           },
@@ -253,12 +253,12 @@
           "style": "label",
           "size": "XS",
           "align": "center",
-          "if": { "all": [{ "value": "set.detail", "is": "frames" }, { "value": "game.every", "is": false }] }
+          "if": { "all": [{ "value": "set.shows", "is": "frames" }, { "value": "game.every", "is": false }] }
         }
       ],
       "gap": 4,
       "justify": "center"
     }
   },
-  "presets": [{ "id": "frames", "title": "Every frame", "settings": { "detail": "frames" } }]
+  "presets": [{ "id": "frames", "title": "Every frame", "settings": { "shows": "frames" } }]
 }

@@ -85,7 +85,7 @@
       "connection": "box",
       "get": {
         "overview": "api/overview",
-        "extra": { "path": "api/{folder}/extra", "required": false, "as": "text" }
+        "extra": { "path": "api/{folder}/extra", "mayFail": true, "as": "text" }
       },
       "then": { "node": "api/nodes/{node}/status" }
     },
@@ -106,7 +106,7 @@
       "get": {
         "items": "api/items",
         "top": { "path": "api/report", "method": "POST", "body": { "query": "SELECT title FROM plays LIMIT 3" } },
-        "found": { "path": "api/search", "method": "POST", "form": { "for": "{user}" }, "required": false }
+        "found": { "path": "api/search", "method": "POST", "form": { "for": "{user}" }, "mayFail": true }
       }
     },
     "parts": {
@@ -199,9 +199,9 @@
       "about": "The node goes down for a minute.",
       "connection": "box",
       "with": {
-        "node": "text",
-        "count": { "type": "number", "required": false, "about": "How many times." },
-        "force": { "type": "bool", "required": false }
+        "node": { "type": "text", "required": true },
+        "count": { "type": "number", "about": "How many times." },
+        "force": "bool"
       },
       "confirm": "hold",
       "send": {
@@ -220,7 +220,7 @@
     "pause": {
       "title": "Pause an item",
       "connection": "vault",
-      "with": { "item": "text", "reason": { "type": "text", "required": false } },
+      "with": { "item": { "type": "text", "required": true }, "reason": "text" },
       "send": { "method": "POST", "path": "api/pause", "form": { "ids": "{item}", "reason": "{reason}" } },
       "done": { "at": "status", "is": true, "why": "error" },
       "refresh": "vault"

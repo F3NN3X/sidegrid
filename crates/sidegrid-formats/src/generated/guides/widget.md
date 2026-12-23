@@ -785,7 +785,7 @@ It starts with the word `meter`.
 - `levels` (SoundLevels): From how many dB on it is amber, and red.
 - `response` (`instant`, `quick` or `smooth` or ValueName): How it follows the sound. instant shows each reading as it comes, and is what it does when this is left out. quick is up at once and down slowly, as on a mixer. smooth is slow both ways, as an old meter with a needle.
 - `curve` (`even` or `console` or ValueName): How its dB are spread. even has the same room for each, and is what it does when this is left out. console has more room near 0 dB, where it matters, as on a mixer.
-- `peak` (number (0 to 10) or ValueName): How many seconds a line stays where it was loudest, before it falls. 0 or left out: no line.
+- `linger` (number (0 to 10) or ValueName): How many seconds a line stays where it was loudest, before it falls. 0 or left out: no line.
 - `axis` (SwitchOrName): Shows the numbers of its scale beside it, in dB.
 
 It also takes everything in ElementCommon.
@@ -810,7 +810,7 @@ It starts with the word `spectrum`.
 - `tilt` (number (0 to 6) or ValueName): Lifts high pitches and lowers deep ones, by so many dB for each octave from 1 kHz. Music looks even with 3. 0 when left out.
 - `rise` (number (0 to 2) or ValueName): How many seconds a bar takes for most of its way up. 0 when left out: at once.
 - `fall` (number (0 to 5) or ValueName): How many seconds a bar takes for most of its way down. 0 when left out: at once.
-- `peak` (number (0 to 10) or ValueName): How many seconds a mark stays where a bar was highest, before it falls. 0: no marks. Left out, the theme decides.
+- `linger` (number (0 to 10) or ValueName): How many seconds a mark stays where a bar was highest, before it falls. 0: no marks. Left out, the theme decides.
 - `boost` (SwitchOrName): Makes quiet sound larger, up to four times, so that the highest bar comes near the top.
 - `gain` (number (0.1 to 4) or ValueName): Makes every bar so many times as high, after boost. 1 when left out.
 
@@ -980,7 +980,7 @@ A clock face with hands.
 It starts with the word `clock`.
 
 - `clock` (ValueName, needed): A time, such as now.
-- `seconds` (SwitchOrName): Shows a hand for the seconds.
+- `showSeconds` (SwitchOrName): Shows a hand for the seconds.
 - `zone` (Template): Another time zone, such as Europe/Oslo. Empty: this PC's.
 
 It also takes everything in ElementCommon.

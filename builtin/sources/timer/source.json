@@ -52,15 +52,15 @@
     "timer.start": {
       "title": "Start a timer",
       "with": {
-        "minutes": "number"
+        "minutes": { "type": "number", "required": true }
       }
     },
     "timer.focus": {
       "title": "Start focus rounds",
       "about": "So many minutes of focus and then of break, again and again until it is stopped.",
       "with": {
-        "focus": "number",
-        "break": "number"
+        "focus": { "type": "number", "required": true },
+        "break": { "type": "number", "required": true }
       }
     },
     "timer.pause": {

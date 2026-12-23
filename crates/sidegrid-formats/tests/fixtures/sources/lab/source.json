@@ -47,12 +47,12 @@
     "lab.reset": { "title": "Reset", "about": "Starts over.", "confirm": "hold" },
     "lab.level": {
       "title": "Set the level",
-      "with": { "channel": "text", "value": "number" }
+      "with": { "channel": { "type": "text", "required": true }, "value": { "type": "number", "required": true } }
     },
-    "lab.mute": { "title": "Mute", "with": { "value": "bool" } },
+    "lab.mute": { "title": "Mute", "with": { "value": { "type": "bool", "required": true } } },
     "lab.press": {
       "title": "Press a key",
-      "with": { "key": "number", "name": "text", "hard": "bool" }
+      "with": { "key": { "type": "number", "required": true }, "name": { "type": "text", "required": true }, "hard": { "type": "bool", "required": true } }
     }
   }
 }

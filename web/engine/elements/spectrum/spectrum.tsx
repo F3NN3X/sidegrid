@@ -14,7 +14,7 @@ import { LOUDEST, QUIETEST } from "./shape";
 function howOf(spec: Spectrum, scope: Scope): (look: Look) => How {
   const number = (given: number | string | undefined, low: number, high: number) => numberOf(scope, given, low, high);
   const [min, max, tilt] = [number(spec.min, QUIETEST, -10), number(spec.max, -40, LOUDEST), number(spec.tilt, 0, 6)];
-  const [rise, fall, hold] = [number(spec.rise, 0, 2), number(spec.fall, 0, 5), number(spec.peak, 0, 10)];
+  const [rise, fall, hold] = [number(spec.rise, 0, 2), number(spec.fall, 0, 5), number(spec.linger, 0, 10)];
   const [bands, gain, boost] = [number(spec.bands, 0, 32), number(spec.gain, 0.1, 4), switchOf(scope, spec.boost)];
   return (look) => {
     const [low, count, calm] = [min(look) ?? QUIETEST, bands(look), isCalm()];

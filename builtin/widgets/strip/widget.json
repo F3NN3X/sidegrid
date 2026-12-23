@@ -161,7 +161,7 @@
       "only": ["number"],
       "if": { "value": "set.shape", "is": "below" }
     },
-    { "type": "switch", "id": "seconds", "title": "Seconds in the time", "default": false }
+    { "type": "switch", "id": "show-seconds", "title": "Seconds in the time", "default": false }
   ],
   "presets": [
     { "id": "islands", "title": "Islands", "settings": { "shape": "islands", "dividers": false } },
@@ -171,7 +171,7 @@
       "settings": {
         "dividers": false,
         "above": true,
-        "seconds": false,
+        "show-seconds": false,
         "left": [
           { "as": "ring", "value": "cpu.load", "also": "cpu.temp", "name": "CPU", "icon": "cpu" },
           { "as": "bar", "value": "cpu.power", "name": "CPU power" }
@@ -453,7 +453,7 @@
                                           { "value": "{item.value}", "is": [true, false] }
                                         ]
                                       },
-                                      { "any": [{ "value": "item.value", "not": "now" }, "!set.seconds"] }
+                                      { "any": [{ "value": "item.value", "not": "now" }, "!set.show-seconds"] }
                                     ]
                                   }
                                 },
@@ -472,7 +472,7 @@
                                         ]
                                       },
                                       { "value": "item.value", "is": "now" },
-                                      "set.seconds"
+                                      "set.show-seconds"
                                     ]
                                   }
                                 },
@@ -759,7 +759,7 @@
                                           { "value": "{item.value}", "is": [true, false] }
                                         ]
                                       },
-                                      { "any": [{ "value": "item.value", "not": "now" }, "!set.seconds"] }
+                                      { "any": [{ "value": "item.value", "not": "now" }, "!set.show-seconds"] }
                                     ]
                                   }
                                 },
@@ -778,7 +778,7 @@
                                         ]
                                       },
                                       { "value": "item.value", "is": "now" },
-                                      "set.seconds"
+                                      "set.show-seconds"
                                     ]
                                   }
                                 },
@@ -1065,7 +1065,7 @@
                                           { "value": "{item.value}", "is": [true, false] }
                                         ]
                                       },
-                                      { "any": [{ "value": "item.value", "not": "now" }, "!set.seconds"] }
+                                      { "any": [{ "value": "item.value", "not": "now" }, "!set.show-seconds"] }
                                     ]
                                   }
                                 },
@@ -1084,7 +1084,7 @@
                                         ]
                                       },
                                       { "value": "item.value", "is": "now" },
-                                      "set.seconds"
+                                      "set.show-seconds"
                                     ]
                                   }
                                 },
@@ -1337,7 +1337,7 @@
                                 { "value": "{item.value}", "is": [true, false] }
                               ]
                             },
-                            { "any": [{ "value": "item.value", "not": "now" }, "!set.seconds"] }
+                            { "any": [{ "value": "item.value", "not": "now" }, "!set.show-seconds"] }
                           ]
                         }
                       },
@@ -1356,7 +1356,7 @@
                               ]
                             },
                             { "value": "item.value", "is": "now" },
-                            "set.seconds"
+                            "set.show-seconds"
                           ]
                         }
                       },
@@ -1533,7 +1533,7 @@
                                 { "value": "{item.value}", "is": [true, false] }
                               ]
                             },
-                            { "any": [{ "value": "item.value", "not": "now" }, "!set.seconds"] }
+                            { "any": [{ "value": "item.value", "not": "now" }, "!set.show-seconds"] }
                           ]
                         }
                       },
@@ -1552,7 +1552,7 @@
                               ]
                             },
                             { "value": "item.value", "is": "now" },
-                            "set.seconds"
+                            "set.show-seconds"
                           ]
                         }
                       },
@@ -1729,7 +1729,7 @@
                                 { "value": "{item.value}", "is": [true, false] }
                               ]
                             },
-                            { "any": [{ "value": "item.value", "not": "now" }, "!set.seconds"] }
+                            { "any": [{ "value": "item.value", "not": "now" }, "!set.show-seconds"] }
                           ]
                         }
                       },
@@ -1748,7 +1748,7 @@
                               ]
                             },
                             { "value": "item.value", "is": "now" },
-                            "set.seconds"
+                            "set.show-seconds"
                           ]
                         }
                       },
@@ -1972,7 +1972,7 @@
                                             { "value": "{item.value}", "is": [true, false] }
                                           ]
                                         },
-                                        { "any": [{ "value": "item.value", "not": "now" }, "!set.seconds"] }
+                                        { "any": [{ "value": "item.value", "not": "now" }, "!set.show-seconds"] }
                                       ]
                                     }
                                   },
@@ -1991,7 +1991,7 @@
                                           ]
                                         },
                                         { "value": "item.value", "is": "now" },
-                                        "set.seconds"
+                                        "set.show-seconds"
                                       ]
                                     }
                                   },
@@ -2277,7 +2277,7 @@
                                             { "value": "{item.value}", "is": [true, false] }
                                           ]
                                         },
-                                        { "any": [{ "value": "item.value", "not": "now" }, "!set.seconds"] }
+                                        { "any": [{ "value": "item.value", "not": "now" }, "!set.show-seconds"] }
                                       ]
                                     }
                                   },
@@ -2296,7 +2296,7 @@
                                           ]
                                         },
                                         { "value": "item.value", "is": "now" },
-                                        "set.seconds"
+                                        "set.show-seconds"
                                       ]
                                     }
                                   },
@@ -2582,7 +2582,7 @@
                                             { "value": "{item.value}", "is": [true, false] }
                                           ]
                                         },
-                                        { "any": [{ "value": "item.value", "not": "now" }, "!set.seconds"] }
+                                        { "any": [{ "value": "item.value", "not": "now" }, "!set.show-seconds"] }
                                       ]
                                     }
                                   },
@@ -2601,7 +2601,7 @@
                                           ]
                                         },
                                         { "value": "item.value", "is": "now" },
-                                        "set.seconds"
+                                        "set.show-seconds"
                                       ]
                                     }
                                   },
@@ -2893,7 +2893,7 @@
                                             { "value": "{item.value}", "is": [true, false] }
                                           ]
                                         },
-                                        { "any": [{ "value": "item.value", "not": "now" }, "!set.seconds"] }
+                                        { "any": [{ "value": "item.value", "not": "now" }, "!set.show-seconds"] }
                                       ]
                                     }
                                   },
@@ -2912,7 +2912,7 @@
                                           ]
                                         },
                                         { "value": "item.value", "is": "now" },
-                                        "set.seconds"
+                                        "set.show-seconds"
                                       ]
                                     }
                                   },
@@ -3200,7 +3200,7 @@
                                             { "value": "{item.value}", "is": [true, false] }
                                           ]
                                         },
-                                        { "any": [{ "value": "item.value", "not": "now" }, "!set.seconds"] }
+                                        { "any": [{ "value": "item.value", "not": "now" }, "!set.show-seconds"] }
                                       ]
                                     }
                                   },
@@ -3219,7 +3219,7 @@
                                           ]
                                         },
                                         { "value": "item.value", "is": "now" },
-                                        "set.seconds"
+                                        "set.show-seconds"
                                       ]
                                     }
                                   },
@@ -3507,7 +3507,7 @@
                                             { "value": "{item.value}", "is": [true, false] }
                                           ]
                                         },
-                                        { "any": [{ "value": "item.value", "not": "now" }, "!set.seconds"] }
+                                        { "any": [{ "value": "item.value", "not": "now" }, "!set.show-seconds"] }
                                       ]
                                     }
                                   },
@@ -3526,7 +3526,7 @@
                                           ]
                                         },
                                         { "value": "item.value", "is": "now" },
-                                        "set.seconds"
+                                        "set.show-seconds"
                                       ]
                                     }
                                   },
@@ -3847,7 +3847,7 @@
                                         { "value": "{item.value}", "is": [true, false] }
                                       ]
                                     },
-                                    { "any": [{ "value": "item.value", "not": "now" }, "!set.seconds"] }
+                                    { "any": [{ "value": "item.value", "not": "now" }, "!set.show-seconds"] }
                                   ]
                                 }
                               },
@@ -3866,7 +3866,7 @@
                                       ]
                                     },
                                     { "value": "item.value", "is": "now" },
-                                    "set.seconds"
+                                    "set.show-seconds"
                                   ]
                                 }
                               },
@@ -4175,7 +4175,7 @@
                                         { "value": "{item.value}", "is": [true, false] }
                                       ]
                                     },
-                                    { "any": [{ "value": "item.value", "not": "now" }, "!set.seconds"] }
+                                    { "any": [{ "value": "item.value", "not": "now" }, "!set.show-seconds"] }
                                   ]
                                 }
                               },
@@ -4194,7 +4194,7 @@
                                       ]
                                     },
                                     { "value": "item.value", "is": "now" },
-                                    "set.seconds"
+                                    "set.show-seconds"
                                   ]
                                 }
                               },
@@ -4503,7 +4503,7 @@
                                         { "value": "{item.value}", "is": [true, false] }
                                       ]
                                     },
-                                    { "any": [{ "value": "item.value", "not": "now" }, "!set.seconds"] }
+                                    { "any": [{ "value": "item.value", "not": "now" }, "!set.show-seconds"] }
                                   ]
                                 }
                               },
@@ -4522,7 +4522,7 @@
                                       ]
                                     },
                                     { "value": "item.value", "is": "now" },
-                                    "set.seconds"
+                                    "set.show-seconds"
                                   ]
                                 }
                               },
@@ -4811,7 +4811,7 @@
                                                 { "value": "{item.value}", "is": [true, false] }
                                               ]
                                             },
-                                            { "any": [{ "value": "item.value", "not": "now" }, "!set.seconds"] }
+                                            { "any": [{ "value": "item.value", "not": "now" }, "!set.show-seconds"] }
                                           ]
                                         }
                                       },
@@ -4830,7 +4830,7 @@
                                               ]
                                             },
                                             { "value": "item.value", "is": "now" },
-                                            "set.seconds"
+                                            "set.show-seconds"
                                           ]
                                         }
                                       },
@@ -5118,7 +5118,7 @@
                                                 { "value": "{item.value}", "is": [true, false] }
                                               ]
                                             },
-                                            { "any": [{ "value": "item.value", "not": "now" }, "!set.seconds"] }
+                                            { "any": [{ "value": "item.value", "not": "now" }, "!set.show-seconds"] }
                                           ]
                                         }
                                       },
@@ -5137,7 +5137,7 @@
                                               ]
                                             },
                                             { "value": "item.value", "is": "now" },
-                                            "set.seconds"
+                                            "set.show-seconds"
                                           ]
                                         }
                                       },
@@ -5425,7 +5425,7 @@
                                                 { "value": "{item.value}", "is": [true, false] }
                                               ]
                                             },
-                                            { "any": [{ "value": "item.value", "not": "now" }, "!set.seconds"] }
+                                            { "any": [{ "value": "item.value", "not": "now" }, "!set.show-seconds"] }
                                           ]
                                         }
                                       },
@@ -5444,7 +5444,7 @@
                                               ]
                                             },
                                             { "value": "item.value", "is": "now" },
-                                            "set.seconds"
+                                            "set.show-seconds"
                                           ]
                                         }
                                       },
