@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireControlState",
-  "description": "What a remote is told, by GET /api/control and by the state event of GET /api/control/live. No value, no text of an alert and nothing that an agent asks.",
+  "description": "What a remote is told, by GET /api/control and by the state event of GET /api/control/live. No values, no text of an alert and nothing that an agent asks.",
   "type": "object",
   "properties": {
     "displays": {

@@ -1,8 +1,8 @@
 # Making a remote
 
-A remote is anything that changes what your displays show: a script, an app on your phone, a key of a Stream Deck. It has a key of its own, and three addresses are all it can use.
+A remote is anything that changes what your displays show: a script, an app on your phone, a key of a Stream Deck. It has a key of its own, and the addresses on this page are all it can use.
 
-A remote is told which displays there are, what they show, how many alerts and requests of coding agents wait, and what your screens and alerts are called. It reads no values, no text of an alert and nothing that an agent asks.
+A remote is told which displays there are, what they show, how many alerts and requests of coding agents wait, and what your screens and alerts are called. It reads no text of an alert and nothing that an agent asks, and [values](#reading-values) only when you let it.
 
 ## Where it asks
 
@@ -20,11 +20,11 @@ Every answer that isn't good has a reason in it. `code` stays the same, and `say
 | --- | --- |
 | 400 | The request isn't written right, or doesn't say what to change |
 | 401 | The key is no good: the remote isn't let in, was sent away, or didn't come along to another port |
-| 403 | The key is good, but this address isn't for a remote |
-| 404 | There is no such display, page, screen or alert |
+| 403 | The key is good, but this address isn't for a remote, or the remote may not read values (`values`) |
+| 404 | There is no such display, page, screen, alert or connection |
 | 409 | The page is locked (`locked`), the display is set to show one page only (`fixed`), or there is no island here to show or hide (`island`) |
 | 421 | The server is at another port now (`moved`), and `Location` says where. Or this isn't a name of the PC (`host`) |
-| 422 | A number is too small or too large |
+| 422 | A number is too small or too large, or a name can't be one of a value (`names`) |
 | 429, 503 | Too much at once. Try again in a moment |
 
 ## Getting a key
@@ -121,7 +121,7 @@ curl -N http://127.0.0.1:3922/api/control/live -H "Authorization: Bearer 9a41…
 
 ```text
 event: open
-data: {"version":1,"every":10000}
+data: {"connection":"3f9c2a417be05d68","version":1,"every":10000}
 
 event: state
 data: {"displays":[…],"alerts":0,"agents":0,"screens":[…],"tests":[…]}
@@ -131,8 +131,9 @@ data: {"displays":[…],"alerts":0,"agents":0,"screens":[…],"tests":[…]}
 
 | Event | What it says |
 | --- | --- |
-| `open` | The first one. `every` is how often the server speaks at least, in milliseconds. When nothing comes for three times as long, the connection is dead: open another one |
+| `open` | The first one. `connection` is its name, for [asking for values](#reading-values). `every` is how often the server speaks at least, in milliseconds. When nothing comes for three times as long, the connection is dead: open another one |
 | `state` | All of it, as GET /api/control has it: at the start, and whenever any of it changes, at most four times a second |
+| `values` | The values that the remote asked for: see [Reading values](#reading-values) |
 | `moved` | The server is at port `to` now, and this connection ends. Connect there |
 | `pair` | The remote was sent away, or the server left its port, and this connection ends. Its key is no good any more |
 
@@ -188,6 +189,59 @@ And some other bodies:
 ```
 
 To unlock a page and open another one, send two requests: the first with `"lock": false`, the second with `page`.
+
+## Reading values
+
+A remote may do this once you switch on **May read values** beside it in Sidegrid, under Screens. Until then every address here answers 403 with the code `values`. What it reads goes over the network unencrypted when the remote is on another PC.
+
+**Which there are.** `GET /api/control/values` lists them:
+
+```bash
+curl http://127.0.0.1:3922/api/control/values -H "Authorization: Bearer 9a41…"
+```
+
+```json
+{
+  "values": [
+    { "name": "cpu.temp", "title": "Processor temperature", "type": "number", "unit": "°C" },
+    { "name": "obs.recording", "title": "Recording", "type": "bool" }
+  ]
+}
+```
+
+`title` is what people call it, `type` is one of those in [Values](values.md#value), and `unit` is left out when there is none. Private values, such as appointments, aren't in the list, and neither are pictures.
+
+**As they change.** Say on the live connection which ones you want, with the `connection` that its `open` event gave:
+
+```bash
+curl -X POST http://127.0.0.1:3922/api/control/live/3f9c2a417be05d68/values -H "Authorization: Bearer 9a41…" -d '{ "names": ["cpu.temp", "obs.recording"] }'
+```
+
+The answer is 204. The connection then tells all of them once, and after that only those that changed, at most four times a second:
+
+```text
+event: values
+data: {"values":{"cpu.temp":61.5,"obs.recording":false}}
+
+event: values
+data: {"values":{"cpu.temp":62}}
+```
+
+Each request takes the place of the one before, so name all you want, up to 200, and wait for the answer before you send another one. An empty list ends it. A new connection has to be asked anew. Names are written out: there is no star for several.
+
+`null` says that there is no value by this name for a remote, or that nothing is known of it now. That is also how a value ends that becomes private, and all of them when you switch **May read values** off.
+
+**Only once.** Without a live connection, ask for up to 200 at a time:
+
+```bash
+curl "http://127.0.0.1:3922/api/control/values/now?names=cpu.temp,obs.recording" -H "Authorization: Bearer 9a41…"
+```
+
+```json
+{ "values": { "cpu.temp": 61.5, "obs.recording": false } }
+```
+
+Some values, such as the pitch of a sound, are read only while a display or a live connection wants them, and are `null` here otherwise.
 
 ## A small remote
 

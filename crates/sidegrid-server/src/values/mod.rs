@@ -308,6 +308,26 @@ impl Values {
         list
     }
 
+    /// Every value that a remote may read, as `WireControlValues`: of each only what it needs to show it.
+    pub fn list_for_remotes(&self) -> Value {
+        let list = self.list();
+        let one = |value: &Value| {
+            let name = value["id"].as_str().filter(|n| self.is_for_remotes(n))?;
+            let mut told = json!({ "name": name, "title": value["label"], "type": value["type"] });
+            if let Some(unit) = value.get("unit").or_else(|| value.get("suffix")) {
+                told["unit"] = unit.clone();
+            }
+            Some(told)
+        };
+        let all = list["values"].as_array().into_iter().flatten();
+        json!({ "values": all.filter_map(one).collect::<Vec<_>>() })
+    }
+
+    /// Whether a remote may read this value once the user lets it read any.
+    pub fn is_for_remotes(&self, name: &str) -> bool {
+        self.about.is_for_remotes(name)
+    }
+
     pub fn has_history(&self, name: &str) -> bool {
         self.about.has_history(name)
     }

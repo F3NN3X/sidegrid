@@ -8101,6 +8101,10 @@ export interface WireControlLive {
    */
   open?: {
     /**
+     * Its name, for POST /api/control/live/{connection}/values.
+     */
+    connection: string;
+    /**
      * The version of this format.
      */
     version: 1;
@@ -8110,6 +8114,7 @@ export interface WireControlLive {
     every: number;
   };
   state?: WireControlState;
+  values?: WireControlNow;
   /**
    * The server is at another port now, and this connection ends.
    */
@@ -8123,7 +8128,7 @@ export interface WireControlLive {
   pair?: {};
 }
 /**
- * What a remote is told, by GET /api/control and by the state event of GET /api/control/live. No value, no text of an alert and nothing that an agent asks.
+ * What a remote is told, by GET /api/control and by the state event of GET /api/control/live. No values, no text of an alert and nothing that an agent asks.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireControlState".
@@ -8205,6 +8210,56 @@ export interface WireControlScreen {
 export interface WireControlTest {
   id: string;
   title: string;
+}
+/**
+ * What values are now, by GET /api/control/values/now and by the values event of GET /api/control/live.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireControlNow".
+ */
+export interface WireControlNow {
+  /**
+   * By their names. null: there is none by this name that a remote may read, or nothing is known of it now.
+   */
+  values: {
+    [k: string]: unknown;
+  };
+}
+/**
+ * The body of POST /api/control/live/{connection}/values: the values that a remote wants from here on, in the place of those it asked for before.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireControlNames".
+ */
+export interface WireControlNames {
+  /**
+   * At most 200, each written out. Empty: none any more.
+   */
+  names: string[];
+}
+/**
+ * What GET /api/control/values answers a remote that may read values: every one it can ask for. Private ones are left out.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireControlValues".
+ */
+export interface WireControlValues {
+  values: WireControlValue[];
+}
+export interface WireControlValue {
+  /**
+   * What it is asked for by, such as cpu.temp.
+   */
+  name: string;
+  /**
+   * What people call it: the user's own name for it, when there is one.
+   */
+  title: string;
+  type: "number" | "text" | "word" | "bool" | "time" | "list" | "series" | "color" | "meter" | "id";
+  /**
+   * The unit of a number, such as °C. Left out: it has none.
+   */
+  unit?: string;
 }
 /**
  * The body of POST /api/decks and PUT /api/decks/{id}: a virtual deck in the Stream Deck app. What is left out stays as it is.
@@ -9892,6 +9947,10 @@ export interface WirePairing {
   display?: Id;
   title?: string;
   screen?: PartName;
+  /**
+   * true: a remote may read values, but never private ones.
+   */
+  reads?: boolean;
 }
 /**
  * GET /api/panel: what the touchscreen of a display says that Sidegrid reads over USB, as server-sent events without a name. Only for a page on this PC with that display's key. Each has a state, or fingers with a time. When there is nothing to say, a line that begins with a colon says that the connection is still there.
@@ -10065,6 +10124,18 @@ export interface WireProgram {
   title: string;
 }
 /**
+ * The body of PUT /api/remotes/{id}.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireRemoteReads".
+ */
+export interface WireRemoteReads {
+  /**
+   * Whether it may read values. Never private ones.
+   */
+  reads: boolean;
+}
+/**
  * GET /api/remotes: what can control the displays with a key of its own.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -10084,6 +10155,10 @@ export interface WireRemote {
    * It has a live connection now.
    */
   connected: boolean;
+  /**
+   * It may read values, but never private ones.
+   */
+  reads: boolean;
   /**
    * The port where its key was good last. The server left that one, or another program had it, so it has to be let in again. Left out: its key is good.
    */

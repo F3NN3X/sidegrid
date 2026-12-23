@@ -26,6 +26,9 @@ pub struct Remote {
     /// As it is kept. Empty when the server left the port where it was good.
     pub key: String,
     pub since: String,
+    /// The user lets it read values.
+    #[serde(default)]
+    pub reads: bool,
     /// That port.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub left: Option<u16>,
@@ -271,6 +274,16 @@ impl Displays {
                 all.any(|r| r.id == *id && keys::same(&r.key, key))
             }
         }
+    }
+
+    /// Whether somebody who was let in may read values as a remote does.
+    pub fn reads(&self, caller: &Caller) -> bool {
+        let Caller::Remote { id, key } = caller else {
+            return *caller == Caller::App;
+        };
+        let known = lock(&self.known);
+        let mut all = known.remotes.iter();
+        all.any(|r| r.id == *id && r.reads && keys::same(&r.key, key))
     }
 
     /// Whose key this is. Every key there is, is looked at, so the time doesn't tell which one it is.

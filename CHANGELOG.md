@@ -46,4 +46,5 @@ Sidegrid is written anew. What is there so far:
 - A key starts a program you allowed, once that is switched on. Settings has the list under Safety, and what was started from which display.
 - Sidegrid updates itself: it says what is new, asks first, makes a backup, and is as it was before when it doesn't go. Settings has it under Updates.
 - The installer brings the `sidegrid` command for whoever makes widgets, and Settings puts it in the terminal.
+- A remote, such as a key of a Stream Deck, can show values once you let it, but never private ones.
 - When Sidegrid can't start, a page of its own says why and what helps, and its windows come back after a crash.

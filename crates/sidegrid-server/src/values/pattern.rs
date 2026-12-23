@@ -83,6 +83,15 @@ impl Asked {
         self.names.contains(name) || dots.any(|(at, _)| self.below.contains(&name[..=at]))
     }
 
+    /// The names that are written out.
+    pub fn names(&self) -> impl Iterator<Item = &String> {
+        self.names.iter()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        !self.all && self.names.is_empty() && self.below.is_empty()
+    }
+
     /// Whether it asks for one of the names that fit a pattern.
     pub fn names_some(&self, pattern: &Pattern) -> bool {
         match pattern {

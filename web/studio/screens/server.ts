@@ -13,5 +13,7 @@ export const idFor = (title: string, taken: ReadonlySet<string>) => whole.idFor(
 export const copy = (id: string, from: string, title: string) => whole.copy("screens", id, { from, title });
 
 export const sendAway = (path: string) => done(ask(path, { method: "DELETE" }));
+/** Whether a remote may read values. */
+export const letRead = (id: string, reads: boolean) => done(send("PUT", `/api/remotes/${id}`, { reads }));
 /** Whatever somebody had it show for now, it shows its own screen again. */
 export const showOwn = (display: string) => done(send("POST", "/api/control", { display, own: true }));

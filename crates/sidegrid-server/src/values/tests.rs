@@ -273,14 +273,14 @@ async fn whoever_reads_slowly_gets_one_message_with_all_it_missed() {
 
     values
         .connections
-        .ask(&connection, &Caller::App, 1, Vec::new())
+        .ask(&connection, &Caller::App, Some(1), Vec::new())
         .ok()
         .expect("taken");
     assert!(!values.wanted("audio", "audio.spectrum"), "at once");
     assert!(
         values
             .connections
-            .ask(&connection, &Caller::App, 1, Vec::new())
+            .ask(&connection, &Caller::App, Some(1), Vec::new())
             .is_err()
     );
     stop.begin();
@@ -289,7 +289,7 @@ async fn whoever_reads_slowly_gets_one_message_with_all_it_missed() {
     assert!(
         values
             .connections
-            .ask(&connection, &Caller::App, 2, Vec::new())
+            .ask(&connection, &Caller::App, Some(2), Vec::new())
             .is_err()
     );
     values.history.close();

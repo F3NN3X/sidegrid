@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireControlNames",
+  "description": "The body of POST /api/control/live/{connection}/values: the values that a remote wants from here on, in the place of those it asked for before.",
+  "type": "object",
+  "properties": {
+    "names": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "At most 200, each written out. Empty: none any more."
+    }
+  },
+  "required": [
+    "names"
+  ],
+  "additionalProperties": false
+}

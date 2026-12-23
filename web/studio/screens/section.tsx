@@ -7,6 +7,7 @@ import type { MenuItem } from "../../ui/menu.tsx";
 import { Empty, Note } from "../../ui/note.tsx";
 import { Row, Rows } from "../../ui/rows.tsx";
 import { Segments } from "../../ui/segments.tsx";
+import { Switch } from "../../ui/switch.tsx";
 import { type Around, useAround } from "../draw/around.ts";
 import { whoseIs } from "../draw/whose.ts";
 import { forget, useDeleted } from "../files/deleted.ts";
@@ -23,7 +24,7 @@ import type { SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
 import { useScreenDeletion } from "../pick/delete/screen.tsx";
-import { LetIn } from "../pick/display/let-in.tsx";
+import { LetIn, READS } from "../pick/display/let-in.tsx";
 import { startsOf, widgetsOf } from "../pick/screen/starts.tsx";
 import { ask } from "../server.ts";
 import styles from "./cards.module.css";
@@ -36,7 +37,7 @@ import { NewScreen } from "./new-screen.tsx";
 import { inOrder, moved, type Order, useOrder, type View } from "./order.ts";
 import { ScreenCard } from "./screen-card.tsx";
 import { ScreenDetails } from "./screen-details.tsx";
-import { copy, idFor, LONGEST, MINE, sendAway, showOwn } from "./server.ts";
+import { copy, idFor, LONGEST, letRead, MINE, sendAway, showOwn } from "./server.ts";
 import { Add } from "./window/add.tsx";
 
 const EVERY = 3000;
@@ -413,7 +414,7 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
               <p className={styles.remotes}>
                 A remote turns and locks pages, changes the screen, the brightness and the island, has displays load
                 again, and mutes, tries or clears alerts. It is told what your displays and their pages are called, and
-                how many alerts and agents wait. It reads no values.
+                how many alerts and agents wait. It reads values only when you let it.
               </p>
               <Rows label="Remotes">
                 {remotes.map((remote) => (
@@ -434,7 +435,21 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
                         Send away
                       </Button>
                     }
-                  />
+                  >
+                    {remote.left === undefined && (
+                      <Field {...READS} across>
+                        <Switch
+                          checked={remote.reads}
+                          onChange={({ target: { checked } }) =>
+                            void act(
+                              letRead(remote.id, checked),
+                              `${remote.title} ${checked ? "may read values" : "reads no values any more"}.`,
+                            )
+                          }
+                        />
+                      </Field>
+                    )}
+                  </Row>
                 ))}
               </Rows>
             </section>

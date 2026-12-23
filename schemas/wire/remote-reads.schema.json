@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireRemoteReads",
+  "description": "The body of PUT /api/remotes/{id}.",
+  "type": "object",
+  "properties": {
+    "reads": {
+      "type": "boolean",
+      "description": "Whether it may read values. Never private ones."
+    }
+  },
+  "required": [
+    "reads"
+  ],
+  "additionalProperties": false
+}

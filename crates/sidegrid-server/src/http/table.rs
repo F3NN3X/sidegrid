@@ -1,10 +1,11 @@
 //! Every route there is, with who may call it. The router is made from this list, so there is no route that is not in it.
 use super::answer::Wrong;
 use super::{
-    Shared, agents, alerts, backups, connections, control, copies, copy, decks, display, displays,
-    drafts, export, files, first_start, fonts, history, library, live, logs, market, monitors,
-    network, outside_picture, own, packages, pages, pair, panel, parts, plugin_picture, programs,
-    report, reset, rules, sensors, setup, starts, status, ticket, uses, values,
+    Shared, agents, alerts, backups, connections, control, control_values, copies, copy, decks,
+    display, displays, drafts, export, files, first_start, fonts, history, library, live, logs,
+    market, monitors, network, outside_picture, own, packages, pages, pair, panel, parts,
+    plugin_picture, programs, report, reset, rules, sensors, setup, starts, status, ticket, uses,
+    values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -48,6 +49,8 @@ const READS_ITSELF: usize = usize::MAX;
 /// What a display or a remote says is short, but for the names of the values it asks for.
 const MOST_SAID: usize = 16 * 1024;
 const MOST_NAMES: usize = 512 * 1024;
+/// A remote asks for fewer.
+const MOST_OF_REMOTE: usize = 64 * 1024;
 /// What an agent asks is at most some thousand characters, of which each can be written with twelve.
 const MOST_ASKED: usize = 64 * 1024;
 
@@ -105,6 +108,7 @@ const RESTORE: &str = "/api/backups/{name}/restore";
 const BACKUP_FILE: &str = "/api/backup-file";
 pub const LIVE: &str = "/api/live";
 const NAMES: &str = "/api/live/{connection}/names";
+const CONTROL_VALUES: &str = "/api/control/live/{connection}/values";
 const HISTORY: &str = "/api/history";
 const DISPLAY_KEY: &str = "/api/displays/{id}/key";
 const DISPLAY_WINDOW: &str = "/api/displays/{id}/window";
@@ -210,6 +214,7 @@ pub fn table() -> Vec<Route> {
         route(Method::DELETE, DISPLAY_SETUP, ThisPc, setup::end),
         route(Method::GET, "/api/remotes", ThisPc, pair::remotes),
         route(Method::POST, "/api/remotes/pair", ThisPc, pair::remote),
+        route(Method::PUT, REMOTE, ThisPc, pair::let_read),
         route(Method::DELETE, REMOTE, ThisPc, pair::send_remote_away),
         route(Method::GET, CONNECTIONS, ThisPc, connections::all),
         route(Method::POST, CONNECTIONS, ThisPc, connections::add),
@@ -278,6 +283,19 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, "/api/control", Control, control::read),
         route(Method::GET, "/api/control/live", Control, control::live),
         route(Method::POST, "/api/control", Control, control::change),
+        route(
+            Method::GET,
+            "/api/control/values",
+            Control,
+            control_values::list,
+        ),
+        route(
+            Method::GET,
+            "/api/control/values/now",
+            Control,
+            control_values::now,
+        ),
+        route(Method::POST, CONTROL_VALUES, Control, control_values::ask).most(MOST_OF_REMOTE),
         route(Method::GET, "/api/values", Display, values::list),
         route(Method::GET, "/api/value-uses", ThisPc, uses::of_value),
         route(Method::GET, "/api/values/now", Display, values::now),

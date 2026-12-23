@@ -10,7 +10,7 @@ use axum::extract::{ConnectInfo, Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::IntoResponse;
 use serde_json::json as value;
-use sidegrid_formats::types::{WireLetIn, WireNewKey, WirePairing};
+use sidegrid_formats::types::{WireLetIn, WireNewKey, WirePairing, WireRemoteReads};
 use std::net::SocketAddr;
 use std::sync::Arc;
 
@@ -126,7 +126,8 @@ pub async fn remote(State(shared): App, body: Bytes) -> Answer {
     let pairing: WirePairing = said(&body)?;
     let pair = move |shared: &Shared| {
         let title = title(&pairing, "Remote");
-        shared.displays.pair_remote(&pairing.code, &title)
+        let reads = pairing.reads == Some(true);
+        shared.displays.pair_remote(&pairing.code, &title, reads)
     };
     let id = write(&shared, pair).await?;
     Ok(json(StatusCode::CREATED, &WireLetIn { id }))
@@ -136,8 +137,7 @@ pub async fn remotes(State(shared): App) -> Answer {
     let connections = &shared.values.connections;
     let one = |r: Remote| {
         let is_connected = connections.has_remote(&r.id);
-        let mut told =
-            value!({ "id": r.id, "title": r.title, "since": r.since, "connected": is_connected });
+        let mut told = value!({ "id": r.id, "title": r.title, "since": r.since, "connected": is_connected, "reads": r.reads });
         if let Some(port) = r.left {
             told["left"] = port.into();
         }
@@ -145,6 +145,29 @@ pub async fn remotes(State(shared): App) -> Answer {
     };
     let remotes: Vec<_> = shared.displays.remotes().into_iter().map(one).collect();
     Ok(json(StatusCode::OK, &value!({ "remotes": remotes })))
+}
+
+/// Has a remote read values, or not any more.
+pub async fn let_read(State(shared): App, Path(id): Path<String>, body: Bytes) -> Answer {
+    let WireRemoteReads { reads } = said(&body)?;
+    let own = Arc::clone(&shared);
+    let done = tokio::task::spawn_blocking(move || own.displays.let_read(&id, reads)).await;
+    match done.map_err(|_| Wrong::failed())? {
+        Ok(()) => Ok(StatusCode::NO_CONTENT.into_response()),
+        Err(NotAway::Missing) => Err(Wrong::missing()),
+        Err(NotAway::NotWritten(why)) => {
+            crate::log::say(&format!(
+                "what a remote may read isn't in the file: {why:?}"
+            ));
+            let say = if reads {
+                "The file of the remotes could not be written, so it still reads no values."
+            } else {
+                "It reads no values now, but the file of the remotes could not be written. If that stays so, it reads them again when Sidegrid starts again."
+            };
+            let status = StatusCode::INTERNAL_SERVER_ERROR;
+            Err(Wrong::new(status, "not-written", say))
+        }
+    }
 }
 
 /// Sends one away. The displays are told also when its file could not be written: it is gone all the same.

@@ -8,6 +8,10 @@
       "type": "object",
       "description": "The first event.",
       "properties": {
+        "connection": {
+          "type": "string",
+          "description": "Its name, for POST /api/control/live/{connection}/values."
+        },
         "version": {
           "const": 1,
           "description": "The version of this format."
@@ -19,6 +23,7 @@
         }
       },
       "required": [
+        "connection",
         "version",
         "every"
       ],
@@ -27,6 +32,10 @@
     "state": {
       "$ref": "control-state.schema.json",
       "description": "All of it, at the start and each time any of it is something else, at most four times a second."
+    },
+    "values": {
+      "$ref": "control-now.schema.json",
+      "description": "The values it asked for: all of them once, and then those that are others now, at most four times a second."
     },
     "moved": {
       "type": "object",
