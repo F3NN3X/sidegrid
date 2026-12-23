@@ -35,6 +35,7 @@ Start with [the guide to widgets](guide-widgets.md) or [the guide to themes](gui
 - A field in `code` is written as it is; a word in `code` in the second column is written as text in quotes, such as `"center"`.
 - A field that is needed has to be there. One that is not needed can be left out, and what it does then is said in its row.
 - Everything that has fields of its own is described once, and linked where it is used.
+- A file with `"format": 2`, or one that `needs` a later Sidegrid, is not broken: an older Sidegrid says what it needs, as in "this needs Sidegrid 2.1", and touches nothing. So a file that uses what came with a later version names that version under `needs`.
 - The settings of the app itself (`state/settings.json`, `state/connections.json` and `state/displays.json`) are written by the app and are not described here.
 
 ## Small types

@@ -114,7 +114,7 @@ fn a_broken_file_is_put_aside_and_never_written_over() {
     let scratch = Scratch::new("broken");
     let broken = "{ \"format\": 1, \"displays\": [";
     scratch.put("state/displays.json", broken);
-    scratch.put("mine/screens/desk/screen.json", "{ \"format\": 2 }");
+    scratch.put("mine/screens/desk/screen.json", "{ \"format\": 1 }");
     scratch.put("mine/screens/desk/files/a.png", "a picture");
     // This names a screen that is gone: no reason to lose the display.
     let settings_text = r#"{ "format": 1, "screen": "mine/gone" }"#;
@@ -1211,4 +1211,27 @@ fn a_script_is_written_only_over_the_one_it_was_made_from_and_that_stays() {
     store.restore(&backup, false).expect("restored");
     assert!(matches!(write("late"), Err(Refused::Stale(Some(_)))));
     assert!(store.script(&widget).expect("read").restored.is_some());
+}
+
+#[test]
+fn a_file_of_a_later_version_is_left_and_says_what_it_needs() {
+    let scratch = Scratch::new("later");
+    let mut doc: Value = serde_json::from_slice(&a_screen("Desk")).expect("JSON");
+    doc["needs"] = json!({ "sidegrid": "99.1.0" });
+    doc["new"] = json!(true);
+    let (screen_file, settings_file) = ("mine/screens/desk/screen.json", "state/settings.json");
+    let later = r#"{"format":1,"needs":{"sidegrid":"99.1.0"},"new":1}"#;
+    scratch.put(screen_file, &doc.to_string());
+    scratch.put(settings_file, later);
+    let store = scratch.open();
+    for doc in [screen("desk"), settings()] {
+        let said = store.read(&doc).err();
+        let said = said.is_some_and(
+            |e| matches!(e, Refused::Broken(why, _) if why == "this needs Sidegrid 99.1"),
+        );
+        assert!(said, "{doc:?}");
+    }
+    assert!(store.aside().is_empty());
+    assert_eq!(scratch.text(screen_file), doc.to_string());
+    assert_eq!(scratch.text(settings_file), later);
 }

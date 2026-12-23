@@ -692,7 +692,7 @@ fn mistakes_are_found_where_they_are_and_said_plainly() {
         ),
         mistake(
             Widget,
-            vec![("/format", Some(json!(2)))],
+            vec![("/format", Some(json!(0)))],
             "format",
             "exactly 1",
         ),

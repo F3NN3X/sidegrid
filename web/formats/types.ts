@@ -6645,6 +6645,15 @@ export interface Screen {
    */
   format: 1;
   /**
+   * What it needs. An older Sidegrid says so, and leaves the file as it is.
+   */
+  needs?: {
+    /**
+     * The oldest version of Sidegrid it works in.
+     */
+    sidegrid?: string;
+  };
+  /**
    * The name people see.
    */
   title: string;
@@ -6750,6 +6759,15 @@ export interface Settings {
    * The version of the format.
    */
   format: 1;
+  /**
+   * What it needs. An older Sidegrid says so, and leaves the file as it is.
+   */
+  needs?: {
+    /**
+     * The oldest version of Sidegrid it works in.
+     */
+    sidegrid?: string;
+  };
   start?: StartSettings;
   look?: LookSettings;
   units?: UnitSettings;

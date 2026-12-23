@@ -467,6 +467,9 @@ impl Store {
         match text::usable(&bytes, doc.format()) {
             Ok(_) if doc.kind == Kind::Settings => self.keep_good(&bytes),
             Ok(_) => {}
+            Err(why) if text::is_later(&bytes, doc.format()) => {
+                log::say(&format!("{} is left as it is: {why}", whole.display()));
+            }
             Err(why) => {
                 if let Err(e) = aside::put(&self.root, &whole, &whole, &why) {
                     log::say(&format!("{} cannot be put aside: {e}", whole.display()));

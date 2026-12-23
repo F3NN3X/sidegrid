@@ -84,6 +84,10 @@ pub fn check(title: &str, document: &Value, sink: &mut Sink) {
     if title != "Answer" {
         odd_characters(document, "", "", 0, sink);
     }
+    if let Some(needs) = crate::later(title, document) {
+        sink.capped = true;
+        return sink.error(Rule::Complete, "", needs, "update Sidegrid");
+    }
     let Some(validator) = bundle::validator(title) else {
         sink.error(
             Rule::Format,

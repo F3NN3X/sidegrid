@@ -51,7 +51,9 @@ pub fn any(root: &Path, docs: &[Doc]) -> bool {
 /// Writes those that have a name from before by the names of now. What comes back couldn't be written, and is as it was.
 pub fn rename_all(root: &Path, docs: &[Doc]) -> Vec<Doc> {
     let (mut many, mut left) = (0, Vec::new());
-    for doc in docs {
+    // The others have every name they had.
+    let same = [Kind::Settings, Kind::Displays, Kind::Alerts, Kind::Library];
+    for doc in docs.iter().filter(|doc| !same.contains(&doc.kind)) {
         match rename_one(root, doc) {
             Ok(is_old) => many += usize::from(is_old),
             Err(why) => {

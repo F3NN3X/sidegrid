@@ -471,6 +471,10 @@ impl Run<'_> {
                     self.manifest = doc;
                 }
                 self.take(sink);
+                if crate::later("Package", &self.manifest).is_some() {
+                    // What else is in it has fields that only that one knows.
+                    return;
+                }
             }
             (_, true) => {
                 let mut sink = Sink::new("sidegrid.json");

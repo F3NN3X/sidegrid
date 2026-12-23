@@ -19,6 +19,7 @@ pub mod explain;
 pub mod finding;
 pub mod installed;
 pub mod known;
+mod later;
 mod levels;
 mod limit;
 pub mod names;
@@ -48,6 +49,7 @@ pub use copied::{OnPages, copied};
 pub use document::{Place, check_document, written_twice};
 pub use finding::{Finding, Level, Report, Rule, Sink};
 pub use known::Known;
+pub use later::later;
 pub use pack::{
     EXTENSION, LARGEST_FILE, Limits, Packed, Refused, Unpacked, Unread, check_archive, check_file,
     clear_unpacked, digest, name_problem, pack, packed, unpack, unpack_in,

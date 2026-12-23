@@ -81,6 +81,8 @@ Everything a file of this kind may hold. Each thing is described once and linked
 screen.json: a set of pages made for one shape of display.
 
 - `format` (`1`, needed): The version of the format.
+- `needs` (object): What it needs. An older Sidegrid says so, and leaves the file as it is.
+- `needs.sidegrid` (text): The oldest version of Sidegrid it works in.
 - `title` (text, needed): The name people see.
 - `about` (text): What it's for, in a sentence.
 - `size` (ScreenSize, needed): The display it was made for.

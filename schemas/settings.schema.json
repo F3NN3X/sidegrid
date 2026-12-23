@@ -8,6 +8,19 @@
       "const": 1,
       "description": "The version of the format."
     },
+    "needs": {
+      "type": "object",
+      "properties": {
+        "sidegrid": {
+          "type": "string",
+          "description": "The oldest version of Sidegrid it works in.",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "maxLength": 20
+        }
+      },
+      "additionalProperties": false,
+      "description": "What it needs. An older Sidegrid says so, and leaves the file as it is."
+    },
     "start": {
       "type": "object",
       "properties": {
