@@ -344,4 +344,18 @@ fn a_theme_with_something_that_moves_says_so() {
     let drawing = r#"<svg viewBox="0 0 9 9"><circle data-loop="pulse 2" cx="4" cy="4" r="3" fill="lit"/></svg>"#;
     fs::write(theme.join("drawings/art-clear.svg"), drawing).expect("a drawing");
     assert!(moves(), "a loop");
+    // How many seconds one is ahead is a number in its bounds, and nothing else.
+    for (loops, fits) in [
+        ("blink 2.4 0.6", true),
+        ("fall 40", true),
+        ("blink 2.4 -1", false),
+        ("blink 2.4 601", false),
+        ("blink 2.4 x", false),
+        ("blink 2.4 1 1", false),
+    ] {
+        let drawing = drawing.replace("pulse 2", loops);
+        fs::write(theme.join("drawings/art-clear.svg"), drawing).expect("a drawing");
+        let report = check_with(&folder, &[], &[], &setup());
+        assert_eq!(report.errors() == 0, fits, "{loops}: {}", report.to_text());
+    }
 }

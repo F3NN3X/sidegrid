@@ -1746,8 +1746,13 @@ impl Check<'_, '_> {
                 {
                     bad(
                         self,
-                        format!("\"{}\" does not say how many seconds it is ahead", short(value)),
-                        format!("write data-loop=\"{kind} 4 1\": a second ahead of the others that take four"),
+                        format!(
+                            "\"{}\" does not say how many seconds it is ahead",
+                            short(value)
+                        ),
+                        format!(
+                            "write data-loop=\"{kind} 4 1\": a second ahead of the others that take four"
+                        ),
                     )
                 } else {
                     true
