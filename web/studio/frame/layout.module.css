@@ -21,6 +21,8 @@
   margin: calc(-1 * var(--rim)) 0;
   padding: 24px 24px 48px;
   overflow: auto;
+  /* What is behind it already, but said here: with nothing shining through, the engine moves it as a whole and doesn't paint it at each step. */
+  background: var(--desk);
   container-type: inline-size;
 }
 

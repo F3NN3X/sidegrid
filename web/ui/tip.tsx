@@ -42,7 +42,17 @@ export function Tips() {
       put(tip, by);
     };
     const find = (event: Event) => (event.target as Element).closest?.<HTMLElement>("[data-tip]") ?? null;
-    const over = (event: PointerEvent) => event.pointerType !== "touch" && show(find(event));
+    /** Something was scrolled, and the pointer hasn't moved since: what goes by under it wasn't pointed at. */
+    let isStill = false;
+    const over = (event: PointerEvent) => event.pointerType !== "touch" && !isStill && show(find(event));
+    const move = (event: PointerEvent) => {
+      if (!isStill || (event.movementX === 0 && event.movementY === 0)) return;
+      isStill = false;
+      over(event);
+    };
+    const scrolled = () => {
+      isStill = true;
+    };
     let soon = 0;
     /** The key that was pressed last took the focus somewhere. Otherwise it was given back, and nobody asks what that is. */
     let isGone = false;
@@ -60,6 +70,8 @@ export function Tips() {
       show(null);
     };
     document.addEventListener("pointerover", over);
+    document.addEventListener("pointermove", move);
+    document.addEventListener("scroll", scrolled, true);
     document.addEventListener("focusin", focus);
     for (const one of ["keydown", "pointerdown"]) document.addEventListener(one, press, true);
     const ends = ["pointerdown", "pointercancel", "keydown", "scroll", "focusout"];
@@ -68,6 +80,8 @@ export function Tips() {
     return () => {
       cancelAnimationFrame(soon);
       document.removeEventListener("pointerover", over);
+      document.removeEventListener("pointermove", move);
+      document.removeEventListener("scroll", scrolled, true);
       document.removeEventListener("focusin", focus);
       for (const one of ["keydown", "pointerdown"]) document.removeEventListener(one, press, true);
       for (const end of ends) document.removeEventListener(end, off, true);

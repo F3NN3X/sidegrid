@@ -1,8 +1,10 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { theLive } from "../live.ts";
 
-/** How many more are drawn over and under what is in view, so there is something when it is scrolled. */
-const MORE = 10;
+/** How many more are drawn over and under what is in view at least, so there is something when it is scrolled fast. */
+const MORE = 20;
+/** They come and go so many at once: most steps of the wheel then draw nothing new. */
+const STEP = 20;
 
 /** Which of many rows are in view: from the first to before the last. `rows` holds them, and each is `height` high. */
 export function useInView(rows: RefObject<HTMLElement | null>, count: number, height: number): [number, number] {
@@ -13,8 +15,10 @@ export function useInView(rows: RefObject<HTMLElement | null>, count: number, he
     if (!own || !middle) return;
     const look = () => {
       const over = middle.getBoundingClientRect().top - own.getBoundingClientRect().top;
-      const first = Math.min(Math.max(Math.floor(over / height) - MORE, 0), count);
-      const last = Math.min(Math.max(Math.ceil((over + middle.clientHeight) / height) + MORE, first), count);
+      const from = Math.floor((over / height - MORE) / STEP) * STEP;
+      const to = Math.ceil(((over + middle.clientHeight) / height + MORE) / STEP) * STEP;
+      const first = Math.min(Math.max(from, 0), count);
+      const last = Math.min(Math.max(to, first), count);
       setView((now) => (now[0] === first && now[1] === last ? now : [first, last]));
     };
     look();
