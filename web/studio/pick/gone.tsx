@@ -1,13 +1,15 @@
 import { Button } from "../../ui/button.tsx";
 import { Note } from "../../ui/note.tsx";
 import { useAround } from "../draw/around.ts";
+import { isEditor } from "../editor.ts";
 import { toPackage } from "../frame/open/to-package.ts";
 
 /** The package that brings this command or value, when it can't be used now. */
 function useGone(name: string): { id: string; isMissing: boolean } | undefined {
   const around = useAround();
   const [, id] = /^pkg\.([^.]+\.[^.]+)\./.exec(name) ?? [];
-  if (!around || !id) return undefined;
+  // Another PC isn't told which packages there are.
+  if (!around || !id || isEditor) return undefined;
   const isMissing = !Object.hasOwn(around.packages, id) || around.lacks[id] === "missing";
   return isMissing || around.lacks[id] ? { id, isMissing } : undefined;
 }

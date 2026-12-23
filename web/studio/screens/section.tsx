@@ -10,6 +10,7 @@ import { Segments } from "../../ui/segments.tsx";
 import { Switch } from "../../ui/switch.tsx";
 import { type Around, useAround } from "../draw/around.ts";
 import { whoseIs } from "../draw/whose.ts";
+import { isEditor } from "../editor.ts";
 import { forget, useDeleted } from "../files/deleted.ts";
 import type { Own } from "../files/deleted-screens.ts";
 import { troubleOf } from "../files/trouble.ts";
@@ -32,12 +33,14 @@ import { Ghost, type Target, useCarry } from "./carry.tsx";
 import { give } from "./changes.ts";
 import { DisplayCard } from "./display-card.tsx";
 import { DisplayDetails } from "./display-details.tsx";
+import { DisplayElsewhere } from "./display-elsewhere.tsx";
+import { Editors } from "./editors.tsx";
 import { LeftNote } from "./left-note.tsx";
 import { NewScreen } from "./new-screen.tsx";
 import { inOrder, moved, type Order, useOrder, type View } from "./order.ts";
 import { ScreenCard } from "./screen-card.tsx";
 import { ScreenDetails } from "./screen-details.tsx";
-import { copy, idFor, LONGEST, letRead, MINE, sendAway, showOwn } from "./server.ts";
+import { copy, giveScreen, idFor, LONGEST, letRead, MINE, sendAway, showOwn } from "./server.ts";
 import { Add } from "./window/add.tsx";
 
 const EVERY = 3000;
@@ -66,6 +69,8 @@ const othersOf = ({ screens }: Around): { name: string; doc: Screen }[] =>
 function useRemotes() {
   const [remotes, setRemotes] = useState<WireRemotes["remotes"]>([]);
   const read = useCallback(async () => {
+    // Another PC isn't told who else was let in.
+    if (isEditor) return;
     try {
       const answer = await ask("/api/remotes");
       if (answer.ok) setRemotes(((await answer.json()) as WireRemotes).remotes);
@@ -89,7 +94,9 @@ function useLastDisplays(): readonly WireDisplay[] | undefined {
 export default function Screens({ rest: [kind, id] }: SectionProps) {
   const around = useAround();
   const displays = useLastDisplays();
-  const [remotes, readRemotes] = useRemotes();
+  const [letIn, readRemotes] = useRemotes();
+  const remotes = letIn.filter((one) => !one.edits);
+  const editors = letIn.filter((one) => one.edits);
   const { file, ...state } = useFile("displays");
   const settings = useFile("settings");
   const layout = useOrder();
@@ -125,6 +132,12 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
 
   /** Has a display show this one from now on, also when somebody had it show another one for a while. Whether it does. */
   const giveTo = async (display: string, screen: string | undefined): Promise<"shown" | "not" | "gone"> => {
+    if (isEditor) {
+      const why = await giveScreen(display, screen);
+      setSaid(why ?? "");
+      void look();
+      return why ? "not" : "shown";
+    }
     // Those of now: it can have been removed elsewhere since this was drawn, or while it is saved.
     const its = () => file.state().doc?.displays.find((one) => one.id === display);
     const before = its();
@@ -200,6 +213,7 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
   }
 
   const hasOthers = settings.doc.network?.others === true;
+  const hasEditors = settings.doc.network?.edit === true;
   const shownOn = (screen: string) =>
     displays.filter((one) => one.screen === `${MINE}${screen}`).map(({ title }) => title);
   const duplicate = async ({ id: from, title }: Own) => {
@@ -259,6 +273,10 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
     if (!display || !its) return undefined;
     const screen = its.screen ?? display.screen;
     const mine = screen?.startsWith(MINE) && taken.has(screen.slice(MINE.length));
+    const onEdit = mine && screen ? () => go("edit", screen.slice(MINE.length), display.page) : undefined;
+    const onShow = (next: string | undefined) => void show(display.id, next);
+    if (isEditor)
+      return <DisplayElsewhere {...{ display, onShow }} screens={choices} onEdit={onEdit} onClose={close} />;
     return (
       <DisplayDetails
         display={display}
@@ -266,8 +284,8 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
         file={file}
         screens={choices}
         pages={(screen && around.screens.get(screen)?.doc?.pages) || display.pages}
-        onShow={(next) => void show(display.id, next)}
-        onEdit={mine && screen ? () => go("edit", screen.slice(MINE.length), display.page) : undefined}
+        onShow={onShow}
+        onEdit={onEdit}
         onSendAway={() => void act(sendAway(`/api/displays/${display.id}/key`), `${display.title} is sent away.`)}
         onLetIn={() => setLetting(display.id)}
         onClose={close}
@@ -301,7 +319,7 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
             : undefined
         }
       >
-        <Add file={file} onCode={() => setLetting(true)} />
+        {!isEditor && <Add file={file} onCode={() => setLetting(true)} />}
         <Button kind="main" icon="plus" onClick={() => setMaking(true)}>
           New screen
         </Button>
@@ -325,13 +343,14 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
             {displays.length === 0 ? (
               <Empty icon="monitor" title="No display yet">
                 <p>
-                  A display is a monitor of this PC, a page in InfoPanel or Rust Panel, or a browser, such as one on a
-                  tablet. Press “Add a display”, and choose where it is.
+                  {isEditor
+                    ? "Displays are added on the PC that runs Sidegrid."
+                    : "A display is a monitor of this PC, a page in InfoPanel or Rust Panel, or a browser, such as one on a tablet. Press “Add a display”, and choose where it is."}
                 </p>
               </Empty>
             ) : (
               <>
-                <LeftNote displays={displays} windows={windows} others={hasOthers} />
+                {!isEditor && <LeftNote displays={displays} windows={windows} others={hasOthers} />}
                 <div className={styles.grid}>
                   {displays.map((display) => (
                     <DisplayCard
@@ -345,17 +364,19 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
                     />
                   ))}
                 </div>
-                <div className={styles.usual}>
-                  <Field label="A display without a screen of its own shows" across>
-                    <Choice
-                      value={usual}
-                      options={[{ value: FIRST, title: "The first screen there is" }, ...choices]}
-                      onChange={({ target: { value } }) =>
-                        settings.file.change((now) => ({ ...now, screen: value === FIRST ? undefined : value }))
-                      }
-                    />
-                  </Field>
-                </div>
+                {!isEditor && (
+                  <div className={styles.usual}>
+                    <Field label="A display without a screen of its own shows" across>
+                      <Choice
+                        value={usual}
+                        options={[{ value: FIRST, title: "The first screen there is" }, ...choices]}
+                        onChange={({ target: { value } }) =>
+                          settings.file.change((now) => ({ ...now, screen: value === FIRST ? undefined : value }))
+                        }
+                      />
+                    </Field>
+                  </div>
+                )}
               </>
             )}
           </section>
@@ -406,6 +427,16 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
               </div>
             )}
           </section>
+          {editors.length > 0 && (
+            <Editors
+              editors={editors}
+              isOn={hasEditors}
+              letIn={letInOn}
+              onSendAway={({ id, title }) =>
+                void act(sendAway(`/api/remotes/${id}`), `${title} is sent away, and can't edit any more.`)
+              }
+            />
+          )}
           {remotes.length > 0 && (
             <section data-help="remotes">
               <div className={styles.head}>
@@ -461,6 +492,7 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
         <LetIn
           displays={[...displays]}
           others={hasOthers}
+          editors={hasEditors}
           which={letting === true ? undefined : letting}
           onClose={() => setLetting(undefined)}
           onDone={(what) => {

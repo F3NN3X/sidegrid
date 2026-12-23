@@ -2,6 +2,7 @@ import type { Screen } from "../../../formats/types.ts";
 import { Button, Buttons } from "../../../ui/button.tsx";
 import { Details, Group } from "../../../ui/details.tsx";
 import { NumberField } from "../../../ui/number.tsx";
+import { isEditor, ONLY_HERE } from "../../editor.ts";
 import { Draft } from "../../form/draft.tsx";
 import { Line } from "../../form/line.tsx";
 import { go } from "../../frame/address.ts";
@@ -74,10 +75,16 @@ export function PagePanel({ edit }: { edit: Editing }) {
       </Group>
       <CommonConnection edit={edit} cards={cards} />
       <Group title="Shown by itself">
-        <Rules key={id} {...{ id: edit.id, file, screen, is: edit.is, drawn: edit.drawn }} only={id} />
-        <Buttons>
-          <Button onClick={() => go("rules", "pages", edit.id)}>All rules of the screen</Button>
-        </Buttons>
+        {isEditor ? (
+          <p>{ONLY_HERE}</p>
+        ) : (
+          <>
+            <Rules key={id} {...{ id: edit.id, file, screen, is: edit.is, drawn: edit.drawn }} only={id} />
+            <Buttons>
+              <Button onClick={() => go("rules", "pages", edit.id)}>All rules of the screen</Button>
+            </Buttons>
+          </>
+        )}
       </Group>
       <BackgroundGroup edit={edit} />
       <OnPage edit={edit} title="Pinned on every page" />

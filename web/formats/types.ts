@@ -9115,7 +9115,7 @@ export interface WireDisplay {
   waits?: number;
   brightness: number;
   /**
-   * Its island can be seen.
+   * Its island can be seen. Another PC that edits isn't told, and gets an empty page.
    */
   island: boolean;
 }

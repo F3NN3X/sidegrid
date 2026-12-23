@@ -1,4 +1,5 @@
 import { Icon } from "../../ui/icon.tsx";
+import { isEditor } from "../editor.ts";
 import { closeHelp, openHelp, useHelpIs } from "../help/open.ts";
 import { whereNow } from "../help/where.ts";
 import { go } from "./address.ts";
@@ -6,7 +7,7 @@ import { useAlertsOn } from "./alerts-on.ts";
 import { openSettings } from "./app.ts";
 import styles from "./dock.module.css";
 import { keysOf } from "./keys/list.ts";
-import { SECTIONS } from "./sections.ts";
+import { isShut, SECTIONS } from "./sections.ts";
 
 /** The sections as icons, down the left side, and Help and Settings, which are no sections, at the foot. `joined`: the section's list grows out of it. */
 export function Dock({ here, joined }: { here: string; joined: boolean }) {
@@ -15,7 +16,7 @@ export function Dock({ here, joined }: { here: string; joined: boolean }) {
   const wrong = useAlertsOn();
   return (
     <nav className={joined ? `${styles.dock} ${styles.joined}` : styles.dock} aria-label="Sections">
-      {SECTIONS.filter(({ of }) => !of).map(({ id, title, icon }) => {
+      {SECTIONS.filter(({ id, of }) => !of && !isShut(id)).map(({ id, title, icon }) => {
         const count = id === "rules" ? wrong : 0;
         const name = count ? `${title}, ${count} wrong now` : title;
         return (
@@ -49,16 +50,18 @@ export function Dock({ here, joined }: { here: string; joined: boolean }) {
       >
         <Icon name="help" />
       </button>
-      <button
-        type="button"
-        aria-label="Settings"
-        aria-keyshortcuts="Control+,"
-        data-tip={`Settings (${keysOf("settings")})`}
-        data-tip-side="right"
-        onClick={() => openSettings()}
-      >
-        <Icon name="settings" />
-      </button>
+      {!isEditor && (
+        <button
+          type="button"
+          aria-label="Settings"
+          aria-keyshortcuts="Control+,"
+          data-tip={`Settings (${keysOf("settings")})`}
+          data-tip-side="right"
+          onClick={() => openSettings()}
+        >
+          <Icon name="settings" />
+        </button>
+      )}
     </nav>
   );
 }

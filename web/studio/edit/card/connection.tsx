@@ -1,6 +1,7 @@
 import type { Card, Widget } from "../../../formats/types.ts";
 import { Choice } from "../../../ui/choice.tsx";
 import { Tick } from "../../../ui/switch.tsx";
+import { isEditor } from "../../editor.ts";
 import { Line } from "../../form/line.tsx";
 import type { Editing } from "../editing.ts";
 import { put } from "./changes.ts";
@@ -31,7 +32,8 @@ export function Connection({ edit, card, widget, setCard }: Props) {
   const isOfPlugin = !widget?.source || widget.source.startsWith("pkg.");
   const chosen = connections === "all" ? all.map(({ id }) => id) : (connections ?? (connection ? [connection] : []));
   const gone = chosen.filter((id) => !all.some((one) => one.id === id));
-  if (all.length === 0 && gone.length === 0) return null;
+  // Another PC knows only those that bring it a value, and can't say that one is gone.
+  if (all.length === 0 && (gone.length === 0 || isEditor)) return null;
   if (!widget?.several && connections === undefined) {
     // Without one said, a source of Sidegrid's own shows its first. A plugin's has to be said.
     const options = all.map(({ id, name }) => ({ value: id, title: name }));
@@ -64,17 +66,19 @@ export function Connection({ edit, card, widget, setCard }: Props) {
         <Tick checked={connections === "all"} onChange={({ target }) => setAll(target.checked)}>
           All, later ones too
         </Tick>
-        {[...all, ...gone.map((id) => ({ id, name: `${id} isn't there any more` }))].map(({ id, name }) => (
-          <Tick
-            key={id}
-            checked={chosen.includes(id)}
-            // One of them has to stay.
-            disabled={chosen.length === 1 && chosen[0] === id}
-            onChange={({ target }) => tick(id, target.checked)}
-          >
-            {name}
-          </Tick>
-        ))}
+        {[...all, ...gone.map((id) => ({ id, name: isEditor ? id : `${id} isn't there any more` }))].map(
+          ({ id, name }) => (
+            <Tick
+              key={id}
+              checked={chosen.includes(id)}
+              // One of them has to stay.
+              disabled={chosen.length === 1 && chosen[0] === id}
+              onChange={({ target }) => tick(id, target.checked)}
+            >
+              {name}
+            </Tick>
+          ),
+        )}
       </div>
     </Line>
   );

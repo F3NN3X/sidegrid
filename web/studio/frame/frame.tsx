@@ -2,6 +2,7 @@ import { Component, type ComponentType, type ReactNode, useEffect, useState } fr
 import { Button } from "../../ui/button.tsx";
 import { Empty } from "../../ui/note.tsx";
 import { Tips } from "../../ui/tip.tsx";
+import { isEditor } from "../editor.ts";
 import { files } from "../files/use.ts";
 import { useHelpKeys } from "../help/open.ts";
 import { HelpPanel } from "../help/panel.tsx";
@@ -16,9 +17,10 @@ import { isKey } from "./keys/list.ts";
 import { Layout, TellListed } from "./layout.tsx";
 import { useLook } from "./look.ts";
 import { Messages } from "./messages.tsx";
+import { OnlyHere } from "./only-here.tsx";
 import { Files } from "./open/files.tsx";
 import { Finder } from "./search/finder.tsx";
-import { SECTIONS, type Section, type SectionProps } from "./sections.ts";
+import { isShut, SECTIONS, type Section, type SectionProps } from "./sections.ts";
 import { Top, TopLine, TopPlace } from "./top.tsx";
 import { LeaveQuestion } from "./unsaved.tsx";
 import { UpdateCard } from "./update/card.tsx";
@@ -36,6 +38,7 @@ function useOpened(section: Section): [Opened | undefined, () => void] {
   // biome-ignore lint/correctness/useExhaustiveDependencies: another time is another try.
   useEffect(() => {
     let isOver = false;
+    if (isShut(section.id)) return setOpened({ section, Page: OnlyHere });
     section.load().then(
       ({ default: Page }) => isOver || setOpened({ section, Page }),
       () => isOver || setOpened({ section }),
@@ -112,7 +115,7 @@ export function Frame() {
           <TopLine place={setPlace} />
           <div className={styles.desk}>
             <div className={styles.work}>
-              {!(opened?.section ?? here).isAlone && <Dock here={here.id} joined={listed} />}
+              {(isEditor || !(opened?.section ?? here).isAlone) && <Dock here={here.id} joined={listed} />}
               {opened && (
                 <Kept key={opened.section.id} instead={(retry) => <Broken section={opened.section} again={retry} />}>
                   {Page ? (
@@ -127,7 +130,7 @@ export function Frame() {
           </div>
           <Files />
           <Finder section={here.id} />
-          <UpdateCard />
+          {!isEditor && <UpdateCard />}
           <Messages />
           <LeaveQuestion />
           <Tips />

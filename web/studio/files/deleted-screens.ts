@@ -1,6 +1,7 @@
 // Deletes screens and takes them back, with what the displays showed of them.
 import type { Alerts, Displays, Screen, Settings } from "../../formats/types.ts";
 import { type Around, isAway, withScreensNow } from "../draw/around.ts";
+import { isEditor } from "../editor.ts";
 import { ask } from "../server.ts";
 import { type Deleted, remember, type Shown, takeBack } from "./deleted.ts";
 import type { Change, Doc } from "./document.ts";
@@ -80,7 +81,8 @@ export async function deleteScreen(
   const name = `${MINE}${id}`;
   const { version, why } = await versionOf("screens", id);
   if (why) return `“${title}” isn't deleted. ${why}`;
-  const doc = displays.state().doc;
+  // Another PC doesn't change who shows it: while somebody does, the server says that it stays.
+  const doc = isEditor ? undefined : displays.state().doc;
   const shown = doc ? shownOf(doc, name) : [];
   const one: Deleted = {
     kind: "screens",
@@ -89,7 +91,7 @@ export async function deleteScreen(
     version: version ?? "",
     shown,
     isTemplate: screen?.template === true,
-    wasUsual: settings.state().doc?.screen === name,
+    wasUsual: !isEditor && settings.state().doc?.screen === name,
   };
   // First nobody is given it any more: the file of the displays can't name one that isn't there.
   if (shown.length > 0) displays.change(without(name));

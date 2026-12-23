@@ -347,7 +347,27 @@ fn what_it_saves_gives_no_new_power() {
     );
     assert_eq!(give("mine/other").0, 204);
     let (_, all) = editor.ask("GET", "/api/displays", &Value::Null);
-    assert_eq!(all["displays"][0]["screen"], "mine/other", "{all}");
+    let own = &all["displays"][0];
+    // Which page it shows can be by a rule about a private value.
+    assert_eq!(
+        (&own["screen"], &own["page"]),
+        (&json!("mine/other"), &json!("")),
+        "{all}"
+    );
+    let there = server.as_app("GET", "/api/files/screens/other", &[], b"");
+    let version = there.header("etag").expect("a version").to_string();
+    let away = [
+        ("Authorization", editor.key.as_str()),
+        ("If-Match", version.as_str()),
+    ];
+    let used = server.ask("DELETE", "/api/files/screens/other", &away, b"");
+    assert_eq!((used.status, code(&used).as_str()), (409, "used"));
+    assert_eq!(
+        editor.ask("PUT", "/api/displays/desk/screen", &json!({})).0,
+        204
+    );
+    let gone = server.ask("DELETE", "/api/files/screens/other", &away, b"");
+    assert!([200, 204].contains(&gone.status), "{}", gone.status);
 }
 
 #[test]

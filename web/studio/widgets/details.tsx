@@ -9,6 +9,7 @@ import { sizesOf } from "../draw/sizes.ts";
 import { type Place, placesOfWidget } from "../draw/used.ts";
 import { whoseIs } from "../draw/whose.ts";
 import { useMistake } from "../draw/worn.ts";
+import { isEditor } from "../editor.ts";
 import { idOf } from "../files/own.ts";
 import { troubleOf } from "../files/trouble.ts";
 import { useFile } from "../files/use.ts";
@@ -164,7 +165,7 @@ export function WidgetDetails({ widget, doc, around, worn, name, onPut, onCopy, 
           <Button icon="copy" onClick={onCopy}>
             {isMine ? "Copy" : "Make your own"}
           </Button>
-          {isMine && <Button onClick={onExport}>Export this widget…</Button>}
+          {isMine && !isEditor && <Button onClick={onExport}>Export this widget…</Button>}
           {isMine && <OwnButtons name={own} onDelete={onDelete} />}
         </Buttons>
         {isMine && <OwnName key={own} id={idOf(own)} />}

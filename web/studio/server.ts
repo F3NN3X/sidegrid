@@ -1,4 +1,6 @@
 import type { WireError } from "../formats/types.ts";
+import { isEditor, SHUT, type Shut } from "./editor.ts";
+import { standInFor } from "./stand-ins.ts";
 
 // The studio's way to the server. The app gives this page a token each time it is loaded, and a new one when the server was started
 // again. It is only in the page's memory.
@@ -25,9 +27,36 @@ export const askOnlyWhile = (how: typeof isStillIts) => {
   isStillIts = how;
 };
 
-/** Asks the server, as the app. */
+/** Why the key of another PC that edits isn't good now. Undefined: it is, whatever else the answer says. */
+async function shutBy(answer: Response): Promise<Shut | undefined> {
+  if (answer.status === 401) return "away";
+  if (answer.status !== 403) return undefined;
+  const said = (await answer.clone().json()) as WireError;
+  return said.error.code === "edit-off" ? "off" : undefined;
+}
+
+/** The same for another PC. Without a good key it is as if the server was gone: what was typed stays until there is one. */
+async function askAsEditor(path: string, options: RequestInit): Promise<Response> {
+  const key = token;
+  if (key === null) throw new TypeError("this PC is not let in");
+  const instead = standInFor(path, options.method ?? "GET", ask);
+  if (instead) return instead;
+  const headers = new Headers(options.headers);
+  headers.set("Authorization", `Bearer ${key}`);
+  const answer = await fetch(path, { ...options, headers });
+  const how = await shutBy(answer);
+  if (!how) return answer;
+  if (token === key) {
+    token = null;
+    window.dispatchEvent(new CustomEvent(SHUT, { detail: { how, key } }));
+  }
+  throw new TypeError("this PC may not edit now");
+}
+
+/** Asks the server, as the app or as another PC that edits. */
 export async function ask(path: string, options: RequestInit = {}): Promise<Response> {
   if (isStillIts && !(await isStillIts())) throw new TypeError("the server is at another port");
+  if (isEditor) return askAsEditor(path, options);
   const headers = new Headers(options.headers);
   headers.set("Authorization", `Bearer ${token ?? ""}`);
   return fetch(path, { ...options, headers });

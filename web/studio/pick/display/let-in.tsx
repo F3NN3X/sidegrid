@@ -6,12 +6,21 @@ import { Dialog } from "../../../ui/dialog.tsx";
 import { Field, Text } from "../../../ui/field.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Switch } from "../../../ui/switch.tsx";
+import { useNetwork } from "../../frame/network.ts";
 import { isTyped, useUnsaved } from "../../frame/unsaved.tsx";
 import { send, whyNot } from "../../server.ts";
 import styles from "./let-in.module.css";
 
 const NEW = "new display";
 const REMOTE = "remote";
+const EDITOR = "editor";
+/** How each is let in, and what it is called. */
+const WAYS = {
+  [NEW]: { path: "/api/displays/pair", word: "The display", usual: "Kitchen tablet" },
+  [REMOTE]: { path: "/api/remotes/pair", word: "The remote", usual: "Phone" },
+  [EDITOR]: { path: "/api/editors/pair", word: "The PC", usual: "Laptop" },
+};
+const isWay = (kind: string): kind is keyof typeof WAYS => Object.hasOwn(WAYS, kind);
 /** Where the page of a display is, on this PC. */
 export const PAGE = `http://localhost:${location.port}/`;
 
@@ -27,20 +36,26 @@ interface Props {
   which?: string;
   /** Other devices may open the page too. */
   others: boolean;
+  /** Other PCs may edit, so one can be let in for that. */
+  editors?: boolean;
   onClose: () => void;
   /** It is in: what to say about it, and its id. */
   onDone: (what: string, id: string) => void;
 }
 
 /** Lets a display or a remote in by the code it shows. */
-export function LetIn({ displays, which, others, onClose, onDone }: Props) {
+export function LetIn({ displays, which, others, editors, onClose, onDone }: Props) {
   const [kind, setKind] = useState(which ?? NEW);
   const [said, setSaid] = useState("");
   const [busy, setBusy] = useState(false);
   const form = useId();
   const fields = useRef<HTMLFormElement>(null);
   const isIn = useUnsaved("let in", () => isTyped(fields.current));
-  const isNew = kind === NEW || kind === REMOTE;
+  const isNew = isWay(kind);
+  const way = WAYS[isWay(kind) ? kind : NEW];
+  const { now: network } = useNetwork();
+  const isEditor = kind === EDITOR;
+  const pc = others && network?.pc ? `http://${network.pc.toLowerCase()}:${network.port}/` : PAGE;
 
   const letIn = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -54,11 +69,11 @@ export function LetIn({ displays, which, others, onClose, onDone }: Props) {
     };
     setBusy(true);
     try {
-      const answer = await send("POST", kind === REMOTE ? "/api/remotes/pair" : "/api/displays/pair", body);
+      const answer = await send("POST", way.path, body);
       if (answer.ok) {
         const { id } = (await answer.json()) as WireLetIn;
         isIn();
-        return onDone(`${title || (kind === REMOTE ? "The remote" : "The display")} is let in.`, id);
+        return onDone(`${title || way.word} is let in${isEditor ? ", and may edit" : ""}.`, id);
       }
       setSaid(await whyNot(answer));
     } catch {
@@ -70,7 +85,7 @@ export function LetIn({ displays, which, others, onClose, onDone }: Props) {
   return (
     <Dialog
       title="Add a display"
-      help={kind === REMOTE ? "remotes" : "displays/in-a-browser"}
+      help={kind === REMOTE ? "remotes" : isEditor ? "displays/edit-from-another-pc" : "displays/in-a-browser"}
       onClose={onClose}
       foot={
         <>
@@ -81,16 +96,33 @@ export function LetIn({ displays, which, others, onClose, onDone }: Props) {
         </>
       }
     >
-      <p className={styles.lead}>
-        Open <code>{PAGE}</code> on this PC{others && ", or with its name instead of localhost on another device"}. It
-        shows a code of six letters.
-      </p>
-      <small className={styles.lead}>
-        {others
-          ? "Another device gets nothing but that code until you let it in. What goes over the network isn't encrypted."
-          : "Only this PC can open the page of a display."}{" "}
-        Its address then has its key: whoever has the address has the key.
-      </small>
+      {isEditor ? (
+        <>
+          <p className={styles.lead}>
+            Open <code>{pc}studio</code> in the browser of the other PC. It shows a code of six letters.
+          </p>
+          <small className={styles.lead}>
+            It can then change your screens, widgets, themes and library, until you send it away. Your settings,
+            passwords, programs, packages and alerts are not told to it.{" "}
+            {others
+              ? "What goes over the network isn't encrypted."
+              : "No other device can connect yet: that is switched on in Settings, under Network."}
+          </small>
+        </>
+      ) : (
+        <>
+          <p className={styles.lead}>
+            Open <code>{PAGE}</code> on this PC{others && ", or with its name instead of localhost on another device"}.
+            It shows a code of six letters.
+          </p>
+          <small className={styles.lead}>
+            {others
+              ? "Another device gets nothing but that code until you let it in. What goes over the network isn't encrypted."
+              : "Only this PC can open the page of a display."}{" "}
+            Its address then has its key: whoever has the address has the key.
+          </small>
+        </>
+      )}
       <form ref={fields} id={form} className={styles.form} onSubmit={letIn}>
         <Field label="Code">
           <Text name="code" className={styles.code} maxLength={20} required />
@@ -103,12 +135,13 @@ export function LetIn({ displays, which, others, onClose, onDone }: Props) {
               { value: NEW, title: "A new display" },
               ...displays.map((display) => ({ value: display.id, title: `${display.title}, again` })),
               { value: REMOTE, title: "A remote" },
+              ...(editors ? [{ value: EDITOR, title: "A PC that may edit" }] : []),
             ]}
           />
         </Field>
         {isNew && (
           <Field label="Name">
-            <Text name="title" maxLength={60} placeholder={kind === REMOTE ? "Phone" : "Kitchen tablet"} />
+            <Text name="title" maxLength={60} placeholder={way.usual} />
           </Field>
         )}
         {kind === REMOTE && (

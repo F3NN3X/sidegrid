@@ -5,6 +5,7 @@ import { Dialog } from "../../../ui/dialog.tsx";
 import { Text } from "../../../ui/field.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Segments } from "../../../ui/segments.tsx";
+import { isEditor } from "../../editor.ts";
 import { useDrop } from "../../frame/drop.ts";
 import { add } from "../picture/mine.ts";
 import { Facts, weightsInWords } from "./facts.tsx";
@@ -213,7 +214,8 @@ export function FontDialog({ title, value, ofTheme, onUse, onClose, children }: 
             options={[
               ...(ofTheme ? [{ value: "theme" as const, title: "The theme" }] : []),
               { value: "mine", title: "Yours" },
-              { value: "google", title: "Google" },
+              // Only the PC that runs Sidegrid asks Google for one.
+              ...(isEditor ? [] : [{ value: "google" as const, title: "Google" }]),
             ]}
             value={from}
             onValue={(next) => {

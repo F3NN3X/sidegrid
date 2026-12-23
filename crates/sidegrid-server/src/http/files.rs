@@ -12,6 +12,7 @@ use serde_json::Value;
 use sidegrid_formats::types::{
     WireChecked, WireFile, WireFiles, WireGuide, WirePicture, WireSaved,
 };
+use sidegrid_sources::Host;
 use std::sync::Arc;
 
 /// Which backup was put back last, in the answer to a read, also when there is no such file. Whoever saves can say which one it knows of, and is told `stale` when there
@@ -183,8 +184,33 @@ pub async fn save(
     write(shared, doc, &headers, body).await
 }
 
-pub async fn delete(State(shared): App, Path((kind, id)): Name, headers: HeaderMap) -> Answer {
+/// Why another PC that edits can't delete this screen: the files that name it are none of its, and can't be saved any more without it.
+fn needed(shared: &Shared, screen: &str) -> Result<(), Wrong> {
+    let displays = shared.displays.all();
+    let say = if displays.iter().any(|d| d["screen"] == screen) {
+        "A display is set to show it. Give that one another screen first."
+    } else if shared
+        .values
+        .setting("screen")
+        .is_some_and(|usual| usual == screen)
+    {
+        "Displays without a screen of their own show it. That is chosen on the PC that runs Sidegrid."
+    } else {
+        return Ok(());
+    };
+    Err(Wrong::new(StatusCode::CONFLICT, "used", say))
+}
+
+pub async fn delete(
+    State(shared): App,
+    Extension(caller): Extension<Caller>,
+    Path((kind, id)): Name,
+    headers: HeaderMap,
+) -> Answer {
     let doc = Doc::new(Kind::named(&kind)?, Some(&id))?;
+    if doc.kind == Kind::Screens && matches!(caller, Caller::Editor { .. }) {
+        needed(&shared, &format!("mine/{id}"))?;
+    }
     let from = made_from(&headers)?;
     let delete = Arc::clone(&shared).files(move |store| store.delete(&doc, &from));
     delete.await?;

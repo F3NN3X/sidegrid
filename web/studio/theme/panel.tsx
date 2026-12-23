@@ -7,6 +7,7 @@ import { Note } from "../../ui/note.tsx";
 import { Segments } from "../../ui/segments.tsx";
 import { Switch } from "../../ui/switch.tsx";
 import { useMistake } from "../draw/worn.ts";
+import { isEditor } from "../editor.ts";
 import { FormProvider } from "../form/around.tsx";
 import { Fold } from "../form/fold.tsx";
 import { Form } from "../form/form.tsx";
@@ -91,7 +92,9 @@ export function Panel(props: Props) {
               Save as theme
             </Button>
             <Button onClick={() => onAsk("others")}>Put on other screens</Button>
-            {name.startsWith("mine/") && <Button onClick={() => onAsk("agent")}>Go on with an agent</Button>}
+            {name.startsWith("mine/") && !isEditor && (
+              <Button onClick={() => onAsk("agent")}>Go on with an agent</Button>
+            )}
           </Buttons>
         </Group>
       )}

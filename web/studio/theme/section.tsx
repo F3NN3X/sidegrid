@@ -5,6 +5,7 @@ import { type Around, useAround } from "../draw/around.ts";
 import { type AsDisplay, useDrawn } from "../draw/drawn.ts";
 import { keepOpen, lastOpen, type OwnScreen, ownOf } from "../draw/own.ts";
 import { useWorn } from "../draw/worn.ts";
+import { isEditor } from "../editor.ts";
 import type { State } from "../files/document.ts";
 import { useFile } from "../files/use.ts";
 import { inWords } from "../form/words.ts";
@@ -287,7 +288,7 @@ function Opened({ id, page: asked, brought, around, screens }: Props) {
         list={
           <>
             <div className={styles.first}>
-              <Button onClick={() => setAsks("new")}>Make one with an agent</Button>
+              {!isEditor && <Button onClick={() => setAsks("new")}>Make one with an agent</Button>}
             </div>
             {deletion.notes}
             <Themes

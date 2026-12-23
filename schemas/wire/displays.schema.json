@@ -70,7 +70,7 @@
           },
           "island": {
             "type": "boolean",
-            "description": "Its island can be seen."
+            "description": "Its island can be seen. Another PC that edits isn't told, and gets an empty page."
           }
         },
         "required": [

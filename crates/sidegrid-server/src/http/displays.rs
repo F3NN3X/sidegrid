@@ -11,15 +11,22 @@ use serde_json::{Value, json as value};
 use sidegrid_formats::types::WireGiveScreen;
 use std::sync::Arc;
 
-/// Every display, as `WireDisplays`. Until when the alerts are quiet is nothing for another PC that edits.
+/// Every display, as `WireDisplays`. Another PC that edits isn't told which page is shown, nor of the island: with a rule of its own about a
+/// private value it could read that by them. Until when the alerts are quiet is nothing for it either.
 pub async fn all(
     State(shared): State<Arc<Shared>>,
     Extension(caller): Extension<Caller>,
 ) -> Answer {
     let all = shared.displays.all();
     let ids = all.iter().filter_map(|d| d["id"].as_str());
+    let is_editor = matches!(caller, Caller::Editor { .. });
     let one = |id| {
         let mut about = shared.logic.told(id)?.about.clone();
+        if is_editor && let Some(about) = about.as_object_mut() {
+            about.insert("page".into(), "".into());
+            about.insert("island".into(), false.into());
+            about.remove("waits");
+        }
         about["connections"] = shared.values.connections.of(id).into();
         if let Some(port) = shared.displays.left_at(id) {
             about["left"] = port.into();

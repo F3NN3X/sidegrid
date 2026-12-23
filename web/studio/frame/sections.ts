@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import type { IconName } from "../../ui/icon.tsx";
+import { isEditor } from "../editor.ts";
 
 export interface SectionProps {
   /** What the address says after the section. */
@@ -20,6 +21,11 @@ export interface Section {
   /** Its page, which is fetched when it is opened for the first time. */
   load: () => Promise<{ default: ComponentType<SectionProps> }>;
 }
+
+/** What is done on the PC that runs Sidegrid alone. */
+const HERE = ["first-run", "marketplace", "rules", "sources"];
+/** Whether another PC can't use this one. Where something leads there, it says so. */
+export const isShut = (id: string) => isEditor && HERE.includes(id);
 
 /** The sections, as the dock has them from the top. Only what does something is here. The first one is open at the start. */
 export const SECTIONS: readonly [Section, ...Section[]] = [

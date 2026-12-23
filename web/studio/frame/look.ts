@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import type { LookSettings, Settings } from "../../formats/types.ts";
+import { isEditor } from "../editor.ts";
 import { ask, onServer } from "../server.ts";
 import { keep, kept } from "./kept.ts";
 
@@ -30,9 +31,11 @@ function follow({ key }: StorageEvent) {
 /** Dark, until the settings say something else. What they said last is worn before the server is there, so nothing flashes. */
 export function useLook() {
   useEffect(() => {
-    mode = (kept("look") as Mode) ?? "dark";
+    // What was chosen is about the PC that runs Sidegrid. Another one looks as its own programs do.
+    mode = isEditor ? "windows" : ((kept("look") as Mode) ?? "dark");
     wear();
     windows.addEventListener("change", wear);
+    if (isEditor) return () => windows.removeEventListener("change", wear);
     window.addEventListener("storage", follow);
     const stop = onServer(async () => {
       try {

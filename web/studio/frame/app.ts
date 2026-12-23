@@ -1,3 +1,6 @@
+import { isEditor, ONLY_HERE } from "../editor.ts";
+import { say } from "./messages.tsx";
+
 /** What Tauri gives each page in a window of the app. */
 interface Internals {
   invoke: (command: string, given?: object) => Promise<unknown>;
@@ -18,7 +21,11 @@ export const isMaximised = async () => (await call("plugin:window|is_maximized")
 export const close = () => call("plugin:window|close");
 /** In a browser it is a page of its own. At one of its groups, or where it is. */
 export const openSettings = (group?: string) =>
-  inApp ? call("open_settings", { group }) : window.open(`?window=settings${group ? `#${group}` : ""}`, "settings");
+  isEditor
+    ? say(ONLY_HERE)
+    : inApp
+      ? call("open_settings", { group })
+      : window.open(`?window=settings${group ? `#${group}` : ""}`, "settings");
 /** The window for Help, at an article. Whether it is there: the app can't make one while the server is away. */
 export async function openHelpWindow(article: string): Promise<boolean> {
   if (inApp) return (await call("open_help", { article })) === true;
