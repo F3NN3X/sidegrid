@@ -32,7 +32,7 @@ function own(method, path, query) {
   if (method === "POST" && press) return themely.press(press, of) ? json({}) : missing();
   if (method !== "GET") return undefined;
   if (path === "/") return page(home(themely));
-  if (path === "/device") return page(device(themely, query.get("code") ?? ""));
+  if (path === "/device") return page(device(themely, (query.get("code") ?? "").trim().toUpperCase()));
   const shown = path.startsWith("/product/") && product(themely, path.slice("/product/".length));
   return shown ? page(shown) : undefined;
 }

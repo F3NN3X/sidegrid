@@ -12,7 +12,7 @@ A package brings widgets, themes, screens or a new data source that somebody els
 
 Pictures, stars, prices and descriptions are what Themely shows. What may be installed is decided by what Themely signed. Sidegrid always asks Themely for the whole list.
 
-A package that costs something says its price. It is bought on Themely.
+A package that costs something says its price. See [Buy one](#buy-one).
 
 When Themely can't be reached, you see the list from before, and what is installed goes on. When the list is past its date, nothing is installed from it until there is a newer one. Press **Look again** to ask once more.
 
@@ -27,6 +27,23 @@ It asks because a package can run small programs of its own and reach a service.
 A theme with moving parts may contain flashing, and Sidegrid says so before you install it.
 
 When a package needs a newer Sidegrid, it says which. [Settings](settings:updates) has Sidegrid's own updates.
+
+## Buy one
+
+A package that costs something is bought on Themely, in your browser. Sidegrid never sees a card or your password. It has to know which account is yours, so that it can install what you paid for.
+
+1. Choose the package, and press **Buy on Themely**.
+2. When you aren't signed in yet, press **Get a code**, and then **Open Themely's page**. Sign in there, type the code, and say yes. When the code ran out, press **Get a new code**.
+3. Press **Buy on Themely**, and buy it on the page that opens.
+4. Go back to Sidegrid. **Install** is there by itself after a few seconds. When it isn't, press **I bought it already**.
+
+What you bought says **Bought** in the list, also on another PC where you are signed in. The button at the top right of the Marketplace opens your account, with all you bought.
+
+- When you were paid back for a package, what is installed stays and works, and gets no newer version.
+- When Sidegrid says **Sign in again**, your sign-in ran out after a year, or you took it back on Themely. What is installed goes on.
+- When Themely can't be reached, what is installed goes on too. A new purchase shows once it can be reached again.
+
+The sign-in stays on this PC, sealed by Windows. It is in no backup, and is sent to Themely only, when Sidegrid asks what you bought or gets a package that costs something. To sign out, open your account and press **Sign out**. Sidegrid forgets it at once. To take it back on Themely as well, open Account settings, Security, Connected apps there.
 
 ## From a file or a folder
 

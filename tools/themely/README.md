@@ -39,12 +39,14 @@ Its page has a button for each thing that can happen. A test presses them with `
 | `again`                  | All versions that aren't pulled are signed again, with the present key                                |
 | `old`                    | The catalog is past its date, or good again                                                           |
 | `away`                   | The app gets no answer, or gets one again. The buttons go on working                                  |
+| `late`                   | The codes that nobody said yes to run out                                                             |
 | `forget`                 | The sign-in is taken back                                                                             |
 
 Sidegrid believes the real root key only. A build with the feature `stand-in` of `sidegrid-formats` can be given another one, by its
 program and not by a setting. No build that anybody gets has that.
 
-It has no limits on how often it is asked, takes no submissions, and knows one account, whose user presses "Yes" at `/device`.
+It has no limits on how often it is asked, takes no submissions, and knows one account, whose user types the
+code at `/device` and presses "Yes" there.
 
 ## What is signed
 

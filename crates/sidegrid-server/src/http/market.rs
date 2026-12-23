@@ -18,8 +18,9 @@ impl From<Not> for Wrong {
             Not::Wrong(_) => (StatusCode::BAD_GATEWAY, "not-believed"),
             Not::Old => (StatusCode::SERVICE_UNAVAILABLE, "old"),
             Not::Missing => (StatusCode::NOT_FOUND, "missing"),
-            Not::SignIn => (StatusCode::UNPROCESSABLE_ENTITY, "sign-in"),
-            Not::Buy => (StatusCode::UNPROCESSABLE_ENTITY, "buy"),
+            Not::SignIn(_) | Not::SignInAgain(_) => (StatusCode::UNPROCESSABLE_ENTITY, "sign-in"),
+            Not::Buy(_) => (StatusCode::UNPROCESSABLE_ENTITY, "buy"),
+            Not::Back(_) => (StatusCode::UNPROCESSABLE_ENTITY, "paid-back"),
             Not::Pulled(_) => (StatusCode::UNPROCESSABLE_ENTITY, "pulled"),
             Not::Unsigned { .. } => (StatusCode::UNPROCESSABLE_ENTITY, "unsigned"),
             Not::Say(_) => (StatusCode::UNPROCESSABLE_ENTITY, "package"),
@@ -32,6 +33,20 @@ impl From<Not> for Wrong {
 pub async fn all(State(shared): App, uri: Uri) -> Answer {
     let is_now = asked(&uri, "now").is_some_and(|now| now == "true");
     Ok(json(StatusCode::OK, &shared.market.told(is_now).await))
+}
+
+/// Whether somebody is signed in, and what they bought. With `?now=true` Themely is asked for that.
+pub async fn account(State(shared): App, uri: Uri) -> Answer {
+    let is_now = asked(&uri, "now").is_some_and(|now| now == "true");
+    Ok(json(StatusCode::OK, &shared.market.account(is_now).await?))
+}
+
+pub async fn sign_in(State(shared): App) -> Answer {
+    Ok(json(StatusCode::OK, &shared.market.sign_in().await?))
+}
+
+pub async fn sign_out(State(shared): App) -> Answer {
+    Ok(json(StatusCode::OK, &shared.market.sign_out().await?))
 }
 
 /// Gets a package with what it needs. Nothing is installed before the user says yes.

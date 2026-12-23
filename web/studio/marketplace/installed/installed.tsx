@@ -1,5 +1,5 @@
 import { type FormEvent, Fragment, useRef } from "react";
-import type { WireMarket, WireMarketPackage, WirePackage } from "../../../formats/types.ts";
+import type { WireMarket, WireMarketAccount, WireMarketPackage, WirePackage } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Text } from "../../../ui/field.tsx";
 import { Icon } from "../../../ui/icon.tsx";
@@ -10,7 +10,8 @@ import { offerFile, useOffer } from "../../frame/open/offer.ts";
 import { PackageQuestion } from "../../frame/open/package-question.tsx";
 import { Why } from "../../frame/open/why.tsx";
 import { ask, send } from "../../server.ts";
-import { canGet, GET, toGet } from "../market.ts";
+import { canGet, sayStanding, standingOf } from "../account/standing.ts";
+import { GET, isPaid, toGet } from "../market.ts";
 import type { Here } from "../packages.ts";
 import styles from "./installed.module.css";
 import { Package } from "./package.tsx";
@@ -29,6 +30,8 @@ interface Props {
   here: Here & { packages: WirePackage[] };
   /** Undefined until it is known. */
   market: WireMarket | undefined;
+  /** Undefined until it is known. */
+  account: WireMarketAccount | undefined;
   /** One that is looked for. */
   asked: string | undefined;
   /** Gets one from Themely: the question comes first. */
@@ -37,7 +40,7 @@ interface Props {
 }
 
 /** What is installed, installing it from a file or a folder, and removing it. */
-export function Installed({ here: { packages, unread, look }, market, asked, onGet, onScreens }: Props) {
+export function Installed({ here: { packages, unread, look }, market, account, asked, onGet, onScreens }: Props) {
   const file = useRef<HTMLInputElement>(null);
   const { offer, said, busy, act, install, cancel, choose } = useOffer(look);
 
@@ -64,7 +67,10 @@ export function Installed({ here: { packages, unread, look }, market, asked, onG
   const newer = (own: WirePackage) => {
     const listed = market?.packages.find(({ id }) => id === own.id);
     const get = listed && toGet(own, listed);
-    if (!market || !listed || !get || !canGet(listed, market)) return {};
+    if (!market || !listed) return {};
+    const standing = isPaid(listed) ? standingOf(listed, account) : undefined;
+    if (standing && standing !== "bought" && (get || standing === "back")) return { paid: sayStanding(standing, true) };
+    if (!get || !canGet(listed, market, account)) return {};
     return { newer: GET[get](listed), onNewer: () => onGet(listed) };
   };
 

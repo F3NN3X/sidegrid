@@ -66,10 +66,6 @@ export function toGet(own: WirePackage | undefined, { version }: WireMarketPacka
   return isNewer(version, own.version) ? "update" : undefined;
 }
 
-/** Whether pressing for it leads anywhere: a paid one is bought on Themely, and from an old list nothing is installed. */
-export const canGet = (listed: WireMarketPackage, { old }: WireMarket) =>
-  !old && listed.sidegrid === undefined && !isPaid(listed);
-
 /** What the button for it says. */
 export const GET: Record<Get, (listed: WireMarketPackage) => string> = {
   install: () => "Install",

@@ -3,6 +3,7 @@
 //!
 //! A change writes the secrets first and the connection after it. A stop in between leaves a key that is held to another address than
 //! the connection has, or none: it doesn't open, and is asked for again. So neither file can send a key where it wasn't meant to go.
+mod account;
 mod change;
 mod decks;
 mod flow;

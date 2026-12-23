@@ -1,6 +1,6 @@
-import type { WireMarketPackage, WirePackage } from "../../../formats/types.ts";
+import type { WireMarketAccount, WireMarketPackage, WirePackage } from "../../../formats/types.ts";
 import { Icon } from "../../../ui/icon.tsx";
-import { toGet } from "../market.ts";
+import { isPaid, toGet } from "../market.ts";
 import { downloadsOf, iconOf, priceOf } from "../words.ts";
 import type { Mine } from "./find.ts";
 import { Picture } from "./picture.tsx";
@@ -21,17 +21,18 @@ function stateOf(
 interface TileProps {
   one: WireMarketPackage;
   own: WirePackage | undefined;
+  isBought: boolean;
   isOn: boolean;
   /** Tab leads to it. */
   isFirst: boolean;
   onChoose: () => void;
 }
 
-function Tile({ one, own, isOn, isFirst, onChoose }: TileProps) {
+function Tile({ one, own, isBought, isOn, isFirst, onChoose }: TileProps) {
   const { id, title, publisher, verified, shown } = one;
   const state = stateOf(own, one);
   const cover = shown?.pictures[0];
-  const price = priceOf(one);
+  const price = isBought ? "Bought" : priceOf(one);
   return (
     <li className={styles.tile}>
       <button type="button" data-package={id} aria-pressed={isOn} tabIndex={isFirst ? 0 : -1} onClick={onChoose}>
@@ -71,12 +72,13 @@ interface Props {
   label: string;
   all: readonly WireMarketPackage[];
   mine: Mine;
+  account: WireMarketAccount | undefined;
   chosen: string | undefined;
   onChoose: (id: string) => void;
 }
 
 /** The packages as pictures. Tab leads to one of them, and the arrows from there to the next. */
-export function Tiles({ label, all, mine, chosen, onChoose }: Props) {
+export function Tiles({ label, all, mine, account, chosen, onChoose }: Props) {
   const first = all.some(({ id }) => id === chosen) ? chosen : all[0]?.id;
   return (
     <ul className={styles.tiles} aria-label={label}>
@@ -85,6 +87,7 @@ export function Tiles({ label, all, mine, chosen, onChoose }: Props) {
           key={one.id}
           one={one}
           own={mine.get(one.id)}
+          isBought={isPaid(one) && account?.packages.includes(one.id) === true}
           isOn={one.id === chosen}
           isFirst={one.id === first}
           onChoose={() => onChoose(one.id)}

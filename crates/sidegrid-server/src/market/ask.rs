@@ -1,9 +1,10 @@
 //! What is asked of Themely. By https, of its own two hosts and no other, and no redirect is followed. Each answer has a size and a time. Only
-//! the whole catalog is asked for, so nothing says what is installed here.
+//! the whole catalog is asked for, so nothing says what is installed here. The user's token goes along only where [`How::token`] has it, and
+//! never to another host than Themely's own.
 use super::Not;
 use sidegrid_formats::signed::{What, Wrong};
-use sidegrid_sources::Net;
-use sidegrid_sources::asking::{Ask, KNOWN, Pace, Said, is_stand_in};
+use sidegrid_sources::asking::{Ask, KNOWN, Pace, Said, Sent, is_stand_in};
+use sidegrid_sources::{Net, Secret, accounts};
 use std::time::Duration;
 use url::Url;
 
@@ -11,12 +12,19 @@ const HOST: &str = "themely.dev";
 /// Where the pictures of the packages lie.
 const PICTURES: &str = "storage.themely.dev";
 const LARGEST_SIGNATURE: usize = 4 * 1024;
+const LARGEST_FORM: usize = 64 * 1024;
 /// A package on a slow connection.
 const LONGEST: Duration = Duration::from_secs(180);
 
 /// Whether this is a page of Themely's.
 pub fn is_page(address: &str) -> bool {
     is_at(address, &[HOST])
+}
+
+/// The page at this address as a browser is to be given it, when it is Themely's.
+pub fn page(address: &str) -> Option<String> {
+    let url = Url::parse(address).ok().filter(|_| is_page(address))?;
+    Some(url.into())
 }
 
 pub fn is_picture(address: &str) -> bool {
@@ -44,14 +52,21 @@ pub struct How<'a> {
     pub largest: usize,
     /// What is here already, as its `ETag` has it. An answer that this is still right has the status 304.
     pub known: Option<&'a str>,
+    /// The sign-in of the user, for what isn't for everybody.
+    pub token: Option<&'a Secret>,
     /// A file: it can take long, and holds nobody else up.
     pub is_file: bool,
 }
 
 async fn said(url: Url, how: How<'_>) -> Result<Said, Not> {
+    let is_home = url.scheme() == "https" && url.host_str() == Some(HOST);
+    let token = how.token.filter(|_| is_home);
+    let token = token.map(|token| format!("Bearer {}", token.expose()));
     let known = how.known.map(|known| (KNOWN, known));
+    let token = token.as_deref().map(|token| ("Authorization", token));
+    let headers: Vec<_> = known.into_iter().chain(token).collect();
     let ask = Ask {
-        headers: known.as_slice(),
+        headers: &headers,
         pace: how.pace,
         largest: how.largest,
         aside: how.is_file,
@@ -61,6 +76,27 @@ async fn said(url: Url, how: How<'_>) -> Result<Said, Not> {
     let net = Net::shared().map_err(Not::Away)?;
     let said = net.service(&ask).await;
     said.map_err(|fail| Not::Away(fail.to_string()))
+}
+
+/// Sends a form, which holds nobody else up. Whatever Themely answers to it.
+pub async fn form(path: &str, form: &[(&str, &str)], pace: Pace) -> Result<Said, Not> {
+    let ask = Ask {
+        headers: &[("Accept", "application/json")],
+        sent: Some(Sent::Form(form)),
+        pace,
+        largest: LARGEST_FORM,
+        aside: true,
+        longest: Some(accounts::LONGEST),
+        ..Ask::of(at(path)?)
+    };
+    let net = Net::shared().map_err(Not::Away)?;
+    let said = net.service(&ask).await;
+    said.map_err(|fail| Not::Away(fail.to_string()))
+}
+
+/// Whether Themely itself says that a token isn't good any more, or that there has to be one, and not something on the way to it.
+pub fn is_no_token(said: &Said) -> bool {
+    said.status == 401 && said.json()["error"].is_object()
 }
 
 /// Whatever Themely answers. Who asks looks at the status.
@@ -85,6 +121,7 @@ pub async fn picture(address: &str, largest: usize) -> Result<Vec<u8>, Not> {
         pace: Pace::Waits,
         largest,
         known: None,
+        token: None,
         is_file: true,
     };
     match said(url, how).await? {

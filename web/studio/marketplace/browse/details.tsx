@@ -8,7 +8,10 @@ import { go } from "../../frame/address.ts";
 import { Inside } from "../../frame/open/inside.tsx";
 import { MayList } from "../../frame/open/package-question.tsx";
 import { inWords } from "../../frame/save-as.ts";
-import { canGet, GET, isPaid, toGet } from "../market.ts";
+import { Paid } from "../account/paid.tsx";
+import { canGet } from "../account/standing.ts";
+import type { Account } from "../account/use-account.ts";
+import { GET, isPaid, toGet } from "../market.ts";
 import { dayOf, downloadsOf, iconOf, KINDS, priceOf } from "../words.ts";
 import styles from "./details.module.css";
 import type { Mine } from "./find.ts";
@@ -104,15 +107,18 @@ interface Props {
   market: WireMarket;
   /** The packages that are here, this one too when it is. */
   mine: Mine;
+  account: Account;
   /** Gets it: the question comes first. */
   onGet: (one: WireMarketPackage) => void;
+  /** Opens the account, which says why it is needed for this one. */
+  onSignIn: () => void;
   /** Its screens are looked at, to make copies of them. */
   onScreens: (own: WirePackage) => void;
   onClose: () => void;
 }
 
 /** One package on Themely, with all there is to say of it before it is installed. */
-export function PackageDetails({ one, market, mine, onGet, onScreens, onClose }: Props) {
+export function PackageDetails({ one, market, mine, account, onGet, onSignIn, onScreens, onClose }: Props) {
   const { id, title, version, publisher, verified, shown } = one;
   const own = mine.get(id);
   const isHere = own !== undefined && own.state !== "missing";
@@ -142,17 +148,17 @@ export function PackageDetails({ one, market, mine, onGet, onScreens, onClose }:
             <p>{`It needs Sidegrid ${one.sidegrid} or newer, and this one is older, so it can't be installed. Settings has Sidegrid's own updates.`}</p>
           </Note>
         )}
-        {isPaid(one) && get && (
-          <Note>
-            <p>{`${title} costs ${price}, and is bought on Themely.`}</p>
-            {shown?.url && <Out to={shown.url}>See it on Themely</Out>}
-          </Note>
+        {isPaid(one) && (get !== undefined || account.now?.back.includes(id)) && (
+          <Paid
+            {...{ one, account, isHere, onSignIn }}
+            isWanted={get !== undefined && one.sidegrid === undefined && !market.old}
+          />
         )}
         {get === undefined && own?.state === "ok" && <p>{`Version ${own.version} is installed.`}</p>}
         {get === "update" && <p>{`You have version ${own?.version}.`}</p>}
         <Buttons>
-          {get && one.sidegrid === undefined && !isPaid(one) && (
-            <Button kind="main" icon="download" disabled={!canGet(one, market)} onClick={() => onGet(one)}>
+          {get && one.sidegrid === undefined && (!isPaid(one) || canGet(one, market, account.now)) && (
+            <Button kind="main" icon="download" disabled={market.old} onClick={() => onGet(one)}>
               {GET[get](one)}
             </Button>
           )}

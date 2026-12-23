@@ -72,9 +72,12 @@ impl Themely {
         let own = Arc::downgrade(&themely);
         let between = StandIn::start(move |asked| {
             let own = own.upgrade()?;
-            let known = asked.header("if-none-match");
-            let known: Vec<_> = known.map(|k| ("If-None-Match", k)).into_iter().collect();
-            let said = ask(own.port, &asked.method, &asked.path, &known, b"", PATIENCE);
+            let along = ["if-none-match", "authorization", "content-type"];
+            let along = along.map(|name| Some((name, asked.header(name)?)));
+            let along: Vec<_> = along.into_iter().flatten().collect();
+            let (_, sent) = asked.all.split_once("\r\n\r\n").unwrap_or_default();
+            let (method, path) = (&asked.method, &asked.path);
+            let said = ask(own.port, method, path, &along, sent.as_bytes(), PATIENCE);
             // It is away.
             let Ok(said) = said else {
                 return no("500 Nobody");

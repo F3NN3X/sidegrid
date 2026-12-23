@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireMarketAccount",
+  "description": "GET /api/market-account: the user's account on Themely, as it was heard of last. With ?now=true Themely is asked what it bought. POST /api/market-account/sign-in begins a sign-in with a code, and DELETE /api/market-account signs out: both answer with this. The sign-in itself is in none of them.",
+  "type": "object",
+  "properties": {
+    "state": {
+      "type": "string",
+      "enum": [
+        "out",
+        "in",
+        "again"
+      ],
+      "description": "again: Themely doesn't take the sign-in any more, because it ran out or was taken back there."
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The ids of the packages it bought and wasn't paid back for."
+    },
+    "back": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Those it bought once and has no more, because they were paid back."
+    },
+    "asked": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "When Themely said so, in milliseconds since 1970. Left out: it didn't yet."
+    },
+    "say": {
+      "type": "string",
+      "description": "Why the last sign-in didn't work, or why it can't be told now what was bought, in a sentence."
+    },
+    "signIn": {
+      "title": "WireMarketSignIn",
+      "description": "There while Sidegrid waits for the code to be typed in.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "What to type in."
+        },
+        "page": {
+          "type": "string",
+          "description": "Themely's page for it, to open in a browser."
+        },
+        "until": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "When it runs out, in milliseconds since 1970."
+        }
+      },
+      "required": [
+        "code",
+        "page",
+        "until"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "state",
+    "packages",
+    "back"
+  ],
+  "additionalProperties": false
+}

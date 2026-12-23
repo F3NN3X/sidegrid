@@ -1,0 +1,445 @@
+//! The user's account on Themely: signing in with a code, what it bought, and signing out. No money and no card is ever here.
+//!
+//! The token goes to Themely's own host and nowhere else, and only with what needs it: the question what was bought, and the file of a
+//! package that costs something. No page is ever told it, and nothing here says it: not in an error, and not in the log.
+use super::ask::{self, How};
+use super::kept::{self, Bought};
+use super::{Not, away};
+use crate::connections::Saved;
+use crate::store::{Refused, Store};
+use crate::{clock, log, packages};
+use serde_json::{Value, json};
+use sidegrid_formats::names::is_package;
+use sidegrid_sources::Secret;
+use sidegrid_sources::asking::Pace;
+use std::collections::BTreeSet;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
+
+const CODE: &str = "/api/v1/device/code";
+const TOKEN: &str = "/api/v1/device/token";
+const PURCHASES: &str = "/api/v2/purchases";
+const GRANT: &str = "urn:ietf:params:oauth:grant-type:device_code";
+/// What Sidegrid is called there, and all that it wants: to download what the user bought.
+const CLIENT: (&str, &str) = ("client_id", "sidegrid");
+const SCOPE: (&str, &str) = ("scope", "download");
+/// What each token for that begins with.
+const FRONT: &str = "thm_app_";
+/// Kept in the place of a token that Themely takes no more, so the user is told that also after a restart. It is no token.
+const OVER: &str = "over";
+const LARGEST: usize = 1024 * 1024;
+const LONGEST: usize = 512;
+/// Themely says itself how many seconds its code is good for, but never longer than this.
+const CODE_LASTS: u64 = 30 * 60;
+/// So long it is said why something didn't work.
+const LATELY: Duration = Duration::from_secs(5 * 60);
+
+const LATE: &str = "The code ran out. Get a new one.";
+const REFUSED: &str = "You said no on Themely's page.";
+const NOT_TAKEN: &str = "Themely didn't take the sign-in. Get a new code.";
+const NOT_SAVED: &str = "The sign-in couldn't be saved. Get a new code.";
+const NO_CODE: &str = "Themely gives out no code right now. Try again later.";
+const ELSEWHERE: &str = "Themely named a page that isn't its own, so Sidegrid doesn't open it. You aren't signed in. Try again later.";
+
+#[derive(Clone, PartialEq)]
+pub enum Token {
+    /// Nobody is signed in.
+    Out,
+    In(Secret),
+    /// It ran out, or was taken back on Themely.
+    Over,
+}
+
+/// A code that the user is to type in. No `Debug`: whoever has `device` gets the token.
+struct Code {
+    device: Secret,
+    code: String,
+    page: String,
+    lasts: Duration,
+    every: Duration,
+}
+
+/// The same while Themely is asked whether they did.
+struct Waits {
+    code: String,
+    page: String,
+    until: Instant,
+    /// The same by the clock, in milliseconds since 1970.
+    until_clock: u64,
+}
+
+#[derive(Default)]
+struct Now {
+    /// None: it wasn't read yet.
+    token: Option<Token>,
+    /// Goes up with each sign-in that is begun, and with each sign-out: the one before counts no more.
+    number: u64,
+    waits: Option<Waits>,
+    bought: Bought,
+    /// Why the last sign-in or the last look at what was bought didn't work.
+    said: Option<(Instant, String)>,
+}
+
+pub struct Account {
+    store: Arc<Store>,
+    saved: Arc<Saved>,
+    /// Held while the files are changed and `now` with them, so that they never say two things. Taken before `now`.
+    files: Mutex<()>,
+    /// Never held while something waits.
+    now: Mutex<Now>,
+    /// Held while Themely is asked what was bought, with when it was asked last.
+    asking: tokio::sync::Mutex<Option<Instant>>,
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// What came of asking whether the code was typed in.
+enum Asked {
+    Waiting,
+    Slower,
+    Done(Secret),
+    Over(&'static str),
+}
+
+fn is_token(text: &str) -> bool {
+    text.starts_with(FRONT) && text.len() <= LONGEST && text.bytes().all(|b| b.is_ascii_graphic())
+}
+
+impl Code {
+    async fn get() -> Result<Self, Not> {
+        let said = ask::form(CODE, &[CLIENT, SCOPE], Pace::Person).await?;
+        let answer = said.json();
+        let text = |name: &str| answer[name].as_str().unwrap_or_default().to_string();
+        let seconds = |name: &str| answer[name].as_u64().unwrap_or_default();
+        let (device, code) = (text("device_code"), text("user_code"));
+        let is_one = |c: char| c.is_ascii_alphanumeric() || c == '-';
+        let is_good = said.status == 200
+            && (1..=LONGEST).contains(&device.len())
+            && (1..=20).contains(&code.len())
+            && code.chars().all(is_one)
+            && seconds("expires_in") > 0;
+        if !is_good {
+            return Err(Not::Say(NO_CODE.into()));
+        }
+        let page = ask::page(&text("verification_uri"));
+        Ok(Self {
+            device: Secret::new(device),
+            code,
+            page: page.ok_or_else(|| Not::Say(ELSEWHERE.into()))?,
+            lasts: Duration::from_secs(seconds("expires_in").min(CODE_LASTS)),
+            every: Duration::from_secs(seconds("interval").clamp(1, 60)),
+        })
+    }
+
+    /// Whether it was typed in. When Themely can't be reached that is as if it wasn't yet.
+    async fn asked(&self) -> Asked {
+        let form = [
+            CLIENT,
+            ("grant_type", GRANT),
+            ("device_code", self.device.expose()),
+        ];
+        let Ok(said) = ask::form(TOKEN, &form, Pace::Own).await else {
+            return Asked::Waiting;
+        };
+        let answer = said.json();
+        if said.status == 200 {
+            let token = answer["access_token"].as_str().filter(|own| is_token(own));
+            return token.map_or(Asked::Over(NOT_TAKEN), |own| Asked::Done(Secret::new(own)));
+        }
+        match answer["error"].as_str() {
+            Some("authorization_pending") => Asked::Waiting,
+            Some("slow_down") => Asked::Slower,
+            Some("access_denied") => Asked::Over(REFUSED),
+            Some("expired_token" | "invalid_grant") => Asked::Over(LATE),
+            _ => Asked::Over(NOT_TAKEN),
+        }
+    }
+}
+
+/// What was bought, as Themely says it. None: that is no answer to this.
+fn purchases(answer: &Value) -> Option<BTreeSet<String>> {
+    let all = answer["packages"].as_array()?.iter();
+    let all = all.filter_map(Value::as_str).filter(|id| is_package(id));
+    Some(all.map(str::to_string).collect())
+}
+
+impl Account {
+    pub fn open(store: Arc<Store>, saved: Arc<Saved>) -> Arc<Self> {
+        Arc::new(Self {
+            store,
+            saved,
+            files: Mutex::default(),
+            now: Mutex::default(),
+            asking: tokio::sync::Mutex::default(),
+        })
+    }
+
+    /// Runs something that reads or writes the files.
+    async fn with_files<T: Send + 'static>(
+        self: &Arc<Self>,
+        work: impl FnOnce(&Self) -> Result<T, Refused> + Send + 'static,
+    ) -> Result<T, Not> {
+        let own = Arc::clone(self);
+        let done = tokio::task::spawn_blocking(move || {
+            let _files = lock(&own.files);
+            work(&own)
+        });
+        let done = done.await.map_err(|_| Not::Failed)?;
+        done.map_err(|why| packages::Not::from(why).into())
+    }
+
+    /// Whether somebody is signed in, and with what.
+    pub async fn token(self: &Arc<Self>) -> Result<Token, Not> {
+        if let Some(token) = lock(&self.now).token.clone() {
+            return Ok(token);
+        }
+        self.with_files(|own| {
+            if let Some(token) = lock(&own.now).token.clone() {
+                return Ok(token);
+            }
+            let token = match own.saved.account()? {
+                None => Token::Out,
+                Some(kept) if is_token(kept.expose()) => Token::In(kept),
+                Some(_) => Token::Over,
+            };
+            let mut now = lock(&own.now);
+            if token != Token::Out {
+                now.bought = own.store.within(Bought::read);
+            }
+            now.token = Some(token.clone());
+            Ok(token)
+        })
+        .await
+    }
+
+    /// For the studio, as `WireMarketAccount`. The token isn't in it.
+    pub async fn told(self: &Arc<Self>) -> Result<Value, Not> {
+        let token = self.token().await?;
+        let now = lock(&self.now);
+        let state = match token {
+            Token::Out => "out",
+            Token::In(_) => "in",
+            Token::Over => "again",
+        };
+        let Bought {
+            packages,
+            back,
+            asked,
+        } = &now.bought;
+        let mut told = json!({ "state": state, "packages": packages, "back": back });
+        if let Some(asked) = asked {
+            told["asked"] = (*asked).into();
+        }
+        if let Some((_, say)) = now.said.as_ref().filter(|(at, _)| at.elapsed() < LATELY) {
+            told["say"] = say.as_str().into();
+        }
+        if let Some(own) = now.waits.as_ref().filter(|own| own.until > Instant::now()) {
+            told["signIn"] =
+                json!({ "code": own.code, "page": own.page, "until": own.until_clock });
+        }
+        Ok(told)
+    }
+
+    /// Whether it was paid back, by what Themely said last.
+    pub fn is_back(&self, id: &str) -> bool {
+        lock(&self.now).bought.back.contains(id)
+    }
+
+    /// Asks for a code, and from then on whether it was typed in. One that was given out before counts no more.
+    pub async fn sign_in(self: &Arc<Self>) -> Result<(), Not> {
+        let number = {
+            let mut now = lock(&self.now);
+            now.number += 1;
+            (now.waits, now.said) = (None, None);
+            now.number
+        };
+        let code = Code::get().await?;
+        {
+            let mut now = lock(&self.now);
+            // Another one was begun meanwhile, or all of it was ended.
+            if now.number != number {
+                return Ok(());
+            }
+            now.waits = Some(Waits {
+                code: code.code.clone(),
+                page: code.page.clone(),
+                until: Instant::now() + code.lasts,
+                until_clock: clock::millis() + code.lasts.as_millis() as u64,
+            });
+        }
+        let own = Arc::clone(self);
+        tokio::spawn(async move { own.until_typed_in(number, code).await });
+        Ok(())
+    }
+
+    async fn until_typed_in(self: Arc<Self>, number: u64, code: Code) {
+        let mut every = code.every;
+        loop {
+            tokio::time::sleep(every).await;
+            let until = {
+                let now = lock(&self.now);
+                let own = now.waits.as_ref().filter(|_| now.number == number);
+                own.map(|own| own.until)
+            };
+            let Some(until) = until else { return };
+            if until <= Instant::now() {
+                return self.fail(number, LATE);
+            }
+            // The token comes only once, so a stop waits until it is written.
+            let busy = self.saved.busy();
+            match code.asked().await {
+                Asked::Waiting => {}
+                Asked::Slower => every += Duration::from_secs(5),
+                Asked::Over(why) => return self.fail(number, why),
+                Asked::Done(token) => {
+                    let done = self.with_files(move |own| own.signed_in(number, token));
+                    match done.await {
+                        Ok(true) => {}
+                        Ok(false) => return,
+                        Err(_) => return self.fail(number, NOT_SAVED),
+                    }
+                    drop(busy);
+                    self.look(Pace::Own).await;
+                    return;
+                }
+            }
+        }
+    }
+
+    fn fail(&self, number: u64, why: &str) {
+        let mut now = lock(&self.now);
+        if now.number == number {
+            (now.waits, now.said) = (None, Some((Instant::now(), why.into())));
+        }
+    }
+
+    /// Keeps the token of this sign-in. False: it counts no more. It can be another account than before, so what that one bought is
+    /// forgotten. For who holds `files`.
+    fn signed_in(&self, number: u64, token: Secret) -> Result<bool, Refused> {
+        if lock(&self.now).number != number {
+            return Ok(false);
+        }
+        self.saved.keep_account(Some(&token))?;
+        self.store.within(Bought::forget);
+        let mut now = lock(&self.now);
+        (now.token, now.bought) = (Some(Token::In(token)), Bought::default());
+        // While the files are held nobody signs out, but another sign-in can have been begun.
+        if now.number == number {
+            (now.waits, now.said) = (None, None);
+        }
+        Ok(true)
+    }
+
+    /// Forgets the sign-in here, and what was bought with it. Themely isn't asked for that, so it is the same when it is away.
+    pub async fn sign_out(self: &Arc<Self>) -> Result<(), Not> {
+        self.with_files(|own| {
+            // Before the file: a token that comes now isn't kept.
+            let mut now = lock(&own.now);
+            now.number += 1;
+            (now.waits, now.said) = (None, None);
+            drop(now);
+            own.saved.keep_account(None)?;
+            own.store.within(Bought::forget);
+            let mut now = lock(&own.now);
+            (now.token, now.bought) = (Some(Token::Out), Bought::default());
+            Ok(())
+        })
+        .await
+    }
+
+    /// Themely takes this token no more.
+    pub async fn over(self: &Arc<Self>, used: &Secret) {
+        let used = used.clone();
+        let done = self.with_files(move |own| {
+            // Somebody signed in again meanwhile, or out.
+            if lock(&own.now).token != Some(Token::In(used)) {
+                return Ok(());
+            }
+            lock(&own.now).token = Some(Token::Over);
+            own.saved.keep_account(Some(&Secret::new(OVER)))
+        });
+        if done.await.is_err() {
+            // It is found out again after the next start.
+            log::say("that the sign-in to Themely is over can't be written down");
+        }
+    }
+
+    /// Asks Themely what was bought, when somebody is signed in. What was known stays when that doesn't work.
+    pub async fn look(self: &Arc<Self>, pace: Pace) {
+        let came = Instant::now();
+        let mut last = self.asking.lock().await;
+        // Somebody else asked while this one waited.
+        if last.is_some_and(|at| at > came) {
+            return;
+        }
+        let Ok(Token::In(token)) = self.token().await else {
+            return;
+        };
+        let began = Instant::now();
+        let how = How {
+            pace,
+            largest: LARGEST,
+            known: None,
+            token: Some(&token),
+            is_file: false,
+        };
+        let why = match ask::any(PURCHASES, how).await {
+            Ok(said) if said.status == 200 => match purchases(&said.json()) {
+                Some(all) => {
+                    self.know(token, all).await;
+                    None
+                }
+                None => Some(away("its answer can't be used")),
+            },
+            Ok(said) if ask::is_no_token(&said) => {
+                self.over(&token).await;
+                None
+            }
+            Ok(said) => Some(away(&format!("HTTP {}", said.status))),
+            Err(why) => Some(why),
+        };
+        *last = Some(began);
+        if let Some(why) = why {
+            log::say(&format!("what was bought on Themely isn't known: {why:?}"));
+            lock(&self.now).said = Some((Instant::now(), why.to_string()));
+        }
+    }
+
+    async fn know(self: &Arc<Self>, token: Secret, all: BTreeSet<String>) {
+        let _ = self
+            .with_files(move |own| {
+                let bought = {
+                    let mut now = lock(&own.now);
+                    // It is of another sign-in than the one there is now.
+                    if now.token != Some(Token::In(token)) {
+                        return Ok(());
+                    }
+                    now.said = None;
+                    now.bought.now_has(all);
+                    now.bought.clone()
+                };
+                own.store.within(|root| kept::keep_bought(root, &bought));
+                Ok(())
+            })
+            .await;
+    }
+}
+
+#[test]
+fn only_a_token_for_downloads_is_one_and_only_names_of_packages_are_bought() {
+    assert!(is_token("thm_app_A-z_9"));
+    for no in [
+        "",
+        OVER,
+        "thm_pub_abc",
+        "thm_app_a\r\nHost: x",
+        "thm_app_a b",
+    ] {
+        assert!(!is_token(no), "{no}");
+    }
+    let said = json!({ "packages": ["acme.box", "../x", 3, "acme.box"] });
+    assert_eq!(purchases(&said), Some(["acme.box".to_string()].into()));
+    assert_eq!(purchases(&json!({ "error": "no" })), None);
+}

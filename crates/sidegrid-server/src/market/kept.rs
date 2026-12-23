@@ -7,10 +7,12 @@ use crate::log;
 use crate::store::{Refused, Store, disk};
 use serde::{Deserialize, Serialize};
 use sidegrid_formats::signed::{Catalog, Keys, MARKET, Market, Wrong};
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::time::Duration;
 
 const FILE: &str = "cache/market/themely.json";
+const BOUGHT: &str = "cache/market/bought.json";
 
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Kept {
@@ -63,6 +65,50 @@ impl Kept {
             shelf: shelf::read(self.shelf.as_bytes()).unwrap_or_default(),
             asked: self.asked,
         })
+    }
+}
+
+/// What the account bought that is signed in to, as Themely said it last.
+#[derive(Clone, Default, Serialize, Deserialize)]
+pub struct Bought {
+    pub packages: BTreeSet<String>,
+    /// Those that were bought once, and are not any more.
+    pub back: BTreeSet<String>,
+    /// When that was, in milliseconds since 1970. None: never.
+    pub asked: Option<u64>,
+}
+
+impl Bought {
+    pub fn read(root: &Path) -> Self {
+        let bytes = disk::read(root, &root.join(BOUGHT)).ok().flatten();
+        let kept = bytes.and_then(|bytes| serde_json::from_slice(&bytes).ok());
+        kept.unwrap_or_default()
+    }
+
+    pub fn forget(root: &Path) {
+        let file = root.join(BOUGHT);
+        if disk::is_missing(&file) {
+            return;
+        }
+        if let Err(why) = disk::remove(root, &file) {
+            log::say(&format!("what was bought on Themely stays there: {why}"));
+        }
+    }
+
+    /// These are bought now.
+    pub fn now_has(&mut self, all: BTreeSet<String>) {
+        self.back.append(&mut self.packages);
+        self.back.retain(|id| !all.contains(id));
+        self.packages = all;
+        self.asked = Some(clock::millis());
+    }
+}
+
+/// Without room for it, it is asked for again when somebody wants to know.
+pub fn keep_bought(root: &Path, bought: &Bought) {
+    let bytes = serde_json::to_vec(bought).unwrap_or_default();
+    if let Err(why) = disk::write(root, &root.join(BOUGHT), &bytes) {
+        log::say(&format!("what was bought on Themely can't be kept: {why}"));
     }
 }
 

@@ -67,7 +67,7 @@ export function home(themely) {
       button("away", themely.isAway ? "Come back" : "Be away"),
     )}</section>
     <section><h2>Account</h2><p>Signed in: ${themely.tokens.size ? "yes" : "no"}</p>
-    ${buttons(button("forget", "Take the sign-in back"))}</section>
+    ${buttons(button("late", "Let the codes run out"), button("forget", "Take the sign-in back"))}</section>
     ${[...themely.packages.values()].map((own) => one(themely, own)).join("")}`,
   );
 }
@@ -80,7 +80,11 @@ export function product(themely, id) {
 /** The page where the user says whether the app may sign in. */
 export function device(themely, user) {
   const code = [...themely.codes.values()].find((own) => own.user === user);
-  if (!code) return whole("Sign in", "<p>There is no such code. Start again in Sidegrid.</p>");
+  if (!code) {
+    const why = user ? "<p>There is no such code. Look at it again, or get a new one in Sidegrid.</p>" : "";
+    const field = '<label>The code that Sidegrid shows <input name="code" autocomplete="off" required></label>';
+    return whole("Sign in", `${why}<form action="/device">${field} <button>Next</button></form>`);
+  }
   if (code.said !== "authorization_pending")
     return whole("Sign in", `<p>${code.said === "yes" ? "Signed in." : "Not signed in."} Go back to Sidegrid.</p>`);
   return whole(

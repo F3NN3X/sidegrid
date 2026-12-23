@@ -3,15 +3,18 @@
 //!
 //! What was heard last is kept, so the shop can be looked at without a network. It is asked for again when somebody looks at it, or when it is
 //! needed and older than six hours. `tools/themely/README.md` has all of it as it goes over the wire.
+mod account;
 mod ask;
 mod get;
 mod kept;
 mod pictures;
 mod shelf;
 
+use crate::connections::Saved;
 use crate::packages::{self, Packages, sentences};
 use crate::store::Store;
 use crate::{clock, log};
+use account::Account;
 use ask::How;
 use kept::{Kept, Seen};
 use serde_json::{Value, json};
@@ -47,10 +50,14 @@ pub enum Not {
     /// The catalog is past its date.
     Old,
     Missing,
-    /// It costs something, and nobody is signed in.
-    SignIn,
-    /// It costs something, and isn't bought.
-    Buy,
+    /// This costs something, and nobody is signed in.
+    SignIn(String),
+    /// The same, and Themely doesn't take the sign-in any more.
+    SignInAgain(String),
+    /// This costs something, and isn't bought.
+    Buy(String),
+    /// The same, because it was paid back.
+    Back(String),
     /// Themely took it back: why.
     Pulled(String),
     /// It is a file with a plugin that Themely didn't sign, or whether it did can't be asked now.
@@ -80,8 +87,19 @@ impl fmt::Display for Not {
                 "The list from Themely is past its date, so nothing is installed from it. It is asked for again each time you look.",
             ),
             Self::Missing => f.write_str("Themely doesn't have this any more."),
-            Self::SignIn => f.write_str("This costs something. Sign in to Themely first."),
-            Self::Buy => f.write_str("You haven't bought this on Themely."),
+            Self::SignIn(title) => write!(
+                f,
+                "{title} costs something. Sign in to Themely first, so Sidegrid knows that it's yours."
+            ),
+            Self::SignInAgain(title) => write!(
+                f,
+                "{title} costs something, and your sign-in to Themely ran out or was taken back there. Sign in again."
+            ),
+            Self::Buy(title) => write!(f, "{title} isn't bought with this account on Themely."),
+            Self::Back(title) => write!(
+                f,
+                "You were paid back for {title}, so it can't be installed or updated. What is installed stays and works."
+            ),
             Self::Pulled(why) => {
                 let why = why.trim_end_matches('.');
                 write!(f, "Themely took this version back, so it can't be installed: {why}.")
@@ -100,10 +118,15 @@ impl fmt::Display for Not {
     }
 }
 
+fn away(why: &str) -> Not {
+    Not::Away(why.into())
+}
+
 pub struct Shop {
     store: Arc<Store>,
     /// Whether Themely may be asked at all. A test that doesn't have one of its own never asks the real one.
     is_on: bool,
+    account: Arc<Account>,
     seen: Mutex<Option<Arc<Seen>>>,
     /// Held while somebody asks. In it is what is kept as it came, once that was read.
     asking: tokio::sync::Mutex<Option<(Kept, Market)>>,
@@ -127,8 +150,9 @@ fn pulled<'a>(seen: Option<&'a Arc<Seen>>, id: &str, version: &str) -> Option<&'
 }
 
 impl Shop {
-    pub fn open(store: Arc<Store>, is_on: bool) -> Self {
+    pub fn open(store: Arc<Store>, saved: Arc<Saved>, is_on: bool) -> Self {
         Self {
+            account: Account::open(Arc::clone(&store), saved),
             store,
             is_on,
             seen: Mutex::default(),
@@ -175,7 +199,7 @@ impl Shop {
             return (seen, None);
         }
         let why = if !self.is_on {
-            Some(Not::Away("it isn't to be asked".into()))
+            Some(self.is_off())
         } else if let Some((kept, numbers)) = self.begun(&mut asking).await {
             self.ask(kept, numbers, pace).await.err()
         } else {
@@ -193,6 +217,7 @@ impl Shop {
             pace,
             largest: LARGEST_KEYS,
             known: None,
+            token: None,
             is_file: false,
         };
         let highest = numbers.keys;
@@ -240,6 +265,32 @@ impl Shop {
             told["say"] = why.to_string().into();
         }
         told
+    }
+
+    fn is_off(&self) -> Not {
+        away("it isn't to be asked")
+    }
+
+    /// The user's account there, as `WireMarketAccount`. `is_now`: Themely is asked what it bought.
+    pub async fn account(&self, is_now: bool) -> Result<Value, Not> {
+        if is_now && self.is_on {
+            self.account.look(Pace::Person).await;
+        }
+        self.account.told().await
+    }
+
+    /// Begins a sign-in. What the user has to do for it is in what is told.
+    pub async fn sign_in(&self) -> Result<Value, Not> {
+        if !self.is_on {
+            return Err(self.is_off());
+        }
+        self.account.sign_in().await?;
+        self.account.told().await
+    }
+
+    pub async fn sign_out(&self) -> Result<Value, Not> {
+        self.account.sign_out().await?;
+        self.account.told().await
     }
 
     /// Gets the newest version of this package with what it needs, and gives what the user is asked, as `WireOffer`.

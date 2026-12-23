@@ -38,6 +38,8 @@ interface Props {
   /** What the button for the one on Themely says, when that can be installed instead of this. */
   newer?: string;
   onNewer?: () => void;
+  /** Why there is no newer version of one that costs something. */
+  paid?: string;
   /** Its screens are looked at, to make copies of them. */
   onScreens: () => void;
   /** `data`: what it kept goes too. */
@@ -78,7 +80,7 @@ function UsedBy({ told }: { told: WireUses | null | undefined }) {
 }
 
 /** One that is installed: what is in it, what it needs and may do, what uses it, and removing it. */
-export function Package({ own, on, busy, onLook, onUpdate, newer, onNewer, onScreens, onRemove }: Props) {
+export function Package({ own, on, busy, onLook, onUpdate, newer, onNewer, paid, onScreens, onRemove }: Props) {
   const [asked, setAsked] = useState(false);
   const [isOpen, setOpen] = useState(false);
   const [data, setData] = useState(false);
@@ -133,6 +135,7 @@ export function Package({ own, on, busy, onLook, onUpdate, newer, onNewer, onScr
     >
       <div ref={place} className={styles.about}>
         {own.say && <p>{own.say}</p>}
+        {paid && <p>{paid}</p>}
         {own.state === "changed" && (
           <div>
             <Button onClick={onLook} disabled={busy}>

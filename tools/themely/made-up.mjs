@@ -209,6 +209,9 @@ export class MadeUp {
     away: () => {
       this.isAway = !this.isAway;
     },
+    late: () => {
+      for (const code of this.codes.values()) code.until = 0;
+    },
     forget: () => this.tokens.clear(),
   };
 
