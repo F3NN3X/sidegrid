@@ -21,6 +21,10 @@
 .card[data-on-rail] .col > .number {
   justify-content: safe center;
 }
+/* Its spare room is at both sides, and not all at one. */
+.card[data-on-rail] .col > .number > .value {
+  justify-self: center;
+}
 .card[data-on-rail] :is(.col > .text, .more) {
   text-align: center;
 }
@@ -152,10 +156,10 @@
   outline: 2px solid var(--shape-accent);
 }
 
-/* Under the effects that lie over everything, and over all the rest. */
+/* Over all the rest, also the effects that lie over everything: scan lines and a dark edge would take from what has to be read at once. */
 .over {
   position: absolute;
-  z-index: 4;
+  z-index: 7;
   overflow: hidden;
   pointer-events: none;
 }

@@ -9,7 +9,7 @@ import { backOf } from "./back";
 import type { Palette } from "./colors";
 import { groundOf, type Tones } from "./ground";
 import { type Dressable, type Dressables, Painter } from "./painter";
-import { cardSheet } from "./sheet";
+import { cardSheet, groundOn } from "./sheet";
 import type { Outfit } from "./wardrobe";
 
 type Dressed = ReturnType<typeof useDress>;
@@ -41,11 +41,15 @@ export function useDress(
     const [dresses, sheets] = [new Map<string, number>(), new Set<CSSStyleSheet>()];
     const [said, palettes]: [string[], Map<string, Palette>] = [[], new Map()];
     if (!outfit) return { dresses, sheets, said, palettes };
-    const ground = groundOf(backOf(screen, shown), outfit.whole, tones);
-    for (const { card } of items) {
+    const page = groundOf(backOf(screen, shown), outfit.whole, tones);
+    // What stands on a rail comes after it, and has no surface but that of the rail under it.
+    let rail = page;
+    for (const { card, spots, isOnRail } of items) {
       const { id, colors, surface, opacity: wanted = screen?.cards?.opacity } = card;
       const opacity = wanted === undefined ? undefined : Math.max(wanted, outfit.whole.least);
+      const ground = isOnRail ? rail : page;
       try {
+        if (spots) rail = groundOn(outfit.whole, { colors, surface, opacity }, page);
         const made = cardSheet({ ...outfit, ground }, { colors, surface, opacity });
         if (!made) continue;
         dresses.set(id, made.id);

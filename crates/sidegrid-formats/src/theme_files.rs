@@ -17,8 +17,11 @@ const LARGEST_THEME: u64 = 5_000_000;
 /// A script of an effect or a widget is not read when it is larger than this, in bytes.
 pub const LARGEST_SCRIPT: u64 = 256 * 1024;
 
+/// The effects that move. Scan lines, a dark edge and grain lie still.
+const MOVING: [&str; 3] = ["glitch", "flicker", "own"];
+
 /// `dir` is the theme's folder in the package at `root`. `complete` is whether it must draw everything the app asks a theme for.
-/// The findings, and whether the theme has something that moves: a loop in a drawing, or an effect.
+/// The findings, and whether the theme has something that moves: a loop in a drawing, or an effect that moves.
 pub(crate) fn check(
     root: &Path,
     dir: &Path,
@@ -36,7 +39,10 @@ pub(crate) fn check(
         used,
         gauges,
         sinks: Vec::new(),
-        moves: doc["effects"].as_object().is_some_and(|e| !e.is_empty()),
+        moves: MOVING.iter().any(|name| match &doc["effects"][name] {
+            Value::Array(all) => !all.is_empty(),
+            one => !one.is_null(),
+        }),
         lists: std::collections::HashMap::new(),
     };
     run.drawings(complete);

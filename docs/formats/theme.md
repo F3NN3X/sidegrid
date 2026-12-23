@@ -71,7 +71,7 @@ Two ornaments: a sun that is cut off by the card's round corner, and lights that
 ```json
 { "styles": { "card": { "box": { "decor": [
   { "name": "sun", "at": "br", "x": -20, "y": -20, "w": 60, "h": 60, "fill": "accent", "corners": "round 50%", "clip": true },
-  { "name": "lights", "at": "t", "w": "100%", "h": 18, "fill": { "drawing": "lights" }, "keep": true }
+  { "name": "lights", "at": "t", "w": "100%", "h": 18, "drawing": "lights", "keep": true }
 ] } } } }
 ```
 
@@ -87,7 +87,7 @@ An icon of a theme's own (`icons/<name>.svg`) is drawn in the colour of the text
 
 ## What moves in a drawing
 
-A `<g>` or a shape in `drawings/<name>.svg` moves by itself with `data-loop="<how> <seconds>"`, where the seconds are what one round takes, 1 to 600. A third number says how many seconds it is ahead of the others, so that they take turns. With calm effects, or none, all of them stand still.
+A `<g>` or a shape in `drawings/<name>.svg` moves by itself with `data-loop="<how> <seconds>"`, where the seconds are what one round takes, 1 to 600. A third number says how many seconds it is ahead of the others, so that they take turns. With calm effects, or none, all of them stand still. It moves where it is drawn by itself: as the `drawing` of an ornament, behind the page, or as an element such as a gauge. As a `fill` it is a picture, and stands still.
 
 - `blink`: on, then low, in one step. It costs almost nothing, however many cards have it, so it is the one for lights on every card. The seconds ahead are taken in steps of 0.2 and a round in steps of 0.4, so that many change at once, and on a page at most 200 blink: any more stay on. A drawing with three groups that take turns:
 

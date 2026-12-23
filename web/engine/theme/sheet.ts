@@ -171,15 +171,44 @@ export function surfaced(style: Style, surface: Own["surface"]): Style {
   return { ...style, box: { ...less(style.box ?? {}), ...none }, vary };
 }
 
+/** What stands on a card that differs from the others like this one has under it: the colours of its surface, on the ground of the page. */
+export function groundOn({ colors: raw, styles, palette }: Whole, { colors, opacity, surface }: Own, ground: string[]) {
+  const own = colors ? resolve(recolored(raw, colors).colors) : palette;
+  const on = behind(surfaced(styles.get("card") ?? {}, surface).box?.fill, ground, own);
+  return seen(on, ground, opacity);
+}
+
+/** A card that is less solid shows some of what is behind it. */
+const seen = (on: string[], ground: string[], opacity: number | undefined) =>
+  opacity === undefined ? on : [...new Set([...ground, ...(opacity > 0 ? on : [])])];
+
+/** Whether nothing of what it lies on is seen through it. */
+const isSolid = (fill: Box["fill"], palette: Palette) =>
+  behind(fill, ["#000000"], palette).join() === behind(fill, ["#ffffff"], palette).join();
+
 function* rulesOf({ whole, palette, pictures, families, ground, card }: Sheet): Generator<Rule> {
   const host = card && `[data-dress="${card.id}"]`;
   const styles = new Map(whole.styles);
   for (const [key, style] of styles) if (/^card\b/.test(key)) styles.set(key, surfaced(style, card?.own.surface));
   const { opacity } = card?.own ?? {};
-  // A card that is less solid shows some of what is behind it.
-  const share = (backgrounds: string[]) =>
-    opacity === undefined ? backgrounds : [...new Set([...ground, ...(opacity > 0 ? backgrounds : [])])];
+  const share = (backgrounds: string[]) => seen(backgrounds, ground, opacity);
   const under = share(behind(styles.get("card")?.box?.fill, ground, palette));
+
+  // On an island what has a solid surface of its own, such as a key, isn't in the colour of the island's text: it can be as light as that.
+  const solid = [...styles].flatMap(([key, { box }]) => {
+    const [part, ...states] = key.split(":");
+    if (!box?.fill || NO_GROUND.has(part) || part === "card" || part === "island" || !isSolid(box.fill, palette))
+      return [];
+    return [{ key, all: places(part, states, host) ?? [] }];
+  });
+  const apart = solid.flatMap(({ all }) => all.flatMap((one) => [one, `${one} *`])).join(", ");
+  for (const { key, all } of solid)
+    if (!merged(styles, key).text.fill)
+      yield {
+        order: BASE,
+        selector: all.map((one) => `${partIs("island")} ${one}`).join(", "),
+        rules: { color: "var(--text-text)" },
+      };
 
   for (const [key, style] of styles) {
     const [part, ...states] = key.split(":");
@@ -217,12 +246,20 @@ function* rulesOf({ whole, palette, pictures, families, ground, card }: Sheet): 
     const reach = written.filter((field) => REACH.includes(field));
     // What a card says of its text is what the parts on it begin with, and not what they are.
     if (!HOLDERS.has(part) || (reach.length === 0 && Object.keys(bold).length === 0) || (isCard && isQuiet)) continue;
-    yield {
+    const reached = (fields: string[], but = "") => ({
       order: isQuiet ? REACHED : WITHIN,
       rank,
-      selector: selectors.map((one) => `${one} ${INSIDE}`).join(", "),
-      rules: { ...textRules(text, reach, { ...given, isPlain: true }), ...bold },
-    };
+      selector: selectors.map((one) => `${one} ${INSIDE}${but}`).join(", "),
+      rules: textRules(text, fields, { ...given, isPlain: true }),
+    });
+    if (part === "island" && apart) {
+      yield reached(
+        ["fill"].filter((field) => reach.includes(field)),
+        `:not(${apart})`,
+      );
+      yield reached(reach.filter((field) => field !== "fill"));
+    } else yield reached(reach);
+    if (Object.keys(bold).length > 0) yield { ...reached([]), rules: bold };
   }
   yield* dealt(styles, { palette, pictures, isCard: true }, host);
 }
