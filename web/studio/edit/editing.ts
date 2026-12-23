@@ -1,8 +1,9 @@
 import type { Drawn } from "../../engine/source.ts";
-import type { Card, Page, Screen, WireFinding } from "../../formats/types.ts";
+import type { Card, Page, Pinned, Screen, WireFinding } from "../../formats/types.ts";
 import type { Around } from "../draw/around.ts";
 import { titleIn } from "../draw/arrange/notes.tsx";
 import type { Doc, State } from "../files/document.ts";
+import { isCardOn } from "./pinned/items.ts";
 
 /** What is being edited: every part of Edit is given this. Another object only when something of it is another. */
 export interface Editing {
@@ -16,6 +17,12 @@ export interface Editing {
   screen: Screen;
   /** The page that is shown. */
   page: Page;
+  /** It is about what is pinned, and the page lies behind that. */
+  isLayer: boolean;
+  /** To what is pinned, or back to the page, with these chosen. */
+  toLayer: (isLayer: boolean, cards?: readonly string[]) => void;
+  /** What can be chosen: the page's cards, or everything that is pinned (pinned/items.ts). */
+  cards: readonly Card[];
   /** The card on it that is chosen. Undefined: none is, or several are. */
   chosen: Card | undefined;
   /** All that are chosen. None: it is about the page. */
@@ -36,7 +43,25 @@ export interface Editing {
 }
 
 /** The name people see on a card. */
-export const titleOf = (card: Card, { drawn }: Pick<Editing, "drawn">): string => titleIn(drawn.own.widgets, card);
+export const titleOf = (card: Card, { drawn }: Pick<Editing, "drawn">): string => {
+  const { name, rail } = card as unknown as Pinned;
+  return name || (rail ? "Page rail" : titleIn(drawn.own.widgets, card));
+};
+
+/** What of it is seen on the canvas: not what is hidden, or pinned to other pages only. */
+export const shownOn = ({ isLayer, page }: Pick<Editing, "isLayer" | "page">, cards: readonly Card[]) =>
+  cards.filter((card) => !card.off && (!isLayer || isCardOn(card, page.id)));
+
+/** What the checker found wrong with each of the cards that can be chosen. It counts in the screen as it was sent, and here it goes by id. */
+export function wrongOn({ checked, isLayer, findings }: Editing): { id: string; problem: string; fix: string }[] {
+  return findings.flatMap(({ level, at, problem, fix }) => {
+    if (level !== "error") return [];
+    const [, page, card] = /^pages\[(\d+)\]\.cards\[(\d+)\]/.exec(at) ?? [];
+    const [, pinned] = /^pinned\[(\d+)\]/.exec(at) ?? [];
+    const own = isLayer ? checked.pinned?.[Number(pinned)] : checked.pages[Number(page)]?.cards[Number(card)];
+    return own ? [{ id: own.id, problem, fix }] : [];
+  });
+}
 
 /** What is done something with, in words: the name of one, or how many there are. */
 export const nameOfAll = (cards: readonly Card[], edit: Pick<Editing, "drawn">) =>

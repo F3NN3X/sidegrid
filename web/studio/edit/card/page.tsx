@@ -11,7 +11,7 @@ import { Rules } from "../../pick/rules/rules.tsx";
 import { BackgroundGroup } from "../background/panel.tsx";
 import type { Editing } from "../editing.ts";
 import { LONGEST_TITLE } from "../pages/changes.ts";
-import { RailGroup } from "../pages/rail.tsx";
+import { OnPage } from "../pinned/panel.tsx";
 import { onPage, put, setGrid, takenBy } from "./changes.ts";
 import styles from "./shown.module.css";
 
@@ -78,7 +78,7 @@ export function PagePanel({ edit }: { edit: Editing }) {
         </Buttons>
       </Group>
       <BackgroundGroup edit={edit} />
-      <RailGroup file={file} screen={screen} />
+      <OnPage edit={edit} title="Pinned on every page" />
       <Group title="Grid of the whole screen">
         {grid("columns", "Columns", taken.columns)}
         {grid("rows", "Rows", taken.rows)}

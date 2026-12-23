@@ -4,10 +4,12 @@ import { Menu, type MenuItem } from "../../../ui/menu.tsx";
 import type { Place } from "../../../ui/pop.tsx";
 import { keysOf } from "../../frame/keys/list.ts";
 import { type Editing, nameOfAll } from "../editing.ts";
+import { canPin, placesFor, unpinHere } from "../pinned/commands.ts";
+import { isRail } from "../pinned/items.ts";
 import { areAll, canMove, copy, duplicate, hide, isHeld, lock, pagesFor, paste, remove, type Way } from "./commands.ts";
 import { LikeQuestion, othersLike } from "./like-question.tsx";
 
-type Step = "all" | "like" | Way;
+type Step = "all" | "like" | "pin" | Way;
 interface Asked {
   by: Element | Place;
   step: Step;
@@ -28,7 +30,9 @@ export function useCardMenu(edit: Editing): { open: (by: Asked["by"], step?: Ste
   const [asked, setAsked] = useState<Asked>();
   const { picked } = edit;
   const open = (by: Asked["by"], step: Step = "all") => {
-    if (step !== "move" || canMove(edit, picked)) setAsked({ by, step });
+    if (step === "move" && !canMove(edit, picked)) return;
+    if (step === "pin" && !canPin(edit, picked)) return;
+    setAsked({ by, step });
   };
   // Those it was asked about can come back, with an undo. The menu doesn't.
   if (asked && picked.length === 0) setAsked(undefined);
@@ -38,7 +42,12 @@ export function useCardMenu(edit: Editing): { open: (by: Asked["by"], step?: Ste
   const { by, step } = asked;
   if (step === "like")
     return { open, menu: picked[0] && <LikeQuestion edit={edit} card={picked[0]} onClose={onClose} /> };
-  const all = step === "all" ? itemsFor(edit, picked, (step) => open(by, step)) : pagesFor(edit, picked, step);
+  const all =
+    step === "all"
+      ? itemsFor(edit, picked, (step) => open(by, step))
+      : step === "pin"
+        ? placesFor(edit, picked)
+        : pagesFor(edit, picked, step);
   const items = all.map((item): MenuItem => {
     if (item === "line") return item;
     const onChoose = () => {
@@ -48,8 +57,8 @@ export function useCardMenu(edit: Editing): { open: (by: Asked["by"], step?: Ste
     };
     return { ...item, onChoose };
   });
-  const label = step === "all" ? nameOfAll(picked, edit) : step === "move" ? "Move to" : "Copy to";
-  return { open, menu: <Menu key={step} label={label} by={by} items={items} onClose={onClose} /> };
+  const labels = { all: nameOfAll(picked, edit), pin: "Pin to every page", move: "Move to", copy: "Copy to" };
+  return { open, menu: <Menu key={step} label={labels[step]} by={by} items={items} onClose={onClose} /> };
 }
 
 function itemsFor(edit: Editing, cards: readonly Card[], open: (step: Step) => void): MenuItem[] {
@@ -62,6 +71,20 @@ function itemsFor(edit: Editing, cards: readonly Card[], open: (step: Step) => v
     off: !one || othersLike(edit, one).length === 0,
     onChoose: () => open("like"),
   };
+  const onPage: MenuItem[] = [
+    { id: "move", title: "Move to page…", onChoose: () => open("move") },
+    { id: "copy to", title: "Copy to page…", onChoose: () => open("copy") },
+    { id: "pin", title: "Pin to every page…", icon: "pin", onChoose: () => open("pin") },
+  ];
+  const pinned: MenuItem[] = [
+    {
+      id: "unpin",
+      title: `Unpin onto ${edit.page.title}`,
+      icon: "pin",
+      off: cards.some(isRail),
+      onChoose: () => unpinHere(edit, cards),
+    },
+  ];
   return [
     {
       id: "duplicate",
@@ -72,10 +95,9 @@ function itemsFor(edit: Editing, cards: readonly Card[], open: (step: Step) => v
     },
     { id: "copy", title: "Copy", keys: keysOf("copy"), onChoose: () => copy(edit, cards) },
     { id: "paste", title: "Paste", keys: keysOf("paste"), off: !isHeld(), onChoose: () => paste(edit) },
-    ...(cards.length === 1 ? [like] : []),
+    ...(cards.length === 1 && !edit.isLayer ? [like] : []),
     "line",
-    { id: "move", title: "Move to page…", onChoose: () => open("move") },
-    { id: "copy to", title: "Copy to page…", onChoose: () => open("copy") },
+    ...(edit.isLayer ? pinned : onPage),
     "line",
     {
       id: "lock",

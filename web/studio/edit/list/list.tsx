@@ -5,6 +5,7 @@ import { Icon } from "../../../ui/icon.tsx";
 import { Edge, type Side } from "../../frame/edge.tsx";
 import { isCtrl, type isMore, isPlain } from "../../frame/keys/list.ts";
 import { type Editing, titleOf } from "../editing.ts";
+import { edgeOf, isCardOn, isRail } from "../pinned/items.ts";
 import { hide, lock } from "../several/commands.ts";
 import { packageOf } from "../several/gone.tsx";
 import { placeOf, useCardMenu } from "../several/menu.tsx";
@@ -15,6 +16,18 @@ const inOrder = (cards: readonly Card[]) => cards.toSorted((a, b) => a.at[1] - b
 
 /** What kind of widget it is, or what it needs to be one. */
 function kindOf(card: Card, edit: Editing): string {
+  const kind = isRail(card) ? "Page rail" : widgetOf(card, edit);
+  if (!edit.isLayer) return kind;
+  const { pages, swipe } = edit.screen.pinned?.find(({ id }) => id === card.id) ?? {};
+  const on = pages?.map((id) => edit.screen.pages.find((page) => page.id === id)?.title ?? id).join(", ");
+  const edge = edgeOf(card) ?? "in place";
+  const words = [edge, kind !== titleOf(card, edit) && kind, swipe && "swiped in", on && `only on ${on}`]
+    .filter(Boolean)
+    .join(", ");
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+}
+
+function widgetOf(card: Card, edit: Editing): string {
   if (packageOf(edit, card.widget)?.isMissing) return "Not installed";
   const title = edit.around.widgets.get(card.widget)?.doc?.title;
   return title ?? "Not there now";
@@ -22,12 +35,12 @@ function kindOf(card: Card, edit: Editing): string {
 
 /** Every card of the page, the hidden ones too. One can be chosen, several too, locked and hidden. */
 export function CardList({ edit, side, onClose }: { edit: Editing; side: Side; onClose: () => void }) {
-  const { page, picked, pick, choose } = edit;
+  const { isLayer, page, picked, pick, choose, show } = edit;
   const { open, menu } = useCardMenu(edit);
   const list = useRef<HTMLUListElement>(null);
   /** The one that Tab leads to, and from where Shift chooses on. */
   const [at, setAt] = useState<string>();
-  const cards = inOrder(page.cards);
+  const cards = isLayer ? edit.cards : inOrder(page.cards);
   const first = cards.find(({ id }) => id === at) ?? cards.find((card) => picked.includes(card)) ?? cards[0];
 
   const press = (card: Card, event: Parameters<typeof isMore>[0]) => {
@@ -37,6 +50,10 @@ export function CardList({ edit, side, onClose }: { edit: Editing; side: Side; o
       return pick(cards.slice(from, (to ?? 0) + 1).map(({ id }) => id));
     }
     setAt(card.id);
+    // One that is pinned to other pages only is seen on the first of those.
+    const isAway = isLayer && !card.off && !isCardOn(card, page.id);
+    const on = isAway ? edit.screen.pinned?.find(({ id }) => id === card.id) : undefined;
+    if (on?.pages) show(on.pages[0]);
     if (!isCtrl(event)) return choose(card.id);
     pick(ids.includes(card.id) ? ids.filter((id) => id !== card.id) : [...ids, card.id]);
   };
@@ -55,13 +72,20 @@ export function CardList({ edit, side, onClose }: { edit: Editing; side: Side; o
     open(placeOf(event));
   };
   return (
-    <section data-side aria-label="On the page" className={styles.panel} style={{ width: side.width }}>
+    <section
+      data-side
+      aria-label={isLayer ? "Pinned" : "On the page"}
+      className={styles.panel}
+      style={{ width: side.width }}
+    >
       <div className={styles.box}>
         <header>
-          <h2>On page</h2>
+          <h2>{isLayer ? "Pinned" : "On page"}</h2>
           <Button kind="bare" icon="close" tip="Close" onClick={onClose} />
         </header>
-        {cards.length === 0 && <p className={styles.none}>Nothing is on this page yet.</p>}
+        {cards.length === 0 && (
+          <p className={styles.none}>{isLayer ? "Nothing is pinned yet." : "Nothing is on this page yet."}</p>
+        )}
         <ul ref={list} onKeyDown={onKeyDown}>
           {cards.map((card) => {
             const { id, off, locked } = card;

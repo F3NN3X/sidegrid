@@ -138,11 +138,20 @@ export function place(screen: Screen, page: Page, size: Size, { display, widgets
     });
     return [{ ...item, spots }, ...small];
   };
+  // What floats on an edge lies beside what takes room there, and beside what floats there before it.
+  const over = new Map<Edge, Box>();
+  const beside = (edge: Edge) => {
+    const taking = shown.filter((one) => one.edge === edge && one.mode !== "float");
+    const size = taking.reduce((sum, one) => sum + (one.size ?? 0) + (one.inset ?? 0), 0);
+    return onEdge({ id: edge, edge, size }, all, px)[1];
+  };
   const edges = shown.flatMap((card) => {
-    if (!card.edge) return [];
+    const { edge } = card;
+    if (!edge) return [];
     const floats = card.mode === "float";
-    const [box, left] = onEdge(card, floats ? all : free, px);
-    if (!floats) free = left;
+    const [box, left] = onEdge(card, floats ? (over.get(edge) ?? beside(edge)) : free, px);
+    if (floats) over.set(edge, left);
+    else free = left;
     return put(card, box);
   });
   if (room && !isShared) free = besideIsland(room, free, px);

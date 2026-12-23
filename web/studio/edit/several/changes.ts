@@ -1,6 +1,6 @@
 // What is done with several cards at once. Each is one change, so one undo takes all of it back, and each is done whole or not at all: it
 // looks at the page as it is then, because somebody else can have changed that since.
-import type { Card, Page, Screen } from "../../../formats/types.ts";
+import type { Card, Page, Pinned, Screen } from "../../../formats/types.ts";
 import { onPage, pinnedOn } from "../../draw/cards.ts";
 import { idsOf, newId } from "../../draw/ids.ts";
 import type { Change } from "../../files/document.ts";
@@ -80,17 +80,21 @@ export const removeCards = (page: string, ids: readonly string[]): Change<Screen
       : cards.filter((card) => !own.includes(card));
   });
 
-/** Changes each of these, on whatever page it is. */
+/** Changes each of these, on whatever page it is, or pinned. */
 export const onCards =
   (ids: readonly string[], change: (card: Card) => Card): Change<Screen> =>
   (doc) => {
-    if (!doc.pages.some(({ cards }) => cards.some(({ id }) => ids.includes(id)))) return undefined;
+    const isPinned = doc.pinned?.some(({ id }) => ids.includes(id));
+    if (!isPinned && !doc.pages.some(({ cards }) => cards.some(({ id }) => ids.includes(id)))) return undefined;
+    const pinned = doc.pinned?.map((one) =>
+      ids.includes(one.id) ? (change(one as unknown as Card) as unknown as Pinned) : one,
+    );
     const pages = doc.pages.map((page) =>
       page.cards.some(({ id }) => ids.includes(id))
         ? { ...page, cards: page.cards.map((card) => (ids.includes(card.id) ? change(card) : card)) }
         : page,
     );
-    return { ...doc, pages: pages as Screen["pages"] };
+    return { ...doc, pages: pages as Screen["pages"], ...(isPinned && { pinned }) };
   };
 
 export const lockCards = (ids: readonly string[], isLocked: boolean) =>

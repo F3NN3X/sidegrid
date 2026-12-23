@@ -17,6 +17,7 @@ Sidegrid is written anew. What is there so far:
 - A widget is changed or put together from its parts, with settings and presets of its own.
 - Ctrl+K finds screens, pages, widgets, values, themes and connections, and ? lists the shortcuts.
 - Rules change the page or what a widget shows when something is so.
+- What stays on a display while its pages change, such as the page rail or a status bar, is put there and moved in Edit.
 - A page you locked stays locked when Sidegrid starts again, until you unlock it.
 - A page, a screen, a theme or a widget of your own goes into one file, and such files are opened.
 - Themes and templates of your own can be deleted, and taken back with what was changed in them.

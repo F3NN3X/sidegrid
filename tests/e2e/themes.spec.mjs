@@ -146,8 +146,9 @@ test("a display wears its pages' themes, changes them without building a card ag
   await pc.letIn(code, "Tablet", "mine/desk");
   const cpu = page.locator('[data-card="cpu"]');
   await expect(cpu.locator(".body[data-fitted]")).toHaveCount(1);
+  // The theme can come after the sizes.
+  await expect.poll(() => looks(page)).toMatch(/sidegrid-\d/);
   const cyberspec = await looks(page);
-  expect(cyberspec).toMatch(/sidegrid-\d/);
 
   // The other page's theme was made ready while nothing else happened.
   await expect.poll(() => asked.some((url) => url.includes("/api/themes/mine/anime?"))).toBe(true);

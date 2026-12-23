@@ -1,13 +1,19 @@
 // What the panel changes in a screen. A card is found by its id, wherever it is by then, and what is as it comes leaves the file.
-import type { Card, Page, Screen } from "../../../formats/types.ts";
+import type { Card, Page, Pinned, Screen } from "../../../formats/types.ts";
 import type { Change } from "../../files/document.ts";
 import { put } from "../../files/fields.ts";
 
 export { orNone, put } from "../../files/fields.ts";
 
+/** Also of what is pinned: their ids are in common. */
 export const onCard =
   (id: string, change: (card: Card) => Card | undefined): Change<Screen> =>
   (doc) => {
+    const item = doc.pinned?.find((one) => one.id === id);
+    if (item) {
+      const next = change(item as unknown as Card) as unknown as Pinned | undefined;
+      return next && { ...doc, pinned: doc.pinned?.map((one) => (one === item ? next : one)) };
+    }
     const page = doc.pages.find(({ cards }) => cards.some((card) => card.id === id));
     const card = page?.cards.find((one) => one.id === id);
     const next = card && change(card);

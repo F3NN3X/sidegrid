@@ -121,6 +121,36 @@ const several = screen("Living room", [
   { id: "music", title: "Music", cards: [card("playing", "now-playing", [0, 0, 12, 6])] },
   { id: "full", title: "Full", cards: [card("all", "now-playing", [0, 0, 12, 12])] },
 ]);
+/** On each edge, in place, over the page, on one page only and hidden. The island is where something is pinned. */
+const layered = screen(
+  "Study",
+  [main, { ...usual.pages[1], pinned: false }, usual.pages[2]].map((page) => ({
+    ...page,
+    cards: page.cards.filter(({ id }) => id !== "traffic" && id !== "drives"),
+  })),
+  {
+    island: { edge: "top" },
+    pinned: [
+      { id: "rail", name: "Pages", edge: "left", size: 72, rail: [{ pages: true }] },
+      { id: "status", widget: "sidegrid/strip", edge: "bottom", size: 56 },
+      { id: "playing-bar", widget: "sidegrid/on-air", edge: "bottom", size: 64 },
+      {
+        id: "over",
+        widget: "sidegrid/value",
+        edge: "top",
+        mode: "float",
+        size: 90,
+        inset: 8,
+        swipe: true,
+        pages: ["main"],
+      },
+      { id: "fans", widget: "sidegrid/temps", at: [9, 8, 3, 4], pages: ["main", "game"] },
+      { id: "only", widget: "sidegrid/cpu", at: [0, 0, 3, 4], mode: "float", pages: ["music"] },
+      { id: "off", widget: "sidegrid/uptime", edge: "right", size: 280, off: true, title: LONG },
+    ],
+  },
+);
+const layers = { "screens/layer": layered, "screens/layer-two": { ...usual, title: "Attic" } };
 /** The same widget on several pages. */
 const alike = screen(
   "Values",
@@ -545,13 +575,97 @@ export const states = [
       await p.mouse.move(...(await middleOf(p, pageTile("music"), [0.2, 0.5])), { steps: 4 });
     },
   },
+  { name: "layer", at: "edit/layer/main/pinned", files: layers, until: drawn },
+  { name: "layer-page", at: "edit/layer/main", until: drawn },
+  { name: "layer-edge", at: "edit/layer/main/pinned", until: drawn, open: chooseAll("playing-bar") },
+  { name: "layer-place", at: "edit/layer/main/pinned", until: drawn, open: chooseAll("fans") },
+  { name: "layer-rail", at: "edit/layer/main/pinned", until: drawn, open: chooseAll("rail") },
+  { name: "layer-several", at: "edit/layer/main/pinned", until: drawn, open: chooseAll("rail", "fans") },
   {
-    // A screen of its own: it is really changed.
-    name: "rail",
-    at: "edit/railed/main",
-    files: { "screens/railed": usual },
+    name: "layer-order",
+    at: "edit/layer/main/pinned",
     until: drawn,
-    act: (p) => p.getByRole("radio", { name: "Bottom" }).click(),
+    open: drag(cardOf("playing-bar"), cardOf("status"), [0.5, 0.9]),
+  },
+  {
+    name: "layer-to-side",
+    at: "edit/layer/main/pinned",
+    until: drawn,
+    async open(p) {
+      await rest(p);
+      await p.locator(cardOf("playing-bar")).hover();
+      await p.mouse.down();
+      await p.mouse.move(...(await middleOf(p, "[data-over]", [0.97, 0.5])), { steps: 4 });
+      await p.locator("[data-ghost]").waitFor();
+    },
+  },
+  {
+    name: "layer-no",
+    at: "edit/layer/main/pinned",
+    until: drawn,
+    open: drag(cardOf("fans"), cardOf("fans"), [-2.5, 0.5]),
+  },
+  { name: "layer-menu", at: "edit/layer/main/pinned", until: drawn, open: menuOf("fans") },
+  {
+    name: "layer-pin",
+    at: "edit/layer/main",
+    until: drawn,
+    async open(p) {
+      await menuOf("clock")(p);
+      await item(p, "Pin to every page…").click();
+      await item(p, "Bottom").waitFor();
+    },
+  },
+  {
+    name: "layer-add",
+    at: "edit/layer/main/pinned",
+    until: drawn,
+    async open(p) {
+      await rest(p);
+      if (await picker(p).isVisible()) await button(picker(p), "Close (Esc)").click();
+      await button(p, "Add").click();
+      await p.waitForTimeout(2500);
+    },
+  },
+  {
+    name: "layer-add-edge",
+    at: "edit/layer/main/pinned",
+    until: drawn,
+    async open(p) {
+      await openPicker("Widgets", "weather")(p);
+      await p.locator("[data-widget]").first().hover();
+      await p.mouse.down();
+      await p.mouse.move(...(await middleOf(p, "[data-over]", [0.97, 0.5])), { steps: 4 });
+      await p.locator("[data-ghost]").waitFor();
+    },
+  },
+  {
+    name: "layer-list",
+    at: "edit/layer/main/pinned",
+    until: drawn,
+    async open(p) {
+      await rest(p);
+      const list = p.getByRole("region", { name: "Pinned" });
+      if (!(await list.isVisible())) await button(p, "What is pinned").click();
+      await list.waitFor();
+    },
+  },
+  {
+    name: "layer-share",
+    at: "edit/layer/main/pinned",
+    until: drawn,
+    async open(p) {
+      await rest(p);
+      await p.keyboard.press("Escape");
+      if (await p.getByRole("dialog").isVisible()) return;
+      await button(p, /^Use on every screen/).click();
+    },
+  },
+  { name: "layer-all", at: "edit/layer/main/pinned", until: drawn, open: pagesDrawn },
+  {
+    name: "layer-empty",
+    at: "edit/nothing/main/pinned",
+    until: text("Nothing is pinned here yet. Press Add."),
   },
   { name: "none", answers: { "/api/parts": none }, until: text("You have no screen yet") },
 ];

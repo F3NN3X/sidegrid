@@ -12,13 +12,13 @@ const touches = (a: Box, b: Box) =>
 const NONE: readonly string[] = [];
 
 /** A frame that is pulled over free ground: it chooses every card it touches but the locked ones. A press there chooses none. */
-export function useMarquee({ page, picked, pick }: Editing, desk: DeskApi) {
+export function useMarquee({ cards, picked, pick }: Editing, desk: DeskApi) {
   const [now, setNow] = useState<{ box: Box; ids: readonly string[] }>();
   const begin = (event: PointerEvent, isMore: boolean) => {
     const from = desk.at(event);
     /** Those that were chosen before stay so with it. */
     const before = isMore ? picked.map(({ id }) => id) : NONE;
-    const free = page.cards.filter(({ locked }) => !locked);
+    const free = cards.filter(({ locked }) => !locked);
     let ids = before;
     follow(event.nativeEvent, {
       cursor: "crosshair",

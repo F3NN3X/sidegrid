@@ -26,6 +26,8 @@ export interface Ground {
   cards: readonly Lying[];
   /** What nobody else can have. */
   pinned: readonly At[];
+  /** What is said of those. */
+  why?: string;
   /** Whether a card can show something in these cells. Undefined: the one that is new. */
   works: (card: string | undefined, at: At) => boolean;
 }
@@ -42,6 +44,8 @@ export type Lands =
   | { kind: "into"; at: At; on: string; others: Lying[]; does: string }
   | { kind: "no"; at: At; why: string };
 
+/** What is pinned keeps its cells on its pages. */
+const PINNED = "Something pinned is there";
 /** This near to an edge of a card, as a share of its size, it is about that edge. */
 const NEAR = 0.28;
 
@@ -170,12 +174,12 @@ export function drop(ground: Ground, at: Point, how: Dropped): Lands {
 }
 
 function landing(ground: Ground, at: Point, { card, size, over, into }: Dropped): Lands {
-  const { cards, pinned, works, columns, rows } = ground;
+  const { cards, pinned, works, columns, rows, why = PINNED } = ground;
   const point = { x: between(0, at.x, columns - 0.01), y: between(0, at.y, rows - 0.01) };
   const cell: At = [Math.floor(point.x), Math.floor(point.y), 1, 1];
   const others = without(cards, card);
   const under = pinned.find((one) => isIn(one, point));
-  if (under) return { kind: "no", at: under, why: "Something pinned is there" };
+  if (under) return { kind: "no", at: under, why };
 
   const on = others.find((one) => isIn(one.at, point));
   if (!on) {
@@ -316,7 +320,7 @@ function pulledBy(ground: Ground, { id, at: was }: Lying, side: Side, by: number
   if ((line < 0 && line < edge) || (line > most && line > edge)) return "The page ends here";
   const at = withSpan(was, isAcross, low, high);
   if (high - low < to - from && !works(id, at)) return "It can't be smaller";
-  if (pinned.some((one) => meets(one, at))) return "Something pinned is in the way";
+  if (pinned.some((one) => meets(one, at))) return ground.why ?? PINNED;
 
   const [start, end] = spanOf(was, !isAcross);
   const others: Lying[] = [];
@@ -334,7 +338,7 @@ function pulledBy(ground: Ground, { id, at: was }: Lying, side: Side, by: number
     const next = withSpan(other.at, isAcross, begins, ends);
     if (ends <= begins || (ends - begins < last - first && !works(other.id, next)))
       return "The one beside it can't be smaller";
-    if (pinned.some((one) => meets(one, next))) return "Something pinned is in the way";
+    if (pinned.some((one) => meets(one, next))) return ground.why ?? PINNED;
     others.push({ id: other.id, at: next });
   }
   return { at, others };

@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from "react";
 import { arrange, headingOf } from "../../../engine/arrange.ts";
-import { place } from "../../../engine/grid/place.ts";
 import type { Look } from "../../../engine/values/readers.ts";
 import type { Card, Setting, Widget } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
@@ -17,7 +16,9 @@ import { type Chosen, GONE, isDrawn, unknownIn, wear } from "../../form/settings
 import { go } from "../../frame/address.ts";
 import { IconChoice } from "../../pick/icon/icon.tsx";
 import { BehindCard } from "../background/behind-card.tsx";
-import { type Editing, titleOf } from "../editing.ts";
+import { type Editing, titleOf, wrongOn } from "../editing.ts";
+import { boxOf } from "../pinned/items.ts";
+import { Where } from "../pinned/where.tsx";
 import { Gone } from "../several/gone.tsx";
 import { State } from "../several/state.tsx";
 import { onCard, orNone, put } from "./changes.ts";
@@ -35,12 +36,9 @@ export type SetCard = (change: (card: Card) => Card | undefined, how?: How) => M
 const LONGEST = 80;
 const NONE: readonly never[] = [];
 
-/** What the checker says is wrong with the card. It counts in the screen as it was sent. */
-function wrongWith({ checked, findings }: Editing, card: string): string[] {
-  const own = findings.filter(({ level, at }) => {
-    const [, page, one] = /^pages\[(\d+)\]\.cards\[(\d+)\]/.exec(at) ?? [];
-    return level === "error" && page !== undefined && checked.pages[Number(page)]?.cards[Number(one)]?.id === card;
-  });
+/** What the checker says is wrong with the card. */
+export function wrongWith(edit: Editing, card: string): string[] {
+  const own = wrongOn(edit).filter(({ id }) => id === card);
   const sentence = (words: string) => words && `${words.charAt(0).toUpperCase()}${words.slice(1)}.`;
   return [...new Set(own.map(({ problem, fix }) => `${sentence(problem)} ${sentence(fix)}`.trim()))];
 }
@@ -67,17 +65,13 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
     [setCard],
   );
   const { widgets } = drawn.own;
-  const box = useMemo(
-    () =>
-      place(screen, page, screen.size, { widgets }).find((one) => one.card.id === id)?.box ?? { width: 0, height: 0 },
-    [screen, page, widgets, id],
-  );
+  const box = useMemo(() => boxOf(screen, page, widgets, id) ?? { width: 0, height: 0 }, [screen, page, widgets, id]);
   const chosen = card.settings as Chosen | undefined;
   const looks = useLooks(edit, card, widget);
   const drawnBy = settings.filter((setting) => isDrawn(setting, presets, chosen)).map((setting) => setting.id);
   const wrong = wrongWith(edit, id);
   const [, , across, down] = card.at;
-  const cells = `${across} × ${down} cells`;
+  const cells = across > 0 ? `${across} × ${down} cells` : "Pinned";
   const hasConnections =
     [connectionsFor(edit, card, widget), card.connection ?? [], card.connections ?? []].flat().length > 0;
   const common = { edit, card, widget, setCard };
@@ -103,6 +97,7 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
           </div>
         )}
         <State edit={edit} card={card} />
+        {edit.isLayer && <Where edit={edit} id={id} />}
         {widget ? (
           <Unknown ids={unknownIn(settings, chosen)} setCard={setCard} />
         ) : (
@@ -137,7 +132,11 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
         <Group>
           <Heading {...common} box={box} />
           {widget && (
-            <Button icon="edit" onClick={() => go("builder", ...card.widget.split("/"), edit.id, id)}>
+            <Button
+              icon="edit"
+              // It knows the cards of pages only.
+              onClick={() => go("builder", ...card.widget.split("/"), ...(edit.isLayer ? [] : [edit.id, id]))}
+            >
               Change this widget
             </Button>
           )}
