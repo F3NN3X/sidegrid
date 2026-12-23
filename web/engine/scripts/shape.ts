@@ -73,8 +73,10 @@ function matches(pattern: string, text: string): boolean {
 export function hold(value: unknown, shape: Shape, path: Path, walk: Walk, given: Partial<Leaf> = {}): void {
   const ways = shape.anyOf ?? shape.oneOf;
   if (shape.$ref === "Element") element(value, path, walk);
-  else if (shape.$ref) hold(value, shapes[shape.$ref], path, walk, { ...given, is: shape.$ref });
-  else if (ways) oneOf(value, ways, path, walk, given);
+  else if (shape.$ref) {
+    notOld(value, shape.$ref, path);
+    hold(value, shapes[shape.$ref], path, walk, { ...given, is: shape.$ref });
+  } else if (ways) oneOf(value, ways, path, walk, given);
   else one(value, shape, path, walk, given);
 }
 
@@ -115,6 +117,25 @@ function fields(value: Thing, shape: Shape, path: Path, walk: Walk) {
   }
 }
 
+/** What was called something else before 2.0, by what it is in. Whoever wrote a script then finds the word to change. It goes out with 2.1. */
+const BEFORE: Record<string, Record<string, string>> = {
+  Action: { set: "remember" },
+  Meter: { hold: "linger", scale: "axis" },
+  Spectrum: { hold: "linger" },
+  Web: { every: "minutes" },
+  Share: { by: "of" },
+  Clock: { seconds: "showSeconds" },
+};
+
+class Old extends Wrong {}
+
+function notOld(value: unknown, is: string, path: Path) {
+  if (!isThing(value)) return;
+  for (const [old, now] of Object.entries(own(BEFORE, is) ?? {}))
+    if (Object.hasOwn(value, old))
+      throw new Old(`${at(path)} has "${old}", which is called "${now}" since Sidegrid 2.0`);
+}
+
 /** The first of them that fits, and what is wrong with the one that came nearest. */
 function oneOf(value: unknown, ways: Shape[], path: Path, walk: Walk, given: Partial<Leaf>) {
   let nearest: Error | undefined;
@@ -126,7 +147,7 @@ function oneOf(value: unknown, ways: Shape[], path: Path, walk: Walk, given: Par
       walk.leaves.push(...tried.leaves);
       return;
     } catch (error) {
-      if (!(error instanceof Wrong)) throw error;
+      if (!(error instanceof Wrong) || error instanceof Old) throw error;
       walk.elements.length = had;
       nearest ??= error;
     }
@@ -147,5 +168,7 @@ function element(value: unknown, path: Path, walk: Walk) {
   if (walk.elements.length > MOST_ELEMENTS) throw new Wrong(`it has more than ${MOST_ELEMENTS} elements`);
   // Each lies in a field of the one round it, and most in a list there.
   if (path.length > DEEPEST * 2) throw new Wrong("its elements lie too deep in each other");
-  fields(value, shapes[KINDS.get(name) as string], path, walk);
+  const kind = KINDS.get(name) as string;
+  notOld(value, kind, path);
+  fields(value, shapes[kind], path, walk);
 }

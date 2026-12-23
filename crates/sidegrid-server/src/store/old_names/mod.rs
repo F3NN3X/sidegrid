@@ -5,6 +5,7 @@
 //! its names changed, the way a save does it: a write that is cut off is finished at the next start, and the text as it was is kept in
 //! `state/replaced/`, a draft too. What is no JSON, or has nothing old in it, isn't touched. A draft goes before its document, and says which
 //! version it is of by then: cut off between the two, the next start comes to the same.
+mod scripts;
 mod walk;
 
 use super::tree::{Node, read, written};
@@ -81,6 +82,11 @@ pub fn rename_all(root: &Path, docs: &[Doc]) -> Vec<Doc> {
                 left.push(doc.clone());
             }
         }
+    }
+    for doc in docs.iter().filter(|doc| doc.kind == Kind::Widgets) {
+        let name = format!("mine/{}", doc.id());
+        let said = scripts::say(root, &doc.whole(root), &name);
+        said.iter().for_each(|said| log::say(said));
     }
     for draft in drafts::docs(root) {
         // Those of a document that was renamed are done.

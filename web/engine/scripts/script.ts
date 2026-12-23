@@ -267,7 +267,7 @@ export class Script implements Owner {
   // ---- what goes wrong
 
   #fault(why: string, how = "can't be used") {
-    const say = `This widget's script ${how}: ${why}.`;
+    const say = `The script of “${this.#given.widget.title}” ${how}: ${why}.`;
     if (say === this.#said.why) return;
     console.info(`${this.#given.card.widget} on the card ${this.#given.card.id}: ${say}`);
     this.#say({ ...this.#said, why: say });
