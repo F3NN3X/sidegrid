@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react";
+import { type ComponentProps, memo, useMemo } from "react";
 import type { Size } from "../../engine/grid/place.ts";
 import type { Drawn, Source } from "../../engine/source.ts";
 import { Stage } from "../../engine/stage.tsx";
@@ -18,18 +18,20 @@ interface Props {
   size?: Size;
   /** A finger on it does what it does on a display. What comes of that is for its source. */
   isTouched?: boolean;
+  /** What lies over the page, such as an alert that is made up to be looked at. Left out: nothing but what is there by itself. */
+  says?: ComponentProps<typeof Stage>["says"];
 }
 
 /**
  * A page of a screen as its display draws it, as many px large as the screen says. It can't be touched unless that is asked for. Around it
  * is a box with `--k`: how much smaller it is shown.
  */
-export const Drawing = memo(function Drawing({ name, drawn, page, source, size, isTouched }: Props) {
+export const Drawing = memo(function Drawing({ name, drawn, page, source, size, isTouched, says }: Props) {
   const live = useMemo(() => source ?? sourceOf(name), [source, name]);
   const { width, height } = size ?? drawn.own.screen?.size ?? { width: 0, height: 0 };
   return (
     <div inert={!isTouched} className={styles.drawing} style={{ width, height }}>
-      <Stage source={live} drawn={drawn} page={page} />
+      <Stage source={live} drawn={drawn} page={page} says={says} />
     </div>
   );
 });

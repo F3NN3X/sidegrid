@@ -74,7 +74,7 @@ export function PagePanel({ edit }: { edit: Editing }) {
       <Group title="Shown by itself">
         <Rules key={id} {...{ id: edit.id, file, screen, is: edit.is, drawn: edit.drawn }} only={id} />
         <Buttons>
-          <Button onClick={() => go("rules", edit.id)}>All rules of the screen</Button>
+          <Button onClick={() => go("rules", "pages", edit.id)}>All rules of the screen</Button>
         </Buttons>
       </Group>
       <BackgroundGroup edit={edit} />

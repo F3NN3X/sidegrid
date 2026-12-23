@@ -1,7 +1,7 @@
 import { type ReactNode, type RefObject, useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import type { Get } from "../../../engine/logic/condition.ts";
 import { filled } from "../../../engine/logic/filled.ts";
-import { joined } from "../../../engine/values/format.ts";
+import { chosen, joined, unchosen } from "../../../engine/values/format.ts";
 import type { Names } from "../../../engine/values/names.ts";
 import type { Look } from "../../../engine/values/readers.ts";
 import { manner, reading } from "../../../engine/values/reading.ts";
@@ -143,6 +143,9 @@ function useFocusAfter(find: (at: number) => HTMLElement | null | undefined) {
   };
 }
 
+/** What a number became in another unit. One that is the same there stays as it was written. */
+const tidy = (now: number, before: number, digits: number) => (now === before ? now : Number(now.toFixed(digits)));
+
 /** A word or a number that a value is held against, of the kind that is there already. */
 function Against(props: {
   of: string;
@@ -152,7 +155,8 @@ function Against(props: {
 }) {
   const { of, value, tell, onValue } = props;
   const { names } = useFormAround();
-  const { map = {}, states = {} } = names.info(of);
+  const { map = {}, states = {}, unit = "" } = names.info(of);
+  const { units } = useAround() ?? {};
   const isKept = useKept(value);
   if (isKept) return <span>{tell.word(of, value)}</span>;
   const options = names.options(of);
@@ -172,17 +176,22 @@ function Against(props: {
       />
     );
   }
-  if (typeof value === "number")
+  if (typeof value === "number") {
+    // It is typed in the unit that is read everywhere else, and is in the file in the value's own.
+    const shown = units ? tidy(chosen(value, unit, units)[0], value, 2) : value;
     return (
       <span className={styles.number}>
         <NumberField
           aria-label="Number"
-          value={value}
-          onValue={(next) => next !== undefined && onValue(next, { as: "typed" })}
+          value={shown}
+          onValue={(next) =>
+            next !== undefined && onValue(units ? tidy(unchosen(next, unit, units), next, 6) : next, { as: "typed" })
+          }
         />
-        <Unit of={of} value={value} tell={tell} />
+        <Unit of={of} value={value} shown={shown} tell={tell} />
       </span>
     );
+  }
   if (typeof value === "boolean")
     return (
       <Choice
@@ -210,13 +219,14 @@ function Against(props: {
 }
 
 /** The unit behind a number. Where people would read it otherwise, such as 8 GB, it says that. */
-function Unit({ of, value, tell }: { of: string; value: number; tell: Tell }) {
+function Unit({ of, value, shown, tell }: { of: string; value: number; shown: number; tell: Tell }) {
   const { names } = useFormAround();
   const { unit, suffix } = names.info(of);
-  const own = unit ?? suffix;
+  const { units } = useAround() ?? {};
+  const own = unit && units ? chosen(value, unit, units)[1] : (unit ?? suffix);
   if (!own) return null;
   const said = tell.word(of, value);
-  return <small>{Number.parseFloat(said.replaceAll(",", "")) === value ? own : `${own}, ${said}`}</small>;
+  return <small>{Number.parseFloat(said.replaceAll(",", "")) === shown ? own : `${own}, ${said}`}</small>;
 }
 
 /** An end that a number is held against: a number, or another value. */

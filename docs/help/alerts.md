@@ -1,0 +1,52 @@
+# Alerts
+
+An alert tells you on your displays when something is so: the graphics card gets too hot, a drive is almost full, the network is gone. You find them under [Rules › Alerts](studio:rules/alerts).
+
+## Make one
+
+As an example: "warn me when the graphics card is over 85 °C for 10 seconds, until it is under 80 °C".
+
+1. Press **New alert**, then **Choose a value**. Type `graphics card temp`, and press `Enter`.
+2. Under **Warn me when**, type 85 as the number.
+3. Beside **Once that has been so for, in seconds**, type 10.
+4. Press **Until it is under another number**, and type 80. Without it the alert would come and go when the temperature stays around 85.
+5. Press **Add the alert**.
+
+What you change later is saved by itself, and `Ctrl+Z` takes it back. Instead of a value you can begin with one of those that are ready, such as **Memory is almost full**.
+
+## How often would it have warned me?
+
+The graph shows the value over the last five minutes, with your limits across it. Under it stands how often the alert would have come in that time.
+
+- When a value **has no history**, nobody can say how often. The alert works all the same.
+- When **nobody says what a value is**, the alert can't come until somebody does. The program or the connection that it is from isn't there: see [When a widget shows nothing](shows-nothing.md).
+
+**Show it now** puts it on your displays as a try-out.
+
+## Who sees it
+
+Under the text stands which displays it comes on now. Whoever sees one of them can read all that the alert says, also when it is something private. With **On which screens**, under **More**, it comes on some of your screens only.
+
+Under **More** you also choose a page that the display goes to and the cards that light up, and for how long an alert doesn't come again.
+
+A display shows one alert at a time, the most serious first. A touch on **Seen** there, or **Seen** in the list under **Wrong now**, takes it away. It comes again only after it was over once.
+
+## A notification of Windows
+
+An alert can also show a notification of a program, such as a message.
+
+1. Press **New alert**, then **A notification of Windows**.
+2. Under **Another program**, type its name as it stands over its notifications, and press **Allow**.
+3. With **Only when it says** you choose a word that has to be in it. Then press **Add the alert**.
+
+The alert is for the programs you tick. With **Any you allow** it also shows those you allow later, for another alert.
+
+Sidegrid reads no notification until you allow a program, and then only those of the programs you allowed. What you allow in a new alert counts once you add it. The cross beside a program ends that for all alerts. Windows has to allow it too: when it doesn't, that stands here.
+
+## For all alerts
+
+Under the list of alerts:
+
+- **How alerts look** is for each alert that says nothing else: island, card, banner or full screen, and for how long.
+- In **Quiet hours** only the most serious come, or those you choose. What is still so when they end is shown then.
+- **Mute** keeps all of them quiet for a while, and the switch beside it turns all of them off.

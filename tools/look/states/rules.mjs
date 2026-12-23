@@ -79,7 +79,7 @@ const right = display("right", LONG, { page: "music", rule: undefined, waits: no
 
 const at = (name, more) => ({
   name,
-  at: "rules/rules",
+  at: "rules/pages/rules",
   answers: answers(left),
   until: (p) => p.getByText("Shown now"),
   ...more,
@@ -108,10 +108,10 @@ export const states = [
     },
     until: (p) => p.getByText("somebody touched").first(),
   }),
-  at("page", { at: "rules/rules/gaming" }),
-  at("none", { at: "rules/rules-none", answers: {}, until: (p) => button(p, "New rule") }),
+  at("page", { at: "rules/pages/rules/gaming" }),
+  at("none", { at: "rules/pages/rules-none", answers: {}, until: (p) => button(p, "New rule") }),
   at("new", {
-    at: "rules/rules-none",
+    at: "rules/pages/rules-none",
     answers: {},
     until: (p) => button(p, "New rule"),
     async act(p) {
@@ -123,7 +123,7 @@ export const states = [
     },
   }),
   at("new-degrees", {
-    at: "rules/rules-none",
+    at: "rules/pages/rules-none",
     answers: {},
     until: (p) => button(p, "New rule"),
     async act(p) {
@@ -147,7 +147,7 @@ export const states = [
     act: open(3),
     answers: oddAnswers,
   }),
-  at("many", { at: "rules/rules-many", answers: {}, ...seen }),
+  at("many", { at: "rules/pages/rules-many", answers: {}, ...seen }),
   at("gone", { answers: { "/api/rules": "gone" }, ...seen }),
   at("edit", {
     at: "edit/rules/gaming",
