@@ -68,6 +68,11 @@ pub(super) fn find(
         let (why, fix) = match state {
             Use::Changed => ("its files were changed", "look at it under Packages"),
             Use::Later => ("another program holds its files", "try again later"),
+            Use::Pulled => ("Themely took it back", "look at it under Packages"),
+            Use::Unvouched => (
+                "Themely doesn't vouch for it any more",
+                "look at it under Packages",
+            ),
             _ => ("it is not installed", "install it"),
         };
         sink.error(

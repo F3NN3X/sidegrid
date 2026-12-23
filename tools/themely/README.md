@@ -1,0 +1,307 @@
+# Themely and Sidegrid 2: what goes over the wire
+
+This is the contract between Themely, the shop for packages, and Sidegrid 2. Themely keeps a copy. A change is made in both, or not at
+all. Beside it lies a made-up Themely that speaks it, for tests and for trying things by hand.
+
+- [The made-up Themely](#the-made-up-themely)
+- [What is signed](#what-is-signed)
+- [The list of keys](#the-list-of-keys)
+- [The catalog](#the-catalog)
+- [The statement](#the-statement)
+- [What is shown: the shelf](#what-is-shown-the-shelf)
+- [The file](#the-file)
+- [The account](#the-account)
+- [Installing, in order](#installing-in-order)
+- [The signed examples](#the-signed-examples)
+
+The base is `https://themely.dev`. All answers are JSON unless it says otherwise. No redirect is ever sent, and none is followed. Where a
+name says "SHA-256", it is 64 small hex digits. Times are RFC 3339 in UTC, such as `2027-01-10T12:00:00Z`.
+
+## The made-up Themely
+
+```text
+node tools/themely/themely.mjs [--port <n>] <package folder>...
+```
+
+It listens on 127.0.0.1 only, and prints one line when it is ready: `{ "port", "address", "root" }`. It makes its keys when it starts,
+packs the folders, keeps nothing on the disk, and is forgotten when it ends. The folders stay as they are. A real key is never given to it.
+
+Its page has a button for each thing that can happen. A test presses them with `POST /made-up/<button>?of=<package id>`:
+
+| Button                   | What happens                                                                                          |
+| ------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `newer`, `more`          | A new version, looked at by a program. One that wants more than the one before, looked at by a person |
+| `pull`                   | The newest version is pulled                                                                          |
+| `price`, `buy`, `refund` | It costs something, or nothing again. It is bought. It is paid back                                   |
+| `rotate`                 | Another key signs from now on. The one before is retired, and what it signed holds                    |
+| `revoke`                 | The keys before the present one are taken back. When there is none, the key is changed first          |
+| `again`                  | All versions that aren't pulled are signed again, with the present key                                |
+| `old`                    | The catalog is past its date, or good again                                                           |
+| `away`                   | The app gets no answer, or gets one again. The buttons go on working                                  |
+| `forget`                 | The sign-in is taken back                                                                             |
+
+Sidegrid believes the real root key only. A build with the feature `stand-in` of `sidegrid-formats` can be given another one, by its
+program and not by a setting. No build that anybody gets has that.
+
+It has no limits on how often it is asked, takes no submissions, and knows one account, whose user presses "Yes" at `/device`.
+
+## What is signed
+
+All signatures are minisign's pre-hashed kind (`ED`): Ed25519 over the BLAKE2b-512 of a label and the bytes behind it. The older kind
+(`Ed`) is refused. Nobody believes the comments in a `.minisig`.
+
+| What             | Label                         | Behind it                       | Signed with     |
+| ---------------- | ----------------------------- | ------------------------------- | --------------- |
+| The list of keys | `themely signing keys 1\n`    | The file, byte for byte         | The root        |
+| The catalog      | `sidegrid 2 catalog\n`        | The file, byte for byte         | The signing key |
+| A statement      | `sidegrid 2 package review\n` | The statement as canonical JSON | The signing key |
+
+`\n` is one line feed. The labels of Sidegrid 1.x are `sidegrid catalog 1\n` and `sidegrid package review 1\n`. None is the beginning of
+another, so a signature for one is never good for another.
+
+**Canonical JSON**: the keys of each object in the order of their bytes, no spaces, text escaped as `JSON.stringify` does it, whole numbers
+that aren't negative.
+
+No key is written twice in one object of any of the three.
+
+## The list of keys
+
+`GET /api/v1/keys.json` and `/api/v1/keys.json.minisig`, and by number `/api/v1/keys/{sequence}.json` and `.minisig`. Others read the same
+list, so it is as it always was. Header: `X-Key-List-Sequence`.
+
+```json
+{
+  "format": 1,
+  "issuedAt": "2027-01-10T12:00:00Z",
+  "keys": [
+    {
+      "key": "RWQ9gSCzgXWRZdRIWWqw87KUqLUtUDeVLX5sWsiQjhGzWzjdTcA5OSTo",
+      "keyId": "65917581B320813D",
+      "status": "active"
+    },
+    {
+      "key": "RWQTWT/kr1LHhn5Y18q7Nt+EvTje+jsYH79JRFhax8kH6gciPRIpGVMr",
+      "keyId": "86C752AFE43F5913",
+      "status": "retired"
+    }
+  ],
+  "revoked": [
+    {
+      "at": "2027-01-08T09:00:00Z",
+      "keyId": "29CBDCB8732F99E4",
+      "reason": "It was lost"
+    }
+  ],
+  "root": "231B4659EE12BA5B",
+  "sequence": 7
+}
+```
+
+- A field that isn't in this example makes the whole list invalid, wherever it is. A new one needs `format: 2`.
+- `root` is the id of the key that signed it. Sidegrid knows one root, `CE574864C4FFE2D0`.
+- `status` is `active`, `next` or `retired`. What a retired key signed still holds.
+- `revoked` wins over `keys`. What such a key signed doesn't hold. Ids are 16 hex digits in capitals.
+- `sequence` only rises. A list with a lower number than one that was believed before is refused. The same number again is fine.
+
+## The catalog
+
+`GET /api/v2/catalog.json` and `/api/v2/catalog.json.minisig`, and by number `/api/v2/catalog/{sequence}.json` and `.minisig`. Headers:
+`ETag` (with `304` for `If-None-Match`), `X-Catalog-Sequence`, and `Cache-Control: public, max-age=60, s-maxage=300,
+stale-while-revalidate=60`. Those by number never change.
+
+```json
+{
+  "expiresAt": "2027-02-09T12:00:00Z",
+  "issuedAt": "2027-01-10T12:00:00Z",
+  "packages": [
+    {
+      "author": {
+        "login": "f3nn3x",
+        "verified": true
+      },
+      "id": "f3nn3x.proxmox",
+      "kinds": ["plugin", "widgets", "screens"],
+      "latest": "2.0.1",
+      "pulled": [
+        {
+          "at": "2027-01-09T09:00:00Z",
+          "reason": "Lost its connection after an hour",
+          "version": "2.0.0"
+        }
+      ],
+      "title": "Proxmox",
+      "versions": [
+        {
+          "download": "/api/v1/packages/f3nn3x.proxmox/2.0.1.zip",
+          "may": [
+            {
+              "detail": "Runs its own code, shut in. It reaches nothing but what is listed here.",
+              "id": "code",
+              "title": "Its own code"
+            },
+            {
+              "detail": "Connects to the Proxmox you add.",
+              "id": "server:pve#3657c4072f46",
+              "title": "Proxmox"
+            }
+          ],
+          "moves": false,
+          "needs": {
+            "packages": {},
+            "sidegrid": "2.0.0"
+          },
+          "reviewLevel": "reviewed",
+          "sha256": "7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab",
+          "size": 39,
+          "statement": "/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json",
+          "version": "2.0.1"
+        }
+      ]
+    }
+  ],
+  "schema": 2,
+  "sequence": 12
+}
+```
+
+- `kinds` is what lies in the package: `plugin`, `widgets`, `themes`, `screens`. It is one product, shown under each of them.
+- `sequence` only rises, and has nothing to do with the one of the catalog for 1.x. `expiresAt` is 30 days on. It is signed again at least
+  once a week.
+- `versions` has the newest first, and none that was pulled. A package that has only pulled ones has `versions: []` and `latest: ""`.
+- `sha256` and `size` are the file's. `moves`: a theme in it has something that moves.
+- `may` is what Themely found that it may do. It is shown. The app works out its own list and asks about that, because the two can be of
+  different versions of the checker.
+- `reviewLevel` is `automated` (a program looked at it) or `reviewed` (a person did).
+- `download` and `statement` are paths on the same address. They begin with `/api/` and have only letters, digits and `/ . - _`.
+- **`pulled` is how a version is taken back.** It is off in every app that has it. There is no second list for Sidegrid 2:
+  `/api/v1/revoked.json` never names one of its packages. What a catalog pulls holds after its date too, and nothing is installed from it
+  then.
+- Sidegrid passes over a field it doesn't know. One that it has to act on needs `schema: 3`.
+
+The file and its signature can come from two different moments when something between keeps them. When the signature is wrong, ask once
+more for the one with the number in `X-Catalog-Sequence`.
+
+## The statement
+
+`GET /api/v1/packages/{id}/{version}/themely.json`, also for a pulled version.
+
+```json
+{
+  "statement": {
+    "kind": "package",
+    "packageId": "f3nn3x.proxmox",
+    "version": "2.0.1",
+    "sourceHash": "7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab",
+    "manifestSha256": "3327b9dc416d20bb290044be5ecc080fcc8f956a5b3f07855c30ffeab12ba92f",
+    "grantsHash": "cee5ed3d7339e78c7d2ebf423486ecff23900f46b6c0f10c81416202e2232a07",
+    "publisherKeyId": null,
+    "checksVersion": 1,
+    "reviewLevel": "reviewed",
+    "issuedAt": "2027-01-10T12:00:00Z"
+  },
+  "publisherKey": null,
+  "minisign": "untrusted comment: signature from the key 65917581B320813D\nRUQ9gSCzgXWRZXzpg1IXriXsqOSkOa+eCuUcGx2eyZ1SY0feS8E69Udnna5hqbNrjuZzO4XmhbKUh7FITlCIDqyfOrxlqohYgw0=\ntrusted comment: f3nn3x.proxmox 2.0.1 reviewed\nbREibb75eycaJhLAevu4RvZmgdJihiE+Aj9hovOvEycN0Hy7kmGV4JzrZso6JcH+9EwMkbpaNg8CRaVjJmdzBQ==\n"
+}
+```
+
+| Field                            | What it is                                                                                      |
+| -------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `kind`                           | `"package"`, always                                                                             |
+| `packageId`, `version`           | As in the catalog                                                                               |
+| `sourceHash`                     | The SHA-256 of the file, which is the catalog's `sha256`                                        |
+| `manifestSha256`                 | The number of the unpacked folder, as `sidegrid_formats::digest` gives it                       |
+| `grantsHash`                     | The SHA-256 of the ids in `may`, sorted and joined with a line feed. The app doesn't compare it |
+| `publisherKeyId`, `publisherKey` | `null`, always. They have to be there                                                           |
+| `checksVersion`                  | A whole number                                                                                  |
+| `reviewLevel`, `issuedAt`        | As in the catalog, and when it was signed                                                       |
+
+All ten fields are there, and no other. When a key is taken back, the same version can be signed again: a new statement with another
+`issuedAt`, and nothing else in it is different.
+
+## What is shown: the shelf
+
+`GET /api/v2/shelf.json`: for all packages at once what is shown of them. It isn't signed, and nothing is decided by it.
+
+```json
+{
+  "packages": [
+    {
+      "id": "f3nn3x.anime",
+      "about": "One or two sentences.",
+      "description": "As long as it likes.",
+      "tags": ["light"],
+      "url": "https://themely.dev/product/anime",
+      "icon": "https://…/icon.png",
+      "pictures": ["https://…/1.png"],
+      "author": { "name": "F3NN3X", "url": "https://themely.dev/authors/f3nn3x" },
+      "price": { "amount": 4.5, "currency": "USD" },
+      "rating": { "average": 4.5, "count": 12 },
+      "downloads": 340,
+      "released": "2027-01-10T12:00:00Z",
+      "changes": [{ "version": "2.0.1", "text": "What is new.", "at": "2027-01-10T12:00:00Z" }]
+    }
+  ]
+}
+```
+
+A price is in whole units with decimals, and `0` is free. The app shows it and never works with it. One with only pulled versions isn't
+on the shelf.
+
+## The file
+
+`GET /api/v1/packages/{id}/{version}.zip` gives the `.sidegrid` file, byte for byte as it was sent in, with `Cache-Control: private,
+no-store`. A free one needs no sign-in. Errors are `{ "error": { "code", "message" } }`:
+
+| Status | `code`          | When                                                                           |
+| ------ | --------------- | ------------------------------------------------------------------------------ |
+| 401    | `unauthorized`  | It costs something and nobody is signed in, or the token isn't good (any more) |
+| 403    | `not_purchased` | It isn't bought, or was paid back                                              |
+| 404    | `not_found`     | There is no such package or version                                            |
+| 410    | `pulled`        | With `reason` beside `error`                                                   |
+| 429    | `rate_limited`  | With `Retry-After`. The made-up one never says it                              |
+
+Themely takes files of 8 MB, with 256 files of 4 MB each in them.
+
+## The account
+
+Signing in is RFC 8628, as in 1.x, with `client_id=sidegrid` and the scope `download`:
+
+1. `POST /api/v1/device/code` gives `device_code`, `user_code`, `verification_uri`, `verification_uri_complete`, `expires_in` (600) and
+   `interval` (5).
+2. The user says yes on Themely's page.
+3. `POST /api/v1/device/token` with `grant_type=urn:ietf:params:oauth:grant-type:device_code` and the `device_code`, every `interval`
+   seconds, gives `{ "access_token": "thm_app_…", "token_type": "Bearer", "scope": "download", "expires_in": 31536000 }`. Until then it is
+   `400` with `error`: `authorization_pending`, `slow_down`, `access_denied`, `expired_token` or `invalid_grant`.
+
+The token goes along as `Authorization: Bearer thm_app_…`.
+
+`GET /api/v2/purchases` with it gives `{ "packages": ["f3nn3x.anime"] }`: what this account bought and wasn't paid back. `401` without a
+good token.
+
+Buying is on Themely, at the shelf's `url`. No money and no card is ever in the app.
+
+## Installing, in order
+
+1. The list of keys, against the root.
+2. The catalog, against the keys.
+3. The file: its size and its `sha256`.
+4. The statement: its signature, then id and version, then `sourceHash`.
+5. The file is unpacked and checked, and the folder's number is `manifestSha256`.
+6. The app works out what it may do, and asks.
+
+What isn't right at one step ends it, and nothing is installed. The code is `crates/sidegrid-formats/src/signed/`.
+
+## The signed examples
+
+`examples.json` has each of the three once as it is right, and in each way it can be wrong, with the public half of its root. The tests here
+and at Themely read the same file.
+
+- `cases.keys`, `cases.catalog` and `cases.statement` are lists of `{ name, body, minisig, wrong }`. `body` is what is served. For a
+  statement the signature is in it. Without `wrong` it is believed.
+- `seen` has the highest numbers there were before, and `package` what the statement has to be about, with the text its file consists of
+  and the number of its folder.
+- `canonical` is what stands behind the label when the right statement is signed. Whoever signs has to come to these bytes. The
+  signatures themselves can't be made again, because the secret halves of the keys are gone: they can only be checked.
+
+`node tools/themely/examples.mjs` makes a new file with new keys. That is only for when this contract changes, and then Themely gets the
+new one too.

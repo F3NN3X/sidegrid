@@ -26,6 +26,7 @@ mod plugin_run;
 pub mod private;
 mod scaffold;
 pub mod screen;
+pub mod signed;
 mod source;
 mod state;
 pub mod theme;

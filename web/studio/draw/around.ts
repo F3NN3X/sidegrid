@@ -130,7 +130,7 @@ async function readParts() {
   if (!parts || !packages) later("parts", readParts);
   if (!parts) return;
   const unused = packages?.packages.filter(({ state }) => state !== "ok") ?? [];
-  const lacks = unused.map(({ id, state }) => [id, state === "changed" ? "changed" : "missing"]);
+  const lacks = unused.map(({ id, state }) => [id, state === "ok" || state === "unknown" ? "missing" : state]);
   put({
     widgets: named(parts.widgets, now.widgets),
     themes: named(parts.themes, now.themes),

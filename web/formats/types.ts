@@ -627,7 +627,7 @@ export type Tunable = number | string;
  * Turns to the page after this one, or before it, all the way round.
  */
 export type WireControlTurn = "next" | "back";
-export type WireLack = "missing" | "changed" | "busy" | "unfit";
+export type WireLack = "missing" | "changed" | "busy" | "unfit" | "pulled" | "unvouched";
 
 export interface Formats {}
 /**
@@ -9455,7 +9455,7 @@ export interface WireOwnScreen {
    */
   gone: string[];
   /**
-   * The packages of what is gone that can't be used, by id. missing: it isn't installed. changed: its files were changed. busy: another program holds them. unfit: the package the screen is from doesn't work with the version that is here.
+   * The packages of what is gone that can't be used, by id. missing: it isn't installed. changed: its files were changed. busy: another program holds them. unfit: the package the screen is from doesn't work with the version that is here. pulled: Themely took this version back. unvouched: Themely's word for it doesn't hold any more.
    */
   lacks: {
     [k: string]: WireLack;
@@ -9563,9 +9563,9 @@ export interface WirePackage {
    */
   author: string;
   /**
-   * ok: it is used. missing: it is on the list, and its files aren't here. changed: its files are not what the user said yes to, so it isn't used. unknown: its files are here, and it was never installed.
+   * ok: it is used. missing: it is on the list, and its files aren't here. changed: its files are not what the user said yes to, so it isn't used. pulled: Themely took this version back, so it isn't used. unvouched: Themely's word for it doesn't hold any more, so it isn't used. unknown: its files are here, and it was never installed.
    */
-  state: "ok" | "missing" | "changed" | "unknown";
+  state: "ok" | "missing" | "changed" | "pulled" | "unvouched" | "unknown";
   /**
    * Why, in a sentence.
    */

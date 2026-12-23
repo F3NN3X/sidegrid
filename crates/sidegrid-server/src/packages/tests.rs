@@ -10,6 +10,7 @@ use super::offer::setup;
 use super::swap::{MARKS, Mark, Marks, new_old, write_marks};
 use super::*;
 use sidegrid_formats::installed::INSTALLED;
+use sidegrid_formats::signed::{MARKET, Market};
 use sidegrid_formats::{Kind, Known, create, digest, packed};
 use std::fs;
 use std::os::windows::fs::OpenOptionsExt;
@@ -328,4 +329,36 @@ fn a_list_that_is_wrong_or_of_another_pc_gives_nothing_a_yes() {
     let again = packages.offer(&scratch.file(ID, "1.0.0", MORE));
     let again = again.expect("a package");
     assert_eq!((&again["ask"], again.get("before")), (&"yes".into(), None));
+}
+
+#[test]
+fn what_themely_took_back_is_off_after_a_start_and_another_file_is_not() {
+    let scratch = Scratch::new("off");
+    let packages = scratch.open();
+    install(&packages, &scratch.file(ID, "1.0.0", "cpu.load"));
+    let root = scratch.data();
+    let mut market = Market::default();
+    let off = Off {
+        file: scratch.list().packages[ID].file.clone(),
+        state: State::Pulled,
+        why: "It was broken".into(),
+    };
+    market.off.insert(ID.into(), off);
+    fs::write(
+        root.join(MARKET),
+        serde_json::to_vec(&market).expect("JSON"),
+    )
+    .expect("written");
+    let packages = scratch.open();
+    let told = packages.told().expect("told");
+    let own = &told["packages"][0];
+    assert_eq!(own["state"], "pulled");
+    assert!(
+        own["say"]
+            .as_str()
+            .is_some_and(|say| say.contains("It was broken"))
+    );
+    assert!(Known::installed(&root).is_empty());
+    install(&packages, &scratch.file(ID, "1.0.1", "cpu.load"));
+    assert_eq!(installed::state(&root, ID), installed::Use::Yes);
 }

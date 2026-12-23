@@ -28,6 +28,7 @@ use offer::{Ask, Offer};
 use serde_json::{Value, json};
 use sidegrid_formats::installed::{self, List, Record};
 use sidegrid_formats::names::is_package;
+use sidegrid_formats::signed::{Off, State};
 use sidegrid_formats::{Finding, Known, Unpacked, clear_unpacked};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -92,6 +93,24 @@ fn unfit(list: &List, id: &str, own: &Record) -> Option<String> {
         "It isn't used with {title} {version}, so what it uses of that stays empty. Install {title} again, an earlier {title}, or a newer {}.",
         own.title
     ))
+}
+
+/// The state of one that is off, and why in a sentence.
+fn said_off(off: &Off) -> (Value, Value) {
+    let (state, say) = match off.state {
+        State::Pulled => (
+            "pulled",
+            format!("Taken back by Themely, so it isn't used: {}", off.why),
+        ),
+        State::Unvouched => (
+            "unvouched",
+            format!(
+                "Themely doesn't vouch for it any more, so it isn't used. {}",
+                off.why
+            ),
+        ),
+    };
+    (state.into(), say.into())
 }
 
 /// It was made with Export or around a file, and has no publisher.
@@ -458,6 +477,8 @@ impl Packages {
                 }
                 if !own.was_here() || !folder.is_dir() || disk::is_link_itself(&folder) {
                     (told["state"], told["say"]) = ("missing".into(), MISSING.into());
+                } else if let Some(off) = installed::off(root, id) {
+                    (told["state"], told["say"]) = said_off(&off);
                 } else if installed::is_known_changed(root, id) {
                     (told["state"], told["say"]) = ("changed".into(), CHANGED.into());
                 } else if let Some(other) = unfit(&list, id, own) {

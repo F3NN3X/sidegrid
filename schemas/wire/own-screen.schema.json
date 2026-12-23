@@ -59,11 +59,13 @@
           "missing",
           "changed",
           "busy",
-          "unfit"
+          "unfit",
+          "pulled",
+          "unvouched"
         ],
         "title": "WireLack"
       },
-      "description": "The packages of what is gone that can't be used, by id. missing: it isn't installed. changed: its files were changed. busy: another program holds them. unfit: the package the screen is from doesn't work with the version that is here."
+      "description": "The packages of what is gone that can't be used, by id. missing: it isn't installed. changed: its files were changed. busy: another program holds them. unfit: the package the screen is from doesn't work with the version that is here. pulled: Themely took this version back. unvouched: Themely's word for it doesn't hold any more."
     },
     "values": {
       "type": "array",

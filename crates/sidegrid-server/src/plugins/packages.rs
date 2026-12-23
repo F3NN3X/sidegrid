@@ -58,6 +58,8 @@ fn usable(
         match installed::plugin(root, id) {
             Ok(Some(own)) => _ = now.insert(id.clone(), Arc::new(own)),
             Err(Use::Later) => is_held = true,
+            // The same files can be good again.
+            Err(Use::Pulled | Use::Unvouched) => {}
             Ok(None) | Err(_) => _ = none.insert(id.clone(), folder.clone()),
         }
     }

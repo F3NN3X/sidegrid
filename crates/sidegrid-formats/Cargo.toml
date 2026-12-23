@@ -7,6 +7,10 @@ publish = false
 [lib]
 name = "sidegrid_formats"
 
+[features]
+# Another root key than Themely's can be given. For tests: a build that anybody gets never has it.
+stand-in = []
+
 [dependencies]
 # The names of the time zones: the database comes with the program, as in sidegrid-sources.
 jiff = { version = "0.2", default-features = false, features = ["std", "tzdb-bundle-always"] }
@@ -14,6 +18,8 @@ jsonschema = { version = "0.67", default-features = false }
 # The same one that zip has: whether an entry of an archive is what its data says and nothing more.
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 json-serde = "1"
+# Themely's signatures, and only the checking of them.
+minisign-verify = "0.3"
 regress = "0.10"
 roxmltree = "0.21"
 serde = { version = "1", features = ["derive"] }
@@ -23,6 +29,9 @@ url = "2"
 sidegrid-scripts = { path = "../sidegrid-scripts" }
 typify = "0.11"
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[dev-dependencies]
+sidegrid-formats = { path = ".", features = ["stand-in"] }
 
 [lints]
 workspace = true

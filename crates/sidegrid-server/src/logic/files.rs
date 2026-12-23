@@ -9,6 +9,7 @@ use serde_json::{Map, Value, json};
 use sidegrid_formats::installed::{self, INSTALLED, Use};
 use sidegrid_formats::names::only_on_a_page;
 use sidegrid_formats::screen::{self, Shown, package_of, part_folder};
+use sidegrid_formats::signed::MARKET;
 use sidegrid_formats::types::{Alerts, Condition, Island, Rule};
 use sidegrid_formats::{Known, LARGEST_SCRIPT};
 use sidegrid_logic::names_in;
@@ -78,7 +79,7 @@ fn stamps(root: &Path, name: &str, shown: &Shown) -> Stamps {
     let part = |name: &str, kind: &str| part_folder(root, name, kind);
     let mut files = vec![root.join("mine/widgets"), root.join("mine/themes")];
     // What is gone now can be there again.
-    files.push(root.join(INSTALLED));
+    files.extend([root.join(INSTALLED), root.join(MARKET)]);
     files.extend(part(name, "screens").map(|f| f.join("screen.json")));
     let widgets = shown.widgets.keys().filter_map(|n| part(n, "widgets"));
     files.extend(widgets.flat_map(|f| [f.join("widget.json"), f.join(SCRIPT)]));
