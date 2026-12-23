@@ -1,7 +1,7 @@
 //! Windows' own listener of notifications (`UserNotificationListener`). It is asked for its status, and for whether its event can
 //! be registered, and for the list only when the source has been allowed and has apps chosen. It never asks Windows for access.
 use super::media::wait;
-use crate::notices::{Access, Listener};
+use crate::notices::{Access, Apps, Listener};
 use crate::reading::Notice;
 use std::sync::Mutex;
 use std::time::Duration;
@@ -64,7 +64,7 @@ impl Listener for System {
         }
     }
 
-    fn list(&self, apps: &[String]) -> Option<Vec<Notice>> {
+    fn list(&self, apps: &Apps) -> Option<Vec<Notice>> {
         let listener = UserNotificationListener::Current().ok()?;
         let all = wait(
             listener.GetNotificationsAsync(NotificationKinds::Toast),
@@ -81,7 +81,7 @@ impl Listener for System {
                 .unwrap_or_default();
             // What a notification says is read only when it is of an app that was chosen.
             let mut texts: Vec<String> = Vec::new();
-            if apps.contains(&app.to_lowercase())
+            if apps.has(&app)
                 && let Ok(binding) = n
                     .Notification()
                     .and_then(|n| n.Visual())

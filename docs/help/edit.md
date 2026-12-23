@@ -38,6 +38,8 @@ Choose it, and look on the right.
 
 Hold `Ctrl` and press more widgets, or choose all on the page with `Ctrl+A`. They can then be moved, copied, locked, hidden and removed together. **Move to page…** and **Copy to page…** take them to another one.
 
+When at least two of them can show the same kind of connection, such as a NAS, **Connection of these widgets** sets it for all of them. With no widget chosen the same stands there for the whole page.
+
 A **locked** widget isn't moved by accident. A **hidden** one is on no display, and stays in the list of what is on the page.
 
 ## Pages

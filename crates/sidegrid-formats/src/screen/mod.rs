@@ -14,6 +14,7 @@ use crate::finding::{Level, Rule, Sink};
 use crate::known::Known;
 use crate::names::Scope;
 use crate::outside;
+use crate::state;
 use crate::used::Used;
 use crate::widget;
 use grid::{crossing, inside, place};
@@ -69,6 +70,12 @@ pub(crate) fn check(
     run.rules();
     run.pinned();
     run.island();
+    state::with_screen(
+        items(doc.get("alerts")),
+        (scope, &scene),
+        run.used,
+        run.sink,
+    );
     let ids = std::mem::take(&mut run.ids);
     run.unique("card or pinned item", &ids);
     run.pictures(doc, "");

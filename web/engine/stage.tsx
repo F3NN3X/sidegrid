@@ -13,7 +13,6 @@ import { keepsPace } from "./frames";
 import { comeIn } from "./grid/come";
 import { type Item, place, type Size } from "./grid/place";
 import { whyGone, whyNoScript } from "./missing";
-import { inTurn } from "./over/dots";
 import { Lit } from "./over/lit";
 import { Opened } from "./over/opened";
 import { Over, type Says } from "./over/over";
@@ -206,11 +205,10 @@ function useFingers(
   }, [isShut, fingers]);
 }
 
-/** The page a finger gets to that swipes on, or back. */
+/** The page a finger gets to that swipes on, or back. One without an item in the rail is among them. */
 function next(pages: Page[], page: string | undefined, by: 1 | -1): Page | undefined {
-  const all = inTurn(pages);
-  const at = all.findIndex(({ id }) => id === page);
-  return at < 0 ? all[0] : all[at + by];
+  const at = pages.findIndex(({ id }) => id === page);
+  return at < 0 ? pages[0] : pages[at + by];
 }
 
 function Whole({ source, drawn: asked, page, worn, says = SILENT, isDark, isShut = isDark, holds }: Given) {

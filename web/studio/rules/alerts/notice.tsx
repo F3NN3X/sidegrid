@@ -10,6 +10,7 @@ import { orNone, put } from "../../files/fields.ts";
 import { troubleOf } from "../../files/trouble.ts";
 import { useFile } from "../../files/use.ts";
 import { Line } from "../../form/line.tsx";
+import { Hold } from "../../frame/open/hold.tsx";
 import { theLive } from "../../live.ts";
 import { ask } from "../../server.ts";
 import alerts from "./alerts.module.css";
@@ -34,14 +35,19 @@ const [MOST, LONGEST] = [60, 80];
 /** Whose notifications Sidegrid may read. It reads none of any other, and none at all until there is one here. */
 export function useAllowed() {
   const { file, ...state } = useFile("settings");
-  const apps = state.doc?.notices?.apps ?? [];
+  const { apps = [], every = false } = state.doc?.notices ?? {};
   const set = (change: (apps: readonly string[]) => string[]) =>
     file.change((doc) => {
       const next = change(doc.notices?.apps ?? []);
       return put(doc, "notices", orNone(put(doc.notices ?? {}, "apps", next.length > 0 ? next : undefined)));
     });
+  /** Of every program, or of those in the list again. */
+  const setEvery = (isOn: boolean) =>
+    file.change((doc) => put(doc, "notices", orNone(put(doc.notices ?? {}, "every", isOn || undefined))));
   return {
     apps,
+    every,
+    setEvery,
     isThere: state.doc !== undefined,
     trouble: troubleOf(state),
     allow: (name: string) => set((now) => (has(now, name) ? [...now] : [...now, name])),
@@ -64,6 +70,34 @@ export function Access() {
   return state?.state === "stopped" ? (
     <Note kind="alert">{state.say ?? "Windows' notifications can't be read."}</Note>
   ) : null;
+}
+
+/** Every program at once. Whoever wants that holds it: a message of any of them can be read on the displays then. */
+function Every({ every, setEvery, isThere }: Pick<ReturnType<typeof useAllowed>, "every" | "setEvery" | "isThere">) {
+  if (every)
+    return (
+      <div className={styles.every}>
+        <span>
+          <b>Every program</b>
+          <small>Sidegrid reads the notifications of all of them, those you install later too.</small>
+        </span>
+        <Button onClick={() => setEvery(false)}>Only those I allow</Button>
+      </div>
+    );
+  return (
+    <div className={styles.every}>
+      <span>
+        <b>Every program</b>
+        <small>
+          Then what any program says in a notification can be read on your displays, such as private messages and codes
+          to sign in.
+        </small>
+      </span>
+      <Hold onHeld={() => setEvery(true)} disabled={!isThere} again="Press again to allow every program">
+        Hold to allow
+      </Hold>
+    </div>
+  );
 }
 
 /** What the programs are called that run here, to choose from while a name is typed. */
@@ -128,13 +162,13 @@ export function Programs({ alert, waiting, onChange }: ProgramsProps) {
   };
   return (
     <div className={styles.programs}>
-      {apps.length === 0 && (
+      {apps.length === 0 && !saved.every && (
         <Note>
           Sidegrid reads no notification of Windows' until you say of which programs. What such a notification says can
           then be read on your displays.
         </Note>
       )}
-      {saved.apps.length > 0 && <Access />}
+      {(saved.apps.length > 0 || saved.every) && <Access />}
       {notice && (
         <div>
           <Segments
@@ -152,7 +186,7 @@ export function Programs({ alert, waiting, onChange }: ProgramsProps) {
           />
         </div>
       )}
-      {isAny && <small>Also those you allow later, for another alert too.</small>}
+      {isAny && !saved.every && <small>Also those you allow later, for another alert too.</small>}
       {apps.length + more.length > 0 && (
         <ul aria-label="Programs">
           {[...apps, ...more].map((name) => (
@@ -169,13 +203,15 @@ export function Programs({ alert, waiting, onChange }: ProgramsProps) {
                 <span>{name}</span>
               )}
               {has(waits, name) && notice && isFor(notice, name) && <small>Read once you add the alert</small>}
-              {has(apps, name) ? (
-                <Button
-                  kind="bare"
-                  icon="close"
-                  tip={`Read nothing of ${name} any more, for no alert`}
-                  onClick={() => forbid(name)}
-                />
+              {has(apps, name) || saved.every ? (
+                has(apps, name) && (
+                  <Button
+                    kind="bare"
+                    icon="close"
+                    tip={`Read nothing of ${name} any more, for no alert`}
+                    onClick={() => forbid(name)}
+                  />
+                )
               ) : (
                 <>
                   <small>Not read</small>
@@ -190,7 +226,7 @@ export function Programs({ alert, waiting, onChange }: ProgramsProps) {
       )}
       <form onSubmit={add}>
         <Field
-          label="Another program"
+          label={saved.every ? "A program to choose here" : "Another program"}
           hint={[
             "Its name as it stands over its notifications in Windows.",
             ...(others.length > 0
@@ -208,7 +244,7 @@ export function Programs({ alert, waiting, onChange }: ProgramsProps) {
             onChange={({ target }) => setTyped(target.value)}
           />
           <Button type="submit" disabled={typed.trim() === ""}>
-            Allow
+            {saved.every ? "Add" : "Allow"}
           </Button>
         </Field>
         <datalist id={known}>
@@ -217,6 +253,7 @@ export function Programs({ alert, waiting, onChange }: ProgramsProps) {
           ))}
         </datalist>
       </form>
+      <Every {...saved} />
       {trouble && <Note kind="alert">{trouble}</Note>}
     </div>
   );

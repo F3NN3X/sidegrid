@@ -26,8 +26,8 @@ const SHOWN = [
 /** What is so for all alerts. */
 export function ForAll({ doc, file }: { doc: Alerts; file: Doc<Alerts> }) {
   const { quiet, look, alerts } = doc;
-  const { apps } = useAllowed();
-  const hasNotices = apps.length > 0 || alerts.some(({ notice }) => notice);
+  const { apps, every } = useAllowed();
+  const hasNotices = every || apps.length > 0 || alerts.some(({ notice }) => notice);
   const time = (key: "from" | "to") => (
     <Text
       type="time"

@@ -3,7 +3,7 @@ use super::own::{Own, Parts};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
-/// Gives everything on a screen that has such an id another one, also where a page is named by it.
+/// Gives everything on a screen that has such an id another one, also where a page, or a card that lights up, is named by it.
 pub fn neutral_ids(screen: &mut Value, own: &Own, parts: &Parts) {
     let mut pages = BTreeMap::new();
     let mut taken: Vec<String> = Vec::new();
@@ -24,15 +24,24 @@ pub fn neutral_ids(screen: &mut Value, own: &Own, parts: &Parts) {
             pages.insert(old, name);
         }
     }
+    let mut others = BTreeMap::new();
     all(screen, "", &mut |key, text| {
         let name = match key {
             "id" => new(text, "part"),
             _ => pages.get(text).cloned(),
         };
         if let Some(name) = name {
-            *text = name;
+            others.insert(std::mem::replace(text, name.clone()), name);
         }
     });
+    let alerts = screen.get_mut("alerts").and_then(Value::as_array_mut);
+    let lit = alerts.into_iter().flatten();
+    let lit = lit.filter_map(|alert| alert.get_mut("highlight")?.as_array_mut());
+    for card in lit.flatten() {
+        if let Some(name) = card.as_str().and_then(|id| others.get(id)) {
+            *card = name.as_str().into();
+        }
+    }
 }
 
 /// Every id, and every place that can name a page.

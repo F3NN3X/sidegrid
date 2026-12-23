@@ -32,6 +32,26 @@
       "default": "load",
       "options": [{ "value": "load", "title": "Load" }, { "value": "clock", "title": "Speed" }],
       "if": { "value": "set.cores", "not": "off" }
+    },
+    {
+      "type": "number",
+      "id": "warm",
+      "title": "Temperature is a warning from",
+      "min": 0,
+      "max": 150,
+      "default": 75,
+      "unit": "°C",
+      "more": true
+    },
+    {
+      "type": "number",
+      "id": "hot",
+      "title": "Temperature is danger from",
+      "min": 0,
+      "max": 150,
+      "default": 88,
+      "unit": "°C",
+      "more": true
     }
   ],
   "presets": [
@@ -54,7 +74,7 @@
           {
             "col": [
               {
-                "stat": "cpus.{set.device}.temp",
+                "stat": "cpus.{set.device}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" },
                 "label": "Temp",
                 "if": { "value": "cpus.{set.device}.temp", "above": -1 }
               },
@@ -186,7 +206,7 @@
         { "gauge": "cpus.{set.device}.load", "label": "", "grow": 1, "if": "cpus" },
         {
           "col": [
-            { "number": "cpus.{set.device}.temp", "size": "L", "if": "cpus.{set.device}.temp" },
+            { "number": "cpus.{set.device}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" }, "size": "L", "if": "cpus.{set.device}.temp" },
             { "number": "cpus.{set.device}.power", "size": "M", "if": "cpus.{set.device}.power", "drop": 1 }
           ],
           "grow": 1,

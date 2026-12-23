@@ -145,6 +145,27 @@
       "default": ["down"],
       "options": [{ "value": "down", "title": "Download" }, { "value": "up", "title": "Upload" }],
       "many": true
+    },
+    {
+      "type": "number",
+      "id": "warm",
+      "title": "Temperature is a warning from",
+      "hint": "Of the processor and the graphics card. A drive has lower ones of its own.",
+      "min": 0,
+      "max": 150,
+      "default": 75,
+      "unit": "°C",
+      "more": true
+    },
+    {
+      "type": "number",
+      "id": "hot",
+      "title": "Temperature is danger from",
+      "min": 0,
+      "max": 150,
+      "default": 88,
+      "unit": "°C",
+      "more": true
     }
   ],
   "presets": [
@@ -255,7 +276,7 @@
               "grow": 2
             },
             {
-              "stat": "cpus.{set.cpu}.temp",
+              "stat": "cpus.{set.cpu}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" },
               "label": "Temp",
               "size": "S",
               "if": "cpus.{set.cpu}.temp",
@@ -345,7 +366,7 @@
               "grow": 2
             },
             {
-              "stat": "gpus.{set.gpu}.temp",
+              "stat": "gpus.{set.gpu}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" },
               "label": "Temp",
               "size": "S",
               "if": "gpus.{set.gpu}.temp",
@@ -371,7 +392,7 @@
               "drop": 3
             },
             {
-              "stat": "gpus.{set.gpu}.hotspot",
+              "stat": "gpus.{set.gpu}.hotspot", "levels": { "warning": "set.warm", "danger": "set.hot" },
               "label": "Hot spot",
               "size": "S",
               "if": "gpus.{set.gpu}.hotspot",
@@ -597,8 +618,8 @@
         {
           "cell": {
             "col": [
-              { "number": "cpus.{set.cpu}.temp", "size": "S", "if": { "value": "item", "is": "CPU" } },
-              { "number": "gpus.{set.gpu}.temp", "size": "S", "if": { "value": "item", "is": "GPU" } },
+              { "number": "cpus.{set.cpu}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" }, "size": "S", "if": { "value": "item", "is": "CPU" } },
+              { "number": "gpus.{set.gpu}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" }, "size": "S", "if": { "value": "item", "is": "GPU" } },
               {
                 "repeat": "drives",
                 "where": {
@@ -680,7 +701,7 @@
               {
                 "row": [
                   { "text": "CPU", "grow": 1 },
-                  { "number": "cpus.{set.cpu}.temp", "size": "S", "if": "cpus.{set.cpu}.temp", "drop": 2 },
+                  { "number": "cpus.{set.cpu}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" }, "size": "S", "if": "cpus.{set.cpu}.temp", "drop": 2 },
                   { "number": "cpus.{set.cpu}.load", "size": "M" }
                 ],
                 "gap": 10
@@ -703,7 +724,7 @@
               {
                 "row": [
                   { "text": "GPU", "grow": 1 },
-                  { "number": "gpus.{set.gpu}.temp", "size": "S", "if": "gpus.{set.gpu}.temp", "drop": 2 },
+                  { "number": "gpus.{set.gpu}.temp", "levels": { "warning": "set.warm", "danger": "set.hot" }, "size": "S", "if": "gpus.{set.gpu}.temp", "drop": 2 },
                   { "number": "gpus.{set.gpu}.load", "size": "M" }
                 ],
                 "gap": 10

@@ -801,7 +801,7 @@
           "$ref": "#/$defs/Bound"
         },
         "levels": {
-          "$ref": "#/$defs/Levels"
+          "$ref": "#/$defs/ElementLevels"
         },
         "format": {
           "$ref": "#/$defs/ValueFormat"
@@ -917,7 +917,7 @@
           "$ref": "#/$defs/Bound"
         },
         "levels": {
-          "$ref": "#/$defs/Levels"
+          "$ref": "#/$defs/ElementLevels"
         },
         "format": {
           "$ref": "#/$defs/ValueFormat"
@@ -1452,7 +1452,7 @@
           "$ref": "#/$defs/Bound"
         },
         "levels": {
-          "$ref": "#/$defs/Levels"
+          "$ref": "#/$defs/ElementLevels"
         },
         "format": {
           "$ref": "#/$defs/ValueFormat"
@@ -3085,6 +3085,64 @@
         }
       }
     },
+    "ElementLevels": {
+      "title": "ElementLevels",
+      "description": "When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit: a number, or the setting that has it, such as set.hot. Without any of them it never has a colour.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "load",
+            "temp",
+            "drive-temp",
+            "full"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "lit": {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "$ref": "#/$defs/ValueName"
+                }
+              ],
+              "description": "Worth a look."
+            },
+            "warning": {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "$ref": "#/$defs/ValueName"
+                }
+              ],
+              "description": "Not good."
+            },
+            "danger": {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "$ref": "#/$defs/ValueName"
+                }
+              ],
+              "description": "Wrong."
+            },
+            "low": {
+              "const": true,
+              "description": "Low is what's bad: each level starts at its number and goes down."
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
     "ElementList": {
       "title": "ElementList",
       "description": "How a list is chosen from, and what happens when it's too long.",
@@ -3147,7 +3205,7 @@
           "$ref": "#/$defs/Bound"
         },
         "levels": {
-          "$ref": "#/$defs/Levels"
+          "$ref": "#/$defs/ElementLevels"
         },
         "format": {
           "$ref": "#/$defs/ValueFormat"
@@ -3479,7 +3537,7 @@
           "$ref": "#/$defs/Bound"
         },
         "levels": {
-          "$ref": "#/$defs/Levels"
+          "$ref": "#/$defs/ElementLevels"
         },
         "format": {
           "$ref": "#/$defs/ValueFormat"
@@ -3833,7 +3891,7 @@
           "$ref": "#/$defs/Bound"
         },
         "levels": {
-          "$ref": "#/$defs/Levels"
+          "$ref": "#/$defs/ElementLevels"
         },
         "format": {
           "$ref": "#/$defs/ValueFormat"
@@ -4046,7 +4104,7 @@
           "$ref": "#/$defs/Bound"
         },
         "levels": {
-          "$ref": "#/$defs/Levels"
+          "$ref": "#/$defs/ElementLevels"
         },
         "format": {
           "$ref": "#/$defs/ValueFormat"
@@ -5227,7 +5285,7 @@
           "$ref": "#/$defs/Bound"
         },
         "levels": {
-          "$ref": "#/$defs/Levels"
+          "$ref": "#/$defs/ElementLevels"
         },
         "format": {
           "$ref": "#/$defs/ValueFormat"
@@ -5347,6 +5405,10 @@
         "unit": {
           "$ref": "#/$defs/Unit",
           "description": "Shown after the number."
+        },
+        "more": {
+          "type": "boolean",
+          "description": "Folded away under More settings. Left out: false."
         }
       },
       "required": [
@@ -5672,7 +5734,7 @@
         },
         "rail": {
           "type": "boolean",
-          "description": "false: no item in the rail."
+          "description": "false: no item in the rail. A swipe, and next and back, still come to it."
         },
         "badge": {
           "$ref": "#/$defs/Condition",
@@ -6795,7 +6857,7 @@
           "$ref": "#/$defs/Bound"
         },
         "levels": {
-          "$ref": "#/$defs/Levels"
+          "$ref": "#/$defs/ElementLevels"
         },
         "format": {
           "$ref": "#/$defs/ValueFormat"
@@ -7208,6 +7270,14 @@
         },
         "island": {
           "$ref": "#/$defs/Island"
+        },
+        "alerts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Alert"
+          },
+          "description": "Only in a package: alerts that go with the screen. Whoever uses it is asked, and then they are among their own. One for this screen alone names it in screens.",
+          "maxItems": 300
         }
       },
       "required": [
@@ -7785,6 +7855,10 @@
               },
               "description": "The programs whose notifications Sidegrid may read, by the names Windows has. Left out: none, and no notification is read.",
               "maxItems": 60
+            },
+            "every": {
+              "type": "boolean",
+              "description": "Of every program, also of those that are installed later. It never comes from a file or a backup of another PC. Left out: false."
             }
           },
           "additionalProperties": false,
@@ -8441,7 +8515,7 @@
           "$ref": "#/$defs/Bound"
         },
         "levels": {
-          "$ref": "#/$defs/Levels"
+          "$ref": "#/$defs/ElementLevels"
         },
         "format": {
           "$ref": "#/$defs/ValueFormat"
@@ -10384,7 +10458,7 @@
           "$ref": "#/$defs/Bound"
         },
         "levels": {
-          "$ref": "#/$defs/Levels"
+          "$ref": "#/$defs/ElementLevels"
         },
         "format": {
           "$ref": "#/$defs/ValueFormat"
@@ -10456,7 +10530,7 @@
                     "$ref": "#/$defs/ValueName"
                   }
                 ],
-                "description": "Where it lies: a number in the unit of the first value, or a value. The scale reaches as far as it, unless min or max say where that ends."
+                "description": "Where it lies: a number in the unit of the first value, or a value. The scale reaches as far as it, unless min or max say where that ends. One at the very bottom isn't drawn."
               },
               "role": {
                 "type": "string",
@@ -14087,6 +14161,20 @@
             "$ref": "#/$defs/Id"
           },
           "description": "For a screen of a package: which connection it shows of a kind, by the package and its kind as a connection says it, such as f3nn3x.proxmox/server, or by the source of Sidegrid's own, such as weather. Left out: the only one of that kind. A card gets one when the kind it reads can be told (the plugin has one kind, or the widget's commands are all for one); for the rest, the one that was named, if one alone was named for that package. Otherwise it has none yet."
+        },
+        "pages": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "description": "The same for single pages, by their ids, where they show another one than the rest of the screen. Left out: every page as connections says."
+        },
+        "alerts": {
+          "type": "boolean",
+          "description": "The alerts that go with a screen of a package are added to the user's, each switched off that needs something that isn't here. When that can't be done the screen is made all the same, and the refusal has the code alerts. Left out: false."
         }
       },
       "required": [
@@ -14115,6 +14203,14 @@
         "page": {
           "$ref": "#/$defs/Id",
           "description": "Only this page of the screen."
+        },
+        "alerts": {
+          "type": "string",
+          "enum": [
+            "own",
+            "all"
+          ],
+          "description": "Which alerts go with a screen or a page. own: those that name it, or a page or a card in it. all: every one. Left out: none. The programs that one about notifications is for never go."
         },
         "title": {
           "type": "string",

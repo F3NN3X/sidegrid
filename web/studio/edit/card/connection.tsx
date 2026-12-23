@@ -15,7 +15,7 @@ interface Props {
 }
 
 /** Has one of the two at most: a card can't have both. */
-const connect = (card: Card, one: string | undefined, several?: Card["connections"]): Card =>
+export const connect = (card: Card, one: string | undefined, several?: Card["connections"]): Card =>
   put(put(card, "connection", one), "connections", several);
 
 /** Those the card could show: of its plugin, or of the source of Sidegrid's own that its widget reads. */

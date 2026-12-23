@@ -21,6 +21,14 @@
       "$ref": "../id.schema.json",
       "description": "Only this page of the screen."
     },
+    "alerts": {
+      "type": "string",
+      "enum": [
+        "own",
+        "all"
+      ],
+      "description": "Which alerts go with a screen or a page. own: those that name it, or a page or a card in it. all: every one. Left out: none. The programs that one about notifications is for never go."
+    },
     "title": {
       "type": "string",
       "maxLength": 60,

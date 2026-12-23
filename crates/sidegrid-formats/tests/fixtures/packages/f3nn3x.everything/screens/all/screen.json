@@ -211,5 +211,19 @@
       "locked": true
     },
     { "id": "corner", "widget": "sidegrid/cpu", "at": [0, 4, 2, 2], "off": true }
+  ],
+  "alerts": [
+    {
+      "id": "busy",
+      "title": "The box is busy",
+      "severity": "warning",
+      "when": { "value": "pkg.f3nn3x.everything.*.cpu", "above": 90 },
+      "text": "{pkg.f3nn3x.everything.*.cpu}",
+      "highlight": ["plugged"],
+      "go": { "page": "extra", "screen": "f3nn3x.everything/all", "back": true },
+      "screens": ["f3nn3x.everything/all"]
+    },
+    { "id": "message", "title": "A message", "severity": "info", "notice": { "has": "urgent" } },
+    { "id": "scene", "title": "On air", "severity": "info", "when": "obs.streaming" }
   ]
 }

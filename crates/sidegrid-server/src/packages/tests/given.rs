@@ -264,6 +264,7 @@ pub fn screen(page: Option<&str>) -> Wanted {
         page: page.map(str::to_string),
         name: "mine/desk".into(),
         kind: Of::Screens,
+        alerts: None,
         title: None,
         author: None,
     }
@@ -354,6 +355,7 @@ fn nothing_private_leaves_and_somebody_else_can_use_it() {
                     (&from, to),
                     doc,
                     (&chosen, &BTreeMap::new()),
+                    &BTreeMap::new(),
                 );
             },
         )
@@ -557,7 +559,14 @@ fn a_widget_by_itself_goes_and_is_somebody_elses_own_then() {
         let doc = Doc::new(Of::Widgets, Some(to)).expect("a name");
         let none = BTreeMap::new();
         theirs.store.copy(&from, &doc, &|root, doc| {
-            copied(root, "widgets", (&from, to), doc, (&none, &none));
+            copied(
+                root,
+                "widgets",
+                (&from, to),
+                doc,
+                (&none, &none),
+                &BTreeMap::new(),
+            );
         })
     };
     let ids: Vec<String> = all

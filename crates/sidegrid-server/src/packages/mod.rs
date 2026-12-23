@@ -13,7 +13,7 @@ mod tests;
 mod version;
 mod wrap;
 
-pub use give::Wanted;
+pub use give::{Wanted, Which};
 pub use list::for_backup;
 pub use swap::notes_in;
 

@@ -69,7 +69,7 @@ You choose: Processor, Show, Numbers.
 
 How busy the processor is, with its temperature, power, speed and every core.
 
-You choose: Processor, Cores, Cores show.
+You choose: Processor, Cores, Cores show, Temperature is a warning from, Temperature is danger from.
 
 ### Drive health
 
@@ -99,7 +99,7 @@ You choose: Turn the icons.
 
 How busy the graphics card is, with its memory, temperatures, power, speed and fan. As figures or as rings.
 
-You choose: View, Graphics card, Outer ring, Inner ring.
+You choose: View, Graphics card, Outer ring, Inner ring, Temperature is a warning from, Temperature is danger from.
 
 ### History
 
@@ -131,13 +131,13 @@ What the processor and the graphics card draw together, and each one's part of i
 
 Processor, graphics card, memory, drives and network in one card: those you choose, in your order.
 
-You choose: View, Show, Processor, Graphics card, More of the graphics card, Rings, Cores, Graphs, Minutes in the graphs, Drives, Drive, The drive shows, Network adapter, Network shows.
+You choose: View, Show, Processor, Graphics card, More of the graphics card, Rings, Cores, Graphs, Minutes in the graphs, Drives, Drive, The drive shows, Network adapter, Network shows, Temperature is a warning from, Temperature is danger from.
 
 ### Temperatures
 
 Every temperature Sidegrid knows of this PC, the hottest first. As bars or as gauges.
 
-You choose: View, Order, Use each part's own limit, Fans.
+You choose: View, Order, Use each part's own limit, Fans, Temperature is a warning from, Temperature is danger from.
 
 ### Uptime
 
@@ -207,13 +207,13 @@ You choose: View.
 
 How many frames a second the game makes, with its lows, the time of a frame and a graph. As figures or as a gauge.
 
-You choose: View, Graph under the gauge, The graph shows, Minutes in the graph.
+You choose: View, Graph under the gauge, The graph shows, Minutes in the graph, A line in the graph at.
 
 ### Frame time
 
 How long the frames of the game take, with lines at the frame rates you choose: every frame of the last 10 seconds, or one reading a second for longer. A spike is a stutter.
 
-You choose: The graph shows, A line at, Another line at, Minutes in the graph.
+You choose: The graph shows, A line at, Another line at, A line of your own at, Minutes in the graph.
 
 ### Frame times, sorted
 

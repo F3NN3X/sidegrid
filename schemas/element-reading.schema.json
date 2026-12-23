@@ -11,7 +11,7 @@
       "$ref": "bound.schema.json"
     },
     "levels": {
-      "$ref": "levels.schema.json"
+      "$ref": "element-levels.schema.json"
     },
     "format": {
       "$ref": "value-format.schema.json"

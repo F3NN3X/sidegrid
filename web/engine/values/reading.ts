@@ -1,6 +1,6 @@
 // A value ready to draw: its text, how full it is, and what it means. Pure.
 import levels from "../../../builtin/levels.json";
-import type { Levels, StateWord, Value, ValueChange } from "../../formats/types";
+import type { ElementLevels, Levels, StateWord, Value, ValueChange } from "../../formats/types";
 import { own } from "../own";
 import { format, UNKNOWN, type Units, type Way, type Written } from "./format";
 
@@ -8,7 +8,7 @@ import { format, UNKNOWN, type Units, type Way, type Written } from "./format";
 export type Info = Partial<Omit<Value, "unit">> & { unit?: string; suffix?: string };
 
 /** How a value is read here, where that differs from what the value itself says. */
-export type Differs = Pick<Value, "min" | "max" | "levels" | "format" | "unit">;
+export type Differs = Pick<Value, "min" | "max" | "format" | "unit"> & { levels?: ElementLevels };
 
 export interface Reading {
   value: unknown;
@@ -31,7 +31,8 @@ export const SHARES = ["load", "full"];
 
 /** The highest level a number has reached. Empty: none. `full` is how many per cent of its scale it is, where that is known. */
 function level(shown: number, full: number | undefined, how: Manner): "" | "lit" | "warning" | "danger" {
-  const wanted = how.card.levels ?? how.levels;
+  // Those that are the names of values are numbers by now (startsOf).
+  const wanted = how.card.levels ?? (how.levels as Levels | undefined);
   const bounds = typeof wanted === "string" ? own(NAMED, wanted) : wanted;
   if (!bounds) return "";
   // What the card says is about the number it shows, and the rest about the one its source has.
@@ -67,7 +68,7 @@ export interface Manner {
   /** The ends and the levels as the source and the widget have them: of the number before `times`. */
   min: Value["min"];
   max: Value["max"];
-  levels?: Levels;
+  levels?: ElementLevels;
   times: number;
   /** What the card says of them: of the number it shows. */
   card: Pick<ValueChange, "min" | "max" | "levels">;
@@ -88,6 +89,20 @@ export function manner(info: Info, differs: Differs = {}, change: ValueChange = 
     times,
     card: { min, max: change.max ?? (isShare && change.unit !== undefined ? 100 : undefined), levels },
   };
+}
+
+const STARTS = ["lit", "warning", "danger"] as const;
+
+/** The same with a number for each level that has the name of a value, such as set.hot. One that nobody knows is none. */
+export function startsOf(how: Manner, get: (name: string) => unknown): Manner {
+  const { levels } = how;
+  if (typeof levels !== "object" || !STARTS.some((key) => typeof levels[key] === "string")) return how;
+  const all = STARTS.flatMap((key) => {
+    const start = levels[key];
+    const found = typeof start === "string" ? get(start) : start;
+    return typeof found === "number" ? [[key, found]] : [];
+  });
+  return { ...how, levels: { ...Object.fromEntries(all), ...(levels.low && { low: true }) } };
 }
 
 /** The ends of the scale of the number that is shown, where they are known. `get` gives a value by its name. */

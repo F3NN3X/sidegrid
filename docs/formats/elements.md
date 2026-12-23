@@ -192,7 +192,7 @@ How a value is read, when it differs from what the value itself says.
 | --- | --- | --- | --- |
 | `min` | number, `auto` or [ValueName](README.md#valuename) | An end of a scale: a number, the name of another value, or auto for one that follows the readings. | no |
 | `max` | number, `auto` or [ValueName](README.md#valuename) | An end of a scale: a number, the name of another value, or auto for one that follows the readings. | no |
-| `levels` | [Levels](values.md#levels) | When a number is worth a colour. | no |
+| `levels` | [ElementLevels](widget.md#elementlevels) | When a number is worth a colour. | no |
 | `format` | [ValueFormat](README.md#valueformat) | How a value is written. | no |
 | `unit` | [Unit](README.md#unit) | The base unit of a number. | no |
 

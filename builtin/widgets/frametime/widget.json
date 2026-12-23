@@ -56,6 +56,17 @@
     },
     {
       "type": "number",
+      "id": "own",
+      "title": "A line of your own at",
+      "hint": "In milliseconds: 1000 divided by the frames a second. 8 is 125 of them. 0 is no line.",
+      "min": 0,
+      "max": 1000,
+      "step": 0.1,
+      "default": 0,
+      "unit": "ms"
+    },
+    {
+      "type": "number",
       "id": "minutes",
       "title": "Minutes in the graph",
       "min": 1,
@@ -112,7 +123,7 @@
       {
         "trend": "game.{set.detail}",
         "min": 0,
-        "lines": [{ "at": "set.line", "role": "lit" }, { "at": "set.other", "role": "dim" }],
+        "lines": [{ "at": "set.line", "role": "lit" }, { "at": "set.other", "role": "dim" }, { "at": "set.own", "role": "info" }],
         "grow": 1,
         "if": { "all": [{ "value": "set.detail", "is": "frames" }, "game.{set.detail}"] }
       },
@@ -129,7 +140,7 @@
         "trend": "game.frametime",
         "minutes": "set.minutes",
         "axis": true,
-        "lines": [{ "at": "set.line", "role": "lit" }, { "at": "set.other", "role": "dim" }],
+        "lines": [{ "at": "set.line", "role": "lit" }, { "at": "set.other", "role": "dim" }, { "at": "set.own", "role": "info" }],
         "grow": 1,
         "if": { "any": [{ "value": "set.detail", "is": "frametime" }, { "value": "game.every", "is": false }] }
       },
@@ -170,14 +181,21 @@
           { "text": "Line at 144 fps", "style": "label", "size": "XS", "if": { "value": "set.other", "is": 6.944 } },
           { "text": "Line at 165 fps", "style": "label", "size": "XS", "if": { "value": "set.other", "is": 6.061 } },
           { "text": "Line at 240 fps", "style": "label", "size": "XS", "if": { "value": "set.other", "is": 4.167 } },
-          { "text": "Line at 360 fps", "style": "label", "size": "XS", "if": { "value": "set.other", "is": 2.778 } }
+          { "text": "Line at 360 fps", "style": "label", "size": "XS", "if": { "value": "set.other", "is": 2.778 } },
+          { "text": "Line at {set.own}", "style": "label", "size": "XS", "if": { "value": "set.own", "above": 0 } }
         ],
         "gap": 16,
         "justify": "center",
         "id": "names",
         "optional": "What the lines are",
         "drop": 4,
-        "if": { "any": [{ "value": "set.line", "not": -1 }, { "value": "set.other", "not": -1 }] }
+        "if": {
+          "any": [
+            { "value": "set.line", "not": -1 },
+            { "value": "set.other", "not": -1 },
+            { "value": "set.own", "above": 0 }
+          ]
+        }
       }
     ],
     "gap": 6
@@ -204,7 +222,7 @@
         {
           "trend": "game.{set.detail}",
           "min": 0,
-          "lines": [{ "at": "set.line", "role": "lit" }, { "at": "set.other", "role": "dim" }],
+          "lines": [{ "at": "set.line", "role": "lit" }, { "at": "set.other", "role": "dim" }, { "at": "set.own", "role": "info" }],
           "grow": 1,
           "if": { "all": [{ "value": "set.detail", "is": "frames" }, "game.{set.detail}"] },
           "drop": 2
@@ -212,7 +230,7 @@
         {
           "trend": "game.frametime",
           "minutes": "set.minutes",
-          "lines": [{ "at": "set.line", "role": "lit" }, { "at": "set.other", "role": "dim" }],
+          "lines": [{ "at": "set.line", "role": "lit" }, { "at": "set.other", "role": "dim" }, { "at": "set.own", "role": "info" }],
           "grow": 1,
           "if": { "any": [{ "value": "set.detail", "is": "frametime" }, { "value": "game.every", "is": false }] },
           "drop": 2

@@ -3,6 +3,8 @@
 use super::{Ctx, items, repeats, screens, text, unique};
 use crate::explain::{join, suggest};
 use crate::finding::{Level, Rule, Sink};
+use crate::names::Scope;
+use crate::screen::Scene;
 use crate::used::Used;
 use crate::widget;
 use serde_json::Value;
@@ -29,6 +31,60 @@ pub(super) fn check(doc: &Value, ctx: &Ctx<'_>, used: &mut Used, sink: &mut Sink
 }
 
 fn one(alert: &Value, at: &str, ctx: &Ctx<'_>, used: &mut Used, sink: &mut Sink) {
+    asks(alert, at, (ctx.scope, ctx.scene), used, sink);
+    let mut shown = Vec::new();
+    for (i, screen) in items(alert.get("screens")).iter().enumerate() {
+        let here = format!("{}[{i}]", join(at, "screens"));
+        if let Some(name) = screen.as_str() {
+            shown.push((here.clone(), name.to_string()));
+            screens::find(ctx.root, name, &here, Level::Warning, sink);
+        }
+    }
+    repeats("list of screens", &shown, sink);
+    if let Some(go) = alert.get("go") {
+        page(alert, go, &join(at, "go"), ctx, sink);
+    }
+}
+
+/// Those that go with a screen of a package. They can name no other screen, and only its pages.
+pub(crate) fn with_screen(
+    alerts: &[Value],
+    (scope, scene): (&Scope<'_>, &Scene<'_>),
+    used: &mut Used,
+    sink: &mut Sink,
+) {
+    let mut ids = Vec::new();
+    for (i, alert) in alerts.iter().enumerate() {
+        let at = format!("alerts[{i}]");
+        ids.push((join(&at, "id"), text(alert, "id").to_string()));
+        asks(alert, &at, (scope, scene), used, sink);
+        let named = items(alert.get("screens")).iter().enumerate();
+        let named = named.map(|(i, name)| (format!("{at}.screens[{i}]"), name));
+        let go = alert.get("go");
+        let to = go.and_then(|go| go.get("screen"));
+        let named = named.chain(to.map(|name| (format!("{at}.go.screen"), name)));
+        for (here, name) in named.filter_map(|(at, name)| Some((at, name.as_str()?))) {
+            if let Err((problem, fix)) = scene.screen(name) {
+                sink.error(Rule::Names, &here, problem, fix);
+            }
+        }
+        if let Some(go) = go
+            && let Err((problem, fix)) = scene.page(text(go, "page"))
+        {
+            sink.error(Rule::Names, &format!("{at}.go.page"), problem, fix);
+        }
+    }
+    unique("alert", &ids, sink);
+}
+
+/// What it asks about, and what it says.
+fn asks(
+    alert: &Value,
+    at: &str,
+    (scope, scene): (&Scope<'_>, &Scene<'_>),
+    used: &mut Used,
+    sink: &mut Sink,
+) {
     let has = |key: &str| alert.get(key).is_some();
     match (has("when"), has("notice")) {
         (true, true) => sink.error(
@@ -53,22 +109,10 @@ fn one(alert: &Value, at: &str, ctx: &Ctx<'_>, used: &mut Used, sink: &mut Sink)
             "remove \"until\"",
         );
     }
-    let mut shown = Vec::new();
-    for (i, screen) in items(alert.get("screens")).iter().enumerate() {
-        let here = format!("{}[{i}]", join(at, "screens"));
-        if let Some(name) = screen.as_str() {
-            shown.push((here.clone(), name.to_string()));
-            screens::find(ctx.root, name, &here, Level::Warning, sink);
-        }
-    }
-    repeats("list of screens", &shown, sink);
     for key in ["when", "until"] {
         if let Some(condition) = alert.get(key) {
-            widget::alert_condition(condition, ctx.scope, ctx.scene, &join(at, key), used, sink);
+            widget::alert_condition(condition, scope, scene, &join(at, key), used, sink);
         }
-    }
-    if let Some(go) = alert.get("go") {
-        page(alert, go, &join(at, "go"), ctx, sink);
     }
     if let Some(words) = alert
         .get("text")
@@ -78,8 +122,8 @@ fn one(alert: &Value, at: &str, ctx: &Ctx<'_>, used: &mut Used, sink: &mut Sink)
         widget::alert_template(
             words,
             has("notice"),
-            ctx.scope,
-            ctx.scene,
+            scope,
+            scene,
             &join(at, "text"),
             used,
             sink,

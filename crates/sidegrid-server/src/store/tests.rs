@@ -863,7 +863,7 @@ fn a_backup_from_a_file_allows_nothing_and_has_no_key() {
     scratch.put("state/displays.json", &here.to_string());
     let store = scratch.open();
     let settings = br#"{ "format": 1, "units": { "wind": "kn" }, "safety": { "agents": true, "stream": true },
-        "network": { "others": true, "port": 4002, "pages": ["http://192.168.1.20"] }, "notices": { "apps": ["Mail"] }, "start": { "login": true }, "updates": { "packages": true } }"#;
+        "network": { "others": true, "port": 4002, "pages": ["http://192.168.1.20"] }, "notices": { "apps": ["Mail"], "every": true }, "start": { "login": true }, "updates": { "packages": true } }"#;
     let theirs = |id: &str| json!({ "id": id, "title": id, "kind": "page", "press": true, "answer": true, "panel": { "port": "there" }, "key": format!("sha256:{}", "0".repeat(64)) });
     let window = |id: &str, path: Option<&str>| {
         let mut one = json!({ "id": id, "title": id, "kind": "window", "monitor": "Example 27" });

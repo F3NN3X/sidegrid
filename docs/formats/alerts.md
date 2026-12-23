@@ -73,33 +73,13 @@ Something that calls for attention when it happens.
 | `title` | text | Its name, and what it says when there's no text. | yes |
 | `severity` | `info`, `warning` or `danger` | How serious it is. | yes |
 | `when` | [Condition](conditions-and-actions.md#condition) | What has to hold. | no |
-| `notice` | [NoticeFilter](#noticefilter) | Instead of when: a Windows notification. | no |
+| `notice` | [NoticeFilter](screen.md#noticefilter) | Instead of when: a Windows notification. | no |
 | `for` | number (0 to 86400) | Seconds it has to hold first. Left out: 0, it comes at once. | no |
 | `until` | [Condition](conditions-and-actions.md#condition) | Over when this holds. Left out: as soon as when no longer does. Keeps an alert from going on and off round a limit. | no |
 | `again` | number (0 to 86400) | Seconds after it's over before it may come back. Left out: 0, it may come back at once. | no |
 | `text` | [Template](README.md#template) | What it says. {alert.value}, {alert.title}, and for a notification {notice.app}, {notice.title} and {notice.text}. Left out: the title. | no |
 | `look` | [AlertLook](#alertlook) | Where it differs from the usual. Left out: the usual one of all alerts. | no |
 | `highlight` | `auto` or list of [Id](README.md#id) | Cards that light up: those that show the value (auto), or these. Left out: nothing lights up. | no |
-| `go` | [AlertPage](#alertpage) | The page the displays go to when it comes. Left out: the displays stay where they are. | no |
+| `go` | [AlertPage](screen.md#alertpage) | The page the displays go to when it comes. Left out: the displays stay where they are. | no |
 | `screens` | list of [PartName](README.md#partname) | Only on these screens. Left out: on all. | no |
 | `off` | `true` or `false` | Kept, but not used. Left out: false, it is used. | no |
-
-## NoticeFilter
-
-Instead of when: a Windows notification.
-
-| Field | Takes | What it does | Needed |
-| --- | --- | --- | --- |
-| `apps` | list of text | Only from these programs. Left out: all that are allowed. | no |
-| `without` | list of text | Never from these. Left out: none are left out. | no |
-| `has` | text | The title or the text contains this. Left out: any. | no |
-
-## AlertPage
-
-The page the displays go to when it comes. Left out: the displays stay where they are.
-
-| Field | Takes | What it does | Needed |
-| --- | --- | --- | --- |
-| `page` | [Id](README.md#id) | The page to open. | yes |
-| `screen` | [PartName](README.md#partname) | Another screen, shown on the display for this. Left out: the page of the screen a display shows, where that has one. | no |
-| `back` | `true` or `false` | Goes back to where the display was once the alert is over or somebody has seen it. | no |

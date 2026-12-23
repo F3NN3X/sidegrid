@@ -61,7 +61,7 @@ pub fn texts(value: &mut Value, key: &str, each: &mut dyn FnMut(&str, &mut Strin
 }
 
 /// The other packages this names.
-fn named(value: &Value, found: &mut BTreeSet<String>) {
+pub fn named(value: &Value, found: &mut BTreeSet<String>) {
     match value {
         Value::String(text) => named_in(text, found),
         Value::Array(all) => all.iter().for_each(|v| named(v, found)),

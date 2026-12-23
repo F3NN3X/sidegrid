@@ -46,6 +46,20 @@
         "$ref": "../id.schema.json"
       },
       "description": "For a screen of a package: which connection it shows of a kind, by the package and its kind as a connection says it, such as f3nn3x.proxmox/server, or by the source of Sidegrid's own, such as weather. Left out: the only one of that kind. A card gets one when the kind it reads can be told (the plugin has one kind, or the widget's commands are all for one); for the rest, the one that was named, if one alone was named for that package. Otherwise it has none yet."
+    },
+    "pages": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "$ref": "../id.schema.json"
+        }
+      },
+      "description": "The same for single pages, by their ids, where they show another one than the rest of the screen. Left out: every page as connections says."
+    },
+    "alerts": {
+      "type": "boolean",
+      "description": "The alerts that go with a screen of a package are added to the user's, each switched off that needs something that isn't here. When that can't be done the screen is made all the same, and the refusal has the code alerts. Left out: false."
     }
   },
   "required": [

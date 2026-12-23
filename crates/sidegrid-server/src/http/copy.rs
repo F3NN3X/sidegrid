@@ -1,14 +1,16 @@
 //! A copy of a screen, a widget or a theme, with its files, as one of the user's own.
-use super::answer::Answer;
-use super::{Shared, files, said};
+use super::answer::{Answer, Wrong};
+use super::{Shared, copy_alerts, files, said};
+use crate::log;
 use crate::store::{Doc, Kind, Refused, Store};
 use axum::body::Bytes;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use serde_json::{Value, json};
-use sidegrid_formats::copied;
-use sidegrid_formats::types::WireMakeCopy;
-use std::collections::{BTreeMap, BTreeSet};
+use sidegrid_formats::types::{Id, WireMakeCopy};
+use sidegrid_formats::{OnPages, copied};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 /// How many px a screen can have on a side, as in screen.schema.json: one that breaks it could be read by nobody.
@@ -35,30 +37,68 @@ pub async fn copy(
     let chosen: BTreeMap<_, _> = chosen
         .map(|(of, own)| (of.clone(), own.to_string()))
         .collect();
+    let on_page = |(id, own): (&String, &HashMap<String, Id>)| {
+        let own = own.iter().map(|(of, own)| (of.clone(), own.to_string()));
+        (id.clone(), own.collect())
+    };
+    let pages: OnPages = asked.pages.iter().map(on_page).collect();
     let copy = Arc::clone(&shared).files(move |store| {
         let only = match kind {
-            Kind::Screens => only_ones(store, &chosen)?,
+            Kind::Screens => only_ones(store, &chosen, &pages)?,
             _ => BTreeMap::new(),
         };
         let from = asked.from.to_string();
-        store.copy(&from, &to, &|root, doc| {
-            copied(root, kind.word(), (&from, to.id()), doc, (&chosen, &only));
+        let alerts = RefCell::new(Vec::new());
+        let saved = store.copy(&from, &to, &|root, doc| {
+            copied(
+                root,
+                kind.word(),
+                (&from, to.id()),
+                doc,
+                (&chosen, &only),
+                &pages,
+            );
+            if let Some(Value::Array(own)) =
+                doc.as_object_mut().and_then(|doc| doc.remove("alerts"))
+            {
+                alerts.replace(own);
+            }
             if let Some(title) = &asked.title {
                 doc["title"] = title.to_string().into();
             }
             if let Some(size) = asked.size.as_ref().filter(|_| kind == Kind::Screens) {
                 doc["size"] = json!(size);
             }
-        })
+        })?;
+        let alerts = alerts.into_inner();
+        let added = match asked.alerts == Some(true) && !alerts.is_empty() {
+            true => copy_alerts::add(store, alerts),
+            false => Ok(()),
+        };
+        Ok((saved, added))
     });
-    let done = copy.await?;
-    files::saved(&shared, StatusCode::CREATED, done).await
+    let (done, added) = copy.await?;
+    let answer = files::saved(&shared, StatusCode::CREATED, done).await?;
+    match added {
+        Ok(()) => Ok(answer),
+        // The screen is there all the same, and whoever asked goes on with it.
+        Err(why) => {
+            log::say(&format!("the alerts of a screen weren't added: {why:?}"));
+            let why = match why {
+                Refused::Unusable(why) => why,
+                _ => "Make them yourself under Rules.".into(),
+            };
+            let say = format!("Its alerts weren't added. {why}");
+            Err(Wrong::new(StatusCode::CONFLICT, "alerts", say))
+        }
+    }
 }
 
 /// The only connection of each kind that has one, by package/kind. What was chosen has to be one of its kind.
 fn only_ones(
     store: &Store,
     chosen: &BTreeMap<String, String>,
+    pages: &OnPages,
 ) -> Result<BTreeMap<String, String>, Refused> {
     let found = store.read(&Doc::new(Kind::Connections, None)?);
     // What can't be read now is no reason to have no screen.
@@ -76,7 +116,8 @@ fn only_ones(
         let own_ones = all.get(of.as_str());
         own_ones.is_some_and(|ids| ids.contains(own.as_str()))
     };
-    if !chosen.iter().all(is_there) {
+    let mut on_pages = pages.values().flatten();
+    if !(chosen.iter().all(is_there) && on_pages.all(is_there)) {
         let say = "There is no such connection of this kind.";
         return Err(Refused::Unusable(say.into()));
     }

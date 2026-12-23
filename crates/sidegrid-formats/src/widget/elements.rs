@@ -86,7 +86,13 @@ impl Check<'_> {
             }
         }
         if let Some(levels) = object.get("levels") {
-            levels::check(levels, &join(at, "levels"), self.sink);
+            let here = join(at, "levels");
+            levels::check(levels, &here, self.sink);
+            for key in ["lit", "warning", "danger"].iter().filter(|_| !is_sound) {
+                if let Some(name) = levels.get(key).and_then(Value::as_str) {
+                    self.number_name(name, &join(&here, key));
+                }
+            }
         }
         for key in ["minutes", "every"] {
             if let Some(Value::String(name)) = object.get(key) {

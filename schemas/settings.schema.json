@@ -370,6 +370,10 @@
           },
           "description": "The programs whose notifications Sidegrid may read, by the names Windows has. Left out: none, and no notification is read.",
           "maxItems": 60
+        },
+        "every": {
+          "type": "boolean",
+          "description": "Of every program, also of those that are installed later. It never comes from a file or a backup of another PC. Left out: false."
         }
       },
       "additionalProperties": false,

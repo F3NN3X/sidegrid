@@ -37,7 +37,7 @@ impl Listener for Shared {
     fn unwatch(&self) {
         self.0.unwatched.fetch_add(1, Ordering::SeqCst);
     }
-    fn list(&self, _apps: &[String]) -> Option<Vec<Notice>> {
+    fn list(&self, _apps: &Apps) -> Option<Vec<Notice>> {
         let mut lists = self.0.lists.lock().unwrap();
         if lists.len() > 1 {
             lists.remove(0)

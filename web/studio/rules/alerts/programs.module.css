@@ -38,3 +38,22 @@
   overflow-y: auto;
   overflow-wrap: anywhere;
 }
+
+.every {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.every > span:first-child {
+  display: grid;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.every b {
+  font-weight: 500;
+}

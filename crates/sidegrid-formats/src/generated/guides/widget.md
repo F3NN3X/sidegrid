@@ -303,6 +303,7 @@ A number.
 - `max` (number): The highest it can be.
 - `step` (number): How far one press goes.
 - `unit` (Unit): Shown after the number.
+- `more` (`true` or `false`): Folded away under More settings. Left out: false.
 
 It also has the fields every form of Setting has.
 
@@ -623,22 +624,22 @@ How a value is read, when it differs from what the value itself says.
 
 - `min` (number, `auto` or ValueName): An end of a scale: a number, the name of another value, or auto for one that follows the readings.
 - `max` (number, `auto` or ValueName): An end of a scale: a number, the name of another value, or auto for one that follows the readings.
-- `levels` (Levels): When a number is worth a colour.
+- `levels` (ElementLevels): When a number is worth a colour.
 - `format` (ValueFormat): How a value is written.
 - `unit` (Unit): The base unit of a number.
 
-## Levels
+## ElementLevels
 
-When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit. Without any of them it never has a colour.
+When a number is worth a colour. A name shared by the whole app (load, temp, drive-temp, full), or the numbers each level starts at, in the value's own unit: a number, or the setting that has it, such as set.hot. Without any of them it never has a colour.
 
 It is one of:
 
 - `load`, `temp`, `drive-temp` or `full`
 - an object, with the fields below
 
-- `lit` (number): Worth a look.
-- `warning` (number): Not good.
-- `danger` (number): Wrong.
+- `lit` (number or ValueName): Worth a look.
+- `warning` (number or ValueName): Not good.
+- `danger` (number or ValueName): Wrong.
 - `low` (`true`): Low is what's bad: each level starts at its number and goes down.
 
 ## Stat
@@ -797,7 +798,7 @@ It also takes everything in ElementCommon and ElementReading.
 
 A level line across a graph.
 
-- `at` (number or ValueName, needed): Where it lies: a number in the unit of the first value, or a value. The scale reaches as far as it, unless min or max say where that ends.
+- `at` (number or ValueName, needed): Where it lies: a number in the unit of the first value, or a value. The scale reaches as far as it, unless min or max say where that ends. One at the very bottom isn't drawn.
 - `role` (`dim`, `lit`, `ok`, `info`, `warning` or `danger`): Its colour. dim when left out.
 
 ## Chart

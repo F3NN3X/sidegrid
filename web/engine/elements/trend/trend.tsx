@@ -162,8 +162,9 @@ export function TrendElement({ spec, scope }: { spec: Trend; scope: Scope }) {
         if (i === 0 && !spec.roles) mark(drawings[i], "data-role", givenRole(given) ?? one.now.role);
       });
       const { y } = placing(all[0], scale, spec.scale === "log");
+      // One on the very bottom says nothing, and a setting can so be none.
       levelsNow.forEach((at, i) => {
-        mark(levels[i], "d", at >= scale.low && at <= scale.high ? `M0 ${y(at)}H${WIDTH}` : undefined);
+        mark(levels[i], "d", at > scale.low && at <= scale.high ? `M0 ${y(at)}H${WIDTH}` : undefined);
       });
       mark(node, "data-old", first.isOld ? "" : undefined);
       // With roles those decide the colours: an alarm that nothing on the graph shows would not be one.

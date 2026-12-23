@@ -9,6 +9,9 @@ use std::path::Path;
 /// each kind.
 pub type Picks<'a> = (&'a BTreeMap<String, String>, &'a BTreeMap<String, String>);
 
+/// The same for single pages of a screen, by their ids: these come before those that were chosen for all of it.
+pub type OnPages = BTreeMap<String, BTreeMap<String, String>>;
+
 /// Makes `doc`, which is `from`, the user's own with the id `to`. `kind` is the folder it is in, such as `screens`. `connections` says
 /// which ones a screen of a package can show.
 pub fn copied(
@@ -17,6 +20,7 @@ pub fn copied(
     (from, to): (&str, &str),
     doc: &mut Value,
     connections: Picks<'_>,
+    pages: &OnPages,
 ) {
     let package = from.split('/').next().unwrap_or_default();
     match kind {
@@ -34,26 +38,47 @@ pub fn copied(
             if package != "mine" {
                 let (chosen, only) = connections;
                 let known = Known::installed_of(root, |id| {
-                    let mut all = chosen.keys().chain(only.keys());
+                    let on_pages = pages.values().flat_map(BTreeMap::keys);
+                    let mut all = chosen.keys().chain(only.keys()).chain(on_pages);
                     // Its own widgets can read the plugin of another one.
                     id == package
                         || all
                             .any(|of| of.split_once('/').is_some_and(|(package, _)| package == id))
                 });
+                let of_pages = doc.get_mut("pages").and_then(Value::as_array_mut);
+                for page in of_pages.into_iter().flatten() {
+                    let Some(own) = page["id"].as_str().and_then(|id| pages.get(id)) else {
+                        continue;
+                    };
+                    let mut here = chosen.clone();
+                    here.extend(own.clone());
+                    let on_it = page.get_mut("cards").and_then(Value::as_array_mut);
+                    let on_it = on_it.into_iter().flatten();
+                    on_it
+                        .filter_map(Value::as_object_mut)
+                        .for_each(|card| connect(card, &known, (&here, only)));
+                    name(page, &names(&known, (&here, only)));
+                }
+                // What a page has by now stays.
                 cards(doc, &mut |card| connect(card, &known, connections));
-                let of = |known: &Known| {
-                    let own = pick(known, kind_of(known, None), connections)?;
-                    let id = &known.id;
-                    Some((format!("pkg.{id}.*."), format!("pkg.{id}.{own}.")))
-                };
-                name(doc, &known.iter().filter_map(of).collect::<Vec<_>>());
+                name(doc, &names(&known, connections));
             }
         }
         _ => {}
     }
 }
 
-/// A touch that shows the screen itself shows the copy. A widget and a theme can have the same name, so only that is looked at.
+/// What the values of each plugin are called with its connection, and what they are called in a package.
+fn names(known: &[Known], connections: Picks<'_>) -> Vec<(String, String)> {
+    let of = |known: &Known| {
+        let own = pick(known, kind_of(known, None), connections)?;
+        let id = &known.id;
+        Some((format!("pkg.{id}.*."), format!("pkg.{id}.{own}.")))
+    };
+    known.iter().filter_map(of).collect()
+}
+
+/// A touch that shows the screen itself shows the copy, and an alert for it is for that. A widget and a theme can have the same name, so only that is looked at.
 fn itself(value: &mut Value, from: &str, to: &str) {
     match value {
         Value::Array(all) => all.iter_mut().for_each(|v| itself(v, from, to)),
@@ -61,6 +86,9 @@ fn itself(value: &mut Value, from: &str, to: &str) {
             for (key, value) in map {
                 if key == "screen" && value == from {
                     *value = to.into();
+                } else if let ("screens", Value::Array(all)) = (key.as_str(), &mut *value) {
+                    let its = all.iter_mut().filter(|name| **name == from);
+                    its.for_each(|name| *name = to.into());
                 } else {
                     itself(value, from, to);
                 }

@@ -144,6 +144,14 @@
     },
     "island": {
       "$ref": "island.schema.json"
+    },
+    "alerts": {
+      "type": "array",
+      "items": {
+        "$ref": "alert.schema.json"
+      },
+      "description": "Only in a package: alerts that go with the screen. Whoever uses it is asked, and then they are among their own. One for this screen alone names it in screens.",
+      "maxItems": 300
     }
   },
   "required": [
