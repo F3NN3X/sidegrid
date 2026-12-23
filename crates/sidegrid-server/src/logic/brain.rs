@@ -38,10 +38,8 @@ pub enum Act {
         page: String,
     },
     EndTry,
-    /// Locks the page, or unlocks it when it is locked.
-    Lock,
-    /// Does nothing when it isn't locked.
-    Unlock,
+    /// Locks the page or unlocks it; None: the other way than it is.
+    Lock(Option<bool>),
     Next,
     Back,
     Dim(f64),
@@ -53,6 +51,8 @@ pub enum Act {
     /// The other way than it is.
     TurnMute(Option<f64>),
     Seen(String),
+    /// Everything that the display shows, or without one everything that is open. There can be nothing.
+    SeenAll,
     Test(String),
 }
 
@@ -61,7 +61,12 @@ impl Act {
     fn is_on_desk(&self) -> bool {
         !matches!(
             self,
-            Self::Mute(_) | Self::Unmute | Self::TurnMute(_) | Self::Seen(_) | Self::Test(_)
+            Self::Mute(_)
+                | Self::Unmute
+                | Self::TurnMute(_)
+                | Self::Seen(_)
+                | Self::SeenAll
+                | Self::Test(_)
         )
     }
 }
@@ -75,6 +80,8 @@ pub enum No {
     Locked,
     /// The display is set to show one page only.
     Fixed,
+    /// There is no island where this one is to be shown or hidden.
+    Island,
     /// It can't be asked now.
     Busy,
 }
@@ -218,19 +225,27 @@ impl Brain {
             .try_for_each(|act| self.one(display, act, known, time))
     }
 
-    /// Whether all of it can be done, each on the screen that the ones before it leave there. Asked of all displays, it is enough that
+    /// Whether all of it can be done, each on the screen and the page that the ones before it leave there. Asked of all displays, it is enough that
     /// one of them can.
     fn can(&self, display: Option<&str>, acts: &[Act]) -> Result<(), No> {
         let desks = self.desks.iter();
         let desks = desks.filter(|desk| display.is_none_or(|id| desk.id == id));
-        let mut desks: Vec<_> = desks.map(|desk| (desk, desk.screen.clone())).collect();
+        let mut desks: Vec<_> = desks.map(|desk| (desk, desk.at())).collect();
         if desks.is_empty() && display.is_some() {
+            return Err(No::Missing);
+        }
+        let alerts = &self.found.alerts.alerts;
+        let has = |id: &String| alerts.iter().any(|alert| alert.id.as_str() == id);
+        if acts
+            .iter()
+            .any(|act| matches!(act, Act::Test(id) if !has(id)))
+        {
             return Err(No::Missing);
         }
         for act in acts.iter().filter(|act| act.is_on_desk()) {
             let mut done = Err(No::Missing);
-            for (desk, screen) in &mut desks {
-                match desk.can(act, screen, &self.found) {
+            for (desk, at) in &mut desks {
+                match desk.can(act, at, &self.found) {
                     Ok(()) => done = Ok(()),
                     Err(why) if done.is_err() => done = Err(why),
                     Err(_) => {}
@@ -280,6 +295,18 @@ impl Brain {
                 }
                 out
             }
+            Act::SeenAll => {
+                let of_it = |id: &str| {
+                    let desk = self.desks.iter().find(|desk| desk.id == id);
+                    desk.map(|desk| desk.shown.clone()).unwrap_or_default()
+                };
+                let open = || self.alerts.showing().iter().map(|a| a.id.clone());
+                for id in display.map_or_else(|| open().collect(), of_it) {
+                    // One can be over by now.
+                    let _ = self.one(display, &Act::Seen(id), known, time);
+                }
+                return Ok(());
+            }
             act => {
                 self.on_desks(display, act, known, now);
                 return Ok(());
@@ -298,8 +325,7 @@ impl Brain {
     fn on_desks(&mut self, display: Option<&str>, act: &Act, known: &Known, now: u64) {
         let is_it = |desk: &&mut Desk| display.is_none_or(|id| desk.id == id);
         for desk in self.desks.iter_mut().filter(is_it) {
-            let mut screen = desk.screen.clone();
-            if desk.can(act, &mut screen, &self.found).is_err() {
+            if desk.can(act, &mut desk.at(), &self.found).is_err() {
                 continue;
             }
             match act {
@@ -312,8 +338,7 @@ impl Brain {
                 Act::EndWait if self.decides => desk.end_wait(known, now),
                 Act::Try { page, .. } => desk.try_out(page, now),
                 Act::EndTry => desk.end_try(),
-                Act::Lock => desk.lock(now),
-                Act::Unlock if desk.is_locked_now() => desk.lock(now),
+                Act::Lock(on) if *on != Some(desk.is_locked_now()) => desk.lock(now),
                 Act::Next => desk.turn(true, now),
                 Act::Back => desk.turn(false, now),
                 Act::Dim(brightness) => desk.dim(*brightness, now),
@@ -370,7 +395,9 @@ impl Brain {
             out = self.alerts.look(clock(time), &Seen(known));
             self.keep_away(&mut out, time.now);
         }
-        let mut next = out.next.into_iter().chain(again).min();
+        // That a mute is over is told, also when no alert waits for it.
+        let muted = self.muted.filter(|until| *until > time.now);
+        let mut next = out.next.into_iter().chain(again).chain(muted).min();
         self.happened(out, time);
         let (showing, open) = (self.alerts.showing(), self.alerts.open());
         let mut told = Vec::new();

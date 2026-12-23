@@ -1,11 +1,11 @@
-//! What the alerts said, the last 200, also those of before the server started. It is written soon after a change, and only to its own file:
+//! What the alerts said, the last 200 and a few that were only tried out, also those of before the server started. It is written soon after a change, and only to its own file:
 //! an alert can say what is nobody else's business, so none of it is in the log or in a backup.
 use super::carried::{Carried, Was};
 use super::time::Time;
 use super::told;
 use crate::store::Store;
 use serde_json::{Value, json};
-use sidegrid_logic::alerts::{HISTORY, Row};
+use sidegrid_logic::alerts::{Row, trim};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -98,7 +98,7 @@ impl History {
     }
 
     fn told(&mut self) {
-        self.kept.truncate(HISTORY);
+        trim(&mut self.kept, |kept| kept.row["test"] == true);
         self.rows = Arc::new(self.kept.iter().map(|kept| kept.row.clone()).collect());
     }
 

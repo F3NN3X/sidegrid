@@ -19,7 +19,7 @@ import type {
 } from "../formats/types.ts";
 import { type Lost, useLost } from "./lost.ts";
 import { Marks } from "./marks/marks.tsx";
-import { useNightly } from "./nightly.ts";
+import { loadAgain, useNightly } from "./nightly.ts";
 import { Did } from "./panel/did.ts";
 import { Fault } from "./panel/fault.tsx";
 import { seldom } from "./seldom.ts";
@@ -100,6 +100,7 @@ function useShown(gone: () => void) {
     connection.on("island", setIsland);
     connection.on("power", setPower);
     connection.on("pair", gone);
+    connection.on("reload", () => void loadAgain());
     connection.on("asks", ({ asks }) => setAsks(asks));
     connection.on("moved", ({ to }) => follow(to));
     connection.onStatus((status) => {

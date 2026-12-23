@@ -78,6 +78,14 @@ test("a display is let in by its code, and shows what the rules, a finger and th
   await alert.getByRole("button", { name: "Seen" }).click();
   await expect(alert).toBeHidden();
 
+  // Told to load anew, it does so once.
+  await page.evaluate(() => document.documentElement.setAttribute("data-before", ""));
+  const headers = { Authorization: `Bearer ${token}` };
+  const control = `${new URL(server.display()).origin}/api/control`;
+  expect((await page.request.post(control, { headers, data: { reload: true } })).status()).toBe(204);
+  await expect(page.locator("html[data-before]")).toHaveCount(0);
+  await expect(shown("one")).toBeVisible();
+
   // It is back by itself, at the page the rules say, and what still holds is said once more.
   await server.kill();
   await expect(page.getByText("Not connected.")).toBeVisible({ timeout: 15_000 });

@@ -13,8 +13,9 @@ use sidegrid_formats::types::{
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-/// How many alerts the history keeps.
-pub const HISTORY: usize = 200;
+/// How many alerts the history keeps, and how many beside them that were only tried out: those never push out a real one.
+const HISTORY: usize = 200;
+const TESTS: usize = 10;
 /// Seconds an alert stays when nothing says.
 const SECONDS: f64 = 8.0;
 /// Milliseconds a one-off stays in the list after its seconds, whether a display showed it or not.
@@ -312,6 +313,20 @@ fn plain(text: &str) -> String {
     text.replace('{', "(").replace('}', ")")
 }
 
+/// Leaves of a history, the newest first, as many as it keeps.
+pub fn trim<T>(rows: &mut Vec<T>, is_test: impl Fn(&T) -> bool) {
+    let (mut tests, mut real) = (0, 0);
+    rows.retain(|row| {
+        let (count, most) = if is_test(row) {
+            (&mut tests, TESTS)
+        } else {
+            (&mut real, HISTORY)
+        };
+        *count += 1;
+        *count <= most
+    });
+}
+
 impl Machine {
     pub fn new(config: Alerts) -> Self {
         Self {
@@ -361,7 +376,7 @@ impl Machine {
         })
     }
 
-    /// The last 200, the newest first.
+    /// The last 200 and the last 10 tests, the newest first.
     pub fn history(&self) -> &[Row] {
         &self.history
     }
@@ -520,7 +535,7 @@ impl Machine {
                 test,
             },
         );
-        self.history.truncate(HISTORY);
+        trim(&mut self.history, |row| row.test);
         if kept && let Some(notice) = notice {
             self.notices.insert(id.clone(), notice.clone());
         }

@@ -58,6 +58,20 @@ pub struct Desk {
     pub(super) shown: Vec<String>,
 }
 
+/// What a display shows, as far as what is asked of it has got.
+pub struct At {
+    screen: Option<Arc<Screen>>,
+    page: String,
+}
+
+/// The page after this one, or before it, all the way round.
+fn beside(screen: &Screen, page: &str, on: bool) -> Option<String> {
+    let count = screen.pages.len();
+    let at = screen.pages.iter().position(|p| p.id == page).unwrap_or(0);
+    let to = if on { at + 1 } else { at + count.max(1) - 1 };
+    Some(screen.pages.get(to % count.max(1))?.id.clone())
+}
+
 fn no_island() -> Island {
     serde_json::from_value(json!({ "off": true })).expect("an island that is off has its shape")
 }
@@ -176,16 +190,20 @@ impl Desk {
 
     /// The stage knows which screen it is on, and whether that has an island on this page.
     pub(super) fn stand(&mut self) {
-        let has_island = self.display["island"] != false
-            && !self.hidden
-            && self.screen.as_ref().is_some_and(|screen| {
-                let page = screen.pages.iter().find(|p| p.id == self.page());
-                screen.island.as_ref().is_some_and(|i| i.off != Some(true))
-                    && page.is_none_or(|p| p.island)
-            });
+        let has_island = !self.hidden && self.can_have_island(self.screen.as_deref(), self.page());
         self.has_island = has_island;
         let name = self.name().to_string();
         self.stage.set(&name, has_island);
+    }
+
+    /// Whether there is an island on this page, unless somebody hid it.
+    fn can_have_island(&self, screen: Option<&Screen>, page: &str) -> bool {
+        self.display["island"] != false
+            && screen.is_some_and(|screen| {
+                let page = screen.pages.iter().find(|p| p.id == page);
+                screen.island.as_ref().is_some_and(|i| i.off != Some(true))
+                    && page.is_none_or(|p| p.island)
+            })
     }
 
     pub(super) fn is_for(&self, alert: &Shown) -> bool {
@@ -277,13 +295,28 @@ impl Desk {
         }
     }
 
-    /// Whether it can do this while it shows this screen. A screen that is chosen takes the place of that one.
-    pub fn can(
-        &self,
-        act: &Act,
-        screen: &mut Option<Arc<Screen>>,
-        found: &Found,
-    ) -> Result<(), No> {
+    pub fn at(&self) -> At {
+        At {
+            screen: self.screen.clone(),
+            page: self.page().to_string(),
+        }
+    }
+
+    /// The page this screen begins with when it takes the place of what is shown.
+    fn first(&self, at: &At) -> String {
+        let Some(screen) = at.screen.as_ref().filter(|s| s.name != self.name()) else {
+            return at.page.clone();
+        };
+        let set = self.display["page"].as_str();
+        let set = set.or(self.locks.get(&screen.name).map(String::as_str));
+        let set = set.filter(|page| screen.pages.iter().any(|p| p.id == *page));
+        let first = screen.pages.first().map(|page| page.id.as_str());
+        set.or(first).unwrap_or_default().to_string()
+    }
+
+    /// Whether it can do this while it shows this. What is chosen takes the place of that.
+    pub fn can(&self, act: &Act, at: &mut At, found: &Found) -> Result<(), No> {
+        let screen = &mut at.screen;
         let has = |page: &str| {
             let mut pages = screen.iter().flat_map(|s| &s.pages);
             pages.any(|p| p.id == page)
@@ -291,10 +324,15 @@ impl Desk {
         match act {
             Act::Screen(Some(name)) => {
                 *screen = Some(Arc::clone(found.screens.get(name).ok_or(No::Missing)?));
+                at.page = self.first(at);
             }
             Act::Screen(None) => {
                 let own = self.own.as_ref().and_then(|own| found.screens.get(own));
                 *screen = own.or_else(|| found.screens.get(&found.usual)).cloned();
+                at.page = self.first(at);
+            }
+            Act::Island(_) if !self.can_have_island(screen.as_deref(), &at.page) => {
+                return Err(No::Island);
             }
             Act::Try { screen: of, page } => {
                 if screen.as_ref().is_none_or(|s| s.name != *of) || !has(page) {
@@ -312,6 +350,14 @@ impl Desk {
                 if screen.as_ref().is_some_and(|s| self.is_locked(&s.name)) {
                     return Err(No::Locked);
                 }
+                at.page = match act {
+                    Act::Page { page, .. } => page.clone(),
+                    _ => {
+                        let on = matches!(act, Act::Next);
+                        let next = screen.as_ref().and_then(|s| beside(s, &at.page, on));
+                        next.unwrap_or_default()
+                    }
+                };
             }
             _ => {}
         }
@@ -326,13 +372,10 @@ impl Desk {
 
     /// The page after this one, or before it, all the way round.
     pub fn turn(&mut self, on: bool, now: u64) {
-        let Some(screen) = self.screen.clone().filter(|s| !s.pages.is_empty()) else {
-            return;
-        };
-        let (count, page) = (screen.pages.len(), self.page());
-        let at = screen.pages.iter().position(|p| p.id == page).unwrap_or(0);
-        let to = if on { at + 1 } else { at + count - 1 } % count;
-        self.choose(&screen.pages[to].id, Why::Key, now);
+        let screen = self.screen.as_ref();
+        if let Some(page) = screen.and_then(|screen| beside(screen, self.page(), on)) {
+            self.choose(&page, Why::Key, now);
+        }
     }
 
     /// Shows another screen; None: its own again.

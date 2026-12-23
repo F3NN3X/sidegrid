@@ -31,11 +31,9 @@ pub enum Caller {
     /// The app or the studio on this PC, with the token.
     App,
     /// A display, with the hash of the key it showed.
-    Display {
-        id: String,
-        key: String,
-    },
-    Remote(String),
+    Display { id: String, key: String },
+    /// The same for a remote.
+    Remote { id: String, key: String },
 }
 
 /// Why nobody was let in.
@@ -65,6 +63,8 @@ struct Known {
     /// The keys, as they are kept, of whoever was sent away while a file could not be written. They are good for nothing, whatever
     /// the file says once it can be read.
     gone: HashSet<String>,
+    /// The remotes' file can still have one that was sent away.
+    is_behind: bool,
     /// The windows that were sent away, as they were, until their file says so too: else the app opens them again.
     sent: Vec<Value>,
     /// The port where the server is, all that are its own by now, and the one where each key was shown last, as it is kept.
@@ -183,6 +183,7 @@ impl Displays {
     /// Reads the displays again. While their file can't be read they stay as they were. Whether they are others now.
     pub fn read(&self) -> bool {
         let _files = lock(&self.files);
+        self.catch_up();
         let Ok(found) = self.store.read(&doc()) else {
             return false;
         };
@@ -235,8 +236,7 @@ impl Displays {
     /// From here on these are the displays, and every connection of one that isn't among them any more ends.
     fn put(&self, displays: Vec<Value>) {
         lock(&self.known).displays = Arc::new(displays);
-        let connections = &self.values.connections;
-        connections.keep(|id, key| self.has(id, key));
+        self.end_others();
     }
 
     fn has(&self, id: &str, key: &str) -> bool {
@@ -258,7 +258,11 @@ impl Displays {
         match caller {
             Caller::App => true,
             Caller::Display { id, key } => self.has(id, key),
-            Caller::Remote(id) => lock(&self.known).remotes.iter().any(|r| r.id == *id),
+            Caller::Remote { id, key } => {
+                let known = lock(&self.known);
+                let mut all = known.remotes.iter();
+                all.any(|r| r.id == *id && keys::same(&r.key, key))
+            }
         }
     }
 
@@ -280,7 +284,10 @@ impl Displays {
         }
         for remote in &known.remotes {
             if keys::same(&remote.key, &hash) {
-                found = Some(Caller::Remote(remote.id.clone()));
+                found = Some(Caller::Remote {
+                    id: remote.id.clone(),
+                    key: hash.clone(),
+                });
             }
         }
         found

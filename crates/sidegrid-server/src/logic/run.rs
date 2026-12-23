@@ -163,6 +163,7 @@ impl Run {
             logic,
             values,
         };
+        run.logic.choose(run.files.choices());
         run.known.read(names_of(&run.files.found), &run.values);
         run.look();
         Some(run)
@@ -334,6 +335,7 @@ impl Run {
                     }
                 }
                 self.files = files;
+                self.logic.choose(self.files.choices());
             }
             None => log::say("the displays and their screens could not be read"),
         }
@@ -389,8 +391,12 @@ impl Run {
         let is_other = own.open != alerts.open
             || !Arc::ptr_eq(&own.history, &alerts.history)
             || !self.has_told;
+        let is_counted = own.open.len() != alerts.open.len() || own.muted != alerts.muted;
         *own = alerts;
         drop(own);
+        if is_counted {
+            self.logic.changed.send_replace(());
+        }
         self.logic.tell(looked.told);
         if is_other {
             self.has_told = true;

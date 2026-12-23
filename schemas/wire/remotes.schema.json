@@ -19,12 +19,17 @@
           "since": {
             "type": "string",
             "description": "When it was paired, such as 2026-01-31T18:30:00Z."
+          },
+          "connected": {
+            "type": "boolean",
+            "description": "It has a live connection now."
           }
         },
         "required": [
           "id",
           "title",
-          "since"
+          "since",
+          "connected"
         ],
         "additionalProperties": false
       }

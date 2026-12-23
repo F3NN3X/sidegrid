@@ -24,6 +24,7 @@ export type DisplayEvent =
   | "island"
   | "power"
   | "pair"
+  | "reload"
   | "asks"
   | "files"
   | "moved"

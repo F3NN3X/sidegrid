@@ -72,7 +72,8 @@ interface Props {
 function OnDisplay({ display, own, file, onNow }: Props) {
   const { id, title, page, pages, screen: name } = display;
   const screen = useAround()?.screens.get(name ?? "")?.doc;
-  const hasIsland = own?.island !== false && screen?.island !== undefined && !screen.island.off;
+  const isWithout = screen?.pages.find((one) => one.id === page)?.island === false;
+  const hasIsland = own?.island !== false && screen?.island !== undefined && !screen.island.off && !isWithout;
   const setRules = (rules: false | undefined) =>
     file.change((doc) => ({
       ...doc,

@@ -621,6 +621,18 @@ fn the_history_keeps_the_last_200_newest_first() {
     assert!(m.history()[0].started > m.history()[199].started);
     assert_eq!(m.history()[0].ended, None);
     assert_eq!(m.history()[1].ended, Some(229 * S));
+    // Trying one out pushes none of them out.
+    let real = m.history().to_vec();
+    for i in 230..500 {
+        m.test(utc(i * S), "a", &world);
+    }
+    let (tests, kept): (Vec<_>, Vec<_>) = m.history().iter().cloned().partition(|row| row.test);
+    assert_eq!((tests.len(), tests[0].started), (10, 499 * S));
+    assert!(
+        real.iter()
+            .map(|row| &row.id)
+            .eq(kept.iter().map(|row| &row.id))
+    );
 }
 
 #[test]

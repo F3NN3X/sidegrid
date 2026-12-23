@@ -92,6 +92,10 @@ impl From<No> for Wrong {
                 let say = "This display is set to show one page only.";
                 Self::new(StatusCode::CONFLICT, "fixed", say)
             }
+            No::Island => {
+                let say = "There is no island here: the screen or its page has none, or it is off for this display.";
+                Self::new(StatusCode::CONFLICT, "island", say)
+            }
             No::Busy => {
                 let say = "Too much is asked at once. Try again in a moment.";
                 Self::new(StatusCode::SERVICE_UNAVAILABLE, "busy", say)

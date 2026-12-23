@@ -78,7 +78,12 @@ const answers = (displays, screens, more) => ({
   ...more,
 });
 const usual = answers(three, own, {
-  "/api/remotes": { remotes: [{ id: "phone", title: "Phone", since: "2026-01-31T18:30:00Z" }] },
+  "/api/remotes": {
+    remotes: [
+      { id: "phone", title: "Phone", since: "2026-01-31T18:30:00Z", connected: true },
+      { id: "desk", title: LONG, since: "2026-02-28T07:05:00Z", connected: false },
+    ],
+  },
 });
 const monitors = [
   { title: "Example 32", path: "a", main: true, shared: false, width: 3840, height: 2160 },
@@ -161,6 +166,11 @@ export const states = [
   { name: "none", answers: none, until: text("No display yet") },
   { name: "one", answers: answers([three[0]], { desk: own.desk }), until, open },
   { name: "usual", ...usually },
+  {
+    name: "remotes",
+    ...usually,
+    open: (p) => p.getByRole("button", { name: "Send away" }).last().scrollIntoViewIfNeeded(),
+  },
   { name: "display", at: "screens/display/desk", ...usually },
   { name: "away", at: "screens/display/kitchen", ...usually },
   {

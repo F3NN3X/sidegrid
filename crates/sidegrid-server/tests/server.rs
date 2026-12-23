@@ -98,6 +98,17 @@ fn every_route_refuses_who_it_should() {
     let remote = format!("Bearer {}", server.pair("remotes"));
     let routes = table();
     assert!(routes.len() > 10);
+    // All that a remote can do. Another one here is another thing that whoever has its key can do.
+    let of_remotes = routes.iter().filter(|route| route.who == Who::Control);
+    let of_remotes: Vec<_> = of_remotes
+        .map(|route| (route.method.as_str(), route.path))
+        .collect();
+    let all = [
+        ("GET", "/api/control"),
+        ("GET", "/api/control/live"),
+        ("POST", "/api/control"),
+    ];
+    assert_eq!(of_remotes, all);
     for route in &routes {
         let path = route
             .path
@@ -145,6 +156,10 @@ fn every_route_refuses_who_it_should() {
             }
             Who::Control => {
                 refused(&[], 401, "paired");
+                refused(&[("Authorization", "Bearer 0")], 401, "paired");
+                if method == "POST" {
+                    refused(&[remote], 400, "request");
+                }
                 refused(&[display], 403, "not-yours");
             }
             Who::Hook => {
