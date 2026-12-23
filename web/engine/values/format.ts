@@ -218,7 +218,8 @@ export function format(value: number, way: Way, units: Units, now: number): Writ
       return [text, own.replace("K", "k")];
     }
     case "Wh": {
-      const [text, own] = scaled(size, 1000, "Wh", 0, wanted);
+      const few = Math.abs(size) < 10 && !Number.isInteger(size) ? short(size) : undefined;
+      const [text, own] = scaled(size, 1000, "Wh", 0, wanted ?? few);
       return [text, own.replace("K", "k")];
     }
     case "Hz":

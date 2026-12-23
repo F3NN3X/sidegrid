@@ -212,7 +212,7 @@ const railed = screen(
           { id: "lock", title: "Lock", icon: "lock", labels: true, tap: { do: "screen.lock" }, badge: "clock.day" },
           {
             id: "long",
-            key: LONG.slice(0, 40),
+            title: LONG.slice(0, 40),
             icon: { letters: "LG" },
             labels: true,
             plate: "contrast",
