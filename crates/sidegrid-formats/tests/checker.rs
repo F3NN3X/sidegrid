@@ -2158,17 +2158,18 @@ fn a_command_says_what_it_can_do_without_where_it_sends_it() {
     for (send, at) in sent {
         for (word, warns) in &cases {
             let mut doc = old.clone();
-            let mut send = send.clone();
-            send["method"] = json!("POST");
             doc["commands"]["pause"]["with"] = json!({ "word": word, "unused": "text" });
-            doc["commands"]["pause"]["send"] = send;
+            doc["commands"]["pause"]["send"] = send.clone();
+            doc["commands"]["pause"]["send"]["method"] = json!("POST");
             fs::write(&path, doc.to_string()).expect("changed");
             let report = check_package_with(&dir, &lab(), &setup());
             let of_command = |f: &&sidegrid_formats::Finding| f.at.starts_with("commands.pause");
             let found: Vec<_> = report.findings.iter().filter(of_command).collect();
             let found: Vec<_> = found.iter().map(|f| (f.at.as_str(), f.level)).collect();
             let at = format!("commands.pause.{at}");
-            let wanted = warns.then_some((at.as_str(), Level::Warning));
+            // A part of the address can't be left out, whatever is said.
+            let is_step = send["path"] == "api/{word}/restart" && word["required"] == false;
+            let wanted = (*warns || is_step).then_some((at.as_str(), Level::Warning));
             assert_eq!(
                 found,
                 wanted.into_iter().collect::<Vec<_>>(),

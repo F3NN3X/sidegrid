@@ -784,12 +784,24 @@ fn command(
         .filter(|(_, parameter)| parameter.get("required").is_none())
         .map(|(name, _)| name.as_str())
         .collect();
+    // A part of an address can't be left out: without it the command isn't sent, whatever the parameter says.
+    let path = send.get("path").and_then(Value::as_str).unwrap_or_default();
+    let steps = braces(path.split('?').next().unwrap_or_default());
+    let steps: BTreeSet<&str> = steps.into_iter().collect();
+    for (name, parameter) in with.into_iter().flatten() {
+        if steps.contains(name.as_str()) && parameter.get("required") != Some(&Value::Bool(true)) {
+            sink.warning(
+                Rule::Meaning,
+                &join(&at, "send.path"),
+                format!("the address needs \"{name}\", so the command isn't sent without it"),
+                format!("give \"{name}\" \"required\": true, so that a widget without it is told"),
+            );
+        }
+    }
     for (here, text) in texts {
         filled(text, &fields, &given, &here, sink);
-        for name in braces(text)
-            .into_iter()
-            .filter(|name| unsaid.contains(name))
-        {
+        let is_unsaid = |name: &&str| unsaid.contains(name) && !steps.contains(name);
+        for name in braces(text).into_iter().filter(is_unsaid) {
             sink.warning(
                 Rule::Meaning,
                 &here,
