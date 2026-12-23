@@ -326,7 +326,7 @@ It is one of:
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
 | `type` | `text`, `number` or `bool` | What it takes. | yes |
-| `required` | `true` or `false` | true: the command isn't sent without it. Left out: it does without. | no |
+| `required` | `true` or `false` | true: the command isn't sent without it. false: it does without. Left out: the same as false, and the checker asks about it when send uses it. | no |
 | `about` | text | What it is. | no |
 
 ## SendRequest

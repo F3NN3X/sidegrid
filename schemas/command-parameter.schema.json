@@ -25,7 +25,7 @@
         },
         "required": {
           "type": "boolean",
-          "description": "true: the command isn't sent without it. Left out: it does without."
+          "description": "true: the command isn't sent without it. false: it does without. Left out: the same as false, and the checker asks about it when send uses it."
         },
         "about": {
           "type": "string",

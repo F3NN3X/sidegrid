@@ -775,7 +775,27 @@ fn command(
             "give it another name",
         );
     }
+    let with = command.get("with").and_then(Value::as_object);
+    // A field of a body or a form that has nothing to say is left out, and in a longer text nothing is written there. Whether the server
+    // still does what was meant only its author knows, so they say it.
+    let unsaid: BTreeSet<&str> = with
+        .into_iter()
+        .flatten()
+        .filter(|(_, parameter)| parameter.get("required").is_none())
+        .map(|(name, _)| name.as_str())
+        .collect();
     for (here, text) in texts {
         filled(text, &fields, &given, &here, sink);
+        for name in braces(text)
+            .into_iter()
+            .filter(|name| unsaid.contains(name))
+        {
+            sink.warning(
+                Rule::Meaning,
+                &here,
+                format!("\"{name}\" doesn't say whether the command can do without it, so it is also sent with nothing there"),
+                format!("give \"{name}\" \"required\": true, or false when the server does the right thing without it"),
+            );
+        }
     }
 }

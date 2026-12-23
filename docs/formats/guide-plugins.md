@@ -77,7 +77,7 @@ A widget in the same package then reads the values as `this.cpu`, `this.name` an
 - A list value declares every field of its items and names the one that names an item with `key`. Call no field `key` or `from`: when a card shows several connections, Sidegrid writes those two into every row itself.
 - An ask waits for another one with `after`, and a request the plugin can do without has `"mayFail": true`. A command names in `refresh` the asks that are done again after it.
 - A name with `*` in it, such as `temp.*`, stands for values that come in kinds; publish only the kinds you have.
-- A command is a `commands` entry: the app sends it, so what it does can be read in `plugin.json`. Say with `confirm` whether it has to be held or touched twice.
+- A command is a `commands` entry: the app sends it, so what it does can be read in `plugin.json`. Say with `confirm` whether it has to be held or touched twice. What it is given `with` can be missing unless it says `"required": true`; then its field is left out of what is sent, so write `"required": false` only when the server does the right thing without it.
 
 ## When a server asks for more
 

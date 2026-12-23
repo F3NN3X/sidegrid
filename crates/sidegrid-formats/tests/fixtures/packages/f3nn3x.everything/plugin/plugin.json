@@ -200,8 +200,8 @@
       "connection": "box",
       "with": {
         "node": { "type": "text", "required": true },
-        "count": { "type": "number", "about": "How many times." },
-        "force": "bool"
+        "count": { "type": "number", "required": false, "about": "How many times." },
+        "force": { "type": "bool", "required": false }
       },
       "confirm": "hold",
       "send": {
@@ -220,7 +220,7 @@
     "pause": {
       "title": "Pause an item",
       "connection": "vault",
-      "with": { "item": { "type": "text", "required": true }, "reason": "text" },
+      "with": { "item": { "type": "text", "required": true }, "reason": { "type": "text", "required": false } },
       "send": { "method": "POST", "path": "api/pause", "form": { "ids": "{item}", "reason": "{reason}" } },
       "done": { "at": "status", "is": true, "why": "error" },
       "refresh": "vault"

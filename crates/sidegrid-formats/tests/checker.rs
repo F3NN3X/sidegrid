@@ -2124,6 +2124,61 @@ fn a_package_opens_no_screen_that_it_does_not_have() {
     assert_eq!(found.map(|f| f.level), Some(Level::Error));
 }
 
+/// As a word, or with only a type, a parameter can be missing without its author having thought of it.
+#[test]
+fn a_command_says_what_it_can_do_without_where_it_sends_it() {
+    let root = std::env::temp_dir().join(format!("sidegrid-without-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let dir = root.join("f3nn3x.everything");
+    copy_all(&everything(), &dir);
+    let path = dir.join("plugin/plugin.json");
+    let old = read(&path);
+    let sent = [
+        (json!({ "path": "api/{word}/restart" }), "send.path"),
+        (json!({ "path": "api/restart?box={word}" }), "send.path"),
+        (
+            json!({ "path": "api", "body": { "a": [{ "id": "{word}" }] } }),
+            "send.body.a[0].id",
+        ),
+        (
+            json!({ "path": "api", "body": { "id": "a{word}" } }),
+            "send.body.id",
+        ),
+        (
+            json!({ "path": "api", "form": { "id": "{word}" } }),
+            "send.form.id",
+        ),
+    ];
+    let cases = [
+        (json!("text"), true),
+        (json!({ "type": "text", "about": "A word." }), true),
+        (json!({ "type": "text", "required": false }), false),
+        (json!({ "type": "text", "required": true }), false),
+    ];
+    for (send, at) in sent {
+        for (word, warns) in &cases {
+            let mut doc = old.clone();
+            let mut send = send.clone();
+            send["method"] = json!("POST");
+            doc["commands"]["pause"]["with"] = json!({ "word": word, "unused": "text" });
+            doc["commands"]["pause"]["send"] = send;
+            fs::write(&path, doc.to_string()).expect("changed");
+            let report = check_package_with(&dir, &lab(), &setup());
+            let of_command = |f: &&sidegrid_formats::Finding| f.at.starts_with("commands.pause");
+            let found: Vec<_> = report.findings.iter().filter(of_command).collect();
+            let found: Vec<_> = found.iter().map(|f| (f.at.as_str(), f.level)).collect();
+            let at = format!("commands.pause.{at}");
+            let wanted = warns.then_some((at.as_str(), Level::Warning));
+            assert_eq!(
+                found,
+                wanted.into_iter().collect::<Vec<_>>(),
+                "{word} {doc}"
+            );
+        }
+    }
+    let _ = fs::remove_dir_all(&root);
+}
+
 /// A theme can go, or lose a palette or an option, after the user chose it: that may not keep their screen from being saved. Nobody
 /// takes one out of a package after it was checked, so there it is a mistake.
 #[test]
