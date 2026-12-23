@@ -455,6 +455,7 @@ mod tests {
             // With 0 nobody else can even read it.
             let mut open = File::options();
             let Ok(holder) = open.read(true).share_mode(0).open(&files[held]) else {
+                let _ = fs::remove_dir_all(&root);
                 continue;
             };
             for _ in 0..2 {

@@ -5,7 +5,7 @@ use crate::history::History as Readings;
 use serde_json::json;
 use sidegrid_sources::{Context, Host, Reading, Source, State};
 use std::collections::BTreeSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// The timer, in this state after this long. Like the real ones it says that it reads before it has read anything.
 pub struct Late(pub Duration, pub &'static str);
@@ -30,10 +30,29 @@ impl Source for Late {
     }
 }
 
+/// A folder that goes when nothing uses it any more.
+#[derive(Default)]
+pub struct Root(PathBuf);
+
+impl std::ops::Deref for Root {
+    type Target = Path;
+
+    fn deref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for Root {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
 /// A data folder and what goes with it.
 pub struct World {
-    pub root: PathBuf,
     pub parts: Parts,
+    /// After the parts, which hold the history's file.
+    pub root: Root,
 }
 
 impl World {
@@ -41,10 +60,10 @@ impl World {
         let root =
             std::env::temp_dir().join(format!("sidegrid-logic-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
-        Self::on(root, sources)
+        Self::on(Root(root), sources)
     }
 
-    pub fn on(root: PathBuf, sources: &[Arc<dyn Source>]) -> Self {
+    pub fn on(root: Root, sources: &[Arc<dyn Source>]) -> Self {
         let store = Arc::new(Store::open(&root, "2.0.0"));
         let readings = Arc::new(Readings::open(Arc::clone(&store)));
         let values = Values::new(Arc::clone(&store), readings, sources);
@@ -54,7 +73,7 @@ impl World {
             values,
             displays,
         };
-        Self { root, parts }
+        Self { parts, root }
     }
 
     pub fn put(&self, file: &str, doc: &Value) {
@@ -102,12 +121,6 @@ impl World {
         let values = &self.parts.values;
         values.publish("timer", vec![Reading::new("timer.state", state)]);
         values.state("timer", State::Ok { note: None });
-    }
-}
-
-impl Drop for World {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.root);
     }
 }
 
