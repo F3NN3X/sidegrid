@@ -87,9 +87,9 @@ const cardsOf = ({ pages }: Pick<Screen, "pages">) => pages.flatMap(({ cards }) 
 const without = ({ at: _, ...card }: Card) => card;
 const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id);
 
-it("has every card of a thousand screens in another size, none on another and none too small", () => {
+it("has every card of 1,200 screens in another size, none on another and none too small", () => {
   const seen = { arranged: 0, split: 0, small: 0 };
-  for (let n = 0; n < 1000; n++) {
+  for (let n = 0; n < 1200; n++) {
     const from = madeUp(n);
     const [before, size] = [structuredClone(from), sizeOf()];
     const found = arrange(from, size, widgets);
