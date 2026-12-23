@@ -24,6 +24,7 @@ mod library;
 pub mod limits;
 mod live;
 mod logs;
+mod market;
 mod monitors;
 mod network;
 mod outside_picture;
@@ -57,6 +58,7 @@ use crate::displays::{Caller, Displays};
 use crate::history::History;
 use crate::listen::Way;
 use crate::logic::Logic;
+use crate::market::Shop;
 use crate::outside::Outside;
 use crate::packages::Packages;
 use crate::plugins::Plugins;
@@ -95,6 +97,7 @@ pub struct Shared {
     pub history: Arc<History>,
     pub displays: Arc<Displays>,
     pub logic: Arc<Logic>,
+    pub market: Shop,
     pub packages: Arc<Packages>,
     pub plugins: Arc<Plugins>,
     pub agents: Arc<Agents>,

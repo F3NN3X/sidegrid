@@ -36,11 +36,32 @@ impl Studio {
     pub fn with(name: &str, stand_in: SocketAddr, sources: &str, more: &[(&str, &str)]) -> Self {
         let root = std::env::temp_dir().join(format!("sidegrid-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
+        let command = Self::command(&root, stand_in, sources, more);
+        Self {
+            server: Server::by(root, command),
+            heard: Mutex::default(),
+        }
+    }
+
+    /// Starts the server again on the same folder.
+    pub fn restart(&mut self, stand_in: SocketAddr, sources: &str, more: &[(&str, &str)]) {
+        self.stops();
+        let _ = self.server.child.wait();
+        let root = self.server.root.clone();
+        let command = Self::command(&root, stand_in, sources, more);
+        // Its folder goes with the new one.
+        std::mem::forget(std::mem::replace(
+            &mut self.server,
+            Server::by(root, command),
+        ));
+    }
+
+    fn command(root: &Path, stand_in: SocketAddr, sources: &str, more: &[(&str, &str)]) -> Command {
         let mut command = Command::new(std::env::current_exe().expect("this program"));
         command
             .args(["--exact", "the_server_with_a_stand_in", "--nocapture"])
             .env(STAND_IN, stand_in.to_string())
-            .env("SIDEGRID_DATA_DIR", &root)
+            .env("SIDEGRID_DATA_DIR", root)
             .env("SIDEGRID_PORT", "0")
             .env("SIDEGRID_SOURCES", sources)
             .env_remove("SIDEGRID_TOUCH")
@@ -49,10 +70,7 @@ impl Studio {
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
-        Self {
-            server: Server::by(root, command),
-            heard: Mutex::default(),
-        }
+        command
     }
 
     pub fn ask(&self, method: &str, path: &str, body: &Value) -> (u16, Value) {

@@ -3,6 +3,7 @@
 use super::parts::{self, MOST_COLOURS, Parts};
 use super::{LARGEST, too_large};
 use crate::store::Refused;
+use crate::store::picture::extension;
 use image::codecs::jpeg::{JpegDecoder, JpegEncoder};
 use image::codecs::png::PngDecoder;
 use image::codecs::webp::{WebPDecoder, WebPEncoder};
@@ -30,6 +31,8 @@ const MOST_KEPT: usize = 4 * 1024 * 1024;
 const QUALITY: u8 = 88;
 /// The longer side of the small one the studio shows, in px.
 const SMALL: u32 = 400;
+/// The same for one from somewhere else.
+const FROM_ELSEWHERE: u32 = 1_280;
 
 /// How large a picture is to be.
 #[derive(Clone, Copy)]
@@ -67,6 +70,16 @@ pub fn made(
     ending: &'static str,
     size: Size,
 ) -> Result<(&'static str, Vec<u8>), Refused> {
+    written_as(bytes, ending, size, false)
+}
+
+/// `is_new`: nothing is taken over as it is, also when it has the right size.
+fn written_as(
+    bytes: &[u8],
+    ending: &'static str,
+    size: Size,
+    is_new: bool,
+) -> Result<(&'static str, Vec<u8>), Refused> {
     /// One at a time, so many of them together never need more memory than one.
     static ONE: Mutex<()> = Mutex::new(());
     let (width, height) = pixels(bytes, ending).ok_or_else(|| unusable(BROKEN))?;
@@ -77,7 +90,7 @@ pub fn made(
         let parts = parts::of(bytes, ending).ok_or_else(|| unusable(BROKEN))?;
         let read = read(&parts, ending, size)?;
         match (read.is_right, ending) {
-            (true, "jpg" | "webp") => Ok((ending, parts.bytes)),
+            (true, "jpg" | "webp") if !is_new => Ok((ending, parts.bytes)),
             (is_right, _) => {
                 let most = if is_right { MOST_KEPT } else { MOST_LOSSLESS };
                 written(&read.image, read.colours, ending, most).map_err(|_| unusable(BROKEN))
@@ -278,6 +291,12 @@ fn write(
     colour: image::ExtendedColorType,
 ) -> image::ImageResult<()> {
     to.write_image(all, width, height, colour)
+}
+
+/// A picture from somewhere else, read and made anew, with no side longer than what the studio shows.
+pub fn made_again(bytes: &[u8]) -> Result<(&'static str, Vec<u8>), Refused> {
+    let ending = extension(bytes).ok_or_else(|| unusable(BROKEN))?;
+    written_as(bytes, ending, Size::Within(FROM_ELSEWHERE), true)
 }
 
 /// The same small, for the studio's list.

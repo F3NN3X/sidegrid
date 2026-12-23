@@ -10,9 +10,10 @@ mod whole;
 use super::offer::setup;
 use super::swap::{MARKS, Mark, Marks, new_old, write_marks};
 use super::*;
+use sha2::{Digest, Sha256};
 use sidegrid_formats::installed::INSTALLED;
-use sidegrid_formats::signed::{MARKET, Market};
-use sidegrid_formats::{Kind, Known, create, digest, packed};
+use sidegrid_formats::signed::{MARKET, Market, SIGNED};
+use sidegrid_formats::{Kind, Known, create, digest, packed, unpack_in};
 use std::fs;
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
@@ -103,8 +104,22 @@ fn parsed(file: &Path) -> Value {
     serde_json::from_slice(&fs::read(file).expect("read")).expect("JSON")
 }
 
+/// What Themely would have said of a file. Its signature is looked at before a package is.
+fn said(file: &str) -> Value {
+    json!({ "statement": { "sourceHash": file, "packageId": ID, "version": "2.0.0" }, "minisign": "" })
+}
+
+/// One with a plugin is chosen as a folder: nobody signed it.
+fn offered(packages: &Packages, bytes: &[u8]) -> Value {
+    let told = match packages.offer(bytes) {
+        Err(Not::Unsigned { .. }) => packages.look_at(bytes, Came::Folder),
+        told => told,
+    };
+    told.expect("a package")
+}
+
 fn install(packages: &Packages, bytes: &[u8]) -> Value {
-    let told = packages.offer(bytes).expect("a package");
+    let told = offered(packages, bytes);
     let name = told["offer"].as_str().expect("a name");
     packages.install(name, true, None).expect("installed");
     told
@@ -129,10 +144,14 @@ fn a_stop_at_any_moment_leaves_the_old_one_or_the_new_one() {
             let root = scratch.data();
             let folder = root.join(PACKAGES).join(ID);
             let mut list = scratch.list();
+            if let Some(own) = list.packages.get(ID) {
+                vouched::keep(&root, ID, Some(&said(&own.file))).expect("kept");
+            }
             let offer = new.map(|new| {
                 let file = scratch.file(ID, new, "cpu.load");
-                let (offer, _) = offer::look(&packages.store, &file, None).expect("one");
-                offer
+                let here = Here::now(&packages.store).expect("a list");
+                let looked = offer::look(&packages.store, &here, &file, Came::File);
+                looked.expect("one").0
             });
             let kept = swap::data(&root, ID);
             fs::create_dir_all(&kept).expect("made");
@@ -140,6 +159,9 @@ fn a_stop_at_any_moment_leaves_the_old_one_or_the_new_one() {
                 old: old.map(|_| new_old()),
                 data: (new.is_none() || what == "other").then(new_old),
                 new: offer.as_ref().and_then(|o| o.change.new.clone()),
+                word: offer
+                    .as_ref()
+                    .and_then(|o| Some(said(&o.change.new.as_ref()?.file))),
             };
             let (is_leaving, new_record) = (mark.data.is_some(), mark.new.clone());
             let marks = Marks::from([(ID.to_string(), mark)]);
@@ -175,6 +197,14 @@ fn a_stop_at_any_moment_leaves_the_old_one_or_the_new_one() {
             assert_eq!(scratch.version().as_deref(), want, "{what} at {stop}");
             assert_eq!(kept.exists(), !is_leaving || stop <= 2);
             assert!(!root.join(MARKS).exists());
+            // Themely's word is always the one for what is there.
+            let own = scratch.list().packages.get(ID).cloned();
+            let word = own.map(|own| vouched::word(&root, ID, &own).is_some());
+            assert_eq!(word, want.map(|_| true), "{what} at {stop}");
+            assert_eq!(
+                root.join(SIGNED).join(format!("{ID}.json")).exists(),
+                want.is_some()
+            );
             scratch.is_cleared();
         }
     }
@@ -362,4 +392,69 @@ fn what_themely_took_back_is_off_after_a_start_and_another_file_is_not() {
     assert!(Known::installed(&root).is_empty());
     install(&packages, &scratch.file(ID, "1.0.1", "cpu.load"));
     assert_eq!(installed::state(&root, ID), installed::Use::Yes);
+}
+
+#[test]
+fn what_themely_signed_is_what_goes_in() {
+    let scratch = Scratch::new("signed");
+    let packages = scratch.open();
+    let root = scratch.data();
+    let signed = |id: &str, version: &str, value: &str| {
+        let bytes = scratch.file(id, version, value);
+        let file = disk::hex(&Sha256::digest(&bytes));
+        let unpacked = unpack_in(&bytes, &scratch.0.join("made")).expect("a package");
+        Signed {
+            id: id.into(),
+            version: version.into(),
+            folder: unpacked.digest().into(),
+            word: json!({ "statement": { "sourceHash": file, "packageId": id, "version": version } }),
+            bytes,
+        }
+    };
+    let good = signed(ID, "1.0.0", "cpu.load");
+    let other = |change: &dyn Fn(&mut Signed)| {
+        let mut own = signed(ID, "1.0.0", "cpu.load");
+        change(&mut own);
+        own
+    };
+    for wrong in [
+        other(&|own| own.folder = "0".repeat(64)),
+        other(&|own| own.version = "1.0.1".into()),
+        other(&|own| own.id = "acme.other".into()),
+    ] {
+        let told = packages.offer_signed(&[wrong]);
+        assert!(matches!(told, Err(Not::Say(_))), "{told:?}");
+    }
+    scratch.is_cleared();
+    let install = |own: Signed| {
+        let told = packages.offer_signed(&[own]).expect("a package");
+        let name = told["offer"].as_str().expect("a name").to_string();
+        packages.install(&name, true, None).expect("installed");
+        told
+    };
+    assert_eq!(install(good)["signed"], true);
+    let word = || vouched::word(&root, ID, &scratch.list().packages[ID]);
+    assert!(word().is_some());
+    // It goes along in a backup, and is back with the package on a PC that doesn't have that.
+    let backup = packages.store.back_up().expect("a backup").name;
+    assert_eq!(install(signed(ID, "1.1.0", "cpu.load"))["ask"], "no");
+
+    // The next one is nobody's word: it is asked about in full, and what was said of the one before goes.
+    let told = packages
+        .offer(&scratch.file(ID, "1.2.0", "cpu.load"))
+        .expect("a package");
+    assert_eq!(
+        (&told["ask"], &told["signed"]),
+        (&"yes".into(), &false.into())
+    );
+    let name = told["offer"].as_str().expect("a name");
+    packages.install(name, true, None).expect("installed");
+    assert!(word().is_none());
+
+    packages.remove(ID, false).expect("removed");
+    let restored = packages.store.restore(&backup, true).expect("put back");
+    packages.expect(&restored.packages);
+    let kept = parsed(&root.join(SIGNED).join(format!("{ID}.json")));
+    assert_eq!(kept["statement"]["version"], "1.0.0");
+    assert!(word().is_none(), "nothing is installed");
 }

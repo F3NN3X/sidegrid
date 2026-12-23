@@ -8,7 +8,9 @@ A package brings widgets, themes, screens or a new data source that somebody els
 2. Read what it says: who made it, what is in it, and **What it does**.
 3. Press **Install**.
 
-It asks because a package can run small programs of its own and reach a service. Each program is shut in, and reaches only what is listed there. When nobody has signed a package that has code, you press and hold **Hold to install**. Install it only when you trust where you got it.
+It asks because a package can run small programs of its own and reach a service. Each program is shut in, and reaches only what is listed there. Themely signs the packages that it has looked at, and the question says so.
+
+A file with a new data source has to be signed by Themely. If you are making one yourself, type its folder under **Or the folder of a package**, and press **Look**. When nobody has signed a package that has code, you press and hold **Hold to install**. Install it only when you trust where you got it.
 
 A theme with moving parts may contain flashing, and Sidegrid says so before you install it.
 

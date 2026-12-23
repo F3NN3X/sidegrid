@@ -129,10 +129,13 @@ impl Known {
 
     /// Those of the packages in the data folder `root` that the widgets of these were made from, and that aren't among them.
     pub fn behind(root: &Path, known: &[Self]) -> Vec<Self> {
-        Self::installed_of(root, |id| {
-            let mut widgets = known.iter().flat_map(|own| own.widgets.values());
-            !known.iter().any(|own| own.id == id) && widgets.any(|own| plugin_of(own) == Some(id))
-        })
+        Self::installed_of(root, |id| Self::is_behind(id, known))
+    }
+
+    /// Whether a widget of these was made from this package, and it isn't among them.
+    pub fn is_behind(id: &str, known: &[Self]) -> bool {
+        let mut widgets = known.iter().flat_map(|own| own.widgets.values());
+        !known.iter().any(|own| own.id == id) && widgets.any(|own| plugin_of(own) == Some(id))
     }
 
     /// From a package folder, or from a folder of them: each folder with a sidegrid.json is one, named as its folder is.

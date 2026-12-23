@@ -7,6 +7,8 @@ use std::collections::BTreeMap;
 
 /// The file, from the data folder down, beside the list of what is installed.
 pub const MARKET: &str = "packages/.sidegrid/market.json";
+/// The folder of what Themely said of each package that came from it, by its id.
+pub const SIGNED: &str = "packages/.sidegrid/signed";
 const FORMAT: u32 = 1;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

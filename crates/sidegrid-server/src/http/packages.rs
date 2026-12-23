@@ -2,6 +2,7 @@
 //! second is their yes.
 use super::answer::{Answer, Wrong, json};
 use super::{Shared, asked, said};
+use crate::market;
 use crate::packages::{Not, Packages};
 use axum::body::Bytes;
 use axum::extract::{Path, State};
@@ -53,6 +54,7 @@ impl From<Not> for Wrong {
                     .with(findings)
                     .and_more(more)
             }
+            Not::Unsigned { .. } => market::Not::Unsigned { is_known: true }.into(),
             Not::Say(say) => no(StatusCode::UNPROCESSABLE_ENTITY, "package", &say),
         }
     }
@@ -73,9 +75,9 @@ pub async fn all(State(shared): App) -> Answer {
     Ok(json(StatusCode::OK, &told))
 }
 
-/// The body is the package's file itself.
+/// The body is the package's file itself. One with a plugin has to be signed by Themely.
 pub async fn offer(State(shared): App, body: Bytes) -> Answer {
-    let told = files(&shared, move |packages| packages.offer(&body)).await?;
+    let told = shared.market.offer_file(&shared.packages, body).await?;
     Ok(json(StatusCode::CREATED, &told))
 }
 
@@ -100,10 +102,14 @@ pub async fn start_over(State(shared): App) -> Answer {
 
 pub async fn install(State(shared): App, Path(name): Path<String>, body: Bytes) -> Answer {
     let WireInstall { yes, delete } = said(&body)?;
-    files(&shared, move |packages| {
+    let done = files(&shared, move |packages| {
         packages.install(&name, yes, delete)
-    })
-    .await?;
+    });
+    if let Err(why) = done.await {
+        // One that it needs can be in already.
+        let _ = shared.tell().await;
+        return Err(why);
+    }
     shared.tell().await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }

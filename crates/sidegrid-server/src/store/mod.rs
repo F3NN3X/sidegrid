@@ -40,7 +40,9 @@ pub use beside::{Beside, all as beside};
 pub use copy::built_in_files;
 pub use inside::{Backup, Counts, Inside as InBackup, Package};
 pub use kind::{Doc, Kind};
-pub use library::{Face, LARGEST_FONT, LARGEST_SIDE, Listed as InLibrary, Use, bare, pack};
+pub use library::{
+    Face, LARGEST_FONT, LARGEST_SIDE, Listed as InLibrary, Use, bare, made_again, pack,
+};
 pub use replaced::Copy;
 pub use rescue::{Before, Lost, lost_settings};
 pub use settings::{settings, written};
@@ -248,7 +250,7 @@ impl Store {
                 ("state/last-good", 0),
                 ("state/replacing", 0),
                 ("drafts", 2),
-                ("packages/.sidegrid", 0),
+                ("packages/.sidegrid", 1),
                 ("backups", 0),
                 ("cache", 1),
             ];

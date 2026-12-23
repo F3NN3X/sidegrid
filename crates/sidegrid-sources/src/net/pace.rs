@@ -5,7 +5,8 @@ use std::time::Duration;
 use tokio::time::Instant;
 
 /// The least time between two asks of one address.
-pub const APART: Duration = Duration::from_millis(if cfg!(test) { 300 } else { 2000 });
+pub const APART: Duration = Duration::from_millis(if IS_TEST { 300 } else { 2000 });
+const IS_TEST: bool = cfg!(any(test, feature = "stand-in"));
 
 /// When each address was asked last. An address can hold a key, so it is never shown.
 static ASKED: Mutex<BTreeMap<String, Instant>> = Mutex::new(BTreeMap::new());

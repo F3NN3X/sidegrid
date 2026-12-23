@@ -317,41 +317,6 @@
         "scripts": {
           "type": "boolean",
           "description": "The scripts of widgets and of themes' effects may run on displays. Left out: true."
-        },
-        "signers": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "title": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60,
-                "pattern": "\\S"
-              },
-              "key": {
-                "type": "string",
-                "description": "Their public key.",
-                "pattern": "^[A-Za-z0-9+/_-]{40,120}={0,2}$"
-              },
-              "publishers": {
-                "type": "array",
-                "items": {
-                  "$ref": "id.schema.json"
-                },
-                "minItems": 1,
-                "description": "Which publishers' packages this key signs. Left out: every publisher this key signs."
-              }
-            },
-            "required": [
-              "title",
-              "key"
-            ],
-            "additionalProperties": false,
-            "title": "Signer"
-          },
-          "description": "Others whose packages with plugins you trust. Left out: none.",
-          "maxItems": 50
         }
       },
       "additionalProperties": false,

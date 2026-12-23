@@ -7800,41 +7800,6 @@
             "scripts": {
               "type": "boolean",
               "description": "The scripts of widgets and of themes' effects may run on displays. Left out: true."
-            },
-            "signers": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "title": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 60,
-                    "pattern": "\\S"
-                  },
-                  "key": {
-                    "type": "string",
-                    "description": "Their public key.",
-                    "pattern": "^[A-Za-z0-9+/_-]{40,120}={0,2}$"
-                  },
-                  "publishers": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/Id"
-                    },
-                    "minItems": 1,
-                    "description": "Which publishers' packages this key signs. Left out: every publisher this key signs."
-                  }
-                },
-                "required": [
-                  "title",
-                  "key"
-                ],
-                "additionalProperties": false,
-                "title": "Signer"
-              },
-              "description": "Others whose packages with plugins you trust. Left out: none.",
-              "maxItems": 50
             }
           },
           "additionalProperties": false,
@@ -14224,6 +14189,254 @@
       ],
       "additionalProperties": false
     },
+    "WireMarket": {
+      "title": "WireMarket",
+      "description": "GET /api/market: the packages on Themely, as they were heard of last. It is asked again when that was more than a minute ago, and with ?now=true always. POST /api/market/<id>/offer gets one with what it needs, and answers as POST /api/packages does.",
+      "type": "object",
+      "properties": {
+        "packages": {
+          "type": "array",
+          "items": {
+            "title": "WireMarketPackage",
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "publisher": {
+                "type": "string",
+                "description": "The account on Themely that it is from: the first part of its id."
+              },
+              "verified": {
+                "type": "boolean",
+                "description": "Themely knows who that is."
+              },
+              "kinds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "What lies in it: plugin, widgets, themes, screens."
+              },
+              "version": {
+                "type": "string",
+                "description": "The newest that works with this Sidegrid, or the newest there is when none does."
+              },
+              "sidegrid": {
+                "type": "string",
+                "description": "It needs this Sidegrid or a newer one, and this one is older. Left out: it can be installed."
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Of its file, in bytes."
+              },
+              "moves": {
+                "type": "boolean",
+                "description": "A theme in it has something that moves, so it may flash."
+              },
+              "may": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/WireMay"
+                },
+                "description": "What Themely found that it may do. The question before it is installed has what this Sidegrid finds."
+              },
+              "needs": {
+                "type": "array",
+                "items": {
+                  "title": "WireMarketNeed",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string",
+                      "description": "The oldest one that works."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "version"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "The other packages it uses. Those that are missing are installed with it."
+              },
+              "reviewed": {
+                "type": "string",
+                "enum": [
+                  "program",
+                  "person"
+                ],
+                "description": "Who looked at it."
+              },
+              "shown": {
+                "title": "WireMarketShown",
+                "description": "What Themely shows of it. Nobody signed this, and nothing is decided by it.",
+                "type": "object",
+                "properties": {
+                  "about": {
+                    "type": "string",
+                    "description": "One or two sentences."
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "tags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "url": {
+                    "type": "string",
+                    "description": "Its page on Themely."
+                  },
+                  "icon": {
+                    "type": "string",
+                    "description": "An address on Themely, to be asked for with GET /api/market-picture?address=. So are the pictures."
+                  },
+                  "pictures": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "author": {
+                    "type": "string",
+                    "description": "Who made it, by the name they go by there."
+                  },
+                  "authorUrl": {
+                    "type": "string",
+                    "description": "Their page on Themely."
+                  },
+                  "price": {
+                    "title": "WireMarketPrice",
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "number",
+                        "description": "In whole units with decimals. 0: it is free."
+                      },
+                      "currency": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "amount",
+                      "currency"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "rating": {
+                    "title": "WireMarketRating",
+                    "description": "Left out: nobody gave it stars.",
+                    "type": "object",
+                    "properties": {
+                      "average": {
+                        "type": "number"
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "required": [
+                      "average",
+                      "count"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "downloads": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "released": {
+                    "type": "string",
+                    "description": "When the newest version came."
+                  },
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "title": "WireMarketChange",
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "string"
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "text",
+                        "at"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "What is new in each version, the newest first."
+                  }
+                },
+                "required": [
+                  "about",
+                  "description",
+                  "tags",
+                  "pictures",
+                  "author",
+                  "changes"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "publisher",
+              "verified",
+              "kinds",
+              "version",
+              "size",
+              "moves",
+              "may",
+              "needs",
+              "reviewed"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "asked": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "When this was heard, in milliseconds since 1970. Left out: never."
+        },
+        "say": {
+          "type": "string",
+          "description": "Why Themely couldn't be asked now, or isn't believed, in a sentence. What is here is from before then."
+        },
+        "old": {
+          "type": "boolean",
+          "description": "The list is past its date, so nothing can be installed from it."
+        }
+      },
+      "required": [
+        "packages",
+        "old"
+      ],
+      "additionalProperties": false
+    },
     "WireMay": {
       "title": "WireMay",
       "description": "One thing a package may do, as a person reads it.",
@@ -14372,7 +14585,7 @@
     },
     "WireOffer": {
       "title": "WireOffer",
-      "description": "The answer to POST /api/packages, with the file of a package or a screen, a theme or a widget by itself, and to POST /api/package-folder: what the user has to know. Nothing is installed yet.",
+      "description": "The answer to POST /api/packages, with the file of a package or a screen, a theme or a widget by itself, to POST /api/package-folder, and to POST /api/market/<id>/offer: what the user has to know. Nothing is installed yet.",
       "type": "object",
       "properties": {
         "offer": {
@@ -14395,6 +14608,10 @@
         },
         "about": {
           "type": "string"
+        },
+        "signed": {
+          "type": "boolean",
+          "description": "Themely signed it."
         },
         "code": {
           "type": "boolean",
@@ -14461,6 +14678,95 @@
           },
           "description": "The packages that are installed and use this one, when it changes what they can do."
         },
+        "needed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireOfferNeeded",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "author": {
+                "type": "string"
+              },
+              "moves": {
+                "type": "boolean"
+              },
+              "asks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/WireMay"
+                },
+                "description": "What it may do. For a newer one of what is installed: only what is new. The yes is for this too."
+              },
+              "before": {
+                "type": "object",
+                "description": "What it takes the place of.",
+                "properties": {
+                  "version": {
+                    "type": "string"
+                  },
+                  "author": {
+                    "type": "string"
+                  },
+                  "older": {
+                    "type": "boolean",
+                    "description": "The one that was chosen is older than that."
+                  }
+                },
+                "required": [
+                  "version",
+                  "author",
+                  "older"
+                ],
+                "additionalProperties": false,
+                "title": "WireOfferNeededBefore"
+              },
+              "kept": {
+                "type": "object",
+                "description": "An earlier package of its name kept something that is still here.",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "Empty: nobody knows."
+                  },
+                  "author": {
+                    "type": "string",
+                    "description": "Empty: nobody knows."
+                  },
+                  "delete": {
+                    "type": "boolean",
+                    "description": "It goes when this is installed."
+                  }
+                },
+                "required": [
+                  "title",
+                  "author",
+                  "delete"
+                ],
+                "additionalProperties": false,
+                "title": "WireOfferNeededKept"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "version",
+              "author",
+              "moves",
+              "asks"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The packages from Themely that it needs and that go in with it, before it. Left out: none."
+        },
         "changed": {
           "type": "boolean",
           "description": "It is what is installed here, as somebody has changed it since."
@@ -14523,6 +14829,7 @@
         "title",
         "version",
         "author",
+        "signed",
         "code",
         "moves",
         "ask",

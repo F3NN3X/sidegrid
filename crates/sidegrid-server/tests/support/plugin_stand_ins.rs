@@ -1,9 +1,8 @@
 //! In the place of the servers a plugin asks, on this PC, and the packages to ask them with.
 #![allow(dead_code)]
 use super::studio::Studio;
-use super::support::told;
 use serde_json::{Value, json};
-use sidegrid_formats::{Helper, Kind, Setup, create, packed};
+use sidegrid_formats::{Helper, Kind, Setup, create, packed, unpack_in};
 use std::fs;
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
@@ -198,11 +197,12 @@ pub fn file_of(folder: &Path) -> Vec<u8> {
     }
 }
 
-/// Installs it, as somebody who says yes to all of it. Gives what was asked.
+/// Installs it from its folder, since nobody signed it, as somebody who says yes to all of it. Gives what was asked.
 pub fn install(studio: &Studio, made: &Made, file: &[u8]) -> Value {
-    let reply = studio.server.as_app("POST", "/api/packages", &[], file);
-    let offer = told(&reply);
-    assert_eq!(reply.status, 201, "{offer}");
+    let package = unpack_in(file, &made.folder).expect("a package");
+    let folder = json!({ "folder": package.path() });
+    let (status, offer) = studio.ask("POST", "/api/package-folder", &folder);
+    assert_eq!(status, 201, "{offer}");
     made.clears(&studio.server.root, offer["id"].as_str().expect("an id"));
     let path = format!(
         "/api/package-offers/{}",

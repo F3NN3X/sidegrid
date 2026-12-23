@@ -103,7 +103,7 @@ fn nas(version: &str, is_private: bool) -> Made<'_> {
 }
 
 fn offered(packages: &Packages, scratch: &Scratch, made: &Made<'_>) -> Value {
-    packages.offer(&made.file(scratch)).expect("a package")
+    super::offered(packages, &made.file(scratch))
 }
 
 fn yes(packages: &Packages, told: &Value) -> Result<(), Not> {

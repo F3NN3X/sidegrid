@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import type { WireMay, WireOffer } from "../../../formats/types.ts";
+import type { WireMay, WireOffer, WireOfferNeeded } from "../../../formats/types.ts";
 import { Button, Buttons } from "../../../ui/button.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Tick } from "../../../ui/switch.tsx";
@@ -42,13 +42,16 @@ export function PackageQuestion({ isBare, offer, busy, onYes, onNo }: Props) {
   const isOther = before !== undefined && before.author !== offer.author;
   const word = offer.changed ? "Use" : before ? "Replace" : "Install";
   const what = offer.changed ? `${word} ${offer.title} as it is now` : `${word} ${offer.title}`;
+  const from = offer.signed
+    ? `It is by ${offer.author}, and signed by Themely.`
+    : `It says it was made by ${offer.author}.`;
   return (
     <section aria-label={what} className={isBare ? styles.bare : styles.question}>
       <h2>{what}?</h2>
       <p className={styles.about}>
         {isShared
           ? `It says it was made by ${offer.author}. No publisher stands behind it.`
-          : `Version ${offer.version}. It says it was made by ${offer.author}. Its name is ${offer.id}.`}
+          : `Version ${offer.version}. ${from} Its name is ${offer.id}.`}
       </p>
       {offer.changed && <Note kind="alert">Its files were changed after it was installed.</Note>}
       {offer.about && <p>The author says: “{offer.about}”</p>}
@@ -74,6 +77,9 @@ export function PackageQuestion({ isBare, offer, busy, onYes, onNo }: Props) {
       )}
       {offer.asks.length === 0 && !before && <p>It asks for nothing.</p>}
       {offer.asks.length === 0 && before && !isOther && <p>It asks for nothing new.</p>}
+      {offer.needed?.map((needed) => (
+        <Needed key={needed.id} needed={needed} />
+      ))}
       {offer.others.map((other) => (
         <div key={other.id} title={other.id}>
           {other.works ? (
@@ -105,7 +111,9 @@ export function PackageQuestion({ isBare, offer, busy, onYes, onNo }: Props) {
           </Tick>
         </fieldset>
       )}
-      {offer.moves && <p>This theme has moving parts and may contain flashing.</p>}
+      {(offer.moves || offer.needed?.some(({ moves }) => moves)) && (
+        <p>This theme has moving parts and may contain flashing.</p>
+      )}
       {offer.code && (
         <Note kind="alert">
           This package is not signed. It has code in it, and nobody can say for sure who made it.{" "}
@@ -129,6 +137,30 @@ export function PackageQuestion({ isBare, offer, busy, onYes, onNo }: Props) {
         )}
       </Buttons>
     </section>
+  );
+}
+
+/** One that goes in with it. The yes is for that too. */
+function Needed({ needed }: { needed: WireOfferNeeded }) {
+  const { id, title, version, author, asks, before, kept } = needed;
+  return (
+    <div title={id}>
+      <p>
+        {`It needs ${title} ${version} by ${author}, which is installed with it`}
+        {before && ` in the place of version ${before.version}`}.
+      </p>
+      {asks.length > 0 && (
+        <>
+          <p>{`${title} ${before ? "also does this now" : "does this"}:`}</p>
+          <MayList may={asks} />
+        </>
+      )}
+      {kept?.delete && (
+        <Note kind="alert">
+          There is data here from an earlier package called {id}. It is deleted, with its connections and their keys.
+        </Note>
+      )}
+    </div>
   );
 }
 

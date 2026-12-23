@@ -11,7 +11,7 @@ pub(super) mod uses;
 pub use bare::bare;
 pub use faces::Face;
 pub use font::{LARGEST as LARGEST_FONT, pack};
-pub use made::LARGEST_SIDE;
+pub use made::{LARGEST_SIDE, made_again};
 pub use uses::Use;
 
 use super::{Kind, Refused, Store, beside, disk, lock, text, trash};

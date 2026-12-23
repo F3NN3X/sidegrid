@@ -1,0 +1,178 @@
+//! What is asked of Themely. By https, of its own two hosts and no other, and no redirect is followed. Each answer has a size and a time. Only
+//! the whole catalog is asked for, so nothing says what is installed here.
+use super::Not;
+use sidegrid_formats::signed::{What, Wrong};
+use sidegrid_sources::Net;
+use sidegrid_sources::asking::{Ask, KNOWN, Pace, Said, is_stand_in};
+use std::time::Duration;
+use url::Url;
+
+const HOST: &str = "themely.dev";
+/// Where the pictures of the packages lie.
+const PICTURES: &str = "storage.themely.dev";
+const LARGEST_SIGNATURE: usize = 4 * 1024;
+/// A package on a slow connection.
+const LONGEST: Duration = Duration::from_secs(180);
+
+/// Whether this is a page of Themely's.
+pub fn is_page(address: &str) -> bool {
+    is_at(address, &[HOST])
+}
+
+pub fn is_picture(address: &str) -> bool {
+    is_at(address, &[HOST, PICTURES])
+}
+
+fn is_at(address: &str, hosts: &[&str]) -> bool {
+    let Ok(url) = Url::parse(address) else {
+        return false;
+    };
+    let is_plain = url.username().is_empty() && url.password().is_none() && url.port().is_none();
+    let is_theirs = url.host_str().is_some_and(|host| hosts.contains(&host));
+    (url.scheme() == "https" && is_plain && is_theirs) || is_stand_in(&url)
+}
+
+/// The address of something on Themely, from `/api/` on.
+fn at(path: &str) -> Result<Url, Not> {
+    Url::parse(&format!("https://{HOST}{path}")).map_err(|_| Not::Missing)
+}
+
+/// How something is asked for.
+#[derive(Clone, Copy)]
+pub struct How<'a> {
+    pub pace: Pace,
+    pub largest: usize,
+    /// What is here already, as its `ETag` has it. An answer that this is still right has the status 304.
+    pub known: Option<&'a str>,
+    /// A file: it can take long, and holds nobody else up.
+    pub is_file: bool,
+}
+
+async fn said(url: Url, how: How<'_>) -> Result<Said, Not> {
+    let known = how.known.map(|known| (KNOWN, known));
+    let ask = Ask {
+        headers: known.as_slice(),
+        pace: how.pace,
+        largest: how.largest,
+        aside: how.is_file,
+        longest: how.is_file.then_some(LONGEST),
+        ..Ask::of(url)
+    };
+    let net = Net::shared().map_err(Not::Away)?;
+    let said = net.service(&ask).await;
+    said.map_err(|fail| Not::Away(fail.to_string()))
+}
+
+/// Whatever Themely answers. Who asks looks at the status.
+pub async fn any(path: &str, how: How<'_>) -> Result<Said, Not> {
+    said(at(path)?, how).await
+}
+
+/// The same, when only a yes is an answer.
+pub async fn get(path: &str, how: How<'_>) -> Result<Said, Not> {
+    let said = any(path, how).await?;
+    match said.status {
+        200 => Ok(said),
+        304 if how.known.is_some() => Ok(said),
+        status => Err(Not::Away(format!("HTTP {status}"))),
+    }
+}
+
+/// The bytes of a picture at an address that [`is_picture`].
+pub async fn picture(address: &str, largest: usize) -> Result<Vec<u8>, Not> {
+    let url = Url::parse(address).map_err(|_| Not::Missing)?;
+    let how = How {
+        pace: Pace::Waits,
+        largest,
+        known: None,
+        is_file: true,
+    };
+    match said(url, how).await? {
+        said if said.status == 200 => Ok(said.body),
+        _ => Err(Not::Missing),
+    }
+}
+
+/// One of the signed files as it came, with its signature.
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
+pub struct Signed {
+    pub body: String,
+    pub minisig: String,
+    pub etag: Option<String>,
+}
+
+/// A signed file at `<place>.json`, and what `read` makes of it. `header`: where its number is said. None: what is known is still right.
+/// The file and its signature can come from two moments: then the one with that number is asked for, once.
+pub async fn signed<T>(
+    (what, place, header): (What, &str, &str),
+    how: How<'_>,
+    read: impl Fn(&[u8], &str) -> Result<T, Wrong>,
+) -> Result<Option<(T, Signed)>, Not> {
+    let first = get(&format!("{place}.json"), how).await?;
+    if first.status == 304 {
+        return Ok(None);
+    }
+    let number = first
+        .header(header)
+        .and_then(|number| number.parse::<u64>().ok());
+    let how = How { known: None, ..how };
+    match (with(what, place, first, how, &read).await, number) {
+        (Err(Not::Wrong(Wrong::Signature(_))), Some(number)) => {
+            let place = format!("{place}/{number}");
+            let again = get(&format!("{place}.json"), how).await?;
+            // It never changes, so what it is known by there says nothing of the newest.
+            let (found, own) = with(what, &place, again, how, &read).await?;
+            Ok(Some((found, Signed { etag: None, ..own })))
+        }
+        (found, _) => found.map(Some),
+    }
+}
+
+async fn with<T>(
+    what: What,
+    place: &str,
+    said: Said,
+    how: How<'_>,
+    read: &impl Fn(&[u8], &str) -> Result<T, Wrong>,
+) -> Result<(T, Signed), Not> {
+    let how = How {
+        largest: LARGEST_SIGNATURE,
+        ..how
+    };
+    let etag = said.header("etag").map(str::to_string);
+    let minisig = get(&format!("{place}.json.minisig"), how).await?.body;
+    let minisig = String::from_utf8(minisig).map_err(|_| Not::Wrong(Wrong::Signature(what)))?;
+    let found = read(&said.body, &minisig).map_err(Not::Wrong)?;
+    let body = String::from_utf8(said.body).map_err(|_| Not::Wrong(Wrong::Signature(what)))?;
+    let own = Signed {
+        body,
+        minisig,
+        etag,
+    };
+    Ok((found, own))
+}
+
+#[test]
+fn only_themelys_own_hosts_are_themelys() {
+    for good in [
+        "https://themely.dev/product/anime",
+        "https://storage.themely.dev/a.png?b=1",
+    ] {
+        assert!(is_picture(good), "{good}");
+    }
+    assert!(!is_page("https://storage.themely.dev/a"));
+    for bad in [
+        "http://themely.dev/a.png",
+        "https://themely.dev.example.com/a.png",
+        "https://themely.dev@example.com/a.png",
+        "https://me@themely.dev/a.png",
+        "https://themely.dev:8443/a.png",
+        "https://other.themely.dev/a.png",
+        "https://192.168.1.1/a.png",
+        "javascript:alert(1)",
+        "/a.png",
+        "",
+    ] {
+        assert!(!is_picture(bad), "{bad}");
+    }
+}

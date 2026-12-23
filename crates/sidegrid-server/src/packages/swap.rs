@@ -7,10 +7,12 @@
 use super::list;
 use super::needed::{Changes, needing};
 use super::offer::kept;
+use super::vouched;
 use crate::clock;
 use crate::log;
 use crate::store::{Refused, Store, disk};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use sidegrid_formats::Unpacked;
 use sidegrid_formats::installed::{Kept, List, Record};
 use sidegrid_formats::names::is_package;
@@ -47,6 +49,21 @@ pub struct Change {
     pub kept: Option<Kept>,
     /// The packages that need this one, when it is put in.
     pub others: Changes,
+    /// What Themely said of the new one. None: nobody signed it.
+    pub word: Option<Value>,
+}
+
+impl Change {
+    /// The list once this one is in.
+    pub fn on(&self, list: &mut List) {
+        if let Some(new) = &self.new {
+            list.packages.insert(self.id.clone(), new.clone());
+            let others = self.others.iter();
+            let others = others.filter_map(|(id, (_, after))| Some((id.clone(), after.clone()?)));
+            list.packages.extend(others);
+            list.kept.remove(&self.id);
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -56,6 +73,9 @@ pub struct Mark {
     /// Where the things go that its plugin kept. None: they stay, or there are none.
     pub data: Option<String>,
     pub new: Option<Record>,
+    /// What Themely said of that. It is written once the list has the change, so it is here until then.
+    #[serde(default)]
+    pub word: Option<Value>,
 }
 
 pub type Marks = BTreeMap<String, Mark>;
@@ -163,6 +183,7 @@ fn once(store: &Store, change: &Change, package: Option<&Unpacked>) -> Result<()
         old: is_there(&folder).then(new_old),
         data: (change.data && is_there(&data)).then(new_old),
         new: change.new.clone(),
+        word: change.word.clone(),
     };
     marks.insert(id.clone(), mark);
     write_marks(root, &marks)?;
@@ -174,6 +195,13 @@ fn once(store: &Store, change: &Change, package: Option<&Unpacked>) -> Result<()
     {
         // Its mark stays, and all of it is put back when nobody holds it any more.
         log::say(&format!("the package {id} is put back later: {why:?}"));
+        return did;
+    }
+    if did.is_ok()
+        && let Err(why) = vouched::keep(root, id, mark.word.as_ref())
+    {
+        // It is installed. The mark stays, and has what is still to be written.
+        log::say(&format!("what Themely said of {id} is kept later: {why}"));
         return did;
     }
     marks.remove(id);
@@ -221,13 +249,7 @@ fn go(
     }
     // All of it is one file, so a stop leaves all of it old or all of it new.
     match &mark.new {
-        Some(new) => {
-            list.packages.insert(id.clone(), new.clone());
-            let others = change.others.iter();
-            let others = others.filter_map(|(id, (_, after))| Some((id.clone(), after.clone()?)));
-            list.packages.extend(others);
-            list.kept.remove(id);
-        }
+        Some(_) => change.on(list),
         None => {
             list.packages.remove(id);
             let was = change.before.as_ref().filter(|was| was.was_here());
@@ -263,7 +285,7 @@ fn settle(root: &Path, list: &List, id: &str, mark: &Mark) -> io::Result<()> {
         || (disk::is_missing(&folder) && (mark.data.is_none() || disk::is_missing(&data)));
     if list.packages.get(id) == mark.new.as_ref() && is_all_moved {
         // What was moved out of the way goes later.
-        return Ok(());
+        return vouched::keep(root, id, mark.word.as_ref());
     }
     // The new one goes away again. Without the old one out of the way, what is in its place is the old one itself. And when nothing new
     // was to come, nothing here takes a folder that couldn't be taken before: the user was told that it stays.

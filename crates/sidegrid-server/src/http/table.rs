@@ -2,9 +2,9 @@
 use super::answer::Wrong;
 use super::{
     Shared, agents, alerts, backups, connections, control, copies, copy, decks, display, displays,
-    drafts, export, files, first_start, fonts, history, library, live, logs, monitors, network,
-    outside_picture, own, packages, pages, pair, panel, parts, plugin_picture, programs, report,
-    reset, rules, sensors, setup, starts, status, ticket, uses, values,
+    drafts, export, files, first_start, fonts, history, library, live, logs, market, monitors,
+    network, outside_picture, own, packages, pages, pair, panel, parts, plugin_picture, programs,
+    report, reset, rules, sensors, setup, starts, status, ticket, uses, values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -126,6 +126,7 @@ const PACKAGE_CHANGED: &str = "/api/packages/{id}/offer";
 const PACKAGE_LIST: &str = "/api/package-list";
 const OFFER: &str = "/api/package-offers/{name}";
 const PACKAGE_USES: &str = "/api/packages/{id}/uses";
+const MARKET_OFFER: &str = "/api/market/{id}/offer";
 const ALERT_TEST: &str = "/api/alerts/{id}/test";
 const ALERT_PAST: &str = "/api/alerts/past";
 const SCREEN_FILE: &str = "/api/screen/files/{name}";
@@ -247,6 +248,9 @@ pub fn table() -> Vec<Route> {
         route(Method::DELETE, OFFER, ThisPc, packages::forget),
         route(Method::DELETE, PACKAGE, ThisPc, packages::remove),
         route(Method::GET, PACKAGE_USES, ThisPc, uses::of_package),
+        route(Method::GET, "/api/market", ThisPc, market::all),
+        route(Method::POST, MARKET_OFFER, ThisPc, market::offer),
+        route(Method::GET, "/api/market-picture", ThisPc, market::picture),
         route(Method::POST, "/api/export", ThisPc, export::make),
         route(Method::GET, "/api/export/{name}", ThisPc, export::fetch),
         route(Method::GET, "/api/alerts", ThisPc, alerts::all),

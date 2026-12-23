@@ -6207,12 +6207,6 @@ export interface SafetySettings {
    * The scripts of widgets and of themes' effects may run on displays. Left out: true.
    */
   scripts?: boolean;
-  /**
-   * Others whose packages with plugins you trust. Left out: none.
-   *
-   * @maxItems 50
-   */
-  signers?: Signer[];
 }
 export interface Program {
   id: Id;
@@ -6227,19 +6221,6 @@ export interface Program {
    * @maxItems 40
    */
   with?: string[];
-}
-export interface Signer {
-  title: string;
-  /**
-   * Their public key.
-   */
-  key: string;
-  /**
-   * Which publishers' packages this key signs. Left out: every publisher this key signs.
-   *
-   * @minItems 1
-   */
-  publishers?: [Id, ...Id[]];
 }
 /**
  * Windows' notifications, for alerts. Left out: they are not read.
@@ -9292,6 +9273,138 @@ export interface WireMakeExport {
   author?: string;
 }
 /**
+ * GET /api/market: the packages on Themely, as they were heard of last. It is asked again when that was more than a minute ago, and with ?now=true always. POST /api/market/<id>/offer gets one with what it needs, and answers as POST /api/packages does.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireMarket".
+ */
+export interface WireMarket {
+  packages: WireMarketPackage[];
+  /**
+   * When this was heard, in milliseconds since 1970. Left out: never.
+   */
+  asked?: number;
+  /**
+   * Why Themely couldn't be asked now, or isn't believed, in a sentence. What is here is from before then.
+   */
+  say?: string;
+  /**
+   * The list is past its date, so nothing can be installed from it.
+   */
+  old: boolean;
+}
+export interface WireMarketPackage {
+  id: string;
+  title: string;
+  /**
+   * The account on Themely that it is from: the first part of its id.
+   */
+  publisher: string;
+  /**
+   * Themely knows who that is.
+   */
+  verified: boolean;
+  /**
+   * What lies in it: plugin, widgets, themes, screens.
+   */
+  kinds: string[];
+  /**
+   * The newest that works with this Sidegrid, or the newest there is when none does.
+   */
+  version: string;
+  /**
+   * It needs this Sidegrid or a newer one, and this one is older. Left out: it can be installed.
+   */
+  sidegrid?: string;
+  /**
+   * Of its file, in bytes.
+   */
+  size: number;
+  /**
+   * A theme in it has something that moves, so it may flash.
+   */
+  moves: boolean;
+  /**
+   * What Themely found that it may do. The question before it is installed has what this Sidegrid finds.
+   */
+  may: WireMay[];
+  /**
+   * The other packages it uses. Those that are missing are installed with it.
+   */
+  needs: WireMarketNeed[];
+  /**
+   * Who looked at it.
+   */
+  reviewed: "program" | "person";
+  shown?: WireMarketShown;
+}
+export interface WireMarketNeed {
+  id: string;
+  title: string;
+  /**
+   * The oldest one that works.
+   */
+  version: string;
+}
+/**
+ * What Themely shows of it. Nobody signed this, and nothing is decided by it.
+ */
+export interface WireMarketShown {
+  /**
+   * One or two sentences.
+   */
+  about: string;
+  description: string;
+  tags: string[];
+  /**
+   * Its page on Themely.
+   */
+  url?: string;
+  /**
+   * An address on Themely, to be asked for with GET /api/market-picture?address=. So are the pictures.
+   */
+  icon?: string;
+  pictures: string[];
+  /**
+   * Who made it, by the name they go by there.
+   */
+  author: string;
+  /**
+   * Their page on Themely.
+   */
+  authorUrl?: string;
+  price?: WireMarketPrice;
+  rating?: WireMarketRating;
+  downloads?: number;
+  /**
+   * When the newest version came.
+   */
+  released?: string;
+  /**
+   * What is new in each version, the newest first.
+   */
+  changes: WireMarketChange[];
+}
+export interface WireMarketPrice {
+  /**
+   * In whole units with decimals. 0: it is free.
+   */
+  amount: number;
+  currency: string;
+}
+/**
+ * Left out: nobody gave it stars.
+ */
+export interface WireMarketRating {
+  average: number;
+  count: number;
+}
+export interface WireMarketChange {
+  version: string;
+  text: string;
+  at: string;
+}
+/**
  * GET /api/monitors: the monitors of this PC that are on now.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
@@ -9371,7 +9484,7 @@ export interface WireNewKey {
   key: string;
 }
 /**
- * The answer to POST /api/packages, with the file of a package or a screen, a theme or a widget by itself, and to POST /api/package-folder: what the user has to know. Nothing is installed yet.
+ * The answer to POST /api/packages, with the file of a package or a screen, a theme or a widget by itself, to POST /api/package-folder, and to POST /api/market/<id>/offer: what the user has to know. Nothing is installed yet.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireOffer".
@@ -9392,6 +9505,10 @@ export interface WireOffer {
    */
   author: string;
   about?: string;
+  /**
+   * Themely signed it.
+   */
+  signed: boolean;
   /**
    * It brings a plugin or a script, and nobody has signed it.
    */
@@ -9417,6 +9534,10 @@ export interface WireOffer {
    */
   others: WireOfferOther[];
   /**
+   * The packages from Themely that it needs and that go in with it, before it. Left out: none.
+   */
+  needed?: WireOfferNeeded[];
+  /**
    * It is what is installed here, as somebody has changed it since.
    */
   changed?: boolean;
@@ -9435,6 +9556,47 @@ export interface WireOfferOther {
    * false: it doesn't work with this one, and doesn't use it.
    */
   works: boolean;
+}
+export interface WireOfferNeeded {
+  id: string;
+  title: string;
+  version: string;
+  author: string;
+  moves: boolean;
+  /**
+   * What it may do. For a newer one of what is installed: only what is new. The yes is for this too.
+   */
+  asks: WireMay[];
+  before?: WireOfferNeededBefore;
+  kept?: WireOfferNeededKept;
+}
+/**
+ * What it takes the place of.
+ */
+export interface WireOfferNeededBefore {
+  version: string;
+  author: string;
+  /**
+   * The one that was chosen is older than that.
+   */
+  older: boolean;
+}
+/**
+ * An earlier package of its name kept something that is still here.
+ */
+export interface WireOfferNeededKept {
+  /**
+   * Empty: nobody knows.
+   */
+  title: string;
+  /**
+   * Empty: nobody knows.
+   */
+  author: string;
+  /**
+   * It goes when this is installed.
+   */
+  delete: boolean;
 }
 /**
  * What it takes the place of.

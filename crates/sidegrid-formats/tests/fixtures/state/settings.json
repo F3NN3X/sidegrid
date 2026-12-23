@@ -17,8 +17,7 @@
     "approved": [{ "id": "notes", "title": "Notes", "run": "C:\\Windows\\notepad.exe", "with": ["notes.txt"] }],
     "try": false,
     "stream": false,
-    "agents": false,
-    "signers": [{ "title": "Someone", "key": "RWQ0123456789abcdefghijklmnopqrstuvwxyzABCDEF", "publishers": ["acme"] }]
+    "agents": false
   },
   "debug": false,
   "screen": "fit"
