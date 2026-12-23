@@ -14964,7 +14964,7 @@
         },
         "waits": {
           "type": "integer",
-          "description": "So many wait for the user.",
+          "description": "So many wait for the user, or have failed for more than a day.",
           "minimum": 0
         },
         "stopped": {

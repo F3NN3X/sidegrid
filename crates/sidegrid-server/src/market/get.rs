@@ -99,8 +99,8 @@ pub(super) enum By {
     Itself,
 }
 
-/// The file of this version. What is refused says why. The user's token goes along only when Themely wants one for it: it hears of nobody
-/// who gets what is free.
+/// The file of this version. What is refused says why. The user's token goes along only when Themely wants one for it. When somebody
+/// pressed, that is so for each file that Themely wants one for, whatever the shelf says it costs. An update by itself asks [`may_send`] first.
 async fn file(
     account: &Arc<Account>,
     (seen, by): (&Seen, By),

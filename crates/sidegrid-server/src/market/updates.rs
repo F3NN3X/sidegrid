@@ -31,6 +31,10 @@ pub const EVERY: Duration = super::LONG;
 /// The next look after one that couldn't see everything, such as before there was a network.
 pub const AGAIN: Duration = Duration::from_secs(30 * 60);
 
+/// In milliseconds. So long the same file isn't got again after something was wrong in it, and after so long the user is told of one that
+/// doesn't go in.
+const DAY: u64 = 24 * 60 * 60 * 1000;
+
 const ASKS: &str = "It asks for something first, so it waits for your yes.";
 const CHANGED: &str = "Its files were changed here, so it isn't updated by itself.";
 
@@ -46,7 +50,8 @@ enum Held {
     Unbought,
     /// The user changed the one that is here.
     Changed,
-    /// Something is wrong in the package itself, so the same file goes no better the next time.
+    /// Something seems to be wrong in the package itself, so the same file goes no better at the next look. It can have been this PC all the
+    /// same, or a package that it needs, so that isn't forever.
     Broken,
     Failed,
 }
@@ -60,6 +65,44 @@ struct Tried {
     file: String,
     held: Held,
     say: String,
+    /// When that was, in milliseconds since 1970.
+    at: u64,
+    /// Since when nothing newer goes in for the one that is here.
+    since: u64,
+    /// The Sidegrid that tried it.
+    by: String,
+}
+
+impl Tried {
+    fn is_failure(&self) -> bool {
+        matches!(self.held, Held::Broken | Held::Failed)
+    }
+
+    /// Whether it is left alone at a look at this time.
+    fn is_over(&self, now: u64, is_pressed: bool) -> bool {
+        match self.held {
+            Held::Asks => true,
+            Held::Broken => {
+                let is_new = now.checked_sub(self.at).is_some_and(|since| since < DAY);
+                !is_pressed && is_new && self.by == own_version()
+            }
+            _ => false,
+        }
+    }
+
+    /// Whether it has failed for so long that the user is told.
+    fn is_long(&self, now: u64) -> bool {
+        self.is_failure() && now.saturating_sub(self.since) >= DAY
+    }
+
+    /// It is the next one after this: another file that fails too makes the wait no shorter.
+    fn after(mut self, last: Option<&Self>) -> Self {
+        let is_same = |last: &&Self| last.here == self.here && last.is_failure();
+        if let Some(last) = last.filter(is_same).filter(|_| self.is_failure()) {
+            self.since = last.since.min(self.since);
+        }
+        self
+    }
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -207,17 +250,13 @@ impl Updates {
     /// Those that a look has to go on with: there is a newer one, and nobody has to do anything first, as far as is known. `is_pressed`:
     /// somebody wants it tried again.
     fn wanted(&self, seen: &Seen, is_pressed: bool) -> Vec<String> {
-        let (all, noted) = (self.store.within(all_here), self.noted());
+        let (all, noted, now) = (self.store.within(all_here), self.noted(), clock::millis());
         let is_wanted = |here: &&Here| {
             let Newest::Newer(_, version) = newest(seen, &here.id, &here.own) else {
                 return false;
             };
             let tried = tried(&noted, here, version);
-            let is_over = tried.is_some_and(|own| match own.held {
-                Held::Asks => true,
-                Held::Broken => !is_pressed,
-                _ => false,
-            });
+            let is_over = tried.is_some_and(|own| own.is_over(now, is_pressed));
             matches!(here.word, Word::Theirs(_)) && !is_over
         };
         all.iter()
@@ -246,14 +285,17 @@ impl Updates {
                 seen.catalog.is_current(Timestamp::now()) && seen.is_within(EVERY + AGAIN)
             })
             && !all.iter().any(|here| here.is_off || here.is_changed);
-        let (mut waits, mut packages) = (0, Vec::new());
+        let (mut waits, mut packages, now) = (0, Vec::new(), clock::millis());
         for here in &all {
             let Some((state, version, say)) = standing(seen, here, &noted, is_in) else {
                 is_whole = false;
                 continue;
             };
             is_whole &= matches!(state, "newest" | "own" | "gone");
-            let is_waiting = matches!(state, "asks" | "account");
+            // An update that stays out can be one that matters.
+            let is_long = |own: &Tried| state == "failed" && own.is_long(now);
+            let is_waiting = matches!(state, "asks" | "account")
+                || version.is_some_and(|version| tried(&noted, here, version).is_some_and(is_long));
             waits += u32::from(is_waiting || (state == "newer" && !is_by_itself));
             let mut told = json!({ "id": here.id, "state": state });
             if let Some(version) = version {
@@ -438,23 +480,28 @@ impl Shop {
                 "the package {id} isn't updated to {version}: {say}"
             ));
         }
+        let now = clock::millis();
         let tried = held.map(|(held, say)| Tried {
             here: here.own.folder.clone(),
             file: version.sha256.clone(),
             held,
             say,
+            at: now,
+            since: now,
+            by: own_version().into(),
         });
         let done = is_in.then(|| Done {
             id: here.id.clone(),
             title,
             before,
             version: version.version.clone(),
-            at: clock::millis(),
+            at: now,
         });
         let (own, id) = (Arc::clone(&self.updates), here.id);
         let note = move || {
             own.note(|noted| {
-                noted.tried.remove(&id);
+                let last = noted.tried.remove(&id);
+                let tried = tried.map(|tried| tried.after(last.as_ref()));
                 noted.tried.extend(tried.map(|tried| (id, tried)));
                 noted.done.splice(0..0, done);
                 noted.done.truncate(MOST_DONE);
@@ -494,4 +541,36 @@ fn named(own: &Signed) -> Named {
         file: file.unwrap_or_default().into(),
         word: Some(own.word.clone()),
     }
+}
+
+#[test]
+fn what_failed_is_tried_again_the_next_day_and_told_then() {
+    let tried = |held, file: &str, at| Tried {
+        here: "a".into(),
+        file: file.into(),
+        held,
+        say: String::new(),
+        at,
+        since: at,
+        by: own_version().into(),
+    };
+    let own = tried(Held::Broken, "b", DAY);
+    assert!(own.is_over(2 * DAY - 1, false));
+    assert!(!own.is_over(2 * DAY - 1, true), "somebody pressed");
+    assert!(!own.is_over(2 * DAY, false), "a day later");
+    assert!(!own.is_over(DAY - 1, false), "the clock was put back");
+    let other = Tried {
+        by: "0.0.1".into(),
+        ..own.clone()
+    };
+    assert!(!other.is_over(DAY, false), "by another Sidegrid");
+    assert!(!tried(Held::Failed, "b", DAY).is_over(DAY, false));
+
+    // It fails again, and so does the next file. Only one that failed is told of.
+    let next = tried(Held::Failed, "c", 2 * DAY - 1).after(Some(&own));
+    assert!(!next.is_long(2 * DAY - 1) && next.is_long(2 * DAY));
+    let asks = tried(Held::Asks, "c", 3 * DAY).after(Some(&next));
+    assert!(!asks.is_long(9 * DAY));
+    let fresh = tried(Held::Failed, "d", 3 * DAY).after(Some(&asks));
+    assert!(!fresh.is_long(3 * DAY));
 }

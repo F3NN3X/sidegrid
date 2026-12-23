@@ -949,7 +949,7 @@ fn what_costs_something_is_updated_when_it_is_bought() {
     stands_so("newest", 0, "0.1.1");
     assert!(sent("acme.note/0.1.1.zip"));
 
-    // For what is free the token never goes along, also when Themely wants one.
+    // With an update by itself the token never goes along for what is free, also when Themely wants one.
     shop.themely.press("newer", BOX);
     spoil(&shop, "acme.box/0.1.1.zip", |_, _| {
         Some((

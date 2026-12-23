@@ -1,7 +1,7 @@
 //! The user's account on Themely: signing in with a code, what it bought, and signing out. No money and no card is ever here.
 //!
 //! The token goes to Themely's own host and nowhere else, and only with what needs it: the question what was bought, and the file of a
-//! package that costs something. No page is ever told it, and nothing here says it: not in an error, and not in the log.
+//! package that Themely wants a sign-in for. No page is ever told it, and nothing here says it: not in an error, and not in the log.
 use super::ask::{self, How};
 use super::kept::{self, Bought};
 use super::{Not, away};

@@ -43,7 +43,7 @@ What you bought says **Bought** in the list, also on another PC where you are si
 - When Sidegrid says **Sign in again**, your sign-in ran out after a year, or you took it back on Themely. What is installed goes on.
 - When Themely can't be reached, what is installed goes on too. A new purchase shows once it can be reached again.
 
-The sign-in stays on this PC, sealed by Windows. It is in no backup, and is sent to Themely only, when Sidegrid asks what you bought or gets a package that costs something. To sign out, open your account and press **Sign out**. Sidegrid forgets it at once. To take it back on Themely as well, open Account settings, Security, Connected apps there.
+The sign-in stays on this PC, sealed by Windows. It is in no backup, and is sent to Themely only, when Sidegrid asks what you bought or when Themely wants it for a package that you install or update. To sign out, open your account and press **Sign out**. Sidegrid forgets it at once. To take it back on Themely as well, open Account settings, Security, Connected apps there.
 
 ## From a file or a folder
 
@@ -73,7 +73,7 @@ What you bought updates by itself too while you are signed in. When you aren't, 
 
 - **Look now** looks at once.
 - **Everything is up to date** stands there only when Themely could be asked about each one.
-- When one couldn't be updated, it says why. Press **Try again**.
+- When one couldn't be updated, it says why. Press **Try again**. Sidegrid tries again by itself too, and after a day it counts in the number on the icon.
 - Switch **Update by themselves** off when you would rather press **Update to** yourself. Sidegrid goes on asking Themely what was taken back.
 
 What you installed from a folder, or changed yourself, is never updated by itself. For one that isn't on Themely, press **Update from a file** beside it, and choose the newer file.

@@ -10317,7 +10317,7 @@ export interface WireMarketUpdates {
    */
   current: boolean;
   /**
-   * So many wait for the user.
+   * So many wait for the user, or have failed for more than a day.
    */
   waits: number;
   /**
