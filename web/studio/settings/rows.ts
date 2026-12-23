@@ -162,7 +162,7 @@ const ALL = [
     id: "others",
     group: "network",
     title: "Let other devices connect",
-    hint: "A tablet or a phone in your network can be a display then. Whoever isn't in your own network gets no answer. Off: only this PC.",
+    hint: "A tablet or a phone in your network can be a display then. Devices in the same network get an answer, and in a VPN such as Tailscale. Others don't. Off: only this PC.",
     words: "lan wifi firewall tablet phone",
     path: "network.others",
   },

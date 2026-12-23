@@ -49,6 +49,8 @@ Another device can only connect when you allow it:
 
 What goes over your network isn't encrypted, so do this only at home.
 
+Where your internet provider uses addresses from 100.64.x.x to 100.127.x.x on your line, other customers of the provider may get an answer too.
+
 ## Edit from another PC
 
 Another PC can have the studio in its browser. Two switches in Settings on this PC allow it, both under Network: **Let other devices connect**, as [for a tablet](#on-a-tablet-or-another-device), and **Other PCs may edit**.
