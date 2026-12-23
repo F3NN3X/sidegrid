@@ -1,9 +1,10 @@
 // The first step of a release (.github/workflows/release.yml): whether the commit may be released under this tag.
 //   node tools/release/gate.mjs <tag> <commit>
 // The tag fits the version everywhere, the changelog has a part about it, and `check` passed on main for this very commit.
+// One that is no beta also needs the last night to have been green (nightly.yml).
 import { execFileSync } from "node:child_process";
 import { globSync, readFileSync } from "node:fs";
-import { newsOf, REPO, versionOf } from "./names.mjs";
+import { isBeta, newsOf, REPO, versionOf } from "./names.mjs";
 
 export const gh = (...args) => execFileSync("gh", args, { encoding: "utf8" });
 const MANIFESTS = () => ["desktop/Cargo.toml", ...globSync("crates/*/Cargo.toml")];
@@ -30,9 +31,30 @@ export function wrongWithCheck(commit) {
   return how === "success" ? [] : [`check on main says "${how}" for ${commit}: ${last.html_url}`];
 }
 
+/** 2.0's first day with a night. Before it the file of that name was 1.x's. */
+const FIRST_NIGHT = "2026-12-23";
+
+/** Whether the last night that ran was green. One that skipped itself ran nothing, so it says nothing. */
+export function wrongWithNight(api = (path) => JSON.parse(gh("api", path))) {
+  const runs = `repos/${REPO}/actions/workflows/nightly.yml/runs?branch=main&created=%3E%3D${FIRST_NIGHT}&per_page=100`;
+  for (const run of api(runs).workflow_runs) {
+    if (run.status !== "completed") {
+      // Run again after it was red, it isn't green yet. A new one hasn't said anything so far.
+      if (run.run_attempt > 1) return [`the last night is being run again: ${run.html_url}`];
+      continue;
+    }
+    if (run.conclusion !== "success") return [`the last night says "${run.conclusion}": ${run.html_url}`];
+    const { jobs } = api(`repos/${REPO}/actions/runs/${run.id}/jobs?per_page=100`);
+    if (jobs.some((job) => job.name === "check" && job.conclusion === "success")) return [];
+  }
+  return ["no night has run on main"];
+}
+
 if (import.meta.main) {
   const [tag, commit] = process.argv.slice(2);
-  const wrong = [...wrongInFiles(versionOf(tag)), ...wrongWithCheck(commit)];
+  const version = versionOf(tag);
+  // A beta goes out after a red night too.
+  const wrong = [...wrongInFiles(version), ...wrongWithCheck(commit), ...(isBeta(version) ? [] : wrongWithNight())];
   for (const why of wrong) console.error(`::error::${why}`);
   if (wrong.length > 0) process.exit(1);
   console.log(`${tag} may be released`);

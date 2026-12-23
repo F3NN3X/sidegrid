@@ -1,0 +1,137 @@
+name: Nightly
+# Every night main hasn't had a green one for its last commit, and by hand. A red night opens an issue, the next green one closes it
+# (tools/night/issue.mjs). Nothing is released, and no secret is used.
+on:
+  schedule:
+    # Night in Norway, in winter and summer, and not on the full hour, when GitHub has the most to do.
+    - cron: "23 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  due:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      due: ${{ steps.due.outputs.due }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: due
+        run: node tools/night/due.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # All of `npm run check` on one machine, one part after the other: side by side they are late for each other.
+  check:
+    needs: due
+    if: needs.due.outputs.due == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: rust
+          # What check.yml saved on main. The cache has no room for more.
+          save-if: false
+      - run: npm ci
+      - run: npx playwright install chromium
+      - run: npm run check -- web
+      - run: npm run check -- browser
+        if: ${{ !cancelled() }}
+      - run: npm run check -- rust
+        if: ${{ !cancelled() }}
+
+  # Every built-in widget, and the checker that the two package repositories take from here.
+  pictures:
+    needs: due
+    if: needs.due.outputs.due == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: rust
+          # What check.yml saved on main. The store is full, so this job adds nothing to it.
+          save-if: false
+      - run: npm ci
+      - run: npm run build
+      - run: cargo build --release --locked -p sidegrid-cli
+      # Before the pictures: a night that finds something in them still has a checker. Kept long, as quiet weeks make none.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checker
+          path: target/release/sidegrid-cli.exe
+          if-no-files-found: error
+          retention-days: 90
+      - run: node tools/night/pictures.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: pictures
+          path: target/night/pictures
+          retention-days: 7
+
+  memory:
+    needs: due
+    if: needs.due.outputs.due == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 165
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: browser
+          save-if: false
+      - run: npm ci
+      - run: npx playwright install chromium
+      - run: node tools/night/memory.mjs
+
+  issue:
+    needs: [due, check, pictures, memory]
+    # Also when a job failed. Not for a night that had nothing to do, nor for a run by hand of a branch.
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && (needs.due.result != 'success' || needs.due.outputs.due == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node tools/night/issue.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}

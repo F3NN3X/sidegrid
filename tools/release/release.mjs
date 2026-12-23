@@ -1,11 +1,11 @@
 // A release of 2.0, by hand: npm run release -- 2.0.0-beta.1
 // Looks at everything first and says what it will do. It does it only with --go. There are two steps, and it knows which one is next:
 //   1. The version isn't on main yet: it is written into the files, on a branch, for a pull request like any other.
-//   2. It is, and main's check passed: the commit gets the tag, and GitHub does the rest (.github/workflows/release.yml).
+//   2. It is, and main's check passed (and, for one that is no beta, the last night): the commit gets the tag, and GitHub does the rest (.github/workflows/release.yml).
 import { execFileSync } from "node:child_process";
 import { globSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { wrongInFiles, wrongWithCheck } from "./gate.mjs";
+import { wrongInFiles, wrongWithCheck, wrongWithNight } from "./gate.mjs";
 import { compare, hiddenBy, isBeta, newsOf, tagOf, versionOf } from "./names.mjs";
 
 const { values, positionals } = parseArgs({ options: { go: { type: "boolean" } }, allowPositionals: true });
@@ -40,7 +40,9 @@ if (!values.go) console.log("\nNothing was done. With --go it is.");
 
 /** The second step. */
 function give() {
-  const wrong = [...wrongInFiles(version, on(main)), ...wrongWithCheck(main)];
+  // Asked here too: once the tag is pushed, it is there.
+  const night = isBeta(version) ? [] : wrongWithNight();
+  const wrong = [...wrongInFiles(version, on(main)), ...wrongWithCheck(main), ...night];
   if (wrong.length > 0) end(["It can't be released yet:", ...wrong.map((why) => `  ${why}`)]);
   console.log(`Everything fits, and main's check passed. ${tag} is put on ${main.slice(0, 8)} and pushed.`);
   console.log("GitHub then builds, signs and publishes it, and the app finds it. What is new:\n");
