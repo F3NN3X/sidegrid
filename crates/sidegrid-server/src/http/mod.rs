@@ -9,6 +9,7 @@ mod copies;
 mod copy;
 mod decks;
 mod display;
+mod displays;
 mod drafts;
 mod export;
 mod files;

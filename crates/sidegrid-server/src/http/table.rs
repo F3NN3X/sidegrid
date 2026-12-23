@@ -1,8 +1,8 @@
 //! Every route there is, with who may call it. The router is made from this list, so there is no route that is not in it.
 use super::answer::Wrong;
 use super::{
-    Shared, agents, alerts, backups, connections, control, copies, copy, decks, display, drafts,
-    export, files, first_start, fonts, history, library, live, logs, monitors, network,
+    Shared, agents, alerts, backups, connections, control, copies, copy, decks, display, displays,
+    drafts, export, files, first_start, fonts, history, library, live, logs, monitors, network,
     outside_picture, own, packages, pages, pair, parts, plugin_picture, programs, report, reset,
     rules, sensors, starts, status, ticket, uses, values,
 };
@@ -193,7 +193,7 @@ pub fn table() -> Vec<Route> {
         route(Method::POST, "/api/reset", ThisPc, reset::reset),
         route(Method::POST, "/api/pair", Anyone, pair::ask),
         route(Method::GET, "/api/pair", Anyone, pair::fetch),
-        route(Method::GET, "/api/displays", ThisPc, control::displays),
+        route(Method::GET, "/api/displays", ThisPc, displays::all),
         route(Method::GET, "/api/monitors", ThisPc, monitors::all),
         route(Method::GET, FIRST_START, ThisPc, first_start::read),
         route(Method::DELETE, FIRST_START, ThisPc, first_start::over),
@@ -265,7 +265,8 @@ pub fn table() -> Vec<Route> {
         route(Method::POST, "/api/touch", Display, display::touch),
         route(Method::POST, "/api/seen", Display, alerts::seen),
         route(Method::POST, "/api/do", Display, display::command),
-        route(Method::GET, "/api/control", Control, control::displays),
+        route(Method::GET, "/api/control", Control, control::read),
+        route(Method::GET, "/api/control/live", Control, control::live),
         route(Method::POST, "/api/control", Control, control::change),
         route(Method::GET, "/api/values", Display, values::list),
         route(Method::GET, "/api/value-uses", ThisPc, uses::of_value),
@@ -356,7 +357,7 @@ pub fn may(
     let caller = given(headers).and_then(|key| displays.who(key));
     match (caller, who) {
         (Some(caller @ Caller::Display { .. }), Who::Display)
-        | (Some(caller @ Caller::Remote(_)), Who::Control) => Ok(Some(caller)),
+        | (Some(caller @ Caller::Remote { .. }), Who::Control) => Ok(Some(caller)),
         (Some(_), _) => {
             let say = "This is not for a display, or not for a remote.";
             no(StatusCode::FORBIDDEN, "not-yours", say)

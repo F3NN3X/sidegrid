@@ -6,11 +6,11 @@ use crate::store::{Doc, Kind, Refused, Store, disk};
 use crate::themes;
 use crate::values::Values;
 use serde_json::{Map, Value, json};
-use sidegrid_formats::LARGEST_SCRIPT;
 use sidegrid_formats::installed::{self, INSTALLED, Use};
 use sidegrid_formats::names::only_on_a_page;
 use sidegrid_formats::screen::{self, Shown, package_of, part_folder};
 use sidegrid_formats::types::{Alerts, Condition, Island, Rule};
+use sidegrid_formats::{Known, LARGEST_SCRIPT};
 use sidegrid_logic::names_in;
 use sidegrid_sources::Host;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -269,6 +269,14 @@ impl Default for Found {
     }
 }
 
+/// What a remote can choose from: the name and the title of every screen that can be shown, and the id and the title of every alert, as
+/// somebody wrote them.
+#[derive(Default, Clone, PartialEq)]
+pub struct Choices {
+    pub screens: Vec<Value>,
+    pub tests: Vec<Value>,
+}
+
 #[derive(Clone)]
 pub struct Files {
     store: Arc<Store>,
@@ -279,6 +287,9 @@ pub struct Files {
     undecided: Vec<String>,
     /// The alerts and rules it has said that of.
     said: BTreeSet<String>,
+    /// The user's screens that can be shown, and those that come with Sidegrid and its packages.
+    own: Vec<Value>,
+    others: Vec<Value>,
     pub found: Found,
 }
 
@@ -291,6 +302,8 @@ impl Files {
             alerts_version: None,
             undecided: Vec::new(),
             said: BTreeSet::new(),
+            own: Vec::new(),
+            others: Vec::new(),
             found: Found::default(),
         }
     }
@@ -302,6 +315,7 @@ impl Files {
         self.found.displays = self.displays.all();
         self.alerts();
         self.values.read_settings();
+        self.list(saved);
         self.found.usual = self.usual().unwrap_or_else(|| self.fits());
         let own = self.found.displays.iter();
         let own = own.filter_map(|d| d["screen"].as_str().map(str::to_string));
@@ -334,6 +348,36 @@ impl Files {
         });
         self.found.gone = gone.collect();
         self.say_undecided();
+    }
+
+    /// Looks which screens there are. Packages only come and go by the app, and that says so.
+    fn list(&mut self, saved: bool) {
+        let one = |name: String, title: &str| json!({ "name": name, "title": title });
+        if let Ok(own) = self.store.list(Kind::Screens) {
+            let own = own.iter();
+            let own = own.filter_map(|s| Some(one(format!("mine/{}", s.id), s.title.as_ref()?)));
+            self.own = own.collect();
+        }
+        if saved {
+            let packages = self.store.within(Known::installed);
+            let of = |front: &str, known: &Known| {
+                let all = known.screens.iter();
+                let all = all.map(|(id, doc)| one(format!("{front}/{id}"), &text(doc, "title")));
+                all.collect::<Vec<_>>()
+            };
+            self.others = of("sidegrid", Known::builtin());
+            let packages = packages.iter().flat_map(|known| of(&known.id, known));
+            self.others.extend(packages);
+        }
+    }
+
+    pub fn choices(&self) -> Choices {
+        let alerts = self.found.alerts.alerts.iter();
+        let tests = alerts.map(|a| json!({ "id": a.id.as_str(), "title": a.title.as_str() }));
+        Choices {
+            screens: self.own.iter().chain(&self.others).cloned().collect(),
+            tests: tests.collect(),
+        }
     }
 
     /// Says once of each rule that asks for what the server doesn't know that it never holds.
@@ -407,8 +451,7 @@ impl Files {
 
     /// The first the user has that can be shown.
     fn fits(&self) -> String {
-        let own = self.store.list(Kind::Screens).unwrap_or_default();
-        let first = own.iter().find(|s| s.title.is_some());
-        first.map_or(STARTER.to_string(), |s| format!("mine/{}", s.id))
+        let first = self.own.first();
+        first.map_or(STARTER.to_string(), |own| text(own, "name"))
     }
 }

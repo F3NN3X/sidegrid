@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireControlLive",
+  "description": "What GET /api/control/live sends to a remote, as server-sent events. Each property is the data of the event of that name. When there is nothing to say, a line that begins with a colon says that the connection is still there.",
+  "type": "object",
+  "properties": {
+    "open": {
+      "type": "object",
+      "description": "The first event.",
+      "properties": {
+        "version": {
+          "const": 1,
+          "description": "The version of this format."
+        },
+        "every": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Milliseconds: the server speaks at least this often. One that hears nothing for three times this takes the connection for dead."
+        }
+      },
+      "required": [
+        "version",
+        "every"
+      ],
+      "additionalProperties": false
+    },
+    "state": {
+      "$ref": "control-state.schema.json",
+      "description": "All of it, at the start and each time any of it is something else, at most four times a second."
+    },
+    "moved": {
+      "type": "object",
+      "description": "The server is at another port now, and this connection ends.",
+      "properties": {
+        "from": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "to": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "pair": {
+      "type": "object",
+      "description": "The remote was sent away: its key is no good any more, and the connection ends.",
+      "properties": {},
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

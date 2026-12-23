@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireLive",
-  "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, asks, pair) come at once, and all of them when it connects. The files event is for the app and the studio alone.",
+  "description": "What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, asks, pair, reload) come at once, and all but the last two when it connects. The files event is for the app and the studio alone.",
   "type": "object",
   "properties": {
     "open": {
@@ -36,6 +36,9 @@
     },
     "pair": {
       "$ref": "#/$defs/pair"
+    },
+    "reload": {
+      "$ref": "#/$defs/reload"
     },
     "asks": {
       "$ref": "#/$defs/asks"
@@ -513,6 +516,12 @@
       "properties": {},
       "additionalProperties": false,
       "description": "The display was sent away: its key is no good any more, and the connection ends."
+    },
+    "reload": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false,
+      "description": "Somebody wants the page to load anew. It is said once, to the pages that are open then."
     },
     "asks": {
       "type": "object",

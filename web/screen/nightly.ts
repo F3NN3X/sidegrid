@@ -47,6 +47,11 @@ async function isThere() {
   return all.every(({ ok }) => ok);
 }
 
+/** Loads the page again at once, as long as the server is there to give it. */
+export async function loadAgain() {
+  if (await isThere().catch(() => false)) location.reload();
+}
+
 export function useNightly(isOn: boolean) {
   const touched = useRef(0);
   useEffect(() => {

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireAlertsNow",
-  "description": "GET /api/alerts: what is wrong now, the last 200 there were, the newest first, and how each alert stands.",
+  "description": "GET /api/alerts: what is wrong now, the last 200 there were and the last 10 that were only tried out, the newest first, and how each alert stands.",
   "type": "object",
   "properties": {
     "open": {

@@ -28,6 +28,7 @@ Start with [the guide to widgets](guide-widgets.md) or [the guide to themes](gui
 | [Themes](guide-themes.md) | Making a theme, and what makes a good one |
 | [Plugins](guide-plugins.md) | Bringing values from a server or an account |
 | [Screens](guide-screens.md) | Making a ready-made screen |
+| [Remotes](guide-remotes.md) | Changing what the displays show from a script, a phone or a key |
 
 ## How the pages read
 

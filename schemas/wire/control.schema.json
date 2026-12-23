@@ -1,16 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WireControl",
-  "description": "The body of POST /api/control: what a remote changes. Whatever is left out stays as it is.",
+  "description": "The body of POST /api/control: what a remote changes, in the order of these fields. All of it is done, or nothing. Whatever is left out stays as it is.",
   "type": "object",
   "properties": {
     "display": {
       "$ref": "../id.schema.json",
       "description": "Which display. Left out: all of them."
-    },
-    "page": {
-      "$ref": "../id.schema.json",
-      "description": "Opens this page. The rules wait, as after a touch."
     },
     "screen": {
       "$ref": "../part-name.schema.json",
@@ -19,6 +15,23 @@
     "own": {
       "type": "boolean",
       "description": "true: shows the display's own screen again."
+    },
+    "page": {
+      "$ref": "../id.schema.json",
+      "description": "Opens this page. The rules wait, as after a touch."
+    },
+    "turn": {
+      "title": "WireControlTurn",
+      "type": "string",
+      "enum": [
+        "next",
+        "back"
+      ],
+      "description": "Turns to the page after this one, or before it, all the way round."
+    },
+    "lock": {
+      "type": "boolean",
+      "description": "Locks the page that is shown, so no rule and no finger turns it, or unlocks it. It holds until it is unlocked, also over a restart."
     },
     "dim": {
       "type": "number",
@@ -42,6 +55,18 @@
         }
       ],
       "description": "Mutes all alerts for so many minutes, or until it is told false."
+    },
+    "seen": {
+      "type": "boolean",
+      "description": "true: somebody has seen the alerts that the display shows, or, without a display, all that are open. There can be none."
+    },
+    "test": {
+      "$ref": "../id.schema.json",
+      "description": "Tries this alert out, by its id. It is shown wherever it would be if it were so."
+    },
+    "reload": {
+      "type": "boolean",
+      "description": "true: has the page of the display load anew. One that isn't connected now does nothing."
     }
   },
   "additionalProperties": false

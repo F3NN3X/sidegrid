@@ -14,11 +14,11 @@ use tokio::sync::{Notify, watch};
 use tokio::time::{Instant, sleep_until};
 
 /// The version of what is said.
-const VERSION: u32 = 1;
-const SLOW: Duration = Duration::from_millis(250);
+pub(super) const VERSION: u32 = 1;
+pub(super) const SLOW: Duration = Duration::from_millis(250);
 const FAST: Duration = Duration::from_millis(50);
 /// It says something at least this often.
-const EVERY: Duration = Duration::from_secs(10);
+pub(super) const EVERY: Duration = Duration::from_secs(10);
 
 pub struct Feed {
     values: Arc<Values>,
@@ -177,6 +177,13 @@ impl Feed {
                 biased;
                 () = stop.wait() => return None,
                 () = self.new_names.notified() => {
+                    if self.values.connections.reloads(&self.id) {
+                        let mut said = Vec::new();
+                        event(&mut said, "reload", &json!({}));
+                        // It can have asked for other names too.
+                        self.new_names.notify_one();
+                        return Some(said);
+                    }
                     let asked = self.values.connections.asked_by(&self.id);
                     let listener = &mut self.listener;
                     self.values.look(|held, _, _| listener.ask(held, asked));

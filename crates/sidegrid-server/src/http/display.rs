@@ -256,7 +256,10 @@ pub async fn command(State(shared): App, Extension(caller): Who, uri: Uri, body:
     };
     if unlocks(&command, &with) {
         let display = display(&caller, &uri)?;
-        shared.logic.act(Some(&display), Act::Unlock).await?;
+        shared
+            .logic
+            .act(Some(&display), Act::Lock(Some(false)))
+            .await?;
         return Ok(StatusCode::ACCEPTED.into_response());
     }
     let finger = finger_of(&shared, &caller, &asked)?;
@@ -325,7 +328,7 @@ async fn start(shared: Arc<Shared>, caller: &Caller, with: &Map<String, Value>) 
 fn of_display(command: &str, with: &Map<String, Value>) -> Result<Act, Wrong> {
     let number = |key: &str, most| within(with.get(key).and_then(Value::as_f64), key, most);
     Ok(match command {
-        "screen.lock" => Act::Lock,
+        "screen.lock" => Act::Lock(None),
         "screen.next" => Act::Next,
         "screen.back" => Act::Back,
         "screen.dim" => Act::Dim(number("value", 100.0)?.ok_or_else(Wrong::missing)?),

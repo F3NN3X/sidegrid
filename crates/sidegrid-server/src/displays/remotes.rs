@@ -72,16 +72,42 @@ impl Displays {
             let at = known.remotes.iter().position(|r| r.id == id);
             let gone = known.remotes.remove(at.ok_or(NotAway::Missing)?);
             known.gone.insert(gone.key);
+            known.is_behind = true;
         }
-        let stored = self.stored_remotes().map_err(NotAway::NotWritten)?;
-        self.keep_remotes(stored).map_err(NotAway::NotWritten)
+        self.end_others();
+        self.without_gone_remotes().map_err(NotAway::NotWritten)
+    }
+
+    /// Writes the remotes without those that were sent away. For who holds `files`.
+    fn without_gone_remotes(&self) -> Result<(), Refused> {
+        self.keep_remotes(self.stored_remotes()?)
+    }
+
+    /// The same when it couldn't be done yet: else one of them is let in again at the next start. That it couldn't was said when it was
+    /// sent away. For who holds `files`.
+    pub(super) fn catch_up(&self) {
+        let is_behind = lock(&self.known).is_behind;
+        if is_behind {
+            let _ = self.without_gone_remotes();
+        }
+    }
+
+    /// Ends every connection of a display or a remote that isn't among them any more.
+    pub(super) fn end_others(&self) {
+        let connections = &self.values.connections;
+        connections.keep(|caller| self.still(caller));
     }
 
     fn keep_remotes(&self, remotes: Vec<Remote>) -> Result<(), Refused> {
         let file = Remotes { format: 1, remotes };
         let json = serde_json::to_vec(&file).map_err(|e| Refused::Failed(e.to_string()))?;
         self.store.write_own_file(REMOTES, &json)?;
-        lock(&self.known).remotes = file.remotes;
+        {
+            let mut known = lock(&self.known);
+            known.remotes = file.remotes;
+            known.is_behind = false;
+        }
+        self.end_others();
         Ok(())
     }
 }

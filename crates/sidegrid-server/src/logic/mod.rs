@@ -27,6 +27,7 @@ use crate::displays::Displays;
 use crate::stop::Stop;
 use crate::store::Store;
 use crate::values::Values;
+use files::Choices;
 use history::History;
 use run::Run;
 use serde_json::Value;
@@ -72,6 +73,10 @@ pub struct Logic {
     asked: Arc<Held<mpsc::Receiver<Ask>>>,
     displays: Mutex<HashMap<String, watch::Sender<Arc<Told>>>>,
     alerts: Mutex<Alerts>,
+    choices: Mutex<Choices>,
+    /// Told when a remote can be told something else: how a display is doing, how many alerts there are, until when they are muted, or
+    /// what it can choose from.
+    pub changed: watch::Sender<()>,
     /// What the alerts said. It is here and not in what runs, so none of it is lost when that breaks. None until it was read.
     history: Mutex<Option<History>>,
 }
@@ -96,6 +101,8 @@ impl Default for Logic {
             asked: Arc::new(Held::new(asked)),
             displays: Mutex::default(),
             alerts: Mutex::default(),
+            choices: Mutex::default(),
+            changed: watch::Sender::default(),
             history: Mutex::default(),
         }
     }
@@ -155,14 +162,34 @@ impl Logic {
         lock(&self.alerts).clone()
     }
 
+    pub fn choices(&self) -> Choices {
+        lock(&self.choices).clone()
+    }
+
+    fn choose(&self, choices: Choices) {
+        let is_other = {
+            let mut own = lock(&self.choices);
+            let is_other = *own != choices;
+            *own = choices;
+            is_other
+        };
+        if is_other {
+            self.changed.send_replace(());
+        }
+    }
+
     fn tell(&self, told: Vec<(String, Told)>) {
         let mut all = lock(&self.displays);
         let ids: HashSet<_> = told.iter().map(|(id, _)| id.clone()).collect();
+        let were = all.len();
         all.retain(|id, _| ids.contains(id));
+        let mut is_other = all.len() != were;
         for (id, told) in told {
             match all.get(&id) {
                 Some(own) => {
                     let before = own.borrow();
+                    // The version for what a page has beside its title: its icon.
+                    is_other |= before.about != told.about || before.version != told.version;
                     let is_same = before.events == told.events
                         && before.about == told.about
                         && before.own == told.own
@@ -172,8 +199,15 @@ impl Logic {
                         own.send_replace(Arc::new(told));
                     }
                 }
-                None => _ = all.insert(id, watch::Sender::new(Arc::new(told))),
+                None => {
+                    is_other = true;
+                    all.insert(id, watch::Sender::new(Arc::new(told)));
+                }
             }
+        }
+        drop(all);
+        if is_other {
+            self.changed.send_replace(());
         }
     }
 

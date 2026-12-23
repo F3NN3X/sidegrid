@@ -492,6 +492,17 @@ fn only_a_held_key_on_a_display_that_may_allows_something() {
     assert_eq!(pc.answer("Bearer 0", &allow).0, 401, "who isn't paired");
     let remote = format!("Bearer {}", pc.server.pair("remotes"));
     assert_eq!(pc.answer(&remote, &allow).0, 403, "a remote");
+    let headers = [("Authorization", remote.as_str())];
+    let state = pc.server.ask("GET", "/api/control", &headers, b"");
+    let text = String::from_utf8_lossy(&state.body).into_owned();
+    assert_eq!(told(&state)["agents"], 1, "only how many");
+    let said = [
+        PRIVATE[0],
+        "garden",
+        "Bash",
+        ask["id"].as_str().expect("an id"),
+    ];
+    assert!(said.iter().all(|word| !text.contains(word)), "{text}");
     assert_eq!(pc.answer(&key, &body("allow", false)), (428, "hold".into()));
     let values = pc.server.as_app("GET", "/api/values/now", &[], b"");
     assert!(!String::from_utf8_lossy(&values.body).contains(PRIVATE[0]));

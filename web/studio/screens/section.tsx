@@ -411,12 +411,18 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
               <div className={styles.head}>
                 <h2>Remotes</h2>
               </div>
+              <p className={styles.remotes}>
+                A remote turns and locks pages, changes the screen, the brightness and the island, has displays load
+                again, and mutes, tries or clears alerts. It is told what your displays and their pages are called, and
+                how many alerts and agents wait. It reads no values.
+              </p>
               <Rows label="Remotes">
                 {remotes.map((remote) => (
                   <Row
                     key={remote.id}
                     title={remote.title}
-                    about="Changes what the displays show"
+                    state={remote.connected ? "ok" : "none"}
+                    about={`${remote.connected ? "Connected" : "Not connected"}, let in on ${letInOn(remote.since)}`}
                     actions={
                       <Button
                         aria-label={`Send away ${remote.title}`}
@@ -462,6 +468,9 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
     </>
   );
 }
+
+const letInOn = (since: string) =>
+  new Date(since).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
 
 /** What happens when it is let go here. */
 function wordsFor(title: string, over: Target | undefined, displays: readonly WireDisplay[]): string {

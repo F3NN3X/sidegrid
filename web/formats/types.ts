@@ -623,6 +623,10 @@ export type Underline = null | UnderlineStyle;
  * via the `definition` "Tunable".
  */
 export type Tunable = number | string;
+/**
+ * Turns to the page after this one, or before it, all the way round.
+ */
+export type WireControlTurn = "next" | "back";
 export type WireLack = "missing" | "changed" | "busy" | "unfit";
 
 export interface Formats {}
@@ -7552,7 +7556,7 @@ export interface WireAlertToLookBack {
   alert: Alert;
 }
 /**
- * GET /api/alerts: what is wrong now, the last 200 there were, the newest first, and how each alert stands.
+ * GET /api/alerts: what is wrong now, the last 200 there were and the last 10 that were only tried out, the newest first, and how each alert stands.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireAlertsNow".
@@ -7953,19 +7957,24 @@ export interface WireConnection {
   say?: string;
 }
 /**
- * The body of POST /api/control: what a remote changes. Whatever is left out stays as it is.
+ * The body of POST /api/control: what a remote changes, in the order of these fields. All of it is done, or nothing. Whatever is left out stays as it is.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireControl".
  */
 export interface WireControl {
   display?: Id;
-  page?: Id;
   screen?: PartName;
   /**
    * true: shows the display's own screen again.
    */
   own?: boolean;
+  page?: Id;
+  turn?: WireControlTurn;
+  /**
+   * Locks the page that is shown, so no rule and no finger turns it, or unlocks it. It holds until it is unlocked, also over a restart.
+   */
+  lock?: boolean;
   /**
    * How bright, in per cent.
    */
@@ -7978,6 +7987,132 @@ export interface WireControl {
    * Mutes all alerts for so many minutes, or until it is told false.
    */
   mute?: boolean | number;
+  /**
+   * true: somebody has seen the alerts that the display shows, or, without a display, all that are open. There can be none.
+   */
+  seen?: boolean;
+  test?: Id;
+  /**
+   * true: has the page of the display load anew. One that isn't connected now does nothing.
+   */
+  reload?: boolean;
+}
+/**
+ * What GET /api/control/live sends to a remote, as server-sent events. Each property is the data of the event of that name. When there is nothing to say, a line that begins with a colon says that the connection is still there.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireControlLive".
+ */
+export interface WireControlLive {
+  /**
+   * The first event.
+   */
+  open?: {
+    /**
+     * The version of this format.
+     */
+    version: 1;
+    /**
+     * Milliseconds: the server speaks at least this often. One that hears nothing for three times this takes the connection for dead.
+     */
+    every: number;
+  };
+  state?: WireControlState;
+  /**
+   * The server is at another port now, and this connection ends.
+   */
+  moved?: {
+    from: number;
+    to: number;
+  };
+  /**
+   * The remote was sent away: its key is no good any more, and the connection ends.
+   */
+  pair?: {};
+}
+/**
+ * What a remote is told, by GET /api/control and by the state event of GET /api/control/live. No value, no text of an alert and nothing that an agent asks.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireControlState".
+ */
+export interface WireControlState {
+  displays: WireControlDisplay[];
+  /**
+   * How many alerts are open that nobody has seen. None of those that are muted or quiet.
+   */
+  alerts: number;
+  /**
+   * How many requests of coding agents wait for an answer.
+   */
+  agents: number;
+  /**
+   * Every screen that can be shown.
+   */
+  screens: WireControlScreen[];
+  /**
+   * Every alert that can be tried out, with its title as it was written. Not how it stands.
+   */
+  tests: WireControlTest[];
+  /**
+   * Until when the alerts are muted, in milliseconds since 1970. Left out: they are not.
+   */
+  muted?: number;
+}
+export interface WireControlDisplay {
+  id: string;
+  title: string;
+  /**
+   * A page of it is open now.
+   */
+  connected: boolean;
+  /**
+   * The screen it shows now. Left out: none.
+   */
+  screen?: string;
+  /**
+   * The page it shows now. Empty when there is no screen.
+   */
+  page: string;
+  /**
+   * The pages of that screen, in their order.
+   */
+  pages: WireControlPage[];
+  /**
+   * Its page is locked.
+   */
+  locked: boolean;
+  /**
+   * Until when its rules wait, in milliseconds since 1970. Left out: they don't.
+   */
+  waits?: number;
+  /**
+   * In per cent.
+   */
+  brightness: number;
+  /**
+   * Its island can be seen: the page has one, it isn't off for this display, and nobody hid it.
+   */
+  island: boolean;
+}
+export interface WireControlPage {
+  id: string;
+  title: string;
+  /**
+   * One of Sidegrid's icons by its name, or a few letters. Left out: it has none, or a picture of the user's own.
+   */
+  icon?: IconName | WireControlLetters;
+}
+export interface WireControlLetters {
+  letters: string;
+}
+export interface WireControlScreen {
+  name: string;
+  title: string;
+}
+export interface WireControlTest {
+  id: string;
+  title: string;
 }
 /**
  * The body of POST /api/decks and PUT /api/decks/{id}: a virtual deck in the Stream Deck app. What is left out stays as it is.
@@ -8475,7 +8610,7 @@ export interface WireUse {
   rules?: boolean;
 }
 /**
- * What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, asks, pair) come at once, and all of them when it connects. The files event is for the app and the studio alone.
+ * What GET /api/live sends, as server-sent events, and what the page sends beside it. Each property is the data of the event of that name. Only changes go out, at most four times a second, with one time for the whole message. A message without changes is the heartbeat, every 10 seconds. The events of a display (page, screen, alert, island, power, asks, pair, reload) come at once, and all but the last two when it connects. The files event is for the app and the studio alone.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireLive".
@@ -8492,6 +8627,7 @@ export interface WireLive {
   island?: WireLiveIsland;
   power?: WireLivePower;
   pair?: WireLivePair;
+  reload?: WireLiveReload;
   asks?: WireLiveAsks;
   files?: WireLiveFiles;
   moved?: WireLiveMoved;
@@ -8813,6 +8949,13 @@ export interface WireLivePower {
  * via the `definition` "WireLivePair".
  */
 export interface WireLivePair {}
+/**
+ * Somebody wants the page to load anew. It is said once, to the pages that are open then.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireLiveReload".
+ */
+export interface WireLiveReload {}
 /**
  * What coding agents ask now, all of it. Only a display that may answer hears it, on a page that says it shows them: GET /api/live?asks=1. As long as no such page is open, agents ask at the PC at once. One that is gone for a few seconds is waited for.
  *
@@ -9552,6 +9695,10 @@ export interface WireRemote {
    * When it was paired, such as 2026-01-31T18:30:00Z.
    */
   since: string;
+  /**
+   * It has a live connection now.
+   */
+  connected: boolean;
 }
 /**
  * The answer to DELETE /api/connections/{id} when there is something left for the user to do. Without that it has no body. It is gone here either way.

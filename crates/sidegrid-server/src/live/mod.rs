@@ -1,9 +1,11 @@
 //! The live connections: who is there, and what each one listens to.
 mod feed;
 mod hearing;
+mod remote;
 
 pub use feed::Feed;
 use hearing::Hearing;
+pub use remote::{Heard, Remote};
 
 use crate::displays::Caller;
 use crate::http::Writing;
@@ -19,7 +21,9 @@ use tokio::sync::{Notify, watch};
 
 /// The most at a time. Each takes one of the places there are for connections.
 pub const MOST: usize = 64;
-/// The most of one display: a page that loads again overlaps with itself. One more, and the oldest ends.
+/// The most of all remotes. They are counted apart, so they never take the place of a display.
+pub const MOST_REMOTES: usize = 32;
+/// The most of one display or remote: a page that loads again overlaps with itself. One more, and the oldest ends.
 const OF_ONE: usize = 3;
 
 struct Page {
@@ -33,15 +37,19 @@ struct Page {
     number: u64,
     /// It is a display's, and shows what the coding agents ask.
     shows_asks: bool,
+    /// It is to load anew, and wasn't told yet.
+    reloads: bool,
+    /// It is told what a remote is told, and no value.
+    for_remote: bool,
     ended: Option<Ended>,
 }
 
 /// Why a connection ends before the other side has enough.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ended {
-    /// Its display was sent away, or has another key.
+    /// Its display or remote was sent away, or has another key.
     SentAway,
-    /// Its display has opened too many since.
+    /// It has opened too many since.
     Replaced,
 }
 
@@ -51,6 +59,8 @@ pub struct Connections {
     pages: Mutex<HashMap<String, Page>>,
     opened: AtomicU64,
     pub moved: watch::Sender<Option<u16>>,
+    /// Told when a page of a display comes or goes.
+    pub came: watch::Sender<()>,
 }
 
 /// Why a page doesn't listen to something else.
@@ -110,12 +120,10 @@ impl Connections {
         page.is_some_and(|page| page.caller == *caller && page.ended.is_none())
     }
 
-    /// Ends those of the displays that `stays` doesn't know with their key.
-    pub fn keep(&self, stays: impl Fn(&str, &str) -> bool) {
+    /// Ends those of whoever isn't let in any more.
+    pub fn keep(&self, stays: impl Fn(&Caller) -> bool) {
         for page in self.all().values_mut() {
-            if let Caller::Display { id, key } = &page.caller
-                && !stays(id, key)
-            {
+            if !stays(&page.caller) {
                 page.ended = Some(Ended::SentAway);
                 page.new.notify_one();
             }
@@ -138,6 +146,32 @@ impl Connections {
         })
     }
 
+    /// Whether this remote is connected now.
+    pub fn has_remote(&self, remote: &str) -> bool {
+        let all = self.all();
+        let mut callers = all.values().map(|page| &page.caller);
+        callers.any(|caller| matches!(caller, Caller::Remote { id, .. } if id == remote))
+    }
+
+    /// Has the pages load anew that are open now, of one display or of all.
+    pub fn reload(&self, display: Option<&str>) {
+        for page in self.all().values_mut() {
+            if let Caller::Display { id, .. } = &page.caller
+                && display.is_none_or(|display| display == id)
+            {
+                page.reloads = true;
+                page.new.notify_one();
+            }
+        }
+    }
+
+    /// Whether this one is to load anew. It is said once.
+    fn reloads(&self, id: &str) -> bool {
+        let mut all = self.all();
+        let page = all.get_mut(id);
+        page.is_some_and(|page| std::mem::take(&mut page.reloads))
+    }
+
     fn ended(&self, id: &str) -> Option<Ended> {
         self.all().get(id).and_then(|page| page.ended)
     }
@@ -147,12 +181,13 @@ impl Connections {
         patterns: Vec<Pattern>,
         caller: Caller,
         shows_asks: bool,
+        for_remote: bool,
     ) -> Option<(String, Arc<Notify>)> {
         let mut name = [0; 8];
         getrandom::fill(&mut name).ok()?;
         let (id, new) = (disk::hex(&name), Arc::new(Notify::new()));
         let mut all = self.all();
-        if matches!(caller, Caller::Display { .. }) {
+        if caller != Caller::App {
             let open = |p: &&mut Page| p.caller == caller && p.ended.is_none();
             let mut own: Vec<_> = all.values_mut().filter(open).collect();
             own.sort_by_key(|page| page.number);
@@ -162,24 +197,36 @@ impl Connections {
                 page.new.notify_one();
             }
         }
-        if all.len() >= MOST {
+        let most = if for_remote { MOST_REMOTES } else { MOST };
+        let of_its = |page: &&Page| page.for_remote == for_remote;
+        if all.values().filter(of_its).count() >= most {
             return None;
         }
+        let is_display = matches!(caller, Caller::Display { .. });
         let page = Page {
             asked: Arc::new(patterns.into()),
             seq: 0,
             new: Arc::clone(&new),
             caller,
             shows_asks,
+            reloads: false,
+            for_remote,
             number: self.opened.fetch_add(1, Ordering::Relaxed),
             ended: None,
         };
         all.insert(id.clone(), page);
+        drop(all);
+        if is_display {
+            self.came.send_replace(());
+        }
         Some((id, new))
     }
 
     fn leave(&self, id: &str) {
-        self.all().remove(id);
+        let gone = self.all().remove(id);
+        if gone.is_some_and(|page| matches!(page.caller, Caller::Display { .. })) {
+            self.came.send_replace(());
+        }
     }
 }
 
@@ -199,7 +246,8 @@ pub fn connect(
     // What an agent asks is only for a display, and never for the app that looks at one.
     let shows_asks = shows_asks && matches!(caller, Caller::Display { .. });
     let asks = shows_asks.then(|| values.asks.hear());
-    let (id, new) = values.connections.enter(patterns, caller, shows_asks)?;
+    let connections = &values.connections;
+    let (id, new) = connections.enter(patterns, caller, shows_asks, false)?;
     let told = told.map(|told| Hearing::new(told, is_shut_in, asks));
     let files = files.filter(|_| !is_shut_in);
     let hears = (told, files);

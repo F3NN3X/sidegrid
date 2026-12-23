@@ -13,7 +13,8 @@ use axum::body::{Body, Bytes};
 use axum::extract::{Extension, Path, State};
 use axum::http::{StatusCode, Uri, header};
 use axum::response::IntoResponse;
-use futures_util::stream;
+use axum::response::Response;
+use futures_util::{Stream, stream};
 use sidegrid_formats::names::is_id;
 use sidegrid_formats::types::{WireLiveNames, WireLiveStale};
 use std::convert::Infallible;
@@ -43,6 +44,19 @@ pub fn not_on_it() -> Wrong {
 pub fn all_on_it(may: Option<&May>, names: &[Pattern]) -> Result<(), Wrong> {
     let fits = may.is_none_or(|may| names.iter().all(|name| may.ask(name)));
     if fits { Ok(()) } else { Err(not_on_it()) }
+}
+
+/// An answer that goes on for as long as there is something to say.
+pub fn goes_on(said: impl Stream<Item = Result<Vec<u8>, Infallible>> + Send + 'static) -> Response {
+    let kind = [(header::CONTENT_TYPE, "text/event-stream; charset=utf-8")];
+    let mut answer = (kind, Body::from_stream(said)).into_response();
+    answer.extensions_mut().insert(Lasts);
+    answer
+}
+
+pub fn too_many(most: usize) -> Wrong {
+    let say = format!("There are {most} live connections, and there can't be more.");
+    Wrong::new(StatusCode::SERVICE_UNAVAILABLE, "full-house", say)
 }
 
 /// A display is who its key says. Only the app can ask as another one, by the name in the address.
@@ -79,13 +93,7 @@ pub async fn live(
     };
     let line = (writing, way.spot.port);
     let feed = live::connect(&shared.values, names, who, shows_asks, files, line, stop);
-    let feed = feed.ok_or_else(|| {
-        let say = format!(
-            "There are {} live connections, and there can't be more.",
-            live::MOST
-        );
-        Wrong::new(StatusCode::SERVICE_UNAVAILABLE, "full-house", say)
-    })?;
+    let feed = feed.ok_or_else(|| too_many(live::MOST))?;
     if !shared.displays.still(&caller) {
         // Sent away between the look at its key and here.
         let say = "This display is not paired.";
@@ -95,10 +103,7 @@ pub async fn live(
         let said = feed.next().await?;
         Some((Ok::<_, Infallible>(said), feed))
     });
-    let kind = [(header::CONTENT_TYPE, "text/event-stream; charset=utf-8")];
-    let mut answer = (kind, Body::from_stream(said)).into_response();
-    answer.extensions_mut().insert(Lasts);
-    Ok(answer)
+    Ok(goes_on(said))
 }
 
 pub async fn names(

@@ -37,6 +37,12 @@
   margin-bottom: 16px;
 }
 
+.remotes {
+  max-width: 80ch;
+  margin-bottom: 14px;
+  color: var(--dim);
+}
+
 .usual {
   display: grid;
   max-width: 560px;

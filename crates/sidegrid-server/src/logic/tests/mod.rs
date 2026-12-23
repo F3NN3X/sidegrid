@@ -185,7 +185,7 @@ fn a_display_shows_a_screen_as_long_as_there_is_one() {
     }
 
     // Nobody turns the page of a display that shows one only, or that is locked.
-    assert_eq!(desk.act(Act::Lock), Ok(()));
+    assert_eq!(desk.act(Act::Lock(None)), Ok(()));
     assert_eq!(desk.act(Act::Next), Err(No::Locked));
     assert_eq!(desk.act(page_two.clone()), Err(No::Missing));
     world.screen("own", "own", &json!([]));
@@ -478,7 +478,7 @@ fn a_lock_waits_for_its_screen() {
     let to = |name: &str| Act::Screen(Some(name.into()));
     let is_locked = |told: &Told| event(told, "page")["locked"] == true;
     assert_eq!(desk.act(two.clone()), Ok(()));
-    assert_eq!(desk.act(Act::Lock), Ok(()));
+    assert_eq!(desk.act(Act::Lock(None)), Ok(()));
     desk.files
         .look(&BTreeSet::from(["mine/other".into()]), true);
     let (time, found) = (desk.time(second, 720), desk.files.found.clone());
@@ -492,7 +492,7 @@ fn a_lock_waits_for_its_screen() {
     let kept = json!({ "desk": { "mine/own": "two" } });
     assert_eq!(json!(desk.brain.locks()), kept);
     assert_eq!(desk.act(two), Err(No::Locked));
-    assert_eq!(desk.act(Act::Lock), Ok(()));
+    assert_eq!(desk.act(Act::Lock(None)), Ok(()));
     assert!(desk.brain.locks().is_empty());
 }
 
@@ -523,4 +523,28 @@ fn an_alert_that_is_not_saved_says_when_it_would_have_come() {
         (&said["times"], &said["without"]),
         (&Value::Null, &json!(["timer.state"]))
     );
+}
+
+/// What somebody tries out, however often, takes no serious alert out of the history.
+#[test]
+fn trying_out_pushes_no_alert_out_of_the_history() {
+    let world = World::new("tests", &timer());
+    world.display(&json!({}));
+    let running = json!({ "value": "timer.state", "is": "running" });
+    world.alerts(&Value::Null, &json!([alert("runs", &running)]));
+    world.timer("running");
+    let mut desk = Desk::new(&world);
+    desk.at(Duration::ZERO, 720);
+    let mut kept = history::History::new(Some(Vec::new()));
+    let time = desk.time(Duration::from_secs(1), 720);
+    kept.follow(desk.brain.history(), time);
+    assert_eq!(desk.act(Act::SeenAll), Ok(()));
+    for _ in 0..250 {
+        assert_eq!(desk.act(Act::Test("runs".into())), Ok(()));
+        kept.follow(desk.brain.history(), time);
+    }
+    let rows = kept.rows();
+    let real: Vec<_> = rows.iter().filter(|row| row["test"] == false).collect();
+    assert_eq!((rows.len(), real.len()), (11, 1));
+    assert!(real[0]["seen"].is_number());
 }

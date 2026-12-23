@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireControlState",
+  "description": "What a remote is told, by GET /api/control and by the state event of GET /api/control/live. No value, no text of an alert and nothing that an agent asks.",
+  "type": "object",
+  "properties": {
+    "displays": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "WireControlDisplay",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "connected": {
+            "type": "boolean",
+            "description": "A page of it is open now."
+          },
+          "screen": {
+            "type": "string",
+            "description": "The screen it shows now. Left out: none."
+          },
+          "page": {
+            "type": "string",
+            "description": "The page it shows now. Empty when there is no screen."
+          },
+          "pages": {
+            "type": "array",
+            "description": "The pages of that screen, in their order.",
+            "items": {
+              "type": "object",
+              "title": "WireControlPage",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "icon": {
+                  "description": "One of Sidegrid's icons by its name, or a few letters. Left out: it has none, or a picture of the user's own.",
+                  "anyOf": [
+                    {
+                      "$ref": "../icon-name.schema.json"
+                    },
+                    {
+                      "type": "object",
+                      "title": "WireControlLetters",
+                      "properties": {
+                        "letters": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "letters"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "Its page is locked."
+          },
+          "waits": {
+            "type": "integer",
+            "description": "Until when its rules wait, in milliseconds since 1970. Left out: they don't."
+          },
+          "brightness": {
+            "type": "number",
+            "description": "In per cent."
+          },
+          "island": {
+            "type": "boolean",
+            "description": "Its island can be seen: the page has one, it isn't off for this display, and nobody hid it."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "connected",
+          "page",
+          "pages",
+          "locked",
+          "brightness",
+          "island"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "alerts": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many alerts are open that nobody has seen. None of those that are muted or quiet."
+    },
+    "agents": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many requests of coding agents wait for an answer."
+    },
+    "screens": {
+      "type": "array",
+      "description": "Every screen that can be shown.",
+      "items": {
+        "type": "object",
+        "title": "WireControlScreen",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "tests": {
+      "type": "array",
+      "description": "Every alert that can be tried out, with its title as it was written. Not how it stands.",
+      "items": {
+        "type": "object",
+        "title": "WireControlTest",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "muted": {
+      "type": "integer",
+      "description": "Until when the alerts are muted, in milliseconds since 1970. Left out: they are not."
+    }
+  },
+  "required": [
+    "displays",
+    "alerts",
+    "agents",
+    "screens",
+    "tests"
+  ],
+  "additionalProperties": false
+}

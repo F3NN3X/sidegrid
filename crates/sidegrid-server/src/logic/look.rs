@@ -214,7 +214,7 @@ impl Desk {
             .collect();
         let mut about = json!({
             "id": self.id, "title": self.display["title"], "paired": self.display["key"].is_string(), "connections": 0,
-            "page": page["page"], "pages": pages, "locked": state.locked, "brightness": brightness, "island": !self.hidden,
+            "page": page["page"], "pages": pages, "locked": state.locked, "brightness": brightness, "island": self.has_island,
         });
         for (key, from) in [("screen", &is_screen["name"]), ("waits", &page["waits"])] {
             if !from.is_null() {
