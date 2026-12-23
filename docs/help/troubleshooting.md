@@ -2,6 +2,10 @@
 
 Sidegrid runs in the tray beside the clock of Windows, so your displays go on when the studio is closed.
 
+## Behind a proxy
+
+Sidegrid's own requests don't go through a proxy, except looking for updates, and reading a sensor program on another PC when the environment names one.
+
 ## Start with Windows
 
 In [Settings › Start](settings:start), switch on **Start with Windows**. It starts in the tray. There you can also choose whether the studio opens and whether Sidegrid stays when the last window closes.

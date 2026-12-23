@@ -13,7 +13,7 @@ mod wire;
 use crate::host::{Context, Run, Source};
 use crate::reading::{Described, State, Stop};
 use pc::Picks;
-use programs::{Not, candidates, chosen, client, empty, place, readings, reads};
+use programs::{Client, Not, candidates, chosen, client, empty, place, readings, reads};
 pub use programs::{Program, attempt, programs};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -85,7 +85,7 @@ impl SensorApi {
     }
 
     /// Reads the program that is found first, until another one is chosen.
-    async fn read_one(&self, context: &Context, client: &reqwest::Client) -> Result<(), Stop> {
+    async fn read_one(&self, context: &Context, client: &Client) -> Result<(), Stop> {
         let asked = chosen(context);
         let is_other = || chosen(context) != asked;
         let Some((base, mut body)) = self.found(context, client).await else {
@@ -218,11 +218,7 @@ impl SensorApi {
 
     /// Looks until something answers with readings, so that they are back within seconds of the app that has them.
     /// None when the source is told to stop.
-    async fn found(
-        &self,
-        context: &Context,
-        client: &reqwest::Client,
-    ) -> Option<(String, Arc<Vec<u8>>)> {
+    async fn found(&self, context: &Context, client: &Client) -> Option<(String, Arc<Vec<u8>>)> {
         let mut said = None;
         loop {
             match find(context, client).await {
@@ -294,7 +290,7 @@ fn text_setting(context: &Context, path: &str) -> Option<String> {
 }
 
 /// The first address that answers with readings: the one in the settings, or else those that the programs use.
-async fn find(context: &Context, client: &reqwest::Client) -> Result<(String, Arc<Vec<u8>>), Stop> {
+async fn find(context: &Context, client: &Client) -> Result<(String, Arc<Vec<u8>>), Stop> {
     let chosen = chosen(context);
     let mut found = Not::Nobody;
     for base in candidates(chosen.as_ref()) {

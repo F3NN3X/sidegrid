@@ -5,6 +5,7 @@ use crate::host::Context;
 use crate::reading::Stop;
 use serde_json::Value;
 use std::fmt;
+use std::net::IpAddr;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -155,23 +156,54 @@ pub(super) fn candidates(chosen: Option<&String>) -> Vec<String> {
     chosen.map_or_else(usual, |address| vec![address.clone()])
 }
 
-pub(super) fn client(within: Duration) -> Result<reqwest::Client, String> {
+/// An address on this PC is asked straight: a proxy that the environment names must not get what is meant for it.
+pub(super) struct Client {
+    near: reqwest::Client,
+    far: reqwest::Client,
+}
+
+impl Client {
+    fn to(&self, address: &str) -> &reqwest::Client {
+        let url = reqwest::Url::parse(address).ok();
+        let host = url.as_ref().and_then(reqwest::Url::host_str);
+        match host.is_some_and(is_this_pc) {
+            true => &self.near,
+            false => &self.far,
+        }
+    }
+}
+
+fn is_this_pc(host: &str) -> bool {
+    let bare = host.trim_start_matches('[').trim_end_matches(']');
+    let name = bare.trim_end_matches('.');
+    let is_local = name == "localhost" || name.ends_with(".localhost");
+    is_local || bare.parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback())
+}
+
+pub(super) fn client(within: Duration) -> Result<Client, String> {
     // ring has no post-quantum key exchange, which rustls says by deprecating it; it is what builds without a C compiler.
     #[allow(deprecated)]
     PROVIDER.call_once(|| {
         let _ = rustls::crypto::ring::default_provider().install_default();
     });
-    reqwest::Client::builder()
-        .timeout(within)
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-        .map_err(|e| e.to_string())
+    let builder = || {
+        let builder = reqwest::Client::builder().timeout(within);
+        builder.redirect(reqwest::redirect::Policy::none())
+    };
+    let near = builder().no_proxy().build().map_err(|e| e.to_string())?;
+    let far = builder().build().map_err(|e| e.to_string())?;
+    Ok(Client { near, far })
 }
 
 /// One answer, never more than `wire::LARGEST` of it: not by what it says it has, and not by what comes.
-async fn get(client: &reqwest::Client, address: String) -> Result<Vec<u8>, Miss> {
+async fn get(client: &Client, address: String) -> Result<Vec<u8>, Miss> {
     let gone = |e: reqwest::Error| Miss::Gone(e.without_url().to_string());
-    let mut response = client.get(address).send().await.map_err(gone)?;
+    let mut response = client
+        .to(&address)
+        .get(address)
+        .send()
+        .await
+        .map_err(gone)?;
     if !response.status().is_success() {
         return Err(Miss::Says(response.status()));
     }
@@ -191,7 +223,7 @@ async fn get(client: &reqwest::Client, address: String) -> Result<Vec<u8>, Miss>
     Ok(body)
 }
 
-pub(super) async fn readings(client: &reqwest::Client, base: &str) -> Result<Vec<u8>, Miss> {
+pub(super) async fn readings(client: &Client, base: &str) -> Result<Vec<u8>, Miss> {
     get(client, format!("{base}/api/sensors")).await
 }
 
@@ -212,7 +244,7 @@ fn title(index: &Value) -> Option<String> {
     Some(whole.take(LONGEST).collect())
 }
 
-pub(super) async fn title_of(client: &reqwest::Client, base: &str) -> Option<String> {
+pub(super) async fn title_of(client: &Client, base: &str) -> Option<String> {
     let index = get(client, format!("{base}/api")).await.ok()?;
     title(&serde_json::from_slice(&index).ok()?)
 }
@@ -291,6 +323,16 @@ pub async fn attempt(address: &str) -> Result<String, String> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn only_an_address_on_this_pc_goes_past_a_proxy() {
+        for here in ["127.0.0.1", "127.1.2.3", "[::1]", "localhost"] {
+            assert!(is_this_pc(here), "{here}");
+        }
+        for elsewhere in ["192.168.1.20", "pc.example", "localhost.example"] {
+            assert!(!is_this_pc(elsewhere), "{elsewhere}");
+        }
+    }
 
     #[test]
     fn a_test_never_finds_the_real_programs() {
