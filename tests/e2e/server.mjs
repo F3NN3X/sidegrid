@@ -95,6 +95,9 @@ export function ownServer(sources, more = {}) {
   };
 }
 
+/** What every document has once the server saved it. */
+export const SAVED = { savedBy: JSON.parse(readFileSync("package.json", "utf8")).version };
+
 /** As the app does each time the page is loaded or the server is another one. */
 export const giveToken = (page, token) =>
   page.evaluate((detail) => window.dispatchEvent(new CustomEvent("sidegrid-token", { detail })), token);

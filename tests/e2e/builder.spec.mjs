@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { madeUpPc } from "./made-up.mjs";
-import { giveToken } from "./server.mjs";
+import { giveToken, SAVED } from "./server.mjs";
 
 let pc;
 let token;
@@ -76,7 +76,7 @@ test("a part of Sidegrid's widget is changed, saved as one's own, and is on the 
   // All else is as it was. The server writes the fields of a copy in its own order.
   const line = usual.view.col.find((one) => "heading" in one);
   line.heading = "My engine";
-  expect(JSON.parse(text)).toEqual({ ...usual, title: "Engine" });
+  expect(JSON.parse(text)).toEqual({ ...usual, ...SAVED, title: "Engine" });
 
   // From now on it is saved as it is changed, after it was said where it is.
   await expect(studio.getByRole("note")).toContainText("Desk (First)");
@@ -112,7 +112,13 @@ test("a widget of a package is saved as one's own, and goes on reading the plugi
   await expect(page).toHaveURL(/#builder\/mine\/my-box$/);
   const own = await (await pc.ask("GET", "api/files/widgets/my-box")).json();
   const was = JSON.parse(readFileSync(join(EVERYTHING, "widgets/plugged/widget.json"), "utf8"));
-  expect(own).toEqual({ ...was, title: "My box", about: "The box as I like it.", source: "pkg.f3nn3x.everything" });
+  expect(own).toEqual({
+    ...was,
+    ...SAVED,
+    title: "My box",
+    about: "The box as I like it.",
+    source: "pkg.f3nn3x.everything",
+  });
 });
 
 test("a small gauge with a setting of its own is built part by part, and a card on a page chooses that setting", async ({
@@ -287,7 +293,7 @@ test("a gauge is made from nothing, put on a page, and its card chooses what it 
   const text = await file.inputValue();
   expect(JSON.parse(text)).toEqual(before);
   await file.fill(text.replace('"title": "Engine room",', '"title": "Boiler"'));
-  await expect(studio.getByRole("list", { name: "Mistakes" })).toContainText("Line 4");
+  await expect(studio.getByRole("list", { name: "Mistakes" })).toContainText("Line 5");
   await studio.keyboard.press("Control+s");
   await studio.getByRole("button", { name: "Widgets", exact: true }).first().click();
   await studio.getByRole("button", { name: "Leave", exact: true }).click();
