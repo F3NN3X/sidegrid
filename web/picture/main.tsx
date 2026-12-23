@@ -393,6 +393,8 @@ const isDone = (card: Element) =>
 
 /** Milliseconds a picture or a drawing is waited for once all else is there. One that comes at all is there much sooner. */
 const COMES = 5000;
+/** Frames until a video knows whether it is seen. */
+const SEEN = 3;
 /** What of a card never came. */
 type Late = Map<Element, Pick<Problem, "what" | "of">[]>;
 
@@ -404,6 +406,8 @@ function lateOn(card: Element): Pick<Problem, "what" | "of">[] {
 /** When every card has its size, and what was asked for has come or never will; and what didn't. */
 export async function ready(all: Made[]): Promise<[hosts: Element[], late: Late]> {
   let since: number | undefined;
+  // A video is only wanted once it is known that somebody can see it, which is a frame or two later.
+  let quiet = 0;
   let waiting: Element[] = [];
   const hosts = () => [...document.querySelectorAll(".host")];
   const madeFor = (card: Element) => all[hosts().indexOf(hostOf(card))];
@@ -418,7 +422,9 @@ export async function ready(all: Made[]): Promise<[hosts: Element[], late: Late]
     const cards = now.flatMap(cardsIn);
     if (now.length !== all.length || !now.every((host) => cardsIn(host).length > 0) || !cards.every(isDone)) continue;
     waiting = cards.filter(isWaiting);
-    if (waiting.length === 0) break;
+    quiet = waiting.length === 0 ? quiet + 1 : 0;
+    if (quiet > SEEN) break;
+    if (quiet > 0) continue;
     since ??= performance.now();
     if (performance.now() - since > COMES) break;
   }
