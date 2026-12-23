@@ -109,8 +109,9 @@ export function allThings(
   around: Around | undefined,
   kinds: readonly WireConnectionKind[],
   shortcuts: () => void,
+  now: readonly Thing[] = [],
 ): Thing[] {
-  const always = [...things(shortcuts), ...places(), ...help()];
+  const always = [...things(shortcuts), ...now, ...places(), ...help()];
   if (!around) return always;
   return [
     ...always,

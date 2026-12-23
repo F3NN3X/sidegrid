@@ -17,6 +17,7 @@ export const OF_SECTION: Readonly<Record<string, string>> = {
   rules: "sidegrid/rules",
   "rules/alerts": "alerts",
   "rules/island": "island",
+  "rules/history": "alerts/what-there-was",
   sources: "values",
   "sources/connections": "connections",
   "sources/decks": "connections/stream-deck",

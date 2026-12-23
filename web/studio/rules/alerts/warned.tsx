@@ -3,6 +3,7 @@ import type { Alert, WireValue } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { useFormAround } from "../../form/around.tsx";
 import { go } from "../../frame/address.ts";
+import { isUnchosen } from "../../pick/condition/sentence.ts";
 import { useNameOf } from "../../pick/value/now.ts";
 import { useReadings } from "../../pick/value/readings.ts";
 import { stepsOf } from "../../pick/value/steps.ts";
@@ -78,7 +79,8 @@ function Graph({ name, begins, ends, ago }: GraphProps) {
 export function Warned({ alert }: { alert: Alert }) {
   const { names } = useFormAround();
   const nameOf = useNameOf();
-  const past = usePast(alert);
+  const isWaiting = isUnchosen(alert.when) || isUnchosen(alert.until);
+  const past = usePast(isWaiting ? undefined : alert);
   useListened(valuesOf(alert));
   const drawn = drawnOf(alert);
   const { type, unit } = drawn ? names.info(drawn.value) : {};
@@ -95,7 +97,13 @@ export function Warned({ alert }: { alert: Alert }) {
           ago={times.map((at) => to - at)}
         />
       )}
-      <p role="status">{past ? pastOf(alert, past, nameOf) : "Looking how often it would have warned you"}</p>
+      <p role="status">
+        {isWaiting
+          ? "Once there is a number, it stands here how often it would have warned you."
+          : past
+            ? pastOf(alert, past, nameOf)
+            : "Looking how often it would have warned you"}
+      </p>
       {lacking && (
         <p className={styles.lacks}>
           <span>{`Nobody says what “${nameOf(lacking)}” is now. Until somebody does, it can't warn you.`}</span>

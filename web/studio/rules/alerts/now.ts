@@ -75,13 +75,14 @@ export const mute = (how: number | boolean) => tell("/api/control", { mute: how 
 /** Milliseconds without another change until it is asked, and until it is asked again. */
 const [REST, AGAIN] = [400, 5000];
 
-/** How often this alert would have come, saved or not. Undefined: nobody has said yet, or can't. */
-export function usePast(alert: Alert): WireAlertPast | undefined {
+/** How often this alert would have come, saved or not. Undefined: nobody has said yet, or can't. It isn't asked without an alert. */
+export function usePast(alert: Alert | undefined): WireAlertPast | undefined {
   const [past, setPast] = useState<WireAlertPast>();
-  const written = JSON.stringify({ alert });
+  const written = alert && JSON.stringify({ alert });
   const last = useRef(0);
   useEffect(() => {
     const own = ++last.current;
+    if (written === undefined) return setPast(undefined);
     const look = async () => {
       const headers = { "content-type": "application/json" };
       const answer = await ask("/api/alerts/past", { method: "POST", headers, body: written }).catch(() => undefined);

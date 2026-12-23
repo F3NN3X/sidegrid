@@ -3,6 +3,8 @@ import type { Card } from "../../../formats/types.ts";
 import { Menu, type MenuItem } from "../../../ui/menu.tsx";
 import type { Place } from "../../../ui/pop.tsx";
 import { keysOf } from "../../frame/keys/list.ts";
+import { warnMe } from "../../frame/warn.ts";
+import { mainValue } from "../card/main.ts";
 import { type Editing, nameOfAll } from "../editing.ts";
 import { canPin, placesFor, unpinHere } from "../pinned/commands.ts";
 import { isRail } from "../pinned/items.ts";
@@ -65,6 +67,9 @@ function itemsFor(edit: Editing, cards: readonly Card[], open: (step: Step) => v
   const isLocked = areAll(cards, "locked");
   const isOff = areAll(cards, "off");
   const [one] = cards;
+  const value = one && cards.length === 1 ? mainValue(edit, one) : undefined;
+  const warn: MenuItem[] =
+    value === undefined ? [] : [{ id: "warn", title: "Warn me…", icon: "alert", onChoose: () => warnMe(value) }];
   const like: MenuItem = {
     id: "like",
     title: "Copy its settings and look to…",
@@ -96,6 +101,7 @@ function itemsFor(edit: Editing, cards: readonly Card[], open: (step: Step) => v
     { id: "copy", title: "Copy", keys: keysOf("copy"), onChoose: () => copy(edit, cards) },
     { id: "paste", title: "Paste", keys: keysOf("paste"), off: !isHeld(), onChoose: () => paste(edit) },
     ...(cards.length === 1 && !edit.isLayer ? [like] : []),
+    ...warn,
     "line",
     ...(edit.isLayer ? pinned : onPage),
     "line",

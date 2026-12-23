@@ -4,11 +4,15 @@ import type { WireConnectionKind, WireConnectionKinds } from "../../../formats/t
 import { Dialog } from "../../../ui/dialog.tsx";
 import { Text } from "../../../ui/field.tsx";
 import { useAround } from "../../draw/around.ts";
+import { useFile } from "../../files/use.ts";
+import { useAlertsNow } from "../../rules/alerts/now.ts";
 import { ask } from "../../server.ts";
+import { useDisplays } from "../displays.ts";
 import { keep, kept } from "../kept.ts";
 import styles from "./dialog.module.css";
 import { finder, type Thing } from "./find.ts";
 import { uncovered } from "./offers.ts";
+import { rightNow } from "./right-now.ts";
 import { allThings } from "./things.ts";
 
 const RECENT = "search.recent";
@@ -36,6 +40,18 @@ function useKinds() {
   return kinds;
 }
 
+/** What can be done on the displays and with the alerts, as the server says they are. */
+function useRightNow() {
+  const displays = useDisplays();
+  const { doc: own } = useFile("displays");
+  const alerts = useAlertsNow("");
+  const isMuted = typeof alerts === "object" ? alerts.muted !== undefined : undefined;
+  return useMemo(
+    () => rightNow({ displays: typeof displays === "object" ? displays : [], own, isMuted }),
+    [displays, own, isMuted],
+  );
+}
+
 interface Props {
   onClose: () => void;
   onShortcuts: () => void;
@@ -44,11 +60,12 @@ interface Props {
 export default function Search({ onClose, onShortcuts }: Props) {
   const around = useAround();
   const kinds = useKinds();
+  const now = useRightNow();
   const [asked, setAsked] = useState("");
   const [at, setAt] = useState(0);
   const [recent] = useState(recentIds);
   const id = useId();
-  const all = useMemo(() => allThings(around, kinds, onShortcuts), [around, kinds, onShortcuts]);
+  const all = useMemo(() => allThings(around, kinds, onShortcuts, now), [around, kinds, onShortcuts, now]);
   const find = useMemo(() => finder(all), [all]);
   const fits = Math.max(LEAST, Math.min(MOST, Math.floor((innerHeight - REST) / LINE)));
   const found = useMemo(() => {

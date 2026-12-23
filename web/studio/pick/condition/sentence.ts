@@ -90,10 +90,14 @@ export const grouped = (way: Way, parts: readonly unknown[]) => ({ [way]: parts 
 
 /** Most of what is a percentage is a load, and that is much from here on. */
 const MUCH = 80;
-/** A round number to begin with that the value isn't over now, so nothing is true only because it was just made. */
-export function overNow(unit: string | undefined, now: unknown): number {
+/**
+ * A round number to begin with that the value isn't over now, so nothing is true only because it was just made. `unread`: the one for a
+ * value that nobody has said.
+ */
+export function overNow(unit: string | undefined, now: unknown, unread = 0): number {
   if (unit === "%") return MUCH;
-  if (typeof now !== "number" || !(now > 0) || !Number.isFinite(now)) return 0;
+  if (typeof now !== "number" || !Number.isFinite(now)) return unread;
+  if (now <= 0) return 0;
   const step = 10 ** Math.floor(Math.log10(now)) / 2;
   return Number((Math.ceil((now * 1.1) / step) * step).toPrecision(3));
 }
@@ -131,6 +135,15 @@ export function ask(value: string, next: Ask, sort: Sort, before?: Condition, ov
     case "changes":
       return { value, changes: true };
   }
+}
+
+/** In the place of a number that is still to be chosen. It is only in a form: a file can't have it. */
+export const UNCHOSEN = Number.NaN;
+/** Whether a number in it, however deep, is still to be chosen. */
+export function isUnchosen(condition: unknown): boolean {
+  const group = groupOf(condition);
+  if (group) return group.parts.some(isUnchosen);
+  return isItem(condition) && Object.values(condition).some(Number.isNaN);
 }
 
 /** The first thing to ask of a value that was just chosen. */
