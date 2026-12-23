@@ -10,7 +10,7 @@ Open [Installed](studio:marketplace/installed), and press **Install from a file*
 - If you are making a data source yourself, type its folder under **Or the folder of a package**, and press **Look**.
 - When nobody has signed a package that has code, such as a data source or the script of a widget, you press and hold **Hold to install**. Install it only when you trust where you got it.
 
-What you install this way is never updated by itself. Press **Update from a file** beside it, and choose the newer file.
+A folder, or a file that Themely hasn't signed, is never updated by itself. Press **Update from a file** beside it, and choose the newer file.
 
 ## Share something you made
 
@@ -19,7 +19,7 @@ What you install this way is never updated by itself. Press **Update from a file
 
 What goes into the file:
 
-- A widget, with its script when it has one.
+- A widget, with its pictures, and its script when it has one.
 - A theme, with the pictures and fonts it uses. A font goes along only when its file says that others may have it.
 - A page or a screen, with the widgets, theme and pictures of yours that it shows, and its alerts when you choose so. What a camera wrote in a picture is taken out.
 - The name you type, and **Made by**. Left empty, whoever opens it reads that it was made by Somebody.
@@ -28,7 +28,7 @@ What stays on your PC:
 
 - Your connections and their keys, and what you allowed on this PC.
 - The addresses, keys, places of files and names of yours that Sidegrid recognises. It can't recognise them all, so read what is **In the file** and what is **Left out**, and look at your texts and pictures.
-- What belongs to a package, such as its widgets and themes. Whoever opens your file needs that package too. To give away a theme from a package, first save it as a theme of your own.
+- What belongs to a package, such as its widgets and themes. Whoever opens your file needs that package too. Only what came in a file somebody shared with you goes along. To give away a theme from a package, first save it as a theme of your own.
 
 A data source can't be exported.
 
