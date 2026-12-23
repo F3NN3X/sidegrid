@@ -7,8 +7,8 @@ mod entry;
 mod read;
 mod write;
 
-pub(crate) use digest::digest_with;
 pub use digest::{Unread, digest};
+pub(crate) use digest::{digest_with, hex};
 pub use entry::problem as name_problem;
 pub(crate) use read::unpack_file;
 pub use read::{Unpacked, check_archive, check_file, clear_unpacked, unpack, unpack_in};

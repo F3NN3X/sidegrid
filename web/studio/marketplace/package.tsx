@@ -12,7 +12,14 @@ import { MayList } from "../frame/open/package-question.tsx";
 import { ask as askServer } from "../server.ts";
 import styles from "./package.module.css";
 
-const DOTS: Record<WirePackage["state"], State> = { ok: "ok", missing: "bad", changed: "warn", unknown: "none" };
+const DOTS: Record<WirePackage["state"], State> = {
+  ok: "ok",
+  missing: "bad",
+  changed: "warn",
+  pulled: "bad",
+  unvouched: "bad",
+  unknown: "none",
+};
 const LACKS: Record<Exclude<WirePackageNeed["state"], "ok">, string> = {
   missing: "which isn't installed",
   older: "and the one that is installed is older",

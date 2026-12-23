@@ -14,6 +14,10 @@ export function whyGone(name: string, { gone, lacks }: Pick<WireOwnScreen, "gone
       return `The files of the package ${from} were changed, so it isn't used. Look at it in Sidegrid.`;
     case "unfit":
       return `This isn't used with the version of ${from} that is installed. Sidegrid says what helps.`;
+    case "pulled":
+      return `Themely took this version of the package ${from} back, so it isn't used. Look at it in Sidegrid.`;
+    case "unvouched":
+      return `Themely doesn't vouch for the package ${from} any more, so it isn't used. Look at it in Sidegrid.`;
     case "busy":
       return `The package ${from} can't be read now: another program holds its files.`;
     default:

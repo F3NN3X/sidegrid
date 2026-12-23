@@ -1,0 +1,259 @@
+{
+  "about": "What Themely signs for Sidegrid 2, right and wrong. Made by tools/themely/examples.mjs in the repository of Sidegrid. `wrong` says why one is refused; without it, it is believed. The secret halves of the keys are gone.",
+  "root": "RWSXuHuZAfvcbZI9lBQKGjLNQhJvZcCj3V5vMIq5n5cUXDC35tCEhMwp",
+  "labels": {
+    "keys": "themely signing keys 1\n",
+    "catalog": "sidegrid 2 catalog\n",
+    "statement": "sidegrid 2 package review\n"
+  },
+  "seen": {
+    "keys": 7,
+    "catalog": {
+      "B7BA54989BC80C16": 12,
+      "7E842397C15E1102": 9007199254740991
+    }
+  },
+  "stolen": {
+    "keys": {
+      "body": "{\"format\":1,\"issuedAt\":\"2027-01-10T12:00:00Z\",\"keys\":[{\"key\":\"RWQCEV7BlyOEfpzBtjwOSlKhIWTyhPh5EFu52yHkHA9k2Ex+sAzy7Tfo\",\"keyId\":\"7E842397C15E1102\",\"status\":\"active\"},{\"key\":\"RWQWDMibmFS6t9WYEf4JI6Ha6N0KT/XZ+YLxsoUWTIJ1/7BSXGTolHRZ\",\"keyId\":\"B7BA54989BC80C16\",\"status\":\"next\"}],\"revoked\":[],\"root\":\"6DDCFB01997BB897\",\"sequence\":6}",
+      "minisig": "untrusted comment: signature from the key 6DDCFB01997BB897\nRUSXuHuZAfvcbVAjARYdDNIlZWvKH5K4KDCbRZlUd9l5M9gZ6VOkq8ElH7NcyROkb5CWFZRXnGQyKYCs9pcWB7THTdYuznG76AU=\ntrusted comment: signing keys 6\ns0JoVr8LWjWD/VUaGc5Ew4uqm7vSIHAbT94Ck+AaN5BwjXT6KI/jcyX/1AgUfrJdMvt1YsU7ajnHhd2svHZvCA==\n"
+    },
+    "catalog": {
+      "body": "{\"expiresAt\":\"2027-02-09T12:00:00Z\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"packages\":[],\"schema\":2,\"sequence\":9007199254740991}",
+      "minisig": "untrusted comment: signature from the key 7E842397C15E1102\nRUQCEV7BlyOEfkC/3t8UaWB3NCJ1F7Uzebemi8KwYclcAOud/dTCWnzspFl0K+mxvsVYyd9QlOwV4qHpDAsgNvdIC7mT7yG3aQ8=\ntrusted comment: catalog 9007199254740991\nZhoPUStafCJHWMACmla+4tQDRkP23C9oyK6/vYGMa36dnBCYqDIVBPkXgK9vHUvCj2RTbhCOvM4Shxvbi54MDA==\n"
+    }
+  },
+  "package": {
+    "id": "f3nn3x.proxmox",
+    "version": "2.0.1",
+    "file": "The bytes of a file, whatever they are.",
+    "folder": "3327b9dc416d20bb290044be5ecc080fcc8f956a5b3f07855c30ffeab12ba92f"
+  },
+  "canonical": "{\"checksVersion\":1,\"grantsHash\":\"cee5ed3d7339e78c7d2ebf423486ecff23900f46b6c0f10c81416202e2232a07\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"kind\":\"package\",\"manifestSha256\":\"3327b9dc416d20bb290044be5ecc080fcc8f956a5b3f07855c30ffeab12ba92f\",\"packageId\":\"f3nn3x.proxmox\",\"publisherKeyId\":null,\"reviewLevel\":\"reviewed\",\"sourceHash\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"version\":\"2.0.1\"}",
+  "cases": {
+    "keys": [
+      {
+        "name": "the list",
+        "body": "{\"format\":1,\"issuedAt\":\"2027-01-10T12:00:00Z\",\"keys\":[{\"key\":\"RWQWDMibmFS6t9WYEf4JI6Ha6N0KT/XZ+YLxsoUWTIJ1/7BSXGTolHRZ\",\"keyId\":\"B7BA54989BC80C16\",\"status\":\"active\"},{\"key\":\"RWQZv9a+p0FU4YsVY6U9ab3ncA6A69gKKqDZaWRA7ecY7yvw8nHNeRjU\",\"keyId\":\"E15441A7BED6BF19\",\"status\":\"retired\"}],\"revoked\":[{\"at\":\"2027-01-08T09:00:00Z\",\"keyId\":\"7E842397C15E1102\",\"reason\":\"It was lost\"}],\"root\":\"6DDCFB01997BB897\",\"sequence\":7}",
+        "minisig": "untrusted comment: signature from the key 6DDCFB01997BB897\nRUSXuHuZAfvcbWvGL51wTK66ORH31fgXbJqUqrYpkzu6Hu+ZDV3+QJaKlg0LzFHt7+Rtz/T1HGuQ/qSFgiTpSvQ6wsaZvNuzIwI=\ntrusted comment: signing keys 7\n1isAduQrFwmN2tPLQKdWo2Lm5eGVCN9Ll3ppkLmIhfFEJBctVvCT5RP8T0jHLTpIjA94qUUZDfgzdyLaBeHaAQ==\n"
+      },
+      {
+        "name": "of another root",
+        "wrong": "root",
+        "body": "{\"format\":1,\"issuedAt\":\"2027-01-10T12:00:00Z\",\"keys\":[{\"key\":\"RWQWDMibmFS6t9WYEf4JI6Ha6N0KT/XZ+YLxsoUWTIJ1/7BSXGTolHRZ\",\"keyId\":\"B7BA54989BC80C16\",\"status\":\"active\"},{\"key\":\"RWQZv9a+p0FU4YsVY6U9ab3ncA6A69gKKqDZaWRA7ecY7yvw8nHNeRjU\",\"keyId\":\"E15441A7BED6BF19\",\"status\":\"retired\"}],\"revoked\":[{\"at\":\"2027-01-08T09:00:00Z\",\"keyId\":\"7E842397C15E1102\",\"reason\":\"It was lost\"}],\"root\":\"8195F5A7CA4154A0\",\"sequence\":7}",
+        "minisig": "untrusted comment: signature from the key 8195F5A7CA4154A0\nRUSgVEHKp/WVgeW0nh4YBLh/lGqS2KsPzB6ytAWeB+bLzdZvS+u5yOkcr3qlaHqXUNXkBl7GLtGV+MEwOD/Ox+auwA9RYQBjcAE=\ntrusted comment: signing keys 7\n22iJIO4Hf1JN+lmoL8PquyIEEfEQQrDX4ZD62NBBAduLJq9TzTJkC9qPkzKizH3LlArsavZ8yNFJx4oWScNsCQ==\n"
+      },
+      {
+        "name": "names the root and is signed by another key",
+        "wrong": "root",
+        "body": "{\"format\":1,\"issuedAt\":\"2027-01-10T12:00:00Z\",\"keys\":[{\"key\":\"RWQWDMibmFS6t9WYEf4JI6Ha6N0KT/XZ+YLxsoUWTIJ1/7BSXGTolHRZ\",\"keyId\":\"B7BA54989BC80C16\",\"status\":\"active\"},{\"key\":\"RWQZv9a+p0FU4YsVY6U9ab3ncA6A69gKKqDZaWRA7ecY7yvw8nHNeRjU\",\"keyId\":\"E15441A7BED6BF19\",\"status\":\"retired\"}],\"revoked\":[{\"at\":\"2027-01-08T09:00:00Z\",\"keyId\":\"7E842397C15E1102\",\"reason\":\"It was lost\"}],\"root\":\"6DDCFB01997BB897\",\"sequence\":7}",
+        "minisig": "untrusted comment: signature from the key 23ED58D766737F8F\nRUSPf3Nm11jtI+DyRCG6Da3XrrUO3nK8/oN0NTXj3LjuWtIlFh59xm4R4r/graG8he1aRkdl+6O2oUDN9dnp6NaCzhfZsRwo4wM=\ntrusted comment: another label\nkPXxnlmTzTVvMhcrB4fschlIIu2N4DuWyqL1nL0AUGV6+j9Cz2OrpsR8Poy5BCGdLnN7oYkJq/DeQWv1EdjSAA==\n"
+      },
+      {
+        "name": "with one number changed after it was signed",
+        "wrong": "signature",
+        "body": "{\"format\":1,\"issuedAt\":\"2027-01-10T12:00:00Z\",\"keys\":[{\"key\":\"RWQWDMibmFS6t9WYEf4JI6Ha6N0KT/XZ+YLxsoUWTIJ1/7BSXGTolHRZ\",\"keyId\":\"B7BA54989BC80C16\",\"status\":\"active\"},{\"key\":\"RWQZv9a+p0FU4YsVY6U9ab3ncA6A69gKKqDZaWRA7ecY7yvw8nHNeRjU\",\"keyId\":\"E15441A7BED6BF19\",\"status\":\"retired\"}],\"revoked\":[{\"at\":\"2027-01-08T09:00:00Z\",\"keyId\":\"7E842397C15E1102\",\"reason\":\"It was lost\"}],\"root\":\"6DDCFB01997BB897\",\"sequence\":8}",
+        "minisig": "untrusted comment: signature from the key 6DDCFB01997BB897\nRUSXuHuZAfvcbWvGL51wTK66ORH31fgXbJqUqrYpkzu6Hu+ZDV3+QJaKlg0LzFHt7+Rtz/T1HGuQ/qSFgiTpSvQ6wsaZvNuzIwI=\ntrusted comment: signing keys 7\n1isAduQrFwmN2tPLQKdWo2Lm5eGVCN9Ll3ppkLmIhfFEJBctVvCT5RP8T0jHLTpIjA94qUUZDfgzdyLaBeHaAQ==\n"
+      },
+      {
+        "name": "with a lower number than one before",
+        "wrong": "older",
+        "body": "{\"format\":1,\"issuedAt\":\"2027-01-10T12:00:00Z\",\"keys\":[{\"key\":\"RWQWDMibmFS6t9WYEf4JI6Ha6N0KT/XZ+YLxsoUWTIJ1/7BSXGTolHRZ\",\"keyId\":\"B7BA54989BC80C16\",\"status\":\"active\"},{\"key\":\"RWQZv9a+p0FU4YsVY6U9ab3ncA6A69gKKqDZaWRA7ecY7yvw8nHNeRjU\",\"keyId\":\"E15441A7BED6BF19\",\"status\":\"retired\"}],\"revoked\":[{\"at\":\"2027-01-08T09:00:00Z\",\"keyId\":\"7E842397C15E1102\",\"reason\":\"It was lost\"}],\"root\":\"6DDCFB01997BB897\",\"sequence\":6}",
+        "minisig": "untrusted comment: signature from the key 6DDCFB01997BB897\nRUSXuHuZAfvcbS4f6NGG6U+V6NX8VuZQTMCkIZ/ReJNPCPq4IVHLkhVz6L4whvEiy5DbofGA0YYtitTjwg9LsqfUCOEpwK8nUQY=\ntrusted comment: signing keys 6\nfRYMjdYg2yV6QhjgAGOOgOd9PEbBjSKDV7X3StbKNs+slIYaqSBP1j5uhgCZTF7JCE8PzSfPzfkaKT/VsVH8AA==\n"
+      },
+      {
+        "name": "with a field that isn't known",
+        "wrong": "damaged",
+        "body": "{\"format\":1,\"issuedAt\":\"2027-01-10T12:00:00Z\",\"keys\":[{\"key\":\"RWQWDMibmFS6t9WYEf4JI6Ha6N0KT/XZ+YLxsoUWTIJ1/7BSXGTolHRZ\",\"keyId\":\"B7BA54989BC80C16\",\"status\":\"active\"},{\"key\":\"RWQZv9a+p0FU4YsVY6U9ab3ncA6A69gKKqDZaWRA7ecY7yvw8nHNeRjU\",\"keyId\":\"E15441A7BED6BF19\",\"status\":\"retired\"}],\"mirror\":\"https://a.example\",\"revoked\":[{\"at\":\"2027-01-08T09:00:00Z\",\"keyId\":\"7E842397C15E1102\",\"reason\":\"It was lost\"}],\"root\":\"6DDCFB01997BB897\",\"sequence\":7}",
+        "minisig": "untrusted comment: signature from the key 6DDCFB01997BB897\nRUSXuHuZAfvcbVvl9RtNXAvGRdk/IxBILvpqOoQQDfDB+F2xz2xXzvLYXzBIYfQEmmSCTV5MgRVwOG1ZhIY3k+IxKw0KYRA3iQA=\ntrusted comment: changed\np+qn03gfCO7YXMv7JBbnewLf0YJKO9DpTXBYhilH1lX2+VDwCA2Vm3jTSjG9gVk8NXhpEC3AeoecYWcKhODDAw==\n"
+      },
+      {
+        "name": "with one in a key",
+        "wrong": "damaged",
+        "body": "{\"format\":1,\"issuedAt\":\"2027-01-10T12:00:00Z\",\"keys\":[{\"key\":\"RWQWDMibmFS6t9WYEf4JI6Ha6N0KT/XZ+YLxsoUWTIJ1/7BSXGTolHRZ\",\"keyId\":\"B7BA54989BC80C16\",\"status\":\"active\",\"trust\":\"all\"},{\"key\":\"RWQZv9a+p0FU4YsVY6U9ab3ncA6A69gKKqDZaWRA7ecY7yvw8nHNeRjU\",\"keyId\":\"E15441A7BED6BF19\",\"status\":\"retired\"}],\"revoked\":[{\"at\":\"2027-01-08T09:00:00Z\",\"keyId\":\"7E842397C15E1102\",\"reason\":\"It was lost\"}],\"root\":\"6DDCFB01997BB897\",\"sequence\":7}",
+        "minisig": "untrusted comment: signature from the key 6DDCFB01997BB897\nRUSXuHuZAfvcbbG3ocQwNyg3SeSu67qrQoOa/1dUjZDaqPsT/OOEXI6pgN9NGFRnFUzOJFxv9STjDyAbqazGvQ4SQqCXy2FPQQg=\ntrusted comment: changed\nHt3LiwFjE++W2hftBt6CVBGDFaSmOyEVZSuqoDG8objTmGswZjw7LKv5MOh0Qfp/mMMHvbbh3XF2kQL7oNuSAg==\n"
+      },
+      {
+        "name": "with a key under the id of another",
+        "wrong": "damaged",
+        "body": "{\"format\":1,\"issuedAt\":\"2027-01-10T12:00:00Z\",\"keys\":[{\"key\":\"RWSPf3Nm11jtI27a+og+6Sju4yuH7mNIA/Bd5oKJ+pGJslfd/5MOJGqk\",\"keyId\":\"B7BA54989BC80C16\",\"status\":\"active\"},{\"key\":\"RWQZv9a+p0FU4YsVY6U9ab3ncA6A69gKKqDZaWRA7ecY7yvw8nHNeRjU\",\"keyId\":\"E15441A7BED6BF19\",\"status\":\"retired\"}],\"revoked\":[{\"at\":\"2027-01-08T09:00:00Z\",\"keyId\":\"7E842397C15E1102\",\"reason\":\"It was lost\"}],\"root\":\"6DDCFB01997BB897\",\"sequence\":7}",
+        "minisig": "untrusted comment: signature from the key 6DDCFB01997BB897\nRUSXuHuZAfvcbXm+X4tXZqVcDnbE++fmP9AY6dn2ggqFUs89h1xFJ0RrfnLwlIXF1/xQafUoPZi3sYgYpDhV8yCVVJc4kqyLjQE=\ntrusted comment: changed\nykCZcoaz14iXBWUBqIlHjCV6obCL9KAR3BT8T2Qjd/UtM+TmSuMD9o2dpJR6JQbes3GPtSPp9BPJPkDr/5saCQ==\n"
+      },
+      {
+        "name": "with a number above 2^53 - 1",
+        "wrong": "damaged",
+        "body": "{\"format\":1,\"issuedAt\":\"2027-01-10T12:00:00Z\",\"keys\":[{\"key\":\"RWQWDMibmFS6t9WYEf4JI6Ha6N0KT/XZ+YLxsoUWTIJ1/7BSXGTolHRZ\",\"keyId\":\"B7BA54989BC80C16\",\"status\":\"active\"},{\"key\":\"RWQZv9a+p0FU4YsVY6U9ab3ncA6A69gKKqDZaWRA7ecY7yvw8nHNeRjU\",\"keyId\":\"E15441A7BED6BF19\",\"status\":\"retired\"}],\"revoked\":[{\"at\":\"2027-01-08T09:00:00Z\",\"keyId\":\"7E842397C15E1102\",\"reason\":\"It was lost\"}],\"root\":\"6DDCFB01997BB897\",\"sequence\":9007199254740992}",
+        "minisig": "untrusted comment: signature from the key 6DDCFB01997BB897\nRUSXuHuZAfvcbVWov3CeACixEQIprSAnikOxHIa0XEy2oDX5J+GSRjyAKYwEnKtkoWPfjmPYWGF7fk28mHG9KrbHDrcW4oJDWA8=\ntrusted comment: signing keys 9007199254740992\npy4MoZmOCWDPtn1GAIP4ND5PRdpeuIS7Wrt4Idv+wC+0ZxcLxhkmq718JgtY57/Xp42hYJx3i31VMJnByqgsDA==\n"
+      },
+      {
+        "name": "of a later format",
+        "wrong": "newer",
+        "body": "{\"format\":2,\"issuedAt\":\"2027-01-10T12:00:00Z\",\"keys\":[{\"key\":\"RWQWDMibmFS6t9WYEf4JI6Ha6N0KT/XZ+YLxsoUWTIJ1/7BSXGTolHRZ\",\"keyId\":\"B7BA54989BC80C16\",\"status\":\"active\"},{\"key\":\"RWQZv9a+p0FU4YsVY6U9ab3ncA6A69gKKqDZaWRA7ecY7yvw8nHNeRjU\",\"keyId\":\"E15441A7BED6BF19\",\"status\":\"retired\"}],\"revoked\":[{\"at\":\"2027-01-08T09:00:00Z\",\"keyId\":\"7E842397C15E1102\",\"reason\":\"It was lost\"}],\"root\":\"6DDCFB01997BB897\",\"sequence\":7}",
+        "minisig": "untrusted comment: signature from the key 6DDCFB01997BB897\nRUSXuHuZAfvcbSK1PKEDJkm2KUdcLjZY3GHsMN+SeeYsH7RUYPulU5UC+LFuXlBzdxGxHF4wIscKFgCaImT6V9lxHoDKKfMKEwE=\ntrusted comment: changed\nsHaPmNE/gSX4ud6FLXESwEPMeG1f9wLA8ForELEcAB+PsxRVNP2B/6PNg524RLIEDWtuf/M1eXRJADqKeHmOAg==\n"
+      }
+    ],
+    "catalog": [
+      {
+        "name": "the catalog",
+        "body": "{\"expiresAt\":\"2027-02-09T12:00:00Z\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"packages\":[{\"author\":{\"login\":\"f3nn3x\",\"verified\":true},\"id\":\"f3nn3x.proxmox\",\"kinds\":[\"plugin\",\"widgets\",\"screens\"],\"latest\":\"2.0.1\",\"pulled\":[{\"at\":\"2027-01-09T09:00:00Z\",\"reason\":\"Lost its connection after an hour\",\"version\":\"2.0.0\"}],\"title\":\"Proxmox\",\"versions\":[{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"2.0.1\"}]}],\"schema\":2,\"sequence\":12}",
+        "minisig": "untrusted comment: signature from the key B7BA54989BC80C16\nRUQWDMibmFS6t6/E7KdStxAZQEHMzRBFMRMG1rapmwucySvpHagAYcx4gootLsu8K3m7p8sYdqR9jVW3+df31Agc3ZzN33fM5wQ=\ntrusted comment: catalog 12\nXCHomR8GS5fz188yJqi6hpt6c0/NBSL0+pHxPNh7mE8usKpV+o+1jYupQxbXq3pG2kyB10tV4RQ+oWSFaCBfAg==\n"
+      },
+      {
+        "name": "signed with a retired key",
+        "body": "{\"expiresAt\":\"2027-02-09T12:00:00Z\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"packages\":[{\"author\":{\"login\":\"f3nn3x\",\"verified\":true},\"id\":\"f3nn3x.proxmox\",\"kinds\":[\"plugin\",\"widgets\",\"screens\"],\"latest\":\"2.0.1\",\"pulled\":[{\"at\":\"2027-01-09T09:00:00Z\",\"reason\":\"Lost its connection after an hour\",\"version\":\"2.0.0\"}],\"title\":\"Proxmox\",\"versions\":[{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"2.0.1\"}]}],\"schema\":2,\"sequence\":12}",
+        "minisig": "untrusted comment: signature from the key E15441A7BED6BF19\nRUQZv9a+p0FU4e+Hc4BJhvbyHTA4t0gIMGuzSeLiAcwyJOr1SNvFh8WjluccHtQs9U3Q6QEWdf4+Au51NYumqVqo+Z8dS49WjQk=\ntrusted comment: catalog 12\nfjdtUD+xl2JAdHBakbudE12pMfNBLKl28k1a+TQPqVFunT8PMcv4Hnw6NYd4kahbVWVL1TjPfMEF+ljQGqKHAQ==\n"
+      },
+      {
+        "name": "with a field that isn't known",
+        "body": "{\"expiresAt\":\"2027-02-09T12:00:00Z\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"packages\":[{\"author\":{\"login\":\"f3nn3x\",\"verified\":true},\"id\":\"f3nn3x.proxmox\",\"kinds\":[\"plugin\",\"widgets\",\"screens\"],\"latest\":\"2.0.1\",\"pulled\":[{\"at\":\"2027-01-09T09:00:00Z\",\"reason\":\"Lost its connection after an hour\",\"version\":\"2.0.0\"}],\"ribbon\":\"new\",\"title\":\"Proxmox\",\"versions\":[{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"2.0.1\"}]}],\"schema\":2,\"sequence\":12}",
+        "minisig": "untrusted comment: signature from the key B7BA54989BC80C16\nRUQWDMibmFS6t5Pd4k65YO2oaekCts+TDH5go8jj5O6AhY/CUEB5LT4CH0Q6ovcrTS0bwRChR754FweIgjMx1R6PC8nsoC04KQM=\ntrusted comment: changed\n101CjlZb9E/VMHmWFB9rZpGurFuGk3yJPo9/gVVwpWQb8WJmHC5OeUU+3DQem150nPrnCgFeUIFaDIjLxFChDw==\n"
+      },
+      {
+        "name": "with the label of Sidegrid 1.x",
+        "wrong": "signature",
+        "body": "{\"expiresAt\":\"2027-02-09T12:00:00Z\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"packages\":[{\"author\":{\"login\":\"f3nn3x\",\"verified\":true},\"id\":\"f3nn3x.proxmox\",\"kinds\":[\"plugin\",\"widgets\",\"screens\"],\"latest\":\"2.0.1\",\"pulled\":[{\"at\":\"2027-01-09T09:00:00Z\",\"reason\":\"Lost its connection after an hour\",\"version\":\"2.0.0\"}],\"title\":\"Proxmox\",\"versions\":[{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"2.0.1\"}]}],\"schema\":2,\"sequence\":12}",
+        "minisig": "untrusted comment: signature from the key B7BA54989BC80C16\nRUQWDMibmFS6t6qAoVsfmbddEso3W6+3hBfaSgpRdfLyY8EkaXqPIn1Usj8+VICe/88KM+OptnsSONeZJTQA4ah7OLFv1vFQAgg=\ntrusted comment: another label\nD4pPP/pAC+Vgvs+DjxulixGTxZg4g4R0eteJF9/p+sunl6sNTp2WOIA2RDL9T+0+huWuLadShMQTU4QTh7ZAAg==\n"
+      },
+      {
+        "name": "with the label of a statement",
+        "wrong": "signature",
+        "body": "{\"expiresAt\":\"2027-02-09T12:00:00Z\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"packages\":[{\"author\":{\"login\":\"f3nn3x\",\"verified\":true},\"id\":\"f3nn3x.proxmox\",\"kinds\":[\"plugin\",\"widgets\",\"screens\"],\"latest\":\"2.0.1\",\"pulled\":[{\"at\":\"2027-01-09T09:00:00Z\",\"reason\":\"Lost its connection after an hour\",\"version\":\"2.0.0\"}],\"title\":\"Proxmox\",\"versions\":[{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"2.0.1\"}]}],\"schema\":2,\"sequence\":12}",
+        "minisig": "untrusted comment: signature from the key B7BA54989BC80C16\nRUQWDMibmFS6t8G1r4CyZXoGK0nWRpqf4zcp4bNM6ncIvH1BvCPi1+T5n9UqKUzCa9Tea7eFgASeYrCg1m8YbGS2cERqdMK45wI=\ntrusted comment: another label\nRhWUoXjjrnWVT7mYzJx4CARylBRmjrMhIeI1bGOoHseFyUmj68V40c+UPanWW1JT5WJQn94DZs7FVVB7NhvyBA==\n"
+      },
+      {
+        "name": "with a byte changed after it was signed",
+        "wrong": "signature",
+        "body": "{\"expiresAt\":\"2027-02-09T12:00:00Z\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"packages\":[{\"author\":{\"login\":\"f3nn3x\",\"verified\":true},\"id\":\"f3nn3x.proxmox\",\"kinds\":[\"plugin\",\"widgets\",\"screens\"],\"latest\":\"2.0.1\",\"pulled\":[{\"at\":\"2027-01-09T09:00:00Z\",\"reason\":\"Lost its connection after an hour\",\"version\":\"2.0.0\"}],\"title\":\"Proxmax\",\"versions\":[{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"2.0.1\"}]}],\"schema\":2,\"sequence\":12}",
+        "minisig": "untrusted comment: signature from the key B7BA54989BC80C16\nRUQWDMibmFS6t6/E7KdStxAZQEHMzRBFMRMG1rapmwucySvpHagAYcx4gootLsu8K3m7p8sYdqR9jVW3+df31Agc3ZzN33fM5wQ=\ntrusted comment: catalog 12\nXCHomR8GS5fz188yJqi6hpt6c0/NBSL0+pHxPNh7mE8usKpV+o+1jYupQxbXq3pG2kyB10tV4RQ+oWSFaCBfAg==\n"
+      },
+      {
+        "name": "signed with a key that was taken back",
+        "wrong": "taken-back",
+        "body": "{\"expiresAt\":\"2027-02-09T12:00:00Z\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"packages\":[{\"author\":{\"login\":\"f3nn3x\",\"verified\":true},\"id\":\"f3nn3x.proxmox\",\"kinds\":[\"plugin\",\"widgets\",\"screens\"],\"latest\":\"2.0.1\",\"pulled\":[{\"at\":\"2027-01-09T09:00:00Z\",\"reason\":\"Lost its connection after an hour\",\"version\":\"2.0.0\"}],\"title\":\"Proxmox\",\"versions\":[{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"2.0.1\"}]}],\"schema\":2,\"sequence\":12}",
+        "minisig": "untrusted comment: signature from the key 7E842397C15E1102\nRUQCEV7BlyOEfu06WwqEAYbLoRTp2QUzGasYix/2VXvdJMq3M7bez2xXn+vgYteLQNR9Ay0cbowutnrikV1moXfYRECmO9guqAo=\ntrusted comment: catalog 12\nrBoIaaxtExjwQHlSziX/gfp8CXDDIPRte29sEGQQqJvz05LTw0BsYRnpFezVJkLEw8k+SevFix9KhdvWFppcAg==\n"
+      },
+      {
+        "name": "signed with a key that isn't on the list",
+        "wrong": "unknown-key",
+        "body": "{\"expiresAt\":\"2027-02-09T12:00:00Z\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"packages\":[{\"author\":{\"login\":\"f3nn3x\",\"verified\":true},\"id\":\"f3nn3x.proxmox\",\"kinds\":[\"plugin\",\"widgets\",\"screens\"],\"latest\":\"2.0.1\",\"pulled\":[{\"at\":\"2027-01-09T09:00:00Z\",\"reason\":\"Lost its connection after an hour\",\"version\":\"2.0.0\"}],\"title\":\"Proxmox\",\"versions\":[{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"2.0.1\"}]}],\"schema\":2,\"sequence\":12}",
+        "minisig": "untrusted comment: signature from the key 23ED58D766737F8F\nRUSPf3Nm11jtI7USHO8q7lPrxFThJBgEYHg3jx34APs/wslBCQOCEr4g+cTwAHlAhymERGmIuHRS+uyf+KderS9333yfGRXACgY=\ntrusted comment: catalog 12\npYfxtnv27K4fZ3DKdf6bJ7N+8Ciw5NmCTrVOnCs7QywuhGvf2azIYT4FUZlPziXadgbcUD26wxtY8XlHf/wjCA==\n"
+      },
+      {
+        "name": "with a lower number than one before",
+        "wrong": "older",
+        "body": "{\"expiresAt\":\"2027-02-09T12:00:00Z\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"packages\":[{\"author\":{\"login\":\"f3nn3x\",\"verified\":true},\"id\":\"f3nn3x.proxmox\",\"kinds\":[\"plugin\",\"widgets\",\"screens\"],\"latest\":\"2.0.1\",\"pulled\":[{\"at\":\"2027-01-09T09:00:00Z\",\"reason\":\"Lost its connection after an hour\",\"version\":\"2.0.0\"}],\"title\":\"Proxmox\",\"versions\":[{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"2.0.1\"}]}],\"schema\":2,\"sequence\":11}",
+        "minisig": "untrusted comment: signature from the key B7BA54989BC80C16\nRUQWDMibmFS6t9K9gd6VlCiXKrWOmh3hZqzHK9LHwsJYEgwplxQXR6tlgnACWsrB1DISePjAgOd3nfUHYbnJbMTcat6ed5R5wAA=\ntrusted comment: catalog 11\nkJ8yiwegI9gMZ+fFY9IeA87MBKI3fPkIfUGg4uN0XkI+PU0EzFn4jHcZdHlbvEaQV40Gj1C3tH/VrGnKjq9hBA==\n"
+      },
+      {
+        "name": "of a later schema",
+        "wrong": "newer",
+        "body": "{\"expiresAt\":\"2027-02-09T12:00:00Z\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"packages\":[{\"author\":{\"login\":\"f3nn3x\",\"verified\":true},\"id\":\"f3nn3x.proxmox\",\"kinds\":[\"plugin\",\"widgets\",\"screens\"],\"latest\":\"2.0.1\",\"pulled\":[{\"at\":\"2027-01-09T09:00:00Z\",\"reason\":\"Lost its connection after an hour\",\"version\":\"2.0.0\"}],\"title\":\"Proxmox\",\"versions\":[{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"2.0.1\"}]}],\"schema\":3,\"sequence\":12}",
+        "minisig": "untrusted comment: signature from the key B7BA54989BC80C16\nRUQWDMibmFS6t++przkL4yAs9yw1ZFJp1DvY6WPutUd84FSphjFQFT50sYIJ2/aGSDTzlA1ivGbYZhF+LsxzlGgo5yayA+htBQY=\ntrusted comment: changed\n7mbhczoCyTXhraYYxY53ZQc2AcRj+zQ0VMGEEbKM9nSk/nj3iq+guI1Q2oYdSNSBCQg3Fj+LcH3JEb/JJWJOCw==\n"
+      },
+      {
+        "name": "with a number above 2^53 - 1",
+        "wrong": "damaged",
+        "body": "{\"expiresAt\":\"2027-02-09T12:00:00Z\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"packages\":[{\"author\":{\"login\":\"f3nn3x\",\"verified\":true},\"id\":\"f3nn3x.proxmox\",\"kinds\":[\"plugin\",\"widgets\",\"screens\"],\"latest\":\"2.0.1\",\"pulled\":[{\"at\":\"2027-01-09T09:00:00Z\",\"reason\":\"Lost its connection after an hour\",\"version\":\"2.0.0\"}],\"title\":\"Proxmox\",\"versions\":[{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"2.0.1\"}]}],\"schema\":2,\"sequence\":9007199254740992}",
+        "minisig": "untrusted comment: signature from the key B7BA54989BC80C16\nRUQWDMibmFS6t+/7QmvYCliRWIxAgGMw/kOE8r5t3PJA1sZHEe7haipqyPv4+QyUFICprnpLu4D62GMTqfe77sU32BG7hyOGygE=\ntrusted comment: catalog 9007199254740992\nd4OM8kB2AW+GGWiD7cEpQxEpT0pRwfTClluF3COnVJ6JNAW8na5cHSeVbMkHiglTKMu1/sDLWut7i3xekZArAg==\n"
+      },
+      {
+        "name": "with a version that ends in a dot",
+        "versions": ["2.0.1", "2.0.1-a."],
+        "body": "{\"expiresAt\":\"2027-02-09T12:00:00Z\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"packages\":[{\"author\":{\"login\":\"f3nn3x\",\"verified\":true},\"id\":\"f3nn3x.proxmox\",\"kinds\":[\"plugin\",\"widgets\",\"screens\"],\"latest\":\"2.0.1\",\"pulled\":[{\"at\":\"2027-01-09T09:00:00Z\",\"reason\":\"Lost its connection after an hour\",\"version\":\"2.0.0\"}],\"title\":\"Proxmox\",\"versions\":[{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"2.0.1\"},{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1-a..zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1-a./themely.json\",\"version\":\"2.0.1-a.\"}]}],\"schema\":2,\"sequence\":12}",
+        "minisig": "untrusted comment: signature from the key B7BA54989BC80C16\nRUQWDMibmFS6t0aTn1kG3qvonuyS+EtqLHoVZm5VwnkeVZNPkPTMeeiSLgBqBczYNJr3PDf+5+Q9mkAL2C3PpsLlLBU/9T1kGgM=\ntrusted comment: changed\nwe3MmJ5hTgbLY+RGtlMAx8zuf4Midw6EhRWDfw0zPy2RzrA+lRWBaZ86s+N4KAz1VP9lWsNd5xg/Yf9+LBJfDA==\n"
+      },
+      {
+        "name": "with a version that is none",
+        "versions": ["2.0.1"],
+        "body": "{\"expiresAt\":\"2027-02-09T12:00:00Z\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"packages\":[{\"author\":{\"login\":\"f3nn3x\",\"verified\":true},\"id\":\"f3nn3x.proxmox\",\"kinds\":[\"plugin\",\"widgets\",\"screens\"],\"latest\":\"2.0.1\",\"pulled\":[{\"at\":\"2027-01-09T09:00:00Z\",\"reason\":\"Lost its connection after an hour\",\"version\":\"2.0.0\"}],\"title\":\"Proxmox\",\"versions\":[{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"2.0.1\"},{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"1.0\"}]}],\"schema\":2,\"sequence\":12}",
+        "minisig": "untrusted comment: signature from the key B7BA54989BC80C16\nRUQWDMibmFS6t858q5iLPQZGJqzTARK4YKqTTQGNmWqDDT8owR2zwr71EDlxZU4SY5E6KaS28kvU6Yr1Mj0oupqNbPjZY8MRKgM=\ntrusted comment: changed\n4YvdqgAmvvYO+TPzrAfwXFSLWDEdtjK047xiUPJp1+Xxh2loDQXfNVVW+eTIphYKpEyMJcgtd1tRAqe9KxdNCg==\n"
+      },
+      {
+        "name": "with a file that is somewhere else",
+        "versions": ["2.0.1"],
+        "body": "{\"expiresAt\":\"2027-02-09T12:00:00Z\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"packages\":[{\"author\":{\"login\":\"f3nn3x\",\"verified\":true},\"id\":\"f3nn3x.proxmox\",\"kinds\":[\"plugin\",\"widgets\",\"screens\"],\"latest\":\"2.0.1\",\"pulled\":[{\"at\":\"2027-01-09T09:00:00Z\",\"reason\":\"Lost its connection after an hour\",\"version\":\"2.0.0\"}],\"title\":\"Proxmox\",\"versions\":[{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"2.0.1\"},{\"download\":\"https://a.example/x.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"1.0.0\"}]}],\"schema\":2,\"sequence\":12}",
+        "minisig": "untrusted comment: signature from the key B7BA54989BC80C16\nRUQWDMibmFS6t213a8cSPDZC0MiDErDp/5GN0T7f8CXMQ8ME7C5+8bPodqkcdpbbhTAvnLdN1+lNwNALAD2Diesb1luVYAhA3gE=\ntrusted comment: changed\nya3WoaNOzQtPcqiMu//Sg1P8EiCbKWWGRbn+m5y1CqE1j99PSgIp54GQ5NeDS531Q8ObzXBLjtqsnu3Ch9z0Cg==\n"
+      },
+      {
+        "name": "with a path that goes up",
+        "versions": ["2.0.1"],
+        "body": "{\"expiresAt\":\"2027-02-09T12:00:00Z\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"packages\":[{\"author\":{\"login\":\"f3nn3x\",\"verified\":true},\"id\":\"f3nn3x.proxmox\",\"kinds\":[\"plugin\",\"widgets\",\"screens\"],\"latest\":\"2.0.1\",\"pulled\":[{\"at\":\"2027-01-09T09:00:00Z\",\"reason\":\"Lost its connection after an hour\",\"version\":\"2.0.0\"}],\"title\":\"Proxmox\",\"versions\":[{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"2.0.1\"},{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/../x.json\",\"version\":\"1.0.0\"}]}],\"schema\":2,\"sequence\":12}",
+        "minisig": "untrusted comment: signature from the key B7BA54989BC80C16\nRUQWDMibmFS6tzcyxECjTj4LrrSvcO4FvR2dnmKUIjYZXKkotsuTi1E6i8NWvdbKxcKbAD4Jp3d041nIpqqzBcs0JdnMfl5eLAY=\ntrusted comment: changed\nMOs3v8t6XvhohrTj6KKQgjSeVrxI/s7IfUiVpRkBoWm26ZaW9NLyh/A/+KfekGljTUaWRjI2pb4homsz5GOpAg==\n"
+      },
+      {
+        "name": "with a path that has an empty part",
+        "versions": ["2.0.1"],
+        "body": "{\"expiresAt\":\"2027-02-09T12:00:00Z\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"packages\":[{\"author\":{\"login\":\"f3nn3x\",\"verified\":true},\"id\":\"f3nn3x.proxmox\",\"kinds\":[\"plugin\",\"widgets\",\"screens\"],\"latest\":\"2.0.1\",\"pulled\":[{\"at\":\"2027-01-09T09:00:00Z\",\"reason\":\"Lost its connection after an hour\",\"version\":\"2.0.0\"}],\"title\":\"Proxmox\",\"versions\":[{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"2.0.1\"},{\"download\":\"/api//x.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"1.0.0\"}]}],\"schema\":2,\"sequence\":12}",
+        "minisig": "untrusted comment: signature from the key B7BA54989BC80C16\nRUQWDMibmFS6t4tynbq2UTGvOeuDJrzouwY4/vqV3o+wca0a2pus3g2OO9XgKM+ygajiubJTxRbgr6lgZnG8EpVlBsONQFJJ8QQ=\ntrusted comment: changed\nu2EseyXBNDyxIeLTrhMxwIkTW6p/6+pesr48ra3Kr3W69WmSvodHasXiTd5kLcvoOIhyGNmtyu3aAJtaWUvEDg==\n"
+      },
+      {
+        "name": "with a size above 2^53 - 1",
+        "versions": ["2.0.1"],
+        "body": "{\"expiresAt\":\"2027-02-09T12:00:00Z\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"packages\":[{\"author\":{\"login\":\"f3nn3x\",\"verified\":true},\"id\":\"f3nn3x.proxmox\",\"kinds\":[\"plugin\",\"widgets\",\"screens\"],\"latest\":\"2.0.1\",\"pulled\":[{\"at\":\"2027-01-09T09:00:00Z\",\"reason\":\"Lost its connection after an hour\",\"version\":\"2.0.0\"}],\"title\":\"Proxmox\",\"versions\":[{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"2.0.1\"},{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":9007199254740992,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"1.0.0\"}]}],\"schema\":2,\"sequence\":12}",
+        "minisig": "untrusted comment: signature from the key B7BA54989BC80C16\nRUQWDMibmFS6t/qx+QPBfol6eypSc7lVOZc80c6OrLfkJB2ljqxrbtQEyN+rkJbV61lLNuOYJyTi91iHYBquLHqf94BfAIidKgM=\ntrusted comment: changed\nTomOJqC1X5+imvfKOj4dGNb9C94KAr/d0AQ1Yd5yfsya9rQAHTE03d4w14+yE2j6jcWOikV/ZVW7Bv18OfOIAQ==\n"
+      },
+      {
+        "name": "with a pulled version that is none",
+        "wrong": "damaged",
+        "body": "{\"expiresAt\":\"2027-02-09T12:00:00Z\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"packages\":[{\"author\":{\"login\":\"f3nn3x\",\"verified\":true},\"id\":\"f3nn3x.proxmox\",\"kinds\":[\"plugin\",\"widgets\",\"screens\"],\"latest\":\"2.0.1\",\"pulled\":[{\"at\":\"2027-01-09T09:00:00Z\",\"reason\":\"Lost its connection after an hour\",\"version\":\"2.0\"}],\"title\":\"Proxmox\",\"versions\":[{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"2.0.1\"}]}],\"schema\":2,\"sequence\":12}",
+        "minisig": "untrusted comment: signature from the key B7BA54989BC80C16\nRUQWDMibmFS6txyOl+uxdUX3+JKVOcnuA6ywer6uKc/E+9WI5koRO+BmZmHitVXtMEv13kFtMJ3tdpccESJOcH+T7m5qnKJMTgA=\ntrusted comment: changed\n70tCHo/wV9ZnLOsn6or6tAmsx4LfksLN3zTB1rj3KrURryZgiIGA45c0/L9HPgqJlfLkrLwbxs6KTfgJ3B0hBA==\n"
+      },
+      {
+        "name": "without what was pulled",
+        "wrong": "damaged",
+        "body": "{\"expiresAt\":\"2027-02-09T12:00:00Z\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"packages\":[{\"author\":{\"login\":\"f3nn3x\",\"verified\":true},\"id\":\"f3nn3x.proxmox\",\"kinds\":[\"plugin\",\"widgets\",\"screens\"],\"latest\":\"2.0.1\",\"title\":\"Proxmox\",\"versions\":[{\"download\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1.zip\",\"may\":[{\"detail\":\"Runs its own code, shut in. It reaches nothing but what is listed here.\",\"id\":\"code\",\"title\":\"Its own code\"},{\"detail\":\"Connects to the Proxmox you add.\",\"id\":\"server:pve#3657c4072f46\",\"title\":\"Proxmox\"}],\"moves\":false,\"needs\":{\"packages\":{},\"sidegrid\":\"2.0.0\"},\"reviewLevel\":\"reviewed\",\"sha256\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"size\":39,\"statement\":\"/api/v1/packages/f3nn3x.proxmox/2.0.1/themely.json\",\"version\":\"2.0.1\"}]}],\"schema\":2,\"sequence\":12}",
+        "minisig": "untrusted comment: signature from the key B7BA54989BC80C16\nRUQWDMibmFS6t4b5U0X+Av2Gd/w7fTV2EYvvoZRHB9rXyRadniAgDtsY6OEiAIwU4dSKF4sLCffgdAUv9VjTw0vwuREPL5nF7gI=\ntrusted comment: changed\nE6v4KOewr3sTmF5YPDS3YAFh/i4eL3uZbhubdyBEZ1lr6zmQaqe5dRWSNhPE6EIqp5RIOkQTNBrXuT6G2CyBCw==\n"
+      }
+    ],
+    "statement": [
+      {
+        "name": "the statement",
+        "body": "{\"statement\":{\"kind\":\"package\",\"packageId\":\"f3nn3x.proxmox\",\"version\":\"2.0.1\",\"sourceHash\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"manifestSha256\":\"3327b9dc416d20bb290044be5ecc080fcc8f956a5b3f07855c30ffeab12ba92f\",\"grantsHash\":\"cee5ed3d7339e78c7d2ebf423486ecff23900f46b6c0f10c81416202e2232a07\",\"publisherKeyId\":null,\"checksVersion\":1,\"reviewLevel\":\"reviewed\",\"issuedAt\":\"2027-01-10T12:00:00Z\"},\"publisherKey\":null,\"minisign\":\"untrusted comment: signature from the key B7BA54989BC80C16\\nRUQWDMibmFS6tyUnADwADrtHFc9HwUyl9Fz5LFOtrzZuvgcdQD9uldefMk0Z9Lu2NRMrTnsCq2lAEWrRpVCWOn/bzw4J6nwUbww=\\ntrusted comment: f3nn3x.proxmox 2.0.1 reviewed\\nhhOKYdNyI/W0/a1I4++Xoj2abrcO0ZJE5Y6OeZA/kNmFlfGk+NxM3UkMnChXC6AhKuSjLxGQYGLlXYLeH1gyBA==\\n\"}"
+      },
+      {
+        "name": "signed with a retired key",
+        "body": "{\"statement\":{\"kind\":\"package\",\"packageId\":\"f3nn3x.proxmox\",\"version\":\"2.0.1\",\"sourceHash\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"manifestSha256\":\"3327b9dc416d20bb290044be5ecc080fcc8f956a5b3f07855c30ffeab12ba92f\",\"grantsHash\":\"cee5ed3d7339e78c7d2ebf423486ecff23900f46b6c0f10c81416202e2232a07\",\"publisherKeyId\":null,\"checksVersion\":1,\"reviewLevel\":\"reviewed\",\"issuedAt\":\"2027-01-10T12:00:00Z\"},\"publisherKey\":null,\"minisign\":\"untrusted comment: signature from the key E15441A7BED6BF19\\nRUQZv9a+p0FU4aM/8AolQTOa8ix1WSnMHs7gn394TpCS1FxpZv/5MrvnJSIEk8U0zJJDYYeoEdJFtO2s1/6WFW4j4Pbu9DvEZQ0=\\ntrusted comment: f3nn3x.proxmox 2.0.1 reviewed\\nCew5/R1h+qZrhLQPSreyqPLZOA6bXDSBAHShtf80vYjVNyqkwGLKH8ptZ+aWthHcax4lpWGe092Xf8kFXei+Ag==\\n\"}"
+      },
+      {
+        "name": "with the label of Sidegrid 1.x",
+        "wrong": "signature",
+        "body": "{\"statement\":{\"kind\":\"package\",\"packageId\":\"f3nn3x.proxmox\",\"version\":\"2.0.1\",\"sourceHash\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"manifestSha256\":\"3327b9dc416d20bb290044be5ecc080fcc8f956a5b3f07855c30ffeab12ba92f\",\"grantsHash\":\"cee5ed3d7339e78c7d2ebf423486ecff23900f46b6c0f10c81416202e2232a07\",\"publisherKeyId\":null,\"checksVersion\":1,\"reviewLevel\":\"reviewed\",\"issuedAt\":\"2027-01-10T12:00:00Z\"},\"publisherKey\":null,\"minisign\":\"untrusted comment: signature from the key B7BA54989BC80C16\\nRUQWDMibmFS6t7635Xtqx8AgZVQBGISTVJLwUPOUoNAmYgZRHvyTdaKBzJSX+KakHUM1y8reuwpwXdQr93Yff7wdLhVzoljstQo=\\ntrusted comment: 1.x\\nJbG15UxymlOwk0nJiNAexix0CZn9wxkfCvQYNuAjHc6sWlP9hN4NPS7DGwIvvtIBcJbWkXN9deeS00PgE1BqAg==\\n\"}"
+      },
+      {
+        "name": "changed after it was signed",
+        "wrong": "signature",
+        "body": "{\"statement\":{\"kind\":\"package\",\"packageId\":\"f3nn3x.proxmox\",\"version\":\"2.0.1\",\"sourceHash\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"manifestSha256\":\"3327b9dc416d20bb290044be5ecc080fcc8f956a5b3f07855c30ffeab12ba92f\",\"grantsHash\":\"cee5ed3d7339e78c7d2ebf423486ecff23900f46b6c0f10c81416202e2232a07\",\"publisherKeyId\":null,\"checksVersion\":1,\"reviewLevel\":\"automated\",\"issuedAt\":\"2027-01-10T12:00:00Z\"},\"publisherKey\":null,\"minisign\":\"untrusted comment: signature from the key B7BA54989BC80C16\\nRUQWDMibmFS6tyUnADwADrtHFc9HwUyl9Fz5LFOtrzZuvgcdQD9uldefMk0Z9Lu2NRMrTnsCq2lAEWrRpVCWOn/bzw4J6nwUbww=\\ntrusted comment: f3nn3x.proxmox 2.0.1 reviewed\\nhhOKYdNyI/W0/a1I4++Xoj2abrcO0ZJE5Y6OeZA/kNmFlfGk+NxM3UkMnChXC6AhKuSjLxGQYGLlXYLeH1gyBA==\\n\"}"
+      },
+      {
+        "name": "signed with a key that was taken back",
+        "wrong": "taken-back",
+        "body": "{\"statement\":{\"kind\":\"package\",\"packageId\":\"f3nn3x.proxmox\",\"version\":\"2.0.1\",\"sourceHash\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"manifestSha256\":\"3327b9dc416d20bb290044be5ecc080fcc8f956a5b3f07855c30ffeab12ba92f\",\"grantsHash\":\"cee5ed3d7339e78c7d2ebf423486ecff23900f46b6c0f10c81416202e2232a07\",\"publisherKeyId\":null,\"checksVersion\":1,\"reviewLevel\":\"reviewed\",\"issuedAt\":\"2027-01-10T12:00:00Z\"},\"publisherKey\":null,\"minisign\":\"untrusted comment: signature from the key 7E842397C15E1102\\nRUQCEV7BlyOEflSlBZ8O42gx7nskIEy9LR3Kj1Dstw2GO1JLNZ1+Plr63/xE2njxv8Eyv3d/BgpJJqTJqfNySqyRlfKtT42HOAo=\\ntrusted comment: f3nn3x.proxmox 2.0.1 reviewed\\np++SxvHMGxEAkw02OBIxNNG3pxh/cHH7imO2YXmRJIstWd3hRRIW7QfO7mg+yk1QdKDCTuzAS5F/sdtmyTM+Cw==\\n\"}"
+      },
+      {
+        "name": "signed with a key that isn't on the list",
+        "wrong": "unknown-key",
+        "body": "{\"statement\":{\"kind\":\"package\",\"packageId\":\"f3nn3x.proxmox\",\"version\":\"2.0.1\",\"sourceHash\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"manifestSha256\":\"3327b9dc416d20bb290044be5ecc080fcc8f956a5b3f07855c30ffeab12ba92f\",\"grantsHash\":\"cee5ed3d7339e78c7d2ebf423486ecff23900f46b6c0f10c81416202e2232a07\",\"publisherKeyId\":null,\"checksVersion\":1,\"reviewLevel\":\"reviewed\",\"issuedAt\":\"2027-01-10T12:00:00Z\"},\"publisherKey\":null,\"minisign\":\"untrusted comment: signature from the key 23ED58D766737F8F\\nRUSPf3Nm11jtI9YbMYNOQwO0plpkUCWf1ordjueQK6bDTf+pqM8zjuQqzWSEc16YghDBI+jJhJCzjJuVSEiFUj2LOzompzybzwU=\\ntrusted comment: f3nn3x.proxmox 2.0.1 reviewed\\nKi7KkeKvtTHRxOGXGIWuIz8DpXb/DNa9wbs1KdBme45iYGqU8G8/uOJshIlBQywczP2R/gCEnfDm3mz6KXnQCg==\\n\"}"
+      },
+      {
+        "name": "about another package",
+        "wrong": "package",
+        "body": "{\"statement\":{\"kind\":\"package\",\"packageId\":\"f3nn3x.unifi\",\"version\":\"2.0.1\",\"sourceHash\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"manifestSha256\":\"3327b9dc416d20bb290044be5ecc080fcc8f956a5b3f07855c30ffeab12ba92f\",\"grantsHash\":\"cee5ed3d7339e78c7d2ebf423486ecff23900f46b6c0f10c81416202e2232a07\",\"publisherKeyId\":null,\"checksVersion\":1,\"reviewLevel\":\"reviewed\",\"issuedAt\":\"2027-01-10T12:00:00Z\"},\"publisherKey\":null,\"minisign\":\"untrusted comment: signature from the key B7BA54989BC80C16\\nRUQWDMibmFS6t20ga9lzGy2uBci+Gok5x/SnRp9xpmLOl1Qs0bzw4LldtMbYU/vvBI5ZVusC4/Iy5cfC4ymia28RBqrNY6rPEg0=\\ntrusted comment: f3nn3x.unifi 2.0.1 reviewed\\nB++FbsurmMFov86jL0aJr49PSmMPAXo2tl1mm2pTatWZ3vWdCzVr9UuurwCPSk3TO7Ab68QNzW0WKs2eqCqhDw==\\n\"}"
+      },
+      {
+        "name": "about another version",
+        "wrong": "package",
+        "body": "{\"statement\":{\"kind\":\"package\",\"packageId\":\"f3nn3x.proxmox\",\"version\":\"2.0.0\",\"sourceHash\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"manifestSha256\":\"3327b9dc416d20bb290044be5ecc080fcc8f956a5b3f07855c30ffeab12ba92f\",\"grantsHash\":\"cee5ed3d7339e78c7d2ebf423486ecff23900f46b6c0f10c81416202e2232a07\",\"publisherKeyId\":null,\"checksVersion\":1,\"reviewLevel\":\"reviewed\",\"issuedAt\":\"2027-01-10T12:00:00Z\"},\"publisherKey\":null,\"minisign\":\"untrusted comment: signature from the key B7BA54989BC80C16\\nRUQWDMibmFS6t2JEmhyKgMXUJQqgtXjZf6UdQZVQtOEfUuvGxX71Z0xZUp5eQ/1vpV86nKWd4eGHbDFZ9UvnXDuENdNu8RnigQ4=\\ntrusted comment: f3nn3x.proxmox 2.0.0 reviewed\\nGytaJSWiAkAB3j9lEurnb9OEmCmPn32NE3/r2tyu9LrdRDgn319SeW1jPOgVNX0zPZC/fuwyY2H5pYooFeWUAQ==\\n\"}"
+      },
+      {
+        "name": "about another file",
+        "wrong": "file",
+        "body": "{\"statement\":{\"kind\":\"package\",\"packageId\":\"f3nn3x.proxmox\",\"version\":\"2.0.1\",\"sourceHash\":\"99933edacf6a47c87e5781a61b363893bfa19d41ec7260d67d3d4dbe5b3cf27a\",\"manifestSha256\":\"3327b9dc416d20bb290044be5ecc080fcc8f956a5b3f07855c30ffeab12ba92f\",\"grantsHash\":\"cee5ed3d7339e78c7d2ebf423486ecff23900f46b6c0f10c81416202e2232a07\",\"publisherKeyId\":null,\"checksVersion\":1,\"reviewLevel\":\"reviewed\",\"issuedAt\":\"2027-01-10T12:00:00Z\"},\"publisherKey\":null,\"minisign\":\"untrusted comment: signature from the key B7BA54989BC80C16\\nRUQWDMibmFS6t0uTpq3r5+mQeHdNGTKB3kc7FccCdmdhDtuvbRNQlskQH7Nlme3oRyvQeEYoEyWLkhbeCGKV1G1rLz+pXnhiIgs=\\ntrusted comment: f3nn3x.proxmox 2.0.1 reviewed\\nL0ODVXTnvkTK4ZWV9jhLCiT2VhTziGJfSQE3P/iO03wY+gczujqF5GKsYZ94no73CDMaWCQUcZtalI+jExuLBA==\\n\"}"
+      },
+      {
+        "name": "with a field that isn't known",
+        "wrong": "damaged",
+        "body": "{\"statement\":{\"kind\":\"package\",\"packageId\":\"f3nn3x.proxmox\",\"version\":\"2.0.1\",\"sourceHash\":\"7f96360a487e4e18fc5e32dd4b5f4d91267e85350a64add52d62bba074470bab\",\"manifestSha256\":\"3327b9dc416d20bb290044be5ecc080fcc8f956a5b3f07855c30ffeab12ba92f\",\"grantsHash\":\"cee5ed3d7339e78c7d2ebf423486ecff23900f46b6c0f10c81416202e2232a07\",\"publisherKeyId\":null,\"checksVersion\":1,\"reviewLevel\":\"reviewed\",\"issuedAt\":\"2027-01-10T12:00:00Z\",\"note\":\"hello\"},\"publisherKey\":null,\"minisign\":\"untrusted comment: signature from the key B7BA54989BC80C16\\nRUQWDMibmFS6tyUnADwADrtHFc9HwUyl9Fz5LFOtrzZuvgcdQD9uldefMk0Z9Lu2NRMrTnsCq2lAEWrRpVCWOn/bzw4J6nwUbww=\\ntrusted comment: f3nn3x.proxmox 2.0.1 reviewed\\nhhOKYdNyI/W0/a1I4++Xoj2abrcO0ZJE5Y6OeZA/kNmFlfGk+NxM3UkMnChXC6AhKuSjLxGQYGLlXYLeH1gyBA==\\n\"}"
+      }
+    ]
+  }
+}

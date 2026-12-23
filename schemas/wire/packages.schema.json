@@ -30,9 +30,11 @@
               "ok",
               "missing",
               "changed",
+              "pulled",
+              "unvouched",
               "unknown"
             ],
-            "description": "ok: it is used. missing: it is on the list, and its files aren't here. changed: its files are not what the user said yes to, so it isn't used. unknown: its files are here, and it was never installed."
+            "description": "ok: it is used. missing: it is on the list, and its files aren't here. changed: its files are not what the user said yes to, so it isn't used. pulled: Themely took this version back, so it isn't used. unvouched: Themely's word for it doesn't hold any more, so it isn't used. unknown: its files are here, and it was never installed."
           },
           "say": {
             "type": "string",

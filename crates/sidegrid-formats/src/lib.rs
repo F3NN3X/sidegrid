@@ -1,5 +1,10 @@
 #![forbid(unsafe_code)]
 //! The formats of Sidegrid, and the checker that holds a package folder against them.
+#[cfg(all(feature = "stand-in", not(debug_assertions)))]
+compile_error!(
+    "the feature stand-in is for tests only: with it another root key than Themely's can be believed"
+);
+
 pub mod access;
 mod baked;
 pub mod bundle;
@@ -27,6 +32,7 @@ pub mod private;
 mod reading;
 mod scaffold;
 pub mod screen;
+pub mod signed;
 mod source;
 mod state;
 pub mod theme;

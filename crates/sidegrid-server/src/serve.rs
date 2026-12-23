@@ -19,6 +19,8 @@ use crate::store::{LOOKS_EVERY, Store};
 use crate::values::Values;
 use crate::values::run::{self, Sources};
 use crate::{clock, log};
+use sidegrid_formats::installed;
+use sidegrid_formats::signed::MARKET;
 use sidegrid_formats::types::{NetworkSettings, WireDataState};
 use std::io::Write;
 use std::path::PathBuf;
@@ -299,6 +301,12 @@ async fn look_at_files(shared: Arc<Shared>) {
     looks.set_missed_tick_behavior(MissedTickBehavior::Delay);
     loop {
         looks.tick().await;
+        // Whoever read it found it so, a display too.
+        if installed::is_market_damaged(shared.store.root()) {
+            log::say(&format!(
+                "{MARKET} can't be read: what was known of it since the start goes on"
+            ));
+        }
         if shared.store.is_heard() {
             let shared = Arc::clone(&shared);
             let _ = tokio::task::spawn_blocking(move || shared.store.look_for_changes()).await;

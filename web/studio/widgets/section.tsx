@@ -46,6 +46,12 @@ export default function Widgets({ rest: [kind, one] }: SectionProps) {
 
 type From = Origin | "all";
 const PLAIN = { theme: "sidegrid/classic" };
+/** Why the widgets of a package can't be used, where it isn't that the package is missing. */
+const LACKS: Partial<Record<Around["lacks"][string], string>> = {
+  changed: "Its files aren't what you said yes to when it was installed.",
+  pulled: "Themely took this version back.",
+  unvouched: "Themely doesn't vouch for it any more.",
+};
 
 /** What is asked: about a new one of the user's own, or about one that goes. `seen`: what there was when that was asked. */
 type Question =
@@ -223,11 +229,7 @@ function All({ around, asked: address, brought }: AllProps) {
                   <li key={id}>
                     <span>
                       <b>{around.packages[id] ?? id}</b>
-                      <small>
-                        {lack === "changed"
-                          ? "Its files aren't what you said yes to when it was installed."
-                          : "Its files aren't here, or it was never installed."}
-                      </small>
+                      <small>{LACKS[lack] ?? "Its files aren't here, or it was never installed."}</small>
                     </span>
                   </li>
                 ))}
