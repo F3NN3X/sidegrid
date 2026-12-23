@@ -297,6 +297,23 @@ fn of(root: &Path, written: &Written, id: &str) -> Use {
     if is_it { Use::Yes } else { Use::Changed }
 }
 
+/// Whether its folder is what was installed, looked at now. It says nothing of whether it is off, and what is known of it stays: this is
+/// for who is about to put another one in its place.
+pub fn is_untouched(root: &Path, id: &str) -> Result<bool, Use> {
+    let written = written(root)?;
+    let own = written.list.packages.get(id).filter(|own| own.was_here());
+    let own = own.ok_or(Use::Missing)?;
+    let folder = root.join("packages").join(id);
+    if !is_dir(&folder) {
+        return Err(Use::Missing);
+    }
+    match digest(&folder) {
+        Ok(now) => Ok(now == own.folder),
+        Err(why) if why.link => Ok(false),
+        Err(_) => Err(Use::Later),
+    }
+}
+
 const PLUGIN: &str = "plugin/plugin.json";
 const SCRIPT: &str = "plugin/plugin.js";
 

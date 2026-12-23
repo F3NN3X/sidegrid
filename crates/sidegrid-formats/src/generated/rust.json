@@ -8061,7 +8061,7 @@
             },
             "packages": {
               "type": "boolean",
-              "description": "Packages update by themselves. Left out: false."
+              "description": "Packages from Themely update by themselves when they want nothing more. Left out: true."
             }
           },
           "additionalProperties": false,
@@ -14955,6 +14955,119 @@
         "state",
         "packages",
         "back"
+      ],
+      "additionalProperties": false
+    },
+    "WireMarketUpdates": {
+      "title": "WireMarketUpdates",
+      "description": "GET /api/market-updates: how the installed packages stand to what is on Themely, by what was heard last. POST looks now, and answers the same while that goes on.",
+      "type": "object",
+      "properties": {
+        "looking": {
+          "type": "boolean",
+          "description": "A look goes on."
+        },
+        "current": {
+          "type": "boolean",
+          "description": "Every package from Themely could be looked at not long ago, and none has a newer version."
+        },
+        "waits": {
+          "type": "integer",
+          "description": "So many wait for the user.",
+          "minimum": 0
+        },
+        "asked": {
+          "type": "integer",
+          "description": "When Themely was heard last, in milliseconds since 1970. Left out: never.",
+          "minimum": 0
+        },
+        "say": {
+          "type": "string",
+          "description": "Why the last look didn't go, in a sentence."
+        },
+        "packages": {
+          "type": "array",
+          "items": {
+            "title": "WireMarketUpdate",
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "description": "newest: there is none newer. newer: there is, and nobody has tried it. asks: it wants something that the user has to say yes to. account: it costs something, and nobody is signed in. failed: it couldn't be put in. later: it needs a newer Sidegrid. gone: Themely doesn't have the package any more. changed: the user changed the files of the one that is here. own: nobody signed the one that is here.",
+                "enum": [
+                  "newest",
+                  "newer",
+                  "asks",
+                  "account",
+                  "failed",
+                  "later",
+                  "gone",
+                  "changed",
+                  "own"
+                ]
+              },
+              "version": {
+                "type": "string",
+                "description": "The newer one."
+              },
+              "say": {
+                "type": "string",
+                "description": "Why it isn't in, in a sentence."
+              }
+            },
+            "required": [
+              "id",
+              "state"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "done": {
+          "type": "array",
+          "description": "Those that went in by themselves, the last one first.",
+          "items": {
+            "title": "WireMarketUpdated",
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "before": {
+                "type": "string",
+                "description": "The version that was here."
+              },
+              "version": {
+                "type": "string"
+              },
+              "at": {
+                "type": "integer",
+                "description": "In milliseconds since 1970.",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "before",
+              "version",
+              "at"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "looking",
+        "current",
+        "waits",
+        "packages",
+        "done"
       ],
       "additionalProperties": false
     },

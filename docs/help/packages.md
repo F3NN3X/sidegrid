@@ -65,15 +65,26 @@ When the screen brings alerts, tick **Add its alerts to mine too** if you want t
 
 ## A newer one
 
-A package that Themely has a newer version of says **Newer version**. Choose it and press **Update to**, there or under **Installed**. It asks only when the new one does more than the old one, or when there is something else to know.
+Packages from Themely update by themselves. Sidegrid looks two minutes after it starts, and then every six hours. A newer version goes in when it does nothing more than the one you have, and your displays show the old one until the new one is there. **What was updated** under [Installed](studio:marketplace/installed) lists them.
 
-For one that isn't on Themely, press **Update from a file** beside it, and choose the newer file.
+A version that does more waits for you, and [Marketplace](studio:marketplace) has a number on its icon. Press **Update to** beside the package, and read what is new. So does one that costs something while you aren't signed in.
+
+- **Look now** looks at once.
+- **Everything is up to date** stands there only when Themely could be asked about each one.
+- When one couldn't be updated, it says why. Press **Try again**.
+- Switch **Update by themselves** off when you would rather press **Update to** yourself. Sidegrid goes on asking Themely what was taken back.
+
+What you installed from a folder, or changed yourself, is never updated by itself. For one that isn't on Themely, press **Update from a file** beside it, and choose the newer file.
 
 When the files of an installed package were changed, it isn't used until you press **Look at it** and say yes.
 
 ## One that was taken back
 
-Themely can take a version back, such as when it did harm. That version can't be installed any more. When Themely has another one, that is offered instead.
+Themely can take a version back, such as when it did harm. Sidegrid then stops using it: its data source stops, and a display says so where its widgets, theme or screen were. The package says **Taken back by Themely**, and why. It stays so without a network and after a restart. When Themely has a newer one, that takes its place or is offered.
+
+**Themely doesn't vouch for it any more** means that the key it was signed with doesn't count now. Sidegrid asks Themely for the same version signed again, and uses it as soon as it has that.
+
+What you made yourself or installed from a folder isn't touched by this. What you set up for a package that is off stays, and is there again with the next version.
 
 ## Take one away
 

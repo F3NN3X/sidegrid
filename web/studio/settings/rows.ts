@@ -235,6 +235,14 @@ const ALL = [
     isOfApp: true,
   },
   {
+    id: "packages",
+    group: "updates",
+    title: "Update packages by themselves",
+    hint: "Those from Themely, and only when they want to do nothing more. Off: you update them in the Marketplace. Sidegrid goes on asking Themely what was taken back.",
+    words: "marketplace plugins themes widgets themely automatic",
+    path: "updates.packages",
+  },
+  {
     id: "backup",
     group: "backups",
     title: "Make a backup",

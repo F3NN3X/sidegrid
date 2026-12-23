@@ -44,6 +44,11 @@ impl Wrong {
         }
     }
 
+    /// Its sentence alone.
+    pub fn into_say(self) -> String {
+        self.say
+    }
+
     /// With what the checker says.
     pub fn with(self, findings: Vec<Finding>) -> Self {
         Self { findings, ..self }

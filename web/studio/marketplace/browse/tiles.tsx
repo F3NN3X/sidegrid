@@ -14,6 +14,7 @@ function stateOf(
   if (!own || own.state === "missing")
     return listed.sidegrid === undefined ? undefined : { word: "Needs a newer Sidegrid", isBad: true };
   if (own.state === "pulled") return { word: "Taken back", isBad: true };
+  if (own.state === "unvouched") return { word: "Not vouched for", isBad: true };
   if (own.state !== "ok") return { word: "Can't be used", isBad: true };
   return { word: toGet(own, listed) === "update" ? "Newer version" : "Installed" };
 }

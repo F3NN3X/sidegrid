@@ -8,7 +8,7 @@ mod support;
 #[path = "support/themely.rs"]
 mod themely;
 
-use plugin_stand_ins::{Made, Reply, StandIn, file_of, no};
+use plugin_stand_ins::{Made, Reply, StandIn, file_of, no, plugin, yes};
 use serde_json::{Value, json};
 use sidegrid_formats::{Kind, create, types};
 use sidegrid_server::client;
@@ -30,6 +30,7 @@ fn the_server_with_a_stand_in() {
     let _ = sidegrid_server::serve::run(None);
 }
 
+const UPDATES: &str = "/api/market-updates";
 const NOTE: &str = "acme.note";
 const WALL: &str = "acme.wall";
 const BOX: &str = "acme.box";
@@ -80,6 +81,12 @@ impl Shop {
     fn restart(&mut self) {
         let root = [(ROOT, self.themely.root.as_str())];
         self.studio.restart(self.between.at, "clock,themely", &root);
+    }
+
+    /// The same after it was ended in another way.
+    fn start_again(&mut self) {
+        let root = [(ROOT, self.themely.root.as_str())];
+        self.studio.starts(self.between.at, "clock,themely", &root);
     }
 
     fn market(&self) -> Value {
@@ -149,6 +156,46 @@ impl Shop {
         })
         .collect::<serde_json::Map<_, _>>()
         .into()
+    }
+
+    /// Has all of them looked at now, and gives how they stand then.
+    fn update(&self) -> Value {
+        assert_eq!(
+            self.studio.ask("POST", UPDATES, &Value::Null).0,
+            200,
+            "it begins"
+        );
+        let told = self.studio.wait("the look is over", || {
+            Some(self.studio.get(UPDATES)).filter(|told| told["looking"] == false)
+        });
+        let _: types::WireMarketUpdates =
+            serde_json::from_value(told.clone()).expect("as the schema");
+        told
+    }
+
+    fn install(&self, id: &str) {
+        let (status, offer) = self.offer(id);
+        assert_eq!(status, 201, "{offer}");
+        assert_eq!(self.say_yes(&offer), 204);
+    }
+
+    /// What is said of one that is installed.
+    fn own(&self, id: &str) -> Value {
+        let told = self.studio.get("/api/packages");
+        let mut all = told["packages"].as_array().expect("a list").iter();
+        all.find(|own| own["id"] == id).expect("installed").clone()
+    }
+
+    fn state(&self, id: &str) -> Value {
+        self.own(id)["state"].clone()
+    }
+
+    /// Waits until the display says this of a package. Null: it uses it.
+    fn display_says(&self, id: &str, why: &Value) {
+        self.studio.wait(&format!("the display says {why}"), || {
+            let shown = self.studio.get("/api/screen?display=desk");
+            (shown["lacks"][id] == *why).then_some(())
+        });
     }
 
     /// Beside the packages there is nothing that was got and not installed.
@@ -573,4 +620,249 @@ fn an_account_gets_what_it_bought_and_its_token_goes_nowhere_else() {
             && own.path.ends_with(".zip");
         assert!(is_its, "{}", own.path);
     }
+
+/// How one of them stands to what is on Themely.
+fn stands(told: &Value, id: &str) -> Value {
+    let mut all = told["packages"].as_array().expect("a list").iter();
+    let own = all.find(|own| own["id"] == id);
+    own.map_or(Value::Null, |own| own["state"].clone())
+}
+
+#[test]
+fn what_wants_nothing_more_goes_in_by_itself() {
+    let mut shop = Shop::open("market-updates");
+    shop.market();
+    shop.install(WALL);
+    shop.install(BOX);
+    let told = shop.update();
+    assert_eq!(
+        (&told["current"], &told["waits"], &told["done"]),
+        (&json!(true), &json!(0), &json!([])),
+        "{told}"
+    );
+
+    // Cut off while it is got: the old one is whole, and nothing of the new one stays.
+    for (end, before, after) in [
+        ("0.1.1.zip", "0.1.0", "0.1.1"),
+        ("0.1.2/themely.json", "0.1.1", "0.1.2"),
+    ] {
+        shop.themely.press("newer", NOTE);
+        shop.themely.spoil(move |path, _, said| {
+            if path.ends_with(end) {
+                return None;
+            }
+            whole(&said)
+        });
+        shop.studio.ask("POST", UPDATES, &Value::Null);
+        shop.studio.wait("it is being got", || {
+            (shop.between.count(end) > 0).then_some(())
+        });
+        // Not as the app does it: as when the PC loses its power.
+        shop.studio.server.child.kill().expect("it ends");
+        let _ = fs::remove_file(shop.studio.server.root.join("state/run.json"));
+        shop.start_again();
+        assert_eq!(shop.installed()[NOTE], before);
+        assert_eq!(shop.state(NOTE), "ok");
+        shop.has_nothing_left();
+        shop.themely.is_right_again();
+        let told = shop.update();
+        assert_eq!(shop.installed()[NOTE], after, "{told}");
+        assert_eq!(told["current"], true, "{told}");
+        assert_eq!(
+            (&told["done"][0]["before"], &told["done"][0]["version"]),
+            (&json!(before), &json!(after))
+        );
+    }
+
+    // One that wants more waits, also for a question that somebody looks at, and isn't got again each time.
+    shop.themely.press("more", BOX);
+    let (_, open) = shop.offer(NOTE);
+    let told = shop.update();
+    assert_eq!(
+        (&stands(&told, BOX), &told["waits"], &told["current"]),
+        (&json!("asks"), &json!(1), &json!(false)),
+        "{told}"
+    );
+    assert_eq!(shop.installed()[BOX], "0.1.0");
+    let got = shop.between.count("acme.box/0.1.1.zip");
+    assert_eq!(stands(&shop.update(), BOX), "asks");
+    assert_eq!(shop.between.count("acme.box/0.1.1.zip"), got);
+    assert_eq!(shop.say_yes(&open), 204, "the question is still there");
+    shop.install(BOX);
+    assert_eq!(shop.update()["current"], true);
+
+    // What can't be had says why, and the others go in.
+    shop.themely.press("newer", NOTE);
+    shop.themely.press("price", NOTE);
+    shop.themely.press("newer", BOX);
+    let told = shop.update();
+    assert_eq!(
+        (&stands(&told, NOTE), &stands(&told, BOX)),
+        (&json!("account"), &json!("newest")),
+        "{told}"
+    );
+    shop.themely.press("price", NOTE);
+
+    // Switched off, it is only said.
+    let settings = json!({ "format": 1, "updates": { "packages": false } });
+    let headers = [("If-None-Match", "*")];
+    let body = settings.to_string();
+    let server = &shop.studio.server;
+    let saved = server.as_app("PUT", "/api/files/settings", &headers, body.as_bytes());
+    assert!(saved.status < 300, "{}", saved.status);
+    shop.themely.press("newer", BOX);
+    let told = shop.update();
+    assert_eq!(
+        (&stands(&told, BOX), &told["waits"]),
+        (&json!("newer"), &json!(2)),
+        "{told}"
+    );
+    server.as_app("DELETE", "/api/files/settings", &[], b"");
+    fs::remove_file(server.root.join("state/settings.json")).expect("it goes");
+
+    // What the user changed is left alone, whatever was known of it since the start, and so is what is from their own folder.
+    let own = shop.studio.server.root.join("packages/acme.note/README.md");
+    fs::write(&own, "mine").expect("written");
+    let folder = json!({ "folder": shop.made.folder.join(BOX) });
+    let (status, offer) = shop.studio.ask("POST", "/api/package-folder", &folder);
+    assert_eq!(status, 201, "{offer}");
+    assert_eq!(shop.say_yes(&offer), 204);
+    let told = shop.update();
+    assert_eq!(
+        (&stands(&told, NOTE), &stands(&told, BOX)),
+        (&json!("changed"), &json!("own")),
+        "{told}"
+    );
+    assert_eq!(fs::read(&own).expect("read"), b"mine");
+    assert_eq!(shop.installed()[BOX], "0.1.0");
+
+    // Without a network nobody can say, and nothing stops.
+    shop.themely.press("away", NOTE);
+    let told = shop.update();
+    assert_eq!(told["current"], false);
+    assert!(told["say"].is_string(), "{told}");
+    assert_eq!(shop.state(WALL), "ok");
+}
+
+#[test]
+fn what_is_taken_back_stops_and_stays_so_without_a_network() {
+    let mut shop = Shop::open("market-back");
+    let asked = StandIn::start(|_| yes(&json!({ "count": 1 })));
+    let brings = plugin(
+        json!({ "now": { "every": 1, "get": { "now": "api/now" } } }),
+        json!({ "count": { "type": "number" } }),
+    );
+    let script = "export const now = ({ now }) => ({ count: now.count });";
+    drop(shop.made.package(BOX, "acme", "0.1.0", (&brings, script)));
+    shop.themely.press("newer", BOX);
+    shop.market();
+    shop.install(WALL);
+    shop.install(BOX);
+    let displays = json!({ "format": 1, "displays": [{ "id": "desk", "title": "Desk", "kind": "window", "monitor": "Example 27", "screen": "acme.wall/wall" }] });
+    let headers = [("If-None-Match", "*")];
+    let body = displays.to_string();
+    let saved = shop
+        .studio
+        .server
+        .as_app("PUT", "/api/files/displays", &headers, body.as_bytes());
+    assert!(saved.status < 300, "{}", saved.status);
+    let home = json!({ "for": "acme.box/box", "title": "Home", "address": asked.url(), "secrets": { "key": "k" } });
+    let home = shop.studio.add(&home);
+    shop.studio.until(&home, "ok");
+    shop.display_says(NOTE, &Value::Null);
+    let brings_box = |shop: &Shop| {
+        let kinds = shop.studio.get("/api/connection-kinds").to_string();
+        kinds.contains("acme.box/box")
+    };
+
+    // The key is taken back, and Themely signed all of it again: nothing changes, and nobody is told.
+    shop.themely.press("revoke", NOTE);
+    shop.themely.press("again", NOTE);
+    assert_eq!(shop.update()["current"], true);
+    for id in [NOTE, WALL, BOX] {
+        assert_eq!(shop.state(id), "ok");
+    }
+
+    // The next one is, and it didn't. A question that was open then counts no more.
+    shop.themely.press("newer", BOX);
+    let (_, open) = shop.offer(BOX);
+    shop.themely.press("revoke", NOTE);
+    shop.market();
+    assert_eq!(shop.say_yes(&open), 422);
+    let is_all = |shop: &Shop, state: &str| {
+        for id in [NOTE, WALL, BOX] {
+            assert_eq!(shop.state(id), state, "{id}");
+        }
+    };
+    is_all(&shop, "unvouched");
+    // The screen it shows is of one of them.
+    shop.display_says(WALL, &json!("unvouched"));
+    shop.studio
+        .wait("the plugin is gone", || (!brings_box(&shop)).then_some(()));
+    shop.themely.press("away", NOTE);
+    shop.restart();
+    is_all(&shop, "unvouched");
+    shop.display_says(WALL, &json!("unvouched"));
+    assert!(!brings_box(&shop));
+
+    // Signed again, all of it is back, with what was kept.
+    shop.themely.press("away", NOTE);
+    shop.themely.press("again", NOTE);
+    shop.update();
+    is_all(&shop, "ok");
+    shop.display_says(WALL, &Value::Null);
+    shop.studio.until(&home, "ok");
+
+    // A version is pulled, and there is no other. Another package that needs it goes on without.
+    shop.themely.press("pull", NOTE);
+    shop.themely.press("pull", BOX);
+    shop.themely.press("pull", BOX);
+    shop.themely.press("pull", BOX);
+    let told = shop.update();
+    assert_eq!(told["current"], false);
+    let is_pulled = |shop: &Shop| {
+        for id in [NOTE, BOX] {
+            let own = shop.own(id);
+            assert_eq!(own["state"], "pulled");
+            let say = own["say"].as_str().expect("why");
+            assert!(say.contains("Lost its connection"), "{say}");
+        }
+        assert_eq!(shop.state(WALL), "ok");
+        shop.display_says(NOTE, &json!("pulled"));
+        assert!(!brings_box(shop));
+    };
+    shop.studio
+        .wait("the plugin is gone", || (!brings_box(&shop)).then_some(()));
+    is_pulled(&shop);
+    shop.themely.press("away", NOTE);
+    shop.restart();
+    is_pulled(&shop);
+    // As when a stop came between hearing it and writing it down.
+    let market = shop
+        .studio
+        .server
+        .root
+        .join("packages/.sidegrid/market.json");
+    shop.studio.stops();
+    let _ = shop.studio.server.child.wait();
+    fs::remove_file(market).expect("it goes");
+    shop.start_again();
+    shop.studio.wait("it is known again", || {
+        (shop.state(BOX) == "pulled").then_some(())
+    });
+
+    // Themely has no say in what somebody makes on this PC, and a newer one goes in by itself.
+    let folder = json!({ "folder": shop.made.folder.join(BOX) });
+    let (status, offer) = shop.studio.ask("POST", "/api/package-folder", &folder);
+    assert_eq!(status, 201, "{offer}");
+    assert_eq!(shop.say_yes(&offer), 204);
+    assert_eq!(shop.state(BOX), "ok");
+    shop.themely.press("away", NOTE);
+    shop.themely.press("newer", NOTE);
+    shop.update();
+    assert_eq!(
+        (shop.state(NOTE), shop.state(BOX)),
+        (json!("ok"), json!("ok"))
+    );
+    shop.display_says(NOTE, &Value::Null);
 }

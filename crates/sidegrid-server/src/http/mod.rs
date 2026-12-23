@@ -123,7 +123,7 @@ impl Shared {
 
 impl Shared {
     /// Has the displays told of something that was saved.
-    async fn tell(&self) -> Result<(), Wrong> {
+    pub async fn tell(&self) -> Result<(), Wrong> {
         // Whoever may not edit any more is out before anything else.
         let (values, displays) = (Arc::clone(&self.values), Arc::clone(&self.displays));
         let look = move || {

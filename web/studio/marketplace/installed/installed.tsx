@@ -9,11 +9,13 @@ import { Rows } from "../../../ui/rows.tsx";
 import { offerFile, useOffer } from "../../frame/open/offer.ts";
 import { PackageQuestion } from "../../frame/open/package-question.tsx";
 import { Why } from "../../frame/open/why.tsx";
+import { lookNow, useUpdates } from "../../frame/package-updates.ts";
 import { ask, send } from "../../server.ts";
 import { canGet, sayStanding, standingOf } from "../account/standing.ts";
 import { GET, isPaid, toGet } from "../market.ts";
 import type { Here } from "../packages.ts";
 import styles from "./installed.module.css";
+import { News } from "./news.tsx";
 import { Package } from "./package.tsx";
 
 /** From a publisher, and what somebody exported or was a file by itself. */
@@ -42,6 +44,7 @@ interface Props {
 /** What is installed, installing it from a file or a folder, and removing it. */
 export function Installed({ here: { packages, unread, look }, market, account, asked, onGet, onScreens }: Props) {
   const file = useRef<HTMLInputElement>(null);
+  const updates = useUpdates();
   const { offer, said, busy, act, install, cancel, choose } = useOffer(look);
 
   const chooseFile = async () => {
@@ -113,6 +116,7 @@ export function Installed({ here: { packages, unread, look }, market, account, a
             onNo={cancel}
           />
         )}
+        {packages.length > 0 && updates && <News told={updates} />}
         {packages.length === 0 && !offer && !unread && (
           <Empty icon="marketplace" title="Nothing is installed yet">
             <p>
@@ -148,6 +152,8 @@ export function Installed({ here: { packages, unread, look }, market, account, a
                     onUpdate={() => file.current?.click()}
                     onScreens={() => onScreens(own)}
                     {...newer(own)}
+                    update={updates?.packages.find(({ id }) => id === own.id)}
+                    onAgain={updates?.looking ? undefined : () => void lookNow()}
                     onRemove={(data) => remove(own.id, data)}
                   />
                 ))}

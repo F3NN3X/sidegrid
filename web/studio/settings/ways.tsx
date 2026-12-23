@@ -112,6 +112,7 @@ export const WAYS: Record<RowId, Way> = {
   channel: { control: (given) => <Channel {...given} /> },
   check: { control: onOff(true) },
   fetch: { control: onOff(false) },
+  packages: { control: onOff(true) },
   backup: { Whole: MakeBackup },
   backups: { Whole: Backups },
   bring: { Whole: BringBackup },

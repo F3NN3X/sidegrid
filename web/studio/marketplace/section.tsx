@@ -8,6 +8,7 @@ import { go, replace } from "../frame/address.ts";
 import { Layout } from "../frame/layout.tsx";
 import { InstallDialog } from "../frame/open/install.tsx";
 import { UseScreen } from "../frame/open/use-screen.tsx";
+import { lookAgain, useUpdates } from "../frame/package-updates.ts";
 import type { SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
@@ -36,6 +37,13 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
   const account = useAccount();
   /** The account is open. With one in it, because that is to be bought. */
   const [signing, setSigning] = useState<{ wanted?: WireMarketPackage }>();
+  // Themely was asked since, by itself or with "Look now": what can be got is another list then.
+  const heard = useUpdates()?.asked ?? 0;
+  const isBehind = market !== undefined && heard > (market.asked ?? 0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once for each time it was heard.
+  useEffect(() => {
+    if (isBehind) void look();
+  }, [isBehind, heard, look]);
   const [filter, setFilter] = useState<Asked>({ typed: "", sort: "recommended" });
   const [chosen, choose] = useState<string>();
   /** The one that is being installed. */
@@ -90,6 +98,7 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
     setGot({ one, isUpdate: own !== undefined && own.state !== "missing" });
   };
   const after = () => {
+    void lookAgain();
     void here.look();
     void look();
     // What was tried can have told that the sign-in is over, or that something was paid back.

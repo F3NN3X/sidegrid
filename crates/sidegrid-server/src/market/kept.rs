@@ -4,7 +4,7 @@ use super::ask::Signed;
 use super::shelf::{self, Shelf};
 use crate::clock;
 use crate::log;
-use crate::store::{Refused, Store, disk};
+use crate::store::disk;
 use serde::{Deserialize, Serialize};
 use sidegrid_formats::signed::{Catalog, Keys, MARKET, Market, Wrong};
 use std::collections::BTreeSet;
@@ -117,29 +117,4 @@ pub fn numbers(root: &Path) -> Market {
     let bytes = disk::read(root, &root.join(MARKET)).ok().flatten();
     let own = bytes.and_then(|bytes| Market::parse(&bytes));
     own.unwrap_or_default()
-}
-
-/// Writes down what is higher than what was seen before, and leaves the rest of the file.
-pub fn note(store: &Store, seen: &Market) {
-    let done = store.alone(|root| {
-        let file = root.join(MARKET);
-        let bytes = disk::read(root, &file).map_err(|e| disk::refused(&e))?;
-        let old = bytes.and_then(|bytes| Market::parse(&bytes));
-        let mut new = old.clone().unwrap_or_default();
-        new.keys = new.keys.max(seen.keys);
-        for (key, number) in &seen.catalog {
-            let highest = new.catalog.entry(key.clone()).or_default();
-            *highest = (*highest).max(*number);
-        }
-        if old.as_ref() == Some(&new) {
-            return Ok(());
-        }
-        let json = serde_json::to_vec(&new).map_err(|e| Refused::Failed(e.to_string()))?;
-        disk::write(root, &file, &json).map_err(|e| disk::refused(&e))
-    });
-    if let Err(why) = done {
-        log::say(&format!(
-            "the numbers of Themely's catalog can't be kept: {why:?}"
-        ));
-    }
 }

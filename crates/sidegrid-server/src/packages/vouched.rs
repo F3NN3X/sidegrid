@@ -34,6 +34,23 @@ pub fn word(root: &Path, id: &str, own: &Record) -> Option<Value> {
     (own.was_here() && word["statement"]["sourceHash"] == own.file.as_str()).then_some(word)
 }
 
+/// Whose word there is for what is installed.
+pub enum Word {
+    Theirs(Value),
+    /// It isn't from Themely: from a folder, a file that nobody signed, or changed by the user, who said yes to that.
+    Nobodys,
+    /// It can't be read now, or is about another file.
+    Unread,
+}
+
+pub fn whose(root: &Path, id: &str, own: &Record) -> Word {
+    match disk::read(root, &file(root, id)) {
+        Ok(None) => Word::Nobodys,
+        Ok(Some(_)) => word(root, id, own).map_or(Word::Unread, Word::Theirs),
+        Err(_) => Word::Unread,
+    }
+}
+
 /// Keeps it. None: nobody signed what is installed now, and what was said of the one before goes.
 pub fn keep(root: &Path, id: &str, word: Option<&Value>) -> io::Result<()> {
     let file = file(root, id);

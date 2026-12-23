@@ -23,6 +23,7 @@ use crate::{clock, log};
 use sidegrid_formats::installed;
 use sidegrid_formats::signed::MARKET;
 use sidegrid_formats::types::{NetworkSettings, WireDataState};
+use sidegrid_sources::asking::Pace;
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::mpsc::RecvTimeoutError;
@@ -254,6 +255,10 @@ async fn until_stopped(listeners: Listeners, shared: Arc<Shared>) -> Result<(), 
     tokio::spawn(look_at_ages(Arc::clone(&shared)));
     tokio::spawn(look_at_connections(Arc::clone(&shared)));
     tokio::spawn(look_at_files(Arc::clone(&shared)));
+    tokio::spawn(tell_of_market(Arc::clone(&shared)));
+    if run::is_chosen(market::NAME) {
+        tokio::spawn(look_at_market(Arc::clone(&shared)));
+    }
     // Before the first request, so a display that is there finds itself.
     let parts = Parts {
         store: Arc::clone(&shared.store),
@@ -318,6 +323,36 @@ async fn look_at_files(shared: Arc<Shared>) {
             let shared = Arc::clone(&shared);
             let _ = tokio::task::spawn_blocking(move || shared.store.look_for_changes()).await;
         }
+    }
+}
+
+/// What Themely took back is off, and what it updated is there, also when nobody has the studio open.
+async fn tell_of_market(shared: Arc<Shared>) {
+    // Without a network too: this goes by what was heard before the start.
+    shared.market.judge().await;
+    loop {
+        shared.market.has_changed().await;
+        shared.packages.look_soon();
+        let _ = shared.tell().await;
+    }
+}
+
+/// Looks for newer packages now and then. Nobody waits for it, least of all the start.
+async fn look_at_market(shared: Arc<Shared>) {
+    let mut wait = market::FIRST;
+    loop {
+        tokio::time::sleep(wait).await;
+        let Some(looking) = shared.market.begins_to_look() else {
+            // Somebody has pressed for it just now.
+            wait = market::AGAIN;
+            continue;
+        };
+        let (market, packages) = (&shared.market, &shared.packages);
+        let is_done = market.update(packages, Pace::Waits, &shared.stop, looking);
+        wait = match is_done.await {
+            true => market::EVERY,
+            false => market::AGAIN,
+        };
     }
 }
 

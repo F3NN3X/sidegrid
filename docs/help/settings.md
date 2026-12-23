@@ -46,6 +46,7 @@ A setting is saved and used at once, and `Ctrl+Z` takes it back. Two wait for a 
 - **Which versions.** A beta comes sooner and can have faults. With betas you get the finished versions too.
 - **Look for updates.** When Sidegrid starts, and once a day. Nothing is installed before you say so.
 - **Fetch them in the background.** Then an update is here already when you want it. Off: it is fetched when you install it.
+- **Update packages by themselves.** Those from Themely, and only when they want to do nothing more. Off: you update them in the Marketplace. Sidegrid goes on asking Themely what was taken back.
 
 ## Backups
 

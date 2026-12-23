@@ -5,6 +5,7 @@ use crate::market::Not;
 use axum::extract::{Path, State};
 use axum::http::{StatusCode, Uri, header};
 use axum::response::IntoResponse;
+use sidegrid_sources::asking::Pace;
 use std::sync::Arc;
 
 type App = State<Arc<Shared>>;
@@ -61,4 +62,23 @@ pub async fn picture(State(shared): App, uri: Uri) -> Answer {
     let address = asked(&uri, "address").ok_or_else(Wrong::missing)?;
     let (kind, bytes) = shared.market.picture(&address).await?;
     Ok(([(header::CONTENT_TYPE, kind)], bytes).into_response())
+}
+
+/// How the installed packages stand to what is on Themely.
+pub async fn updates(State(shared): App) -> Answer {
+    Ok(json(StatusCode::OK, &shared.market.updates().await?))
+}
+
+/// Somebody wants them looked at now. It goes on by itself, and `GET` says how it is.
+pub async fn update(State(shared): App) -> Answer {
+    if let Some(looking) = shared.market.begins_to_look() {
+        let own = Arc::clone(&shared);
+        tokio::spawn(async move {
+            let (market, packages) = (&own.market, &own.packages);
+            market
+                .update(packages, Pace::Person, &own.stop, looking)
+                .await
+        });
+    }
+    updates(State(shared)).await
 }

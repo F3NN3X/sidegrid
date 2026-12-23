@@ -10,7 +10,7 @@ use sidegrid_formats::signed::{About, Listed, Statement, Version};
 use sidegrid_sources::asking::Pace;
 use std::sync::Arc;
 
-const LARGEST_STATEMENT: usize = 64 * 1024;
+pub(super) const LARGEST_STATEMENT: usize = 64 * 1024;
 /// So many go in at once.
 const MOST: usize = 12;
 
@@ -180,6 +180,20 @@ impl Shop {
         if !self.is_on {
             return Err(self.is_off());
         }
+        let got = self.got(packages, seen, chosen, own).await?;
+        let packages = Arc::clone(packages);
+        let looked = tokio::task::spawn_blocking(move || packages.offer_signed(&got)).await;
+        looked.map_err(|_| Not::Failed)?.map_err(Not::Package)
+    }
+
+    /// Gets this one behind those it needs. None of it is looked into yet.
+    pub(super) async fn got(
+        &self,
+        packages: &Arc<Packages>,
+        seen: &Seen,
+        chosen: (&Listed, &Version),
+        own: Option<Vec<u8>>,
+    ) -> Result<Vec<Signed>, Not> {
         let mut all = Vec::new();
         add(seen, packages, chosen, &mut Vec::new(), &mut all)?;
         let (mut own, mut got) = (own, Vec::new());
@@ -191,8 +205,6 @@ impl Shop {
             };
             got.push(signed(seen, (listed, version), bytes).await?);
         }
-        let packages = Arc::clone(packages);
-        let looked = tokio::task::spawn_blocking(move || packages.offer_signed(&got)).await;
-        looked.map_err(|_| Not::Failed)?.map_err(Not::Package)
+        Ok(got)
     }
 }

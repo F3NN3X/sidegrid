@@ -178,6 +178,41 @@ const there = {
   },
   "/api/market": market,
 };
+/** How the installed ones stand to what is on Themely. */
+const updates = {
+  looking: false,
+  current: false,
+  waits: 1,
+  asked: market.asked,
+  packages: [
+    { id: "acme.box", state: "asks", version: "1.3.0", say: "It asks for something first, so it waits for your yes." },
+    { id: "acme.tile", state: "own", say: "Themely hasn't signed it as it is here, so it doesn't update by itself." },
+    { id: "acme.wall", state: "newest" },
+    {
+      id: "acme.rack",
+      state: "failed",
+      version: "1.4.0",
+      say: "Rack couldn't be installed: another program holds its files. Try again later.",
+    },
+  ],
+  done: [
+    { id: "acme.hall", title: "Hall", before: "1.2.0", version: "1.3.0", at: market.asked },
+    { id: "acme.long", title: LONG, before: "1.2.0", version: "1.2.1", at: market.asked },
+  ],
+};
+const fine = {
+  ...updates,
+  current: true,
+  waits: 0,
+  packages: packages.map(({ id }) => ({ id, state: "newest" })),
+  done: [],
+};
+const UPDATES = "/api/market-updates";
+const isFine = { "/api/packages": { packages: packages.filter(({ state }) => state === "ok") } };
+there[UPDATES] = updates;
+const unvouched =
+  "Themely doesn't vouch for it any more, so it isn't used. Themely's statement about this package is signed with the key B7BA54989BC80C16, which Themely took back: It was lost.";
+
 /** Chooses one of the tiles. */
 const choose = (id) => (p) => p.locator(`[data-package="${id}"]`).click();
 const one = (id) => ({ answers: there, until: text("Hall"), act: choose(`acme.${id}`) });
@@ -315,6 +350,52 @@ export const states = [
       await button(p, "Install").click();
       await p.getByRole("alert").waitFor();
     },
+  },
+  {
+    name: "installed-updates",
+    at: INSTALLED,
+    answers: there,
+    until: text("What was updated"),
+    act: (p) => p.getByText("What was updated").click(),
+  },
+  {
+    name: "installed-current",
+    at: INSTALLED,
+    answers: { ...there, ...isFine, "/api/market": { ...market, packages: [] }, [UPDATES]: fine },
+    until: text("Everything is up to date."),
+  },
+  {
+    name: "installed-looking",
+    at: INSTALLED,
+    answers: { ...there, ...isFine, [UPDATES]: { ...fine, looking: true, current: false } },
+    until: text("Looking for newer versions…"),
+  },
+  {
+    name: "installed-away",
+    at: INSTALLED,
+    answers: { ...there, ...isFine, [UPDATES]: { ...fine, current: false, say: away } },
+    until: text(away),
+  },
+  {
+    name: "installed-off",
+    at: INSTALLED,
+    answers: {
+      ...there,
+      [UPDATES]: { ...fine, current: false },
+      "/api/packages": {
+        packages: [
+          { ...packages[0], state: "unvouched", say: unvouched },
+          { ...packages[1], state: "pulled", say: "Taken back by Themely, so it isn't used: Lost its connection." },
+        ],
+      },
+    },
+    until: text(unvouched),
+  },
+  {
+    name: "unvouched",
+    answers: { ...there, "/api/packages": { packages: [{ ...packages[0], state: "unvouched", say: unvouched }] } },
+    until: text("Hall"),
+    act: choose("acme.box"),
   },
   { name: "installed-newer", at: "marketplace/installed", answers: there, until: text("Update to 1.3.0") },
   {
