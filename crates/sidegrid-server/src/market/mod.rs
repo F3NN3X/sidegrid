@@ -316,8 +316,13 @@ impl Shop {
 
     /// Whether nothing of this offer was taken back while the user thought about it, by what was heard last. When something was, it is gone.
     pub async fn is_still_good(&self, packages: &Arc<Packages>, name: &str) -> Result<(), Not> {
+        let versions = packages.versions(name);
+        // From a folder of this PC: Themely has nothing to say of that, and may be long in answering another question.
+        if versions.is_empty() {
+            return Ok(());
+        }
         let seen = self.kept().await;
-        let mut all = packages.versions(name).into_iter();
+        let mut all = versions.into_iter();
         let Some(why) = all.find_map(|(id, version)| pulled(seen.as_ref(), &id, &version).cloned())
         else {
             return Ok(());
