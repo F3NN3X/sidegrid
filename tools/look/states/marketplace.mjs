@@ -197,6 +197,16 @@ export const states = [
   { name: "unfit", ...one("later") },
   { name: "long", ...one("long") },
   {
+    name: "picture",
+    answers: there,
+    until: text("Hall"),
+    act: async (p) => {
+      await choose("acme.hall")(p);
+      await button(p, "Show the picture large").click();
+      await button(p, "Next").click();
+    },
+  },
+  {
     name: "search-none",
     answers: there,
     until: text("Hall"),

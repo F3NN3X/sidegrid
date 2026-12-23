@@ -33,25 +33,27 @@ function Pictures({ one }: { one: WireMarketPackage }) {
   const icon = iconOf(one);
   const step = (by: number) => setAt((at + by + all.length) % all.length);
   return (
-    <div className={styles.pictures}>
-      <button type="button" aria-label="Show the picture large" onClick={() => setLarge(true)}>
-        <Picture kind="cover" address={now} icon={icon} />
-      </button>
-      {all.length > 1 && (
-        <div className={styles.others}>
-          {all.map((address, i) => (
-            <button
-              key={address}
-              type="button"
-              aria-label={`Picture ${i + 1} of ${all.length}`}
-              aria-pressed={address === now}
-              onClick={() => setAt(i)}
-            >
-              <Picture kind="cover" address={address} icon={icon} />
-            </button>
-          ))}
-        </div>
-      )}
+    <>
+      <div className={styles.pictures}>
+        <button type="button" aria-label="Show the picture large" onClick={() => setLarge(true)}>
+          <Picture kind="cover" address={now} icon={icon} />
+        </button>
+        {all.length > 1 && (
+          <div className={styles.others}>
+            {all.map((address, i) => (
+              <button
+                key={address}
+                type="button"
+                aria-label={`Picture ${i + 1} of ${all.length}`}
+                aria-pressed={address === now}
+                onClick={() => setAt(i)}
+              >
+                <Picture kind="cover" address={address} icon={icon} />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       {isLarge && (
         <Dialog
           isWide
@@ -69,7 +71,7 @@ function Pictures({ one }: { one: WireMarketPackage }) {
           <Picture kind="whole" address={now} icon={icon} />
         </Dialog>
       )}
-    </div>
+    </>
   );
 }
 

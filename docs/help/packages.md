@@ -56,7 +56,7 @@ When the files of an installed package were changed, it isn't used until you pre
 
 ## One that was taken back
 
-Themely can take a version back, such as when it did harm. Sidegrid then doesn't use it any more, and **Installed** says why. What you made with it keeps its place and its settings. When Themely has another version, you can install that instead.
+Themely can take a version back, such as when it did harm. That version can't be installed any more. When Themely has another one, that is offered instead.
 
 ## Take one away
 

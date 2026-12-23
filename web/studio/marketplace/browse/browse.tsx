@@ -94,7 +94,7 @@ export function Browse(props: Props) {
         <Note kind="alert">
           <p>
             This list from Themely is past its date, so nothing can be installed from it until there is a newer one.
-            What is installed goes on, and what Themely took back stays off.
+            What is installed goes on.
           </p>
         </Note>
       )}
