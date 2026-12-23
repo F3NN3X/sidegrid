@@ -16,16 +16,21 @@ type App = State<Arc<Shared>>;
 /// Another picture has another address. Only who asked for it may keep it.
 const FOR_EVER: &str = "private, max-age=31536000, immutable";
 
-/// All of them, or those a display may see.
+/// All of them, or those a display or another PC that edits may see.
 pub async fn list(State(shared): App, Extension(caller): Extension<Caller>) -> Answer {
     // The user's names for them are in the settings, and can have been saved just now.
     let values = Arc::clone(&shared.values);
+    let is_editor = matches!(caller, Caller::Editor { .. });
     let list = tokio::task::spawn_blocking(move || {
         values.read_settings();
-        values.list()
+        match is_editor {
+            true => values.list_for_editors(),
+            false => values.list(),
+        }
     });
     let mut list = list.await.map_err(|_| Wrong::failed())?;
-    if let Some(may) = shared.may(&caller)
+    if !is_editor
+        && let Some(may) = shared.may(&caller)
         && let Some(values) = list["values"].as_array_mut()
     {
         values.retain(|value| value["id"].as_str().is_some_and(|id| may.value(id)));

@@ -53,6 +53,14 @@ impl Kind {
         found.ok_or(Refused::Missing)
     }
 
+    /// Whether another PC that edits may read and change it. Every kind has to be decided here.
+    pub fn is_for_editors(self) -> bool {
+        match self {
+            Self::Screens | Self::Widgets | Self::Themes | Self::Changes | Self::Library => true,
+            Self::Settings | Self::Displays | Self::Connections | Self::Alerts => false,
+        }
+    }
+
     /// Whether there are many of it, each with a name.
     pub fn many(self) -> bool {
         self.is_item() || self == Self::Changes

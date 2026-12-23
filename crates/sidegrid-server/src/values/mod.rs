@@ -314,13 +314,8 @@ impl Values {
         let sources = list["sources"].as_array().into_iter().flatten();
         let titles = sources.filter_map(|s| Some((s["id"].as_str()?, &s["title"])));
         let titles: HashMap<_, _> = titles.collect();
-        let is_read = |name: &str| {
-            self.look(|held, _, _| held.find(name).is_none_or(|slot| slot.for_remotes))
-        };
         let one = |value: &Value| {
-            let name = value["id"]
-                .as_str()
-                .filter(|n| self.is_for_remotes(n) && is_read(n))?;
+            let name = value["id"].as_str().filter(|name| self.is_open(name))?;
             let from = *titles.get(value["source"].as_str()?)?;
             let mut told = json!({ "name": name, "title": value["label"], "from": from, "type": value["type"] });
             if let Some(unit) = value.get("unit").or_else(|| value.get("suffix")) {
@@ -330,6 +325,27 @@ impl Values {
         };
         let all = list["values"].as_array().into_iter().flatten();
         json!({ "values": all.filter_map(one).collect::<Vec<_>>() })
+    }
+
+    /// What every value is that another PC that edits may read, as `WireValueList`, and what brings those.
+    pub fn list_for_editors(&self) -> Value {
+        let mut list = self.list();
+        let mut from = HashSet::new();
+        if let Some(values) = list["values"].as_array_mut() {
+            values.retain(|value| value["id"].as_str().is_some_and(|name| self.is_open(name)));
+            from.extend(values.iter().map(|value| value["source"].clone()));
+        }
+        if let Some(sources) = list["sources"].as_array_mut() {
+            sources.retain(|source| from.contains(&source["id"]));
+        }
+        list
+    }
+
+    /// Whether nothing of this value is private now, nor was when it was read.
+    pub fn is_open(&self, name: &str) -> bool {
+        let was_open =
+            || self.look(|held, _, _| held.find(name).is_none_or(|slot| slot.for_remotes));
+        self.is_for_remotes(name) && was_open()
     }
 
     /// Whether a remote may read this value once the user lets it read any.

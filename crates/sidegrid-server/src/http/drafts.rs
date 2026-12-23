@@ -1,9 +1,10 @@
 //! `/api/drafts`: what is being worked on in the studio, so it is there again after a crash.
-use super::Shared;
 use super::answer::{Answer, Wrong, raw_json};
+use super::{Shared, files};
+use crate::displays::Caller;
 use crate::store::{Doc, Kind};
 use axum::body::Bytes;
-use axum::extract::{Path, State};
+use axum::extract::{Extension, Path, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use sidegrid_formats::types::WireDraft;
@@ -18,8 +19,14 @@ pub async fn read(State(shared): App, Path((kind, id)): Name) -> Answer {
     Ok(raw_json(StatusCode::OK, json))
 }
 
-pub async fn keep(State(shared): App, Path((kind, id)): Name, body: Bytes) -> Answer {
+pub async fn keep(
+    State(shared): App,
+    Extension(caller): Extension<Caller>,
+    Path((kind, id)): Name,
+    body: Bytes,
+) -> Answer {
     let doc = Doc::new(Kind::named(&kind)?, Some(&id))?;
+    files::may_say(&caller, &doc, &body)?;
     serde_json::from_slice::<WireDraft>(&body).map_err(|e| {
         let why = format!("This is not a draft: {e}");
         Wrong::new(StatusCode::UNPROCESSABLE_ENTITY, "unusable", why)

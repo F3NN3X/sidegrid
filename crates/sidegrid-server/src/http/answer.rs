@@ -67,6 +67,12 @@ impl Wrong {
         )
     }
 
+    /// For another PC that edits, and whoever else isn't the app.
+    pub fn only_here() -> Self {
+        let say = "This can only be done on the PC that runs Sidegrid.";
+        Self::new(StatusCode::FORBIDDEN, "this-pc", say)
+    }
+
     /// For an answer that came from the router and not from us.
     pub fn of(status: StatusCode) -> Self {
         match status {

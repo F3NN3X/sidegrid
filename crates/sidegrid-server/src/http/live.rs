@@ -46,6 +46,17 @@ pub fn all_on_it(may: Option<&May>, names: &[Pattern]) -> Result<(), Wrong> {
     if fits { Ok(()) } else { Err(not_on_it()) }
 }
 
+/// What of these whoever asks is told. Another PC that edits can name what it likes: which of them it may read is looked at each time it is
+/// told anything, and a name with a star is left out.
+fn its(shared: &Shared, caller: &Caller, names: Vec<Pattern>) -> Result<Vec<Pattern>, Wrong> {
+    if matches!(caller, Caller::Editor { .. }) {
+        let is_one = |name: &Pattern| matches!(name, Pattern::Name(_));
+        return Ok(names.into_iter().filter(is_one).collect());
+    }
+    all_on_it(shared.may(caller).as_deref(), &names)?;
+    Ok(names)
+}
+
 /// An answer that goes on for as long as there is something to say.
 pub fn goes_on(said: impl Stream<Item = Result<Vec<u8>, Infallible>> + Send + 'static) -> Response {
     let kind = [(header::CONTENT_TYPE, "text/event-stream; charset=utf-8")];
@@ -73,13 +84,16 @@ pub async fn live(
         return Err(Wrong::new(StatusCode::BAD_REQUEST, "display", say));
     }
     let names = names_in(&uri)?.unwrap_or_default();
-    all_on_it(shared.may(&caller).as_deref(), &names)?;
+    let names = its(&shared, &caller, names)?;
+    let is_editor = matches!(caller, Caller::Editor { .. });
     let display = match &caller {
         Caller::Display { id, .. } => Some(id.clone()),
-        _ => named,
+        Caller::App => named,
+        // What a display is told is not for it.
+        _ => None,
     };
     let told = display.and_then(|display| shared.logic.hear(&display));
-    if told.is_none() && caller != Caller::App {
+    if told.is_none() && caller != Caller::App && !is_editor {
         // It was let in this very moment, or sent away.
         return Err(No::Busy.into());
     }
@@ -88,7 +102,9 @@ pub async fn live(
     let stop = shared.stop.clone();
     let files = match caller {
         // Before it opens, so whatever is another one after that is told.
-        Caller::App => Some(Arc::clone(&shared).files(|store| Ok(store.hear())).await?),
+        Caller::App | Caller::Editor { .. } => {
+            Some(Arc::clone(&shared).files(|store| Ok(store.hear())).await?)
+        }
         _ => None,
     };
     let line = (writing, way.spot.port);
@@ -115,7 +131,7 @@ pub async fn names(
     let asked: WireLiveNames = serde_json::from_slice(&body)
         .map_err(|e| no_names(format!("These are not the names of values: {e}")))?;
     let names = Pattern::read_all(asked.names.iter().map(|n| n.as_str())).map_err(no_names)?;
-    all_on_it(shared.may(&caller).as_deref(), &names)?;
+    let names = its(&shared, &caller, names)?;
     let connections = &shared.values.connections;
     match connections.ask(&connection, &caller, Some(asked.seq.get()), names) {
         Ok(()) => Ok(StatusCode::NO_CONTENT.into_response()),

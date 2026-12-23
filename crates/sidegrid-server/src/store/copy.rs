@@ -15,12 +15,12 @@ use std::path::{Path, PathBuf};
 const MADE: &str = "cache";
 
 impl Store {
-    /// `from` is a name as a screen has it, such as `sidegrid/cpu` or `mine/desk`. `change` is what the copy says otherwise.
+    /// `from` is a name as a screen has it, such as `sidegrid/cpu` or `mine/desk`. `change` is what the copy says otherwise, or why there is none.
     pub fn copy(
         &self,
         from: &str,
         to: &Doc,
-        change: &dyn Fn(&Path, &mut Value),
+        change: &dyn Fn(&Path, &mut Value) -> Result<(), Refused>,
     ) -> Result<Saved, Refused> {
         let _inside = self.enter_to_change()?;
         if !to.kind.is_item() {
@@ -119,7 +119,7 @@ impl Store {
         made: &Path,
         from: &str,
         to: &Doc,
-        change: &dyn Fn(&Path, &mut Value),
+        change: &dyn Fn(&Path, &mut Value) -> Result<(), Refused>,
     ) -> Result<Vec<u8>, Refused> {
         let (package, id) = from.split_once('/').ok_or(Refused::Name)?;
         let root = &self.root;
@@ -171,7 +171,7 @@ impl Store {
         let old = text::usable(&bytes, to.format())
             .map_err(|why| Refused::Broken(why, disk::version(&bytes)))?;
         let mut new = old.clone();
-        change(root, &mut new);
+        change(root, &mut new)?;
         // As it is written there, when nothing in it is another one.
         let same = new == old;
         let bytes = text::tidy(&if same {

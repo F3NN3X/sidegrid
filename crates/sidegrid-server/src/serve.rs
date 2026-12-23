@@ -334,6 +334,8 @@ async fn look_at_ages(shared: Arc<Shared>) {
             let shared = Arc::clone(&shared);
             let look = move || {
                 shared.values.read_settings();
+                // Somebody can have switched off by hand that other PCs edit.
+                shared.displays.end_others();
                 shared.look_at_names();
             };
             let _ = tokio::task::spawn_blocking(look).await;

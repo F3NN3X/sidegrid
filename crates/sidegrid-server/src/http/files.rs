@@ -2,11 +2,13 @@
 //! made from, or `If-None-Match: *` when it is new.
 use super::Shared;
 use super::answer::{Answer, Wrong, findings, json, raw_json};
+use crate::displays::Caller;
 use crate::store::{Doc, Kind, MadeFrom, Read, Refused, Saved, Store};
 use axum::body::Bytes;
-use axum::extract::{Path, State};
+use axum::extract::{Extension, Path, State};
 use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
+use serde_json::Value;
 use sidegrid_formats::types::{
     WireChecked, WireFile, WireFiles, WireGuide, WirePicture, WireSaved,
 };
@@ -142,13 +144,42 @@ pub async fn one(State(shared): App, Path((kind, id)): Name) -> Answer {
     read(shared, Doc::new(Kind::named(&kind)?, Some(&id))?).await
 }
 
+/// Why another PC that edits can't save such a widget.
+pub(super) const ONLY_HERE: &str = "A widget with a script or a web page in it can only be changed or copied on the PC that runs Sidegrid.";
+
+/// Whether this widget has a web page in it, or a script. Either can carry a value somewhere else: into the address of the page. Nobody is
+/// asked what a widget of the user's own may do, so those are made on this PC alone.
+pub(super) fn carries(doc: &Value) -> bool {
+    match doc {
+        Value::Array(all) => all.iter().any(carries),
+        Value::Object(all) => {
+            let is_one = |key: &str| all.get(key).is_some_and(|one| !one.is_object());
+            is_one("web") || is_one("script") || all.values().any(carries)
+        }
+        _ => false,
+    }
+}
+
+/// Another PC that edits saves no such widget, and leaves none as a draft that is saved here later.
+pub(super) fn may_say(caller: &Caller, doc: &Doc, body: &[u8]) -> Result<(), Wrong> {
+    if doc.kind != Kind::Widgets || !matches!(caller, Caller::Editor { .. }) {
+        return Ok(());
+    }
+    match serde_json::from_slice(body).is_ok_and(|widget| !carries(&widget)) {
+        true => Ok(()),
+        false => Err(Wrong::new(StatusCode::FORBIDDEN, "this-pc", ONLY_HERE)),
+    }
+}
+
 pub async fn save(
     State(shared): App,
+    Extension(caller): Extension<Caller>,
     Path((kind, id)): Name,
     headers: HeaderMap,
     body: Bytes,
 ) -> Answer {
     let doc = Doc::new(Kind::named(&kind)?, Some(&id))?;
+    may_say(&caller, &doc, &body)?;
     write(shared, doc, &headers, body).await
 }
 

@@ -5,7 +5,7 @@ use super::live::not_on_it;
 use super::{Shared, asked, fonts, pages};
 use crate::clock;
 use crate::displays::Caller;
-use crate::store::{InLibrary, LARGEST_SIDE, Use, disk};
+use crate::store::{InLibrary, Kind, LARGEST_SIDE, Use, disk};
 use axum::body::Bytes;
 use axum::extract::{Extension, Path, State};
 use axum::http::{HeaderMap, StatusCode, Uri, header};
@@ -73,8 +73,29 @@ fn file(own: InLibrary) -> Value {
     told
 }
 
-pub async fn all(State(shared): App) -> Answer {
-    let (files, unsure) = shared.files(|store| store.library()).await?;
+/// Another PC that edits isn't told which alert it is that uses a file, only that one does.
+fn hidden(own: Use) -> Use {
+    let is_its = Kind::named(own.kind).is_ok_and(Kind::is_for_editors);
+    if is_its {
+        return own;
+    }
+    Use {
+        kind: own.kind,
+        ..Use::default()
+    }
+}
+
+pub async fn all(State(shared): App, Extension(caller): Extension<Caller>) -> Answer {
+    let (mut files, mut unsure) = shared.files(|store| store.library()).await?;
+    if matches!(caller, Caller::Editor { .. }) {
+        for file in &mut files {
+            file.uses = std::mem::take(&mut file.uses)
+                .into_iter()
+                .map(hidden)
+                .collect();
+        }
+        unsure = unsure.into_iter().map(hidden).collect();
+    }
     let files: Vec<_> = files.into_iter().map(file).collect();
     let unsure: Vec<_> = unsure.iter().map(used).collect();
     Ok(json(

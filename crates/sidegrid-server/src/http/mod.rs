@@ -123,6 +123,13 @@ impl Shared {
 impl Shared {
     /// Has the displays told of something that was saved.
     async fn tell(&self) -> Result<(), Wrong> {
+        // Whoever may not edit any more is out before anything else.
+        let (values, displays) = (Arc::clone(&self.values), Arc::clone(&self.displays));
+        let look = move || {
+            values.read_settings();
+            displays.end_others();
+        };
+        let _ = tokio::task::spawn_blocking(look).await;
         // It can be the connections, or a backup with others. The sources are not waited for.
         let values = Arc::clone(&self.values);
         drop(tokio::task::spawn_blocking(move || values.saved.look()));
@@ -133,13 +140,17 @@ impl Shared {
         Err(Wrong::new(StatusCode::SERVICE_UNAVAILABLE, "late", say))
     }
 
-    /// What whoever asks may see. None: everything.
+    /// What whoever asks may see. None: everything, which is only the app's.
     fn may(&self, caller: &Caller) -> Option<Arc<May>> {
-        let Caller::Display { id, .. } = caller else {
-            return None;
-        };
-        let told = self.logic.told(id);
-        Some(told.map(|told| Arc::clone(&told.may)).unwrap_or_default())
+        match caller {
+            Caller::App => None,
+            Caller::Display { id, .. } => {
+                let told = self.logic.told(id);
+                Some(told.map(|told| Arc::clone(&told.may)).unwrap_or_default())
+            }
+            Caller::Editor { .. } => Some(Arc::new(May::of_editor())),
+            Caller::Remote { .. } => Some(Arc::default()),
+        }
     }
 }
 
@@ -219,7 +230,8 @@ async fn gate(State(shared): State<Arc<Shared>>, request: Request, next: Next) -
     };
     let path = request.uri().path().to_string();
     let host = request.headers().get(header::HOST);
-    let at_studio = host.is_some_and(|h| h.to_str().is_ok_and(guard::is_studio));
+    let at_studio =
+        host.is_some_and(|h| h.to_str().is_ok_and(guard::is_studio)) || pages::is_studio(&path);
     let mut answer = match told {
         Some(answer) => answer,
         // On its own, so a panic ends this answer and not the connection, and a write goes on when whoever asked is gone. The log

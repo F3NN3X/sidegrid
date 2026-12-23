@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireGiveScreen",
+  "description": "The body of PUT /api/displays/{id}/screen.",
+  "type": "object",
+  "properties": {
+    "screen": {
+      "$ref": "../part-name.schema.json",
+      "description": "What the display shows from now on. Left out: what the settings say for those without a screen of their own."
+    }
+  },
+  "additionalProperties": false
+}
