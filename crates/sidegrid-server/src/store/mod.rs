@@ -227,9 +227,12 @@ impl Store {
             versions::settle(root, program, || {
                 store.make_backup(Why::Update, None, || {})
             });
-            if old_names::any(root, &store.documents()) {
-                let made = store.make_backup(Why::Update, None, || {});
-                let _ = made.inspect_err(|why| log::say(&format!("no backup: {why:?}")));
+            // There is one for this at most: with one that can never be renamed, each start would push a good one out.
+            if !versions::has_for_names(root) && old_names::any(root, &store.documents()) {
+                match store.make_backup(Why::Update, None, || {}) {
+                    Ok(_) => versions::made_for_names(root, program),
+                    Err(why) => log::say(&format!("no backup: {why:?}")),
+                }
             }
             store.look_through();
         }

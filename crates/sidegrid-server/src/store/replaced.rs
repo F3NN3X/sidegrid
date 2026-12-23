@@ -296,12 +296,21 @@ fn clear(root: &Path, folder: &Path) {
 
 /// Keeps the script of a widget as it was before it is written over, with the last ones before it.
 pub fn keep_script(root: &Path, widget: &Doc, script: &[u8]) -> std::io::Result<()> {
-    let folder = folder(root, widget).join("script");
+    keep_of(root, widget, "script", "js", script)
+}
+
+/// The same for work that isn't saved yet.
+pub fn keep_draft(root: &Path, doc: &Doc, draft: &[u8]) -> std::io::Result<()> {
+    keep_of(root, doc, "draft", "json", draft)
+}
+
+fn keep_of(root: &Path, doc: &Doc, what: &str, end: &str, bytes: &[u8]) -> std::io::Result<()> {
+    let folder = folder(root, doc).join(what);
     let names = disk::names(root, &folder)?;
     let number = |name: &String| name.split_once('-')?.0.parse::<u64>().ok();
     let next = names.iter().filter_map(number).max().unwrap_or(0) + 1;
-    let name = format!("{next:06}-{}.js", clock::stamp(clock::now()));
-    disk::write(root, &folder.join(name), script)?;
+    let name = format!("{next:06}-{}.{end}", clock::stamp(clock::now()));
+    disk::write(root, &folder.join(name), bytes)?;
     for old in names.iter().take((names.len() + 1).saturating_sub(KEPT)) {
         let _ = disk::remove(root, &folder.join(old));
     }

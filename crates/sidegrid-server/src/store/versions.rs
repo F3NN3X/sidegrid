@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 use std::path::Path;
 
 const FILE: &str = "state/program.json";
+const FOR_NAMES: &str = "namesBackedUp";
 
 /// The version that had the folder before this one. None when it is the same one, or there was none.
 pub fn before(root: &Path, program: &str) -> Option<String> {
@@ -24,18 +25,35 @@ fn write(root: &Path, now: &Value) {
     }
 }
 
+/// Whether there was a backup before the documents got the names of 2.0. It goes out with `old_names`.
+pub fn has_for_names(root: &Path) -> bool {
+    let last = disk::read(root, &root.join(FILE)).ok().flatten();
+    let last = last.and_then(|last| serde_json::from_slice::<Value>(&last).ok());
+    last.is_some_and(|last| last[FOR_NAMES] == true)
+}
+
+pub fn made_for_names(root: &Path, program: &str) {
+    write(root, &json!({ "version": program, FOR_NAMES: true }));
+}
+
 /// This version made a backup because another one is to come. It counts until this one starts once more.
 pub fn is_leaving(root: &Path, program: &str, backup: &str) {
-    write(root, &json!({ "version": program, "backup": backup }));
+    let has = has_for_names(root);
+    write(
+        root,
+        &json!({ "version": program, "backup": backup, FOR_NAMES: has }),
+    );
 }
 
 /// Makes the backup when there was another version. When it can't be made the program goes on all the same, and tries again at
 /// the next start.
 pub fn settle(root: &Path, program: &str, make: impl FnOnce() -> Result<Made, Refused>) {
+    let mut has = has_for_names(root);
     if let Some(last) = before(root, program) {
         match make() {
             Ok(made) => {
                 let name = made.name;
+                has = true;
                 log::say(&format!(
                     "{program} comes after {last}: the backup {name} was made"
                 ));
@@ -51,5 +69,5 @@ pub fn settle(root: &Path, program: &str, make: impl FnOnce() -> Result<Made, Re
             }
         }
     }
-    write(root, &json!({ "version": program }));
+    write(root, &json!({ "version": program, FOR_NAMES: has }));
 }

@@ -3,7 +3,7 @@
 //!
 //! At a start, and after a backup is put back, each document is read once. One that has a name from before is written again with only
 //! its names changed, the way a save does it: a write that is cut off is finished at the next start, and the text as it was is kept in
-//! `state/replaced/`. What is no JSON, or has nothing old in it, isn't touched. A draft goes before its document, and says which
+//! `state/replaced/`, a draft too. What is no JSON, or has nothing old in it, isn't touched. A draft goes before its document, and says which
 //! version it is of by then: cut off between the two, the next start comes to the same.
 mod walk;
 
@@ -122,7 +122,11 @@ fn rename_draft(
         old => old?,
     };
     match renamed_draft(root, doc.kind, &old, versions) {
-        Some(new) => drafts::write(root, doc, &new).map(|()| true),
+        Some(new) => {
+            // With no backup this is the only one there is.
+            replaced::keep_draft(root, doc, &old).map_err(|e| disk::refused(&e))?;
+            drafts::write(root, doc, &new).map(|()| true)
+        }
         None => Ok(false),
     }
 }
@@ -333,7 +337,8 @@ mod tests {
         /// What the documents that were replaced were like.
         fn replaced(&self) -> usize {
             let folder = self.0.join("state/replaced/screens/desk");
-            disk::names(&self.0, &folder).map_or(0, |names| names.len())
+            let names = disk::names(&self.0, &folder).unwrap_or_default();
+            names.iter().filter(|name| name.ends_with(".json")).count()
         }
     }
 
@@ -482,6 +487,10 @@ mod tests {
         let draft: Value =
             serde_json::from_str(&folder.text("drafts/screens/desk.json")).expect("a draft");
         assert_eq!(draft["from"].as_str(), version.as_deref());
+        let kept = folder.0.join("state/replaced/screens/desk/draft");
+        let kept = disk::names(&folder.0, &kept).expect("a folder");
+        let kept = folder.text(&format!("state/replaced/screens/desk/draft/{}", kept[0]));
+        assert!(kept.contains(SCREEN), "as it was");
         assert_eq!(draft["doc"]["island"]["every"], 8);
         assert!(!folder.text("state/settings.json").contains("quiet"));
         assert_eq!(port(&folder.0), Some(4000));
@@ -490,10 +499,31 @@ mod tests {
         drop(Store::open(&folder.0, "2"));
         assert_eq!((folder.backups(), folder.replaced()), (1, 1));
 
-        // One that comes later, with nothing else to make a backup for.
+        // One that comes later is kept beside the others, and the one backup there is stays the only one.
         folder.put("mine/screens/desk/screen.json", SCREEN);
         drop(Store::open(&folder.0, "2"));
-        assert_eq!((folder.backups(), folder.replaced()), (2, 2));
+        assert_eq!((folder.backups(), folder.replaced()), (1, 2));
+    }
+
+    /// The one that is held is old at each start, and each of the backups would push a good one out.
+    #[test]
+    fn one_that_can_never_be_renamed_makes_one_backup() {
+        let folder = Folder::new("never");
+        folder.put("mine/screens/desk/screen.json", SCREEN);
+        let held = {
+            use std::os::windows::fs::OpenOptionsExt;
+            let mut file = fs::OpenOptions::new();
+            let file = file.read(true).share_mode(1);
+            file.open(folder.0.join("mine/screens/desk/screen.json"))
+        };
+        for _ in 0..3 {
+            drop(Store::open(&folder.0, "2"));
+        }
+        assert_eq!(folder.text("mine/screens/desk/screen.json"), SCREEN);
+        assert_eq!(folder.backups(), 1);
+        drop(held);
+        drop(Store::open(&folder.0, "2"));
+        assert_eq!((folder.backups(), folder.replaced()), (1, 1));
     }
 
     #[test]
