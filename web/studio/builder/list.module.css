@@ -59,8 +59,11 @@ button.line[aria-selected="true"]:hover {
   min-width: 0;
   overflow: hidden;
   color: var(--dim);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  /* What tells two parts of the same value from each other stands at the end. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .line > small.of {

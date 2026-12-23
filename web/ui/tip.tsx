@@ -4,7 +4,7 @@ import styles from "./tip.module.css";
 const GAP = 8;
 const RIM = 8;
 
-/** Beside what has it, or under it. Never out of the window. */
+/** Under what has it, or where that says: at its right side or over it. Never out of the window. */
 function put(tip: HTMLElement, by: HTMLElement) {
   const at = by.getBoundingClientRect();
   const { offsetWidth: width, offsetHeight: height } = tip;
@@ -13,7 +13,8 @@ function put(tip: HTMLElement, by: HTMLElement) {
   if (by.dataset.tipSide === "right") {
     left = at.right + GAP + 4;
     top = at.top + (at.height - height) / 2;
-  } else if (top + height + RIM > innerHeight) top = at.top - height - GAP;
+  } else if (by.dataset.tipSide === "top" ? at.top - height - GAP >= RIM : top + height + RIM > innerHeight)
+    top = at.top - height - GAP;
   tip.style.left = `${Math.max(RIM, Math.min(innerWidth - width - RIM, left))}px`;
   tip.style.top = `${Math.max(RIM, top)}px`;
 }
@@ -43,8 +44,13 @@ export function Tips() {
     const find = (event: Event) => (event.target as Element).closest?.<HTMLElement>("[data-tip]") ?? null;
     const over = (event: PointerEvent) => event.pointerType !== "touch" && show(find(event));
     let soon = 0;
+    /** The key that was pressed last took the focus somewhere. Otherwise it was given back, and nobody asks what that is. */
+    let isGone = false;
+    const press = (event: Event) => {
+      isGone = event instanceof KeyboardEvent && /^(Tab|Arrow|Home|End)/.test(event.key);
+    };
     const focus = (event: Event) => {
-      const next = (event.target as Element).matches(":focus-visible") ? find(event) : null;
+      const next = isGone && (event.target as Element).matches(":focus-visible") ? find(event) : null;
       // A menu that closes gives the focus back while it does, and nothing may open in the middle of that.
       cancelAnimationFrame(soon);
       soon = requestAnimationFrame(() => show(next));
@@ -55,6 +61,7 @@ export function Tips() {
     };
     document.addEventListener("pointerover", over);
     document.addEventListener("focusin", focus);
+    for (const one of ["keydown", "pointerdown"]) document.addEventListener(one, press, true);
     const ends = ["pointerdown", "pointercancel", "keydown", "scroll", "focusout"];
     for (const end of ends) document.addEventListener(end, off, true);
     document.documentElement.addEventListener("pointerleave", off);
@@ -62,6 +69,7 @@ export function Tips() {
       cancelAnimationFrame(soon);
       document.removeEventListener("pointerover", over);
       document.removeEventListener("focusin", focus);
+      for (const one of ["keydown", "pointerdown"]) document.removeEventListener(one, press, true);
       for (const end of ends) document.removeEventListener(end, off, true);
       document.documentElement.removeEventListener("pointerleave", off);
     };

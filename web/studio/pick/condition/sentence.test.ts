@@ -19,6 +19,7 @@ const all = [...files, ...OTHERS.map((one): [string, unknown] => [JSON.stringify
 const tell: Tell = {
   name: (value) => value,
   sort: () => "number",
+  over: () => 0,
   word: (_, word: ConditionScalar) => String(word),
 };
 const text = (value: unknown) => JSON.stringify(value);
@@ -74,6 +75,7 @@ it("says it as people do", () => {
   const own: Tell = {
     name: (value) => LABELS[value][0],
     sort: (value) => LABELS[value][1],
+    over: () => 0,
     word: (value, word) => (value === "cpu.load" ? `${word} %` : String(word)),
   };
   const said = (condition: unknown) => inWords(condition, own);

@@ -62,6 +62,10 @@ const said = (rules, holds, displays, more = {}) => ({
   rules: rules.map((rule) => ({ rule, holds: holds.includes(rule.id), lacks: [], ...more[rule.id] })),
   displays: displays.map((one) => ({ ...one, holding: holds.map((id) => ({ id, at: now - 60_000 })) })),
 });
+const soon = (all) => ({
+  ...all,
+  displays: all.displays.map((one) => ({ ...one, holding: one.holding.map(({ id }) => ({ id, at: now + 9e6 })) })),
+});
 const HOLDS = ["hot", "busy"];
 const answers = (...displays) => ({ "/api/rules": said(usual, HOLDS, displays) });
 const left = display("left", "Desk panel");
@@ -98,7 +102,10 @@ export const states = [
     until: (p) => p.getByText("because you try it out"),
   }),
   at("touched", {
-    answers: answers(display("left", "Desk panel", { rule: undefined, waits: now + 9e6 })),
+    // What they have to hold for isn't over either: the touch is said first.
+    answers: {
+      "/api/rules": soon(said(usual, HOLDS, [display("left", "Desk panel", { rule: undefined, waits: now + 9e6 })])),
+    },
     until: (p) => p.getByText("somebody touched").first(),
   }),
   at("page", { at: "rules/rules/gaming" }),
@@ -113,6 +120,17 @@ export const states = [
       await p.getByRole("combobox", { name: "Search the values" }).fill("processor load");
       await p.keyboard.press("Enter");
       await p.getByRole("radio", { name: "Gaming" }).click();
+    },
+  }),
+  at("new-degrees", {
+    at: "rules/rules-none",
+    answers: {},
+    until: (p) => button(p, "New rule"),
+    async act(p) {
+      await button(p, "New rule").click();
+      await button(p, "Choose a value").click();
+      await p.getByRole("combobox", { name: "Search the values" }).fill("processor temperature");
+      await p.getByRole("option").first().click();
     },
   }),
   at("odd", {

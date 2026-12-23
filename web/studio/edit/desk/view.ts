@@ -1,6 +1,6 @@
 // How the screen lies on the canvas: as large as there is room for, or zoomed and moved by the user.
 import { type RefObject, useCallback, useLayoutEffect, useMemo, useState } from "react";
-import type { Size } from "../../../engine/grid/place.ts";
+import type { Box, Size } from "../../../engine/grid/place.ts";
 
 /** How much smaller it is shown, and where its top left is. */
 interface View {
@@ -91,6 +91,21 @@ export function useView(box: RefObject<HTMLElement | null>, { width, height }: S
     [change],
   );
   const fit = useCallback(() => setOwn(undefined), []);
+  /** Moves a view of the user's own so far that this can be seen, in px of the display. One that is fitted shows everything. */
+  const see = useCallback(
+    (box: Box) =>
+      room &&
+      setOwn((before) => {
+        if (!before) return before;
+        const { k, x, y } = inView(before, room, size);
+        const into = (at: number, long: number, from: number, to: number) =>
+          at < from || long > to - from ? from - at : Math.min(0, to - at - long);
+        const across = into(x + box.left * k, box.width * k, DOCK + beside + ROUND, room.width - ROUND);
+        const down = into(y + box.top * k, box.height * k, UNDER_PAGES, room.height - LOW - under);
+        return across === 0 && down === 0 ? before : { k, x: x + across, y: y + down };
+      }),
+    [room, size, beside, under],
+  );
   return {
     view: now,
     labels: now && labelsIn(now, room, beside, under),
@@ -100,5 +115,6 @@ export function useView(box: RefObject<HTMLElement | null>, { width, height }: S
     step,
     move,
     fit,
+    see,
   };
 }

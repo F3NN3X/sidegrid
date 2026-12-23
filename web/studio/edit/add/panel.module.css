@@ -62,3 +62,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.nothing {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  color: var(--dim);
+}
+
+.nothing > p {
+  margin: 0;
+}

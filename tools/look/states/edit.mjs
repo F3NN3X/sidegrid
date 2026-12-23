@@ -73,6 +73,26 @@ const tiny = screen("Hall", [
   },
 ]);
 
+/** The same graph on cards of other shapes. */
+const graphs = screen("Graphs", [
+  {
+    id: "main",
+    title: "Main",
+    cards: [
+      card("clock", "clock", [0, 0, 2, 4]),
+      card("low", "history", [2, 0, 6, 4]),
+      card("least", "history", [8, 0, 3, 4]),
+      card("usual", "history", [0, 4, 4, 8]),
+      card("wide", "history", [4, 4, 8, 8]),
+    ],
+  },
+  {
+    id: "tall",
+    title: "Tall",
+    cards: [card("clock-tall", "clock", [0, 0, 3, 12]), card("tall", "history", [3, 0, 3, 12])],
+  },
+]);
+
 /** With widgets that take values, and room beside them. */
 const valued = screen("Values", [
   {
@@ -297,6 +317,7 @@ export const states = [
   },
   { name: "add", at: "edit/roomy/main", until: drawn, open: openPicker() },
   { name: "add-found", at: "edit/roomy/main", until: drawn, open: openPicker("Widgets", "temperature") },
+  { name: "add-elsewhere", at: "edit/roomy/main", until: drawn, open: openPicker("Values", "time rings") },
   { name: "add-nothing", at: "edit/roomy/main", until: drawn, open: openPicker("Widgets", "that nobody made") },
   {
     name: "add-no-room",
@@ -327,6 +348,33 @@ export const states = [
     },
     open: tilesDrawn,
   },
+  {
+    // Chosen with the mouse and removed with a key: nothing round the canvas says that it has the focus.
+    name: "removed",
+    at: "edit/removed/main",
+    files: { "screens/removed": usual },
+    until: drawn,
+    async act(p) {
+      await p.locator("button[data-card]").nth(3).click();
+      await p.keyboard.press("Delete");
+      await p.getByText(/^.* removed\. Ctrl/).waitFor();
+    },
+  },
+  {
+    // The view is the user's own, and the card that comes is still seen.
+    name: "add-zoomed",
+    at: "edit/zoomed/main",
+    files: { "screens/zoomed": roomy },
+    until: drawn,
+    async act(p) {
+      for (let i = 0; i < 3; i++) await button(p, "Zoom in (+)").click();
+      await openPicker("Widgets", "time rings")(p);
+      await p.keyboard.press("Enter");
+      await picker(p).waitFor({ state: "detached" });
+    },
+  },
+  { name: "graphs", at: "edit/graphs/main", files: { "screens/graphs": graphs }, until: drawn },
+  { name: "graphs-tall", at: "edit/graphs/tall", until: drawn },
   { name: "values", at: "edit/roomy/main", until: drawn, open: openPicker("Values") },
   { name: "values-away", at: "edit/roomy/main", until: drawn, open: openPicker("Values", "steam") },
   { name: "values-long", at: "edit/roomy/main", until: drawn, open: openPicker("Values", "the long one") },

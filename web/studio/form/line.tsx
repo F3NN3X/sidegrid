@@ -12,8 +12,8 @@ interface Props {
   isWide?: boolean;
   /** Takes back what was changed. Undefined: nothing was. */
   onReset?: () => void;
-  /** What else can be done with it, behind its name. */
-  more?: { icon: IconName; tip: string; onPress: () => void };
+  /** What else can be done with it, behind its name. `isWritten`: there is room for its words. */
+  more?: { icon: IconName; tip: string; isWritten?: boolean; onPress: () => void };
   children: ReactNode;
 }
 
@@ -41,12 +41,13 @@ export function Line({ label, hint, isTall, isWide, onReset, more, children }: P
       {more && (
         <button
           type="button"
-          className={styles.reset}
+          className={more.isWritten ? `${styles.reset} ${styles.written}` : styles.reset}
           aria-label={`${more.tip}: ${label}`}
-          data-tip={more.tip}
+          data-tip={more.isWritten ? undefined : more.tip}
           onClick={more.onPress}
         >
           <Icon name={more.icon} />
+          {more.isWritten && more.tip}
         </button>
       )}
     </>

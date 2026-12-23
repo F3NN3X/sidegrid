@@ -1,4 +1,13 @@
-import { type KeyboardEvent, memo, type PointerEvent, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  memo,
+  type PointerEvent,
+  type ReactNode,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Text } from "../../../ui/field.tsx";
 import type { Found } from "./found.ts";
 import styles from "./list.module.css";
@@ -18,6 +27,8 @@ interface Props {
   chosen?: string;
   /** What none is called. Left out: one has to be chosen. */
   none?: string;
+  /** What is said where none is left. */
+  empty?: ReactNode;
   /** Undefined: none. */
   onChoose: (value: Found | undefined) => void;
   /** A line can be dragged away: over the page with a mouse, and to its side with a finger. */
@@ -25,7 +36,7 @@ interface Props {
 }
 
 /** Values with what they are now, and a search. The keys go through them while the search has the focus. Only those in view are drawn. */
-export function ValueList({ found, asked, onAsk, chosen, none, onChoose, onDrag }: Props) {
+export function ValueList({ found, asked, onAsk, chosen, none, empty, onChoose, onDrag }: Props) {
   const [at, setAt] = useState(0);
   const [seen, setSeen] = useState({ from: 0, to: 12 });
   const list = useRef<HTMLDivElement>(null);
@@ -85,6 +96,7 @@ export function ValueList({ found, asked, onAsk, chosen, none, onChoose, onDrag 
           No value has this in its name. Those of something that is switched off aren't here now.
         </p>
       )}
+      {found.length === 0 && empty}
       <div
         ref={list}
         id={id}

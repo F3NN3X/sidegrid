@@ -216,6 +216,20 @@ export const states = [
   { name: "graph", at: "builder/mine/look-built/look-bench/own", ...usual, act: pick(/^Graph/) },
   { name: "hidden", at: "builder/mine/look-built/look-bench/own", ...usual, act: pick(/^Text Hot/) },
   { name: "of-a-list", at: "builder/sidegrid/drives/look-bench/fans", ...usual, act: pick(/^Bar/) },
+  { name: "clock", at: "builder/sidegrid/clock", ...usual, act: pick(/^Text/) },
+  {
+    name: "tied",
+    at: "builder/mine/look-tied",
+    files: { "widgets/look-tied": plain },
+    ...usual,
+    async act(p) {
+      await pick(/^Text/)(p);
+      const tie = button(p, "Let each card choose this: Text");
+      // The second window finds it done.
+      if ((await tie.count()) > 0) await tie.click();
+      await p.getByText("By its setting “Text”").waitFor();
+    },
+  },
   { name: "row", at: from, ...usual, act: pick(/^(Row|Column)/) },
   { name: "key", at: "builder/sidegrid/now-playing", ...usual, act: pick(/^Key/) },
   { name: "strip", at: "builder/sidegrid/strip/look-bench/strip", ...usual, act: pick(/^Text/) },

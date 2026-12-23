@@ -23,6 +23,15 @@
   --icon: 13px;
 }
 
+.written {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  margin-left: auto;
+  padding: 0 6px;
+}
+
 .reset:hover {
   background: var(--key-up);
   color: var(--text);

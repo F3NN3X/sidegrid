@@ -88,12 +88,25 @@ export function groupOf(condition: unknown): { way: Way; parts: readonly Conditi
 }
 export const grouped = (way: Way, parts: readonly unknown[]) => ({ [way]: parts }) as unknown as Condition;
 
-/** The same value asked something else, with what it was held against as far as that fits. */
-export function ask(value: string, next: Ask, sort: Sort, before?: Condition): Condition {
+/** Most of what is a percentage is a load, and that is much from here on. */
+const MUCH = 80;
+/** A round number to begin with that the value isn't over now, so nothing is true only because it was just made. */
+export function overNow(unit: string | undefined, now: unknown): number {
+  if (unit === "%") return MUCH;
+  if (typeof now !== "number" || !(now > 0) || !Number.isFinite(now)) return 0;
+  const step = 10 ** Math.floor(Math.log10(now)) / 2;
+  return Number((Math.ceil((now * 1.1) / step) * step).toPrecision(3));
+}
+
+/**
+ * The same value asked something else, with what it was held against as far as that fits. `over`: the number to begin with, when there is
+ * none yet.
+ */
+export function ask(value: string, next: Ask, sort: Sort, before?: Condition, over = 0): Condition {
   const { is, not, above, below, has } = (isItem(before) ? before : {}) as Partial<Comparison>;
   const one = is ?? not ?? (has === undefined ? undefined : has);
   const start = sort === "number" ? 0 : sort === "switch" ? true : "";
-  const [low, high] = [above ?? below ?? 0, below ?? above ?? 0];
+  const [low, high] = [above ?? below ?? over, below ?? above ?? over];
   switch (next) {
     case "on":
       return value;
@@ -121,14 +134,15 @@ export function ask(value: string, next: Ask, sort: Sort, before?: Condition): C
 }
 
 /** The first thing to ask of a value that was just chosen. */
-export const first = (value: string, sort: Sort): Condition => ask(value, ASKS[sort][0], sort);
+export const first = (value: string, sort: Sort, over?: number): Condition =>
+  ask(value, ASKS[sort][0], sort, undefined, over);
 
 /** About another value. What was asked stays when the new one is a number too, or when it can be asked of any. */
-export function about(condition: Condition, value: string, before: Sort, sort: Sort): Condition {
+export function about(condition: Condition, value: string, before: Sort, sort: Sort, over?: number): Condition {
   const was = asked(condition)?.ask;
   const stays =
     was === "missing" || was === "changes" || (before === sort && (sort === "number" || was === "on" || was === "off"));
-  if (!was || !stays) return first(value, sort);
+  if (!was || !stays) return first(value, sort, over);
   return typeof condition === "string" ? ask(value, was, sort) : ({ ...condition, value } as Condition);
 }
 
@@ -165,6 +179,8 @@ export interface Tell {
   /** What people call a value. */
   name: (value: string) => string;
   sort: (value: string) => Sort;
+  /** A number that it isn't over now. */
+  over: (value: string) => number;
   /** What people read for a word or a number of it, with its unit. */
   word: (value: string, word: ConditionScalar) => string;
 }

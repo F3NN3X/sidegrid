@@ -13,10 +13,11 @@ import { type Drawn, Pictures } from "../../form/pictures.tsx";
 import { GONE } from "../../form/settings.ts";
 import { type Change, ConditionChooser, useTell } from "../condition/condition.tsx";
 import { inWords } from "../condition/sentence.ts";
+import { useWritten } from "../value/written.ts";
 import { onRule } from "./changes.ts";
 import styles from "./rules.module.css";
-import { HELD, wordOf } from "./stands.ts";
 import { TryButton } from "./try.tsx";
+import { HELD, wordOf } from "./word.ts";
 
 /** As long as a rule can have to hold, in seconds. */
 const LONGEST = 3600;
@@ -54,7 +55,9 @@ export function RuleCard(props: Props) {
   // "When a game is running" says it already.
   const isPlain = typeof when === "string" && !when.startsWith("!") && tell.sort(when) === "switch";
   const words = isPlain ? tell.name(when) : inWords(when, tell);
-  const word = wordOf(rule, { stands, screen, is, nameOf: tell.name });
+  const written = useWritten();
+  const timeOf = (at: number) => written(at, { type: "time" });
+  const word = wordOf(rule, { stands, screen, is, nameOf: tell.name, timeOf });
   const picture = pages.find((one) => one.id === page);
   const change = (next: (rule: Rule) => Rule | undefined, how?: How) =>
     file.change(onRule(id, next), { ...how, as: how?.as && `${id} ${how.as}` });

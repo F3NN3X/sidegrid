@@ -119,6 +119,13 @@ const torn = async (p) => {
 export const states = [
   { name: "usual", files, before, ...usual },
   { name: "kind", at: "widgets/Games", ...usual },
+  {
+    // Batteries and the timer have nothing to show, and say so.
+    name: "nothing-now",
+    at: "widgets/This%20PC",
+    ...usual,
+  },
+  { name: "nothing-timed", at: "widgets/Time%20and%20weather", ...usual },
   { name: "yours", at: "widgets/Your%20own", ...usual },
   { name: "found", ...usual, act: (p) => p.getByLabel("Search the widgets").fill("temperature") },
   {

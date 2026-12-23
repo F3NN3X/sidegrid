@@ -39,6 +39,10 @@
   outline-offset: -2px;
 }
 
+:where(:root[data-by="pointer"]) .middle:focus-visible {
+  outline: none;
+}
+
 .canvas > .middle {
   position: relative;
   margin: calc(-1 * var(--rim)) 0 calc(-1 * var(--rim)) calc(-1 * (var(--rim) + var(--dock)));

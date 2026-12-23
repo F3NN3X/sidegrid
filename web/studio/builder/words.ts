@@ -6,6 +6,7 @@ import type { Info } from "../../engine/values/reading.ts";
 import type { Setting, Widget } from "../../formats/types.ts";
 import { useFormAround, useRead } from "../form/around.tsx";
 import { inWords } from "../form/words.ts";
+import { FORMATS } from "./fields.ts";
 import { fieldsIn, kindOf, type Spec } from "./parts.ts";
 
 export type Fields = Readonly<Record<string, Info>>;
@@ -52,6 +53,28 @@ export const useCalled = (widget: Widget, fields: Fields) => {
   return useCallback((said: string) => calledHere(widget, names, fields, said), [widget, names, fields]);
 };
 
+/** How a value is written, behind its name. Empty: as it comes. */
+function wayOf(format: unknown): string {
+  const way = typeof format === "string" ? own(FORMATS, format) : undefined;
+  return way ? `, ${way.charAt(0).toLowerCase()}${way.slice(1)}` : "";
+}
+
+/** A text with what its values are called. One that stands there twice in a row is named once: the time, as a weekday and as a date. */
+function filled(text: string, called: (name: string) => string): string {
+  let last: string | undefined;
+  return text.replace(/(\s*)\{((?:[^{}]|\{[^{}]*\})*)\}|[^{}]+?(?=\s*\{|$)/g, (all, space: string, inside?: string) => {
+    if (inside === undefined) {
+      last = undefined;
+      return all;
+    }
+    const [name, format] = inside.split(/:(?=\w*$)/) as [string, string | undefined];
+    const way = wayOf(format);
+    const isSame = name === last && way !== "";
+    last = name;
+    return isSame ? ` and ${way.slice(2)}` : `${space}${called(name)}${way}`;
+  });
+}
+
 /** What a part says, short enough for a line of the list. */
 export function saysOf(spec: Spec, called: (name: string) => string): string {
   const kind = kindOf(spec) ?? "";
@@ -60,9 +83,9 @@ export function saysOf(spec: Spec, called: (name: string) => string): string {
   const first = Array.isArray(main) ? main.filter((one) => typeof one === "string").map((one) => `{${one}}`) : [];
   const text = Array.isArray(main) ? first.join(", ") : typeof main === "string" ? main : "";
   if (["text", "heading", "button", "web"].includes(kind) || main === label || Array.isArray(main))
-    return text.replace(/\{((?:[^{}]|\{[^{}]*\})*)\}/g, (_, name: string) => called(name.replace(/:\w*$/, "")));
+    return filled(text, called);
   if (kind === "symbol" && !text.includes("{")) return inWords(text);
-  return text && called(text);
+  return text && `${called(text)}${wayOf(spec.format)}`;
 }
 
 /** The same for many at once: a value nobody describes has the last word of its name. */

@@ -6,4 +6,6 @@
   background: var(--field);
   /* What is in it says nothing of its size. */
   contain: strict;
+  /* Its values are there already, and an empty picture says nothing. */
+  --idle-after: 0.2s;
 }

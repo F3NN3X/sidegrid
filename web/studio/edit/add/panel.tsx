@@ -41,17 +41,29 @@ interface Props {
   edit: Editing;
   desk: DeskApi;
   picker: Picker;
-  /** The screen makes room for it. Otherwise it lies over the canvas, and goes when something beside it is pressed. */
+  /** It is pinned, and the screen has made room for it. Otherwise it goes when something beside it is pressed. */
   isBeside: boolean;
+  /** The screen lies beside it for as long as it is open. */
+  hasMoved: boolean;
+  /** Something beside it is about to be pressed, and that closes it. */
+  onLeave: () => void;
+  /** A card came that somebody wants to see. */
+  onAdded: (card: string) => void;
 }
 
 /** Closes it with Escape or a press beside it. When it is beside the screen, only Escape in it does. `isBusy`: that is about the drag now. */
-function useLeave({ close }: Picker, isBeside: boolean, isBusy: boolean) {
+function useLeave(
+  { close }: Picker,
+  onLeave: () => void,
+  { isBeside, isBusy }: Record<"isBeside" | "isBusy", boolean>,
+) {
   useEffect(() => {
     if (isBusy) return;
     const isIn = (event: Event) => thePicker()?.contains(event.target as Node) === true;
     const pressed = (event: Event) => {
-      if (!isBeside && !isIn(event) && !(event.target as Element).closest?.("[data-adds]")) close();
+      if (isBeside || isIn(event) || (event.target as Element).closest?.("[data-adds]")) return;
+      onLeave();
+      close();
     };
     // Before anybody else on the canvas: Escape closes the top thing only.
     const typed = (event: KeyboardEvent) => {
@@ -67,11 +79,11 @@ function useLeave({ close }: Picker, isBeside: boolean, isBusy: boolean) {
       window.removeEventListener("pointerdown", pressed, true);
       window.removeEventListener("keydown", typed, true);
     };
-  }, [close, isBeside, isBusy]);
+  }, [close, onLeave, isBeside, isBusy]);
 }
 
 /** Widgets and values, to be put on the page: a press puts one where there is room, and it can be dragged to where it should be. */
-export function PickerPanel({ edit, desk, picker, isBeside }: Props) {
+export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, onLeave, onAdded }: Props) {
   const now = useRef({ edit, desk });
   now.current = { edit, desk };
   const { side, isPinned, close, pin } = picker;
@@ -94,7 +106,7 @@ export function PickerPanel({ edit, desk, picker, isBeside }: Props) {
   const values = useMemo(() => all.filter((value) => canBeOn({ around }, value)), [all, around]);
   const found = useMemo(() => find(values, asked), [values, asked]);
   const count = useMemo(() => (asked ? search(widgets, asked).length : undefined), [widgets, asked]);
-  useLeave(picker, isBeside, carried !== undefined);
+  useLeave(picker, onLeave, { isBeside, isBusy: carried !== undefined });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: what was said is of that page, so it goes with it.
   useEffect(() => setFull(undefined), [edit.id, page.id]);
@@ -115,7 +127,8 @@ export function PickerPanel({ edit, desk, picker, isBeside }: Props) {
     else focusCard(chosen.id);
     // Nobody chose where it lies, so that is to be seen. After a drag the picker comes back.
     if (isPressed && !isBeside) close();
-  }, [chosen, isBeside, close]);
+    onAdded(chosen.id);
+  }, [chosen, isBeside, close, onAdded]);
 
   /** Does it, and goes on with the card that came: the last one of its page. */
   const put = (change: Change<Screen>, thing: Thing, isPressed: boolean, of?: (doc: Screen) => Page | undefined) => {
@@ -173,7 +186,7 @@ export function PickerPanel({ edit, desk, picker, isBeside }: Props) {
           return card && intoCard(edit, card, value, nameOf);
         };
         // Beside the screen it lies over the end of a page that is zoomed.
-        const isOver = isOnScreen(edit, to) && !(isBeside && thePicker()?.contains(under(event)));
+        const isOver = isOnScreen(edit, to) && !((isBeside || hasMoved) && thePicker()?.contains(under(event)));
         lands = isOver ? drop(groundOf(edit, desk, widget), cellAt(edit, desk, to), { size, into }) : undefined;
         show(lands && shownOf(edit, lands, size, title));
         if (!tag.current) return;
@@ -195,6 +208,22 @@ export function PickerPanel({ edit, desk, picker, isBeside }: Props) {
     });
   };
 
+  const turn = (next: Tab) => {
+    last = next;
+    setTab(next);
+  };
+  /** Nothing here is about what is looked for, but something in the other tab is. */
+  const elsewhere = (to: Tab, one: string, many: number) =>
+    many > 0 && (
+      <Button
+        onClick={() => {
+          flushSync(() => turn(to));
+          focusSearch();
+        }}
+      >
+        {many === 1 ? `1 ${one} has it. Show it` : `${many} ${one}s have it. Show them`}
+      </Button>
+    );
   const takesOne = chosen && takesAny(around.widgets.get(chosen.widget)?.doc) ? chosen : undefined;
   const goesInto = takesOne && into === takesOne.id ? takesOne : undefined;
   const isAway = carried !== undefined && !isBeside;
@@ -227,10 +256,7 @@ export function PickerPanel({ edit, desk, picker, isBeside }: Props) {
               { value: "values", title: counted("Values", asked ? found.length : undefined) },
             ]}
             value={tab}
-            onValue={(next) => {
-              last = next;
-              setTab(next);
-            }}
+            onValue={turn}
           />
           {full && (
             <Note kind="alert">
@@ -258,6 +284,12 @@ export function PickerPanel({ edit, desk, picker, isBeside }: Props) {
               {...{ around, worn, widgets, asked }}
               name={`mine/${edit.id}`}
               onAsk={ask}
+              none={
+                <div className={styles.nothing}>
+                  <p>No widget is about that.</p>
+                  {elsewhere("values", "value", found.length)}
+                </div>
+              }
               onChoose={(one) => add(ofWidget(around, one))}
               onDrag={(one, event) => drag(ofWidget(around, one), event)}
             />
@@ -265,6 +297,7 @@ export function PickerPanel({ edit, desk, picker, isBeside }: Props) {
             <ValueList
               {...{ found, asked }}
               onAsk={ask}
+              empty={elsewhere("widgets", "widget", count ?? 0)}
               onChoose={(value) => value && (goesInto ? putIn(goesInto, value, true) : add(ofValue(edit, value)))}
               onDrag={(value, event) => drag(ofValue(now.current.edit, value), event)}
             />
