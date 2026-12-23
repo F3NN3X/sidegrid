@@ -859,12 +859,12 @@ fn a_backup_from_a_file_allows_nothing_and_has_no_key() {
         json!({ "format": 1, "connections": [nas, deck] })
     };
     scratch.put("state/connections.json", &decks("Mine", 'a').to_string());
-    let here = r#"{ "format": 1, "displays": [{ "id": "desk", "title": "Desk", "kind": "page", "answer": true }] }"#;
-    scratch.put("state/displays.json", here);
+    let here = json!({ "format": 1, "displays": [{ "id": "desk", "title": "Desk", "kind": "page", "answer": true, "panel": { "port": "here" } }] });
+    scratch.put("state/displays.json", &here.to_string());
     let store = scratch.open();
     let settings = br#"{ "format": 1, "units": { "wind": "kn" }, "safety": { "agents": true, "stream": true },
         "network": { "others": true, "port": 4002, "pages": ["http://192.168.1.20"] }, "notices": { "apps": ["Mail"] }, "start": { "login": true }, "updates": { "packages": true } }"#;
-    let theirs = |id: &str| json!({ "id": id, "title": id, "kind": "page", "press": true, "answer": true, "key": format!("sha256:{}", "0".repeat(64)) });
+    let theirs = |id: &str| json!({ "id": id, "title": id, "kind": "page", "press": true, "answer": true, "panel": { "port": "there" }, "key": format!("sha256:{}", "0".repeat(64)) });
     let window = |id: &str, path: Option<&str>| {
         let mut one = json!({ "id": id, "title": id, "kind": "window", "monitor": "Example 27" });
         if let Some(path) = path {
@@ -916,7 +916,7 @@ fn a_backup_from_a_file_allows_nothing_and_has_no_key() {
         Some(format!("sha256:{}", "a".repeat(64)).as_str())
     );
     let own = json!([
-        { "id": "desk", "title": "desk", "kind": "page", "answer": true },
+        { "id": "desk", "title": "desk", "kind": "page", "answer": true, "panel": { "port": "here" } },
         { "id": "wall", "title": "wall", "kind": "page" },
         // By its name alone it could open here.
         { "id": "named", "title": "named", "kind": "page" },
@@ -940,6 +940,17 @@ fn a_backup_from_a_file_allows_nothing_and_has_no_key() {
     store.restore(&made, true).expect("restored");
     let now = read("state/settings.json");
     assert_eq!(now, json!({ "format": 1, "debug": true }));
+
+    // One that was made here brings back which touchscreen it had.
+    scratch.put("state/displays.json", &here.to_string());
+    let made = store.back_up().expect("a backup").name;
+    let mut without = here.clone();
+    let desk = without["displays"][0].as_object_mut();
+    desk.expect("a display").remove("panel");
+    scratch.put("state/displays.json", &without.to_string());
+    store.restore(&made, false).expect("restored");
+    let now = read("state/displays.json");
+    assert_eq!(now["displays"][0]["panel"], json!({ "port": "here" }));
 }
 
 #[test]

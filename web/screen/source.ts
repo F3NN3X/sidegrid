@@ -83,6 +83,11 @@ async function inTurn<T>(run: () => Promise<T>, stop?: AbortSignal): Promise<T |
 /** Each that plays keeps one of the few connections a browser has to one server, and the page needs some for itself. */
 const MOST_STREAMS = 4;
 let streams = 0;
+/** One of those places is for something else. Returns how to give it back. */
+export function takeStream() {
+  streams++;
+  return () => void streams--;
+}
 
 /** Where a clip or a stream is, for an element that can't send the key. */
 async function stream(ask: Ask, name: string, stop: AbortSignal): Promise<Playable | undefined> {

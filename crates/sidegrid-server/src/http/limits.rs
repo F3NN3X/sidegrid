@@ -225,6 +225,8 @@ pub async fn serve(
         };
         let writing = Arc::<Writing>::default();
         let place = house.enter(from.ip().to_canonical(), Arc::clone(&writing));
+        // Windows would hold back what is small until the last one was heard, and a finger on a touchscreen would come late.
+        let _ = stream.set_nodelay(true);
         let stream = Patient::new(stream, Arc::clone(&writing));
         let door = Door {
             place: place.map(Arc::new),

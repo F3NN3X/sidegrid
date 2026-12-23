@@ -43,6 +43,7 @@ impl Studio {
             .env("SIDEGRID_DATA_DIR", &root)
             .env("SIDEGRID_PORT", "0")
             .env("SIDEGRID_SOURCES", sources)
+            .env_remove("SIDEGRID_TOUCH")
             .env("SIDEGRID_SCRIPT_HELPER", helper())
             .envs(more.iter().copied())
             .stdin(Stdio::null())

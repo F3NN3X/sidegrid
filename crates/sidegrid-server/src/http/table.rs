@@ -3,8 +3,8 @@ use super::answer::Wrong;
 use super::{
     Shared, agents, alerts, backups, connections, control, copies, copy, decks, display, displays,
     drafts, export, files, first_start, fonts, history, library, live, logs, monitors, network,
-    outside_picture, own, packages, pages, pair, parts, plugin_picture, programs, report, reset,
-    rules, sensors, starts, status, ticket, uses, values,
+    outside_picture, own, packages, pages, pair, panel, parts, plugin_picture, programs, report,
+    reset, rules, sensors, starts, status, ticket, uses, values,
 };
 use crate::connections::{BACK, DONE};
 use crate::displays::keys::same;
@@ -195,6 +195,7 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, "/api/pair", Anyone, pair::fetch),
         route(Method::GET, "/api/displays", ThisPc, displays::all),
         route(Method::GET, "/api/monitors", ThisPc, monitors::all),
+        route(Method::GET, "/api/touchscreens", ThisPc, panel::all),
         route(Method::GET, FIRST_START, ThisPc, first_start::read),
         route(Method::DELETE, FIRST_START, ThisPc, first_start::over),
         route(Method::GET, "/api/rules", ThisPc, rules::all),
@@ -263,6 +264,7 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, THEME_FILE, Display, display::theme_file),
         route(Method::GET, WIDGET_FILE, Display, display::widget_file),
         route(Method::POST, "/api/touch", Display, display::touch),
+        route(Method::GET, "/api/panel", Display, panel::fingers),
         route(Method::POST, "/api/seen", Display, alerts::seen),
         route(Method::POST, "/api/do", Display, display::command),
         route(Method::GET, "/api/control", Control, control::read),

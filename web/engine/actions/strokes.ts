@@ -10,8 +10,10 @@ export const tuningOf = (touch: TouchTuning | undefined): Tuning => ({ ...USUAL,
 
 /** Fingers that come within so many ms are one touch. */
 const TOGETHER = 120;
-/** A swipe takes no longer than this, in ms. */
+/** A swipe takes no longer than this, in ms, */
 const LONG = 900;
+/** unless it goes along so much of the page's width. */
+const WIDE = 0.25;
 /** However fast it is, one that goes less far than this is a tap that slid, in px. Less only where a swipe itself is short. */
 const LEAST = 30;
 
@@ -33,11 +35,13 @@ const gone = ({ from, to }: Pick<Stroke, "from" | "to">) => [to.x - from.x, to.y
 const farOf = (stroke: Stroke) => Math.max(...gone(stroke).map(Math.abs));
 /** px a second. */
 export const speedOf = (stroke: Stroke) => (farOf(stroke) / Math.max(stroke.ms, 1)) * 1000;
-/** Whether so many px in this time are a swipe. */
-export const isSwipe = (far: number, ms: number, { slop, swipe, flick }: Tuning) => {
+/** Whether so many px in this time are a swipe. `width` is the page's, for one that goes along it: from a part of that it can be slow. */
+export const isSwipe = (far: number, ms: number, { slop, swipe, flick }: Tuning, width = Number.POSITIVE_INFINITY) => {
   const isFlick = far >= Math.min(LEAST, swipe / 2) && (far / Math.max(ms, 1)) * 1000 >= flick;
-  return far > slop && ms <= LONG && (far >= swipe || isFlick);
+  return far > slop && (far >= Math.max(swipe, width * WIDE) || (ms <= LONG && (far >= swipe || isFlick)));
 };
+/** Whether it would be one on a page of any width. */
+export const isQuick = (stroke: Stroke, tuning: Tuning) => isSwipe(farOf(stroke), stroke.ms, tuning);
 
 /** Which way it went along the page: 1 is on, to the left. Undefined: neither way clearly. */
 export function wayOf(stroke: Pick<Stroke, "from" | "to">): 1 | -1 | undefined {
@@ -46,13 +50,14 @@ export function wayOf(stroke: Pick<Stroke, "from" | "to">): 1 | -1 | undefined {
   return x < 0 ? 1 : -1;
 }
 
-function read(strokes: Stroke[], tuning: Tuning): Read {
+function read(strokes: Stroke[], tuning: Tuning, width: number): Read {
   const [first] = strokes;
   const isStill = strokes.every(({ from, to }) => Math.hypot(to.x - from.x, to.y - from.y) <= tuning.slop);
   const isLong = strokes.some(({ ms }) => ms >= tuning.hold);
   if (isStill) return { is: isLong ? "hold" : "tap", strokes };
   const isOneWay = strokes.length === 1 || (wayOf(first) && strokes.every((one) => wayOf(one) === wayOf(first)));
-  const isSwiped = isOneWay && strokes.every((one) => isSwipe(farOf(one), one.ms, tuning));
+  const isSwiped =
+    isOneWay && strokes.every((one) => isSwipe(farOf(one), one.ms, tuning, wayOf(one) ? width : undefined));
   return { is: isSwiped ? "swipe" : "move", strokes };
 }
 
@@ -77,16 +82,19 @@ export class Strokes {
     return this.#isApart ? 1 : this.#all.length;
   }
 
-  /** A finger went. `isUsed`: it did something already, so the touch is nothing else. Gives what the touch was, once that is known. */
-  up(id: number, to: Point, at: number, tuning: Tuning, isUsed = false): Read | undefined {
+  /**
+   * A finger went, on a page of this width. `isUsed`: it did something already, so the touch is nothing else. Gives what the touch was, once
+   * that is known.
+   */
+  up(id: number, to: Point, at: number, tuning: Tuning, width: number, isUsed = false): Read | undefined {
     if (!this.#down.delete(id)) return undefined;
     const own = this.#all.find((one) => one.id === id);
     if (own) Object.assign(own, { to, ms: at - own.at });
     this.#isLost ||= isUsed && own !== undefined;
     const [first] = this.#all;
     if (this.#isLost || !own) return undefined;
-    if (this.#isApart) return own === first ? read([first], tuning) : undefined;
-    return this.#down.size === 0 ? read(this.#all, tuning) : undefined;
+    if (this.#isApart) return own === first ? read([first], tuning, width) : undefined;
+    return this.#down.size === 0 ? read(this.#all, tuning, width) : undefined;
   }
 
   /** The browser took it. */

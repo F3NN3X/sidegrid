@@ -253,7 +253,12 @@ impl Desk {
     fn public(&self) -> Value {
         let mut display = self.display.clone();
         if let Some(display) = display.as_object_mut() {
+            let has_panel = display.contains_key("panel");
             OURS.iter().for_each(|key| _ = display.remove(*key));
+            if has_panel {
+                // That is all its page needs to know, to ask for the fingers on it.
+                display.insert("panel".into(), true.into());
+            }
         }
         display
     }

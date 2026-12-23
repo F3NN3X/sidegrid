@@ -15,7 +15,7 @@
     "display": {
       "type": "object",
       "additionalProperties": true,
-      "description": "What the display itself is set to, without its key and without what is only this PC's."
+      "description": "What the display itself is set to, without its key and without what is only this PC's. Of a panel it only has that there is one, as true."
     },
     "screen": {
       "$ref": "../screen.schema.json"

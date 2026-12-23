@@ -44,6 +44,8 @@ export function ownServer(sources, more = {}) {
     const started = spawn("target/debug/sidegrid-server", {
       env: {
         ...process.env,
+        // Not a real touchscreen, whatever whoever runs this has set.
+        SIDEGRID_TOUCH: undefined,
         ...more,
         SIDEGRID_DATA_DIR: folder,
         SIDEGRID_PORT: String(port),

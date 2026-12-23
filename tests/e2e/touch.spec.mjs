@@ -282,10 +282,11 @@ test("a swipe that begins on what has its own turns no page and presses nothing"
     widgets: { "mine/swiped": swiped, "mine/many": many },
   });
   try {
-    const swipe = async (locator, by) => {
+    const swipe = async (locator, by, ms = 0) => {
       const from = await at(locator);
       await touch("touchStart", from);
       for (const share of [0.3, 0.7, 1]) await touch("touchMove", { ...from, x: from.x + by * share });
+      await pause(ms);
       await touch("touchEnd");
     };
     const [own, off] = [button("2").first(), button("1").last()];
@@ -301,12 +302,22 @@ test("a swipe that begins on what has its own turns no page and presses nothing"
     await expect(down).toHaveCount(0);
     expect(turned()).toEqual([]);
 
+    // Slowly it does nothing, however far it goes: only a page is turned like that.
+    await swipe(plain, 300, 950);
+    await swipe(plain, -300, 950);
+    await pause(100);
+    expect([turned(), done().length]).toEqual([[], 3]);
+
     // A tap on a key in it is a tap.
     await touch("touchStart", await at(own));
     await touch("touchEnd");
     await expect.poll(() => done().slice(3)).toMatchObject([{ do: "deck.press", finger: "down" }, { finger: "up" }]);
 
-    await swipe(off, -150);
+    // Slowly it has to go a quarter of the page.
+    await swipe(off, -200, 950);
+    await pause(100);
+    expect(turned()).toEqual([]);
+    await swipe(off, -300, 950);
     await expect.poll(turned).toEqual(["two"]);
     expect(done()).toHaveLength(5);
   } finally {

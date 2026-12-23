@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Pinned } from "../../formats/types";
 import type { Fingers, Swiped } from "../actions/fingers";
-import { isSwipe, type Stroke, Strokes, wayOf } from "../actions/strokes";
+import { isQuick, isSwipe, type Stroke, Strokes, wayOf } from "../actions/strokes";
 
 type Edge = NonNullable<Pinned["edge"]>;
 
@@ -65,18 +65,23 @@ export function useSwipe(
       fingers.letGo();
       event.stopPropagation();
     };
-    const swiped = ({ from, to, ms }: Stroke) => {
+    const swiped = (stroke: Stroke) => {
+      const { from, to, ms } = stroke;
       const [box, { edges, turn, hasOne }] = [host.getBoundingClientRect(), now.current];
       const far = (one: Edge) =>
         inward(one, [from.x - box.left, from.y - box.top], [to.x - from.x, to.y - from.y], box);
-      const edge = edges.find((one) => isSwipe(far(one), ms, fingers.tuning));
+      const along = (one: Edge) => (one === "left" || one === "right" ? box.width : undefined);
+      const edge = edges.find((one) => isSwipe(far(one), ms, fingers.tuning, along(one)));
       const by = wayOf({ from, to });
       if (edge) setOpen(edge);
-      else if (by && own) own.run(by);
-      else if (by && hasOne) turn(by);
+      else if (by && own) {
+        // Slowly only a page is turned: what a card does isn't seen coming, and the page isn't meant here.
+        if (isQuick(stroke, fingers.tuning)) own.run(by);
+      } else if (by && hasOne) turn(by);
     };
     const up = ({ clientX: x, clientY: y, timeStamp, pointerId }: PointerEvent) => {
-      const read = strokes.up(pointerId, { x, y }, timeStamp, fingers.tuning, fingers.isUsed(pointerId));
+      const { width } = host.getBoundingClientRect();
+      const read = strokes.up(pointerId, { x, y }, timeStamp, fingers.tuning, width, fingers.isUsed(pointerId));
       if (read?.is !== "swipe") return;
       isSwiped = true;
       const [first] = read.strokes;

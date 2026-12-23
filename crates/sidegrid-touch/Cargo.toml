@@ -1,0 +1,17 @@
+[package]
+name = "sidegrid-touch"
+version = "2.0.0-alpha.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "sidegrid_touch"
+
+[dependencies]
+# The touchscreen itself: USB, its reports, where a finger is. Our own (MIT), held to a release.
+touch-core = { git = "https://github.com/F3NN3X/touch-kit", tag = "v1.2.1" }
+# To ask a device what it says of itself before that library makes anything of it. The same one that it uses.
+nusb = "0.2.9"
+
+[lints]
+workspace = true

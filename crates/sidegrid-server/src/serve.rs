@@ -5,7 +5,7 @@ use crate::connections::{LAST_TOKEN, Saved};
 use crate::displays::Displays;
 use crate::folder::{self, Taken};
 use crate::history::{History, Writer};
-use crate::http::{self, Here, Shared, Tickets, limits::Bodies};
+use crate::http::{self, Here, Panels, Shared, Tickets, limits::Bodies};
 use crate::listen::{Listeners, Way, listen, nowhere};
 use crate::logic::{Logic, Parts};
 use crate::outside::Outside;
@@ -161,6 +161,7 @@ pub fn run(by: Option<By>) -> Result<(), Failed> {
         themes: Arc::default(),
         outside,
         tickets: Tickets::default(),
+        panels: Panels::new(sidegrid_touch::chosen()),
     });
     say_ready(&run, written.is_ok());
     let served = runtime.block_on(until_stopped(listeners, shared));

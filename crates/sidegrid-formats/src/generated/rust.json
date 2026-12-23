@@ -2587,17 +2587,17 @@
           "properties": {
             "port": {
               "type": "string",
-              "description": "The USB port.",
+              "description": "Where it is plugged in, as GET /api/touchscreens names it. No other touchscreen is ever read for this display.",
               "maxLength": 200
             },
             "width": {
               "type": "number",
-              "description": "Of the panel, in px. Left out: what the panel says.",
+              "description": "Of the panel, in px. Left out: the display's page covers all of it.",
               "minimum": 1
             },
             "height": {
               "type": "number",
-              "description": "Of the panel, in px. Left out: what the panel says.",
+              "description": "Of the panel, in px. Left out: the display's page covers all of it.",
               "minimum": 1
             },
             "turn": {
@@ -2608,15 +2608,54 @@
                 180,
                 270
               ],
-              "description": "How far it is turned. Left out: 0."
+              "description": "Degrees to the right that its touches are turned by. Left out: 0."
             },
             "flipX": {
               "type": "boolean",
-              "description": "Left out: false."
+              "description": "Left and right are the other way round. Left out: false."
             },
             "flipY": {
               "type": "boolean",
-              "description": "Left out: false."
+              "description": "Top and bottom are the other way round. Left out: false."
+            },
+            "points": {
+              "type": "array",
+              "description": "Four places that were touched to set it right, not all on one line. Left out: it is right as it is.",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": {
+                "type": "object",
+                "title": "TouchPoint",
+                "properties": {
+                  "touch": {
+                    "type": "array",
+                    "description": "Where the touchscreen said the finger was, turned and flipped: from the left and from the top, as shares of the whole from 0 to 1.",
+                    "items": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "at": {
+                    "type": "array",
+                    "description": "Where the finger was, as shares of the display.",
+                    "items": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                },
+                "required": [
+                  "touch",
+                  "at"
+                ],
+                "additionalProperties": false
+              }
             }
           },
           "required": [
@@ -2624,7 +2663,7 @@
           ],
           "additionalProperties": false,
           "title": "TouchPanel",
-          "description": "A touch panel Windows doesn't handle itself. Left out: it is not one."
+          "description": "A touchscreen that Sidegrid reads over USB itself, past Windows. Left out: it has none, or Windows handles it."
         },
         "key": {
           "type": "string",
@@ -14343,7 +14382,7 @@
         "display": {
           "type": "object",
           "additionalProperties": true,
-          "description": "What the display itself is set to, without its key and without what is only this PC's."
+          "description": "What the display itself is set to, without its key and without what is only this PC's. Of a panel it only has that there is one, as true."
         },
         "screen": {
           "$ref": "#/$defs/Screen"
@@ -14712,6 +14751,76 @@
       "required": [
         "code"
       ],
+      "additionalProperties": false
+    },
+    "WirePanel": {
+      "title": "WirePanel",
+      "description": "GET /api/panel: what the touchscreen of a display says that Sidegrid reads over USB, as server-sent events without a name. Only for a page on this PC with that display's key. Each has a state, or fingers. When there is nothing to say, a line that begins with a colon says that the connection is still there.",
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "connected",
+            "missing",
+            "wrong",
+            "elsewhere"
+          ],
+          "description": "With each one, also the same again, every finger there was is gone without having gone up. missing: it isn't plugged in. wrong: it can't be read. elsewhere: another page of this display has its fingers, which is the one that was opened last."
+        },
+        "why": {
+          "type": "string",
+          "description": "With wrong: a sentence for the user."
+        },
+        "width": {
+          "type": "number",
+          "description": "With a state: of the panel, in px. Left out: the page covers all of it."
+        },
+        "height": {
+          "type": "number"
+        },
+        "fingers": {
+          "type": "array",
+          "description": "What fingers did, in that order.",
+          "items": {
+            "type": "object",
+            "title": "WirePanelFinger",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Its number as long as it is there."
+              },
+              "is": {
+                "type": "string",
+                "enum": [
+                  "down",
+                  "move",
+                  "up"
+                ]
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "From the left, as a share of the panel."
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "id",
+              "is",
+              "x",
+              "y"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
       "additionalProperties": false
     },
     "WireParts": {
@@ -15812,6 +15921,84 @@
           "description": "A tap on the mark: the rules don't wait any longer."
         }
       },
+      "additionalProperties": false
+    },
+    "WireTouchscreens": {
+      "title": "WireTouchscreens",
+      "description": "GET /api/touchscreens: the touchscreens that are plugged in to this PC over USB, and how those are that displays have.",
+      "type": "object",
+      "properties": {
+        "touchscreens": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "WireTouchscreen",
+            "properties": {
+              "port": {
+                "type": "string",
+                "description": "Where it is plugged in, as the panel of a display names it."
+              },
+              "title": {
+                "type": "string",
+                "description": "What it calls itself. Left out: nothing."
+              },
+              "usb": {
+                "type": "string",
+                "description": "Its numbers, such as 222A:0001."
+              },
+              "driver": {
+                "type": "string",
+                "description": "The driver it has. Left out: Windows doesn't say."
+              },
+              "ready": {
+                "type": "boolean",
+                "description": "It has the driver that lets Sidegrid read it. Otherwise Windows handles it."
+              }
+            },
+            "required": [
+              "port",
+              "usb",
+              "ready"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "displays": {
+          "type": "array",
+          "description": "Those that are read now: a display has a panel, and a page of it is open.",
+          "items": {
+            "type": "object",
+            "title": "WirePanelNow",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The display."
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "connected",
+                  "missing",
+                  "wrong"
+                ],
+                "description": "As WirePanel has it. Left out: it isn't known yet."
+              },
+              "why": {
+                "type": "string",
+                "description": "With wrong: a sentence for the user."
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "touchscreens",
+        "displays"
+      ],
       "additionalProperties": false
     },
     "WireTried": {
