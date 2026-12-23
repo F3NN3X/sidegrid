@@ -47,7 +47,7 @@ impl Access {
             "code" | "script" => 0,
             "signin" | "server" => 1,
             "command" | "use" | "post" => 2,
-            "private" | "watch" => 3,
+            "private" | "watch" | "web-sends" => 3,
             "typed" if self.id.starts_with("typed:value:") => 3,
             _ => 4,
         }

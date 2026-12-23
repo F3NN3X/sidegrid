@@ -5,6 +5,7 @@ use crate::names::{Slot, slots};
 use crate::plugin::public_problem;
 use crate::used::{PAGES, Typed};
 use serde_json::Value;
+use std::collections::BTreeSet;
 use url::Url;
 
 impl Check<'_> {
@@ -27,6 +28,7 @@ impl Check<'_> {
                 Typed::Page
             },
         );
+        self.sends_values(text, host.filter(|_| has_host));
         let whole_setting = slots(text).ok().is_some_and(|found| {
             matches!(found.as_slice(), [Slot::Value { name, format: None }]
                 if text == format!("{{{name}}}")
@@ -81,6 +83,35 @@ impl Check<'_> {
             return;
         }
         self.reach_any();
+    }
+
+    /// Values in the address of a page: whoever has that page gets them, which showing them doesn't say. What the user typed in a setting is
+    /// theirs to give.
+    fn sends_values(&mut self, text: &str, host: Option<&str>) {
+        let names = slots(text)
+            .into_iter()
+            .flatten()
+            .flat_map(|slot| match slot {
+                Slot::Value { name, .. } => vec![name],
+                Slot::Of(a, b) => vec![a, b],
+            });
+        let names: BTreeSet<String> = names.filter(|name| !name.starts_with("set.")).collect();
+        if names.is_empty() {
+            return;
+        }
+        let host = host.and_then(|host| host.split(['/', '?', '#']).next());
+        let to = host.unwrap_or("any web page");
+        for name in names {
+            let what = match name.split_once('.') {
+                Some(("item", field)) => format!("{field} of each row"),
+                _ => name.clone(),
+            };
+            self.reach.web(
+                format!("web-sends:{name}@{}", host.unwrap_or("any")),
+                "Sends a value to a web page".into(),
+                format!("Sends this to {to}, in the address of the page it shows: {what}."),
+            );
+        }
     }
 
     /// The pages a card of a package's screen makes a widget show, by the settings it gives it.

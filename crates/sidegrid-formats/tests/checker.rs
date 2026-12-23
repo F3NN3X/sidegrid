@@ -401,8 +401,16 @@ fn what_a_widget_reaches_is_found_however_it_is_written() {
         ("{set.addr}", "web:yours"),
         ("{set.site}", "web:any"),
         ("https://{set.site}/x", "web:any"),
+        // What a page is told in its address is asked about by itself, and so is each more.
+        (
+            "https://example.com/x?at={cpu.load}",
+            "web-sends:cpu.load@example.com",
+        ),
+        ("https://{cpu.load}.example.com/", "web-sends:cpu.load@any"),
     ] {
         let (found, text_out) = page(text);
+        let sends = found.iter().any(|id| id.starts_with("web-sends:"));
+        assert_eq!(sends, wanted.starts_with("web-sends:"), "{text}");
         assert!(
             found.iter().any(|id| id == wanted),
             "{text}: {wanted} is not in {found:?}\n{text_out}"
