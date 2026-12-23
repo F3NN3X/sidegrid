@@ -1418,6 +1418,16 @@ impl Check<'_, '_> {
         at: &str,
     ) -> Option<String> {
         if self.kind == Kind::Icon {
+            if value.starts_with("url(") {
+                self.error(
+                    node,
+                    at,
+                    Rule::Format,
+                    "an icon has no gradients or patterns: it is drawn in the colour of the text beside it",
+                    "take the link away",
+                );
+                return None;
+            }
             if !matches!(value, "none" | "currentColor") {
                 self.warn(
                     node,
@@ -1426,6 +1436,7 @@ impl Check<'_, '_> {
                     "an icon has no colours: it is drawn in the colour of the text beside it",
                     "take the colour away",
                 );
+                return Some("currentColor".to_string());
             }
             return Some(value.to_string());
         }

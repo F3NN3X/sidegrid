@@ -59,11 +59,12 @@ function reach(node: SVGSVGElement, height: number) {
   node.style.setProperty("--to", (Math.min(to, height) / height).toFixed(3));
 }
 
-/** What the drawing says of all of it goes on a group, since the node is ours. */
+/** What the drawing says of all of it goes on a group, since the node is ours. How thick its lines are is what the theme says of all icons. */
 function whole(own: Drawing): Element {
   const { childNodes, attributes } = copyOf(own);
   const group = shape(["g", {}]);
-  for (const { name, value } of attributes) if (/^(fill|stroke|opacity)/.test(name)) group.setAttribute(name, value);
+  for (const { name, value } of attributes)
+    if (/^(fill|stroke(?!-width)|opacity)/.test(name)) group.setAttribute(name, value);
   group.append(...childNodes);
   return group;
 }

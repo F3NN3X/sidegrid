@@ -1,6 +1,6 @@
 // An alert over the page: a card at its place, a banner across it, or all of it. Which one, and for how long, is what the server says. A
 // touch anywhere on it says that somebody has seen it.
-import { type CSSProperties, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { WireAlert } from "../../../formats/types";
 import type { Fingers } from "../../actions/fingers";
 import { Icon } from "../../icons/icon";
@@ -91,6 +91,12 @@ export function Alert({ alert: told, isCalm, isUnder, ...reads }: Given) {
     isUnder,
     asks: isFull && ask !== undefined,
   });
+  // The island is before it in the page, so a rule can't tell from the alert alone.
+  useLayoutEffect(() => {
+    const over = isFull ? node.current?.parentElement : undefined;
+    over?.setAttribute("data-full", "");
+    return () => over?.removeAttribute("data-full");
+  }, [isFull]);
   useRoom(node, laid);
   if (!alert) return null;
 

@@ -24,11 +24,10 @@
 .card[data-on-rail] :is(.col > .text, .more) {
   text-align: center;
 }
-/* A rail is about as wide as one word. A theme that spaces its letters doesn't here, and a word that is still wider goes on below. */
-.stage.stage.stage .card[data-on-rail] .text[data-lines] {
+/* An upright rail is about as wide as one word. A theme that spaces its letters doesn't here, and a word that is still wider goes on below. */
+.stage.stage.stage .card[data-on-rail="down"] .text[data-lines] {
   letter-spacing: 0;
   overflow-wrap: anywhere;
-  -webkit-line-clamp: max(4, var(--lines));
 }
 .key {
   position: absolute;

@@ -253,7 +253,7 @@ export const boardOf = (size: { width: number; height: number }, theme: ThemeCho
           { key: "A key", icon: "bell", labels: true },
           { space: true },
           { id: "rail-cpu", widget: "sidegrid/value", settings: { value: "cpu.load" } },
-          { id: "rail-gpu", widget: "sidegrid/value", settings: { value: "gpu.temp" } },
+          { id: "rail-memory", widget: "sidegrid/value", settings: { value: "mem.load" } },
         ],
       },
     ],

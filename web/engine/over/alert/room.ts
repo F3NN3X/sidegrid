@@ -25,14 +25,17 @@ function lay(alert: HTMLElement, over: HTMLElement) {
   const what = alert.querySelector<HTMLElement>(":scope > .what");
   const words = alert.querySelector<HTMLElement>(".text-of");
   if (!what || !words) return;
-  // With one line of it all the rest is as high as it will be.
-  alert.style.setProperty("--lines", "1");
   const { look = "" } = alert.dataset;
-  const { paddingTop, paddingBottom } = getComputedStyle(alert);
-  const around = Number.parseFloat(paddingTop) + Number.parseFloat(paddingBottom);
+  const { paddingTop, paddingBottom, paddingLeft } = getComputedStyle(alert);
   // All over the page it stands in the middle, so what the island takes at one end is left at the other too.
   const isIdle = over.querySelector('.island[data-mode="idle"]') !== null;
-  const ends = isIdle && (edge === "top" || edge === "bottom") ? Math.max(2 * from(edge) - around, 0) : 0;
+  const isSide = edge === "left" || edge === "right";
+  const beside = isIdle && isSide ? Math.max(from(edge) - Number.parseFloat(paddingLeft), 0) : 0;
+  alert.style.setProperty("--beside", `${beside}px`);
+  // With one line of it all the rest is as high as it will be.
+  alert.style.setProperty("--lines", "1");
+  const around = Number.parseFloat(paddingTop) + Number.parseFloat(paddingBottom);
+  const ends = isIdle && edge && !isSide ? Math.max(2 * from(edge) - around, 0) : 0;
   const high = over.clientHeight - (look === "full" ? ends : from("top") + from("bottom")) - around;
   const more = Math.floor((high - what.offsetHeight) / Math.max(words.offsetHeight, 1));
   alert.style.setProperty("--lines", String(Math.max(Math.min(more + 1, LINES[look] ?? more + 1), 1)));

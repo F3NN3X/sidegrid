@@ -1,4 +1,6 @@
 // A drawing of the theme in the place of an element: which one it is, and what a value writes into it.
+
+import { relight } from "../theme/blink";
 import type { Drawing } from "../theme/drawing";
 import { copyOf } from "../theme/drawing";
 import { hasUnder, underOf } from "../theme/under";
@@ -29,6 +31,6 @@ export class Drawn {
     if (!this.#copy) return;
     this.#copy.style.setProperty("--share", share.toFixed(4));
     mark(this.#copy, "data-none", share === 0 ? "" : undefined);
-    mark(this.#copy, "data-now", states(...words));
+    if (mark(this.#copy, "data-now", states(...words)) && this.#drawing?.blinks) relight();
   }
 }

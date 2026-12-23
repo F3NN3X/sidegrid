@@ -70,7 +70,7 @@ function checkAttribute(node: Element, name: string, value: string, palette: Pal
     throw new Refused("it has too many numbers in its dashes");
   if (value === "none" || (idIn(value) !== undefined && (isColor || REFERS.has(name)))) return;
   if (isColor) {
-    // An icon is in the colour of the text beside it. The checker lets no other drawing say so.
+    // An icon is in the colour of the text beside it, whatever its file says: the checker writes it so, and lets no other drawing have it.
     if (value === "currentColor") return;
     const color = paint(value, "own", palette);
     if (!color) throw new Refused(`${value.slice(0, 40)} is no colour`);

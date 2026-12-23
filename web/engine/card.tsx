@@ -19,7 +19,7 @@ import { arrange, headingOf } from "./arrange";
 import { CardError, Element, While } from "./element";
 import { BackdropLayer, OwnBackdrop } from "./elements/backdrop/backdrop";
 import { Line } from "./elements/text/text";
-import type { Box } from "./grid/place";
+import type { Box, Item } from "./grid/place";
 import { hiding } from "./hidden";
 import { Details } from "./over/details";
 import { AskOnCard } from "./over/panels";
@@ -379,7 +379,7 @@ export const Card = memo(function Card({ floats, isPinned, isOnRail, dress, vary
       data-card={given.card.id}
       data-floats={floats ? "" : undefined}
       data-pinned={isPinned ? "" : undefined}
-      data-on-rail={isOnRail ? "" : undefined}
+      data-on-rail={isOnRail}
       data-dress={dress}
       data-vary={vary}
       data-surface={surface}
@@ -393,7 +393,7 @@ type CardProps = Given & {
   box: Box;
   floats: boolean;
   isPinned: boolean;
-  isOnRail?: boolean;
+  isOnRail?: Item["isOnRail"];
   dress?: number;
   vary?: number;
   surface?: "plain" | "none";

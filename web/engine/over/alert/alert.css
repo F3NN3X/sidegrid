@@ -187,10 +187,11 @@
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   row-gap: 0.5em;
-  max-width: 85%;
+  /* What the island takes at a side is left at the other too. */
+  max-width: min(85%, 100% - 2 * var(--beside, 0px));
 }
 /* It covers all but what the island says when nothing is the matter, the time for one. A touch there is one on the alert. */
-.over:not([data-under]):has(> .alert[data-look="full"]) > .island[data-mode="idle"] {
+.over[data-full]:not([data-under]) > .island[data-mode="idle"] {
   z-index: 3;
   pointer-events: none;
 }
