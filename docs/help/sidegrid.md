@@ -10,6 +10,8 @@ It has a few words of its own:
 - **Screen**: one or more pages in one size, with one theme.
 - **Display**: whatever shows a screen. See [Displays](displays.md).
 
+To begin, make [your first screen](first-screen.md).
+
 You make all of it in the studio, the window with the icons on its left. When you close it your displays go on, and Sidegrid stays in the tray beside the clock of Windows. Only with **Stay in the tray** off, in [Settings › Start](settings:start), does it end with its last window.
 
 > [!NOTE]
@@ -27,7 +29,7 @@ The icons on the left are the sections of the studio.
 | [Widgets](studio:widgets) | All widgets, drawn with your values |
 | [Library](studio:library) | Your own pictures, videos, icons and fonts |
 | [Marketplace](studio:marketplace) | What others made |
-| [Rules](studio:rules) | Which page is shown by itself and when, and what [warns you](alerts.md) |
+| [Rules](studio:rules) | Which page is shown by itself and when, what [warns you](alerts.md), and what [the island](island.md) says |
 | [Data sources](studio:sources) | Where the values come from |
 
 `Ctrl+K` finds anything from anywhere: a page, a widget, a value, an article of this Help, or something to do.

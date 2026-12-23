@@ -16,6 +16,8 @@ A key on a display can switch OBS, press a Stream Deck key, change the music and
 
 **When held** gives a key a second thing to do. Other widgets have the same under **Tap and hold**, as **When tapped** and **When held**. Under **Presets**, **OBS** puts keys for OBS in the place of the keys that are there.
 
+For a key that stays on every page, put it on [the page rail](pinned.md#the-page-rail).
+
 ## What may need your yes
 
 - To press Stream Deck keys, switch on **Press Stream Deck keys** for the display under [Screens](studio:screens).

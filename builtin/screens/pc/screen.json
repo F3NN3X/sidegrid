@@ -30,5 +30,78 @@
   ],
   "pinned": [
     { "id": "rail", "name": "Pages", "edge": "left", "mode": "room", "size": 76, "rail": [{ "pages": true }] }
-  ]
+  ],
+  "island": {
+    "shape": "notch",
+    "reserve": true,
+    "idle": ["time", "date"],
+    "rules": [
+      {
+        "id": "ready-timer-done",
+        "title": "Time is up",
+        "when": { "value": "timer.state", "is": "done" },
+        "show": "Time's up",
+        "icon": "bell",
+        "tap": { "do": "timer.stop" }
+      },
+      {
+        "id": "ready-timer",
+        "title": "Timer",
+        "when": { "value": "timer.state", "is": ["running", "paused"] },
+        "show": "{timer.left}",
+        "icon": "timer",
+        "open": {
+          "row": [
+            {
+              "col": [{ "number": "timer.left", "size": "XL" }, { "bar": "timer.left", "size": "S" }],
+              "gap": 4,
+              "grow": 1,
+              "justify": "center"
+            },
+            {
+              "button": "",
+              "icon": "pause",
+              "tap": { "do": "timer.pause" },
+              "if": { "value": "timer.state", "is": "running" }
+            },
+            {
+              "button": "",
+              "icon": "play",
+              "tap": { "do": "timer.pause" },
+              "if": { "value": "timer.state", "is": "paused" }
+            },
+            { "button": "", "icon": "close", "tap": { "do": "timer.stop" } }
+          ],
+          "gap": 10,
+          "align": "center"
+        }
+      },
+      {
+        "id": "ready-music",
+        "title": "Music",
+        "when": "media.playing",
+        "show": "{media.title}",
+        "icon": "music",
+        "open": {
+          "row": [
+            { "image": "media.cover", "letters": "{media.title}", "style": "cover", "ratio": "1/1" },
+            {
+              "col": [
+                { "text": "{media.title}", "style": "title", "lines": 2 },
+                { "text": "{media.artist}", "style": "label", "if": "media.artist" },
+                { "bar": "media.position", "size": "S", "do": "media.seek", "if": "media.length" }
+              ],
+              "gap": 4,
+              "grow": 1,
+              "justify": "center"
+            },
+            { "button": "", "icon": "pause", "tap": { "do": "media.play" } },
+            { "button": "", "icon": "next", "tap": { "do": "media.next" } }
+          ],
+          "gap": 10,
+          "align": "center"
+        }
+      }
+    ]
+  }
 }

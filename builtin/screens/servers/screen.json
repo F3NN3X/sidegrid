@@ -31,5 +31,20 @@
   ],
   "pinned": [
     { "id": "rail", "name": "Pages", "edge": "bottom", "mode": "room", "size": 76, "rail": [{ "pages": true }] }
-  ]
+  ],
+  "island": {
+    "shape": "notch",
+    "reserve": true,
+    "idle": ["time", "date"],
+    "rules": [
+      {
+        "id": "ready-back",
+        "title": "A source is back",
+        "when": { "value": "source.returns", "changes": true },
+        "seconds": 4,
+        "show": "{source.back} is back",
+        "icon": "refresh"
+      }
+    ]
+  }
 }

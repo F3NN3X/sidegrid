@@ -20,7 +20,7 @@ To leave a page without all of this, go to **Page**, press beside the widgets, a
 
 ## The page rail
 
-Press the rail in **Pinned**. **What is on it** lists its keys in their order, from the top or from the left. The arrows move one, the cross takes it away, and a press opens it.
+Most screens that are ready to start with have a rail already. Press it in **Pinned**. **What is on it** lists its keys in their order, from the top or from the left. The arrows move one, the cross takes it away, and a press opens it.
 
 - **The pages** has a key for each page, and a new page gets its own by itself. Open it to leave a page off the rail, or to give it a mark.
 - **Add to the rail** has the rest: a key of your own, a small widget, a space, and keys that are ready to use.
@@ -40,3 +40,5 @@ A key has a name, an icon, and what it does **When tapped** and **When held**. U
 ## The same on other screens
 
 Press beside what is pinned, and then **Use on every screen of this size…**. You choose which screens, and what was pinned there goes for it.
+
+What only comes when something happens is better on [the island](island.md).

@@ -28,9 +28,10 @@ export function Details({ title, about, help, onClose, children }: Props) {
   );
 }
 
-export function Group({ title, children }: { title?: string; children: ReactNode }) {
+/** `help`: what F1 opens for who is in it, when that isn't the article of the whole. */
+export function Group({ title, help, children }: { title?: string; help?: string; children: ReactNode }) {
   return (
-    <section className={styles.group} aria-label={title}>
+    <section className={styles.group} aria-label={title} data-help={help}>
       {title && <h3>{title}</h3>}
       {children}
     </section>

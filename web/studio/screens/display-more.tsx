@@ -109,7 +109,7 @@ function Fingers({ touch = {}, put }: { touch?: TouchTuning; put: Put }) {
 export function More({ own, put }: { own: Display; put: Put }) {
   const { fps, glide, glow, refresh, touch } = own;
   return (
-    <Fold id="display.more" title="More" changed={count({ fps, glide, glow, refresh, touch })}>
+    <Fold id="display.more" title="More" help="displays/more" changed={count({ fps, glide, glow, refresh, touch })}>
       <Amount
         label="Pictures a second, at most"
         hint="Fewer cost less, and movement is less smooth."

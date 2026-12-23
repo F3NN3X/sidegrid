@@ -58,7 +58,7 @@ export function LetIn({ displays, which, others, onClose, onDone }: Props) {
   return (
     <Dialog
       title="Add a display"
-      help="displays/let-a-display-in"
+      help={kind === REMOTE ? "remotes" : "displays/in-a-browser"}
       onClose={onClose}
       foot={
         <>

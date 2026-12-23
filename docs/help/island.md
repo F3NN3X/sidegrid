@@ -1,13 +1,13 @@
 # The island
 
-The island is a small sign on your page that says what happens: the track that plays, a timer, an alert. A tap opens it. Each screen has its own, under [Rules › Island](studio:rules/island).
+The island is a small sign on your page that says what happens: the track that plays, a timer, an alert. A tap opens it. Each screen has its own, under [Rules › Island](studio:rules/island). Of the screens that are ready to start with, all but **Starter** have one that is on already. The one of **Games** says when a friend on Steam comes online or begins a game, and those of **Games**, **Music** and **This PC** say what is playing. To end that, switch the rule off there.
 
 The picture at the top is your page with the island on it. It shows each change at once, for **Nothing happens**, for **An alert** and for **A rule**. Over it stands which displays show this screen, and on which of them the island is switched off or hidden.
 
 ## Put music on it
 
 1. Choose the screen on the left.
-2. Under **Ready to switch on**, switch on **Music**.
+2. Under **Ready to switch on**, switch on **Music**. If it isn't there, it is among the rules above already.
 
 While something plays, the island shows the title. A tap opens it, with the cover, a bar and keys. The timer, friends on Steam, OBS, your next appointment, coding agents, a source that is back and Wave Link are switched on the same way. Under each stands what it shows: the title of an appointment, a friend's name or the name of a project can be read by whoever sees the display.
 
@@ -42,5 +42,6 @@ Here stands which alerts come to the island of this screen. A press on one opens
 
 - **Show the island** has to be on, at the top right.
 - With **Nothing**, it is only there while something happens.
+- It can be off for one page, such as one that shows the same in large. The top says so. In [Edit](studio:edit), go to that page, press beside the widgets, and turn on **The island**.
 - It can be switched off for one display. The top says so then, and **Settings of** that display leads to its **Island** switch.
 - A key or a swipe can hide it on one display. The top says that too: do the same again there.

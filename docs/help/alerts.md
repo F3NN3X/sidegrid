@@ -4,15 +4,20 @@ An alert tells you on your displays when something is so: the graphics card gets
 
 ## Make one
 
-As an example: "warn me when the graphics card is over 85 °C for 10 seconds, until it is under 80 °C".
+The quickest way, for a graphics card that gets too hot:
 
-1. Press **New alert**, then **Choose a value**. Type `graphics card temp`, and press `Enter`.
-2. Under **Warn me when**, type 85 as the number.
-3. Beside **Once that has been so for, in seconds**, type 10.
-4. Press **Until it is under another number**, and type 80. Without it the alert would come and go when the temperature stays around 85.
+1. Press **New alert**, then **Graphics card is hot**. It warns over 85 °C for 10 seconds, until it is under 80 °C.
+2. Change the numbers if you like, and press **Add the alert**.
+
+For any other value:
+
+1. Press **New alert**, then **Choose a value**. Type a part of its name, such as `memory load`, and press `Enter`.
+2. Under **Warn me when**, choose whether it has to be over or under, and type the number.
+3. Beside **Once that has been so for, in seconds**, say how long. Then a short peak warns nobody.
+4. Press **Until it is under another number**, and type one that is a little lower. Without it the alert comes and goes when the value stays around your limit.
 5. Press **Add the alert**.
 
-What you change later is saved by itself, and `Ctrl+Z` takes it back. Instead of a value you can begin with one of those that are ready, such as **Memory is almost full**.
+What you change later is saved by itself, and `Ctrl+Z` takes it back.
 
 ## How often would it have warned me?
 
@@ -24,6 +29,8 @@ The graph shows the value over the last five minutes, with your limits across it
 **Show it now** puts it on your displays as a try-out.
 
 ## Who sees it
+
+On a page with [the island](island.md) an alert comes there. Elsewhere it is a card. **How it looks** changes that for one alert.
 
 Under the text stands which displays it comes on now. Whoever sees one of them can read all that the alert says, also when it is something private. With **On which screens**, under **More**, it comes on some of your screens only.
 
@@ -40,6 +47,10 @@ Where you see a number, you can be warned of it:
 
 A new alert opens with it filled in. Nothing is saved before you press **Add the alert**, and the back button leads to where you were.
 
+## While something is wrong
+
+**Rules**, down the left side, carries the number of alerts that hold now and nobody has seen. Press what stands at the top about your displays, such as **Live on 1 display**, to lock a page, load a display again, or mute the alerts for an hour. `Ctrl+K` does the same.
+
 ## What there was
 
 [Rules › History](studio:rules/history) has the last 200 alerts that came, with how each ended. A press on one opens its alert, when that is still there. Choose how serious, and switch on **With try-outs** to see those too.
@@ -48,9 +59,13 @@ A new alert opens with it filled in. Nothing is saved before you press **Add the
 
 The history, and the file, have all that an alert said. For an alert that shows notifications that is also what a message said, so look before you give the file to somebody.
 
-## While something is wrong
+## For all alerts
 
-**Rules**, down the left side, carries the number of alerts that hold now and nobody has seen. Press what stands at the top about your displays, such as **Live on 1 display**, to lock a page, load a display again, or mute the alerts for an hour. `Ctrl+K` does the same.
+Under the list of alerts:
+
+- **How alerts look** is for each alert that says nothing else: island, card, banner or full screen, and for how long.
+- In **Quiet hours** only the most serious come, or those you choose. What is still so when they end is shown then.
+- **Mute** keeps all of them quiet for a while, and the switch beside it turns all of them off.
 
 ## A notification of Windows
 
@@ -63,11 +78,3 @@ An alert can also show a notification of a program, such as a message.
 The alert is for the programs you tick. With **Any you allow** it also shows those you allow later, for another alert.
 
 Sidegrid reads no notification until you allow a program, and then only those of the programs you allowed. What you allow in a new alert counts once you add it. The cross beside a program ends that for all alerts. Windows has to allow it too: when it doesn't, that stands here.
-
-## For all alerts
-
-Under the list of alerts:
-
-- **How alerts look** is for each alert that says nothing else: island, card, banner or full screen, and for how long.
-- In **Quiet hours** only the most serious come, or those you choose. What is still so when they end is shown then.
-- **Mute** keeps all of them quiet for a while, and the switch beside it turns all of them off.

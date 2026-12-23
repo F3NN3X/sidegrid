@@ -23,7 +23,7 @@ import type { SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
 import { useScreenDeletion } from "../pick/delete/screen.tsx";
-import { LetIn, PAGE } from "../pick/display/let-in.tsx";
+import { LetIn } from "../pick/display/let-in.tsx";
 import { startsOf, widgetsOf } from "../pick/screen/starts.tsx";
 import { ask } from "../server.ts";
 import styles from "./cards.module.css";
@@ -324,9 +324,8 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
             {displays.length === 0 ? (
               <Empty icon="monitor" title="No display yet">
                 <p>
-                  Open <code>{PAGE}</code> in a browser on this PC
-                  {hasOthers && ", or with this PC's name on another device"}. It shows a code, and with that code you
-                  let it in here.
+                  A display is a monitor of this PC, a page in InfoPanel or Rust Panel, or a browser, such as one on a
+                  tablet. Press “Add a display”, and choose where it is.
                 </p>
               </Empty>
             ) : (
@@ -407,7 +406,7 @@ export default function Screens({ rest: [kind, id] }: SectionProps) {
             )}
           </section>
           {remotes.length > 0 && (
-            <section>
+            <section data-help="remotes">
               <div className={styles.head}>
                 <h2>Remotes</h2>
               </div>

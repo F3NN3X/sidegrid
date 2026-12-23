@@ -26,3 +26,7 @@ How full a mouse, a keyboard or a headset is comes only from Rust Panel, with it
 ## Coding agents
 
 Claude Code and Codex can be values too: see [Coding agents](coding-agents.md).
+
+## Be told when one is too high
+
+Press **Warn me** at a value: see [Alerts](alerts.md).

@@ -56,5 +56,58 @@
   ],
   "pinned": [
     { "id": "rail", "name": "Pages", "edge": "bottom", "mode": "room", "size": 76, "rail": [{ "pages": true }] }
-  ]
+  ],
+  "island": {
+    "shape": "notch",
+    "reserve": true,
+    "rules": [
+      {
+        "id": "ready-muted",
+        "title": "Muted in Wave Link",
+        "when": "wavelink.muted",
+        "show": "{wavelink.muted} is muted",
+        "icon": "mute"
+      },
+      {
+        "id": "ready-timer-done",
+        "title": "Time is up",
+        "when": { "value": "timer.state", "is": "done" },
+        "show": "Time's up",
+        "icon": "bell",
+        "tap": { "do": "timer.stop" }
+      },
+      {
+        "id": "ready-timer",
+        "title": "Timer",
+        "when": { "value": "timer.state", "is": ["running", "paused"] },
+        "show": "{timer.left}",
+        "icon": "timer",
+        "open": {
+          "row": [
+            {
+              "col": [{ "number": "timer.left", "size": "XL" }, { "bar": "timer.left", "size": "S" }],
+              "gap": 4,
+              "grow": 1,
+              "justify": "center"
+            },
+            {
+              "button": "",
+              "icon": "pause",
+              "tap": { "do": "timer.pause" },
+              "if": { "value": "timer.state", "is": "running" }
+            },
+            {
+              "button": "",
+              "icon": "play",
+              "tap": { "do": "timer.pause" },
+              "if": { "value": "timer.state", "is": "paused" }
+            },
+            { "button": "", "icon": "close", "tap": { "do": "timer.stop" } }
+          ],
+          "gap": 10,
+          "align": "center"
+        }
+      }
+    ]
+  }
 }

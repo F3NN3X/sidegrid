@@ -133,7 +133,11 @@ function TakeOver(props: { files: WireAgentFile[]; on: boolean; busy: boolean; t
   const isGone = olds.every((file) => file.old?.gone);
   const hasLine = olds.some((file) => file.old?.goes.some(({ name }) => name === "statusLine.command"));
   return (
-    <section className={part.card} aria-label="Take over from Sidegrid 1">
+    <section
+      className={part.card}
+      aria-label="Take over from Sidegrid 1"
+      data-help="coding-agents/take-over-from-sidegrid-1"
+    >
       <h3>{isGone ? "Sidegrid 1 is gone, but its lines are still there" : "Sidegrid 1 hears your agents"}</h3>
       <p>
         {isGone

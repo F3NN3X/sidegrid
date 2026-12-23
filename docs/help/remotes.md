@@ -1,0 +1,37 @@
+# Remotes
+
+A remote changes what your displays show from somewhere else: a key of a Stream Deck, an app on a phone, or a script.
+
+> [!NOTE]
+> Sidegrid has no plugin for the Stream Deck yet, and no app for a phone. A remote is a program that somebody has written for Sidegrid. How to write one is in [Making a remote](https://github.com/F3NN3X/sidegrid/blob/main/docs/formats/guide-remotes.md).
+
+If you want it the other way round, and press the keys of your Stream Deck on a display, see [Programs you can control](programs.md).
+
+## Let one in
+
+1. Start the remote. It shows a code of six letters, which is good for ten minutes.
+2. Under [Screens](studio:screens), press **Add a display**, then **A browser or another device**.
+3. Type the code, and choose **A remote** under **What it is**.
+4. Give it a name, and press **Let in**.
+
+It is now under **Remotes**, below your screens. There you also see whether it is connected.
+
+A remote on another device, such as a phone, can only connect when **Let other devices connect** is on: see [On a tablet or another device](displays.md#on-a-tablet-or-another-device).
+
+## What it may do
+
+- Turn the page, open one, and lock it.
+- Show another screen on a display.
+- Change the brightness, and show or hide the [island](island.md).
+- Have a display load its page again.
+- Mute your [alerts](alerts.md), try one out, and say that you have seen them.
+
+For that it is told what your displays, pages, screens and alerts are called, what each display shows, and how many alerts and coding agents wait.
+
+## What it can't do
+
+It reads no values, no text of an alert, and nothing that a coding agent asks. It answers no agent, starts no program, and changes nothing you have made.
+
+## Send it away
+
+Press **Send away** beside it, under **Remotes**. Its key is no good from then on. To have it back, let it in again with a new code.
