@@ -344,6 +344,7 @@ fn what_a_widget_reaches_is_found_however_it_is_written() {
             Some(json!([
                 { "type": "text", "id": "addr", "title": "Address", "default": "" },
                 { "type": "text", "id": "site", "title": "Site", "default": "example.com" },
+                { "type": "choice", "id": "which", "title": "Which", "from": "lab.items", "auto": "lab.item" },
             ])),
         );
         let dir = package(600, Widget, &doc.to_string());
@@ -401,16 +402,8 @@ fn what_a_widget_reaches_is_found_however_it_is_written() {
         ("{set.addr}", "web:yours"),
         ("{set.site}", "web:any"),
         ("https://{set.site}/x", "web:any"),
-        // What a page is told in its address is asked about by itself, and so is each more.
-        (
-            "https://example.com/x?at={cpu.load}",
-            "web-sends:cpu.load@example.com",
-        ),
-        ("https://{cpu.load}.example.com/", "web-sends:cpu.load@any"),
     ] {
         let (found, text_out) = page(text);
-        let sends = found.iter().any(|id| id.starts_with("web-sends:"));
-        assert_eq!(sends, wanted.starts_with("web-sends:"), "{text}");
         assert!(
             found.iter().any(|id| id == wanted),
             "{text}: {wanted} is not in {found:?}\n{text_out}"
@@ -420,6 +413,13 @@ fn what_a_widget_reaches_is_found_however_it_is_written() {
         "http://example.com/x",
         "https://user@evil.example/x",
         "https://example.com@evil.example/x",
+        // Whoever has the page would be told these.
+        "https://example.com/x?at={cpu.load}",
+        "https://{cpu.load}.example.com/",
+        "https://example.com/{{set.site}}",
+        "https://example.com/{set.which}",
+        "https://example.com/{my.x}",
+        "https://example.com/{set.site}{memory.used of memory.total}",
     ] {
         let (_, said) = page(text);
         assert!(said.contains("ERROR meaning"), "{text} passed:\n{said}");

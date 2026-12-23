@@ -6,6 +6,7 @@ use crate::places::{self, Places};
 use crate::server::{Keeper, Wanted};
 use crate::windows;
 use serde::Serialize;
+use sidegrid_server::displays::forget_editors;
 use sidegrid_server::http::{usable_port, words};
 use sidegrid_server::pc::port;
 use sidegrid_server::store::{self, Refused};
@@ -426,7 +427,13 @@ fn change(app: &AppHandle, change: &dyn Fn(&mut serde_json::Value)) -> Result<()
 pub async fn rescue_reset(app: AppHandle, accept: bool) -> Result<(), No> {
     apart(move || {
         let keeper = app.state::<Keeper>();
-        let done = keeper.alone(|store| store.begin_anew(accept))?;
+        let done = keeper.alone(|store| {
+            let done = store.begin_anew(accept)?;
+            if let Err(why) = forget_editors(store) {
+                log::say(&format!("the PCs that may edit are still let in: {why:?}"));
+            }
+            Ok(done)
+        })?;
         log::say(&format!(
             "everything begins anew. What was there is in the backup {} and in {}",
             done.backup, done.before

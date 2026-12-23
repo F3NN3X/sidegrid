@@ -4,6 +4,7 @@ mod left;
 pub mod may;
 pub mod pairing;
 mod remotes;
+pub use remotes::forget_editors;
 
 pub use left::last_port;
 

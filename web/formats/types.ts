@@ -3714,7 +3714,7 @@ export interface Video {
   fit?: "contain" | "cover";
 }
 /**
- * A web page in a closed frame. Its scripts and forms work, but it has no sign-in of yours, no camera, microphone or sound of its own, opens no window and can't reach the page around it. Only https, or an address on your own network that is listed in settings.json under network.pages. Some sites refuse to be shown in a frame.
+ * A web page in a closed frame. Its scripts and forms work, but it has no sign-in of yours, no camera, microphone or sound of its own, opens no window and can't reach the page around it. Only https, or an address on your own network that is listed in settings.json under network.pages. Of what this PC knows nothing can be in the address, only what the user types or chooses in a setting. Some sites refuse to be shown in a frame.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "Web".

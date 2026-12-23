@@ -5,7 +5,6 @@ use crate::names::{Slot, slots};
 use crate::plugin::public_problem;
 use crate::used::{PAGES, Typed};
 use serde_json::Value;
-use std::collections::BTreeSet;
 use url::Url;
 
 impl Check<'_> {
@@ -28,7 +27,7 @@ impl Check<'_> {
                 Typed::Page
             },
         );
-        self.sends_values(text, host.filter(|_| has_host));
+        self.typed_or_chosen(text, at);
         let whole_setting = slots(text).ok().is_some_and(|found| {
             matches!(found.as_slice(), [Slot::Value { name, format: None }]
                 if text == format!("{{{name}}}")
@@ -85,33 +84,28 @@ impl Check<'_> {
         self.reach_any();
     }
 
-    /// Values in the address of a page: whoever has that page gets them, which showing them doesn't say. What the user typed in a setting is
-    /// theirs to give.
-    fn sends_values(&mut self, text: &str, host: Option<&str>) {
-        let names = slots(text)
+    /// Whoever has the page gets its address, so what stands in that is what the user typed or chose, and never a value of this PC.
+    fn typed_or_chosen(&mut self, text: &str, at: &str) {
+        let is_own = |name: &str| {
+            let id = name.strip_prefix("set.");
+            id.is_some_and(|id| !id.contains(['{', '.']) && !self.of_lists.contains(id))
+        };
+        let other = slots(text)
             .into_iter()
             .flatten()
-            .flat_map(|slot| match slot {
-                Slot::Value { name, .. } => vec![name],
-                Slot::Of(a, b) => vec![a, b],
+            .find_map(|slot| match slot {
+                Slot::Value { name, .. } => (!is_own(&name)).then_some(name),
+                Slot::Of(a, b) => Some(format!("{a} of {b}")),
             });
-        let names: BTreeSet<String> = names.filter(|name| !name.starts_with("set.")).collect();
-        if names.is_empty() {
+        let Some(other) = other else {
             return;
-        }
-        let host = host.and_then(|host| host.split(['/', '?', '#']).next());
-        let to = host.unwrap_or("any web page");
-        for name in names {
-            let what = match name.split_once('.') {
-                Some(("item", field)) => format!("{field} of each row"),
-                _ => name.clone(),
-            };
-            self.reach.web(
-                format!("web-sends:{name}@{}", host.unwrap_or("any")),
-                "Sends a value to a web page".into(),
-                format!("Sends this to {to}, in the address of the page it shows: {what}."),
-            );
-        }
+        };
+        self.sink.error(
+            Rule::Meaning,
+            at,
+            format!("the address of a web page can't have \"{other}\" in it: whoever has the page would get it"),
+            "write the address out, or take what the user types or chooses in a setting without \"from\"",
+        );
     }
 
     /// The pages a card of a package's screen makes a widget show, by the settings it gives it.
