@@ -92,6 +92,16 @@ impl Asked {
         !self.all && self.names.is_empty() && self.below.is_empty()
     }
 
+    /// Whether one of the names that are written out fits a pattern, of those that `may` is true for.
+    pub fn names_one(&self, pattern: &Pattern, may: impl Fn(&str) -> bool) -> bool {
+        let fits = |name: &str| match pattern {
+            Pattern::All => true,
+            Pattern::Below(below) => name.starts_with(below.as_str()),
+            Pattern::Name(own) => name == own,
+        };
+        self.names.iter().any(|name| fits(name) && may(name))
+    }
+
     /// Whether it asks for one of the names that fit a pattern.
     pub fn names_some(&self, pattern: &Pattern) -> bool {
         match pattern {

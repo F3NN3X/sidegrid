@@ -311,9 +311,13 @@ impl Values {
     /// Every value that a remote may read, as `WireControlValues`: of each only what it needs to show it.
     pub fn list_for_remotes(&self) -> Value {
         let list = self.list();
+        let sources = list["sources"].as_array().into_iter().flatten();
+        let titles = sources.filter_map(|s| Some((s["id"].as_str()?, &s["title"])));
+        let titles: HashMap<_, _> = titles.collect();
         let one = |value: &Value| {
             let name = value["id"].as_str().filter(|n| self.is_for_remotes(n))?;
-            let mut told = json!({ "name": name, "title": value["label"], "type": value["type"] });
+            let from = *titles.get(value["source"].as_str()?)?;
+            let mut told = json!({ "name": name, "title": value["label"], "from": from, "type": value["type"] });
             if let Some(unit) = value.get("unit").or_else(|| value.get("suffix")) {
                 told["unit"] = unit.clone();
             }
@@ -495,7 +499,9 @@ impl Host for Values {
 
     fn wanted(&self, _source: &str, pattern: &str) -> bool {
         Pattern::read(pattern).is_some_and(|pattern| {
-            self.connections.want(&pattern) || lock(&self.standing).names_some(&pattern)
+            let for_remotes = |name: &str| self.is_for_remotes(name);
+            self.connections.want(&pattern, for_remotes)
+                || lock(&self.standing).names_some(&pattern)
         })
     }
 

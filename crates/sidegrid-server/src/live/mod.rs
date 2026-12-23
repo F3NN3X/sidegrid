@@ -81,10 +81,15 @@ impl Connections {
     }
 
     /// Whether any page asks for a name that fits. One that asks for all there are names none of them.
-    pub fn want(&self, pattern: &Pattern) -> bool {
+    /// `for_remotes`: whether a remote may read a value. What else a remote asks for isn't read because of it.
+    pub fn want(&self, pattern: &Pattern, for_remotes: impl Fn(&str) -> bool) -> bool {
         let all = self.all();
-        all.values()
-            .any(|page| !page.is_shut && page.asked.names_some(pattern))
+        all.values().any(|page| {
+            if page.for_remote {
+                return !page.is_shut && page.asked.names_one(pattern, &for_remotes);
+            }
+            page.asked.names_some(pattern)
+        })
     }
 
     /// What each page asks for.
@@ -274,4 +279,34 @@ pub fn connect(
     let files = files.filter(|_| !is_shut_in);
     let hears = (told, files);
     Some(Feed::new(Arc::clone(values), id, new, hears, line, stop))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::values::about::About;
+
+    #[test]
+    fn a_remote_has_nothing_read_that_it_may_not_read() {
+        let (connections, about) = (Connections::default(), About::default());
+        let key = "key".to_string();
+        let id = "deck".to_string();
+        let caller = Caller::Remote { id, key };
+        let (page, _) = connections
+            .enter(Vec::new(), caller.clone(), false, true)
+            .expect("room");
+        let read = |name: &str| Pattern::read(name).expect("a pattern");
+        let wants = |name: &str| connections.want(&read(name), |name| about.is_for_remotes(name));
+        let asks = |names: &[&str]| {
+            let names = names.iter().map(|name| read(name)).collect();
+            assert!(connections.ask(&page, &caller, None, names).is_ok());
+        };
+        asks(&["calendar.next", "agents.claude.today", "chat"]);
+        for name in ["calendar.next", "calendar.*", "agents.*", "chat", "*"] {
+            assert!(!wants(name), "{name}");
+        }
+        asks(&["calendar.next", "ping.nas.ms"]);
+        assert!(wants("ping.nas.ms") && wants("ping.nas.*") && wants("*"));
+        assert!(!wants("calendar.next") && !wants("ping.box.*"));
+    }
 }

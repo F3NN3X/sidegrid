@@ -12694,6 +12694,10 @@
                 "type": "string",
                 "description": "What people call it: the user's own name for it, when there is one."
               },
+              "from": {
+                "type": "string",
+                "description": "What people call the source it comes from: of a plugin, the name the user gave the connection. It tells two of the same title apart."
+              },
               "type": {
                 "type": "string",
                 "enum": [
@@ -12717,6 +12721,7 @@
             "required": [
               "name",
               "title",
+              "from",
               "type"
             ],
             "additionalProperties": false

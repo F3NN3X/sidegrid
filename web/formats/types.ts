@@ -8255,6 +8255,10 @@ export interface WireControlValue {
    * What people call it: the user's own name for it, when there is one.
    */
   title: string;
+  /**
+   * What people call the source it comes from: of a plugin, the name the user gave the connection. It tells two of the same title apart.
+   */
+  from: string;
   type: "number" | "text" | "word" | "bool" | "time" | "list" | "series" | "color" | "meter" | "id";
   /**
    * The unit of a number, such as °C. Left out: it has none.

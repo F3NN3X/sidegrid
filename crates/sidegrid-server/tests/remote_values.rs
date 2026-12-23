@@ -15,7 +15,7 @@ use studio::{STAND_IN, Studio};
 use support::{Page, code, told};
 
 const SECRET: &str = "Call the doctor";
-const SCRIPT: &str = r#"export const now = ({ now }) => ({ load: now.load, diary: now.diary, notes: [{ id: "a", text: now.diary }], photo: null });"#;
+const SCRIPT: &str = r#"export const now = ({ now }) => ({ load: now.load, diary: now.diary, notes: [{ id: "a", text: now.diary }], days: [{ id: "a", items: [{ id: "b", text: now.diary }] }], photo: null });"#;
 
 /// Not a test: the server itself, in a process that asks the stand-in instead of the internet. The tests start it.
 #[test]
@@ -29,9 +29,10 @@ fn the_server_with_a_stand_in() {
 
 fn brings(is_private: bool) -> Value {
     let notes = json!({ "type": "list", "key": "id", "fields": { "id": { "type": "id" }, "text": { "type": "text", "private": true } } });
+    let days = json!({ "type": "list", "key": "id", "fields": { "id": { "type": "id" }, "items": notes } });
     plugin(
         json!({ "now": { "every": 1, "connection": "box", "get": { "now": "api/now" } } }),
-        json!({ "load": { "unit": "%", "private": is_private }, "diary": { "type": "text", "private": true }, "notes": notes,
+        json!({ "load": { "unit": "%", "private": is_private }, "diary": { "type": "text", "private": true }, "notes": notes, "days": days,
             "photo": { "type": "picture" } }),
     )
 }
@@ -127,9 +128,11 @@ fn a_remote_reads_what_it_may_and_nothing_private() {
     install(&studio, &made, &package("1.0.0", false));
     let home = studio.add(&json!({ "for": "acme.box/box", "title": "Home", "address": server.url(), "secrets": { "key": "k" } }));
     let of = |name: &str| format!("pkg.acme.box.{home}.{name}");
-    let [name, diary, notes, photo] = ["load", "diary", "notes", "photo"].map(of);
+    let [name, diary, notes, days, photo] = ["load", "diary", "notes", "days", "photo"].map(of);
+    let cellar = studio.add(&json!({ "for": "acme.box/box", "title": "Cellar", "address": server.url(), "secrets": { "key": "k" } }));
     studio.value(&diary, &|v| v == SECRET);
     studio.value(&name, &|v| v == 41);
+    studio.value(&days, &|v| v[0]["items"][0]["text"] == SECRET);
 
     let (remote, other) = (Remote::new(&studio, "Deck"), Remote::new(&studio, "Phone"));
     let (mut live, path) = remote.live();
@@ -140,8 +143,20 @@ fn a_remote_reads_what_it_may_and_nothing_private() {
     let (_, list) = remote.ask("GET", "/api/control/values", "");
     let _: types::WireControlValues = serde_json::from_value(list.clone()).expect("as the schema");
     let all = list["values"].as_array().expect("a list");
-    let own = json!({ "name": name, "title": "load", "type": "number", "unit": "%" });
-    assert!(all.contains(&own), "{list}");
+    // Two connections of one package differ in where they are from.
+    for (name, from) in [
+        (name.clone(), "Home"),
+        (format!("pkg.acme.box.{cellar}.load"), "Cellar"),
+    ] {
+        let own =
+            json!({ "name": name, "title": "load", "from": from, "type": "number", "unit": "%" });
+        assert!(all.contains(&own), "{list}");
+    }
+    let private = ["Appointments", "Coding agents", "Chat", "Alerts"];
+    assert!(
+        !all.iter()
+            .any(|v| private.iter().any(|title| v["from"] == *title))
+    );
     let names: Vec<_> = all.iter().filter_map(|v| v["name"].as_str()).collect();
     assert!(names.contains(&"now"));
     let hidden = |name: &&str| {
@@ -152,15 +167,15 @@ fn a_remote_reads_what_it_may_and_nothing_private() {
             "calendar.next",
             "calendar.events",
         ];
-        let all = [&*diary, &*notes, &*photo, "services", "source.back"];
+        let all = [&*diary, &*notes, &*days, &*photo, "services", "source.back"];
         all.contains(name) || fronts.iter().any(|front| name.starts_with(front))
     };
     assert_eq!(names.iter().find(|name| hidden(name)), None);
 
     // One that is private and one that never was are the same to it.
     let none = "pkg.acme.box.none.load";
-    let asked = [&*name, &diary, &notes, "alerts", "services", none].join(",");
-    let expected = json!({ "values": { (name.clone()): 41, (diary.clone()): null, (notes.clone()): null, "alerts": null, "services": null, (none): null } });
+    let asked = [&*name, &diary, &notes, &days, "alerts", "services", none].join(",");
+    let expected = json!({ "values": { (name.clone()): 41, (diary.clone()): null, (notes.clone()): null, (days.clone()): null, "alerts": null, "services": null, (none): null } });
     assert_eq!(remote.now(&asked), (200, expected.clone()));
     let below = format!("pkg.acme.box.{home}.*");
     for star in ["*", "agents.*", &*below] {

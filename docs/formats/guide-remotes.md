@@ -4,6 +4,8 @@ A remote is anything that changes what your displays show: a script, an app on y
 
 A remote is told which displays there are, what they show, how many alerts and requests of coding agents wait, and what your screens and alerts are called. It reads no text of an alert and nothing that an agent asks, and [values](#reading-values) only when you let it.
 
+A remote ignores every field, event and type of a value that it doesn't know, as later versions of Sidegrid can add some.
+
 ## Where it asks
 
 The examples use `http://127.0.0.1:3922`. Sidegrid says its port in Settings, under Network. From another device, use the PC's name or address, and switch on "Let other devices connect" there first. What goes over the network isn't encrypted, and that includes the key.
@@ -203,13 +205,13 @@ curl http://127.0.0.1:3922/api/control/values -H "Authorization: Bearer 9a41…"
 ```json
 {
   "values": [
-    { "name": "cpu.temp", "title": "Processor temperature", "type": "number", "unit": "°C" },
-    { "name": "obs.recording", "title": "Recording", "type": "bool" }
+    { "name": "cpu.temp", "title": "Processor temperature", "from": "This PC", "type": "number", "unit": "°C" },
+    { "name": "obs.recording", "title": "Recording", "from": "OBS", "type": "bool" }
   ]
 }
 ```
 
-`title` is what people call it, `type` is one of those in [Values](values.md#value), and `unit` is left out when there is none. Private values, such as appointments, aren't in the list, and neither are pictures.
+`title` is what people call it, and `from` is what they call the source it comes from, such as the name you gave a connection: two values of the same title differ in that. `type` is one of those in [Values](values.md#value), and `unit` is left out when there is none. Private values, such as appointments, aren't in the list, and neither are pictures.
 
 **As they change.** Say on the live connection which ones you want, with the `connection` that its `open` event gave:
 
