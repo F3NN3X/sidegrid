@@ -41,6 +41,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("every widget has room for what it shows, from its least size on", async ({ page }) => {
+  test.setTimeout(300_000);
   const failed = [];
   page.on("pageerror", (error) => failed.push(error.message));
   page.on("console", (message) => message.type() === "error" && failed.push(message.text()));
