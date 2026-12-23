@@ -2167,9 +2167,9 @@ fn a_command_says_what_it_can_do_without_where_it_sends_it() {
             let found: Vec<_> = report.findings.iter().filter(of_command).collect();
             let found: Vec<_> = found.iter().map(|f| (f.at.as_str(), f.level)).collect();
             let at = format!("commands.pause.{at}");
-            // A part of the address can't be left out, whatever is said.
-            let is_step = send["path"] == "api/{word}/restart" && word["required"] == false;
-            let wanted = (*warns || is_step).then_some((at.as_str(), Level::Warning));
+            // Nothing in the address can be left out, whatever is said.
+            let is_needed = at.ends_with("send.path") && word["required"] == false;
+            let wanted = (*warns || is_needed).then_some((at.as_str(), Level::Warning));
             assert_eq!(
                 found,
                 wanted.into_iter().collect::<Vec<_>>(),
