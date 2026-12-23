@@ -99,6 +99,7 @@ export class Painter {
           "data-state",
           "data-vary",
           "data-surface",
+          "data-box",
           "data-size",
           "data-dress",
           "data-pressed",
@@ -167,8 +168,11 @@ export class Painter {
     const all = this.#boxes.get(part) ?? [];
     const now = all.flatMap(({ selector }, i) => (node.matches(selector) ? [i] : []));
     const box: Box = Object.assign({}, ...now.map((i) => all[i].box));
+    // What somebody chose for this one, such as the island: see over/island/look.ts.
+    const chosen = node.getAttribute("data-box");
+    if (chosen) Object.assign(box, JSON.parse(chosen));
     const own = (node.getAttribute("data-surface") ?? undefined) as Own["surface"];
-    return { box: part === "card" ? (surfaced({ box }, own).box ?? {}) : box, key: `${now} ${own}` };
+    return { box: part === "card" ? (surfaced({ box }, own).box ?? {}) : box, key: `${now} ${own} ${chosen}` };
   }
 
   #paint(node: Element, held: Held, size: Size) {
@@ -202,7 +206,9 @@ export class Painter {
       isClear: isCard ? outOf(size, free) : part === "screen" ? within(size, inside) : () => true,
     };
     const parts: Element[] = [];
-    const drawn = isDrawn(box) && attempt(part, () => surface(box, size, { ...dressing, isCard }));
+    const drawn =
+      isDrawn(box) &&
+      attempt(part, () => surface(box, size, { ...dressing, isCard: isCard || node.hasAttribute("data-box") }));
     if (drawn) parts.push(drawn);
     node.toggleAttribute("data-drawn", parts.length > 0);
     if (PICTURED.has(part)) cut(node as HTMLElement, drawn ? { box, size, seed } : undefined);

@@ -91,7 +91,7 @@ function Ask({ of, scope }: { of: WireLiveAsk; scope: Scope }) {
   const title = (
     <strong className="panel-title">
       {agent} asks to use {tool}
-      {project && <small>{project}</small>}
+      {project && <small dir="auto">{project}</small>}
     </strong>
   );
   return (
@@ -101,7 +101,7 @@ function Ask({ of, scope }: { of: WireLiveAsk; scope: Scope }) {
           // biome-ignore lint/suspicious/noArrayIndexKey: an ask is never another one.
           <div key={i}>
             <dt>{name}</dt>
-            <dd>{text}</dd>
+            <dd dir="auto">{text}</dd>
           </div>
         ))}
       </dl>
@@ -144,7 +144,9 @@ export function AskOnCard({ scope }: { scope: Scope }) {
   return (
     <button type="button" className="button ask-on" data-part="button" ref={ask.ref}>
       <Icon name="chat" scope={scope} />
-      <span className="says">{ask.says}</span>
+      <span className="says" dir="auto">
+        {ask.says}
+      </span>
     </button>
   );
 }

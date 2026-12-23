@@ -2,9 +2,9 @@
 import type { CSSProperties } from "react";
 import type { Page, WireAlert, WireIslandShow, WireLiveAsk, WireOwnScreen } from "../../formats/types";
 import { area, islandOn, islandSize, type Size, scaleOn } from "../grid/place";
-import { Alert } from "./alert";
+import { Alert } from "./alert/alert";
 import { Dots } from "./dots";
-import { Island } from "./island";
+import { Island } from "./island/island";
 import type { Reads } from "./scope";
 
 /** What the server says is over the page now. */
@@ -31,10 +31,12 @@ export function Over({
   const all = area(screen, size);
   const px = scaleOn(screen, all);
   const spec = says.island?.hidden ? undefined : islandOn(screen, page, display);
-  const { edge, thick, offset } = islandSize(spec ?? {});
+  const island = spec ?? screen.island ?? NONE;
+  const place = islandSize(island, all, px);
   const isThere = spec && (spec.idle !== "hidden" || says.island?.show);
-  // One that says something can be two lines high.
-  const high = says.island?.show ? thick * 1.5 : thick;
+  // One that says something can be two lines high, and an alert is open.
+  const more = { alert: 2.4, rule: 1.5 };
+  const high = place.thick * (says.island?.show ? more[says.island.show.from] : 1);
   return (
     <div
       className="over"
@@ -42,8 +44,20 @@ export function Over({
       style={{ ...all, "--px": `${px}px` } as CSSProperties}
     >
       {display.dots === true && <Dots pages={screen.pages} page={page.id} />}
-      <Island spec={spec ?? screen.island ?? NONE} show={spec && says.island?.show} px={px} isAway={!spec} {...reads} />
-      <Alert alert={says.alert} clear={isThere && edge === "top" ? (high + offset + GAP) * px : 0} {...reads} />
+      <Island
+        spec={island}
+        show={spec && says.island?.show}
+        size={place}
+        isSharp={display.blur === false}
+        isCalm={(display.effects ?? "all") !== "all"}
+        isAway={!spec}
+        {...reads}
+      />
+      <Alert
+        alert={says.alert}
+        clear={isThere && place.edge === "top" ? (high + place.offset + GAP) * px : 0}
+        {...reads}
+      />
     </div>
   );
 }

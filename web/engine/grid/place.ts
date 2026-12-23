@@ -94,15 +94,55 @@ const [HIGH, WIDE] = [
   { S: 68, M: 84, L: 104 },
 ];
 const OFFSET = 8;
-/** How thick the island is, and how far from its edge. */
-export function islandSize({ size = "M", scale = 1, edge = "top", shape, offset = OFFSET }: Island) {
-  const thick = (edge === "left" || edge === "right" ? WIDE : HIGH)[size] * scale;
-  return { edge, thick, offset: shape === "notch" ? 0 : offset };
+/** How large one is that is open, and what is free inside at its edges. */
+const OPEN = { S: [320, 80], M: [400, 100], L: [500, 126] };
+export const OPEN_PAD = 12;
+/** Open it takes at most this much of the height, and leaves this much free on both sides, in px. Otherwise it is a size smaller. */
+const [MOST, SIDES] = [0.4, 16];
+/** How high its letters are against how high it is, and a line against its letters: as in island.css. */
+const [LETTERS, LINE] = [0.47, 1.25];
+
+/** How large the island is: all but the last two in px of the screen. */
+export interface IslandSize {
+  edge: NonNullable<Island["edge"]>;
+  thick: number;
+  /** How far from its edge. */
+  offset: number;
+  open: Size;
+  /** The most lines of an alert there is room for. */
+  lines: number;
+  /** How wide the page is, in px of the display. */
+  wide: number;
+  /** How large a px of the screen is here. */
+  px: number;
+}
+
+/** `all` is what the screen takes of the display, and `px` how large a px of the screen is there. */
+export function islandSize(
+  { size = "M", scale = 1, edge = "top", shape, offset = OFFSET }: Island,
+  all: Size,
+  px: number,
+): IslandSize {
+  const [wide, high] = [all.width / px, all.height / px];
+  const fits = (one: keyof typeof OPEN) =>
+    OPEN[one][1] * scale <= high * MOST && OPEN[one][0] * scale + SIDES * 2 <= wide;
+  const sizes = (["L", "M", "S"] as const).slice(["L", "M", "S"].indexOf(size));
+  const own = sizes.find(fits) ?? "S";
+  const [width, height] = OPEN[own].map((one) => one * scale);
+  const lines = Math.floor((high * MOST - OPEN_PAD * 2) / (HIGH[own] * scale * LETTERS * LINE));
+  return {
+    edge,
+    thick: (edge === "left" || edge === "right" ? WIDE : HIGH)[own] * scale,
+    offset: shape === "notch" ? 0 : offset,
+    open: { width, height },
+    lines: Math.max(lines, 2),
+    wide: all.width,
+    px,
+  };
 }
 
 /** What is left of `free` beside the island. */
-function besideIsland(island: Island, free: Box, px: number): Box {
-  const { edge, thick, offset } = islandSize(island);
+function besideIsland({ edge, thick, offset, px }: IslandSize, free: Box): Box {
   return onEdge({ id: "island", edge, size: thick + offset }, free, px)[1];
 }
 
@@ -121,10 +161,10 @@ export function place(screen: Screen, page: Page, size: Size, { display, widgets
     (p) => !p.off && (!p.swipe || p.edge === open) && (p.pages === undefined || p.pages.includes(page.id)),
   );
   const island = islandOn(screen, page, display);
-  const room = island?.reserve ? island : undefined;
+  const room = island?.reserve ? islandSize(island, all, px) : undefined;
   // What shares its edge begins after it. Otherwise its room is between what is on the other edges.
-  const isShared = shown.some(({ edge }) => edge === (room?.edge ?? "top"));
-  if (room && isShared) all = besideIsland(room, all, px);
+  const isShared = shown.some(({ edge }) => edge === room?.edge);
+  if (room && isShared) all = besideIsland(room, all);
   let free = all;
   const put = (card: Pinned, box: Box): Item[] => {
     const item = { card, box: whole(box), floats: card.mode === "float", isPinned: true };
@@ -154,7 +194,7 @@ export function place(screen: Screen, page: Page, size: Size, { display, widgets
     else free = left;
     return put(card, box);
   });
-  if (room && !isShared) free = besideIsland(room, free, px);
+  if (room && !isShared) free = besideIsland(room, free);
   const cells = grid(screen, free, px);
   const placed = shown.flatMap((card) => (card.at ? put(card, cells(card.at)) : []));
   const cards = page.cards
