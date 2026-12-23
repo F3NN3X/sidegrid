@@ -23,6 +23,8 @@ import type { Editing } from "./editing.ts";
 import { Line } from "./line/line.tsx";
 import { doneOn } from "./pages/changes.ts";
 import { Pages } from "./pages/pages.tsx";
+import { comesBack, layerCards } from "./pinned/items.ts";
+import { focusCard } from "./place/drag.ts";
 import { useLongPress } from "./several/long-press.ts";
 import { useLooked } from "./try/looked.ts";
 import { Preview } from "./try/preview.tsx";
@@ -32,15 +34,24 @@ const USUAL: AsDisplay = {};
 
 const toScreens = <Button onClick={() => go("screens")}>Go to Screens</Button>;
 
-/** The address names the screen and the page: `#edit/desk/main`. Without a screen it is the one that was open last. */
-export default function Edit({ rest: [id, page] }: SectionProps) {
+/** What the address says after the page when it is about what is pinned. */
+const PINNED = "pinned";
+
+/**
+ * The address names the screen and the page: `#edit/desk/main`, and `#edit/desk/main/pinned` what is pinned, over that page. Without a
+ * screen it is the one that was open last.
+ */
+export default function Edit({ rest: [id, page, part] }: SectionProps) {
   const around = useAround();
   const screens = useMemo(() => around && ownOf(around), [around]);
   useEffect(() => {
     const last = id ? undefined : screens && lastOpen(screens);
     if (last) replace("edit", ...last);
   }, [id, screens]);
-  if (around && screens && id) return <Opened key={id} id={id} page={page} around={around} screens={screens} />;
+  if (around && screens && id) {
+    const isLayer = part === PINNED;
+    return <Opened key={id} {...{ id, page, isLayer, around, screens }} />;
+  }
   return (
     <>
       <Top title="Edit" />
@@ -62,12 +73,14 @@ interface Props {
   id: string;
   /** What the address says. It can be one that isn't there any more. */
   page: string | undefined;
+  isLayer: boolean;
   around: Around;
   screens: OwnScreen[];
 }
 
-function Opened({ id, page: asked, around, screens }: Props) {
+function Opened({ id, page: asked, isLayer, around, screens }: Props) {
   const { file, ...state } = useFile("screens", id, undefined, overlapsOf);
+  file.comesBack = comesBack;
   const { doc: screen, is, why, said, findings, checked } = state;
   const drawn = useDrawn(screen, USUAL);
   useLongPress();
@@ -78,11 +91,12 @@ function Opened({ id, page: asked, around, screens }: Props) {
   /** The panel of the page goes for a card on it, with what is half made there. Going to another page asks by itself. */
   const pick = useCallback(
     (next: readonly string[]) => {
-      const on = file.state().doc?.pages.find(({ id }) => id === last.current);
-      if (on?.cards.some(({ id }) => next.includes(id))) leave(() => setCards(next));
+      const { doc } = file.state();
+      const on = isLayer ? doc?.pinned : doc?.pages.find(({ id }) => id === last.current)?.cards;
+      if (on?.some(({ id }) => next.includes(id))) leave(() => setCards(next));
       else setCards(next);
     },
-    [file],
+    [file, isLayer],
   );
   useEffect(() => {
     if (cards.length > 0) learned("choose");
@@ -92,7 +106,17 @@ function Opened({ id, page: asked, around, screens }: Props) {
   const page = byId(asked) ?? byId(last.current) ?? screen?.pages[0];
   const shown = page?.id;
   last.current = shown;
-  const show = useCallback((next: string) => go("edit", id, next), [id]);
+  const show = useCallback((next: string) => go("edit", id, next, ...(isLayer ? [PINNED] : [])), [id, isLayer]);
+  /** What the keys go on with once it is on the canvas. */
+  const next = useRef<string>(undefined);
+  const toLayer = useCallback(
+    (isLayer: boolean, ids: readonly string[] = []) => {
+      setCards(ids);
+      next.current = ids[0];
+      go("edit", id, last.current ?? "", ...(isLayer ? [PINNED] : []));
+    },
+    [id],
+  );
   useEffect(() => {
     if (shown) keepOpen(id, shown);
   }, [id, shown]);
@@ -119,17 +143,25 @@ function Opened({ id, page: asked, around, screens }: Props) {
   }, TEXTS);
   const edit = useMemo((): Editing | undefined => {
     if (!screen || !page || !drawn) return undefined;
-    const picked = page.cards.filter((one) => cards.includes(one.id));
+    const all = isLayer ? layerCards(screen) : page.cards;
+    const picked = all.filter((one) => cards.includes(one.id));
     const chosen = picked.length === 1 ? picked[0] : undefined;
     const about = { drawn, around, findings, checked: checked ?? screen };
-    return { id, file, is, screen, page, chosen, picked, choose, pick, show, ...about };
-  }, [id, file, is, screen, page, cards, choose, pick, show, drawn, around, findings, checked]);
+    const ways = { choose, pick, show, toLayer };
+    return { id, file, is, screen, page, isLayer, cards: all, chosen, picked, ...ways, ...about };
+  }, [id, file, is, screen, page, isLayer, cards, choose, pick, show, toLayer, drawn, around, findings, checked]);
+
+  useEffect(() => {
+    if (!edit?.cards.some((one) => one.id === next.current)) return;
+    if (next.current) focusCard(next.current);
+    next.current = undefined;
+  }, [edit]);
 
   useComing(id, edit);
 
   if (!edit) return <NotThere is={is} why={why} />;
   const onGo = (to: string, on?: string) => {
-    show(to);
+    go("edit", id, to);
     choose(on);
   };
   return (
@@ -145,7 +177,9 @@ function Opened({ id, page: asked, around, screens }: Props) {
         isCanvas
         details={detailsOf(edit)}
         detailsOf={
-          edit.chosen ? `card ${edit.chosen.id}` : `${edit.picked.length > 0 ? "several" : "page"} ${edit.page.id}`
+          edit.chosen
+            ? `card ${edit.chosen.id}`
+            : `${edit.picked.length > 0 ? "several" : isLayer ? "pinned" : "page"} ${edit.page.id}`
         }
       >
         <Desk edit={edit} looked={looked} />

@@ -118,6 +118,8 @@ export class Doc<T extends object> {
    * can have put something there meanwhile. With `among` only between what is in that one too: what was deleted has to come back, wherever.
    */
   clashesOf: (doc: T, among?: T) => string[] = () => [];
+  /** Where something would clash that wasn't in `before`: the document with that in another place, if there is one. */
+  comesBack: (doc: T, before: T) => T = (doc) => doc;
   readonly #listeners = new Set<() => void>();
   readonly #uses: (isUsed: boolean) => void;
   /** Stops hearing of the server. Undefined once it is let go. */
@@ -342,7 +344,10 @@ export class Doc<T extends object> {
       now = done.doc;
     }
     const known = [...this.clashesOf(doc), ...steps.flatMap(({ had }) => had)];
-    return this.clashesOf(now, doc).every((one) => known.includes(one)) ? { doc: now, said } : { doc, said: "left" };
+    const isFine = (one: T) => this.clashesOf(one, doc).every((two) => known.includes(two));
+    if (isFine(now)) return { doc: now, said };
+    const elsewhere = this.comesBack(now, doc);
+    return isFine(elsewhere) ? { doc: elsewhere, said } : { doc, said: "left" };
   }
 
   #put(parts: Part[], doc: T, careful: boolean, isWhole?: boolean): T {

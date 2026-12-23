@@ -3,7 +3,7 @@ import type { Size } from "../../../engine/grid/place.ts";
 import type { Card, Page, Pinned, Screen, Widget } from "../../../formats/types.ts";
 import { numbers } from "../../files/made-up.ts";
 import { type Boxes, boxesOn } from "../boxes.ts";
-import { goesOut, meets, overlapsOf } from "../cards.ts";
+import { clash, goesOut, meets, overlapsOf } from "../cards.ts";
 import { hasLeast } from "../room.ts";
 import { arrange } from "./arrange.ts";
 
@@ -38,17 +38,20 @@ function madeUp(n: number): Screen {
     return [any(grid.columns - w + 1), any(grid.rows - h + 1), w, h];
   };
   const isMessy = any(10) === 0;
-  const pinned: Pinned[] = [
-    ...(any(2)
-      ? [{ id: "rail", edge: oneOf(["left", "top", "bottom"] as const), size: 64, rail: [{ pages: true }] }]
-      : []),
-    ...Array.from({ length: any(3) ? 0 : 1 + any(6) }, (_, i) => ({
-      id: `pin-${i}`,
-      widget: oneOf(names),
-      at: place(3),
-      ...(any(2) && { pages: ["page-0"] }),
-    })),
-  ] as Pinned[];
+  // Two that lie on each other are in no file: the checker refuses that.
+  const pinned = (
+    [
+      ...(any(2)
+        ? [{ id: "rail", edge: oneOf(["left", "top", "bottom"] as const), size: 64, rail: [{ pages: true }] }]
+        : []),
+      ...Array.from({ length: any(3) ? 0 : 1 + any(6) }, (_, i) => ({
+        id: `pin-${i}`,
+        widget: oneOf(names),
+        at: place(3),
+        ...(any(2) && { pages: ["page-0"] }),
+      })),
+    ] as Pinned[]
+  ).filter((one, i, all) => !all.slice(0, i).some((other) => clash(one, other)));
   const pages = Array.from({ length: 1 + any(3) }, (_, p): Page => {
     const page: Page = { id: `page-${p}`, title: `Page ${p}`, cards: [], background: { color: "#112233" } };
     for (let i = any(16); i > 0; i--) {

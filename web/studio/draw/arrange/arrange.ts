@@ -2,9 +2,9 @@
 // works, on as many pages as that takes. Nothing here is saved or drawn, and the screen it is made from stays as it is.
 
 import type { Size } from "../../../engine/grid/place.ts";
-import type { Card, Page, Screen, Widget } from "../../../formats/types.ts";
+import type { Card, Page, Pinned, Screen, Widget } from "../../../formats/types.ts";
 import { boxesOn } from "../boxes.ts";
-import { goesOut, meets, overlapsOf } from "../cards.ts";
+import { clash, goesOut, meets, overlapsOf } from "../cards.ts";
 import { idsOf, LONGEST_TITLE, MOST_PAGES, newId } from "../ids.ts";
 import { cells, USUAL } from "../room.ts";
 import { smallOn } from "./small.ts";
@@ -185,13 +185,14 @@ function layOut(
 }
 
 /** What lies on the grid whatever page is shown. It is about as large as it was, and at the same edges. */
-function placePinned(screen: Screen, from: Screen, widgets: Widgets): Screen {
+function placePinned(screen: Screen, from: Screen, widgets: Widgets): Screen | undefined {
   if (!screen.pinned?.some(({ at }) => at)) return screen;
   const [was, on] = [from, screen].map((one) => cellsOn(one, { ...one.pages[0], pinned: true }, widgets)) as [
     Cells,
     Cells,
   ];
-  const placed: At[] = [];
+  const placed: Pinned[] = [];
+  let hasRoom = true;
   const pinned = screen.pinned.map((item) => {
     if (!item.at) return item;
     const min = (item.widget ? (widgets[item.widget] as Widget | undefined) : undefined)?.size?.min;
@@ -208,12 +209,18 @@ function placePinned(screen: Screen, from: Screen, widgets: Widgets): Screen {
       ),
     ];
     const at = moved(item.at, was, on, [w, h]);
-    if (item.off || item.mode === "float") return { ...item, at };
-    const room = placed.some((one) => meets(one, at)) ? firstFree(on, placed, [w, h]) : at;
-    if (room) placed.push(room);
-    return { ...item, at: room ?? at };
+    if (item.off) return { ...item, at };
+    // What floats lies over cards, and never on something else that is pinned.
+    const whole: At = [0, 0, on.columns, on.rows];
+    const near = placed.filter((one) => clash({ ...one, at: whole }, { ...item, at: whole }));
+    const taken = near.flatMap((one) => (one.at ? [one.at] : []));
+    const room = taken.some((one) => meets(one, at)) ? firstFree(on, taken, [w, h]) : at;
+    hasRoom &&= room !== undefined;
+    const own = { ...item, at: room ?? at };
+    placed.push(own);
+    return own;
   });
-  return { ...screen, pinned };
+  return hasRoom ? { ...screen, pinned } : undefined;
 }
 
 /** As far from the edges as it was, as a share of the room there is beside it. */
@@ -271,7 +278,9 @@ export function arrange(from: Screen, size: Size, widgets: Widgets): Arranged | 
   if (isTidy && Math.max(shape, 1 / shape) <= SAME && smallIn(asIs).length === 0)
     return { screen: asIs, split: [], small: [] };
 
-  let screen = placePinned({ ...asIs, grid: gridFor(from, size) }, from, widgets);
+  const placed = placePinned({ ...asIs, grid: gridFor(from, size) }, from, widgets);
+  if (!placed) return { why: "What is pinned has no room side by side in this size." };
+  let screen = placed;
   const taken = idsOf(from, "pages");
   const split: Arranged["split"] = [];
   const most = Math.min(MOST_TRIED, ALL_TRIED / from.pages.length);

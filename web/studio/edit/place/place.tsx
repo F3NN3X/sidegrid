@@ -7,6 +7,9 @@ import { say } from "../../frame/messages.tsx";
 import { learned } from "../../frame/tip.tsx";
 import type { DeskApi } from "../desk/api.ts";
 import { type Editing, nameOfAll, titleOf } from "../editing.ts";
+import { placeItems } from "../pinned/changes.ts";
+import { inwardOf, moveOnEdge, pullOnEdge, typedOnEdge } from "../pinned/edges.ts";
+import { edgeOf } from "../pinned/items.ts";
 import { placeCards } from "./changes.ts";
 import { move, moveAll, type Placer, pull, stay } from "./drag.ts";
 import { Edges, Ghost, TooSmall } from "./ghost.tsx";
@@ -25,6 +28,8 @@ export interface Framed extends Pick<ComponentProps<"button">, "onKeyDown"> {
   hides?: "label" | "both";
 }
 
+const ONE = "Choose one alone to move it on an edge.";
+
 /** What moving and resizing adds to the canvas. */
 export interface Placing {
   /** Asked for each card, each time the canvas is drawn. A card has been chosen before it hears of a press or a key. */
@@ -41,7 +46,7 @@ export function usePlacing(edit: Editing, desk: DeskApi): Placing {
   /** The cards that have just got another size, and of which nobody knows yet whether that is enough. */
   const sized = useRef(new Set<string>());
   const small = useTooSmall(desk, (id, isSmall) => {
-    const card = edit.page.cards.find((one) => one.id === id);
+    const card = edit.cards.find((one) => one.id === id);
     if (sized.current.delete(id) && isSmall && card)
       say(`${titleOf(card, edit)} is too small like this. Make it larger, or press Ctrl+Z.`);
   });
@@ -53,16 +58,19 @@ export function usePlacing(edit: Editing, desk: DeskApi): Placing {
     [],
   );
 
-  const find = (id: string) => now.current.edit.page.cards.find((card) => card.id === id);
+  const find = (id: string) => now.current.edit.cards.find((card) => card.id === id);
   const putAll: Placer["putAll"] = (all, how) => {
     const to = all.filter((one) => String(find(one.id)?.at) !== String(one.at));
     if (to.length === 0) return false;
-    const { file, page } = now.current.edit;
+    const { file, page, isLayer } = now.current.edit;
     for (const one of to) {
       const was = find(one.id)?.at;
       if (was?.[2] !== one.at[2] || was[3] !== one.at[3]) sized.current.add(one.id);
     }
-    file.change(placeCards(page.id, to), how);
+    const before = file.state().doc;
+    file.change(isLayer ? placeItems(to) : placeCards(page.id, to), how);
+    // One that gives way can have other pages than the one that is seen.
+    if (isLayer && file.state().doc === before) say("Something on one of their pages is in the way, so all stays.");
     learned("place");
     return true;
   };
@@ -77,7 +85,7 @@ export function usePlacing(edit: Editing, desk: DeskApi): Placing {
   const one = useHeld(placer);
   const all = useHeldAll(placer);
 
-  const { chosen, picked, page } = edit;
+  const { chosen, picked, cards: own } = edit;
   /** Why these can't be moved. */
   const whyLocked = (cards: readonly Card[]) => {
     const locked = cards.filter((card) => card.locked);
@@ -86,6 +94,7 @@ export function usePlacing(edit: Editing, desk: DeskApi): Placing {
     return `${nameOfAll(locked, edit)} ${isAre} locked${cards.length > 1 ? ", so none is moved" : ""}. Ctrl+L unlocks.`;
   };
   const box = chosen && desk.boxes.get(chosen.id);
+  const edge = chosen && edgeOf(chosen);
   return {
     frame: (card) => ({
       hides: busy?.cards.includes(card.id) ? busy.hides : undefined,
@@ -94,7 +103,10 @@ export function usePlacing(edit: Editing, desk: DeskApi): Placing {
         all.letGo();
         const why = whyLocked(cards);
         const ids = cards.map(({ id }) => id);
+        const isOnEdge = cards.some((one) => edgeOf(one));
         if (why) stay(why, event, onStill);
+        else if (isOnEdge && cards.length > 1) stay(ONE, event, onStill);
+        else if (isOnEdge) moveOnEdge(placer, card.id, event, onStill);
         else if (cards.length > 1) moveAll(placer, ids, card.id, event, onStill);
         else move(placer, card.id, event, onStill);
       },
@@ -104,18 +116,25 @@ export function usePlacing(edit: Editing, desk: DeskApi): Placing {
         if (why) {
           event.preventDefault();
           say(why);
+        } else if (cards.some((one) => edgeOf(one))) {
+          if (cards.length === 1) typedOnEdge(placer, card, event);
+          else if (isKey(event, "move")) say(ONE);
         } else if (cards.length > 1) all.typed(cards, event);
         else one.typed(card, event);
       },
     }),
     over: (
       <>
-        {page.cards.map(({ id }) => {
-          const own = small.has(id) && chosen?.id !== id ? desk.boxes.get(id) : undefined;
-          return own && <TooSmall key={id} box={own} />;
+        {own.map(({ id }) => {
+          const its = small.has(id) && chosen?.id !== id ? desk.boxes.get(id) : undefined;
+          return its && <TooSmall key={id} box={its} />;
         })}
         {chosen && box && !busy && !chosen.locked && (
-          <Edges box={box} onPull={(side, event) => pull(placer, chosen.id, side, event)} />
+          <Edges
+            box={box}
+            sides={edge && [inwardOf[edge]]}
+            onPull={(side, event) => (edge ? pullOnEdge : pull)(placer, chosen.id, side, event)}
+          />
         )}
         <Ghost boxOf={desk.boxOf} />
       </>

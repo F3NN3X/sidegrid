@@ -1,6 +1,5 @@
 // The looks of a card as screens made up for them, each with only that card: what it would be with a preset, or in another arrangement.
 import { useMemo } from "react";
-import { place } from "../../../engine/grid/place.ts";
 import type { Card, Screen, Widget } from "../../../formats/types.ts";
 import { oneCard, wornOn } from "../../draw/one.ts";
 import { useRested } from "../../draw/rested.ts";
@@ -8,13 +7,13 @@ import type { Drawn } from "../../form/pictures.tsx";
 import { type Chosen, wear, wornOf } from "../../form/settings.ts";
 import { inWords } from "../../form/words.ts";
 import type { Editing } from "../editing.ts";
+import { boxOf } from "../pinned/items.ts";
 import { put } from "./changes.ts";
 
 /** Only this card, in the px it has on its page. */
 function alone(edit: Editing, card: Card): Screen {
   const { screen, page, drawn } = edit;
-  const { widgets } = drawn.own;
-  const box = place(screen, page, screen.size, { widgets }).find((one) => one.card.id === card.id)?.box;
+  const box = boxOf(screen, page, drawn.own.widgets, card.id);
   const { width = 1, height = 1 } = box ?? {};
   return oneCard(wornOn(edit), card, width, height);
 }

@@ -3,7 +3,9 @@ import type { Card } from "../../../formats/types.ts";
 import { boxesOn } from "../../draw/boxes.ts";
 import { isKey, isMore } from "../../frame/keys/list.ts";
 import { useKeys } from "../../frame/keys.ts";
-import { type Editing, nameOfAll, titleOf } from "../editing.ts";
+import { type Editing, nameOfAll, shownOn, titleOf, wrongOn } from "../editing.ts";
+import { EDGES, edgeOf, layerBoxes, seen } from "../pinned/items.ts";
+import { Veil } from "../pinned/veil.tsx";
 import { roundOf, styleOf } from "../place/ghost.tsx";
 import { usePlacing } from "../place/place.tsx";
 import { chooseAll, copy, duplicate, hide, lock, paste, remove, unlock } from "../several/commands.ts";
@@ -13,7 +15,10 @@ import { Label } from "./label.tsx";
 import styles from "./over.module.css";
 
 /** What the canvas knows of the page: the same function that draws it says where everything lies. */
-export function useDeskApi({ screen, page, drawn }: Editing, frame: RefObject<HTMLElement | null>): DeskApi {
+export function useDeskApi(
+  { screen, page, isLayer, picked, drawn }: Editing,
+  frame: RefObject<HTMLElement | null>,
+): DeskApi {
   const { widgets } = drawn.own;
   const at = useCallback<DeskApi["at"]>(
     ({ clientX, clientY }) => {
@@ -26,27 +31,35 @@ export function useDeskApi({ screen, page, drawn }: Editing, frame: RefObject<HT
   const node = useCallback<DeskApi["node"]>(
     (card) => {
       const root = frame.current?.querySelector(".host")?.shadowRoot;
-      return root?.querySelector<HTMLElement>(`.card[data-card="${CSS.escape(card)}"]`) ?? null;
+      return (
+        root?.querySelector<HTMLElement>(
+          `:is(.card[data-card="${CSS.escape(card)}"], .rail[data-rail="${CSS.escape(card)}"])`,
+        ) ?? null
+      );
     },
     [frame],
   );
-  return useMemo(
-    () => ({ ...boxesOn({ screen, page, drawn: { own: { widgets } } }), at, node }),
-    [screen, page, widgets, at, node],
-  );
+  const chosen = isLayer ? picked : undefined;
+  return useMemo(() => {
+    const own = chosen
+      ? seen(
+          screen,
+          chosen.map(({ id }) => id),
+        )
+      : screen;
+    const on = own.pages.find(({ id }) => id === page.id) ?? page;
+    const all = boxesOn({ screen: own, page: on, drawn: { own: { widgets } } });
+    return { ...all, ...(chosen && { boxes: layerBoxes(own, page.id, widgets) }), at, node };
+  }, [screen, page, chosen, widgets, at, node]);
 }
 
-/** What the checker found wrong on each card of the page that is shown. It counts in the screen as it was sent, and here it goes by id. */
-function wrongOn({ checked, page, findings }: Editing): Map<string, string> {
-  const wrong = new Map<string, string>();
-  for (const { level, at, problem } of findings) {
-    const [, on, card] = /^pages\[(\d+)\]\.cards\[(\d+)\]/.exec(at) ?? [];
-    const its = checked.pages[Number(on)];
-    if (level !== "error" || its?.id !== page.id) continue;
-    const { id } = its.cards[Number(card)] ?? {};
-    if (id !== undefined && !wrong.has(id)) wrong.set(id, problem);
-  }
-  return wrong;
+/** How large a card is, in words: in cells, or on which edge and how far across that. */
+function sizeOf({ screen }: Editing, card: Card, isLong = false): string {
+  const edge = edgeOf(card);
+  const [, , across, down] = card.at;
+  if (!edge) return isLong ? `${across} by ${down} cells` : `${across} × ${down}`;
+  const { size } = screen.pinned?.find(({ id }) => id === card.id) ?? {};
+  return `${EDGES.find(({ value }) => value === edge)?.title}, ${size} px`;
 }
 
 const LABEL = "[data-label]";
@@ -64,13 +77,13 @@ function tabbed(target: HTMLElement, isBack: boolean): boolean {
 }
 
 /** What of the page a key is about: the card that has the focus, or those that are chosen when that is one of them, or nothing has it. */
-function aboutKeys({ picked, page }: Editing, target: HTMLElement): readonly Card[] {
+function aboutKeys({ picked, cards }: Editing, target: HTMLElement): readonly Card[] {
   const shown = picked.filter(({ off }) => !off);
   if (target.matches("body, main")) return shown;
   // A line of the list, which has the hidden ones too.
   const listed = target.closest<HTMLElement>("[data-listed]")?.dataset.listed;
   const id = listed ?? target.dataset.card;
-  const own = page.cards.filter((card) => card.id === id);
+  const own = cards.filter((card) => card.id === id);
   return own.some((card) => picked.includes(card)) ? (listed ? picked : shown) : own;
 }
 
@@ -88,9 +101,18 @@ interface Props {
  * nothing of it is drawn again for this.
  */
 export const Over = memo(function Over({ edit, desk, adds, framed }: Props) {
-  const { page, chosen, picked, choose, pick } = edit;
+  const { page, isLayer, cards: all, chosen, picked, choose, pick } = edit;
   const { frame, over } = usePlacing(edit, desk);
-  const wrong = useMemo(() => wrongOn(edit), [edit]);
+  const wrong = useMemo(
+    // The first that is said of each.
+    () =>
+      new Map(
+        wrongOn(edit)
+          .map(({ id, problem }) => [id, problem] as const)
+          .toReversed(),
+      ),
+    [edit],
+  );
   const { open, menu } = useCardMenu(edit);
 
   useKeys((event) => {
@@ -133,14 +155,15 @@ export const Over = memo(function Over({ edit, desk, adds, framed }: Props) {
   const isLocked = shown.some(({ locked }) => locked);
   return (
     <>
-      {page.cards.map((card) => {
+      {isLayer && <Veil size={edit.screen.size} boxes={desk.boxes} />}
+      {all.map((card) => {
         const { onPointerDown, onKeyDown, box = desk.boxes.get(card.id), hides } = frame?.(card) ?? {};
         if (!box) return null;
         const problem = wrong.get(card.id);
         const isChosen = picked.includes(card);
         const others = picked.filter((one) => one !== card);
         const without = others.map(({ id }) => id);
-        const about = [`${titleOf(card, edit)}, ${card.at[2]} by ${card.at[3]} cells`, card.locked && ", locked"];
+        const about = [`${titleOf(card, edit)}, ${sizeOf(edit, card, true)}`, card.locked && ", locked"];
         const classes = [styles.card, problem && styles.wrong, framed.includes(card.id) && styles.framed];
         return (
           <Fragment key={card.id}>
@@ -182,7 +205,7 @@ export const Over = memo(function Over({ edit, desk, adds, framed }: Props) {
               <Label
                 edit={edit}
                 title={nameOfAll(shown, edit)}
-                about={chosen ? `${card.at[2]} × ${card.at[3]}` : ""}
+                about={chosen ? sizeOf(edit, card) : ""}
                 box={roundOf(shown.map(({ id }) => desk.boxes.get(id) ?? box))}
                 onCopy={() => duplicate(edit, shown)}
                 onRemove={isLocked ? undefined : () => remove(edit, shown)}
@@ -193,7 +216,11 @@ export const Over = memo(function Over({ edit, desk, adds, framed }: Props) {
           </Fragment>
         );
       })}
-      {page.cards.length === 0 && <p className={styles.empty}>Nothing is on this page yet.</p>}
+      {shownOn(edit, all).length === 0 && (isLayer || page.cards.length === 0) && (
+        <p className={styles.empty}>
+          {isLayer ? "Nothing is pinned here yet. Press Add." : "Nothing is on this page yet."}
+        </p>
+      )}
       {over}
       {menu}
     </>

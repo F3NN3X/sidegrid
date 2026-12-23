@@ -7,6 +7,7 @@ import { keysOf } from "../../frame/keys/list.ts";
 import { Dress } from "../card/dress.tsx";
 import type { SetCard } from "../card/panel.tsx";
 import { type Editing, nameOfAll } from "../editing.ts";
+import { unpinHere } from "../pinned/commands.ts";
 import { onCards } from "./changes.ts";
 import { areAll, duplicate, hide, lock, remove } from "./commands.ts";
 import { useCardMenu } from "./menu.tsx";
@@ -30,7 +31,7 @@ function commonOf(cards: readonly Card[]): { card: Card; differs: ReadonlySet<st
 
 /** What can be done with several cards, and what of their look every card has, whatever its widget is. */
 export function SeveralPanel({ edit }: { edit: Editing }) {
-  const { file, picked, choose } = edit;
+  const { file, isLayer, picked, choose } = edit;
   const { open, menu } = useCardMenu(edit);
   const ids = picked.map(({ id }) => id).join(" ");
   const setCard = useCallback<SetCard>(
@@ -60,11 +61,17 @@ export function SeveralPanel({ edit }: { edit: Editing }) {
           <Button icon={isLocked ? "unlock" : "lock"} tip={keysOf("lock")} onClick={() => lock(edit, picked)}>
             {isLocked ? "Unlock" : "Lock"}
           </Button>
-          <Button onClick={(event) => open(event.currentTarget, "move")}>Move to page…</Button>
+          {isLayer ? (
+            <Button icon="pin" onClick={() => unpinHere(edit, picked)}>
+              Unpin
+            </Button>
+          ) : (
+            <Button onClick={(event) => open(event.currentTarget, "move")}>Move to page…</Button>
+          )}
           <Button icon={isOff ? "eye" : "eye-off"} tip={keysOf("hide")} onClick={() => hide(edit, picked)}>
             {isOff ? "Show" : "Hide"}
           </Button>
-          <Button onClick={(event) => open(event.currentTarget, "copy")}>Copy to page…</Button>
+          {!isLayer && <Button onClick={(event) => open(event.currentTarget, "copy")}>Copy to page…</Button>}
           <Button kind="bad" icon="trash" tip={keysOf("remove")} onClick={() => remove(edit, picked)}>
             Remove
           </Button>

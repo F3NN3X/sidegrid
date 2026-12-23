@@ -20,6 +20,10 @@ import { ofWidget } from "../../pick/widget/thing.ts";
 import type { DeskApi } from "../desk/api.ts";
 import { type Editing, titleOf } from "../editing.ts";
 import { addPage, MOST_PAGES } from "../pages/changes.ts";
+import { addItems, placeItems, type Where } from "../pinned/changes.ts";
+import { itemOf, ON, onThe, pinNew } from "../pinned/commands.ts";
+import { nearest, shownAfter } from "../pinned/edges.ts";
+import { Ready } from "../pinned/ready.tsx";
 import { addCard, onNewPage } from "../place/changes.ts";
 import { focusCard } from "../place/drag.ts";
 import { cellAt, groundOf, isOnScreen } from "../place/ground.ts";
@@ -33,6 +37,11 @@ import { takesAny } from "./takes.ts";
 type Tab = "widgets" | "values";
 /** The one that was open last, as long as the window is there. */
 let last: Tab = "widgets";
+
+/** What comes, as long as it is dragged. No id is like this. */
+const NEW = "-";
+/** So near an edge, as a part of the way across, something is pinned to that and not in place. */
+const NEAR = 0.2;
 
 /** What the keys go on with once a card is there: its presets when it was made for a value, and else the card itself. */
 const PRESETS = 'aside [role="radiogroup"][aria-label="Presets"] [tabindex="0"]';
@@ -97,7 +106,7 @@ export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, onLeave, o
   const tag = useRef<HTMLParagraphElement>(null);
   /** The new card, until the keys go on with it. */
   const made = useRef<{ card: string; isPressed: boolean; isValue: boolean }>(undefined);
-  const { around, screen, page, chosen } = edit;
+  const { around, screen, page, isLayer, chosen } = edit;
   const nameOf = useNameOf();
   const widgets = useMemo(() => widgetsOf(around), [around]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: only what the cards wear of these two, so nothing is drawn again for a card.
@@ -154,7 +163,16 @@ export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, onLeave, o
     goOn(card.id, edit.page, { isPressed });
   };
 
+  /** Pins it, and goes on with it. */
+  const pinIt = (thing: Thing, where: Where, isPressed: boolean, more?: Parameters<typeof pinNew>[2]) => {
+    const { edit } = now.current;
+    const card = pinNew(edit, itemOf(thing, where), more);
+    if (card === undefined) return;
+    if (isPressed && !isBeside) close();
+    onAdded(card);
+  };
   const add = (thing: Thing) => {
+    if (isLayer) return pinIt(thing, onThe(edit, "bottom", thing.widget), true);
     const at = roomOn(edit, desk, page, thing.widget);
     if (at) put(addCard(page.id, { ...thing, at }), thing, true);
     else setFull(thing);
@@ -168,8 +186,10 @@ export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, onLeave, o
   const drag = (thing: Thing, event: PointerEvent) => {
     if (event.button !== 0) return;
     const { widget, title, value } = thing;
-    const cardOf = (id: string) => now.current.edit.page.cards.find((card) => card.id === id);
+    const cardOf = (id: string) => now.current.edit.cards.find((card) => card.id === id);
     let lands: Lands | undefined;
+    /** What is pinned can go to an edge. */
+    let edge: Where | undefined;
     follow(event.nativeEvent, {
       cursor: "grabbing",
       onBegin: () =>
@@ -187,22 +207,32 @@ export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, onLeave, o
         };
         // Beside the screen it lies over the end of a page that is zoomed.
         const isOver = isOnScreen(edit, to) && !((isBeside || hasMoved) && thePicker()?.contains(under(event)));
-        lands = isOver ? drop(groundOf(edit, desk, widget), cellAt(edit, desk, to), { size, into }) : undefined;
-        show(lands && shownOf(edit, lands, size, title));
+        const near = isLayer && isOver ? nearest(edit.screen, to) : undefined;
+        edge = near && near.far < NEAR ? onThe(edit, near.edge, widget) : undefined;
+        if (near && edge) {
+          const item = { ...itemOf(thing, edge), id: NEW };
+          show(shownAfter(edit, addItems([item]), NEW, () => `${title} ${ON[near.edge]}`));
+        }
+        lands =
+          isOver && !edge ? drop(groundOf(edit, desk, widget), cellAt(edit, desk, to), { size, into }) : undefined;
+        if (!edge) show(lands && shownOf(edit, lands, size, title));
         if (!tag.current) return;
         tag.current.style.translate = `${event.clientX + 14}px ${event.clientY + 12}px`;
         // Over the page it is said there.
-        tag.current.style.visibility = lands ? "hidden" : "";
+        tag.current.style.visibility = lands || edge ? "hidden" : "";
       },
       onEnd(isDone) {
         show(undefined);
         flushSync(() => setCarried(undefined));
+        if (isDone && edge) return pinIt(thing, edge, false);
         if (!isDone || !lands) return;
         if (lands.kind === "no") return say(`${lands.why}.`);
         const on = lands.kind === "into" ? cardOf(lands.on) : undefined;
         if (on && value) return putIn(on, value, false);
         const { at, others } = lands;
         const instead = lands.kind === "replace" ? lands.on : undefined;
+        if (isLayer)
+          return pinIt(thing, { at }, false, { instead, before: others.length > 0 ? placeItems(others) : undefined });
         put(addCard(now.current.edit.page.id, { ...thing, at, others, instead }), thing, false);
       },
     });
@@ -233,13 +263,13 @@ export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, onLeave, o
       <section
         data-picker
         data-side
-        aria-label="Add to the page"
+        aria-label={isLayer ? "Pin to every page" : "Add to the page"}
         className={isAway ? `${styles.panel} ${styles.away}` : styles.panel}
         style={{ width: side.width }}
       >
         <div className={styles.box}>
           <header>
-            <h2>Add</h2>
+            <h2>{isLayer ? "Pin" : "Add"}</h2>
             <Button
               kind="bare"
               icon="pin"
@@ -272,11 +302,20 @@ export function PickerPanel({ edit, desk, picker, isBeside, hasMoved, onLeave, o
             <Segments
               label="Where a value goes"
               options={[
-                { value: "page", title: "On the page" },
+                { value: "page", title: isLayer ? "Pinned" : "On the page" },
                 { value: "card", title: `Into ${titleOf(takesOne, edit)}` },
               ]}
               value={goesInto ? "card" : "page"}
               onValue={(to) => setInto(to === "card" ? takesOne.id : undefined)}
+            />
+          )}
+          {isLayer && tab === "widgets" && !asked && (
+            <Ready
+              edit={edit}
+              onPinned={(card) => {
+                if (!isBeside) close();
+                onAdded(card);
+              }}
             />
           )}
           {tab === "widgets" ? (

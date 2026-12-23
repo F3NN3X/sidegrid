@@ -40,7 +40,7 @@ export const focusCard = (card: string) =>
   document.querySelector<HTMLElement>(`button[data-card="${CSS.escape(card)}"]`)?.focus({ preventScroll: true });
 
 /** The card itself goes with the pointer, as it is drawn: nothing of it is drawn again. */
-function carry(node: HTMLElement | null, by?: Point) {
+export function carry(node: HTMLElement | null, by?: Point) {
   if (!node) return;
   node.style.translate = by ? `${by.x}px ${by.y}px` : "";
   node.style.zIndex = by ? "3" : "";

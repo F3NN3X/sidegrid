@@ -9,8 +9,10 @@ import { hasLeast, leastOf } from "../../draw/room.ts";
 import type { Change } from "../../files/document.ts";
 import { same } from "../../files/parts.ts";
 import { say } from "../../frame/messages.tsx";
-import { type Editing, nameOfAll } from "../editing.ts";
+import { type Editing, nameOfAll, shownOn } from "../editing.ts";
 import { addPage, MOST_PAGES } from "../pages/changes.ts";
+import { removeItems, showItems } from "../pinned/changes.ts";
+import { asPageCards, bringPinned } from "../pinned/commands.ts";
 import { focusCard } from "../place/drag.ts";
 import {
   comeOn,
@@ -49,7 +51,7 @@ export function run({ file }: Editing, change: Change<Screen>, words: string, al
 }
 
 /** Whether one of them is locked. Then that is said, and what is asked for isn't done with any. */
-function areLocked(edit: Editing, cards: Cards, done: string): boolean {
+export function areLocked(edit: Editing, cards: Cards, done: string): boolean {
   const locked = cards.filter((card) => card.locked);
   if (locked.length === 0) return false;
   const isAre = locked.length === 1 ? "is" : "are";
@@ -60,6 +62,7 @@ function areLocked(edit: Editing, cards: Cards, done: string): boolean {
 
 /** Puts copies on the page that is shown, and goes on with those. One alone can become smaller for it. */
 function bring(edit: Editing, cards: Cards) {
+  if (edit.isLayer) return bringPinned(edit, cards);
   const { file, screen, page } = edit;
   let come = cards.map((card): Card => ({ ...card, off: undefined }));
   const found = comeOn(screen, page, come);
@@ -92,8 +95,9 @@ function bring(edit: Editing, cards: Cards) {
 }
 
 /** Every card that is seen. What is locked is there for the others to lie beside, so it isn't meant, unless all are. */
-export function chooseAll({ page, pick }: Editing) {
-  const shown = page.cards.filter(({ off }) => !off);
+export function chooseAll(edit: Editing) {
+  const { cards, pick } = edit;
+  const shown = shownOn(edit, cards);
   const free = shown.filter(({ locked }) => !locked);
   const ids = idsOf(free.length > 0 ? free : shown);
   pick(ids);
@@ -116,6 +120,8 @@ function sized(edit: Editing, cards: Cards, from: Pick<Screen, "grid" | "size">)
   const down = size.height / grid.rows / (from.size.height / from.grid.rows);
   const boxes = boxesOn(edit);
   return cards.map((card) => {
+    // On an edge.
+    if (card.at[2] === 0) return card;
     let w = Math.max(1, Math.min(grid.columns, Math.round(card.at[2] / across)));
     let h = Math.max(1, Math.min(grid.rows, Math.round(card.at[3] / down)));
     while (!hasLeast(edit, boxes, card.widget, [0, 0, w, h]) && (w < grid.columns || h < grid.rows))
@@ -127,14 +133,16 @@ function sized(edit: Editing, cards: Cards, from: Pick<Screen, "grid" | "size">)
 
 export function paste(edit: Editing) {
   if (!held) return say("Nothing is copied yet. Choose a widget and press Ctrl+C.");
-  bring(edit, sized(edit, held.cards, held.from));
+  const cards = edit.isLayer ? held.cards : asPageCards(edit, held.cards);
+  if (cards.length === 0) return say("A page rail can only be pinned. Go to Pinned, and put it there.");
+  bring(edit, sized(edit, cards, held.from));
 }
 
 export function remove(edit: Editing, cards: Cards) {
   if (cards.length === 0 || areLocked(edit, cards, "removed")) return;
   run(
     edit,
-    removeCards(edit.page.id, idsOf(cards)),
+    edit.isLayer ? removeItems(idsOf(cards)) : removeCards(edit.page.id, idsOf(cards)),
     `${nameOfAll(cards, edit)} removed. Ctrl+Z brings ${them(cards)} back.`,
   );
 }
@@ -160,8 +168,9 @@ export function hide(edit: Editing, cards: Cards) {
     return run(
       edit,
       hideCards(idsOf(cards)),
-      `${name} hidden. “On page” has ${them(cards)}, and shows ${them(cards)} again.`,
+      `${name} hidden. “${edit.isLayer ? "Pinned" : "On page"}” has ${them(cards)}, and shows ${them(cards)} again.`,
     );
+  if (edit.isLayer) return run(edit, showItems(idsOf(cards)), `${name} shown.`);
   const found = showOn(edit.screen, edit.page, cards);
   if ("to" in found) {
     const moved = cards.filter(({ id, at }) => !same(at, found.to.find((one) => one.id === id)?.at)).length;

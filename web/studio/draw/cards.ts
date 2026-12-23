@@ -1,5 +1,5 @@
 // What can be done with a whole card, wherever it lies.
-import type { Card, Page, Screen } from "../../formats/types.ts";
+import type { Card, Page, Pinned, Screen } from "../../formats/types.ts";
 import type { Change } from "../files/document.ts";
 
 type At = Card["at"];
@@ -23,6 +23,15 @@ export function pinnedOn({ pinned = [] }: Screen, page: Page): At[] {
   return inPlace.flatMap(({ at }) => (at ? [at] : []));
 }
 
+/** Whether two pinned items lie on each other: in place, and both there on any page. The checker refuses that. */
+export const clash = (a: Pinned, b: Pinned): boolean =>
+  !a.off &&
+  !b.off &&
+  a.at !== undefined &&
+  b.at !== undefined &&
+  meets(a.at, b.at) &&
+  (!a.pages || !b.pages || a.pages.some((page) => b.pages?.includes(page) === true));
+
 /** The cells of a page that something lies in. */
 const takenOn = (screen: Screen, page: Page): At[] => [
   ...page.cards.filter((card) => !card.off).map(({ at }) => at),
@@ -31,11 +40,19 @@ const takenOn = (screen: Screen, page: Page): At[] => [
 
 /**
  * Which cards of a screen lie on another one or on something pinned: a name for each two, that stays the same while they do. Only of the
- * cards that are `among` those of another state of it.
+ * cards that are `among` those of another state of it. And which pinned items lie on each other, wherever they come from: with such two the
+ * file would be refused.
  */
 export function overlapsOf(screen: Screen, among = screen): string[] {
   const known = new Set(among.pages.flatMap(({ cards }) => cards.map(({ id }) => id)));
-  return screen.pages.flatMap((page) => {
+  const { pinned: stays = [] } = screen;
+  const both = stays.flatMap((one, i) =>
+    stays
+      .slice(i + 1)
+      .filter((other) => clash(one, other))
+      .map(({ id }) => ["pinned", ...[one.id, id].sort()].join(" ")),
+  );
+  const onPages = screen.pages.flatMap((page) => {
     const cards = page.cards.filter((card) => !card.off && known.has(card.id));
     const pinned = pinnedOn(screen, page);
     return cards.flatMap((card, i) => [
@@ -46,6 +63,7 @@ export function overlapsOf(screen: Screen, among = screen): string[] {
       ...pinned.filter((at) => meets(at, card.at)).map((at) => `${page.id} ${card.id} ${at}`),
     ]);
   });
+  return [...both, ...onPages];
 }
 
 /** The first place from the top left where so many cells are free. */

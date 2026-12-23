@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -19,6 +20,7 @@ import { AddButton, PickerPanel } from "../add/panel.tsx";
 import { focusSearch, usePicker } from "../add/picker.ts";
 import type { Editing } from "../editing.ts";
 import { CardList } from "../list/list.tsx";
+import { seen } from "../pinned/items.ts";
 import { useGroundMenu } from "../several/ground-menu.tsx";
 import { useMarquee } from "../several/marquee.tsx";
 import { placeOf, RIGHT } from "../several/menu.tsx";
@@ -66,9 +68,19 @@ function useSpace(isOn: (down: boolean) => void) {
 
 /** The canvas: the screen as large as its display and drawn smaller, with what can be chosen lying over it. */
 export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
-  const { id, screen, page, drawn } = edit;
+  const { id, screen, page, isLayer, picked, drawn } = edit;
   const { trying, shape, isPreview } = looked;
   const { width, height } = shape ?? screen.size;
+  // Of what is pinned all is there on the canvas, also what a display shows only now and then. In another size it is as there.
+  const isAll = isLayer && !shape;
+  const swiped = picked.flatMap((card) => ((card as { swipe?: unknown }).swipe ? [card.id] : [])).join(" ");
+  const canvas = useMemo(
+    () =>
+      isAll && drawn.own.screen
+        ? { ...drawn, own: { ...drawn.own, screen: seen(drawn.own.screen, swiped.split(" ")) } }
+        : drawn,
+    [drawn, isAll, swiped],
+  );
   const source = useSource(`mine/${id}`, trying, edit.around.known);
   const [small, setSmall] = useState(NONE);
   const box = useRef<HTMLDivElement>(null);
@@ -238,10 +250,10 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
         {at && (
           <div ref={frame} className={styles.frame} style={at as CSSProperties}>
             <p className={styles.plate}>
-              <span>{page.title}</span>
+              <span>{isLayer ? `Pinned, over ${page.title}` : page.title}</span>
               <span>{`${width} × ${height}`}</span>
             </p>
-            {!isPreview && <Drawing name={`mine/${id}`} drawn={drawn} page={page.id} size={shape} source={source} />}
+            {!isPreview && <Drawing name={`mine/${id}`} drawn={canvas} page={page.id} size={shape} source={source} />}
             <div data-over className={styles.over}>
               {shape ? (
                 <TooSmallThere key={`${width} ${height}`} edit={edit} size={shape} frame={frame} told={setSmall} />
@@ -260,12 +272,12 @@ export function Desk({ edit, looked }: { edit: Editing; looked: Looked }) {
         <Button
           kind="bare"
           icon="list"
-          tip="What is on the page"
+          tip={isLayer ? "What is pinned" : "What is on the page"}
           aria-expanded={hasList}
           onClick={() => list(!hasList)}
         />
       </div>
-      {!shape && !isPreview && !picker.isOpen && page.cards.length > 0 && (
+      {!shape && !isPreview && !picker.isOpen && edit.cards.length > 0 && (
         <Tip name="place" className={styles.learn}>
           Press a widget to choose it, and pull it to move it. Hold Space to move the view.
         </Tip>

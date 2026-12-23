@@ -5,18 +5,19 @@ import { Button } from "../../../ui/button.tsx";
 import { Icon } from "../../../ui/icon.tsx";
 import { Menu, type MenuItem } from "../../../ui/menu.tsx";
 import type { Place } from "../../../ui/pop.tsx";
+import { Segments } from "../../../ui/segments.tsx";
 import { useDisplays } from "../../frame/displays.ts";
 import { isKey, keysOf } from "../../frame/keys/list.ts";
 import { say } from "../../frame/messages.tsx";
 import { useUncover } from "../../frame/search/offers.ts";
 import { learned } from "../../frame/tip.tsx";
 import type { Editing } from "../editing.ts";
+import { railOf } from "../pinned/items.ts";
 import { Rename } from "../rename.tsx";
 import { placeOf } from "../several/menu.tsx";
 import { AllPages } from "./all.tsx";
 import { addPage, LONGEST_TITLE, MOST_PAGES, movePage, railPage, removePage, renamePage } from "./changes.ts";
 import styles from "./pages.module.css";
-import { railOf } from "./rail.tsx";
 
 /** One by its name. A picture of the user's own isn't fetched for this. */
 function PageIcon({ icon }: { icon?: AnyIcon }) {
@@ -38,9 +39,15 @@ function wentWith(id: string, { rules = [] }: Screen): string {
   return count === 0 ? "" : count === 1 ? " with the rule that shows it" : ` with the ${count} rules that show it`;
 }
 
+/** What the canvas is about: one page, or what is there on all of them. */
+const PARTS = [
+  { value: "page", title: "Page" },
+  { value: "pinned", title: "Pinned" },
+] as const;
+
 /** The pages of the screen, over it. Twice: rename. The right button: what else can be done with one. */
 export function Pages({ edit }: { edit: Editing }) {
-  const { id: own, file, screen, page, choose, show } = edit;
+  const { id: own, file, screen, page, isLayer, choose, show, toLayer } = edit;
   const { pages } = screen;
   const displays = useDisplays();
   const tabs = useRef<HTMLFieldSetElement>(null);
@@ -217,6 +224,12 @@ export function Pages({ edit }: { edit: Editing }) {
             choose(undefined);
             setAll(true);
           }}
+        />
+        <Segments
+          label="What is changed"
+          options={PARTS}
+          value={isLayer ? "pinned" : "page"}
+          onValue={(part) => (part === "pinned") !== isLayer && toLayer(!isLayer)}
         />
       </div>
       {isAll && (

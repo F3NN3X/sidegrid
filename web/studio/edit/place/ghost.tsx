@@ -25,14 +25,16 @@ export function roundOf(boxes: readonly Box[]): Box {
 export function Ghost({ boxOf }: Pick<DeskApi, "boxOf">) {
   const shown = useShown();
   if (!shown) return null;
-  const { at, more = [], others, words, is } = shown;
-  const boxes = [at, ...more].map(boxOf);
+  const { at, more = [], words, is } = shown;
+  const boxes = shown.boxes ? [shown.boxes.own] : [at, ...more].map(boxOf);
+  const others = shown.boxes?.others ?? shown.others.map((one) => boxOf(one.at));
   const box = roundOf(boxes);
   const [middle, top] = [px(box.left + box.width / 2), px(box.top + box.height / 2)];
   return (
     <>
-      {others.map((other) => (
-        <div key={other.id} className={styles.other} style={styleOf(boxOf(other.at))} />
+      {others.map((other, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: as with those below.
+        <div key={i} className={styles.other} style={styleOf(other)} />
       ))}
       {boxes.map((one, i) => (
         <div
@@ -62,11 +64,18 @@ export function Ghost({ boxOf }: Pick<DeskApi, "boxOf">) {
 
 const SIDES: Side[] = ["left", "right", "above", "below"];
 
+interface EdgesProps {
+  box: Box;
+  /** Those that can be pulled. */
+  sides?: readonly Side[];
+  onPull: (side: Side, event: PointerEvent) => void;
+}
+
 /** The edges of the chosen card, to pull. Tab goes past them. */
-export function Edges({ box, onPull }: { box: Box; onPull: (side: Side, event: PointerEvent) => void }) {
+export function Edges({ box, sides = SIDES, onPull }: EdgesProps) {
   return (
     <div className={styles.edges} style={styleOf(box)}>
-      {SIDES.map((side) => (
+      {sides.map((side) => (
         // biome-ignore lint/a11y/noStaticElementInteractions: the keys pull the edges on the card itself.
         <span
           key={side}

@@ -22,8 +22,13 @@
   padding-left: 2px;
 }
 
+/* Under a narrow picture this gives way, and the name stays. */
 .under > small {
-  flex: none;
+  flex: 0 9999 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--dim);
 }
 
@@ -34,7 +39,7 @@
 
 .under > span {
   display: flex;
-  flex: 1;
+  flex: 1 1 auto;
   align-items: center;
   gap: 7px;
   min-width: 0;
