@@ -66,10 +66,14 @@ struct Shop {
 
 impl Shop {
     fn open(name: &str) -> Self {
+        Self::with_env(name, &[])
+    }
+
+    fn with_env(name: &str, more: &[(&str, &str)]) -> Self {
         let made = Made::new(name);
         let (themely, between) = Themely::start(&packages(&made));
-        let root = [(ROOT, themely.root.as_str())];
-        let studio = Studio::with(name, between.at, "clock,themely", &root);
+        let env = [&[(ROOT, themely.root.as_str())], more].concat();
+        let studio = Studio::with(name, between.at, "clock,themely", &env);
         made.clears(&studio.server.root, BOX);
         Self {
             themely,
@@ -655,6 +659,31 @@ fn stands(told: &Value, id: &str) -> Value {
     let mut all = told["packages"].as_array().expect("a list").iter();
     let own = all.find(|own| own["id"] == id);
     own.map_or(Value::Null, |own| own["state"].clone())
+}
+
+#[test]
+fn it_is_asked_by_itself_only_while_something_of_its_is_installed() {
+    let shop = Shop::with_env("market-alone", &[("SIDEGRID_MARKET_EVERY_MS", "100")]);
+    let asked = || shop.between.count("/api/v2/catalog");
+    // Nothing says that nothing happens, so it is given twenty of its times.
+    let quiet = || std::thread::sleep(std::time::Duration::from_secs(2));
+    quiet();
+    assert_eq!(asked(), 0, "with nothing installed");
+
+    shop.install(NOTE);
+    let installed = asked();
+    shop.studio.wait("it is asked by itself", || {
+        (asked() > installed + 1).then_some(())
+    });
+
+    let path = format!("/api/packages/{NOTE}");
+    let gone = shop.studio.server.as_app("DELETE", &path, &[], b"");
+    assert!(gone.status < 300, "{}", gone.status);
+    // One that was on its way may still come.
+    quiet();
+    let removed = asked();
+    quiet();
+    assert_eq!(asked(), removed, "with the last one removed");
 }
 
 #[test]

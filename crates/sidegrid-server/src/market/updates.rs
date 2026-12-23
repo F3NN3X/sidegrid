@@ -31,6 +31,16 @@ pub const EVERY: Duration = super::LONG;
 /// The next look after one that couldn't see everything, such as before there was a network.
 pub const AGAIN: Duration = Duration::from_secs(30 * 60);
 
+/// How long until the first look, and between two. A test can't wait for them: a debug build takes both from the environment, in
+/// milliseconds.
+pub fn waits() -> (Duration, Duration) {
+    let given = cfg!(debug_assertions).then(|| std::env::var("SIDEGRID_MARKET_EVERY_MS").ok());
+    let given = given.flatten().and_then(|ms| ms.parse().ok());
+    given
+        .map(Duration::from_millis)
+        .map_or((FIRST, EVERY), |wait| (wait, wait))
+}
+
 /// In milliseconds. So long the same file isn't got again after something was wrong in it, and after so long the user is told of one that
 /// doesn't go in.
 const DAY: u64 = 24 * 60 * 60 * 1000;
@@ -399,6 +409,14 @@ impl Shop {
         told.await.map_err(|_| Not::Failed)
     }
 
+    /// Whether a package of Themely's is installed: only then is it asked by itself, for a newer version and for what was taken back.
+    pub async fn has_theirs(&self) -> bool {
+        let store = Arc::clone(&self.updates.store);
+        let look = move || store.within(all_here);
+        let all = tokio::task::spawn_blocking(look).await.unwrap_or_default();
+        all.iter().any(|own| !matches!(own.word, Word::Nobodys))
+    }
+
     /// Looks for newer versions, and puts in those that nobody has to be asked about, one after the other. False: Themely couldn't be
     /// asked for all of it, or isn't believed, so it is to be tried again before long.
     pub async fn update(
@@ -410,7 +428,7 @@ impl Shop {
     ) -> bool {
         let age = match pace {
             Pace::Person => Duration::ZERO,
-            _ => super::JUST,
+            _ => super::JUST.min(waits().1),
         };
         let (seen, why) = self.look(age, pace).await;
         let is_old = |seen: &Arc<Seen>| !seen.catalog.is_current(Timestamp::now());

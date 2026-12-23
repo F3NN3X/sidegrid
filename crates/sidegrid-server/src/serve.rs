@@ -337,30 +337,43 @@ async fn tell_of_market(shared: Arc<Shared>) {
     }
 }
 
-/// Looks for newer packages now and then. Nobody waits for it, least of all the start.
+/// Looks for newer packages now and then, while one of Themely's is installed. Nobody waits for it, least of all the start.
 async fn look_at_market(shared: Arc<Shared>) {
-    let mut next = tokio::time::Instant::now() + market::FIRST;
+    let (first, every) = market::waits();
+    let soon = || tokio::time::Instant::now() + first;
+    // None: there is nothing to look for, so Themely isn't asked.
+    let mut next = shared.market.has_theirs().await.then(soon);
     loop {
         tokio::select! {
-            () = tokio::time::sleep_until(next) => {}
+            () = tokio::time::sleep_until(next.unwrap_or_else(soon)), if next.is_some() => {}
+            () = shared.packages.has_changed() => {
+                let has = shared.market.has_theirs().await;
+                next = has.then(|| next.unwrap_or_else(soon));
+                continue;
+            }
             // Somebody looked at the Marketplace meanwhile, and there is more to ask than could be asked then.
-            () = shared.market.has_more_to_ask() => {
-                next = next.min(tokio::time::Instant::now() + market::AGAIN);
+            () = shared.market.has_more_to_ask(), if next.is_some() => {
+                next = next.map(|next| next.min(tokio::time::Instant::now() + market::AGAIN));
                 continue;
             }
         }
+        // The last one can have gone in a way that nobody said.
+        if !shared.market.has_theirs().await {
+            next = None;
+            continue;
+        }
         let Some(looking) = shared.market.begins_to_look() else {
             // Somebody has pressed for it just now.
-            next = tokio::time::Instant::now() + market::AGAIN;
+            next = Some(tokio::time::Instant::now() + market::AGAIN);
             continue;
         };
         let (market, packages) = (&shared.market, &shared.packages);
         let is_done = market.update(packages, Pace::Waits, &shared.stop, looking);
         let wait = match is_done.await {
-            true => market::EVERY,
+            true => every,
             false => market::AGAIN,
         };
-        next = tokio::time::Instant::now() + wait;
+        next = Some(tokio::time::Instant::now() + wait);
     }
 }
 

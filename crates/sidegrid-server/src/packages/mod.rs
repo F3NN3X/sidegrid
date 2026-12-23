@@ -42,6 +42,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Duration;
 use swap::{Change, PACKAGES, PATIENCE, change};
+use tokio::sync::Notify;
 
 /// So many wait for a yes. One more, and the first one goes.
 const MOST_OFFERS: usize = 4;
@@ -185,6 +186,8 @@ pub struct Packages {
     pub plugins: OnceLock<Arc<Plugins>>,
     /// What the user connected.
     pub saved: OnceLock<Arc<Saved>>,
+    /// What is installed is other than before.
+    other: Notify,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -201,6 +204,7 @@ impl Packages {
             about: Mutex::default(),
             plugins: OnceLock::new(),
             saved: OnceLock::new(),
+            other: Notify::new(),
         });
         let store = &packages.store;
         installed::look_again(store.root(), None);
@@ -223,8 +227,14 @@ impl Packages {
         if !packages.is_empty() {
             swap::clear(&self.store);
             packages.iter().for_each(|id| self.look_again(id));
+            self.other.notify_one();
             self.look_soon();
         }
+    }
+
+    /// Waits until a package was installed or removed.
+    pub async fn has_changed(&self) {
+        self.other.notified().await;
     }
 
     /// Has the plugins look which of them can be used.
@@ -495,6 +505,7 @@ impl Packages {
         self.look_again(id);
         self.store.note(NOTE, None);
         swap::clear(&self.store);
+        self.other.notify_one();
     }
 
     /// The user said no.
@@ -528,6 +539,7 @@ impl Packages {
     /// Puts a list aside that can't be read, and starts with an empty one. The packages stay where they are.
     pub fn start_over(&self) -> Result<(), Not> {
         self.store.alone(|_| list::start_over(&self.store))?;
+        self.other.notify_one();
         self.look_soon();
         Ok(())
     }
