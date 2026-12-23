@@ -15,7 +15,7 @@ use serde_json::Value;
 use sidegrid_formats::{Known, names, saved_by_later};
 use std::collections::BTreeMap;
 use std::path::Path;
-use walk::walk;
+use walk::{PLACED, walk};
 
 /// The text by the names of now. None when there is nothing old in it, or it is no JSON.
 pub fn renamed(root: &Path, kind: Kind, json: &[u8]) -> Option<Vec<u8>> {
@@ -180,7 +180,7 @@ fn rename(root: &Path, kind: Kind, doc: &mut Node) -> bool {
             let mut widgets = BTreeMap::new();
             walk(doc, "Screen", &mut |what, node| {
                 let mut is_old = rule(what, node);
-                if matches!(what, "Card" | "Pinned") {
+                if what == PLACED {
                     let name = node.text("widget").unwrap_or_default();
                     if let Some(settings) = node.field("settings") {
                         for (_, from, to) in SETTINGS.iter().filter(|(of, ..)| *of == name) {
@@ -475,6 +475,29 @@ mod tests {
             String::from_utf8_lossy(&new),
             laid_out(&screen("remember", "linger", "axis"))
         );
+        assert_eq!(renamed(&folder.0, Kind::Screens, &new), None);
+    }
+
+    /// A key and a widget both begin with an id.
+    #[test]
+    fn the_widgets_in_a_rail_get_their_settings_renamed() {
+        let folder = Folder::new("rail");
+        let widget = r#"{"format":1,"title":"Own","icon":"home","settings":[{"type":"action","id":"set","title":"A"}],"view":{"text":"x"}}"#;
+        folder.put("mine/widgets/own/widget.json", widget);
+        let rail = |key: &str, seconds: &str, set: &str| {
+            format!(
+                r#"{{"format":1,"title":"Desk","size":{{"width":800,"height":480}},"grid":{{"columns":4,"rows":4}},"theme":"sidegrid/classic",
+                    "pinned":[{{"id":"side","edge":"left","rail":[{{"pages":true}},{{"id":"home","{key}":"Home","icon":"home","tap":{{"{set}":{{"a":1}}}}}},{{"space":true}},
+                        {{"id":"time","widget":"sidegrid/clock","settings":{{"{seconds}":true}}}},
+                        {{"id":"own","widget":"mine/own","settings":{{"set":{{"{set}":{{"a":1}}}}}},"tap":{{"{set}":{{"a":1}}}}}}]}}],
+                    "pages":[{{"id":"one","title":"One","cards":[]}}]}}"#
+            )
+        };
+        let old = rail("key", "seconds", "set");
+        let new = renamed(&folder.0, Kind::Screens, old.as_bytes()).expect("it is old");
+        let now = laid_out(&rail("title", "show-seconds", "remember"));
+        assert_eq!(String::from_utf8_lossy(&new), now);
+        text::usable(&new, Kind::Screens.format()).expect("a screen of this version");
         assert_eq!(renamed(&folder.0, Kind::Screens, &new), None);
     }
 
