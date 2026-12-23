@@ -26,12 +26,15 @@ export function kindOf(
 ): string | undefined {
   const front = `${source}.*.`;
   const its = can.filter(({ name }) => name.startsWith(front));
+  const all = connections.filter(({ of }) => of === source);
+  const kinds = new Set([...its.map(({ connection: kind }) => kind), ...all.map(({ kind }) => kind)]);
+  kinds.delete(undefined);
+  if (kinds.size < 2) return undefined;
   const text = JSON.stringify(doc);
   const sent = its.filter(({ name }) => text.includes(`"this.${name.slice(front.length)}"`));
   const [told, ...others] = new Set(sent.flatMap(({ connection: kind }) => kind ?? []));
   if (told !== undefined && others.length === 0) return told;
-  const all = connections.filter(({ of }) => of === source);
-  return new Set(all.map(({ kind }) => kind)).size > 1 ? all.find(({ id }) => id === connection)?.kind : undefined;
+  return all.find(({ id }) => id === connection)?.kind;
 }
 
 /** Which connection these cards show, for all of them at once: a line for each kind that at least two of them can take. */
