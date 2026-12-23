@@ -76,6 +76,7 @@ A style is named for a part (`card`, `title`, `number`, `bar`, `tab` and so on) 
 - Lights on every card go with `data-loop="blink …"`, which costs almost nothing; anything that moves without a stop belongs on the page or in a gauge. The theme file's page has an example of each.
 - A card can be without a surface, and its text then stands on the page itself. `sidegrid picture` knows the colours of the page there, and not what a drawing puts behind the text, so look at that yourself. Over bright stripes or shapes, give the text of the card a shadow in the colour of the page, `"card": { "text": { "shadow": [{ "blur": 4, "color": "screen" }, { "blur": 10, "color": "screen" }] } }`, or keep the drawing quiet in the middle.
 - Give each ornament (`decor`) a `name`, so the user can hide it.
+- `check` says that a theme has moving parts when something in it moves or flashes by itself: a loop in a drawing, `glitch`, `flicker` or an effect of your own. Scan lines, a dark edge and grain lie still. What is under `motion` happens once, when a card, a row, a value or a page changes, and does not count.
 - Respect people who want less motion: an effect marked `"calm": false` is left out when they ask for less.
 - Credit fonts and pictures made by others in `credits` in `sidegrid.json`, and only use what may be shared.
 
@@ -398,6 +399,7 @@ Ready-made choices for the elements a theme doesn't draw itself.
 
 - `style` (`solid` or `cells`): —
 - `thick` (number (0.3 to 2)): How thick it is against the usual: 0.5 is half as thick.
+- `reveal` (`true` or `false`): The fill lies still over the whole bar, and the value reveals it from its start: half full shows the first half of a gradient. Left out, the fill moves along with the value, so its end is always seen.
 
 ## TrendStyle
 

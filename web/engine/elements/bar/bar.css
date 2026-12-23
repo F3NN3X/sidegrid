@@ -90,6 +90,63 @@
 .bar[data-blocks][data-upright] > * > [data-part="bar-fill"] {
   transform: translateY(calc((1 - clamp(0, var(--own), 1)) * 105%));
 }
+/* The fill lies still over the whole bar, and as much of it is seen as the value has come. --ends: its corners. */
+.bar[data-reveal]:not(.range) > [data-part="bar-fill"] {
+  transform: none;
+  clip-path: inset(0 calc((1 - var(--share, 0)) * 100%) 0 0 round var(--ends, 0px));
+}
+.bar[data-reveal][data-upright] > [data-part="bar-fill"] {
+  clip-path: inset(calc((1 - var(--share, 0)) * 100%) 0 0 0 round var(--ends, 0px));
+}
+/* Cells that are lit are cut out of the fill: --cell is a picture of one, --count how many there are, and --lit how far they are lit. */
+.bar[data-reveal][data-cells] > [data-part="bar-fill"] {
+  --share: var(--lit, 0);
+}
+.bar[data-reveal][data-cells] [data-part="bar-fill"] {
+  visibility: visible;
+  mask: var(--cell) 0 0 / calc(100% / var(--count)) 100%;
+}
+/* In blocks each has the fill of them all, moved to its own place in that: as long as all of them with what is between. */
+.bar[data-reveal][data-blocks] > [data-part="bar"] {
+  position: relative;
+  --between: calc(var(--high) * 0.4);
+}
+.bar[data-reveal][data-blocks] > * > [data-part="bar-fill"] {
+  --all: calc(var(--n) * 100% + (var(--n) - 1) * var(--between));
+  --before: calc(var(--i) * (100% + var(--between)) * -1);
+  --block: calc((100% - (var(--n) - 1) * var(--between)) / var(--n));
+  /* What of it comes after what this block shows. A little more when it is empty: that shows nothing then, also where it ends within a pixel. */
+  --rest: calc(
+    100% -
+    var(--i) *
+    (var(--block) + var(--between)) -
+    (clamp(0, var(--own), 1) * 1.05 - 0.05) *
+    var(--block)
+  );
+  position: absolute;
+  inset: 0 auto 0 var(--before);
+  width: var(--all);
+  height: auto;
+  transform: none;
+  clip-path: inset(0 var(--rest) 0 0);
+}
+.bar[data-reveal][data-cells][data-upright] [data-part="bar-fill"] {
+  mask: var(--cell) 0 100% / 100% calc(100% / var(--count));
+}
+.bar[data-reveal][data-blocks][data-upright] > * > [data-part="bar-fill"] {
+  inset: auto 0 var(--before);
+  width: auto;
+  height: var(--all);
+  clip-path: inset(var(--rest) 0 0);
+}
+/* A cell is a block then, with what is between them drawn in it. */
+.bar[data-reveal][data-cells][data-blocks] {
+  gap: 0;
+}
+.bar[data-reveal][data-cells][data-blocks] > [data-part="bar"] {
+  border-radius: 0;
+  --between: 0px;
+}
 /* The bar with its fill, seen through a line that waves: so it has the theme's own colours. */
 .stage.stage.stage .bar[data-wave] {
   --long: calc(var(--high) * 1.5);
@@ -109,6 +166,7 @@
     transition: mask-position 1s var(--flows, linear);
   }
   .bar:not([data-dragged]) [data-part="bar-fill"] {
-    transition: transform 0.4s var(--glides, ease);
+    transition: 0.4s var(--glides, ease);
+    transition-property: transform, clip-path;
   }
 }

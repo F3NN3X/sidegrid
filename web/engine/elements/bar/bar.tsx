@@ -44,12 +44,15 @@ export function BarElement({ spec, scope }: { spec: Bar; scope: Scope }) {
     const move = isWave ? waving(node) : undefined;
     return (look: Look) => {
       // A wave is a line, so nothing is made of cells there.
-      const [now, given, drawing] = [read(look), readState(look), isWave ? undefined : scope.worn(look)?.kit.bar()];
+      const outfit = scope.worn(look);
+      const [now, given, drawing] = [read(look), readState(look), isWave ? undefined : outfit?.kit.bar()];
+      const isRevealed = outfit?.whole.elements.bar?.reveal === true;
+      mark(node, "data-reveal", isRevealed ? "" : undefined);
       move?.(now.share);
       own?.show(now, look, name);
       update(node, fills, now, given);
       if (drawing) cells ??= new Cells(node, spec.upright === true, blocks);
-      cells?.wear(drawing);
+      cells?.wear(drawing, isRevealed ? outfit?.whole.palette : undefined);
       cells?.show(now.share, [given.find(isLoud) ?? now.state].filter(Boolean));
       scope.means(node, now.state, ...given);
     };
@@ -68,13 +71,18 @@ export function BarElement({ spec, scope }: { spec: Bar; scope: Scope }) {
       data-size={spec.size ?? "M"}
       data-upright={spec.upright ? "" : undefined}
       data-wave={isWave ? "" : undefined}
+      style={blocks ? ({ "--n": blocks } as CSSProperties) : undefined}
       ref={both(scope.write(start), command ? ends : undefined)}
     >
       {blocks ? (
         // Each is a small bar as the theme draws one, with its own part of what the whole is filled.
         Array.from({ length: blocks }, (_, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a block is only its place.
-          <div key={i} data-part="bar" style={{ "--own": `calc(var(--share, 0) * ${blocks} - ${i})` } as CSSProperties}>
+          <div
+            // biome-ignore lint/suspicious/noArrayIndexKey: a block is only its place.
+            key={i}
+            data-part="bar"
+            style={{ "--i": i, "--own": `calc(var(--share, 0) * ${blocks} - ${i})` } as CSSProperties}
+          >
             <div data-part="bar-fill" />
           </div>
         ))

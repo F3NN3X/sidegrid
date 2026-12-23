@@ -66,6 +66,11 @@ function whole(own: Drawing): Element {
   for (const { name, value } of attributes)
     if (/^(fill|stroke(?!-width)|opacity)/.test(name)) group.setAttribute(name, value);
   group.append(...childNodes);
+  // Our own icons are lines, and get theirs from the sheet. What only says how it is filled is no line, and would lose its small holes.
+  for (const one of group.querySelectorAll("path, rect, circle, ellipse, line, polyline, polygon")) {
+    const fill = one.closest("[fill]")?.getAttribute("fill") ?? "none";
+    if (fill !== "none" && !one.closest("[stroke]")) one.setAttribute("stroke", "none");
+  }
   return group;
 }
 

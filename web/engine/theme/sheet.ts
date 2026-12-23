@@ -232,6 +232,8 @@ function* rulesOf({ whole, palette, pictures, families, ground, card }: Sheet): 
       // The text on it can be read there, so on a key in the colour of the text its own can.
       ...(isGround && part === "alert" ? { "--ground": back[0] } : undefined),
     };
+    // What is seen of a fill that lies still has its corners: see data-reveal in bar.css.
+    if (part === "bar-fill" && rules["border-radius"]) rules["--ends"] = rules["border-radius"];
     const bold = isQuiet ? {} : bolder(style.text?.weight, plainWeight(styles, part), text);
     Object.assign(rules, bold);
     yield { order, rank, selector: selectors.join(", "), rules };

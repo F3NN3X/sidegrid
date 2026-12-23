@@ -10,3 +10,11 @@
   height: auto;
   transform: none;
 }
+/* Its colours are those of the whole scale, and this stretch of them is seen: see data-reveal in bar.css. */
+.range[data-reveal] > [data-part="bar-fill"] {
+  --room: calc(100% - var(--size));
+  inset-inline: 0;
+  clip-path: inset(
+    0 calc((1 - var(--to, 0)) * var(--room)) 0 calc(var(--from, 0) * var(--room)) round var(--ends, 0px)
+  );
+}

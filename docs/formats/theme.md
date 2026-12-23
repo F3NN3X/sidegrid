@@ -54,6 +54,13 @@ Bars at half the usual thickness. A gradient that fills a bar from its start to 
 { "elements": { "bar": { "thick": 0.5 } }, "styles": { "bar-fill": { "box": { "fill": { "gradient": ["accent", "my-pink"], "angle": 90 } } } } }
 ```
 
+A bar that goes from green to red over all of its length, so that half full is green and yellow. Without `reveal` the fill moves along with the value, and its end colour is seen however full the bar is. It holds for bars that stand, bars of blocks or cells, and ranges, and not for the meters of sound. Give a palette that wants one colour the same for all three:
+
+```json
+{ "elements": { "bar": { "reveal": true } },
+  "styles": { "bar-fill": { "box": { "fill": { "gradient": ["ok", "warning", "danger"], "angle": 90 } } } } }
+```
+
 A block of a timeline, and the line at the time it is now:
 
 ```json
@@ -83,7 +90,7 @@ An option that only palettes set. The user is not shown it:
   "palettes": [{ "id": "winter", "title": "Winter", "values": { "season": "winter" } }] }
 ```
 
-An icon of a theme's own (`icons/<name>.svg`) is drawn in the colour of the text beside it, whatever colour its file says, and has no gradients. `fill`, `opacity` and what `stroke` is, its ends and corners too, count on its `<svg>` as well. A `stroke-width` there does not: how thick the lines of all icons are is `width` under `icons`.
+An icon of a theme's own (`icons/<name>.svg`) is drawn in the colour of the text beside it, whatever colour its file says, and has no gradients. `fill`, `opacity` and what `stroke` is, its ends and corners too, count on its `<svg>` as well. A `stroke-width` there does not: how thick the lines of all icons are is `width` under `icons`. What has a `fill` and no `stroke` of its own, there or on its `<svg>`, gets no line round it.
 
 ## What moves in a drawing
 
@@ -476,6 +483,7 @@ Ready-made choices for the elements a theme doesn't draw itself.
 | --- | --- | --- | --- |
 | `style` | `solid` or `cells` | — | no |
 | `thick` | number (0.3 to 2) | How thick it is against the usual: 0.5 is half as thick. | no |
+| `reveal` | `true` or `false` | The fill lies still over the whole bar, and the value reveals it from its start: half full shows the first half of a gradient. Left out, the fill moves along with the value, so its end is always seen. | no |
 
 ## TrendStyle
 

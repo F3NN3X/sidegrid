@@ -1,6 +1,7 @@
 // A bar made of cells, as a theme draws one: the cell it draws is repeated along the bar. Those that are alike are one path with a pattern
 // each, so a long bar has no more nodes than a short one, and a value only moves where one kind ends and the next begins.
-import { type Drawing, ownIds } from "../../theme/drawing";
+import type { Palette } from "../../theme/colors";
+import { asPicture, type Drawing, ownIds } from "../../theme/drawing";
 import { underOf } from "../../theme/under";
 import { mark } from "../../write";
 
@@ -24,6 +25,8 @@ export class Cells {
   readonly #blocks?: number;
   readonly #sizes: ResizeObserver;
   #drawing: Drawing | undefined;
+  /** The theme's colours, when lit cells are cut out of the fill: see data-reveal in bar.css. */
+  #palette: Palette | undefined;
   #size = { width: 0, height: 0 };
   #count = 0;
   #now = { share: 0, words: ["unlit"] };
@@ -39,9 +42,9 @@ export class Cells {
   }
 
   /** Draws with this, or with nothing: then the bar is only filled. */
-  wear(drawing: Drawing | undefined) {
-    if (drawing === this.#drawing) return;
-    this.#drawing = drawing;
+  wear(drawing: Drawing | undefined, palette: Palette | undefined) {
+    if (drawing === this.#drawing && palette === this.#palette) return;
+    [this.#drawing, this.#palette] = [drawing, palette];
     this.#count = 0;
     this.#bar.toggleAttribute("data-cells", drawing !== undefined);
     if (!drawing) {
@@ -72,7 +75,27 @@ export class Cells {
     if (count === this.#count) return;
     this.#count = count;
     this.#draw(drawing, drawing.cell);
+    if (this.#palette) {
+      this.#bar.style.setProperty("--cell", this.#lit(drawing, this.#palette));
+      this.#bar.style.setProperty("--count", String(count));
+    }
     this.#put();
+  }
+
+  /** One that is lit, as a picture as it stands in the bar. */
+  #lit({ svg, width, height, ...drawing }: Drawing, palette: Palette): string {
+    const [x = 0, y = 0] = (svg.getAttribute("viewBox") ?? "").split(/[\s,]+/).map(Number);
+    const isUp = this.#isUpright;
+    const whole = made("svg", {
+      viewBox: isUp ? `0 0 ${height} ${width}` : `0 0 ${width} ${height}`,
+      preserveAspectRatio: "none",
+    }) as SVGSVGElement;
+    const turned = `${isUp ? `translate(0 ${width}) rotate(-90) ` : ""}translate(${-x} ${-y})`;
+    const inside = made("g", { transform: turned });
+    inside.append(...svg.cloneNode(true).childNodes);
+    whole.append(inside);
+    const size = isUp ? { width: height, height: width } : { width, height };
+    return asPicture({ ...drawing, ...size, svg: whole }, palette, ["lit", "normal"]);
   }
 
   #draw({ svg, width, height }: Drawing, cell: Element) {
@@ -122,6 +145,7 @@ export class Cells {
     const full = Math.floor(filled + 0.001);
     const part = filled - full > 0.001 ? filled - full : 0;
     const from = full + (part > 0 ? 1 : 0);
+    if (this.#palette) this.#bar.style.setProperty("--lit", String((full + (part >= 0.5 ? 1 : 0)) / count));
     const top = Math.ceil(this.#peak * count - 0.001) - 1;
     const hasPeak = isKnown && top >= from;
     const meant = words.length > 0 ? words : ["normal"];

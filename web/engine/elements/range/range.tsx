@@ -15,6 +15,7 @@ export function RangeElement({ spec, scope }: { spec: Range; scope: Scope }) {
       scope.states(spec.state),
     ];
     return (look: Look) => {
+      mark(node, "data-reveal", scope.worn(look)?.whole.elements.bar?.reveal ? "" : undefined);
       const all = ends.map((read) => read(look));
       const [from, to, low, high] = all.map((one) => (typeof one.value === "number" ? one.value : undefined));
       const isKnown = from !== undefined && to !== undefined && low !== undefined && high !== undefined && high > low;
