@@ -13,15 +13,22 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # The two rows of `npm run check`, each on a machine of its own.
+  # The parts of `npm run check`, each on a machine of its own. The browser run on one alone took as long as all the rest together, and what
+  # it tests was late now and then because of that.
   row:
-    name: ${{ matrix.row }}
+    name: ${{ matrix.row }}${{ matrix.part && format(' {0}', matrix.part) }}
     runs-on: windows-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        row: [web, rust]
+        include:
+          - row: web
+          - row: rust
+          - { row: browser, part: 1/4 }
+          - { row: browser, part: 2/4 }
+          - { row: browser, part: 3/4 }
+          - { row: browser, part: 4/4 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -30,13 +37,14 @@ jobs:
           cache: npm
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: ${{ matrix.row }}
+          # The parts of the browser run build the same.
+          shared-key: ${{ matrix.row }}
           # GitHub keeps 10 GB. One from each pull request pushes out that of main, and then everybody builds from nothing.
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && (!matrix.part || matrix.part == '1/4') }}
       - run: npm ci
-      - if: matrix.row == 'web'
+      - if: matrix.row == 'browser'
         run: npx playwright install chromium
-      - run: npm run check -- ${{ matrix.row }}
+      - run: npm run check -- ${{ matrix.row }} ${{ matrix.part }}
 
   # The name is what the rule on main requires.
   check:

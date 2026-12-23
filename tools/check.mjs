@@ -1,7 +1,7 @@
 // The one check, here and on GitHub: types, lint, tests, build, a short browser run, the desktop app and the built-in packages.
 // The web and the Rust steps don't need each other, so the two rows run side by side. Every step runs also after one
-// failed. Prints a summary, and exits 1 when anything failed. `npm run check -- web` or `rust` runs only that row: on GitHub each has a
-// machine of its own.
+// failed. Prints a summary, and exits 1 when anything failed. `npm run check -- web`, `browser` or `rust` runs only that part: on GitHub each
+// has a machine of its own, and the browser run several: `npm run check -- browser 2/4` is the second quarter of it.
 import { spawn } from "node:child_process";
 
 const ROWS = {
@@ -14,8 +14,8 @@ const ROWS = {
     ["lint", "npx biome ci --error-on-warnings"],
     ["tests", "npx vitest run --dir web --reporter=dot && npx vitest run --root tools --reporter=dot"],
     ["build", "npm run build --silent"],
-    ["browser", "npx playwright test"],
   ],
+  browser: [["browser", "npx playwright test"]],
   rust: [
     ["rust format", "cargo fmt --all --check"],
     ["rust lint", "cargo clippy --workspace --all-targets --locked --quiet -- -D warnings"],
@@ -23,10 +23,17 @@ const ROWS = {
     ["packages", "cargo run -q --locked -p sidegrid-cli -- check builtin --strict"],
   ],
 };
-const [only] = process.argv.slice(2);
+const [only, part] = process.argv.slice(2);
 if (only && !Object.hasOwn(ROWS, only)) {
   console.error(`There is no ${only}. There are: ${Object.keys(ROWS).join(", ")}.`);
   process.exit(1);
+}
+if (part) {
+  if (only !== "browser" || !/^\d+\/\d+$/.test(part)) {
+    console.error("Only the browser run has parts, such as: browser 2/4.");
+    process.exit(1);
+  }
+  ROWS.browser = [["browser", `npx playwright test --shard=${part}`]];
 }
 
 /** Runs one step and prints its output in one piece, so the two rows don't mix. */
@@ -55,7 +62,11 @@ async function row(steps) {
   return results;
 }
 
-const results = (await Promise.all((only ? [ROWS[only]] : Object.values(ROWS)).map(row))).flat();
+// The browser run draws what the web steps built.
+const build = ROWS.web.at(-1);
+const alone = only === "browser" ? [build, ...ROWS.browser] : ROWS[only];
+const rows = only ? [alone] : [[...ROWS.web, ...ROWS.browser], ROWS.rust];
+const results = (await Promise.all(rows.map(row))).flat();
 
 console.log("\nsummary");
 for (const { name, ok, seconds } of results)

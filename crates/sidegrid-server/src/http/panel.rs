@@ -27,6 +27,8 @@ type App = State<Arc<Shared>>;
 const MOST_PAGES: usize = 4;
 /// What waits for a page that takes nothing. With more it has missed too much, and every finger ends.
 const MOST_WAITING: usize = 500;
+/// A finger that goes along is told once in so much of its own time to a page that is late, and not every place it was at.
+const APART: Duration = Duration::from_millis(50);
 /// How often it is looked whether the display's panel is another one, or none.
 const LOOK: Duration = Duration::from_secs(1);
 /// It says something at least this often.
@@ -77,12 +79,21 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// What a finger did, and when: of places that were put together the last and the first.
+struct Did {
+    finger: Finger,
+    at: Duration,
+    since: Duration,
+}
+
 /// What a page wasn't told yet.
 #[derive(Default)]
 struct Waits {
     /// It comes before the fingers: with it all that were there are gone.
     state: Option<Value>,
-    fingers: Vec<Finger>,
+    fingers: Vec<Did>,
+    /// Nothing else was until then.
+    at: Option<Duration>,
 }
 
 #[derive(Default)]
@@ -95,20 +106,31 @@ impl Page {
     fn state(&self, state: Option<Value>) {
         *lock(&self.waits) = Waits {
             state,
-            fingers: Vec::new(),
+            ..Waits::default()
         };
         self.news.notify_one();
     }
 
-    fn fingers(&self, fingers: &[Finger], now: Option<Value>) {
+    fn at(&self, at: Duration) {
+        lock(&self.waits).at = Some(at);
+        self.news.notify_one();
+    }
+
+    fn fingers(&self, fingers: &[Finger], at: Duration, now: Option<Value>) {
         let mut waits = lock(&self.waits);
-        for finger in fingers {
-            let last = waits.fingers.iter_mut().rev().find(|f| f.id == finger.id);
-            match last {
-                // Only where it is now counts.
-                Some(last) if last.is == Is::Move && finger.is == Is::Move => *last = *finger,
-                _ => waits.fingers.push(*finger),
-            }
+        // The time alone can have been told already.
+        waits.at = Some(at);
+        for &finger in fingers {
+            let mut all = waits.fingers.iter();
+            let before = all.rposition(|did| did.finger.id == finger.id);
+            let before = before.filter(|&i| {
+                let last = &waits.fingers[i];
+                let is_move = last.finger.is == Is::Move && finger.is == Is::Move;
+                is_move && at.saturating_sub(last.since) < APART
+            });
+            // Only where it is now counts. It goes to the end, so that nothing is told before what was earlier.
+            let since = before.map_or(at, |i| waits.fingers.remove(i).since);
+            waits.fingers.push(Did { finger, at, since });
         }
         let is_late = waits.fingers.len() > MOST_WAITING;
         drop(waits);
@@ -120,15 +142,16 @@ impl Page {
     }
 
     fn take(&self) -> Vec<Value> {
-        let Waits { state, fingers } = std::mem::take(&mut *lock(&self.waits));
+        let Waits { state, fingers, at } = std::mem::take(&mut *lock(&self.waits));
+        let ms = |at: Duration| at.as_millis() as u64;
         let word = |is| match is {
             Is::Down => "down",
             Is::Move => "move",
             Is::Up => "up",
         };
-        let one = |f: Finger| value!({ "id": f.id, "is": word(f.is), "x": f.x, "y": f.y });
+        let one = |Did { finger: f, at, .. }| value!({ "id": f.id, "is": word(f.is), "x": f.x, "y": f.y, "ms": ms(at) });
         let fingers: Vec<_> = fingers.into_iter().map(one).collect();
-        let fingers = (!fingers.is_empty()).then(|| value!({ "fingers": fingers }));
+        let fingers = at.map(|at| value!({ "fingers": fingers, "ms": ms(at) }));
         state.into_iter().chain(fingers).collect()
     }
 }
@@ -143,6 +166,8 @@ struct Now {
     /// Counts the readers: what one says that another took the place of is dropped.
     turn: u64,
     state: Option<Goes>,
+    /// When what it says next was, by its own clock.
+    at: Duration,
     size: [Option<f64>; 2],
     pages: Vec<Arc<Page>>,
 }
@@ -189,9 +214,15 @@ impl Line {
                 now.state = Some(state);
                 now.tell();
             }
+            Told::At(at) => {
+                now.at = at;
+                if let Some(page) = now.pages.last() {
+                    page.at(at);
+                }
+            }
             Told::Fingers(fingers) => {
                 if let Some(page) = now.pages.last() {
-                    page.fingers(&fingers, now.told());
+                    page.fingers(&fingers, now.at, now.told());
                 }
             }
         }
@@ -248,6 +279,7 @@ impl Panels {
                 now: Mutex::new(Now {
                     turn: 0,
                     state: None,
+                    at: Duration::ZERO,
                     size: panel.size,
                     pages: Vec::new(),
                 }),

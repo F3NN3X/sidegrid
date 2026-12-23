@@ -11,9 +11,11 @@ use std::sync::mpsc::{RecvTimeoutError, channel};
 use std::time::{Duration, Instant};
 use std::{env, fs, io, thread};
 
-/// A picture that isn't there after so long never comes. Most take one to four seconds. What is only measured takes as long as it says
-/// something in that time.
+/// A page that says nothing for so long never comes to an end. Most take one to four seconds in all, and one on a slow or busy PC many times
+/// that: so it counts from the last thing it said.
 const LONGEST: Duration = Duration::from_secs(25);
+/// Nor one that goes on saying something for so long, when its picture is wanted.
+const IN_ALL: Duration = Duration::from_secs(300);
 /// How long a file of a scratch folder may be held by something else.
 const HELD: Duration = Duration::from_secs(15);
 /// How often it is looked whether somebody pressed Ctrl+C.
@@ -184,17 +186,19 @@ fn try_draw(edge: &Path, page: &Page) -> io::Result<Drawn> {
         }
         Some(())
     });
-    let mut since = Instant::now();
+    let began = Instant::now();
+    let mut since = began;
     let (mut now, mut told) = (START.to_string(), None::<Value>);
     let mut has_ended = false;
     loop {
         match lines.recv_timeout(LOOK) {
-            Ok((true, what)) => told = serde_json::from_str(&what).ok(),
+            Ok((true, what)) => {
+                told = serde_json::from_str(&what).ok();
+                since = Instant::now();
+            }
             Ok((false, what)) => {
                 now = what;
-                if page.to.is_none() {
-                    since = Instant::now();
-                }
+                since = Instant::now();
             }
             // Nobody holds the other end any more: all of it is read.
             Err(RecvTimeoutError::Disconnected) => break,
@@ -204,7 +208,7 @@ fn try_draw(edge: &Path, page: &Page) -> io::Result<Drawn> {
         if is_stopped() {
             return Ok(Drawn::Stopped);
         }
-        if since.elapsed() > LONGEST {
+        if since.elapsed() > LONGEST || (page.to.is_some() && began.elapsed() > IN_ALL) {
             // The page never said a word, so it isn't the package's fault.
             if now == START {
                 return Ok(Drawn::Failed("Edge never came to the page".to_string()));

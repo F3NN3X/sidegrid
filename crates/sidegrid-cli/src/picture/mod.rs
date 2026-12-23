@@ -21,8 +21,13 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::thread;
 
-/// So many are drawn side by side.
+/// So many are drawn side by side at most, and no more than half of the processors: each is a whole browser.
 const AT_ONCE: usize = 4;
+
+fn at_once() -> usize {
+    let processors = thread::available_parallelism().map_or(1, |n| n.get());
+    (processors / 2).clamp(1, AT_ONCE)
+}
 
 /// The page they are drawn on, whole.
 fn page() -> Result<Cow<'static, str>, String> {
@@ -39,7 +44,7 @@ fn drawn(edge: &Path, page: &str, jobs: &[Job], out: Option<&Path>) -> Vec<Drawn
     let next = AtomicUsize::new(0);
     let done = Mutex::new(Vec::new());
     thread::scope(|scope| {
-        for _ in 0..AT_ONCE.min(jobs.len()) {
+        for _ in 0..at_once().min(jobs.len()) {
             scope.spawn(|| {
                 loop {
                     let i = next.fetch_add(1, Ordering::Relaxed);

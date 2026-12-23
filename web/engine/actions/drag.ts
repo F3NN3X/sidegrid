@@ -194,7 +194,7 @@ export class Drag implements Touched {
       this.#set(stepped(scale.low + Math.min(Math.max(share, 0), 1) * (scale.high - scale.low), scale), scale);
     };
     const begin = () => {
-      clearTimeout(timer);
+      leave?.();
       // What was set before stays under the finger, however long that holds still.
       clearTimeout(this.#timer);
       isMeant = true;
@@ -202,7 +202,7 @@ export class Drag implements Touched {
       follow(node, true);
       put();
     };
-    const timer = fingers.isHoldTaken ? undefined : setTimeout(begin, RESTS);
+    const leave = fingers.isHoldTaken ? undefined : fingers.after(RESTS, begin);
     return {
       isUsed: () => isMeant,
       move: (to) => {
@@ -217,7 +217,7 @@ export class Drag implements Touched {
         return true;
       },
       end: (how: End, say?: string) => {
-        clearTimeout(timer);
+        leave?.();
         if (how === "up" && !isMeant) begin();
         pressed(node, false);
         follow(node, false);

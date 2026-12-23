@@ -54,6 +54,18 @@ export interface Holds {
   at?(point: Point): Hold | undefined;
 }
 
+/** Runs it when a finger was there for so many ms. Gives how to let that be. */
+export type After = (ms: number, run: () => void) => () => void;
+const byPage: After = (ms, run) => {
+  const timer = setTimeout(run, ms);
+  return () => clearTimeout(timer);
+};
+/**
+ * For a finger that comes down with this event: how long it is there is known by another clock than the page's. On a busy page a timer can
+ * run out before it is heard that the finger went long ago.
+ */
+export const clocks = new WeakMap<Event, After>();
+
 interface Down {
   node: Element;
   press: Press;
@@ -91,13 +103,15 @@ export class Fingers {
   /** The fingers that did something, until all have heard that they went: also those whose press is over. */
   readonly #used = new Set<number>();
   readonly #swiped = new Map<Element, Swiped>();
-  #held: { id: number; from: Point; hold: Hold; since: number; timer: ReturnType<typeof setTimeout> } | undefined;
+  #held: { id: number; from: Point; hold: Hold; since: number; leave: () => void } | undefined;
   holds: Holds = {};
   readonly #heard = new Set<(path: EventTarget[]) => void>();
   /** Where what a key has to say is written: over everything on the page. */
   layer: HTMLElement | null = null;
   /** How they are read on this display. */
   tuning = USUAL;
+  /** For the finger that comes down now: what is to be done when it was there for a while. */
+  after = byPage;
   /** When it was touched last, by the page's own clock. */
   last = Number.NEGATIVE_INFINITY;
   /** Nobody can press anything now. A finger that comes down does nothing at all, also when that is over before it goes. */
@@ -149,22 +163,22 @@ export class Fingers {
     return this.#held !== undefined;
   }
 
-  #hold(id: number, from: Point) {
+  #hold(id: number, from: Point, since: number) {
     const hold = this.holds.at?.(from);
     if (!hold) return;
-    const timer = setTimeout(() => {
+    const leave = this.after(hold.lasts, () => {
       this.#held = undefined;
       if (this.#down.get(id)?.press.isUsed()) return hold.leave();
       this.#end(id, "away");
       this.#used.add(id);
       hold.run();
-    }, hold.lasts);
-    this.#held = { id, from, hold, since: performance.now(), timer };
+    });
+    this.#held = { id, from, hold, since, leave };
     hold.begin();
   }
 
   #leave() {
-    clearTimeout(this.#held?.timer);
+    this.#held?.leave();
     this.#held?.hold.leave();
     this.#held = undefined;
   }
@@ -203,14 +217,16 @@ export class Fingers {
     return found && touched && [found, touched];
   }
 
-  #start(id: number, path: EventTarget[], from: Point, isTyped: boolean) {
+  #start(id: number, event: Event, from: Point, isTyped: boolean) {
+    const path = event.composedPath();
     this.last = performance.now();
+    this.after = clocks.get(event) ?? byPage;
     this.#used.delete(id);
     if (this.isShut) return void this.#used.add(id);
     for (const heard of this.#heard) heard(path);
     // Another finger, and it is no hold any more.
     this.#leave();
-    if (!isTyped) this.#hold(id, from);
+    if (!isTyped) this.#hold(id, from, event.timeStamp);
     const at = this.#at(path, isTyped ? undefined : from);
     // A second finger on the same key changes nothing.
     if (!at || [...this.#down.values()].some(({ node }) => node === at[0])) return;
@@ -236,7 +252,7 @@ export class Fingers {
     const of = ({ clientX: x, clientY: y }: PointerEvent): Point => ({ x, y });
     listen<PointerEvent>(host, "pointerdown", (event) => {
       if (event.button !== 0) return;
-      this.#start(event.pointerId, event.composedPath(), of(event), false);
+      this.#start(event.pointerId, event, of(event), false);
     });
     // On the window: what the finger came down on can be gone by now, and a mouse can leave the page.
     listen<PointerEvent>(window, "pointermove", (event) => this.#move(event.pointerId, of(event)), true);
@@ -248,7 +264,7 @@ export class Fingers {
         const held = this.#held?.id === event.pointerId ? this.#held : undefined;
         if (held) this.#leave();
         // Whoever held it as long as a hold is didn't mean a tap under it. What was moved there already stays as it is.
-        const isLong = held && !this.isUsed(held.id) && performance.now() - held.since >= this.tuning.hold;
+        const isLong = held && !this.isUsed(held.id) && event.timeStamp - held.since >= this.tuning.hold;
         this.#end(event.pointerId, isLong ? "away" : "up");
       },
       true,
@@ -265,7 +281,7 @@ export class Fingers {
       const path = event.composedPath();
       if (!isKey(event) || !path.some((one) => this.#all.has(one as Element))) return;
       event.preventDefault();
-      if (!event.repeat && !this.#down.has(TYPED)) this.#start(TYPED, path, { x: 0, y: 0 }, true);
+      if (!event.repeat && !this.#down.has(TYPED)) this.#start(TYPED, event, { x: 0, y: 0 }, true);
     });
     listen<KeyboardEvent>(
       window,
@@ -285,6 +301,7 @@ export class Fingers {
       if (event.detail !== 0 || this.isShut) return;
       const at = this.#at(event.composedPath());
       this.last = performance.now();
+      this.after = byPage;
       at?.[1].start({ x: 0, y: 0 }, true)?.end("up");
     });
     // A finger that is held would open the browser's own menu, and be taken away.

@@ -10,6 +10,9 @@ const { PICTURES } = process.env;
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
 const FROM = "http://pictures.test";
 
+// Each takes minutes on GitHub, where the browser run is shared out over several machines.
+test.describe.configure({ mode: "parallel" });
+
 let built;
 test.beforeAll(async () => {
   // It asks cargo for the themes, which waits for as long as the Rust steps of the check build something.

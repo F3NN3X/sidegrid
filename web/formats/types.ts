@@ -9660,7 +9660,7 @@ export interface WirePairing {
   screen?: PartName;
 }
 /**
- * GET /api/panel: what the touchscreen of a display says that Sidegrid reads over USB, as server-sent events without a name. Only for a page on this PC with that display's key. Each has a state, or fingers. When there is nothing to say, a line that begins with a colon says that the connection is still there.
+ * GET /api/panel: what the touchscreen of a display says that Sidegrid reads over USB, as server-sent events without a name. Only for a page on this PC with that display's key. Each has a state, or fingers with a time. When there is nothing to say, a line that begins with a colon says that the connection is still there.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WirePanel".
@@ -9680,9 +9680,13 @@ export interface WirePanel {
   width?: number;
   height?: number;
   /**
-   * What fingers did, in that order.
+   * What fingers did, in that order. Always with ms, and empty where only that is new.
    */
   fingers?: WirePanelFinger[];
+  /**
+   * With fingers: nothing else was until then, by the same clock. It goes on as long as a finger is there, also one that lies still, and for a moment after.
+   */
+  ms?: number;
 }
 export interface WirePanelFinger {
   /**
@@ -9695,6 +9699,10 @@ export interface WirePanelFinger {
    */
   x: number;
   y: number;
+  /**
+   * When, by the touchscreen's own clock. How long a finger was there is only known by this: what is said can come late.
+   */
+  ms: number;
 }
 /**
  * GET /api/parts: every widget, theme, screen and command there is. Those that come with Sidegrid, those of the packages that can be used, and the user's own.

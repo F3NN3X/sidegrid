@@ -22,6 +22,9 @@ const LATER: Duration = Duration::from_secs(5);
 const LAST: Duration = Duration::from_secs(60);
 /// A touchscreen reports about a hundred times a second as long as a finger is on it, also one that lies still.
 const SILENT: Duration = Duration::from_secs(2);
+/// How often the time is told while a finger is there that says nothing, and how long that goes on after the last one went.
+const TELLS: Duration = Duration::from_millis(20);
+const AFTER: Duration = Duration::from_millis(100);
 /// The longest a reader waits for the one before it to let its touchscreen go.
 const MOMENT: Duration = Duration::from_secs(1);
 /// So many times nothing at all in no time is a device that fails, and would take a whole core.
@@ -248,7 +251,9 @@ fn read(
     let connected = || hear(Told::State(State::Connected));
     connected();
     *said = Some(State::Connected);
-    let (began, mut heard, mut empty) = (Instant::now(), Instant::now(), 0);
+    let (began, mut heard, mut empty) = (reports.began(), Instant::now(), 0);
+    // The time that was told last, and until when it is told though no finger is there. Not until it is that late: this may be late itself.
+    let (mut told, mut ends) = (Duration::ZERO, Duration::ZERO);
     // Those that whoever hears of them has, and those that nobody has any more though they may still be on the glass.
     let (mut down, mut stale) = (HashSet::new(), HashSet::new());
     while !steer.ends_within(Duration::ZERO) {
@@ -265,7 +270,9 @@ fn read(
             connected();
         }
         let asked = Instant::now();
-        let report = match reports.next(WAIT) {
+        let is_there = !down.is_empty() || told < ends;
+        let wait = if is_there { TELLS } else { WAIT };
+        let report = match reports.next(wait) {
             Ok(report) => report,
             Err(why) => return Some(why),
         };
@@ -275,14 +282,25 @@ fn read(
             if empty > EMPTY {
                 return wrong(NOISE);
             }
+            if is_there && !is_early {
+                // Waiting can take longer than that, and then something may have come since.
+                let until = Instant::now().min(asked + wait);
+                told = until.saturating_duration_since(began);
+                hear(Told::At(told));
+            }
             continue;
         };
         empty = 0;
-        if !is_whole(&about, &layout, &report) {
+        let at = report.at.saturating_duration_since(began);
+        if !is_whole(&about, &layout, &report.bytes) {
+            if is_there {
+                told = at;
+                hear(Told::At(at));
+            }
             continue;
         }
         heard = Instant::now();
-        let mut fingers = fingers(pipeline.feed(began.elapsed(), &report));
+        let mut fingers = fingers(pipeline.feed(at, &report.bytes));
         fingers.retain(|finger| {
             let is_stale = stale.contains(&finger.id);
             if is_stale && finger.is == Is::Up {
@@ -290,7 +308,12 @@ fn read(
             }
             !is_stale
         });
+        if is_there || !fingers.is_empty() {
+            told = at;
+            hear(Told::At(at));
+        }
         for finger in &fingers {
+            ends = at + AFTER;
             match finger.is {
                 Is::Up => _ = down.remove(&finger.id),
                 _ => _ = down.insert(finger.id),

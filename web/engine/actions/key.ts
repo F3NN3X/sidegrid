@@ -113,18 +113,18 @@ export class Key implements Touched {
     const isAsked = held !== undefined && (hold ? hold.needs === "hold" : true);
     const lasts = this.#fingers.tuning.hold + (isAsked ? SURE : 0);
     if (isAsked) this.#marks.show("hold", { lasts });
-    const timer =
+    const leave =
       held &&
-      setTimeout(() => {
+      this.#fingers.after(lasts, () => {
         isDone = true;
         this.#marks.clear();
         if (hold?.needs === "twice") this.#wait(hold, "twice");
         else void this.#run(held, isAsked);
-      }, lasts);
+      });
     return {
       isUsed: () => isDone,
       end: (how: End, say?: string) => {
-        clearTimeout(timer);
+        leave?.();
         if (isDone) return;
         this.#marks.clear();
         // Whoever has the finger there still hears that it came to nothing.
@@ -180,11 +180,11 @@ export class Key implements Touched {
       up ??= pressKey(said, connection, deck, key);
     };
     const rests = this.#fingers.swiped(this.#node) ? RESTS_IN_SWIPE : RESTS;
-    const timer = this.#fingers.isHoldTaken ? undefined : setTimeout(down, rests);
+    const leave = this.#fingers.isHoldTaken ? undefined : this.#fingers.after(rests, down);
     return {
       isUsed: () => up !== undefined,
       end: (how, say) => {
-        clearTimeout(timer);
+        leave?.();
         if (how === "up") down();
         else if (how === "lost" && say) this.#marks.show("failed", { say });
         up?.();
