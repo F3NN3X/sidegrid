@@ -5,26 +5,28 @@ import { Choice } from "../../ui/choice.tsx";
 import { Entry } from "../../ui/list.tsx";
 import { Empty, Note } from "../../ui/note.tsx";
 import { Segments } from "../../ui/segments.tsx";
-import { type Around, useAround } from "../draw/around.ts";
+import { type Around, useAround, withScreensNow } from "../draw/around.ts";
 import { wornOn } from "../draw/one.ts";
 import { lastOpen, ownOf } from "../draw/own.ts";
-import { placesOfWidget, unsureOf } from "../draw/used.ts";
+import { asUse, placesOfWidget, unsureOf } from "../draw/used.ts";
+import { forget, remove, takeBack, useDeleted } from "../files/deleted.ts";
 import { idOf } from "../files/own.ts";
 import { MINE } from "../files/whole.ts";
 import { go, replace } from "../frame/address.ts";
 import { DeletedNotes } from "../frame/deleted-notes.tsx";
+import { ExportDialog } from "../frame/export/file-menu.tsx";
 import { Layout } from "../frame/layout.tsx";
 import { say } from "../frame/messages.tsx";
 import type { SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
+import { DeleteQuestion } from "../pick/delete/question.tsx";
 import { brokenOf, type Origin, OWN, originOf, type Shown, widgetsOf } from "../pick/widget/kinds.ts";
 import { Shelf } from "../pick/widget/shelf.tsx";
 import type { Thing } from "../pick/widget/thing.ts";
 import { BrokenOwn, WidgetDetails } from "./details.tsx";
-import { forget, remove, takeBack, useDeleted } from "./own.ts";
 import { PutQuestion } from "./put.tsx";
-import { CopyQuestion, DeleteQuestion } from "./questions.tsx";
+import { CopyQuestion } from "./questions.tsx";
 import styles from "./widgets.module.css";
 
 /** Every widget there is, drawn with the user's values. The address says which kind of them: `#widgets/Games`. */
@@ -49,6 +51,7 @@ const PLAIN = { theme: "sidegrid/classic" };
 type Question =
   | { is: "copy"; name: string; title: string }
   | { is: "delete"; name: string; title: string; seen: Around }
+  | { is: "export"; name: string }
   | { is: "put"; thing: Thing };
 
 interface AllProps {
@@ -73,7 +76,7 @@ function All({ around, asked: address, brought }: AllProps) {
     choose(brought);
     replace("widgets");
   }, [brought]);
-  const deleted = useDeleted();
+  const deleted = useDeleted("widgets");
   const middle = useRef<HTMLDivElement>(null);
 
   // One whose file can't be read can't be drawn on, and Edit doesn't open it either.
@@ -119,7 +122,7 @@ function All({ around, asked: address, brought }: AllProps) {
   const deleteIt = async (name: string, title: string, seen: Around) => {
     ask(undefined);
     setFailed(undefined);
-    const why = await remove(name, title, seen);
+    const why = await remove("widgets", name, title, seen);
     // The details give the focus back to the tile, which can be far down. Only after that is what was said brought into view.
     flushSync(() => {
       setFailed(why);
@@ -127,10 +130,15 @@ function All({ around, asked: address, brought }: AllProps) {
     });
     middle.current?.closest("main")?.scrollTo(0, 0);
   };
-  const askDelete = (name: string, title: string) => {
-    const isUsed = placesOfWidget(around, name).length > 0 || unsureOf(around).length > 0;
-    if (isUsed) ask({ is: "delete", name, title, seen: around });
-    else void deleteIt(name, title, around);
+  const askDelete = async (name: string, title: string) => {
+    const seen = await withScreensNow(around);
+    if (!seen) {
+      setFailed(`${title} isn't deleted. The server doesn't answer.`);
+      return middle.current?.closest("main")?.scrollTo(0, 0);
+    }
+    const isUsed = placesOfWidget(seen, name).length > 0 || unsureOf(seen).length > 0;
+    if (isUsed) ask((open) => open ?? { is: "delete", name, title, seen });
+    else void deleteIt(name, title, seen);
   };
   const bringBack = async (one: Parameters<typeof takeBack>[0]) => {
     const back = await takeBack(one);
@@ -182,7 +190,8 @@ function All({ around, asked: address, brought }: AllProps) {
               name={drawnFor}
               onPut={(thing) => ask({ is: "put", thing })}
               onCopy={() => ask({ is: "copy", name: own.name, title: own.title })}
-              onDelete={() => askDelete(own.name, own.title)}
+              onExport={() => ask({ is: "export", name: own.name })}
+              onDelete={() => void askDelete(own.name, own.title)}
               onClose={() => choose(null)}
             />
           )
@@ -201,7 +210,7 @@ function All({ around, asked: address, brought }: AllProps) {
               <b>These of yours can't be used now:</b>
               <ul className={styles.broken}>
                 {brokenOwn.map((name) => (
-                  <BrokenOwn key={name} {...{ name, around }} onDelete={() => askDelete(name, idOf(name))} />
+                  <BrokenOwn key={name} {...{ name, around }} onDelete={() => void askDelete(name, idOf(name))} />
                 ))}
               </ul>
             </Note>
@@ -281,10 +290,15 @@ function All({ around, asked: address, brought }: AllProps) {
       {question?.is === "copy" && (
         <CopyQuestion {...question} around={around} onMade={copied} onClose={() => ask(undefined)} />
       )}
+      {question?.is === "export" && (
+        <ExportDialog what={{ kind: "widget", name: question.name }} onClose={() => ask(undefined)} />
+      )}
       {question?.is === "delete" && (
         <DeleteQuestion
-          {...question}
-          around={around}
+          title={question.title}
+          around={question.seen}
+          uses={placesOfWidget(question.seen, question.name).map(asUse)}
+          say="These have it. Its cards stay there and show nothing until it is back."
           onYes={() => void deleteIt(question.name, question.title, question.seen)}
           onNo={() => ask(undefined)}
         />

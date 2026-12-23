@@ -8849,13 +8849,13 @@ export interface WireCopySize {
   height: number;
 }
 /**
- * POST /api/export: puts a screen, a page or a theme of the user's own into a package, with all of theirs that it uses.
+ * POST /api/export: puts a screen, a page, a theme or a widget of the user's own into a package, with all of theirs that it uses.
  *
  * This interface was referenced by `Formats`'s JSON-Schema
  * via the `definition` "WireMakeExport".
  */
 export interface WireMakeExport {
-  kind: "screen" | "theme";
+  kind: "screen" | "theme" | "widget";
   /**
    * As a screen names it: mine/desk, or sidegrid/classic for a theme with the user's changes.
    */

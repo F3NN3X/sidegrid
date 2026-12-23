@@ -190,6 +190,21 @@ impl Doc {
         }
     }
 
+    /// What the user changed in it, when it is a theme of theirs: that goes and comes back with it.
+    pub fn changes(&self) -> Option<Self> {
+        let is_theme = self.kind == Kind::Themes;
+        let id = is_theme.then(|| format!("mine/{}", self.id()))?;
+        Self::new(Kind::Changes, Some(&id)).ok()
+    }
+
+    /// Whether it says what was changed in a theme of the user's that isn't there.
+    pub fn is_of_no_theme(&self, root: &Path) -> bool {
+        let theme = self.id().strip_prefix("mine/");
+        let theme = theme.filter(|_| self.kind == Kind::Changes);
+        let theme = theme.and_then(|id| Self::new(Kind::Themes, Some(id)).ok());
+        theme.is_some_and(|theme| disk::is_missing(&theme.whole(root)))
+    }
+
     /// What is used when there is no file.
     pub fn default(&self) -> Option<Value> {
         match self.kind {

@@ -1,22 +1,34 @@
 //! What the user threw away, in `state/trash/<time>/`, for 30 days.
-use super::{Doc, disk};
+use super::{Doc, Kind, disk};
 use crate::clock;
 use std::io;
 use std::path::{Path, PathBuf};
 
 pub const FOLDER: &str = "state/trash";
 
-/// Moves it there, with everything in its folder.
-pub fn put(root: &Path, doc: &Doc) -> io::Result<()> {
+/// Moves it there, with everything in its folder. Gives the folder it is in now.
+pub fn put(root: &Path, doc: &Doc) -> io::Result<PathBuf> {
     let top = root.join(FOLDER);
     let folder = disk::new_folder(root, &top, &clock::stamp(clock::now()), "")?;
+    put_in(root, &folder, doc)?;
+    Ok(folder)
+}
+
+/// The same into the folder of what went before it.
+pub fn put_in(root: &Path, folder: &Path, doc: &Doc) -> io::Result<()> {
     let whole = doc.whole(root);
     let end = whole.extension().map_or("", |_| ".json");
     let to = folder.join(doc.kind.word());
     let to = to.join(format!("{}{end}", doc.id()));
     disk::take(root, &whole, &to).inspect_err(|_| {
-        disk::remove_empty(&top, to.parent().unwrap_or(&folder));
+        disk::remove_empty(&root.join(FOLDER), to.parent().unwrap_or(folder));
     })
+}
+
+/// What the user had changed in the theme that lies there.
+pub fn changes_with(whole: &Path) -> Option<PathBuf> {
+    let folder = whole.parent()?.parent()?.join(Kind::Changes.word());
+    Some(folder.join(format!("mine/{}.json", whole.file_name()?.to_str()?)))
 }
 
 /// The one of this kind that was thrown away in this version: where it is, and its document. Several can have the same document and other

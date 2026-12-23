@@ -331,6 +331,27 @@ it("offers what wasn't saved of a deleted screen to a new one with its name, and
   }
 });
 
+it("offers what was changed in a deleted theme, and gives another one with its name nothing of it", async () => {
+  const none = { title: "None", pages: [] } as unknown as Screen;
+  const open = () => new Files(server, new Unsaved(storage, undefined)).open("screens", "desk", none);
+  server.doc = undefined;
+  const doc = open();
+  await stands(doc, "saved");
+  server.next = () => answer(409, { error: { code: "no-theme", say: "It was deleted." } });
+  doc.change((now) => ({ ...now, title: "Mine" }));
+  await soon(() => expect(doc.state()).toMatchObject({ is: "saved", hasOld: true, canUndo: false }));
+  expect(server.sent).toBe(1);
+  // Another one with its name, for this window and for the next.
+  server.put(() => ({ ...none, pages: start.pages }));
+  doc.told(server.version());
+  const next = open();
+  for (const one of [doc, next])
+    await soon(() => expect(one.state()).toMatchObject({ is: "saved", hasOld: true, doc: { title: "None" } }));
+  expect(server.sent).toBe(1);
+  next.takeOld();
+  await soon(() => expect(server.doc?.title).toBe("Mine"));
+});
+
 it("takes what a closed window left only once, whichever window does it", async () => {
   const closed = await opened();
   server.next = (save) => {

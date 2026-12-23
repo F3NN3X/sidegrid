@@ -13,7 +13,7 @@ use sidegrid_formats::installed::{Kept, List, Record, Use, state};
 use sidegrid_formats::names::{is_ours, is_package};
 use sidegrid_formats::types::WireDataState;
 use sidegrid_formats::{
-    Access, Helper, Known, Level, Report, Setup, Unpacked, asks_again, packed, unpack_in,
+    Access, Finding, Helper, Known, Level, Report, Setup, Unpacked, asks_again, packed, unpack_in,
 };
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
@@ -57,11 +57,17 @@ pub fn setup() -> Setup {
 }
 
 pub fn wrong(report: Report) -> Not {
+    let (errors, more) = errors(report);
+    Not::Package(errors, more)
+}
+
+/// What is wrong in it, and how much more there is.
+pub fn errors(report: Report) -> (Vec<Finding>, usize) {
     let errors = report.findings.into_iter();
     let mut errors: Vec<_> = errors.filter(|f| f.level == Level::Error).collect();
     let more = errors.len().saturating_sub(MOST_WRONG);
     errors.truncate(MOST_WRONG);
-    Not::Package(errors, more)
+    (errors, more)
 }
 
 /// The folder of a package, as the bytes of its file.

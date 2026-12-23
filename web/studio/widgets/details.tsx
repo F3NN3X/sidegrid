@@ -7,6 +7,7 @@ import type { Around } from "../draw/around.ts";
 import { oneCard } from "../draw/one.ts";
 import { sizesOf } from "../draw/sizes.ts";
 import { type Place, placesOfWidget } from "../draw/used.ts";
+import { whoseIs } from "../draw/whose.ts";
 import { useMistake } from "../draw/worn.ts";
 import { idOf } from "../files/own.ts";
 import { troubleOf } from "../files/trouble.ts";
@@ -24,14 +25,6 @@ import { Shows } from "./shows.tsx";
 import styles from "./widgets.module.css";
 
 const STANDARD = "";
-
-/** Whose it is, in words. */
-export function madeBy(name: string, { packages }: Pick<Around, "packages">): string {
-  const origin = originOf(name);
-  if (origin === "mine") return "Yours";
-  const [from = ""] = name.split("/");
-  return origin === "sidegrid" ? "Of Sidegrid" : `From ${packages[from] ?? from}`;
-}
 
 /** What can be done with one of the user's own, also when it is broken. */
 function OwnButtons({ name, onDelete }: { name: string; onDelete: () => void }) {
@@ -119,12 +112,13 @@ interface Props {
   name: string;
   onPut: (thing: Thing) => void;
   onCopy: () => void;
+  onExport: () => void;
   onDelete: () => void;
   onClose: () => void;
 }
 
 /** One widget closely: how it looks, what it reads, and which pages have it. */
-export function WidgetDetails({ widget, doc, around, worn, name, onPut, onCopy, onDelete, onClose }: Props) {
+export function WidgetDetails({ widget, doc, around, worn, name, onPut, onCopy, onExport, onDelete, onClose }: Props) {
   const { name: own, title } = widget;
   const isMine = originOf(own) === "mine";
   const hasLooks = (doc.presets ?? []).length > 0;
@@ -151,7 +145,7 @@ export function WidgetDetails({ widget, doc, around, worn, name, onPut, onCopy, 
   const wrong = useWrong(own, doc);
   if (!now) return null;
   return (
-    <Details title={title} help={`widget:${own}`} about={madeBy(own, around)} onClose={onClose}>
+    <Details title={title} help={`widget:${own}`} about={whoseIs(own, around)} onClose={onClose}>
       <Group>
         {wrong && <Note kind="alert">Its file has a mistake: {wrong}</Note>}
         <Closely widget={doc} card={now.card} worn={worn} name={name} />
@@ -170,13 +164,14 @@ export function WidgetDetails({ widget, doc, around, worn, name, onPut, onCopy, 
           <Button icon="copy" onClick={onCopy}>
             {isMine ? "Copy" : "Make your own"}
           </Button>
+          {isMine && <Button onClick={onExport}>Export this widget…</Button>}
           {isMine && <OwnButtons name={own} onDelete={onDelete} />}
         </Buttons>
         {isMine && <OwnName key={own} id={idOf(own)} />}
       </Group>
       {hasLooks && (
-        <Group title="Its looks">
-          <Pictures label="Its looks" name={name} options={looks} value={now.id} onValue={setLook} />
+        <Group title="Presets">
+          <Pictures label="Presets" name={name} options={looks} value={now.id} onValue={setLook} />
         </Group>
       )}
       <Shows widget={widget} around={around} />

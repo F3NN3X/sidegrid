@@ -604,7 +604,8 @@ export class Doc<T extends object> {
     });
     this.#done = this.#done.filter(({ parts }) => parts.length > 0);
     this.#undone = this.#undone.filter(({ parts }) => parts.length > 0);
-    if (this.#said === said && !same(before, this.#now)) this.#say("changed");
+    // What was changed in a theme goes with it, and that it is gone is seen.
+    if (this.#said === said && found.version !== undefined && !same(before, this.#now)) this.#say("changed");
     this.#refused = undefined;
     this.#late = undefined;
   }
@@ -626,6 +627,11 @@ export class Doc<T extends object> {
     const headers = { "content-type": "application/json", [RESTORED]: this.#restored, ...from };
     const answer = await this.#ask("PUT", doc, headers);
     const { error } = (answer?.body ?? {}) as Partial<WireError>;
+    if (error?.code === "no-theme") {
+      // What it was made for is gone. Another theme with its name gets nothing of it, also not from the next window.
+      this.#clear(true);
+      return true;
+    }
     const isLate = error?.code === "late";
     const isAway = !isLate && this.#isAway(answer);
     const isStale = error?.code === "stale" || answer?.status === 404;

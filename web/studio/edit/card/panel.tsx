@@ -109,9 +109,9 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
           </Group>
         )}
         {looks.presets.length > 0 && (
-          <Group title="Looks">
+          <Group title="Presets">
             <Pictures
-              label="Looks"
+              label="Presets"
               name={`mine/${edit.id}`}
               options={looks.presets}
               value={looks.worn}

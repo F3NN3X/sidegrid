@@ -206,7 +206,9 @@ try {
   const files = all.flatMap((state) => Object.entries(state.files ?? {}));
   const isScreen = ([name]) => name.startsWith("screens/");
   // What a screen has on it is there before it.
-  await Promise.all(files.filter((one) => !isScreen(one)).map(put));
+  const isChanges = ([name]) => name.startsWith("changes/");
+  await Promise.all(files.filter((one) => !isScreen(one) && !isChanges(one)).map(put));
+  await Promise.all(files.filter(isChanges).map(put));
   await Promise.all(files.filter(isScreen).map(put));
   const waiting = [...jobs];
   const one = async () => {

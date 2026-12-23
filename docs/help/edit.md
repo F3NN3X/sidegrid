@@ -24,7 +24,7 @@ With the keyboard, `Tab` goes from widget to widget and `Enter` chooses one. `Ar
 
 Choose it, and look on the right.
 
-- **Looks** are ready-made ways to show it. Choose one first, and change the rest after.
+- **Presets** are ready-made ways to show it. Choose one first, and change the rest after.
 - **Settings** are what this widget asks. They are listed for each in [Widgets](widgets.md).
 - **Title** and **Icon** are at the top of the card. Take all letters of the title away, and the card has none.
 - **Look of the card** has its colours and its edge, only for this one.

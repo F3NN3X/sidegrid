@@ -9,7 +9,7 @@ use sidegrid_formats::screen::part_folder;
 use sidegrid_formats::{Known, Level, check_document};
 use std::fs::File;
 use std::io::{self, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// A stop in the middle leaves it here, and the next start takes it away.
 const MADE: &str = "cache";
@@ -51,10 +51,55 @@ impl Store {
             let root = &self.root;
             let found = trash::find(root, doc, version).map_err(|e| disk::refused(&e))?;
             let (whole, bytes) = found.ok_or(Refused::Missing)?;
-            let done = self.put_copy(&whole, doc, &bytes)?;
+            self.is_free(doc)?;
+            // Before the theme: so nobody sees it without them, and nobody can save others for one that isn't there.
+            let changes = self.put_changes_back(&whole, doc)?;
+            let done = self.put_copy(&whole, doc, &bytes).inspect_err(|_| {
+                if let Some((changes, ..)) = &changes {
+                    let _ = disk::remove(root, &changes.file(root));
+                }
+            })?;
+            if let Some((changes, version, old)) = changes {
+                self.watch.saved_one(&changes, &version);
+                let _ = disk::remove(root, &old);
+                trash::leave(root, &old);
+            }
             trash::leave(root, &whole);
             Ok(done)
         })
+    }
+
+    /// What was changed in the theme that lies there, for the name it gets. Gives also its version, and where the old one is.
+    fn put_changes_back(
+        &self,
+        whole: &Path,
+        theme: &Doc,
+    ) -> Result<Option<(Doc, String, PathBuf)>, Refused> {
+        let failed = |e: io::Error| disk::refused(&e);
+        let root = &self.root;
+        let Some((changes, old)) = theme.changes().zip(trash::changes_with(whole)) else {
+            return Ok(None);
+        };
+        let Some(mut bytes) = disk::read(root, &old).map_err(failed)? else {
+            return Ok(None);
+        };
+        if let Ok(mut doc) = serde_json::from_slice::<Value>(&bytes)
+            && doc["theme"] != changes.id()
+            && doc.is_object()
+        {
+            doc["theme"] = changes.id().into();
+            bytes = text::tidy(doc.to_string().as_bytes());
+        }
+        let file = changes.file(root);
+        let new = disk::make_new(root, &file, &bytes).map_err(failed)?;
+        disk::take(root, &new, &file).map_err(|e| {
+            let _ = disk::remove(root, &new);
+            match e.kind() {
+                io::ErrorKind::AlreadyExists => Refused::Stale(None),
+                _ => failed(e),
+            }
+        })?;
+        Ok(Some((changes, disk::version(&bytes), old)))
     }
 
     /// Nothing may be where it goes, also no folder without a document.

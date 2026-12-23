@@ -70,6 +70,8 @@ pub enum Refused {
     Missing,
     /// It cannot be called this.
     Name,
+    /// What is changed is in a theme of the user's that isn't there.
+    NoTheme,
     /// The file is another one than the change was made from: the version it has now, if it is there.
     Stale(Option<String>),
     /// Something uses it, and whoever wants it gone wasn't told of that: what does.
@@ -718,6 +720,9 @@ impl Store {
         let own = self.own(doc);
         let _own = lock(&own);
         let old = self.same(doc, from)?;
+        if old.is_none() && doc.is_of_no_theme(&self.root) {
+            return Err(Refused::NoTheme);
+        }
         let (json, kept) = self.with_kept(doc, json, old.as_deref())?;
         let findings = self.check(doc, &json, &kept, old_doc)?;
 
@@ -834,7 +839,19 @@ impl Store {
         if !doc.kind.many() || self.same(doc, from)?.is_none() {
             return Err(Refused::Missing);
         }
-        self.change(|| trash::put(&self.root, doc).map_err(|e| disk::refused(&e)))?;
+        let folder = self.change(|| trash::put(&self.root, doc).map_err(|e| disk::refused(&e)))?;
+        if let Some(changes) = doc.changes() {
+            // One that is saved just now is there before this goes on, and after it there is no theme to save any for.
+            let own = self.own(&changes);
+            let _own = lock(&own);
+            if !disk::is_missing(&changes.file(&self.root)) {
+                match trash::put_in(&self.root, &folder, &changes) {
+                    Ok(()) => self.watch.gone(&changes),
+                    // They are where they were, and hold again when the theme is put back.
+                    Err(e) => log::say(&format!("the changes to a deleted theme stay: {e}")),
+                }
+            }
+        }
         // Who had something isn't at the start any more, also when it was the last one.
         let _ = first::is_over(&self.root);
         self.watch.gone(doc);

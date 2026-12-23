@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "Game spotlight",
-  "about": "The game you play, over its own picture. Six looks.",
+  "about": "The game you play, over its own picture. Six presets.",
   "icon": "game",
   "size": { "min": { "width": 240, "height": 120 }, "usual": { "width": 620, "height": 280 } },
   "needs": "steam.name",
@@ -16,7 +16,7 @@
     {
       "type": "choice",
       "id": "look",
-      "title": "Look",
+      "title": "Preset",
       "default": "picture",
       "options": [
         { "value": "picture", "title": "Large picture" },

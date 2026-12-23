@@ -150,7 +150,7 @@ You choose: Seconds.
 
 ### Current track
 
-The track that is playing, over its cover: only to look at. With keys and more looks: Now playing.
+The track that is playing, over its cover: only to look at. With keys and presets: Now playing.
 
 ### Meter bridge
 
@@ -160,9 +160,9 @@ You choose: View, Device, Show, Devices, Always the output in use too, Name, Num
 
 ### Now playing
 
-The track with its cover, how far it is, and keys for the music: a player for touch. Four looks.
+The track with its cover, how far it is, and keys for the music: a player for touch. Four presets.
 
-You choose: Look, Cover, Artist, Album, Cover behind it, Colours, Progress, Progress under the sound, Times, Keys, Outputs, Bars, Marks where it was loudest, Sensitivity, Make quiet sound larger, Bars from, Bars up to, Lift high pitches, Time to rise, Time to fall.
+You choose: Preset, Cover, Artist, Album, Cover behind it, Colours, Progress, Progress under the sound, Times, Keys, Outputs, Bars, Marks where it was loudest, Sensitivity, Make quiet sound larger, Bars from, Bars up to, Lift high pitches, Time to rise, Time to fall.
 
 ### One sound
 
@@ -239,9 +239,9 @@ The latest headlines about the games you play.
 
 ### Game spotlight
 
-The game you play, over its own picture. Six looks.
+The game you play, over its own picture. Six presets.
 
-You choose: Look, Picture behind, Game's logo, Progress of the music, Figures, News.
+You choose: Preset, Picture behind, Game's logo, Progress of the music, Figures, News.
 
 ### Last two weeks
 

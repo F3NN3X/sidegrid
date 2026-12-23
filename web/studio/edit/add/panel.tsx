@@ -34,8 +34,8 @@ type Tab = "widgets" | "values";
 /** The one that was open last, as long as the window is there. */
 let last: Tab = "widgets";
 
-/** What the keys go on with once a card is there: its looks when it was made for a value, and else the card itself. */
-const LOOKS = 'aside [role="radiogroup"][aria-label="Looks"] [tabindex="0"]';
+/** What the keys go on with once a card is there: its presets when it was made for a value, and else the card itself. */
+const PRESETS = 'aside [role="radiogroup"][aria-label="Presets"] [tabindex="0"]';
 
 interface Props {
   edit: Editing;
@@ -109,9 +109,9 @@ export function PickerPanel({ edit, desk, picker, isBeside }: Props) {
   useEffect(() => {
     if (chosen === undefined || chosen.id !== made.current?.card) return;
     const { isPressed, isValue } = made.current;
-    const looks = isPressed && isValue && document.querySelector<HTMLElement>(LOOKS);
+    const presets = isPressed && isValue && document.querySelector<HTMLElement>(PRESETS);
     made.current = undefined;
-    if (looks) looks.focus({ preventScroll: true });
+    if (presets) presets.focus({ preventScroll: true });
     else focusCard(chosen.id);
     // Nobody chose where it lies, so that is to be seen. After a drag the picker comes back.
     if (isPressed && !isBeside) close();

@@ -14,7 +14,7 @@ A file that is there already isn't added twice: Sidegrid says that it is here al
 - On the left, choose a kind, or one of **Not used**, **Large** and **The same** under **Tidy up**.
 - To give a file a tag, press it, type under **New tag** and press `Enter`.
 
-Under **Made by you** are your templates, themes and widgets.
+Under **Made by you** are your templates, themes and widgets. To delete a template or a theme, press it and then **Delete**. Pages that wear the theme are drawn in Classic then. **Take it back** brings it back with what you changed in it, as long as the studio window is open.
 
 ## Where a file is used
 

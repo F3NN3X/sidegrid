@@ -18,6 +18,12 @@
   gap: 4px 12px;
 }
 
+/* Also in a narrow list the two stay beside each other. */
+.all > li > div {
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
 .all > li > span {
   flex: 1 1 200px;
   min-width: 0;

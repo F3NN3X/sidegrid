@@ -25,9 +25,7 @@ export function DeletedNotes<T extends { id: string; title: string; version: str
               <Button icon="undo" aria-label={`Take it back: ${one.title}`} onClick={() => onBack(one)}>
                 Take it back
               </Button>
-              <Button kind="bare" aria-label={`Close: ${one.title}`} onClick={() => onClose(one)}>
-                Close
-              </Button>
+              <Button kind="bare" icon="close" tip={`Close: ${one.title}`} onClick={() => onClose(one)} />
             </Buttons>
           </li>
         ))}

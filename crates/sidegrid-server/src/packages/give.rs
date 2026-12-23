@@ -1,4 +1,4 @@
-//! What the user gives away: a page, a screen or a theme of theirs as a package, with everything of theirs it uses. What is only theirs
+//! What the user gives away: a page, a screen, a widget or a theme of theirs as a package, with everything of theirs it uses. What is only theirs
 //! stays here, and they are told what that is before anything is saved.
 mod own;
 mod pictures;
@@ -35,7 +35,8 @@ pub struct Wanted {
     pub page: Option<String>,
     /// `mine/desk`, or the name of any theme.
     pub name: String,
-    pub is_theme: bool,
+    /// A screen, a theme or a widget.
+    pub kind: Kind,
     pub title: Option<String>,
     pub author: Option<String>,
 }
@@ -236,9 +237,11 @@ impl Making<'_> {
         if let Some(title) = said.filter(|title| !title.is_empty()) {
             return Ok(title.to_string());
         }
-        let doc = match self.wanted.is_theme {
-            true => self.theme(&self.wanted.name).cloned().ok_or(Not::Missing)?,
-            false => self.doc(Kind::Screens, self.own_id()?)?,
+        let name = &self.wanted.name;
+        let doc = match self.wanted.kind {
+            Kind::Themes => self.theme(name).cloned().ok_or(Not::Missing)?,
+            Kind::Widgets => self.widget_of(name).cloned().ok_or(Not::Missing)?,
+            _ => self.doc(Kind::Screens, self.own_id()?)?,
         };
         let page = self.wanted.page.as_deref().and_then(|page| {
             let mut pages = doc["pages"].as_array()?.iter();
@@ -254,12 +257,19 @@ impl Making<'_> {
 
     fn made(&self) -> Result<Made, Not> {
         let mut made = Made::default();
-        if self.wanted.is_theme {
-            self.only_theme(&mut made)?;
-        } else {
-            self.screen(&mut made)?;
+        match self.wanted.kind {
+            Kind::Themes => self.only_theme(&mut made)?,
+            Kind::Widgets => self.only_widget(&mut made)?,
+            _ => self.screen(&mut made)?,
         }
         Ok(made)
+    }
+
+    /// The widget by itself. One that somebody else gave the user is theirs to give.
+    fn only_widget(&self, made: &mut Made) -> Result<(), Not> {
+        self.own_id()?;
+        let done = self.widget(made, &self.wanted.name, "widget-1");
+        done.map_err(|why| Not::Say(format!("Nothing was exported: {why}")))
     }
 
     /// Leaves only this page, and what is pinned to it.
@@ -432,7 +442,7 @@ impl Making<'_> {
     /// A widget of the user's own, with its script and its pictures. Or why it stays here.
     fn widget(&self, made: &mut Made, name: &str, new: &str) -> Result<(), String> {
         let mut doc = self.widget_of(name).cloned().ok_or(GONE)?;
-        let title = text(&doc, "title").unwrap_or(name).to_string();
+        let mut title = text(&doc, "title").unwrap_or(name).to_string();
         let folder = format!("widgets/{new}");
         let had = made.all.files.values().map(Vec::len).sum();
         let mut pictures = Pictures::new(self, (Kind::Widgets, name), &folder, had);
@@ -448,6 +458,11 @@ impl Making<'_> {
                 .entry(what)
                 .or_default()
                 .insert(format!("the widget “{title}”"));
+        }
+        // What was left out is said of it as it is called here, whatever the user calls the file: another name is no other content.
+        if self.wanted.kind == Kind::Widgets {
+            title = self.title.clone();
+            doc["title"] = title.as_str().into();
         }
         let has_script = doc.get("script").is_some();
         if has_script {

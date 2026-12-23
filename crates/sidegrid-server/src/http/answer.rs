@@ -105,6 +105,12 @@ impl From<Refused> for Wrong {
         use StatusCode as Is;
         let (status, code, say) = match &refused {
             Refused::Missing => return Self::missing(),
+            // The studio offers them then, for when it is put back.
+            Refused::NoTheme => (
+                Is::CONFLICT,
+                "no-theme",
+                "This theme was deleted, so what you changed in it isn't saved.",
+            ),
             Refused::Name => (
                 Is::BAD_REQUEST,
                 "name",

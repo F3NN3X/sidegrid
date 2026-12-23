@@ -184,7 +184,7 @@ const end = (name) => (p) => button(p, name).evaluate((node) => node.scrollIntoV
 const setting = (title) => ({ act: (p) => unfold(p, "Its settings", title), open: atTop("Its settings") });
 
 /** Its file, with something typed in it. */
-const openFile = (p) => button(p, "File").click();
+const openFile = (p) => button(p, "As text").click();
 const typed = (label, change) => async (p) => {
   await openFile(p);
   const field = p.getByLabel(label);
@@ -206,6 +206,10 @@ const toDelete = async (p) => {
 };
 
 export const states = [
+  {
+    ...{ name: "menu", at: "builder/mine/look-built/look-bench/own", ...usual, act: undefined },
+    open: (p) => button(p, "File").click(),
+  },
   { name: "usual", files, before, at: from, ...usual },
   { name: "gauge", at: from, ...usual, act: pick(/^Gauge/) },
   { name: "text", at: "builder/mine/look-built/look-bench/own", ...usual, act: pick(/^Text .* now/) },

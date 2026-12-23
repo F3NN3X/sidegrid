@@ -4,8 +4,6 @@ import { Dialog } from "../../ui/dialog.tsx";
 import { Field, Text } from "../../ui/field.tsx";
 import { Note } from "../../ui/note.tsx";
 import type { Around } from "../draw/around.ts";
-import { asUse, placesOfWidget, unsureOf } from "../draw/used.ts";
-import { Uses } from "../draw/uses.tsx";
 import { makeOwn } from "../files/own.ts";
 import { LONGEST } from "../files/whole.ts";
 import { useUnsaved } from "../frame/unsaved.tsx";
@@ -67,48 +65,6 @@ export function CopyQuestion({ name: from, title: was, around, onMade, onClose }
         />
       </Field>
       {why && <Note kind="alert">{why}</Note>}
-    </Dialog>
-  );
-}
-
-interface DeleteProps {
-  name: string;
-  title: string;
-  around: Around;
-  onYes: () => void;
-  onNo: () => void;
-}
-
-/** Asked before one goes that a screen has: where that is. */
-export function DeleteQuestion({ name, title, around, onYes, onNo }: DeleteProps) {
-  const uses = placesOfWidget(around, name).map(asUse);
-  const unsure = unsureOf(around);
-  return (
-    <Dialog
-      title={`Delete ${title}?`}
-      onClose={onNo}
-      foot={
-        <>
-          <Button onClick={onNo}>Keep</Button>
-          <Button kind="bad" onClick={onYes}>
-            Delete
-          </Button>
-        </>
-      }
-    >
-      {uses.length > 0 && (
-        <>
-          <p>These have it. Its cards stay there and show nothing until it is back.</p>
-          <Uses uses={uses} />
-        </>
-      )}
-      {unsure.length > 0 && (
-        <Note kind="alert">
-          These can't be read now, so nobody knows if they have it:
-          <Uses uses={unsure} />
-        </Note>
-      )}
-      <p>You can take it back here, as long as this window is open.</p>
     </Dialog>
   );
 }

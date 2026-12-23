@@ -1,4 +1,4 @@
-// A page, a screen or a theme of the user's own as one file, for somebody else. What is in it and what isn't is seen before it is saved.
+// A page, a screen, a theme or a widget of the user's own as one file, for somebody else. What is in it and what isn't is seen before it is saved.
 import { useEffect, useId, useRef, useState } from "react";
 import type { WireExport, WireMakeExport, WireMay } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
@@ -95,10 +95,10 @@ export default function Export({ what, onClose }: { what: What; onClose: () => v
     isSaved();
     onClose();
   };
-  const word = what.kind === "theme" ? "theme" : what.page ? "page" : "screen";
+  const word = what.kind !== "screen" ? what.kind : what.page ? "page" : "screen";
   return (
     <Dialog
-      help="files-and-backups/give-away-a-page-screen-or-theme"
+      help="files-and-backups/give-something-away"
       title={`Export this ${word}`}
       onClose={onClose}
       foot={
@@ -121,7 +121,9 @@ export default function Export({ what, onClose }: { what: What; onClose: () => v
         <p className={styles.about}>
           {word === "theme"
             ? "One file with the theme as you see it, and the pictures and fonts it uses."
-            : "One file with all it needs of yours. Whoever opens it in Sidegrid gets a copy, and connects it themselves."}
+            : word === "widget"
+              ? "One file with the widget and its script, when it has one. Whoever opens it in Sidegrid has it among their own."
+              : "One file with all it needs of yours. Whoever opens it in Sidegrid gets a copy, and connects it themselves."}
         </p>
         {made && (
           <>

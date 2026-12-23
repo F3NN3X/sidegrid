@@ -4,8 +4,11 @@ import { Text } from "../../ui/field.tsx";
 import { Icon } from "../../ui/icon.tsx";
 import { Entry } from "../../ui/list.tsx";
 import { Empty, Note } from "../../ui/note.tsx";
-import { useAround } from "../draw/around.ts";
+import { type Around, useAround } from "../draw/around.ts";
+import { forget, useDeleted } from "../files/deleted.ts";
+import { idOf } from "../files/own.ts";
 import { go } from "../frame/address.ts";
+import { DeletedNotes } from "../frame/deleted-notes.tsx";
 import { useDrop } from "../frame/drop.ts";
 import { Layout } from "../frame/layout.tsx";
 import { say } from "../frame/messages.tsx";
@@ -13,6 +16,8 @@ import { DropHere } from "../frame/open/files.tsx";
 import type { SectionProps } from "../frame/sections.ts";
 import { Top } from "../frame/top.tsx";
 import { Waiting } from "../frame/waiting.tsx";
+import { useScreenDeletion } from "../pick/delete/screen.tsx";
+import { useThemeDeletion } from "../pick/delete/theme.tsx";
 import { add, useAdding } from "./adding.ts";
 import { DeleteQuestion } from "./delete-question.tsx";
 import { remove } from "./deleted.ts";
@@ -20,10 +25,11 @@ import { FileDetails } from "./file-details.tsx";
 import { type File, fileOf, useLibrary } from "./files.ts";
 import { useFills } from "./fills.ts";
 import { ALL, extra, type Group, inOrder, KINDS, OTHER, TIDY } from "./groups.ts";
+import notes from "./notes.module.css";
 import { Notes } from "./notes.tsx";
 import styles from "./section.module.css";
 import { allTags, tagsOf, useTags } from "./tags.tsx";
-import { OWN, OwnDetails, OwnThings, useOwn } from "./things.tsx";
+import { OWN, type Own, OwnDetails, OwnThings, useOwn } from "./things.tsx";
 import { Tiles } from "./tiles.tsx";
 import { count, sizeOf } from "./words.ts";
 
@@ -58,6 +64,18 @@ export default function Library({ rest: [asked = ALL.id, tag] }: SectionProps) {
   const [failed, setFailed] = useState<string>();
   const middle = useRef<HTMLDivElement>(null);
   const pick = useRef<HTMLInputElement>(null);
+
+  const [notDone, setNotDone] = useState<string>();
+  const themes = useThemeDeletion();
+  const templates = useScreenDeletion({
+    onSaid: setNotDone,
+    act: async (doing, done) => {
+      const why = await doing;
+      setNotDone(why);
+      if (!why) say(done);
+    },
+  });
+  const goneTemplates = useDeleted("screens").filter((one) => one.isTemplate);
 
   const files = library?.files ?? [];
   const names = useMemo(() => new Set(library?.files.map(({ name }) => name)), [library]);
@@ -175,8 +193,15 @@ export default function Library({ rest: [asked = ALL.id, tag] }: SectionProps) {
   );
 
   const thing = things && own[things.id]?.find(({ name }) => chosen.has(name));
+  /** Widgets have it where they are listed with all others. */
+  const deleteOwn = ({ name, title, screen }: Own, around: Around) => {
+    if (asked === "themes") return () => void themes.remove(name, title, around);
+    if (asked !== "templates") return undefined;
+    return () => void templates.remove({ id: idOf(name), title, doc: screen }, around);
+  };
   const details = things
-    ? thing && <OwnDetails group={things} own={thing} onClose={() => choose([])} />
+    ? thing &&
+      around && <OwnDetails group={things} own={thing} onDelete={deleteOwn(thing, around)} onClose={() => choose([])} />
     : picked.length > 0 && (
         <FileDetails
           files={picked}
@@ -261,6 +286,13 @@ export default function Library({ rest: [asked = ALL.id, tag] }: SectionProps) {
       >
         <div ref={middle} className={styles.middle}>
           <Notes />
+          {asked === "themes" && themes.notes}
+          {asked === "templates" && (notDone || goneTemplates.length > 0) && (
+            <div className={notes.notes}>
+              {notDone && <Note kind="alert">{notDone}</Note>}
+              <DeletedNotes all={goneTemplates} onBack={templates.takeBack} onClose={forget} />
+            </div>
+          )}
           {failed && <Note kind="alert">{failed}</Note>}
           {library && why && <Note kind="alert">{why} This is how it was before.</Note>}
           {library && (words.length > 0 || !isNone) && (
@@ -284,6 +316,8 @@ export default function Library({ rest: [asked = ALL.id, tag] }: SectionProps) {
           {body()}
         </div>
       </Layout>
+      {themes.question}
+      {templates.question}
       {isOver && <DropHere title="Drop them to add them">{hint}</DropHere>}
       {toGo.length > 0 && question && library && (
         <DeleteQuestion

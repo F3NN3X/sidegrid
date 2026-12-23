@@ -263,7 +263,7 @@ pub fn screen(page: Option<&str>) -> Wanted {
     Wanted {
         page: page.map(str::to_string),
         name: "mine/desk".into(),
-        is_theme: false,
+        kind: Of::Screens,
         title: None,
         author: None,
     }
@@ -325,7 +325,7 @@ fn nothing_private_leaves_and_somebody_else_can_use_it() {
         &packages,
         &Wanted {
             name: "mine/neon".into(),
-            is_theme: true,
+            kind: Of::Themes,
             ..screen(None)
         },
     );
@@ -414,7 +414,7 @@ fn a_file_by_itself_is_looked_at_like_a_package() {
     let packages = scratch.open();
     let refused = |bytes: &[u8], part: &str| match packages.offer(bytes) {
         Err(Not::Say(say)) => assert!(say.contains(part), "{say}"),
-        Err(Not::Package(findings, _)) => assert!(
+        Err(Not::Package(findings, _) | Not::Loose(_, findings, _)) => assert!(
             findings.iter().any(|f| f.problem.contains(part)),
             "{findings:?}"
         ),
@@ -450,6 +450,10 @@ fn a_file_by_itself_is_looked_at_like_a_package() {
     refused(own.to_string().as_bytes(), "aren't in the file");
     own["pages"][0]["cards"][0]["widget"] = "sidegrid/nothing".into();
     refused(own.to_string().as_bytes(), "nothing");
+    refused(
+        br#"{"format":1,"title":"Drawn","icon":"cpu","script":"view.js","reads":["cpu.load"]}"#,
+        "no view.js",
+    );
     refused(br#"{"version":21,"profiles":[]}"#, "1.x");
     refused(br#"{"format":1,"displays":[]}"#, "settings");
     refused(b"{\"format\":1,", "damaged");
@@ -510,4 +514,75 @@ fn each_file_of_a_font_goes_only_when_its_own_licence_lets_it() {
         let left = told["left"].to_string();
         assert!(left.contains(&format!("“Rajdhani”, {stays}")), "{left}");
     }
+}
+
+#[test]
+fn a_widget_by_itself_goes_and_is_somebody_elses_own_then() {
+    let scratch = Scratch::new("given-widget");
+    let packages = scratch.open();
+    let plugin = scratch.plugin();
+    install(&packages, &plugin);
+    scratch.somebody();
+    let widget = |name: &str| Wanted {
+        name: name.into(),
+        kind: Of::Widgets,
+        ..screen(None)
+    };
+    let all: Vec<_> = ["mine/nas", "mine/drawn"]
+        .into_iter()
+        .map(|name| {
+            let (_, bytes) = give(&packages, &widget(name));
+            let files = unpacked(&bytes);
+            is_clean(&files);
+            (bytes, files)
+        })
+        .collect();
+    for ((_, files), part) in all.iter().zip(["widget.json", "view.js"]) {
+        let part = format!("widgets/widget-1/{part}");
+        assert!(files.keys().any(|name| name.ends_with(&part)), "{part}");
+    }
+    let script = packages.give(&widget("mine/told"), "TOWER-PC");
+    assert!(matches!(script, Err(Not::Say(say)) if say.contains("Its script has an address")));
+    let of_others = packages.give(&widget("acme.nas/box"), "TOWER-PC");
+    assert!(matches!(of_others, Err(Not::Missing)));
+
+    let other = Scratch::new("given-widget-to");
+    let theirs = other.open();
+    assert!(matches!(theirs.offer(&all[0].0), Err(Not::Say(say)) if say.contains("acme.nas")));
+    install(&theirs, &plugin);
+    let root = other.data();
+    other.says("mine/widgets/own-box/widget.json", &json!({ "format": 1 }));
+    let copy = |id: &str, to: &str| {
+        let from = format!("{id}/widget-1");
+        let doc = Doc::new(Of::Widgets, Some(to)).expect("a name");
+        let none = BTreeMap::new();
+        theirs.store.copy(&from, &doc, &|root, doc| {
+            copied(root, "widgets", (&from, to), doc, (&none, &none));
+        })
+    };
+    let ids: Vec<String> = all
+        .iter()
+        .map(|(bytes, _)| {
+            install(&theirs, bytes)["id"]
+                .as_str()
+                .expect("an id")
+                .into()
+        })
+        .collect();
+    assert!(
+        matches!(copy(&ids[0], "own-box"), Err(Refused::Stale(_))),
+        "never over one that is there"
+    );
+    for (id, to) in ids.iter().zip(["own-box-2", "drawn"]) {
+        copy(id, to).expect("one of their own");
+        // It is whole without the package it came in.
+        theirs.remove(id, false).expect("removed");
+        let doc = parsed(&root.join(format!("mine/widgets/{to}/widget.json")));
+        let found =
+            sidegrid_formats::check_document(&root, sidegrid_formats::Place::Widget(to), &doc);
+        let is_wrong = |f: &sidegrid_formats::Finding| f.level == sidegrid_formats::Level::Error;
+        assert!(!found.iter().any(is_wrong), "{found:?}");
+    }
+    let doc = parsed(&root.join("mine/widgets/own-box-2/widget.json"));
+    assert_eq!(doc["source"], "pkg.acme.nas");
 }
