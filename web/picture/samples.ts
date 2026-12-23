@@ -393,6 +393,7 @@ function rowsOf(name: string, value: Value, sample: Sample, known: Known): unkno
       if (field === "kind" && name.startsWith("audio.")) return [field, KINDS[Math.min(i, KINDS.length - 1)]];
       // Most of what can be heard is.
       if (field === "muted" && sample !== "missing") return [field, i % 4 === 2];
+      if (field === "mention" && sample !== "missing") return [field, i % 4 === 1];
       return [
         field,
         sampled(named(field), { ...one, max: topOf(one) }, isName && sample === "missing" ? "usual" : sample, known, i),

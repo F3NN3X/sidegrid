@@ -8,6 +8,11 @@ pub(super) struct Live {
     record_start: Option<i64>,
     scenes: Value,
     pub muted: Value,
+    /// Whether the replay buffer runs; null where OBS has none.
+    pub buffer: Value,
+    paused: Value,
+    /// The loudest the microphone has been since the last reading went out, 0-100.
+    pub level: Option<f64>,
     pub fps: Value,
     bitrate: Value,
     dropped: Value,
@@ -44,6 +49,9 @@ impl Live {
                 .as_millisecond()
                 .checked_sub(duration);
         }
+        if !stream && active != Some(true) {
+            self.paused = Value::Null;
+        }
         if !self.active() {
             self.fps = Value::Null;
         }
@@ -75,7 +83,13 @@ impl Live {
                     _ => Value::Null,
                 };
             }
-            Some("GetRecordStatus") => self.output(false, data),
+            Some("GetRecordStatus") => {
+                self.output(false, data);
+                if self.recording == Some(true) {
+                    self.paused = data["outputPaused"].clone();
+                }
+            }
+            Some("GetReplayBufferStatus") => self.buffer = data["outputActive"].clone(),
             Some("GetInputMute") => self.muted = data["inputMuted"].clone(),
             Some("GetStats") if self.active() => self.fps = data["activeFps"].clone(),
             Some("GetSceneList") => {
@@ -97,6 +111,19 @@ impl Live {
             }
             _ => {}
         }
+    }
+    /// A meter reading of `input`: per channel [magnitude, peak, input peak], 0-1, taken as dB from -60 to 0.
+    pub fn meter(&mut self, inputs: &Value, input: &str) {
+        let peak = inputs
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|row| row["inputName"].as_str() == Some(input))
+            .flat_map(|row| row["inputLevelsMul"].as_array().into_iter().flatten())
+            .filter_map(|channel| channel[1].as_f64())
+            .fold(0.0, f64::max);
+        let level = ((20.0 * peak.log10() + 60.0) / 60.0 * 100.0).clamp(0.0, 100.0);
+        self.level = Some(self.level.unwrap_or(0.0).max(level.round()));
     }
     pub fn scene(&self, target: &str) -> Option<Value> {
         let scenes = self.scenes.as_array()?;
@@ -125,6 +152,9 @@ impl Live {
             Reading::new("obs.recording-since", self.record_start),
             Reading::new("obs.scenes", self.scenes.clone()),
             Reading::new("obs.muted", self.muted.clone()),
+            Reading::new("obs.buffer", self.buffer.clone()),
+            Reading::new("obs.paused", self.paused.clone()),
+            Reading::new("obs.level", self.level),
             Reading::new("obs.fps", self.fps.clone()),
             Reading::new("obs.bitrate", self.bitrate.clone()),
             Reading::new("obs.dropped", self.dropped.clone()),

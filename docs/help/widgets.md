@@ -309,13 +309,21 @@ You choose: View, Days, Hours.
 
 ### Chat
 
-The newest messages of your stream chat.
+The newest messages of your stream chat, with who is who and those that name you picked out.
+
+You choose: Chat, Pick out messages with, Messages at most, Name colours.
 
 ### On air
 
 Whether OBS is live, recording or neither, large enough for the whole room, and for how long.
 
 You choose: Time so far, With seconds.
+
+### Stream control
+
+OBS under your finger: its scenes, going live, recording, the microphone and the replay, with how long you have been on and who watches.
+
+You choose: Microphone, Save the replay.
 
 ### Stream Deck
 

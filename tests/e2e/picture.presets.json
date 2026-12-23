@@ -8,6 +8,7 @@
     "now-playing: low is not drawn",
     "now-playing: low-record is not drawn",
     "on-air: narrow is not drawn",
-    "playing: narrow is not drawn"
+    "playing: narrow is not drawn",
+    "stream: low is not drawn"
   ]
 }

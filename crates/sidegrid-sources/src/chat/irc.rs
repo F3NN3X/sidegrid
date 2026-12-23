@@ -94,9 +94,24 @@ impl Line<'_> {
             name: if name.is_empty() { by.into() } else { name },
             text: text.into(),
             tint: Some(self.tag("color")),
+            badge: badge(&self.tag("badges")),
             at: self.tag("tmi-sent-ts").parse().unwrap_or(now),
         })
     }
+}
+
+/// The highest of what Twitch's `badges` tag lists, such as `moderator/1,subscriber/12`.
+fn badge(list: &str) -> Option<&'static str> {
+    let has = |name: &str| list.split(',').any(|b| b.split('/').next() == Some(name));
+    [
+        ("broadcaster", "broadcaster"),
+        ("moderator", "mod"),
+        ("vip", "vip"),
+        ("subscriber", "sub"),
+        ("founder", "sub"),
+    ]
+    .into_iter()
+    .find_map(|(theirs, ours)| has(theirs).then_some(ours))
 }
 
 /// `now` is for a message that doesn't say when it was sent.
@@ -152,6 +167,8 @@ mod tests {
             message(":Nick!n@n PRIVMSG #c :\u{1}ACTION waves\u{1}"),
             is("", "Nick", "waves", 5)
         );
+        assert_eq!(badge("subscriber/12,moderator/1"), Some("mod"));
+        assert_eq!(badge("premium/1"), None);
         let said = |what: &str| read(&format!(":tmi.twitch.tv {what}"), 0);
         assert!(matches!(said("CLEARCHAT #c :Bad"), Said::Clear(Some(by)) if by == "bad"));
         assert!(matches!(said("CLEARCHAT #c"), Said::Clear(None)));

@@ -91,6 +91,22 @@
       "label": "Microphone muted in OBS",
       "type": "bool"
     },
+    "obs.paused": {
+      "label": "Recording paused",
+      "type": "bool"
+    },
+    "obs.buffer": {
+      "label": "Replay buffer running",
+      "type": "bool"
+    },
+    "obs.level": {
+      "label": "Microphone level in OBS",
+      "unit": "%",
+      "min": 0,
+      "max": 100,
+      "format": "int",
+      "history": true
+    },
     "obs.scenes": {
       "label": "Scenes",
       "type": "list",
@@ -128,6 +144,12 @@
     },
     "obs.replay": {
       "title": "Save the replay"
+    },
+    "obs.record": {
+      "title": "Start or stop recording"
+    },
+    "obs.pause": {
+      "title": "Pause or go on recording"
     },
     "obs.stream": {
       "title": "Start or stop the stream",

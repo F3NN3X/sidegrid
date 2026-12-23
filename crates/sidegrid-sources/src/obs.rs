@@ -32,6 +32,10 @@ const RETRY: Duration = Duration::from_millis(300);
 /// What OBS closes the socket with when the password is wrong.
 const AUTHENTICATION_FAILED: u16 = 4009;
 type Socket = WebSocketStream<TcpStream>;
+/// General, scenes, inputs and outputs.
+const EVENTS: u32 = 1 | 4 | 8 | 64;
+/// The audio meters come many times a second, so they are asked for only while somebody looks.
+const METERS: u32 = 1 << 16;
 
 #[derive(Default)]
 pub struct Obs;
@@ -215,8 +219,7 @@ async fn connect(config: &Connection) -> Result<Socket, Fail> {
     if hello["op"] != 0 {
         return Err(Fail::Lost);
     }
-    // General, scenes, inputs and outputs. No audio meters.
-    let mut identify = json!({"rpcVersion":1,"eventSubscriptions":77});
+    let mut identify = json!({"rpcVersion":1,"eventSubscriptions":EVENTS});
     let challenge = &hello["d"]["authentication"];
     if !challenge.is_null() {
         let password = config.secrets.get("password").map_or("", Secret::expose);
@@ -282,13 +285,20 @@ fn action(cmd: &Command, mic: Option<&str>, live: &Live) -> Option<(&'static str
         ),
         "obs.replay" => ("SaveReplayBuffer", Value::Null),
         "obs.stream" => ("ToggleStream", Value::Null),
+        "obs.record" => ("ToggleRecord", Value::Null),
+        "obs.pause" => ("ToggleRecordPause", Value::Null),
         _ => return None,
     })
 }
 
 async fn session(ctx: &Context, socket: &mut Socket, mic: Option<&str>) -> Result<(), ()> {
     let mut live = Live::default();
-    for kind in ["GetStreamStatus", "GetRecordStatus", "GetSceneList"] {
+    for kind in [
+        "GetStreamStatus",
+        "GetRecordStatus",
+        "GetSceneList",
+        "GetReplayBufferStatus",
+    ] {
         request(socket, kind, Value::Null).await?;
     }
     if let Some(name) = mic {
@@ -299,6 +309,7 @@ async fn session(ctx: &Context, socket: &mut Socket, mic: Option<&str>) -> Resul
     let mut tick = every(Duration::from_secs(1));
     let mut last = Instant::now();
     let mut probe = last;
+    let mut meters = false;
     loop {
         tokio::select! {
             Some(command) = ctx.command() => {
@@ -324,15 +335,29 @@ async fn session(ctx: &Context, socket: &mut Socket, mic: Option<&str>) -> Resul
                 } else {
                     live.fps = Value::Null;
                 }
+                let looked = mic.is_some() && ctx.wanted("obs.level");
+                if looked != meters {
+                    meters = looked;
+                    let events = if meters { EVENTS | METERS } else { EVENTS };
+                    send(socket, json!({"op":3,"d":{"eventSubscriptions":events}})).await?;
+                }
                 live.publish(ctx, true);
+                live.level = None;
             }
             msg = receive(socket) => {
                 let msg = msg?;
                 last = Instant::now();
                 let d = &msg["d"];
                 match msg["op"].as_u64() {
+                    // Kept until the next second, not sent on as they come.
+                    Some(5) if d["eventType"] == "InputVolumeMeters" => {
+                        live.meter(&d["eventData"]["inputs"], mic.unwrap_or_default());
+                        continue;
+                    }
                     Some(5) => event(socket, &mut live, mic, d).await?,
                     Some(7) if d["requestStatus"]["result"] == true => live.reply(d),
+                    // An OBS with no replay buffer says so by refusing this.
+                    Some(7) if d["requestId"] == "GetReplayBufferStatus" => continue,
                     Some(7) => {
                         ctx.log("OBS declined a request.");
                         continue;
@@ -368,11 +393,16 @@ async fn event(
             }
         }
         Some("RecordStateChanged") => {
-            live.output(false, data);
+            // OBS calls a paused recording not active; its status says what is true.
+            let state = data["outputState"].as_str().unwrap_or_default();
+            if !state.ends_with("_PAUSED") {
+                live.output(false, data);
+            }
             if live.recording == Some(true) {
                 request(socket, "GetRecordStatus", Value::Null).await?;
             }
         }
+        Some("ReplayBufferStateChanged") => live.buffer = data["outputActive"].clone(),
         Some("InputMuteStateChanged") if mic.is_some() && data["inputName"].as_str() == mic => {
             live.muted = data["inputMuted"].clone()
         }

@@ -94,7 +94,10 @@ impl Room {
     /// Begins with another connection, or none: what was said with the last one goes.
     fn begin(&self, from: From, saved: Option<&Connection>) {
         let is_there = saved.is_some();
-        self.change(|window| window.clear(from));
+        self.change(|window| {
+            window.clear(from);
+            window.me(from, None);
+        });
         self.side(from, |side| {
             *side = Side {
                 is_there,

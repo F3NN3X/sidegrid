@@ -63,6 +63,7 @@ async fn call_it(room: &Room, stage: &Stage) {
     let mut names = stage.channel.subscribe();
     loop {
         let name = names.borrow_and_update().clone();
+        room.change(|window| window.me(From::YouTube, name.as_deref()));
         room.call(From::YouTube, name);
         if names.changed().await.is_err() {
             return;
@@ -156,6 +157,13 @@ fn take(window: &mut Window, item: &Value) {
                 name: text(&by["displayName"]),
                 text: if shown.is_empty() { typed } else { shown },
                 tint: None,
+                badge: [
+                    ("isChatOwner", "broadcaster"),
+                    ("isChatModerator", "mod"),
+                    ("isChatSponsor", "sub"),
+                ]
+                .into_iter()
+                .find_map(|(theirs, ours)| (by[theirs] == true).then_some(ours)),
                 at: at.unwrap_or_else(Timestamp::now).as_millisecond(),
             });
         }
