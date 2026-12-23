@@ -4,7 +4,7 @@ use super::display::{chosen, is_drawn};
 use super::{Shared, asked, pages};
 use crate::logic::{SCRIPT, script_in};
 use crate::market::{Not, Tried};
-use crate::store::Refused;
+use crate::store::{Refused, Store};
 use crate::themes;
 use axum::extract::{Path, State};
 use axum::http::{StatusCode, Uri, header};
@@ -77,6 +77,25 @@ async fn tried(shared: &Shared, key: &str) -> Result<Arc<Tried>, Wrong> {
     tried.ok_or_else(Wrong::missing)
 }
 
+/// Reads something of it that can have a script in it. One whose files are others now than those that were checked ends.
+async fn unchanged<T: Send + 'static>(
+    shared: Arc<Shared>,
+    tried: Arc<Tried>,
+    key: &str,
+    read: impl FnOnce(&Store, &Tried) -> Result<T, Refused> + Send + 'static,
+) -> Result<T, Wrong> {
+    let found = Arc::clone(&shared).files(move |store| {
+        // Its folder stays for as long as it is read.
+        let is_it = tried.is_unchanged();
+        is_it.then(|| read(store, &tried)).transpose()
+    });
+    if let Some(found) = found.await? {
+        return Ok(found);
+    }
+    shared.market.end_tried(key);
+    Err(Wrong::missing())
+}
+
 /// Whether it is still tried, and what is in it.
 pub async fn tried_now(State(shared): App, Path(key): Path<String>) -> Answer {
     Ok(json(StatusCode::OK, &tried(&shared, &key).await?.told))
@@ -93,10 +112,8 @@ pub async fn tried_theme(
     let (palette, options) = chosen(&uri)?;
     let themes = Arc::clone(&shared.themes);
     let runs = shared.values.may_run();
-    let read = shared.files(move |_| {
-        // Its folder stays for as long as it is read.
-        let _tried = tried;
-        themes.whole_in(folder, palette.as_deref(), &options, runs)
+    let read = unchanged(shared, tried, &key, move |_, tried| {
+        themes.whole_in(folder, tried.digest(), palette.as_deref(), &options, runs)
     });
     Ok(raw_json(StatusCode::OK, read.await?))
 }
@@ -131,8 +148,7 @@ pub async fn tried_script(
     let folder = tried.scripted(&package, &widget);
     let folder = folder.filter(|_| shared.values.may_run());
     let folder = folder.ok_or_else(Wrong::missing)?;
-    let read = shared.files(move |store| {
-        let _tried = tried;
+    let read = unchanged(shared, tried, &key, move |store, _| {
         script_in(store.root(), &folder).ok_or(Refused::Missing)
     });
     Ok(([(header::CONTENT_TYPE, pages::kind(SCRIPT))], read.await?).into_response())

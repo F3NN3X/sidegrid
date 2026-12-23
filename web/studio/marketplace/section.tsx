@@ -49,7 +49,7 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
   const [filter, setFilter] = useState<Asked>({ typed: "", sort: "recommended" });
   const [chosen, choose] = useState<string>();
   /** The one that is being installed. */
-  const [got, setGot] = useState<{ one: WireMarketPackage; isUpdate: boolean }>();
+  const [got, setGot] = useState<{ one: WireMarketPackage; isUpdate: boolean; tried?: string }>();
   /** The one whose screens are looked at. */
   const [shown, setShown] = useState<WirePackage>();
   const { packages } = here;
@@ -103,10 +103,11 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
     (head?.parentElement ?? other)?.focus();
   }, [got, from, now?.version, now?.state]);
 
-  const get = (one: WireMarketPackage) => {
+  /** `tried`: the version that was tried. */
+  const get = (one: WireMarketPackage, tried?: string) => {
     setFrom(one.id);
     const own = mine.get(one.id);
-    setGot({ one, isUpdate: own !== undefined && own.state !== "missing" });
+    setGot({ one, isUpdate: own !== undefined && own.state !== "missing", tried });
   };
   const after = () => {
     void lookAgain();
@@ -220,7 +221,7 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
         <TryIt
           key={tried.id}
           one={tried}
-          onKeep={() => get(tried)}
+          onKeep={(version) => get(tried, version)}
           onBack={() => (chosen === tried.id ? go("marketplace") : go("marketplace", tried.id))}
         />
       )}
@@ -245,6 +246,7 @@ export default function Marketplace({ rest: [asked, one] }: SectionProps) {
           get={() => ask(`/api/market/${got.one.id}/offer`, { method: "POST" })}
           after={after}
           isUpdate={got.isUpdate}
+          tried={got.tried}
           onClose={() => setGot(undefined)}
         />
       )}

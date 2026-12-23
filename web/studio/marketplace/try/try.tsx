@@ -32,8 +32,8 @@ type Which = (typeof VALUES)[number]["value"];
 
 interface Props {
   one: WireMarketPackage;
-  /** Asks whether it is to be installed. */
-  onKeep: () => void;
+  /** Asks whether it is to be installed, with the version that was tried. */
+  onKeep: (version: string) => void;
   onBack: () => void;
 }
 
@@ -134,7 +134,7 @@ function Here({ tried, around, onKeep, onBack }: HereProps) {
         )}
         <span>
           <Button onClick={onBack}>Back</Button>
-          <Button ref={keep} kind="main" onClick={onKeep}>
+          <Button ref={keep} kind="main" onClick={() => onKeep(tried.version)}>
             Keep it
           </Button>
         </span>

@@ -24,14 +24,16 @@ interface Props {
   after?: () => void;
   /** It is here already, so nothing comes after it is in. */
   isUpdate?: boolean;
+  /** The version that was tried. When another one comes, the question says so. */
+  tried?: string;
   onClose: () => void;
 }
 
-export function InstallDialog({ title, about, help, of, get, after, isUpdate, onClose }: Props) {
+export function InstallDialog({ title, about, help, of, get, after, isUpdate, tried, onClose }: Props) {
   const [done, setDone] = useState<WireOffer>();
   const { offer, said, busy, choose, install, cancel } = useOffer(after, isUpdate ? onClose : setDone);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once for each.
-  useEffect(() => void choose(get), [of]);
+  useEffect(() => void choose(get, tried), [of]);
   const close = () => {
     cancel();
     onClose();
@@ -60,6 +62,7 @@ export function InstallDialog({ title, about, help, of, get, after, isUpdate, on
           key={offer.offer}
           isBare
           offer={offer}
+          tried={tried}
           busy={busy !== ""}
           onYes={(remove) => install(offer, true, remove)}
           onNo={close}

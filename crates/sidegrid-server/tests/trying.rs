@@ -96,6 +96,28 @@ impl Shop {
         self.studio.server.as_app("GET", path, &[], b"").status
     }
 
+    /// The code is typed in at Themely, and the user says yes.
+    fn signs_in(&self) {
+        let path = "/api/market-account/sign-in";
+        let (_, told) = self.studio.ask("POST", path, &Value::Null);
+        let code = told["signIn"]["code"].as_str().expect("a code");
+        self.themely.press("approve", code);
+        self.studio.wait("it is signed in", || {
+            let told = self.studio.get("/api/market-account");
+            (told["state"] == "in" && told["asked"].is_u64()).then_some(())
+        });
+    }
+
+    /// Changes a file of what is tried now, behind the back of the server.
+    fn changes(&self, file: &str) {
+        let mut all = BTreeMap::new();
+        files(&self.studio.server.root.join("packages"), &mut all);
+        let own = all.keys().find(|own| Path::new(own).ends_with(file));
+        let own = own.expect("it is tried");
+        let was = fs::read_to_string(own).expect("read");
+        fs::write(own, was + "\n").expect("written");
+    }
+
     /// Waits until so many folders of packages that aren't installed are there.
     fn has_left(&self, count: usize) {
         self.studio.wait(&format!("{count} are left"), || {
@@ -143,6 +165,10 @@ fn ten_are_tried_and_nothing_of_them_stays() {
     let saved = app.as_app("PUT", "/api/files/displays", &new, body.as_bytes());
     assert!(saved.status < 300, "{}", saved.status);
 
+    // Somebody is signed in, so there is a token that could go along.
+    shop.signs_in();
+    let before = shop.between.asked().len();
+
     let market = shop.studio.get("/api/market?now=true");
     let all = market["packages"].as_array().expect("a list").iter();
     let tried: Vec<_> = all
@@ -158,7 +184,7 @@ fn ten_are_tried_and_nothing_of_them_stays() {
     let screen = || shop.studio.get("/api/screen?display=desk");
     let parts = || shop.studio.get("/api/parts");
     let (files_before, screen_before, parts_before) = (kept(&root), screen(), parts());
-    let mut last = String::new();
+    let (mut last, mut version) = (String::new(), Value::Null);
     for n in 0..THEMES {
         let id = theme(n);
         let (status, told) = shop.tries(&id);
@@ -166,6 +192,9 @@ fn ten_are_tried_and_nothing_of_them_stays() {
         let at = format!("/api/market-try/{}", told["key"].as_str().expect("a key"));
         let name = told["themes"][0]["name"].as_str().expect("a name");
         let theme = shop.studio.get(&format!("{at}/themes/{name}"));
+        // What an effect of one did isn't held against the next.
+        assert!(theme["version"] != "" && theme["version"] != version);
+        version = theme["version"].clone();
         let _: types::WireTheme = serde_json::from_value(theme).expect("as the schema");
         // It is there under its key alone, and the one before is gone.
         assert_eq!(shop.status(&format!("/api/themes/{name}")), 404);
@@ -188,9 +217,27 @@ fn ten_are_tried_and_nothing_of_them_stays() {
     assert_eq!(kept(&root), files_before);
 
     // The script of a widget is there as long as scripts may run.
-    let (_, told) = shop.tries(WIDGET);
-    let at = format!("/api/market-try/{}", told["key"].as_str().expect("a key"));
-    let script = format!("{at}/widgets/acme.note/note/view.js");
+    let script_of = |told: &Value| {
+        let key = told["key"].as_str().expect("a key");
+        format!("/api/market-try/{key}/widgets/acme.note/note/view.js")
+    };
+    let script = script_of(&shop.tries(WIDGET).1);
+    assert_eq!(shop.status(&script), 200);
+
+    // With files that are others now than those that were checked it is over, and so with a theme.
+    shop.changes("widgets/note/view.js");
+    assert_eq!(shop.status(&script), 404);
+    shop.has_left(0);
+    let (_, told) = shop.tries(&theme(0));
+    let key = told["key"].as_str().expect("a key");
+    let name = told["themes"][0]["name"].as_str().expect("a name");
+    let own = name.split('/').next_back().expect("a name");
+    let of_it = format!("/api/market-try/{key}/themes/{name}");
+    assert_eq!(shop.status(&of_it), 200);
+    shop.changes(&format!("themes/{own}/theme.json"));
+    assert_eq!(shop.status(&of_it), 404);
+    shop.has_left(0);
+    let script = script_of(&shop.tries(WIDGET).1);
     assert_eq!(shop.status(&script), 200);
     // Themely takes it back meanwhile.
     shop.themely.press("pull", WIDGET);
@@ -198,20 +245,39 @@ fn ten_are_tried_and_nothing_of_them_stays() {
     assert_eq!(shop.status(&script), 404);
     shop.has_left(0);
 
-    // One that costs something isn't tried, whatever is said of its price.
+    // One that costs something isn't tried, whatever is said of its price, and nobody is sent to sign in or to buy.
+    let costs = || {
+        let (status, told) = shop.tries(&theme(1));
+        let say = told["error"]["say"].as_str().unwrap_or_default();
+        assert_eq!((status, &told["error"]["code"]), (422, &json!("package")));
+        assert!(say.contains("costs something"), "{told}");
+        shop.has_left(0);
+    };
     shop.themely.press("price", &theme(1));
-    let (status, told) = shop.tries(&theme(1));
-    let say = told["error"]["say"].as_str().unwrap_or_default();
-    assert!(status == 422 && say.contains("costs something"), "{told}");
-    shop.has_left(0);
+    costs();
+    shop.themely
+        .spoil(|path, _, said| match path.ends_with(".zip") {
+            true => {
+                let body = json!({ "error": { "code": "not_purchased" } });
+                Some(("403 No".into(), body.to_string().into_bytes()))
+            }
+            false => whole(&said),
+        });
+    costs();
     // Themely has a newer catalog since, and which one was seen is kept. Nothing else is.
     let but_catalog = |mut all: BTreeMap<String, Vec<u8>>| {
         all.retain(|name, _| !name.ends_with("market.json"));
         all
     };
     assert_eq!(but_catalog(kept(&root)), but_catalog(files_before));
-    let asked = shop.between.asked();
-    assert!(asked.iter().all(|own| !own.all.contains("Authorization")));
+    let asked = shop.between.asked().split_off(before);
+    assert!(asked.iter().any(|own| own.path.ends_with(".zip")));
+    assert!(
+        asked
+            .iter()
+            .all(|own| own.header("authorization").is_none())
+    );
+    assert!(asked.iter().all(|own| !own.path.contains("purchases")));
 }
 
 /// Lets go of what is held back, also when the test fails: a thread that waits for ever keeps the made-up Themely running.

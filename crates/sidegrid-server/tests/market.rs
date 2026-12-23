@@ -571,6 +571,16 @@ fn an_account_gets_what_it_bought_and_its_token_goes_nowhere_else() {
     shop.themely.press("limit", NOTE);
     assert_eq!(shop.refused(NOTE), "limit");
     assert_eq!(shop.bought(), json!(["in", [NOTE], []]));
+    // Somebody between says no: that isn't as if it was never bought either.
+    let other = json!({ "error": { "code": "blocked" } }).to_string();
+    for body in ["<html>No</html>", &other] {
+        let body = body.as_bytes().to_vec();
+        spoil(&shop, ".zip", move |_, _| {
+            Some(("403 No".into(), body.clone()))
+        });
+        assert_eq!(shop.refused(NOTE), "away");
+    }
+    shop.themely.spoil(listens.clone());
     // Asked too often is something else, also for what was bought. From here on it is left alone for a while.
     shop.themely.press("limit", NOTE);
     spoil(&shop, ".zip", |_, said| match said.status {
@@ -990,4 +1000,12 @@ fn what_costs_something_is_updated_when_it_is_bought() {
     shop.themely.press("refund", NOTE);
     shop.themely.press("newer", NOTE);
     stands_so("unbought", 0, "0.1.2");
+
+    // Somebody between says no, which says nothing of what was bought.
+    shop.themely.press("buy", NOTE);
+    shop.themely.press("newer", NOTE);
+    spoil(&shop, ".zip", |_, _| {
+        Some(("403 No".into(), b"<html>No</html>".to_vec()))
+    });
+    assert_eq!(stands(&shop.update(), NOTE), "failed");
 }

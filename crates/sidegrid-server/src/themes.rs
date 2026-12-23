@@ -146,17 +146,18 @@ impl Themes {
         told.map_err(Refused::Unusable)
     }
 
-    /// The same of a theme in a folder that no screen can name. Nothing of it is kept.
+    /// The same of a theme in a folder that no screen can name. Nothing of it is kept. `version`: another one when anything of it is.
     pub fn whole_in(
         &self,
         folder: PathBuf,
+        version: &str,
         palette: Option<&str>,
         options: &Map<String, Value>,
         runs: bool,
     ) -> Result<Bytes, Refused> {
         let _one = lock(&self.works);
         let held = Held::read(&Files::Folder(folder)).ok_or(Refused::Missing)?;
-        told(held, "", palette, options, runs).map_err(Refused::Unusable)
+        told(held, version, palette, options, runs).map_err(Refused::Unusable)
     }
 
     fn known(&self, key: &str) -> Option<Told> {

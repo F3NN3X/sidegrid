@@ -7,7 +7,7 @@ use crate::packages::{Packages, Signed, is_new_enough, own_version};
 use serde_json::Value;
 use sidegrid_formats::LARGEST_FILE;
 use sidegrid_formats::signed::{About, Listed, Statement, Version};
-use sidegrid_sources::asking::Pace;
+use sidegrid_sources::asking::{self, Pace};
 use std::sync::Arc;
 
 pub(super) const LARGEST_STATEMENT: usize = 64 * 1024;
@@ -110,6 +110,11 @@ pub(super) enum By {
     Trying,
 }
 
+/// Whether Themely says that it isn't bought. Any other 403 can be from somebody between, and says nothing of that.
+fn is_unbought(said: &asking::Said) -> bool {
+    said.status == 403 && said.json()["error"]["code"] == "not_purchased"
+}
+
 /// The file of this version. What is refused says why. The user's token goes along only when Themely wants one for it. When somebody
 /// pressed, that is so for each file that Themely wants one for, whatever the shelf says it costs. An update by itself asks [`may_send`] first.
 async fn file(
@@ -133,7 +138,8 @@ async fn file(
         is_file: true,
     };
     let mut said = ask::any(&version.download, how).await?;
-    if said.status == 401 && by == By::Trying {
+    // Nobody's token goes along and nobody's purchases are asked for, so whatever it is, it isn't bought.
+    if by == By::Trying && (said.status == 401 || is_unbought(&said)) {
         return Err(Not::Say(format!(
             "{} costs something, so it can't be tried here.",
             listed.title
@@ -167,7 +173,7 @@ async fn file(
             Ok(said.body)
         }
         403 if said.json()["error"]["code"] == "download_limit" => Err(Not::Limit(title())),
-        403 => {
+        _ if is_unbought(&said) => {
             // Something else was known of it until now, or it is one that this one needs.
             account.look(Pace::Own).await;
             let is_back = account.is_back(&listed.id);

@@ -314,6 +314,16 @@ const trying = (name, says, until, more) => ({
     "/api/market-try/one": tried(),
     "/api/market-try/one/themes/acme.steel/steel": worn,
     [ASK_TRY]: says,
+    // A newer one came out meanwhile.
+    "/api/market/acme.steel/offer": {
+      ...signed,
+      id: "acme.steel",
+      title: "Steel",
+      version: "1.3.1",
+      asks: [],
+      needed: undefined,
+      inside: inside({ themes: ["Steel"], widgets: ["Plate"] }),
+    },
   },
   until,
   ...more,
@@ -337,6 +347,12 @@ export const states = [
     act: async (p) => {
       await p.getByLabel("Keep my background").uncheck();
       await settle(p);
+    },
+  }),
+  trying("try-keep-newer", tried(), drawn, {
+    act: async (p) => {
+      await button(p, "Keep it").click();
+      await p.getByText("You tried 1.3.0. This is 1.3.1.").waitFor();
     },
   }),
   trying("try-widget", tried({ themes: [] }), drawn, { act: settle }),
