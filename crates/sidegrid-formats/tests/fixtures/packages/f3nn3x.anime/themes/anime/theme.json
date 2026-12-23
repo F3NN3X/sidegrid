@@ -27,7 +27,7 @@
     { "name": "display", "file": "mochiy-pop-one-400.woff2", "weight": "100 900" }
   ],
   "options": [
-    { "id": "episode", "title": "Text on large cards", "default": "TO BE CONTINUED" },
+    { "id": "episode", "title": "Text on the frame", "default": "TO BE CONTINUED" },
     { "id": "flutter", "title": "What drifts behind the cards", "default": "petal", "choices": [{ "value": "petal", "title": "Petals" }, { "value": "spark", "title": "Sparks" }, { "value": "none", "title": "Nothing" }] }
   ],
   "boxes": {
@@ -44,15 +44,15 @@
   "styles": {
     "screen": { "box": { "corners": "round 30", "line": { "color": "line", "width": 5 },
       "decor": [
-        { "name": "sparkle-corner", "at": "tl", "x": 12, "y": 12, "w": 26, "h": 26, "drawing": "sparkle" }
+        { "name": "sparkle-corner", "at": "tl", "x": 12, "y": 12, "w": 26, "h": 26, "drawing": "sparkle" },
+        { "name": "to-be-continued", "at": "br", "x": 34, "y": 0, "w": 170, "h": 20, "fill": "accent", "corners": ["round 10", "round 10", "square", "square"], "text": "{episode}", "font": "display", "color": "ink", "size": 11, "spacing": 0.06 }
       ] } },
     "card": { "box": { "use": "cel", "pad": 16, "corners": "round 20",
       "fill": [{ "gradient": [{ "color": "my-rim", "at": 0 }, { "color": "card", "at": 100 }], "angle": 170 }, "card"],
       "decor": [
         { "name": "speed-lines", "at": "tr", "x": 0, "y": 0, "w": "46%", "h": "100%", "drawing": "speed", "alpha": 0.1 },
         { "name": "halftone", "at": "br", "x": 6, "y": 6, "w": "40%", "h": "50%", "fill": { "pattern": "dots", "color": "accent/16", "size": 8, "width": 1.2 }, "min": [220, 120] },
-        { "name": "sparkle", "at": "tr", "x": 12, "y": 10, "w": 14, "h": 14, "drawing": "sparkle", "min": [260, 160] },
-        { "name": "to-be-continued", "at": "br", "x": 22, "y": 4, "text": "{episode}", "font": "display", "color": "label", "size": 11, "spacing": 0.06, "min": [420, 200] }
+        { "name": "sparkle", "at": "tr", "x": 12, "y": 10, "w": 14, "h": 14, "drawing": "sparkle", "min": [260, 160] }
       ] } },
     "card:warning": { "box": { "line": { "color": "warning", "width": 3 } } },
     "card:danger": { "box": { "line": { "color": "danger", "width": 4 }, "shadow": [{ "x": 0, "y": 0, "blur": 0, "spread": 4, "inside": true, "color": "my-rim" }, { "x": 4, "y": 5, "blur": 0, "color": "danger/45" }],
@@ -63,7 +63,7 @@
     "title": { "text": { "case": "upper", "spacing": 0.06, "weight": 800 } },
     "note": { "text": { "weight": 700 } },
     "icon": { "text": { "fill": "accent" } },
-    "label": { "text": { "case": "upper", "spacing": 0.06, "weight": 700 } },
+    "label": { "text": { "spacing": 0.01, "weight": 700 } },
     "number": { "text": { "font": "display", "fill": "lit", "weight": 400, "shadow": { "x": 2, "y": 2, "blur": 0, "color": "line" } } },
     "number:dial": { "text": { "fill": "text", "shadow": { "x": 1, "y": 1, "blur": 0, "color": "card" } } },
     "decimals": { "text": { "scale": 0.8 } },
@@ -89,6 +89,10 @@
     "avatar": { "box": { "corners": "round 50%", "fill": "track", "line": { "color": "line", "width": 3 }, "pad": 3 } },
     "avatar:current": { "box": { "line": { "color": "accent", "width": 4 }, "pad": 4 } },
     "cover": { "box": { "corners": "round 14", "line": { "color": "line", "width": 3 } } },
+    "block": { "box": { "corners": "round 6", "fill": "accent/22", "line": { "color": "line", "width": 2 } } },
+    "now": { "box": { "fill": "text" } },
+    "chip:on": { "box": { "fill": "accent" }, "text": { "fill": "ink" } },
+    "chip:current": { "box": { "fill": "text" }, "text": { "fill": "card" } },
     "alert": { "box": { "use": "cel", "fill": "danger" }, "text": { "fill": "ink", "weight": 800 } },
     "island": { "box": { "corners": "round 50%", "fill": "accent", "line": { "color": "line", "width": 3 } }, "text": { "fill": "ink", "weight": 800 } },
     "trend": { "box": { "line": { "color": "line/20", "sides": ["bottom"] } } }

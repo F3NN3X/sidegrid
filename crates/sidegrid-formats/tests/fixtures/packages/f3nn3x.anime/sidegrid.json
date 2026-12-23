@@ -1,4 +1,4 @@
 { "format": 1, "title": "Anime", "version": "2.0.0", "author": "f3nn3x", "license": "MIT",
-  "about": "A cel-shaded title card: bright panels in a thick rounded outline, speed lines and halftone, and heavy round numerals.",
+  "about": "A cel-shaded title card: bright panels in a thick rounded outline, speed lines and halftone, and heavy round numerals. It has moving parts and may contain flashing.",
   "credits": ["Nunito and Mochiy Pop One (OFL-1.1, see themes/anime/fonts/OFL.txt)"],
   "tags": ["light", "anime", "bold", "bright"] }
