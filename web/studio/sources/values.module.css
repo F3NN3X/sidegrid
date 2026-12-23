@@ -1,8 +1,11 @@
-/* As high as the window: the rows scroll in it, and what is over them stays. The room under them in other sections is the rows' too. */
 .all {
+  max-width: 1200px;
+}
+
+/* As high as the window: the rows scroll in it, and what is over them stays. The room under them in other sections is the rows' too. */
+.full {
   display: flex;
   flex-direction: column;
-  max-width: 1200px;
   height: calc(100% + 48px);
   margin-bottom: -48px;
 }

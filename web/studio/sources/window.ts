@@ -13,8 +13,10 @@ const STEP = 4;
  */
 export function useInView(list: RefObject<HTMLElement | null>, count: number, height: number): [number, number] {
   const [[first, last], setView] = useState<[number, number]>([0, MORE + STEP]);
+  // Without any there is no list, and with the next one it is another.
+  const isThere = count > 0;
   useLayoutEffect(() => {
-    const own = list.current;
+    const own = isThere ? list.current : null;
     if (!own) return;
     const look = () => {
       const { scrollTop, clientHeight } = own;
@@ -32,7 +34,7 @@ export function useInView(list: RefObject<HTMLElement | null>, count: number, he
       own.removeEventListener("scroll", scrolled);
       size.disconnect();
     };
-  }, [list, height]);
+  }, [list, isThere, height]);
   return [Math.min(first, count), Math.min(last, count)];
 }
 

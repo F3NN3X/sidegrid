@@ -68,6 +68,11 @@ export function Values({ list, source, chosen, onChoose }: Props) {
   useFollowed(inView.map(({ id }) => id));
   useTick();
   const written = useWritten();
+  // What is found is read from its first line, however far down the list was.
+  const search = (text: string) => {
+    setTyped(text);
+    if (rows.current) rows.current.scrollTop = 0;
+  };
   // One that was chosen from somewhere else can be far down.
   const at = shown.findIndex(({ id }) => id === chosen);
   // biome-ignore lint/correctness/useExhaustiveDependencies: only another choice moves what is seen.
@@ -86,14 +91,14 @@ export function Values({ list, source, chosen, onChoose }: Props) {
       </Empty>
     );
   return (
-    <section className={styles.all}>
+    <section className={shown.length > 0 ? `${styles.all} ${styles.full}` : styles.all}>
       <h2>{list.sources.find(({ id }) => id === source)?.title ?? "All values"}</h2>
-      <Search label="Search the values" placeholder="Search by name or source" value={typed} onValue={setTyped}>
+      <Search label="Search the values" placeholder="Search by name or source" value={typed} onValue={search}>
         {shown.length} {shown.length === 1 ? "value" : "values"}
       </Search>
       {shown.length === 0 ? (
         <Empty icon="search" title="Nothing is called that">
-          <Button onClick={() => setTyped("")}>Show all</Button>
+          <Button onClick={() => search("")}>Show all</Button>
         </Empty>
       ) : (
         <table className={styles.values} aria-label="Values" aria-rowcount={shown.length + 1}>

@@ -63,6 +63,14 @@ test("from an empty folder to a value that lives, with a name of its own", async
   await expect(tip).toBeVisible();
   expect(await tip.evaluate((node) => getComputedStyle(node).getPropertyValue("app-region"))).toBe("none");
 
+  // The list goes when nothing is found, and the next one is as long as it was: the last value is there too.
+  await search.fill("nothing has this name");
+  await page.getByRole("button", { name: "Show all" }).click();
+  const list = page.getByRole("table", { name: "Values" });
+  await list.locator("tbody").evaluate((node) => node.scrollTo(0, node.scrollHeight));
+  await expect(list.locator(`[aria-rowindex="${await list.getAttribute("aria-rowcount")}"]`)).toBeInViewport();
+  await search.fill("total cpu");
+
   await row.getByRole("button").click();
   const details = page.getByRole("complementary", { name: "Details" });
   await expect(details).toContainText("Nothing of yours uses it.");
