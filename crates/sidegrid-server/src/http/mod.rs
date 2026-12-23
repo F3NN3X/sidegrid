@@ -13,6 +13,7 @@ mod decks;
 mod display;
 mod displays;
 mod drafts;
+mod editors;
 mod export;
 mod files;
 mod first_start;

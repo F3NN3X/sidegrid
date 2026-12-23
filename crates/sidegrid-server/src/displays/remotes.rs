@@ -46,13 +46,13 @@ impl Displays {
             .flatten()
             .map_or_else(|| known.remotes.clone(), |found| found.remotes);
         if known.are_remotes_read {
-            // The file can still say that one may read values that was told it may not.
-            for remote in &mut remotes {
+            remotes.retain_mut(|remote| {
                 let own = known.remotes.iter().find(|own| own.id == remote.id);
+                // The file can still say that one may read values that was told it may not.
                 remote.reads &= own.is_some_and(|own| own.reads);
-                // None becomes another PC that edits because its file says so.
-                remote.edits &= own.is_some_and(|own| own.edits);
-            }
+                // None becomes another PC that edits because its file says so, and nothing else either.
+                !remote.edits || own.is_some_and(|own| own.edits)
+            });
         }
         known.is_behind |= known.leave_remotes(&mut remotes);
         Ok(remotes)

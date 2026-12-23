@@ -1,6 +1,6 @@
 //! A copy of a screen, a widget or a theme, with its files, as one of the user's own.
 use super::answer::{Answer, Wrong};
-use super::{Shared, copy_alerts, files, said};
+use super::{Shared, copy_alerts, editors, files, said};
 use crate::displays::Caller;
 use crate::log;
 use crate::store::{Doc, Kind, Refused, Store};
@@ -32,6 +32,10 @@ pub async fn copy(
         // Alerts and connections are none of another PC.
         return Err(Wrong::only_here());
     }
+    if is_editor {
+        editors::may_call(asked.title.as_ref().map_or("", |title| title.as_str()))?;
+        editors::may_add(&shared, &caller, 0).await?;
+    }
     let fits = |px: i64| SIDE.contains(&px);
     if asked
         .size
@@ -58,8 +62,8 @@ pub async fn copy(
         let from = asked.from.to_string();
         let alerts = RefCell::new((Vec::new(), Vec::new()));
         let saved = store.copy(&from, &to, &|root, doc| {
-            if is_editor && kind == Kind::Widgets && files::carries(doc) {
-                return Err(Refused::Unusable(files::ONLY_HERE.into()));
+            if is_editor {
+                editors::may_copy(kind, doc)?;
             }
             let unsure = copied(
                 root,

@@ -109,7 +109,7 @@ function Gone({ theming: { choice, title, drawn } }: { theming: Theming }) {
     from === "mine"
       ? `${title} isn't there any more. It was deleted, or its folder “${id}” has another name now.`
       : drawn.own.lacks?.[from]
-        ? `${title} isn't there now, because its package ${from} is missing or can't be used. Marketplace says more about it.`
+        ? `${title} isn't there now, because its package ${from} is missing or can't be used.${isEditor ? "" : " Marketplace says more about it."}`
         : `${title} isn't there any more: ${from === "sidegrid" ? "Sidegrid" : `its package ${from}`} no longer has it.`;
   return (
     <>

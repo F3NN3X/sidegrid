@@ -1,6 +1,7 @@
 import { whyGone } from "../../../engine/missing.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Note } from "../../../ui/note.tsx";
+import { isEditor } from "../../editor.ts";
 import { toPackage } from "../../frame/open/to-package.ts";
 import type { Editing } from "../editing.ts";
 
@@ -25,7 +26,7 @@ export function Gone({ edit, widget }: { edit: Editing; widget: string }) {
           : (whyGone(widget, edit.drawn.own) ?? `The widget ${widget} can't be read now.`)}
       </p>
       <p>The card keeps its place and all that was chosen for it, and is as before when the widget is back.</p>
-      {needs && (
+      {needs && !isEditor && (
         <Button onClick={() => toPackage(needs)}>
           {needs.isMissing ? "Install it in the Marketplace" : "Look in the Marketplace"}
         </Button>

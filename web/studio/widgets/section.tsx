@@ -9,6 +9,7 @@ import { type Around, useAround, withScreensNow } from "../draw/around.ts";
 import { wornOn } from "../draw/one.ts";
 import { lastOpen, ownOf } from "../draw/own.ts";
 import { asUse, placesOfWidget, unsureOf } from "../draw/used.ts";
+import { isEditor } from "../editor.ts";
 import { forget, remove, takeBack, useDeleted } from "../files/deleted.ts";
 import { idOf } from "../files/own.ts";
 import { MINE } from "../files/whole.ts";
@@ -234,7 +235,7 @@ function All({ around, asked: address, brought }: AllProps) {
                   </li>
                 ))}
               </ul>
-              <Button onClick={() => go("marketplace", "installed")}>Go to Marketplace</Button>
+              {!isEditor && <Button onClick={() => go("marketplace", "installed")}>Go to Marketplace</Button>}
             </Note>
           )}
           <Shelf

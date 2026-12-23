@@ -60,7 +60,9 @@ Another PC can have the studio in its browser. Two switches in Settings on this 
 
 It can change your screens, widgets, themes and library, and choose which screen a display shows. A change is on your displays at once, and what two PCs change on one page comes together.
 
-Everything else stays on this PC: settings, connections, passwords, packages, rules, alerts and the programs that a key may start. A widget with a script or a web page in it can't be changed there either. What is private, such as your appointments, isn't sent: the widget shows an example there, or says **Not shown here**.
+Everything else stays on this PC: settings, connections, passwords, packages, rules, alerts and the programs that a key may start. A widget of yours with a script or a web page in it can't be changed there either, and a card with one can only be moved. A new web page or a picture from the internet is added on this PC: your library's pictures work there, and what is on a screen already stays.
+
+What is private, such as your appointments, isn't sent: the widget shows an example there, or says **Not shown here**. It can still put such a widget on any display, and whoever sees that display can read it.
 
 **Send away**, under **PCs that may edit** in Screens, ends it at once. So does switching off **Other PCs may edit**, for all of them. What was typed there and isn't saved yet stays in its browser, and is saved when you let it in again.
 

@@ -14,6 +14,7 @@ import type { Around } from "../../draw/around.ts";
 import { oneCard, type wornOn } from "../../draw/one.ts";
 import { USUAL } from "../../draw/room.ts";
 import { Small } from "../../draw/small.tsx";
+import { isEditor, isHeld, NO_ADDRESS } from "../../editor.ts";
 import { beside } from "../beside.ts";
 import { useAnswers } from "../value/now.ts";
 import { type Shown, search } from "./kinds.ts";
@@ -138,8 +139,15 @@ export function Shelf(props: Props) {
   const box = useRef<HTMLDivElement>(null);
   // Typing doesn't wait for the pictures.
   const later = useDeferredValue(asked);
-  const listed = useMemo(() => widgets.filter(only), [widgets, only]);
+  // Where all are only looked at, those that another PC can't use are there too.
+  const listed = useMemo(
+    () => widgets.filter((one) => only(one) && (isWhole || !isHeld(around.widgets.get(one.name)?.doc))),
+    [widgets, only, isWhole, around.widgets],
+  );
   const all = useMemo(() => search(listed, later), [listed, later]);
+  /** It is looked for, and another PC can't use it. */
+  const isMissed =
+    isEditor && !isWhole && later.trim() !== "" && search(widgets.filter(only), later).length > all.length;
   const hasRest = useDeferredValue(true, false);
   const found = hasRest ? all : all.slice(0, FIRST);
   const lacksOf = useLacks(around);
@@ -203,6 +211,7 @@ export function Shelf(props: Props) {
       </div>
       {found.length === 0 && (none ?? <p className={styles.none}>No widget is about that.</p>)}
       <div className={styles.all}>
+        {isMissed && <p className={styles.none}>{NO_ADDRESS}</p>}
         {kinds.map((kind) => (
           <section key={kind} aria-label={kind || "Found"}>
             {kind && <h3>{kind}</h3>}
@@ -225,6 +234,7 @@ export function Shelf(props: Props) {
             </ul>
           </section>
         ))}
+        {isEditor && !isWhole && !isMissed && <p className={styles.none}>{NO_ADDRESS}</p>}
       </div>
     </div>
   );

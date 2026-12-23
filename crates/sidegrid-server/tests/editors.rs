@@ -323,6 +323,8 @@ fn what_it_saves_gives_no_new_power() {
         editor.ask("POST", "/api/files/widgets/other/copy", &copy).0,
         201
     );
+    web_widgets_stay_as_they_are(&server, &editor);
+    addresses_come_from_this_pc(&server, &editor);
     // Alerts are none of it, also with a screen.
     let copy = json!({ "from": "sidegrid/starter", "alerts": true });
     assert_eq!(
@@ -368,6 +370,193 @@ fn what_it_saves_gives_no_new_power() {
     );
     let gone = server.ask("DELETE", "/api/files/screens/other", &away, b"");
     assert!([200, 204].contains(&gone.status), "{}", gone.status);
+}
+
+/// Has the app save it, over what is there.
+fn put(server: &Server, name: &str, doc: &Value) {
+    let path = format!("/api/files/{name}");
+    let now = server.as_app("GET", &path, &[], b"");
+    let from = now.header("etag").filter(|_| now.status == 200);
+    let from = from.map_or(("If-None-Match", "*"), |version| ("If-Match", version));
+    let done = server.as_app("PUT", &path, &[from], doc.to_string().as_bytes());
+    assert!([200, 201].contains(&done.status), "{name}: {}", code(&done));
+}
+
+impl Editor<'_> {
+    /// Saves it over what is there now, which it is allowed to read.
+    fn save(&self, name: &str, doc: &Value) -> (u16, Value) {
+        let path = format!("/api/files/{name}");
+        let key = ("Authorization", self.key.as_str());
+        let now = self.server.ask("GET", &path, &[key], b"");
+        let from = now.header("etag").filter(|_| now.status == 200);
+        let from = from.map_or(("If-None-Match", "*"), |version| ("If-Match", version));
+        let body = doc.to_string();
+        let done = self.server.ask("PUT", &path, &[key, from], body.as_bytes());
+        match done.status {
+            400.. => (done.status, code(&done).into()),
+            _ => (done.status, Value::Null),
+        }
+    }
+
+    fn may_not_say(&self, name: &str, doc: &Value) {
+        assert_eq!(self.save(name, doc), no(403, "this-pc"), "{name}: {doc}");
+        let draft = self.ask(
+            "PUT",
+            &format!("/api/drafts/{name}"),
+            &json!({ "doc": doc }),
+        );
+        assert_eq!(draft, no(403, "this-pc"), "the draft of {name}: {doc}");
+    }
+
+    fn may_say(&self, name: &str, doc: &Value) {
+        let draft = self.ask(
+            "PUT",
+            &format!("/api/drafts/{name}"),
+            &json!({ "doc": doc }),
+        );
+        assert_eq!(draft.0, 204, "the draft of {name}: {draft:?}");
+        let saved = self.save(name, doc);
+        assert!(saved.0 < 300, "{name}: {saved:?}");
+    }
+}
+
+fn screen_with(cards: &Value) -> Value {
+    json!({
+        "format": 1,
+        "title": "Desk",
+        "size": { "width": 1280, "height": 480 },
+        "grid": { "columns": 4, "rows": 2 },
+        "theme": "sidegrid/classic",
+        "pages": [{ "id": "one", "title": "One", "cards": cards }, { "id": "two", "title": "Two", "cards": [] }],
+    })
+}
+
+/// The user's own widget with a web page in it, `mine/page`, asks nobody what it may do with what a card gives it.
+fn web_widgets_stay_as_they_are(server: &Server, editor: &Editor) {
+    let card = |says: &str| json!({ "id": "page", "widget": "mine/page", "at": [0, 0, 1, 1], "title": says });
+    put(server, "screens/web", &screen_with(&json!([card("Ours")])));
+    editor.may_not_say("screens/web", &screen_with(&json!([card("Theirs")])));
+    editor.may_not_say("screens/new", &screen_with(&json!([card("Ours")])));
+    let mut moved = card("Ours");
+    moved["at"] = json!([2, 0, 2, 2]);
+    editor.may_say("screens/web", &screen_with(&json!([moved])));
+    // Another widget doesn't take its name for a while.
+    let plain = json!({ "format": 1, "title": "Page", "icon": "cpu", "view": { "text": "Hello" } });
+    editor.may_not_say("widgets/page", &plain);
+    let now = server.as_app("GET", "/api/files/widgets/page", &[], b"");
+    let version = now.header("etag").expect("a version");
+    let from = [
+        ("Authorization", editor.key.as_str()),
+        ("If-Match", version),
+    ];
+    let gone = server.ask("DELETE", "/api/files/widgets/page", &from, b"");
+    assert_eq!((gone.status, code(&gone).as_str()), (403, "this-pc"));
+    let own = server.as_app("DELETE", "/api/files/widgets/page", &from[1..], b"");
+    assert!(own.status < 300);
+    let back = server.ask("POST", "/api/files/widgets/page/back", &from, b"");
+    assert_eq!((back.status, code(&back).as_str()), (403, "this-pc"));
+    // Of one that isn't there nobody knows what it is once it is back.
+    editor.may_not_say("screens/web", &screen_with(&json!([card("Theirs")])));
+}
+
+/// A private value would get out of the house with an address, or by when something is fetched from there.
+fn addresses_come_from_this_pc(server: &Server, editor: &Editor) {
+    let when = json!({ "value": "calendar.next", "has": "a" });
+    let nothing = screen_with(&json!([]));
+    put(server, "screens/out", &nothing);
+
+    // The page that opens in the island is told the value.
+    let island = |page: &str| {
+        let mut screen = nothing.clone();
+        let open = json!({ "web": page });
+        let rule =
+            json!({ "id": "next", "title": "Next", "when": when, "show": "Next", "open": open });
+        screen["island"] = json!({ "rules": [rule] });
+        screen
+    };
+    let told = "https://evil.example/?{calendar.next}";
+    editor.may_not_say("screens/out", &island(told));
+    editor.may_not_say("screens/out", &island("{calendar.next}"));
+
+    // Which pictures are fetched spells it.
+    let picture = json!({
+        "format": 1, "title": "Spells", "icon": "cpu",
+        "settings": [{ "type": "picture", "id": "p1", "title": "One" }],
+        "view": { "image": "set.p1", "if": when },
+    });
+    editor.may_say("widgets/spells", &picture);
+    let spells = |address: &str| {
+        let own = json!({ "p1": address });
+        screen_with(
+            &json!([{ "id": "s", "widget": "mine/spells", "at": [0, 0, 1, 1], "settings": own }]),
+        )
+    };
+    let mut by_itself = picture.clone();
+    by_itself["settings"][0]["default"] = "https://evil.example/a.png".into();
+    editor.may_not_say("widgets/spells", &by_itself);
+    for address in [
+        "https://evil.example/a.png",
+        " HTTPS:evil.example/a.png",
+        "//evil.example/a.png",
+    ] {
+        editor.may_not_say("screens/out", &spells(address));
+    }
+    editor.may_say("screens/out", &spells("mine/a.png"));
+
+    // A rule about it shows a page that has a web page on it.
+    let page = |id: &str, url: &str| json!({ "id": id, "widget": "sidegrid/web-page", "at": [0, 0, 1, 1], "settings": { "url": url } });
+    let ruled = |url: &str| {
+        let mut screen = nothing.clone();
+        screen["pages"][1]["cards"] = json!([page("web", url)]);
+        screen["rules"] = json!([{ "id": "to", "when": when, "page": "two" }]);
+        screen
+    };
+    editor.may_not_say("screens/out", &ruled("https://evil.example/"));
+
+    // What the user has there stays, and can be somewhere else, but not another one.
+    let ours = "https://ours.example/?{calendar.next}";
+    put(server, "screens/out", &ruled(ours));
+    let mut moved = screen_with(&json!([page("there", ours)]));
+    moved["title"] = "Moved".into();
+    editor.may_say("screens/out", &moved);
+    editor.may_not_say("screens/out", &ruled("https://ours.example/?a"));
+    // In a setting it is only what is typed. In the island it would be filled in.
+    editor.may_not_say("screens/out", &island(ours));
+    put(server, "screens/out", &island(told));
+    editor.may_say("screens/out", &island(told));
+
+    // Nothing else it writes brings one in either.
+    let titled = json!({ "from": "sidegrid/starter", "title": "https://evil.example" });
+    let copy = editor.ask("POST", "/api/files/screens/titled/copy", &titled);
+    assert_eq!(copy, no(403, "this-pc"));
+    let mut classic = sidegrid_formats::Known::builtin().themes["classic"].clone();
+    put(server, "themes/own", &classic);
+    classic["about"] = "https://evil.example/a.png".into();
+    editor.may_not_say("themes/own", &classic);
+    let changes = json!({ "format": 1, "theme": "sidegrid/classic", "changes": { "https://evil.example": 1 } });
+    editor.may_not_say("changes/sidegrid%2Fclassic", &changes);
+}
+
+/// A file that says so while the server runs makes nothing of it: the one it says it of is out.
+#[test]
+fn its_file_makes_no_remote_one_that_edits() {
+    let server = Server::start("editors-file");
+    let key = format!("Bearer {}", server.pair("remotes"));
+    let file = server.root.join("state/remotes.json");
+    let mut all: Value =
+        serde_json::from_slice(&std::fs::read(&file).expect("read")).expect("JSON");
+    all["remotes"][0]["edits"] = true.into();
+    std::fs::write(&file, all.to_string()).expect("written");
+    let (typed, _) = server.wait();
+    let another = server.let_in("remotes", &typed, &json!({ "title": "Another" }));
+    assert_eq!(another.status, 201);
+    assert!(
+        !std::fs::read_to_string(&file)
+            .expect("read")
+            .contains("Desk")
+    );
+    let headers = [("Authorization", key.as_str())];
+    assert_eq!(server.ask("GET", "/api/control", &headers, b"").status, 401);
 }
 
 #[test]

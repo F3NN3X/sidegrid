@@ -9,8 +9,8 @@ use std::ptr::{null, null_mut};
 use windows_sys::Win32::Foundation::GENERIC_WRITE;
 use windows_sys::Win32::Storage::FileSystem::{
     BY_HANDLE_FILE_INFORMATION, DELETE, FILE_RENAME_INFO, FILE_RENAME_INFO_0, FileRenameInfo,
-    GetFileInformationByHandle, MOVEFILE_WRITE_THROUGH, MoveFileExW, ReplaceFileW, SYNCHRONIZE,
-    SetFileInformationByHandle,
+    GetDiskFreeSpaceExW, GetFileInformationByHandle, MOVEFILE_WRITE_THROUGH, MoveFileExW,
+    ReplaceFileW, SYNCHRONIZE, SetFileInformationByHandle,
 };
 
 /// The path as Windows takes it at any length, with a zero at the end.
@@ -36,6 +36,19 @@ pub fn move_new(from: &Path, to: &Path) -> io::Result<()> {
         return Err(io::Error::last_os_error());
     }
     Ok(())
+}
+
+/// How many bytes more this user can put on the disk that the folder is on.
+pub fn free(folder: &Path) -> io::Result<u64> {
+    let folder = long(folder);
+    let mut free = 0;
+    // SAFETY: the name ends with a zero, and both outlive the call. What isn't asked for is null.
+    let is_told =
+        unsafe { GetDiskFreeSpaceExW(folder.as_ptr(), &mut free, null_mut(), null_mut()) };
+    if is_told == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(free)
 }
 
 /// How many names a file has on its disk. Whoever puts another in its place only does so for one of them.

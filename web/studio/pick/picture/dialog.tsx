@@ -6,7 +6,7 @@ import { Field, Text } from "../../../ui/field.tsx";
 import { Icon } from "../../../ui/icon.tsx";
 import { Note } from "../../../ui/note.tsx";
 import { Segments } from "../../../ui/segments.tsx";
-import { isEditor } from "../../editor.ts";
+import { isEditor, NO_ADDRESS } from "../../editor.ts";
 import { useDrop } from "../../frame/drop.ts";
 import { useUnsaved } from "../../frame/unsaved.tsx";
 import { ValueButton } from "../value/button.tsx";
@@ -163,7 +163,12 @@ export function PictureDialog({ title, value, takes, size, onUse, onClose, child
             </Field>
           )}
           {from === "program" && <Programs onChoose={pick} />}
-          {from === "address" && (
+          {from === "address" && isEditor && (
+            <Note>
+              <p>{NO_ADDRESS}</p>
+            </Note>
+          )}
+          {from === "address" && !isEditor && (
             <Field
               label="Its address"
               hint="It starts with https://. Sidegrid fetches it and keeps it, so a display never goes there. It is seen once it is used."

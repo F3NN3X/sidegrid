@@ -2,7 +2,7 @@
 //! and is told of no other.
 use super::answer::{Answer, Wrong, json};
 use super::live::not_on_it;
-use super::{Shared, asked, fonts, pages};
+use super::{Shared, asked, editors, fonts, pages};
 use crate::clock;
 use crate::displays::Caller;
 use crate::store::{InLibrary, Kind, LARGEST_SIDE, Use, disk};
@@ -112,7 +112,13 @@ fn size(text: &str) -> Option<(u32, u32)> {
 }
 
 /// Adds the file that is the body. `?name=` is what it was called, and `?fills=1920x550` how large a picture has to be.
-pub async fn add(State(shared): App, uri: Uri, body: Bytes) -> Answer {
+pub async fn add(
+    State(shared): App,
+    Extension(caller): Extension<Caller>,
+    uri: Uri,
+    body: Bytes,
+) -> Answer {
+    editors::may_add(&shared, &caller, body.len()).await?;
     let name = asked(&uri, "name").unwrap_or_default();
     let fills = match asked(&uri, "fills") {
         Some(text) => size(&text).ok_or_else(|| {

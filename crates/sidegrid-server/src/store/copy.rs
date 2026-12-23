@@ -69,6 +69,13 @@ impl Store {
         })
     }
 
+    /// The document of the one that was thrown away in this version, as [`Self::put_back`] brings it back.
+    pub fn thrown_away(&self, doc: &Doc, version: &str) -> Result<Vec<u8>, Refused> {
+        let _inside = self.enter();
+        let found = trash::find(&self.root, doc, version).map_err(|e| disk::refused(&e))?;
+        found.map(|(_, bytes)| bytes).ok_or(Refused::Missing)
+    }
+
     /// What was changed in the theme that lies there, for the name it gets. Gives also its version, and where the old one is.
     fn put_changes_back(
         &self,

@@ -9,7 +9,7 @@ import { sizesOf } from "../draw/sizes.ts";
 import { type Place, placesOfWidget } from "../draw/used.ts";
 import { whoseIs } from "../draw/whose.ts";
 import { useMistake } from "../draw/worn.ts";
-import { isEditor } from "../editor.ts";
+import { isEditor, isHeld, NO_CHANGE } from "../editor.ts";
 import { idOf } from "../files/own.ts";
 import { troubleOf } from "../files/trouble.ts";
 import { useFile } from "../files/use.ts";
@@ -151,24 +151,31 @@ export function WidgetDetails({ widget, doc, around, worn, name, onPut, onCopy, 
         {wrong && <Note kind="alert">Its file has a mistake: {wrong}</Note>}
         <Closely widget={doc} card={now.card} worn={worn} name={name} />
         {doc.about && <p>{doc.about}</p>}
-        <Buttons>
-          <Button
-            kind="main"
-            icon="plus"
-            onClick={() => onPut({ widget: own, title, connection, settings: now.card.settings })}
-          >
-            Put it on a page
-          </Button>
-          <Button icon="edit" onClick={() => go("builder", ...own.split("/"))}>
-            Change it
-          </Button>
-          <Button icon="copy" onClick={onCopy}>
-            {isMine ? "Copy" : "Make your own"}
-          </Button>
-          {isMine && !isEditor && <Button onClick={onExport}>Export this widget…</Button>}
-          {isMine && <OwnButtons name={own} onDelete={onDelete} />}
-        </Buttons>
-        {isMine && <OwnName key={own} id={idOf(own)} />}
+        {isHeld(doc) && (
+          <Note>
+            <p>{NO_CHANGE}</p>
+          </Note>
+        )}
+        {!isHeld(doc) && (
+          <Buttons>
+            <Button
+              kind="main"
+              icon="plus"
+              onClick={() => onPut({ widget: own, title, connection, settings: now.card.settings })}
+            >
+              Put it on a page
+            </Button>
+            <Button icon="edit" onClick={() => go("builder", ...own.split("/"))}>
+              Change it
+            </Button>
+            <Button icon="copy" onClick={onCopy}>
+              {isMine ? "Copy" : "Make your own"}
+            </Button>
+            {isMine && !isEditor && <Button onClick={onExport}>Export this widget…</Button>}
+            {isMine && <OwnButtons name={own} onDelete={onDelete} />}
+          </Buttons>
+        )}
+        {isMine && !isHeld(doc) && <OwnName key={own} id={idOf(own)} />}
       </Group>
       {hasLooks && (
         <Group title="Presets">

@@ -5,6 +5,7 @@ import type { Card, Setting, Widget } from "../../../formats/types.ts";
 import { Button } from "../../../ui/button.tsx";
 import { Details, Group } from "../../../ui/details.tsx";
 import { Note } from "../../../ui/note.tsx";
+import { isHeld, NO_ADDRESS, NO_CHANGE, WEB_PAGE } from "../../editor.ts";
 import type { How, Made } from "../../files/document.ts";
 import { FormProvider, useFormAround, useRead } from "../../form/around.tsx";
 import { Draft } from "../../form/draft.tsx";
@@ -75,18 +76,27 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
   const hasConnections =
     [connectionsFor(edit, card, widget), card.connection ?? [], card.connections ?? []].flat().length > 0;
   const common = { edit, card, widget, setCard };
+  const held = isHeld(widget);
+  const close = () => {
+    // The panel goes, and the keys go on at the card.
+    document.querySelector<HTMLElement>(`button[data-card="${CSS.escape(id)}"]`)?.focus();
+    choose(undefined);
+  };
+  const about = widget && card.title ? `${widget.title}, ${cells}` : cells;
+  if (held && card.widget !== WEB_PAGE)
+    return (
+      <Details title={titleOf(card, edit)} help={`widget:${card.widget}`} about={about} onClose={close}>
+        <Group>
+          <Note>
+            <p>{NO_CHANGE}</p>
+            <p>You can move this card, or take it away.</p>
+          </Note>
+        </Group>
+      </Details>
+    );
   return (
     <FormProvider card={card} widget={widget} drawn={drawn} pages={screen.pages}>
-      <Details
-        title={titleOf(card, edit)}
-        help={`widget:${card.widget}`}
-        about={widget && card.title ? `${widget.title}, ${cells}` : cells}
-        onClose={() => {
-          // The panel goes, and the keys go on at the card.
-          document.querySelector<HTMLElement>(`button[data-card="${CSS.escape(id)}"]`)?.focus();
-          choose(undefined);
-        }}
-      >
+      <Details title={titleOf(card, edit)} help={`widget:${card.widget}`} about={about} onClose={close}>
         {wrong.length > 0 && (
           <div className={styles.wrong}>
             <Note kind="alert">
@@ -124,14 +134,19 @@ export function CardPanel({ edit, card }: { edit: Editing; card: Card }) {
           id="card.settings"
           settings={settings}
           chosen={chosen}
-          hidden={drawnBy}
+          hidden={held ? [...drawnBy, "url"] : drawnBy}
           onChange={setSettings}
         >
+          {held && (
+            <Note>
+              <p>{NO_ADDRESS}</p>
+            </Note>
+          )}
           {hasConnections && <Connection {...common} />}
         </Form>
         <Group>
           <Heading {...common} box={box} />
-          {widget && (
+          {widget && !held && (
             <Button
               icon="edit"
               // It knows the cards of pages only.
