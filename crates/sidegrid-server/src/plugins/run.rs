@@ -3,12 +3,12 @@
 use super::door::No;
 use super::one::One;
 use super::sending::Sends;
+use crate::values::plugins::Watched;
 use serde_json::{Map, Value};
 use sidegrid_scripts::{Extras, Helper, Limits, Load, Outcome, Script, Trouble};
 use sidegrid_sources::asking::Fail;
 use std::borrow::Cow;
 use std::cell::Cell;
-use std::collections::BTreeSet;
 use std::time::Duration;
 use tokio::runtime::Handle;
 use tokio::time::timeout;
@@ -175,7 +175,7 @@ impl<'a> Runs<'a> {
         &mut self,
         name: &str,
         last: &Map<String, Value>,
-        watched: &BTreeSet<String>,
+        watched: &Watched,
     ) -> Result<(Outcome, Value), Wrong> {
         let one = self.one;
         let ask = &one.brought.plugin["asks"][name];
@@ -189,7 +189,10 @@ impl<'a> Runs<'a> {
         let extras = Extras {
             last: last.clone(),
             fields: one.door.fields.clone(),
-            watched: watched.iter().cloned().collect(),
+            watched: watched
+                .iter()
+                .map(|(name, all)| (name.clone(), all.iter().cloned().collect()))
+                .collect(),
         };
         let mut script = self.script.take();
         let mut failed = None;

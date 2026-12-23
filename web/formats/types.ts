@@ -932,15 +932,18 @@ export interface Answer {
    */
   fields?: {};
   /**
-   * Each path that is asked, with its answer. null when it isn't there.
+   * Each path that is asked, with its answer. null when it isn't there. A question that is sent can have its own name in place of its path, such as report.top: the ask, a dot, and the name under get.
    */
   answers: {};
   /**
-   * What an ask with watches is told that pages show.
-   *
-   * @maxItems 50
+   * What an ask with watches is told that pages show, by the name as it stands in watches.
    */
-  watched?: string[];
+  watched?: {
+    /**
+     * @maxItems 50
+     */
+    [k: string]: string[];
+  };
 }
 export interface Letters {
   letters: string;
@@ -1014,7 +1017,7 @@ export interface Ask {
     [k: string]: string;
   };
   /**
-   * Names under values with one *, such as plays.*. The function gets in its second argument `watched`: what stands for the * in the names that open pages show now, 50 at most. When there is a new one, the ask is done at once.
+   * Names under values with one *, such as plays.*. The function gets in its second argument `watched`: for each of these names a list of what stands for its * in what open pages show now, as watched["plays.*"]. 50 at most in all. When there is a new one, the ask is done at once. Whoever installs the plugin is told of it.
    *
    * @minItems 1
    * @maxItems 8
@@ -1112,15 +1115,15 @@ export interface SessionLogin {
   /**
    * In place of cookie: where the session stands in the JSON that comes back, such as data.sid. It is sent as headers or query say.
    */
-  value?: string;
+  at?: string;
   /**
-   * With value: headers that hold it, as {session}.
+   * With at: headers that hold it, as {session}.
    */
   headers?: {
     [k: string]: string;
   };
   /**
-   * With value: words in the address that hold it, as {session}.
+   * With at: words in the address that hold it, as {session}.
    */
   query?: {
     [k: string]: string;
@@ -1132,9 +1135,9 @@ export interface SessionLogin {
  */
 export interface SessionOver {
   /**
-   * A field of the JSON, such as error.code.
+   * Where a field stands in the JSON, such as error.code.
    */
-  value: string;
+  at: string;
   /**
    * The session is over when it is this, or one of these.
    */
@@ -6146,9 +6149,9 @@ export interface SendRequest {
  */
 export interface CommandDone {
   /**
-   * A field of the JSON that comes back, such as status.
+   * Where a field stands in the JSON that comes back, such as status.
    */
-  value: string;
+  at: string;
   /**
    * It was done when the field is this, or one of these.
    */
@@ -6391,7 +6394,7 @@ export interface CommandDone {
         string | number | boolean
       ];
   /**
-   * The field that says why not, such as error. Left out: the text of value itself.
+   * Where the reason stands when it wasn't, such as error. Left out: the text of the field itself.
    */
   why?: string;
 }

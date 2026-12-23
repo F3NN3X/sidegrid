@@ -132,9 +132,9 @@ Signs in with a name and a password, and goes on with what the server gives for 
 | `form` | [Form](#form) | What is sent there, with fields in braces: { "username": "{user}", "password": "{password}" }. Only here and in body may a secret be sent. | no |
 | `body` | object | The same as JSON, in place of form. | no |
 | `cookie` | text | The name of the cookie that comes back. It goes along with every request. | no |
-| `value` | text | In place of cookie: where the session stands in the JSON that comes back, such as data.sid. It is sent as headers or query say. | no |
-| `headers` | object of text, by name | With value: headers that hold it, as {session}. | no |
-| `query` | object of text, by name | With value: words in the address that hold it, as {session}. | no |
+| `at` | text | In place of cookie: where the session stands in the JSON that comes back, such as data.sid. It is sent as headers or query say. | no |
+| `headers` | object of text, by name | With at: headers that hold it, as {session}. | no |
+| `query` | object of text, by name | With at: words in the address that hold it, as {session}. | no |
 | `over` | [SessionOver](#sessionover) | For a server that says so in an answer of 200. An answer of 401 or 403 always means it. | no |
 
 ## Form
@@ -151,7 +151,7 @@ For a server that says so in an answer of 200. An answer of 401 or 403 always me
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `value` | text | A field of the JSON, such as error.code. | yes |
+| `at` | text | Where a field stands in the JSON, such as error.code. | yes |
 | `is` | text, number or `true` or `false` or list of text, number or `true` or `false` | The session is over when it is this, or one of these. | yes |
 
 ## ConnectionField
@@ -275,7 +275,7 @@ What is asked together, and how often. plugin.js has a function with the same na
 | `connection` | [Id](README.md#id) | Which kind of connection this is for, when there are several kinds. | no |
 | `get` | object of [Request](#request), by name | What to ask, by the name the answer gets. | no |
 | `then` | object of text, by name | What the function may ask afterwards, such as once for each server: nodes/{node}/status. | no |
-| `watches` | list of text | Names under values with one *, such as plays.*. The function gets in its second argument `watched`: what stands for the * in the names that open pages show now, 50 at most. When there is a new one, the ask is done at once. | no |
+| `watches` | list of text | Names under values with one *, such as plays.*. The function gets in its second argument `watched`: for each of these names a list of what stands for its * in what open pages show now, as watched["plays.*"]. 50 at most in all. When there is a new one, the ask is done at once. Whoever installs the plugin is told of it. | no |
 
 ## Request
 
@@ -346,6 +346,6 @@ For a server that answers with 200 also when it refuses. Without it, every such 
 
 | Field | Takes | What it does | Needed |
 | --- | --- | --- | --- |
-| `value` | text | A field of the JSON that comes back, such as status. | yes |
+| `at` | text | Where a field stands in the JSON that comes back, such as status. | yes |
 | `is` | text, number or `true` or `false` or list of text, number or `true` or `false` | It was done when the field is this, or one of these. | yes |
-| `why` | text | The field that says why not, such as error. Left out: the text of value itself. | no |
+| `why` | text | Where the reason stands when it wasn't, such as error. Left out: the text of the field itself. | no |

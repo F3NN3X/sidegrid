@@ -9,12 +9,15 @@ use base64::prelude::BASE64_STANDARD;
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
 use serde_json::Value;
 use std::time::Duration;
-use tokio::time::Instant;
+use tokio::time::{Instant, timeout};
 use url::Url;
 use url::form_urlencoded::Serializer;
 
 /// The longest somebody can look at one stream before it is opened again.
 const STREAM: Duration = Duration::from_secs(6 * 3600);
+
+/// How long the rest of an answer is waited for when it counts without that too.
+const REST: Duration = Duration::from_secs(5);
 
 /// The header that says what whoever asks has already. With it an answer of 304 is one.
 pub const KNOWN: &str = "If-None-Match";
@@ -48,6 +51,9 @@ pub struct Ask<'a> {
     pub by: Option<Instant>,
     /// All of it may take so long, when that is more than usual: for a large file.
     pub longest: Option<Duration>,
+    /// Whatever the server says is an answer, also a redirect, which is not followed, and one of which the end is missing. For a request
+    /// that must not be sent again only because it was answered in an unusual way.
+    pub takes_any: bool,
 }
 
 impl Ask<'_> {
@@ -65,6 +71,7 @@ impl Ask<'_> {
             largest: 1 << 20,
             by: None,
             longest: None,
+            takes_any: false,
         }
     }
 
@@ -131,7 +138,12 @@ impl Net {
             let mut response = self.send(ask, ask.longest).await?;
             let status = response.status().as_u16();
             let headers = std::mem::take(response.headers_mut());
-            let body = read(&mut response, ask.largest).await?;
+            let body = if ask.takes_any {
+                let body = timeout(REST, read(&mut response, ask.largest)).await;
+                body.ok().and_then(Result::ok).unwrap_or_default()
+            } else {
+                read(&mut response, ask.largest).await?
+            };
             Ok(Said {
                 status,
                 body,
@@ -213,6 +225,7 @@ impl Net {
         let after = response.headers().get("retry-after");
         let after = after.and_then(|v| v.to_str().ok());
         match status {
+            _ if ask.takes_any => Ok(response),
             200..=299 | 400..=428 | 430..=499 => Ok(response),
             // What whoever asks has already is still right.
             304 if ask.headers.iter().any(|(name, _)| *name == KNOWN) => Ok(response),

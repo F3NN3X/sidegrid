@@ -266,9 +266,6 @@ impl Trial<'_> {
             .and_then(Value::as_object)
             .cloned()
             .unwrap_or_default();
-        let watched = self.answer.get("watched").and_then(Value::as_array);
-        let watched = watched.map(|all| all.iter().filter_map(Value::as_str));
-        let watched: Vec<String> = watched.into_iter().flatten().map(str::to_string).collect();
         let mut last = Map::new();
         let mut ran = false;
         let mut missing = BTreeSet::new();
@@ -276,12 +273,11 @@ impl Trial<'_> {
         for name in self.order(named) {
             let ask = &doc["asks"][name.as_str()];
             let before = missing.len();
-            let got = self.get(ask, &fields, &answers, &mut missing);
-            let is_told = ask.get("watches").is_some();
+            let got = self.get((&name, ask), &fields, &answers, &mut missing);
             let extras = Extras {
                 last: last.clone(),
                 fields: fields.clone(),
-                watched: if is_told { watched.clone() } else { Vec::new() },
+                watched: self.watched(ask),
             };
             let mut asker = |what: &str, params: &Value| {
                 let path = ask
@@ -334,6 +330,18 @@ impl Trial<'_> {
             );
         }
         ran
+    }
+
+    /// What the answer says that pages show, for each name the ask watches.
+    fn watched(&self, ask: &Value) -> BTreeMap<String, Vec<String>> {
+        let texts = |all: &Value| -> Vec<String> {
+            let all = all.as_array().into_iter().flatten();
+            all.filter_map(Value::as_str).map(str::to_string).collect()
+        };
+        let names = ask.get("watches").map(texts).unwrap_or_default();
+        let shown = |name: &String| self.answer.get("watched")?.get(name).map(texts);
+        let one = |name: String| (name.clone(), shown(&name).unwrap_or_default());
+        names.into_iter().map(one).collect()
     }
 
     /// What the user filled in, without the secrets.
@@ -392,7 +400,7 @@ impl Trial<'_> {
     /// What an ask is given: the answer to each of its `get`s.
     fn get(
         &mut self,
-        ask: &Value,
+        (name, ask): (&str, &Value),
         fields: &Map<String, Value>,
         answers: &Map<String, Value>,
         missing: &mut BTreeSet<String>,
@@ -409,7 +417,13 @@ impl Trial<'_> {
                 .or_else(|| request.get("path").and_then(Value::as_str))
                 .unwrap_or_default();
             let value = match fill(template, &Value::Object(fields.clone())) {
-                Ok(path) => answer_of(answers, &path, missing).unwrap_or(Value::Null),
+                Ok(path) => {
+                    // Two that are sent to one path can each have an answer, by their own names.
+                    let own = format!("{name}.{key}");
+                    let is_own = request.get("method").is_some() && answers.contains_key(&own);
+                    let path = if is_own { own } else { path };
+                    answer_of(answers, &path, missing).unwrap_or(Value::Null)
+                }
                 Err(why) => {
                     self.sink.error(
                         Rule::Complete,

@@ -16,6 +16,7 @@ use std::time::Duration;
 use tokio::sync::{Semaphore, SemaphorePermit};
 use tokio::time::timeout;
 use url::Url;
+use url::form_urlencoded::Serializer;
 
 /// An answer larger than this is not read.
 const LARGEST: usize = 4 * 1024 * 1024;
@@ -235,7 +236,44 @@ impl SignIn<'_> {
             _ => None,
         };
         let secrets = self.connection.secrets.values();
-        Keys::new(secrets.map(Secret::expose), basic)
+        let mut pairs = Vec::new();
+        if let Some(form) = auth["session"]["form"].as_object() {
+            for (name, text) in self.with_secrets(form) {
+                let sent = Serializer::new(String::new())
+                    .append_pair(name, &text)
+                    .finish();
+                pairs.extend([sent.replace('+', " "), sent, format!("{name}={text}")]);
+            }
+        }
+        self.pairs_in(&auth["session"]["body"], &mut pairs);
+        Keys::new(secrets.map(Secret::expose), basic, pairs)
+    }
+
+    /// The parts of what is sent that hold a secret, filled in.
+    fn with_secrets<'v>(&self, parts: &'v Map<String, Value>) -> Vec<(&'v String, String)> {
+        let one = |(name, text): (&'v String, &'v Value)| {
+            let text = text.as_str()?;
+            let has = braces(text)
+                .iter()
+                .any(|field| self.secrets.contains(field));
+            (has && !self.is_empty(text)).then(|| (name, self.fill(text).expose().to_string()))
+        };
+        parts.iter().filter_map(one).collect()
+    }
+
+    /// The same of a body, as JSON has a name and what it holds, with a space between them and without.
+    fn pairs_in(&self, body: &Value, pairs: &mut Vec<String>) {
+        match body {
+            Value::Object(parts) => {
+                for (name, text) in self.with_secrets(parts) {
+                    let (name, text) = (Value::from(name.as_str()), Value::from(text));
+                    pairs.extend([format!("{name}:{text}"), format!("{name}: {text}")]);
+                }
+                parts.values().for_each(|part| self.pairs_in(part, pairs));
+            }
+            Value::Array(all) => all.iter().for_each(|part| self.pairs_in(part, pairs)),
+            _ => {}
+        }
     }
 }
 
@@ -315,11 +353,12 @@ impl Door {
     }
 
     /// Sends something to an address that [`Door::url`] gave, with the sign-in. `aside`: nothing else waits for it.
+    /// `takes_any`: whatever the server says is an answer.
     async fn ask<T>(
         &self,
         mut url: Url,
         sends: Option<&Sends>,
-        aside: bool,
+        (aside, takes_any): (bool, bool),
         signed: Option<&Signed>,
         go: impl AsyncFnOnce(&Net, &Ask<'_>) -> Result<T, Fail>,
     ) -> Result<T, No> {
@@ -346,6 +385,7 @@ impl Door {
             headers: &headers,
             sent: sends.map(|sends| sends.sent(&pairs)),
             aside,
+            takes_any,
             largest: LARGEST,
             whose: Some(&self.whose),
             ..Ask::of(url)
@@ -355,7 +395,7 @@ impl Door {
 
     /// Sends what a session is given for. Only [`Session`] asks for that.
     pub(super) async fn sign_in(&self, url: Url, sends: &Sends) -> Result<Said, No> {
-        self.ask(url, Some(sends), false, None, async |net, ask| {
+        self.ask(url, Some(sends), (false, true), None, async |net, ask| {
             net.service(ask).await
         })
         .await
@@ -367,7 +407,7 @@ impl Door {
         sends: Option<&Sends>,
         signed: Option<&Signed>,
     ) -> Result<Said, No> {
-        self.ask(url, sends, false, signed, async |net, ask| {
+        self.ask(url, sends, (false, false), signed, async |net, ask| {
             net.service(ask).await
         })
         .await
@@ -382,13 +422,14 @@ impl Door {
                 let is_no = |said: &Said| is_refusal(said.status) || session.is_over(&said.body);
                 let signed = session.get(self).await?;
                 let mut said = self.service(url.clone(), sends, Some(&signed)).await?;
-                if is_no(&said)
-                    && let Some(signed) = session.renew(&signed, self).await?
-                {
-                    said = self.service(url, sends, Some(&signed)).await?;
-                    if is_no(&said) {
-                        session.was_in_vain().await;
-                    }
+                let mut is_refused = is_no(&said);
+                if is_refused && let Some(signed) = session.renew(&signed, &url, self).await? {
+                    said = self.service(url.clone(), sends, Some(&signed)).await?;
+                    is_refused = is_no(&said);
+                    session.renewed(is_refused).await;
+                }
+                if !is_refused && (200..300).contains(&said.status) {
+                    session.has_worked(&url);
                 }
                 said
             }
@@ -412,22 +453,21 @@ impl Door {
             status.is_some_and(is_refusal)
         };
         let signed = session.get(self).await?;
-        let begun = self.passed(url.clone(), Some(&signed)).await;
-        if !is_no(&begun) {
-            return begun;
+        let mut begun = self.passed(url.clone(), Some(&signed)).await;
+        if is_no(&begun)
+            && let Some(signed) = session.renew(&signed, &url, self).await?
+        {
+            begun = self.passed(url.clone(), Some(&signed)).await;
+            session.renewed(is_no(&begun)).await;
         }
-        let Some(signed) = session.renew(&signed, self).await? else {
-            return begun;
-        };
-        let begun = self.passed(url, Some(&signed)).await;
-        if is_no(&begun) {
-            session.was_in_vain().await;
+        if begun.is_ok() {
+            session.has_worked(&url);
         }
         begun
     }
 
     async fn passed(&self, url: Url, signed: Option<&Signed>) -> Result<Stream, No> {
-        self.ask(url, None, true, signed, async |net, ask| {
+        self.ask(url, None, (true, false), signed, async |net, ask| {
             net.stream(ask).await
         })
         .await

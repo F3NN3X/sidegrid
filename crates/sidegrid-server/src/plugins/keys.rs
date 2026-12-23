@@ -13,8 +13,8 @@ use std::sync::Mutex;
 /// A key that is shorter is looked for only within the sign-in: a password such as "admin" is also a word that many answers have.
 const SHORTEST: usize = 8;
 
-/// So many sessions of a connection are looked for: a server can still repeat one that was given up.
-const SESSIONS: usize = 4;
+/// So many forms of a connection's sessions are looked for: a server can still repeat one that was given up.
+const SESSIONS: usize = 12;
 
 /// No `Debug`: they are keys.
 pub struct Keys {
@@ -24,10 +24,12 @@ pub struct Keys {
 }
 
 impl Keys {
-    /// `basic`: the name and the password, when those are sent as one.
+    /// `basic`: the name and the password, when those are sent as one. `pairs`: each secret as it is sent together with its name, which is
+    /// looked for however short it is.
     pub fn new<'a>(
         secrets: impl Iterator<Item = &'a str>,
         basic: Option<(String, String)>,
+        pairs: Vec<String>,
     ) -> Self {
         // A header comes without the spaces around it.
         let mut all: Vec<_> = secrets.map(|secret| secret.trim().to_string()).collect();
@@ -41,20 +43,23 @@ impl Keys {
             all.push(both.trim_end_matches('=').to_string());
         }
         all.retain(|secret| secret.len() >= SHORTEST);
+        all.extend(pairs);
         Self {
             own: all,
             sessions: Mutex::default(),
         }
     }
 
-    /// One more that nobody may be told: what the server gave for the name and the password.
-    pub fn add(&self, session: &str) {
-        if session.len() < SHORTEST {
-            return;
-        }
+    /// One more that nobody may be told: what the server gave for the name and the password, as it came and with its codes read. `named`:
+    /// with the name it is sent by, however short it is.
+    pub fn add(&self, session: &str, named: Option<String>) {
+        let read = percent_decode(session);
+        let is_other = read != session;
+        let all = [Some(session.to_string()), is_other.then_some(read)];
+        let all = all.into_iter().flatten().filter(|s| s.len() >= SHORTEST);
         let mut sessions = lock(&self.sessions);
-        sessions.push_back(session.to_string());
-        if sessions.len() > SESSIONS {
+        sessions.extend(all.chain(named));
+        while sessions.len() > SESSIONS {
             sessions.pop_front();
         }
     }
@@ -102,7 +107,11 @@ fn unescaped(text: &str) -> String {
 #[test]
 fn a_key_is_found_in_the_ways_it_is_repeated() {
     let basic = |password: &str| Some(("me".to_string(), password.to_string()));
-    let long = Keys::new(["a key/of \"8+\""].into_iter(), basic("a key/of \"8+\""));
+    let long = Keys::new(
+        ["a key/of \"8+\""].into_iter(),
+        basic("a key/of \"8+\""),
+        Vec::new(),
+    );
     for repeated in [
         "X-Key: a key/of \"8+\"",
         "?k=a%20key%2fof%20%228%2B%22&x=100%",
@@ -117,7 +126,21 @@ fn a_key_is_found_in_the_ways_it_is_repeated() {
     assert!(long.are_in(r#"\ud83d\ude00a\u0020key/of \"8+\""#));
     assert!(!long.are_in(r"\u00") && !long.are_in(r"a\"));
     assert!(!long.are_in("a key of 8, 100%"));
-    let short = Keys::new(["admin"].into_iter(), basic("admin"));
+    let short = Keys::new(
+        ["admin"].into_iter(),
+        basic("admin"),
+        vec!["p=admin".into()],
+    );
+    assert!(short.are_in("you sent u=me&p=admin"));
     assert!(!short.are_in("the admin is me:admin") && short.are_in("Basic bWU6YWRtaW4="));
-    assert!(!Keys::new([""].into_iter(), basic("")).are_in("bWU6"));
+    assert!(!Keys::new([""].into_iter(), basic(""), Vec::new()).are_in("bWU6"));
+}
+
+#[test]
+fn a_session_is_found_as_it_came_with_its_codes_read_and_with_its_name() {
+    let keys = Keys::new([].into_iter(), None, Vec::new());
+    keys.add("a%2Fb%3Dlong", Some("SID=a%2Fb%3Dlong".into()));
+    keys.add("abc", Some("SID=abc".into()));
+    assert!(keys.are_in("is a%2Fb%3Dlong") && keys.are_in("is a/b=long"));
+    assert!(keys.are_in("Cookie: SID=abc") && !keys.are_in("abc"));
 }

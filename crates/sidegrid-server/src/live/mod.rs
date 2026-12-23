@@ -103,6 +103,17 @@ impl Connections {
             .collect()
     }
 
+    /// What each page asks for that shows something, the oldest first. A remote shows nothing.
+    pub fn shown(&self) -> Vec<Arc<Asked>> {
+        let all = self.all();
+        let mut pages: Vec<_> = all
+            .values()
+            .filter(|page| !page.for_remote && !page.is_shut)
+            .collect();
+        pages.sort_by_key(|page| page.number);
+        pages.iter().map(|page| Arc::clone(&page.asked)).collect()
+    }
+
     /// Has a page listen to these names instead of what it did. Only whoever opened the connection can. `seq`: the number of the request,
     /// or None when the last one that comes counts.
     pub fn ask(

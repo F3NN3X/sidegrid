@@ -145,6 +145,72 @@ fn a_session_is_got_renewed_once_and_told_to_nobody() {
     studio.stops();
 }
 
+/// Whatever a server says to a name and a password that aren't right, it hears them once.
+#[test]
+fn a_wrong_password_is_not_sent_again_and_again() {
+    let made = Made::new("wrong");
+    // It gives everybody a session with every answer, and says no only to what is asked with it.
+    let polite = StandIn::start(|asked| {
+        let cookie =
+            "Set-Cookie: SID=deleted; Max-Age=0\r\nSet-Cookie: SID=for-anybody-at-all; Path=/";
+        let status = match asked.path.as_str() {
+            "/login" => "200 OK",
+            _ => "403 Forbidden",
+        };
+        Some((format!("{status}\r\n{cookie}"), b"{}".to_vec()))
+    });
+    let studio = Studio::start("plugin-wrong", polite.at, "clock");
+    let brings = plugin(
+        json!({ "now": { "every": 1, "get": { "now": "api/now" } } }),
+        json!({ "count": {} }),
+    );
+    let script = "export const now = ({ now }) => ({ count: now.n });";
+    let file = made.package("acme.box", "acme", "1.0.0", (&brings, script));
+    install(&studio, &made, &file);
+    studio.add(&at_box(&polite, "not the password"));
+
+    let gone = "\r\nSet-Cookie: SID=deleted; Max-Age=0";
+    let mut all = Vec::new();
+    for status in [
+        "200 OK",
+        "302 Found\r\nLocation: /login?wrong",
+        "401 Unauthorized\r\nSet-Cookie: SID=not-a-session",
+        "404 Not Found",
+        "423 Locked",
+        "429 Too Many Requests\r\nRetry-After: 1",
+        "500 Internal Server Error",
+        "503 Service Unavailable",
+    ] {
+        let server = StandIn::start(move |_| Some((format!("{status}{gone}"), Vec::new())));
+        let id = studio.add(&at_box(&server, "not the password"));
+        all.push((status, id, server));
+    }
+    // Signed in, and sent on to a page that nobody asks for.
+    let moves = StandIn::start(|asked| match asked.path.as_str() {
+        "/login" => no("302 Found\r\nLocation: /home\r\nSet-Cookie: SID=a-real-session"),
+        "/api/now" if asked.header("cookie") == Some("SID=a-real-session") => {
+            yes(&json!({ "n": 3 }))
+        }
+        _ => no("404 Not Found"),
+    });
+    let home = studio.add(&at_box(&moves, PASSWORD));
+    studio.value(&format!("pkg.acme.box.{home}.count"), &|v| *v == 3);
+    assert_eq!(moves.count("/home"), 0);
+
+    studio.wait("it is asked again", || {
+        (polite.count("/api/now") >= 3).then_some(())
+    });
+    assert_eq!(logins(&polite), 1);
+    for (status, id, server) in &all {
+        assert!(
+            studio.until(id, "wrong").contains("lock you out"),
+            "{status}"
+        );
+        assert_eq!((logins(server), server.asked().len()), (1, 1), "{status}");
+    }
+    studio.stops();
+}
+
 /// The session stands in the answer and goes along as plugin.json says. That it is over comes with 200. An empty token sends no header.
 #[test]
 fn a_session_can_be_a_value_and_an_empty_token_is_not_sent() {
@@ -171,8 +237,8 @@ fn a_session_can_be_a_value_and_an_empty_token_is_not_sent() {
             "open": { "every": 1, "connection": "open", "get": { "size": "size" } } }),
         json!({ "size": {} }),
     );
-    brings["connections"][0]["auth"] = json!({ "session": { "path": "auth", "body": { "passwd": "{password}" }, "value": "data.sid",
-        "query": { "_sid": "{session}" }, "headers": { "X-Session": "is {session}" }, "over": { "value": "error.code", "is": [106, 119] } } });
+    brings["connections"][0]["auth"] = json!({ "session": { "path": "auth", "body": { "passwd": "{password}" }, "at": "data.sid",
+        "query": { "_sid": "{session}" }, "headers": { "X-Session": "is {session}" }, "over": { "at": "error.code", "is": [106, 119] } } });
     let mut open = brings["connections"][0].clone();
     (open["id"], open["auth"]) = ("open".into(), json!({ "bearer": "password" }));
     brings["connections"]
@@ -236,7 +302,7 @@ fn a_pattern_a_question_that_is_sent_a_form_and_what_pages_show() {
     brings["pictures"] = json!(["api/items/*/cover?size=300"]);
     brings["commands"] = json!({ "pause": { "title": "Pause", "with": { "item": "text", "why": { "type": "text", "optional": true } },
         "send": { "method": "POST", "path": "api/pause", "form": { "ids": "{item}", "why": "{why}" } },
-        "done": { "value": "status", "is": true, "why": "error" } } });
+        "done": { "at": "status", "is": true, "why": "error" } } });
     let named = [
         "api/items/a%20b/cover?size=300",
         "api/items/a/b/cover?size=300",
@@ -259,8 +325,8 @@ fn a_pattern_a_question_that_is_sent_a_form_and_what_pages_show() {
     let script = format!(
         "export const now = ({{ report }}) => ({{ report: report.n, covers: {}.map((cover, id) => ({{ id: id + 1, cover }})) }});
         export async function parts(_, {{ ask, watched }}) {{
-            const shown = {{ told: watched.join() }};
-            for (const item of watched) shown[`parts.${{item}}`] = (await ask('parts', {{ item }})).n;
+            const shown = {{ told: JSON.stringify(watched) }};
+            for (const item of watched['parts.*']) shown[`parts.${{item}}`] = (await ask('parts', {{ item }})).n;
             return shown;
         }}",
         json!(named)
@@ -314,14 +380,16 @@ fn a_pattern_a_question_that_is_sent_a_form_and_what_pages_show() {
     );
 
     // What pages show now is told at once, of its own values and once each. A page that asks for all shows none of it.
-    studio.value(&of("told"), &|v| *v == "");
+    studio.value(&of("told"), &|v| *v == r#"{"more.*":[],"parts.*":[]}"#);
     let _all = Page::open(&studio.server, "*");
     let names = ["parts.i-1", "more.i-1", "more.i-2", "report", "parts.UP"].map(of);
     let other = "pkg.acme.box.other.parts.i-3".to_string();
     let _page = Page::open(&studio.server, &format!("{},{other}", names.join(",")));
-    studio.value(&of("told"), &|v| *v == "i-1,i-2");
+    studio.value(&of("told"), &|v| {
+        *v == r#"{"more.*":["i-1","i-2"],"parts.*":["i-1"]}"#
+    });
     studio.value(&of("parts.i-1"), &|v| *v == "/api/parts/i-1");
     a_while();
-    assert_eq!(server.count("/api/parts/"), 2);
+    assert_eq!(server.count("/api/parts/"), 1);
     studio.stops();
 }

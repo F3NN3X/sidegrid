@@ -452,17 +452,20 @@
         },
         "answers": {
           "type": "object",
-          "description": "Each path that is asked, with its answer. null when it isn't there."
+          "description": "Each path that is asked, with its answer. null when it isn't there. A question that is sent can have its own name in place of its path, such as report.top: the ask, a dot, and the name under get."
         },
         "watched": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "maxItems": 50
           },
-          "maxItems": 50,
-          "description": "What an ask with watches is told that pages show."
+          "description": "What an ask with watches is told that pages show, by the name as it stands in watches."
         }
       },
       "required": [
@@ -632,7 +635,7 @@
           },
           "minItems": 1,
           "maxItems": 8,
-          "description": "Names under values with one *, such as plays.*. The function gets in its second argument `watched`: what stands for the * in the names that open pages show now, 50 at most. When there is a new one, the ask is done at once."
+          "description": "Names under values with one *, such as plays.*. The function gets in its second argument `watched`: for each of these names a list of what stands for its * in what open pages show now, as watched[\"plays.*\"]. 50 at most in all. When there is a new one, the ask is done at once. Whoever installs the plugin is told of it."
         }
       },
       "required": [
@@ -751,7 +754,7 @@
                   "pattern": "^[A-Za-z0-9_.-]{1,100}$",
                   "description": "The name of the cookie that comes back. It goes along with every request."
                 },
-                "value": {
+                "at": {
                   "type": "string",
                   "pattern": "^[A-Za-z0-9_-]{1,60}(\\.[A-Za-z0-9_-]{1,60}){0,7}$",
                   "description": "In place of cookie: where the session stands in the JSON that comes back, such as data.sid. It is sent as headers or query say."
@@ -768,7 +771,7 @@
                     "type": "string",
                     "maxLength": 200
                   },
-                  "description": "With value: headers that hold it, as {session}."
+                  "description": "With at: headers that hold it, as {session}."
                 },
                 "query": {
                   "type": "object",
@@ -782,15 +785,15 @@
                     "type": "string",
                     "maxLength": 200
                   },
-                  "description": "With value: words in the address that hold it, as {session}."
+                  "description": "With at: words in the address that hold it, as {session}."
                 },
                 "over": {
                   "type": "object",
                   "properties": {
-                    "value": {
+                    "at": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{1,60}(\\.[A-Za-z0-9_-]{1,60}){0,7}$",
-                      "description": "A field of the JSON, such as error.code."
+                      "description": "Where a field stands in the JSON, such as error.code."
                     },
                     "is": {
                       "anyOf": [
@@ -818,7 +821,7 @@
                     }
                   },
                   "required": [
-                    "value",
+                    "at",
                     "is"
                   ],
                   "additionalProperties": false,
@@ -6548,10 +6551,10 @@
         "done": {
           "type": "object",
           "properties": {
-            "value": {
+            "at": {
               "type": "string",
               "pattern": "^[A-Za-z0-9_-]{1,60}(\\.[A-Za-z0-9_-]{1,60}){0,7}$",
-              "description": "A field of the JSON that comes back, such as status."
+              "description": "Where a field stands in the JSON that comes back, such as status."
             },
             "is": {
               "anyOf": [
@@ -6580,11 +6583,11 @@
             "why": {
               "type": "string",
               "pattern": "^[A-Za-z0-9_-]{1,60}(\\.[A-Za-z0-9_-]{1,60}){0,7}$",
-              "description": "The field that says why not, such as error. Left out: the text of value itself."
+              "description": "Where the reason stands when it wasn't, such as error. Left out: the text of the field itself."
             }
           },
           "required": [
-            "value",
+            "at",
             "is"
           ],
           "additionalProperties": false,

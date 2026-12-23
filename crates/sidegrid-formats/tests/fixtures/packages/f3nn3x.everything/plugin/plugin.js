@@ -59,10 +59,10 @@ export function vault({ items, top, found }) {
 // Only of the items that a page has open now.
 export async function parts(_, { ask, watched }) {
   const shown = {};
-  for (const item of watched) shown[`parts.${item}`] = await ask("parts", { item });
+  for (const item of watched["parts.*"]) shown[`parts.${item}`] = await ask("parts", { item });
   return shown;
 }
 
-export function archive({ size }) {
-  return { "archive.size": size.data.used };
+export function archive({ size, used, free }) {
+  return { "archive.size": size.data.all, "archive.used": used.bytes, "archive.free": free.bytes };
 }

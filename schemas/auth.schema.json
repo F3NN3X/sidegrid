@@ -110,7 +110,7 @@
               "pattern": "^[A-Za-z0-9_.-]{1,100}$",
               "description": "The name of the cookie that comes back. It goes along with every request."
             },
-            "value": {
+            "at": {
               "type": "string",
               "pattern": "^[A-Za-z0-9_-]{1,60}(\\.[A-Za-z0-9_-]{1,60}){0,7}$",
               "description": "In place of cookie: where the session stands in the JSON that comes back, such as data.sid. It is sent as headers or query say."
@@ -127,7 +127,7 @@
                 "type": "string",
                 "maxLength": 200
               },
-              "description": "With value: headers that hold it, as {session}."
+              "description": "With at: headers that hold it, as {session}."
             },
             "query": {
               "type": "object",
@@ -141,15 +141,15 @@
                 "type": "string",
                 "maxLength": 200
               },
-              "description": "With value: words in the address that hold it, as {session}."
+              "description": "With at: words in the address that hold it, as {session}."
             },
             "over": {
               "type": "object",
               "properties": {
-                "value": {
+                "at": {
                   "type": "string",
                   "pattern": "^[A-Za-z0-9_-]{1,60}(\\.[A-Za-z0-9_-]{1,60}){0,7}$",
-                  "description": "A field of the JSON, such as error.code."
+                  "description": "Where a field stands in the JSON, such as error.code."
                 },
                 "is": {
                   "anyOf": [
@@ -177,7 +177,7 @@
                 }
               },
               "required": [
-                "value",
+                "at",
                 "is"
               ],
               "additionalProperties": false,

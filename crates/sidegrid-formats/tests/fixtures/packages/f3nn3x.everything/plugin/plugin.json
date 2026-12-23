@@ -64,10 +64,10 @@
         "session": {
           "path": "web/auth",
           "body": { "account": "{user}", "passwd": "{password}" },
-          "value": "data.sid",
+          "at": "data.sid",
           "query": { "_sid": "{session}" },
           "headers": { "X-Session": "{session}" },
-          "over": { "value": "error.code", "is": [106, 119] }
+          "over": { "at": "error.code", "is": [106, 119] }
         }
       },
       "fields": [
@@ -118,7 +118,11 @@
     "archive": {
       "every": 60,
       "connection": "archive",
-      "get": { "size": "web/size" }
+      "get": {
+        "size": "web/size",
+        "used": { "path": "web/entry", "method": "POST", "body": { "ask": "used" } },
+        "free": { "path": "web/entry", "method": "POST", "body": { "ask": "free" } }
+      }
     }
   },
   "values": {
@@ -185,7 +189,9 @@
     "top": { "label": "Most played", "type": "text" },
     "found": { "label": "Found", "together": "sum" },
     "parts.*": { "label": "Parts", "type": "list", "key": "id", "fields": { "id": { "type": "id" }, "title": { "type": "text" } } },
-    "archive.size": { "label": "Archive size", "unit": "iB", "together": "sum" }
+    "archive.size": { "label": "Archive size", "unit": "iB", "together": "sum" },
+    "archive.used": { "label": "Archive used", "unit": "iB", "together": "sum" },
+    "archive.free": { "label": "Archive free", "unit": "iB", "together": "sum" }
   },
   "commands": {
     "restart": {
@@ -216,7 +222,7 @@
       "connection": "vault",
       "with": { "item": "text", "reason": { "type": "text", "optional": true } },
       "send": { "method": "POST", "path": "api/pause", "form": { "ids": "{item}", "reason": "{reason}" } },
-      "done": { "value": "status", "is": true, "why": "error" },
+      "done": { "at": "status", "is": true, "why": "error" },
       "then": "vault"
     }
   }

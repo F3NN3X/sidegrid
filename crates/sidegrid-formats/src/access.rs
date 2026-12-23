@@ -46,7 +46,7 @@ impl Access {
             "code" | "script" => 0,
             "signin" | "server" => 1,
             "command" | "use" | "post" => 2,
-            "private" => 3,
+            "private" | "watch" => 3,
             "typed" if self.id.starts_with("typed:value:") => 3,
             _ => 4,
         }
@@ -203,9 +203,9 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
             Some("yours") => {
                 let hash = short_hash(&json!([id, title, auth, fields]));
                 let signs = if auth.is_some() {
-                    ", and signs in with what you give it"
+                    format!(", and signs in {}with what you give it", by_session(auth))
                 } else {
-                    ""
+                    String::new()
                 };
                 add(
                     format!("server:{id}#{hash}"),
@@ -221,7 +221,10 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
                     add(
                         format!("signin:{id}@{host}#{hash}"),
                         &host,
-                        format!("Connects to {host} and signs in there with what you give it."),
+                        format!(
+                            "Connects to {host} and signs in there {}with what you give it.",
+                            by_session(auth)
+                        ),
                     );
                 } else {
                     add(
@@ -289,9 +292,46 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
             format!("Sends {method} {path}{}.", with_data(&send)),
         );
     }
+    let whose = |c: &Value| c.get("title").and_then(Value::as_str).map(str::to_string);
+    let all = plugin.get("pictures").and_then(Value::as_array);
+    let all = all.into_iter().flatten().filter_map(Value::as_str);
+    // One without a star is one picture. With one it is any that the plugin names.
+    for path in all.filter(|p| p.split(['?', '#']).next().is_some_and(|p| p.contains('*'))) {
+        let to: Vec<_> = connections
+            .iter()
+            .map(|c| (c.get("id"), c.get("address")))
+            .collect();
+        let hash = short_hash(&json!([to, path]));
+        let titles: Vec<_> = connections.iter().filter_map(|c| whose(c)).collect();
+        add(
+            format!("pattern:{path}#{hash}"),
+            "Pictures it chooses",
+            format!(
+                "Gets any picture at {path} from {}. It chooses what stands for the *.",
+                titles.join(" or ")
+            ),
+        );
+    }
     // A question that is sent looks to the server like a command, so it is told like one.
     let asks = plugin.get("asks").and_then(Value::as_object);
     for (name, ask) in asks.into_iter().flatten() {
+        if let Some(watches) = ask.get("watches") {
+            let to = to_which(ask, &connections);
+            let hash = short_hash(&json!([
+                to.map(|c| (c.get("id"), c.get("address"))),
+                watches
+            ]));
+            let names = watches.as_array().into_iter().flatten();
+            let names: Vec<_> = names.filter_map(Value::as_str).collect();
+            add(
+                format!("watch:{name}#{hash}"),
+                "What your pages show",
+                format!(
+                    "Is told which of its own values your pages show now: {}.",
+                    names.join(", ")
+                ),
+            );
+        }
         let gets = ask.get("get").and_then(Value::as_object);
         let sent = gets.into_iter().flatten();
         for (key, request) in sent.filter(|(_, r)| r.get("method").is_some()) {
@@ -314,6 +354,14 @@ fn of_plugin(plugin: &Value, add: &mut impl FnMut(String, &str, String)) {
             );
         }
     }
+}
+
+/// A session is given for a request that is sent, so it is said where that goes.
+fn by_session(auth: Option<&Value>) -> String {
+    let path = auth.and_then(|auth| auth.pointer("/session/path"));
+    let path = path.and_then(Value::as_str);
+    path.map(|path| format!("by POST {path} "))
+        .unwrap_or_default()
 }
 
 fn with_data(send: &Value) -> &'static str {

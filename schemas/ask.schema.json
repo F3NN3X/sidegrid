@@ -61,7 +61,7 @@
       },
       "minItems": 1,
       "maxItems": 8,
-      "description": "Names under values with one *, such as plays.*. The function gets in its second argument `watched`: what stands for the * in the names that open pages show now, 50 at most. When there is a new one, the ask is done at once."
+      "description": "Names under values with one *, such as plays.*. The function gets in its second argument `watched`: for each of these names a list of what stands for its * in what open pages show now, as watched[\"plays.*\"]. 50 at most in all. When there is a new one, the ask is done at once. Whoever installs the plugin is told of it."
     }
   },
   "required": [

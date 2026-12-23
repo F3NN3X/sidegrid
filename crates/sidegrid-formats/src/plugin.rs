@@ -446,12 +446,12 @@ fn session_fits(session: &Value, fields: &Fields<'_>, at: &str, sink: &mut Sink)
         );
     }
     let ways = has("headers") || has("query");
-    if has("cookie") == has("value") || has("value") != ways {
+    if has("cookie") == has("at") || has("at") != ways {
         sink.error(
             Rule::Complete,
             at,
             "it doesn't say in one way what comes back and how that is sent along",
-            "add \"cookie\" with its name, or \"value\" with \"headers\" or \"query\" that hold {session}",
+            "add \"cookie\" with its name, or \"at\" with \"headers\" or \"query\" that hold {session}",
         );
     }
     for way in ["headers", "query"] {

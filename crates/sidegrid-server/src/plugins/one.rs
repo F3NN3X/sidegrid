@@ -6,7 +6,7 @@ use crate::log;
 use crate::packages::notes_in;
 use crate::store::Store;
 use crate::values::Values;
-use crate::values::plugins::source_id;
+use crate::values::plugins::{Watched, source_id};
 use serde_json::Value;
 use sidegrid_formats::installed::Brought;
 use sidegrid_sources::{Connection, Reading, State};
@@ -178,7 +178,7 @@ impl One {
     }
 
     /// What stands for the `*` of these names of its values in what pages show now.
-    pub fn watched(&self, names: &[String]) -> BTreeSet<String> {
+    pub fn watched(&self, names: &[String]) -> Watched {
         self.values.watched(&self.source, names)
     }
 

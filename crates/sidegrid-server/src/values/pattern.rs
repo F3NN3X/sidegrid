@@ -77,11 +77,6 @@ impl Asked {
         self.all || self.names_it(name)
     }
 
-    /// The whole names it asks for.
-    pub fn names(&self) -> impl Iterator<Item = &str> {
-        self.names.iter().map(String::as_str)
-    }
-
     /// Whether it asks for this name, and not only for all there are. What is costly to read is only read for who does.
     pub fn names_it(&self, name: &str) -> bool {
         let mut dots = name.match_indices('.');

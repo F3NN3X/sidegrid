@@ -102,9 +102,9 @@ pub fn at<'a>(answer: &'a Value, place: &str) -> Option<&'a Value> {
         })
 }
 
-/// Whether the field that `test` names in its `value` is what its `is` says, or one of those.
+/// Whether the field that `test` names in its `at` is what its `is` says, or one of those.
 pub fn holds(test: &Value, answer: &Value) -> bool {
-    let place = test["value"].as_str().unwrap_or_default();
+    let place = test["at"].as_str().unwrap_or_default();
     let Some(found) = at(answer, place) else {
         return false;
     };

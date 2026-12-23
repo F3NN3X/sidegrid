@@ -5,6 +5,7 @@ use super::fit::{Fit, Room};
 use super::one::One;
 use super::pictures::Found;
 use super::run::{Runs, Wrong};
+use crate::values::plugins::Watched;
 use serde_json::{Map, Value};
 use sidegrid_scripts::{Failures, Helper, Outcome};
 use sidegrid_sources::{Reading, State};
@@ -23,7 +24,7 @@ const AWAY: Duration = Duration::from_secs(60);
 /// One that is done seldom isn't waited for that long when it failed.
 const SOON: Duration = Duration::from_secs(30);
 /// What watches the pages isn't done again sooner than this, however fast they turn.
-const APART: Duration = Duration::from_secs(1);
+const APART: Duration = Duration::from_secs(3);
 /// So many different lines one connection writes in the log.
 const MOST_LINES: usize = 200;
 const LEFT_OUT: &str = "Some of what it brings can't be used. Sidegrid's log says which.";
@@ -38,7 +39,7 @@ struct Due {
     needs: Option<String>,
     /// The names it watches, and what stood for their `*` when it was done last, at `began`.
     watches: Vec<String>,
-    watched: BTreeSet<String>,
+    watched: Watched,
     began: Option<Instant>,
     next: Instant,
     failures: Failures,
@@ -69,7 +70,7 @@ fn all(plugin: &Value, kind: &str, now: Instant) -> Vec<Due> {
             keep: seconds(ask, "keep").unwrap_or(every * 10),
             needs: ask["needs"].as_str().map(str::to_string),
             watches: names(&ask["watches"]),
-            watched: BTreeSet::new(),
+            watched: Watched::new(),
             began: None,
             next: now,
             failures: Failures::default(),
@@ -160,7 +161,12 @@ impl Worker {
         let works = |due: &&mut Due| due.went.as_ref().is_none_or(Result::is_ok);
         let watching = self.due.iter_mut().filter(|d| !d.watches.is_empty());
         for due in watching.filter(works) {
-            if !self.one.watched(&due.watches).is_subset(&due.watched) {
+            let shown = self.one.watched(&due.watches);
+            let is_told = |(name, all): (&String, &BTreeSet<String>)| {
+                let told = due.watched.get(name);
+                all.is_empty() || told.is_some_and(|told| all.is_subset(told))
+            };
+            if !shown.iter().all(is_told) {
                 let soon = due.began.map_or(due.next, |began| began + APART);
                 due.next = due.next.min(soon);
             }
@@ -185,7 +191,7 @@ impl Worker {
         let due = &mut self.due[at];
         due.began = Some(began);
         due.watched = match due.watches.is_empty() {
-            true => BTreeSet::new(),
+            true => Watched::new(),
             false => self.one.watched(&due.watches),
         };
         let done = runs.ask(&name, &self.last, &due.watched);

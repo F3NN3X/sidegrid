@@ -49,4 +49,4 @@ Sidegrid is written anew. What is there so far:
 - The installer brings the `sidegrid` command for whoever makes widgets, and Settings puts it in the terminal.
 - A remote, such as a key of a Stream Deck, can show values once you let it, but never private ones.
 - When Sidegrid can't start, a page of its own says why and what helps, and its windows come back after a crash.
-- A plugin can sign in with a name and a password for a session, show a picture for each item, and ask for what a page has open. A key says why when its server refuses.
+- A plugin can sign in with a name and a password for a session, show a picture for each item, and ask for what a page has open. A key says why when its server refuses. In `pictures` of a plugin.json a `*` is a pattern now, and a header or a word in the address whose key was left empty isn't sent at all.

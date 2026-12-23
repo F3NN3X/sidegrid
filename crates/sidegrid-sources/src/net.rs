@@ -760,6 +760,12 @@ fn until(date: &str) -> Option<Duration> {
         .map(Duration::from_millis)
 }
 
+/// Whether an HTTP date is past. A cookie's can have dashes in it. False for what is no date.
+pub fn is_past(date: &str) -> bool {
+    let at = jiff::fmt::rfc2822::parse(&date.trim().replace('-', " "));
+    at.is_ok_and(|at| at.timestamp() <= jiff::Timestamp::now())
+}
+
 /// `Retry-After`: a number of seconds, or a date.
 fn retry_after(value: &str) -> Option<Duration> {
     let value = value.trim();

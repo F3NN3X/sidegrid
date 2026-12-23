@@ -31,7 +31,7 @@ fn was_done(done: &Value, bytes: &[u8], one: &One) -> Result<(), NotDone> {
     if holds(done, &answer) {
         return Ok(());
     }
-    let why = done["why"].as_str().or(done["value"].as_str());
+    let why = done["why"].as_str().or(done["at"].as_str());
     let why = why.and_then(|place| at(&answer, place)?.as_str());
     // A server can repeat what it was asked with, also in pieces of it.
     let may = !one.door.keys().are_in(&String::from_utf8_lossy(bytes));

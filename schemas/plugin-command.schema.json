@@ -81,10 +81,10 @@
     "done": {
       "type": "object",
       "properties": {
-        "value": {
+        "at": {
           "type": "string",
           "pattern": "^[A-Za-z0-9_-]{1,60}(\\.[A-Za-z0-9_-]{1,60}){0,7}$",
-          "description": "A field of the JSON that comes back, such as status."
+          "description": "Where a field stands in the JSON that comes back, such as status."
         },
         "is": {
           "anyOf": [
@@ -113,11 +113,11 @@
         "why": {
           "type": "string",
           "pattern": "^[A-Za-z0-9_-]{1,60}(\\.[A-Za-z0-9_-]{1,60}){0,7}$",
-          "description": "The field that says why not, such as error. Left out: the text of value itself."
+          "description": "Where the reason stands when it wasn't, such as error. Left out: the text of the field itself."
         }
       },
       "required": [
-        "value",
+        "at",
         "is"
       ],
       "additionalProperties": false,

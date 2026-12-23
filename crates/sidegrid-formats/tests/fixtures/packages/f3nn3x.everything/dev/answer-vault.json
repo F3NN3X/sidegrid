@@ -1,7 +1,7 @@
 {
   "connection": "vault",
   "fields": { "user": "demo" },
-  "watched": ["i-1"],
+  "watched": { "parts.*": ["i-1"] },
   "answers": {
     "api/items": [{ "id": "i-1", "title": "First" }, { "id": "i-2", "title": "Second" }],
     "api/report": { "rows": ["First"] },
