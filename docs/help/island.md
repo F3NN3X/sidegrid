@@ -13,7 +13,7 @@ While something plays, the island shows the title. A tap opens it, with the cove
 
 ## Where it is
 
-Choose the edge, its shape and how large it is. **Over the page** has it lie on your widgets, and the page keeps its size. **In space of its own** makes the page a little smaller, so nothing lies under it. The screens that are ready to start with have the second.
+Choose the edge, its shape and how large it is. **Over the page** has it lie on your widgets, and the page keeps its size. **In space of its own** makes the page a little smaller, so nothing lies under it.
 
 ## What it shows by itself
 

@@ -46,7 +46,6 @@
   ],
   "island": {
     "shape": "notch",
-    "reserve": true,
     "rules": [
       {
         "id": "ready-muted",

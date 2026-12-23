@@ -34,7 +34,6 @@
   "island": {
     "shape": "notch",
     "size": "S",
-    "reserve": true,
     "idle": "hidden",
     "rules": [
       {
