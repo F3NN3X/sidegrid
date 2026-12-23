@@ -1,7 +1,6 @@
 import type { Island } from "../../../formats/types.ts";
 import { Segments } from "../../../ui/segments.tsx";
 import { Slider } from "../../../ui/slider.tsx";
-import { Switch } from "../../../ui/switch.tsx";
 import { Fold } from "../../form/fold.tsx";
 import { Line } from "../../form/line.tsx";
 import { FIRST, isUsual, setOne } from "./changes.ts";
@@ -15,8 +14,12 @@ const EDGES = [
   { value: "right", title: "Right" },
 ] as const;
 const SHAPES = [
-  { value: "pill", title: "Floats" },
-  { value: "notch", title: "Sits on the edge" },
+  { value: "pill", title: "A pill" },
+  { value: "notch", title: "Grows from the edge" },
+] as const;
+const ROOMS = [
+  { value: "over", title: "Over the page" },
+  { value: "own", title: "In space of its own" },
 ] as const;
 const SIZES = [
   { value: "S", title: "Small" },
@@ -47,15 +50,23 @@ export function PlacePart({ island, onIsland }: Fields) {
           <Line isTall label="On which edge" onReset={reset("edge")}>
             <Segments options={EDGES} value={edge} onValue={(next) => set("edge", next)} />
           </Line>
-          <Line isTall label="How it is there" onReset={reset("shape")}>
+          <Line isTall label="Its shape" onReset={reset("shape")}>
             <Segments options={SHAPES} value={shape} onValue={(next) => set("shape", next)} />
           </Line>
           <Line isTall label="How large" onReset={reset("size")}>
             <Segments options={SIZES} value={size} onValue={(next) => set("size", next)} />
           </Line>
         </div>
-        <Line label="Keep room for it" hint="Otherwise it lies over the page.">
-          <Switch checked={island.reserve === true} onChange={({ target }) => set("reserve", target.checked)} />
+        <Line
+          isTall
+          label="Over the page, or beside it"
+          hint="In space of its own, the page is smaller and nothing lies under the island."
+        >
+          <Segments
+            options={ROOMS}
+            value={island.reserve ? "own" : "over"}
+            onValue={(next) => set("reserve", next === "own")}
+          />
         </Line>
       </div>
       <Fold id="island.place" title="More about its place" changed={own}>
