@@ -102,6 +102,8 @@ pub async fn start_over(State(shared): App) -> Answer {
 
 pub async fn install(State(shared): App, Path(name): Path<String>, body: Bytes) -> Answer {
     let WireInstall { yes, delete } = said(&body)?;
+    let market = &shared.market;
+    market.is_still_good(&shared.packages, &name).await?;
     let done = files(&shared, move |packages| {
         packages.install(&name, yes, delete)
     });

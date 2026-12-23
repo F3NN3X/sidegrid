@@ -201,6 +201,9 @@ fn what_is_signed_goes_in_with_what_it_needs() {
         (&json!("yes"), &json!(true))
     );
     assert_eq!(offer["needed"][0]["id"], NOTE);
+    // Whose they are is what the catalog says, and not the packages.
+    assert_eq!(offer["publisher"], of(WALL)["publisher"]);
+    assert_eq!(offer["needed"][0]["publisher"], of(NOTE)["publisher"]);
     assert_eq!(shop.installed(), json!({}));
     assert_eq!(shop.say_yes(&offer), 204);
     assert_eq!(shop.installed(), json!({ NOTE: "0.1.0", WALL: "0.1.0" }));
@@ -262,11 +265,15 @@ fn what_is_signed_goes_in_with_what_it_needs() {
         .themely
         .get("/api/v1/packages/acme.note/0.1.0.zip")
         .body;
+    let (_, late) = shop.offer(NOTE);
     for _ in 0..3 {
         shop.themely.press("pull", NOTE);
     }
     shop.themely.press("pull", BOX);
     assert_eq!(shop.market()["packages"].as_array().map(Vec::len), Some(1));
+    // Also when the question was there before.
+    assert_eq!(shop.say_yes(&late), 422);
+    assert_eq!(shop.installed()[NOTE], "0.1.1");
     for id in [NOTE, BOX] {
         assert_eq!(shop.refused(id), "pulled");
     }

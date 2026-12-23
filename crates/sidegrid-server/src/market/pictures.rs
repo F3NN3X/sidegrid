@@ -67,6 +67,9 @@ impl Shop {
             Some((picture, true)) => return Ok(picture),
             last => last.map(|(picture, _)| picture),
         };
+        if !self.is_on {
+            return last.ok_or(Not::Missing);
+        }
         let bytes = match ask::picture(address, LARGEST).await {
             Ok(bytes) => bytes,
             Err(why) => return last.ok_or(why),

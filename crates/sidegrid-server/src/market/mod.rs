@@ -314,6 +314,19 @@ impl Shop {
         }
     }
 
+    /// Whether nothing of this offer was taken back while the user thought about it, by what was heard last. When something was, it is gone.
+    pub async fn is_still_good(&self, packages: &Arc<Packages>, name: &str) -> Result<(), Not> {
+        let seen = self.kept().await;
+        let mut all = packages.versions(name).into_iter();
+        let Some(why) = all.find_map(|(id, version)| pulled(seen.as_ref(), &id, &version).cloned())
+        else {
+            return Ok(());
+        };
+        let (own, name) = (Arc::clone(packages), name.to_string());
+        let _ = tokio::task::spawn_blocking(move || own.forget(&name)).await;
+        Err(Not::Pulled(why.reason))
+    }
+
     /// None: Themely doesn't know this file, or can't be asked for its word now.
     async fn offer_known(
         &self,

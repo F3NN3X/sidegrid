@@ -252,7 +252,7 @@ impl Store {
                 ("drafts", 2),
                 ("packages/.sidegrid", 1),
                 ("backups", 0),
-                ("cache", 1),
+                ("cache", 2),
             ];
             for (folder, deep) in folders {
                 disk::sweep(&self.root, &self.root.join(folder), deep);

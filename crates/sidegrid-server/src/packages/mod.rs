@@ -354,6 +354,19 @@ impl Packages {
         at.map(|at| offers.remove(at)).ok_or(Not::Missing)
     }
 
+    /// The id and the version of all that goes in with this offer, without what is from a folder on this PC.
+    pub fn versions(&self, name: &str) -> Vec<(String, String)> {
+        let offers = lock(&self.offers);
+        let own = offers.iter().filter(|offer| offer.name == name);
+        let parts = own.flat_map(|offer| &offer.parts);
+        let parts = parts.filter(|part| !part.is_own);
+        let version = |part: &Part| {
+            let new = part.change.new.as_ref()?;
+            Some((part.change.id.clone(), new.version.clone()))
+        };
+        parts.filter_map(version).collect()
+    }
+
     /// Installs what was offered. `yes`: the user was asked, and said so. `delete`: whether what an earlier package of its name kept goes,
     /// when the user chose that.
     pub fn install(&self, name: &str, yes: bool, delete: Option<bool>) -> Result<(), Not> {

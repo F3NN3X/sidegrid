@@ -27,8 +27,17 @@ use std::time::Duration;
 const CODE: [&str; 2] = ["code", "script"];
 
 /// What is told of a package that goes in because the chosen one needs it, as `WireOfferNeeded`.
-const OF_NEEDED: [&str; 8] = [
-    "id", "title", "version", "author", "moves", "asks", "before", "kept",
+const OF_NEEDED: [&str; 10] = [
+    "id",
+    "title",
+    "version",
+    "author",
+    "publisher",
+    "moves",
+    "asks",
+    "before",
+    "kept",
+    "leaves",
 ];
 /// So many things that are wrong in a package are told.
 const MOST_WRONG: usize = 50;
@@ -74,6 +83,8 @@ pub struct Part {
     pub change: Change,
     /// What an earlier one of its name kept is here, and whether that goes when the user doesn't say. None: there is nothing to choose.
     pub data: Option<bool>,
+    /// It is from a folder on this PC, so what Themely says of a version by this name isn't about it.
+    pub is_own: bool,
 }
 
 impl Part {
@@ -224,7 +235,11 @@ pub fn look(
         record: &new,
     };
     let (others, changes) = needed::check(store, here, one)?;
-    if ask == Ask::No && !others.is_empty() {
+    // When it stops after this one, what is here of those does nothing with it.
+    let leaves = changes.iter().filter(|(id, _)| here.is_to_come(id));
+    let leaves = leaves.filter(|(_, (_, after))| after.is_none());
+    let leaves: Vec<_> = leaves.map(|(_, (own, _))| own.title.clone()).collect();
+    if ask == Ask::No && !(others.is_empty() && leaves.is_empty()) {
         ask = Ask::Yes;
     }
     let mut told = json!({
@@ -234,6 +249,12 @@ pub fn look(
         "others": others.iter().map(told_of).collect::<Vec<_>>(),
         "inside": list::inside(&Known::read(package.path(), &id), has_plugin),
     });
+    if let Came::Themely(signed) = from {
+        told["publisher"] = signed.publisher.as_str().into();
+    }
+    if !leaves.is_empty() {
+        told["leaves"] = leaves.into();
+    }
     if let Some(about) = manifest.get("about") {
         told["about"] = about.clone();
     }
@@ -262,6 +283,7 @@ pub fn look(
         package,
         change,
         data: goes,
+        is_own: matches!(from, Came::Folder | Came::Changed(_)),
     };
     Ok((part, ask, told))
 }

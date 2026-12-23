@@ -14,6 +14,8 @@ const LONGEST: usize = 64 * 1024;
 pub struct Signed {
     pub id: String,
     pub version: String,
+    /// Whose it is on Themely. What the package says of that is only its own word.
+    pub publisher: String,
     pub bytes: Vec<u8>,
     /// Its `themely.json`.
     pub word: Value,

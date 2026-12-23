@@ -129,6 +129,7 @@ async fn signed(
     Ok(Signed {
         id: listed.id.clone(),
         version: version.version.clone(),
+        publisher: listed.author.login.clone(),
         bytes,
         word: serde_json::from_slice(&word).unwrap_or_default(),
         folder: statement.folder,
@@ -144,6 +145,9 @@ impl Shop {
         chosen: (&Listed, &Version),
         own: Option<Vec<u8>>,
     ) -> Result<Value, Not> {
+        if !self.is_on {
+            return Err(Not::Away("it isn't to be asked".into()));
+        }
         let mut all = Vec::new();
         add(seen, packages, chosen, &mut Vec::new(), &mut all)?;
         let (mut own, mut got) = (own, Vec::new());

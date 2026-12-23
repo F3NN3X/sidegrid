@@ -53,15 +53,21 @@ pub fn check(store: &Store, here: &Here, new: New<'_>) -> Result<(Vec<Other>, Ch
                 continue;
             }
         };
+        let mut after = after;
         let more = after
             .as_ref()
             .map(|after| asks_again(&own.agreed, &after.agreed));
         let more = more.unwrap_or_default();
         // One that doesn't work with what is here now loses nothing.
         let worked = before.is_none_or(|b| !b.was_here()) || list.is_agreed(id, new.id);
-        // One that goes in too is asked about as it is then.
-        let is_told = !here.together.contains(id);
-        if is_told && (!more.is_empty() || (after.is_none() && worked)) {
+        if here.is_to_come(id) {
+            // The one that is here can't do more until then either: it isn't used when it would. So what was agreed is still what the user
+            // said yes to, and all that its next version adds to that is asked.
+            after = after.filter(|_| more.is_empty());
+            if let Some(after) = &mut after {
+                after.agreed.clone_from(&own.agreed);
+            }
+        } else if !more.is_empty() || (after.is_none() && worked) {
             others.push(Other {
                 id: id.clone(),
                 title: own.title.clone(),

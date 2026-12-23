@@ -29,6 +29,10 @@
       "type": "boolean",
       "description": "Themely signed it."
     },
+    "publisher": {
+      "type": "string",
+      "description": "Whose it is on Themely, by the catalog. Left out: Themely didn't sign it, and there is only what it says itself."
+    },
     "code": {
       "type": "boolean",
       "description": "It brings a plugin or a script, and nobody has signed it."
@@ -112,6 +116,10 @@
           "author": {
             "type": "string"
           },
+          "publisher": {
+            "type": "string",
+            "description": "Whose it is on Themely, by the catalog."
+          },
           "moves": {
             "type": "boolean"
           },
@@ -169,6 +177,13 @@
             ],
             "additionalProperties": false,
             "title": "WireOfferNeededKept"
+          },
+          "leaves": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The titles of those that go in after it, and that aren't used with it until they do."
           }
         },
         "required": [
@@ -176,6 +191,7 @@
           "title",
           "version",
           "author",
+          "publisher",
           "moves",
           "asks"
         ],

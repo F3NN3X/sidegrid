@@ -9510,6 +9510,10 @@ export interface WireOffer {
    */
   signed: boolean;
   /**
+   * Whose it is on Themely, by the catalog. Left out: Themely didn't sign it, and there is only what it says itself.
+   */
+  publisher?: string;
+  /**
    * It brings a plugin or a script, and nobody has signed it.
    */
   code: boolean;
@@ -9562,6 +9566,10 @@ export interface WireOfferNeeded {
   title: string;
   version: string;
   author: string;
+  /**
+   * Whose it is on Themely, by the catalog.
+   */
+  publisher: string;
   moves: boolean;
   /**
    * What it may do. For a newer one of what is installed: only what is new. The yes is for this too.
@@ -9569,6 +9577,10 @@ export interface WireOfferNeeded {
   asks: WireMay[];
   before?: WireOfferNeededBefore;
   kept?: WireOfferNeededKept;
+  /**
+   * The titles of those that go in after it, and that aren't used with it until they do.
+   */
+  leaves?: string[];
 }
 /**
  * What it takes the place of.

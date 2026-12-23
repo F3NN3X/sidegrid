@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import type { WireMay, WireOffer, WireOfferNeeded } from "../../../formats/types.ts";
 import { Button, Buttons } from "../../../ui/button.tsx";
 import { Note } from "../../../ui/note.tsx";
@@ -42,8 +42,8 @@ export function PackageQuestion({ isBare, offer, busy, onYes, onNo }: Props) {
   const isOther = before !== undefined && before.author !== offer.author;
   const word = offer.changed ? "Use" : before ? "Replace" : "Install";
   const what = offer.changed ? `${word} ${offer.title} as it is now` : `${word} ${offer.title}`;
-  const from = offer.signed
-    ? `It is by ${offer.author}, and signed by Themely.`
+  const from = offer.publisher
+    ? `It is by ${offer.publisher}, and signed by Themely.`
     : `It says it was made by ${offer.author}.`;
   return (
     <section aria-label={what} className={isBare ? styles.bare : styles.question}>
@@ -62,13 +62,7 @@ export function PackageQuestion({ isBare, offer, busy, onYes, onNo }: Props) {
           <MayList may={offer.left} />
         </>
       )}
-      {before && (
-        <Instead warn={isOther || before.older === true}>
-          It takes the place of version {before.version}
-          {isOther && `, which was made by ${before.author}`}
-          {before.older && ", which is newer"}.
-        </Instead>
-      )}
+      {before && <Instead before={before} author={offer.author} />}
       {offer.asks.length > 0 && (
         <>
           <p>{before && !isOther ? "This version also does this:" : "What it does:"}</p>
@@ -81,7 +75,7 @@ export function PackageQuestion({ isBare, offer, busy, onYes, onNo }: Props) {
         <Needed key={needed.id} needed={needed} />
       ))}
       {offer.others.map((other) => (
-        <div key={other.id} title={other.id}>
+        <div key={`${other.id} ${other.asks.map((ask) => ask.say)}`} title={other.id}>
           {other.works ? (
             <>
               <Note kind="alert">With this, {other.title} can also:</Note>
@@ -142,16 +136,15 @@ export function PackageQuestion({ isBare, offer, busy, onYes, onNo }: Props) {
 
 /** One that goes in with it. The yes is for that too. */
 function Needed({ needed }: { needed: WireOfferNeeded }) {
-  const { id, title, version, author, asks, before, kept } = needed;
+  const { id, title, version, author, publisher, asks, before, kept, leaves } = needed;
+  const isNewer = before?.author === author;
   return (
     <>
-      <p>
-        {`It needs ${title} ${version} by ${author}, which is installed with it`}
-        {before && ` in the place of version ${before.version}`}.
-      </p>
+      <p>{`It needs ${title} ${version} by ${publisher}, which is installed with it.`}</p>
+      {before && <Instead before={before} author={author} title={title} />}
       {asks.length > 0 && (
         <>
-          <p>{`${title} ${before ? "also does this now" : "does this"}:`}</p>
+          <p>{`${title} ${isNewer ? "also does this now" : "does this"}:`}</p>
           <MayList may={asks} />
         </>
       )}
@@ -160,11 +153,26 @@ function Needed({ needed }: { needed: WireOfferNeeded }) {
           There is data here from an earlier package called {id}. It is deleted, with its connections and their keys.
         </Note>
       )}
+      {leaves?.map((other) => (
+        <p key={other}>
+          The {other} you have now isn't used with this {title}. If installing stops halfway, what it uses of {title}{" "}
+          stays empty until you install {other} again.
+        </p>
+      ))}
     </>
   );
 }
 
+interface InsteadProps {
+  before: NonNullable<WireOffer["before"]>;
+  /** Who made the new one, by its own word, as with the one before. */
+  author: string;
+  title?: string;
+}
+
 /** What it replaces. Seen at once when that may not be what the user wants. */
-function Instead({ warn, children }: { warn: boolean; children: ReactNode }) {
-  return warn ? <Note kind="alert">{children}</Note> : <p>{children}</p>;
+function Instead({ before, author, title = "It" }: InsteadProps) {
+  const isOther = before.author !== author;
+  const say = `${title} takes the place of version ${before.version}${isOther ? `, which was made by ${before.author}` : ""}${before.older ? ", which is newer" : ""}.`;
+  return isOther || before.older ? <Note kind="alert">{say}</Note> : <p>{say}</p>;
 }

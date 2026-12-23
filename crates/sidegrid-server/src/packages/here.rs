@@ -31,6 +31,11 @@ impl Here {
         self.new.insert(change.id.clone(), folder.to_path_buf());
     }
 
+    /// This one goes in too, after what is looked at now. It is asked about then, as the one it will be.
+    pub fn is_to_come(&self, id: &str) -> bool {
+        self.together.contains(id) && !self.new.contains_key(id)
+    }
+
     pub fn state(&self, root: &Path, id: &str) -> Use {
         match self.new.contains_key(id) {
             true => Use::Yes,

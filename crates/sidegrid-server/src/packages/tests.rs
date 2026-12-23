@@ -394,22 +394,27 @@ fn what_themely_took_back_is_off_after_a_start_and_another_file_is_not() {
     assert_eq!(installed::state(&root, ID), installed::Use::Yes);
 }
 
+/// This file as it comes from Themely.
+fn signed(scratch: &Scratch, (id, version): (&str, &str), bytes: Vec<u8>) -> Signed {
+    let file = disk::hex(&Sha256::digest(&bytes));
+    let unpacked = unpack_in(&bytes, &scratch.0.join("made")).expect("a package");
+    Signed {
+        id: id.into(),
+        version: version.into(),
+        publisher: "acme".into(),
+        folder: unpacked.digest().into(),
+        word: json!({ "statement": { "sourceHash": file, "packageId": id, "version": version } }),
+        bytes,
+    }
+}
+
 #[test]
 fn what_themely_signed_is_what_goes_in() {
     let scratch = Scratch::new("signed");
     let packages = scratch.open();
     let root = scratch.data();
     let signed = |id: &str, version: &str, value: &str| {
-        let bytes = scratch.file(id, version, value);
-        let file = disk::hex(&Sha256::digest(&bytes));
-        let unpacked = unpack_in(&bytes, &scratch.0.join("made")).expect("a package");
-        Signed {
-            id: id.into(),
-            version: version.into(),
-            folder: unpacked.digest().into(),
-            word: json!({ "statement": { "sourceHash": file, "packageId": id, "version": version } }),
-            bytes,
-        }
+        signed(&scratch, (id, version), scratch.file(id, version, value))
     };
     let good = signed(ID, "1.0.0", "cpu.load");
     let other = |change: &dyn Fn(&mut Signed)| {
