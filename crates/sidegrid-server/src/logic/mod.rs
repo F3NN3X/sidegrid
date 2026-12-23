@@ -19,7 +19,7 @@ pub mod told;
 mod tried;
 
 pub use brain::{Act, MOST_MUTED, No};
-pub use files::{SCRIPT, script, words};
+pub use files::{SCRIPT, script, script_in, words};
 pub use judged::{judged, when_of};
 pub use past::past;
 

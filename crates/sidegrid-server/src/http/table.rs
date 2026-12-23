@@ -144,6 +144,11 @@ const ACCOUNT: &str = "/api/market-account";
 const ACCOUNT_SIGN_IN: &str = "/api/market-account/sign-in";
 const MARKET_UPDATES: &str = "/api/market-updates";
 const MARKET_OFFER: &str = "/api/market/{id}/offer";
+const MARKET_TRY: &str = "/api/market/{id}/try";
+const TRIED: &str = "/api/market-try/{key}";
+const TRIED_THEME: &str = "/api/market-try/{key}/themes/{package}/{theme}";
+const TRIED_FILE: &str = "/api/market-try/{key}/themes/{package}/{theme}/{*file}";
+const TRIED_SCRIPT: &str = "/api/market-try/{key}/widgets/{package}/{id}/view.js";
 const ALERT_TEST: &str = "/api/alerts/{id}/test";
 const ALERT_PAST: &str = "/api/alerts/past";
 const SCREEN_FILE: &str = "/api/screen/files/{name}";
@@ -279,6 +284,12 @@ pub fn table() -> Vec<Route> {
         route(Method::GET, MARKET_UPDATES, ThisPc, market::updates),
         route(Method::POST, MARKET_UPDATES, ThisPc, market::update),
         route(Method::POST, MARKET_OFFER, ThisPc, market::offer),
+        route(Method::POST, MARKET_TRY, ThisPc, market::try_out),
+        route(Method::DELETE, MARKET_TRY, ThisPc, market::end_trying),
+        route(Method::GET, TRIED, ThisPc, market::tried_now),
+        route(Method::GET, TRIED_THEME, ThisPc, market::tried_theme),
+        route(Method::GET, TRIED_FILE, ThisPc, market::tried_file),
+        route(Method::GET, TRIED_SCRIPT, ThisPc, market::tried_script),
         route(Method::GET, "/api/market-picture", ThisPc, market::picture),
         route(Method::POST, "/api/export", ThisPc, export::make),
         route(Method::GET, "/api/export/{name}", ThisPc, export::fetch),

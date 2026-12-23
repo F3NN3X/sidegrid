@@ -1,7 +1,7 @@
 // Every shortcut of the studio, said once: its keys, its words and where it holds. What hears a key asks `is`, and `?` shows this list.
 // tests of this folder hold that no other file of the studio reads a shortcut's keys by itself.
 
-export type Where = "all" | "edit" | "builder" | "theme" | "rules" | "library";
+export type Where = "all" | "edit" | "builder" | "theme" | "marketplace" | "rules" | "library";
 
 export interface Shortcut {
   /** Any one of them does it, such as `Ctrl+Shift+Z`. */
@@ -69,7 +69,7 @@ export const SHORTCUTS = {
   later: { keys: ["Alt+ArrowDown"], does: "Move the part down in the list", in: ["builder"] },
   out: { keys: ["Alt+ArrowLeft"], does: "Move the part out of what it lies in", in: ["builder"] },
   into: { keys: ["Alt+ArrowRight"], does: "Put the part together with the one beside it", in: ["builder"] },
-  back: { keys: ["Escape"], does: "Go back a step", in: ["builder", "theme"] },
+  back: { keys: ["Escape"], does: "Go back a step", in: ["builder", "marketplace", "theme"] },
 
   allFiles: { keys: ["Ctrl+A"], does: "Choose all", in: ["library"] },
   deleteFiles: { keys: ["Delete"], does: "Delete what is chosen", in: ["library"], any: true },

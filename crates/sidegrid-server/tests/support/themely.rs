@@ -1,4 +1,5 @@
 //! The made-up Themely of `tools/themely`, and somebody between it and the server who can spoil what it says. All of it is on this PC.
+#![allow(dead_code)]
 use super::plugin_stand_ins::{Reply, StandIn, no};
 use super::support::PATIENCE;
 use serde_json::Value;
@@ -12,7 +13,7 @@ use std::sync::{Arc, Mutex};
 pub const ROOT: &str = "SIDEGRID_TEST_ROOT";
 
 /// What is done to an answer: its path as it was asked for, and what Themely said. None: nobody answers.
-type Spoils = Box<dyn Fn(&str, &Themely, client::Reply) -> Reply + Send + Sync>;
+type Spoils = Arc<dyn Fn(&str, &Themely, client::Reply) -> Reply + Send + Sync>;
 
 pub struct Themely {
     child: Mutex<Child>,
@@ -82,7 +83,9 @@ impl Themely {
             let Ok(said) = said else {
                 return no("500 Nobody");
             };
-            match own.spoils.lock().expect("kept").as_ref() {
+            // Not under its lock: one answer that is held back holds up no other.
+            let spoils = own.spoils.lock().expect("kept").clone();
+            match spoils {
                 Some(spoils) => spoils(&asked.path, &own, said),
                 None => whole(&said),
             }
@@ -105,7 +108,7 @@ impl Themely {
         &self,
         spoils: impl Fn(&str, &Self, client::Reply) -> Reply + Send + Sync + 'static,
     ) {
-        *self.spoils.lock().expect("kept") = Some(Box::new(spoils));
+        *self.spoils.lock().expect("kept") = Some(Arc::new(spoils));
     }
 
     pub fn is_right_again(&self) {

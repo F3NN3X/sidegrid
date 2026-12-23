@@ -199,7 +199,9 @@ fn held(why: Not) -> (Held, String) {
             return (Held::Account, "Sign in to update.".into());
         }
         Not::Buy(_) | Not::Back(_) => Held::Unbought,
+        // The same file goes no better at the next look.
         Not::Wrong(Unsound::Folder)
+        | Not::Limit(_)
         | Not::Package(
             In::Package(..) | In::Loose(..) | In::Export(..) | In::Unsigned { .. } | In::Say(_),
         ) => Held::Broken,

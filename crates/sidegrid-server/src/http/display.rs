@@ -59,7 +59,7 @@ pub async fn screen(State(shared): App, Extension(caller): Who, uri: Uri) -> Ans
 }
 
 /// Whether it is something a page draws with, and not a document.
-fn is_drawn(name: &str) -> bool {
+pub(super) fn is_drawn(name: &str) -> bool {
     let kind = pages::kind(name);
     kind.starts_with("image/") || kind.starts_with("video/") || kind == "font/woff2"
 }
@@ -98,6 +98,16 @@ pub async fn file(
     data_file(&shared, folder, name).await
 }
 
+/// The palette and the options a theme is asked for with.
+pub(super) fn chosen(uri: &Uri) -> Result<(Option<String>, Map<String, Value>), Wrong> {
+    let options = asked(uri, "options");
+    let options = options.map(|options| said(options.as_bytes()));
+    Ok((
+        asked(uri, "palette"),
+        options.transpose()?.unwrap_or_default(),
+    ))
+}
+
 /// A theme that the screen wears, whole.
 pub async fn theme(
     State(shared): App,
@@ -109,11 +119,7 @@ pub async fn theme(
     if shared.may(&caller).is_some_and(|may| !may.theme(&name)) {
         return Err(not_on_it());
     }
-    let palette = asked(&uri, "palette");
-    let options: Map<String, Value> = match asked(&uri, "options") {
-        Some(options) => said(options.as_bytes())?,
-        None => Map::new(),
-    };
+    let (palette, options) = chosen(&uri)?;
     let themes = Arc::clone(&shared.themes);
     let runs = shared.values.may_run();
     let read =

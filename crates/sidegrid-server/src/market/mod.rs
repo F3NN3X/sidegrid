@@ -10,6 +10,7 @@ mod kept;
 mod off;
 mod pictures;
 mod shelf;
+mod trying;
 mod updates;
 
 use crate::connections::Saved;
@@ -32,6 +33,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 use tokio::sync::{Notify, Semaphore};
+pub use trying::Tried;
+use trying::Trying;
 use updates::Updates;
 pub use updates::{AGAIN, EVERY, FIRST};
 
@@ -55,7 +58,7 @@ pub enum Not {
     Often,
     /// It wanted to be left alone for a while, and that isn't over.
     Wait,
-    /// The same of a file that somebody bought: that can also be downloaded only so many times.
+    /// It is bought, and was downloaded as often as one purchase allows. Waiting doesn't help.
     Limit(String),
     /// What came isn't believed.
     Wrong(Wrong),
@@ -110,7 +113,7 @@ impl fmt::Display for Not {
             }
             Self::Limit(title) => write!(
                 f,
-                "Themely doesn't give out {title} now. Either too much was asked of it at once, or you have downloaded this as often as one purchase allows. Try again later."
+                "You have downloaded {title} as often as Themely allows for one purchase, and waiting doesn't change that. What is installed stays and works. Ask Themely when you need it again."
             ),
             Self::Wrong(why) => write!(f, "{why} Nothing was installed or changed."),
             Self::Old => f.write_str(
@@ -162,6 +165,7 @@ pub struct Shop {
     asking: tokio::sync::Mutex<Option<(Kept, Market)>>,
     fetching: Semaphore,
     updates: Arc<Updates>,
+    trying: Trying,
     /// Something is installed or off that wasn't before, and nobody who asked for it tells the displays.
     changed: Notify,
     /// The package that Themely was asked last to sign again, by its id.
@@ -225,6 +229,7 @@ impl Shop {
         Self {
             account: Account::open(Arc::clone(&store), saved),
             updates: Arc::new(Updates::new(Arc::clone(&store))),
+            trying: Trying::default(),
             changed: Notify::new(),
             last_again: Mutex::default(),
             is_left: AtomicBool::default(),
@@ -384,21 +389,22 @@ impl Shop {
 
     /// Gets the newest version of this package with what it needs, and gives what the user is asked, as `WireOffer`.
     pub async fn offer(&self, packages: &Arc<Packages>, id: &str) -> Result<Value, Not> {
+        let seen = self.current().await?;
+        let wanted = get::wanted(&seen, id)?;
+        self.offer_of(packages, &seen, wanted, None).await
+    }
+
+    /// What Themely says now, when something may be got from it.
+    async fn current(&self) -> Result<Arc<Seen>, Not> {
         let (seen, why) = self.look(JUST, Pace::Person).await;
         if let Some(why) = why {
             return Err(why);
         }
         let seen = seen.ok_or(Not::Failed)?;
-        if !seen.catalog.is_current(Timestamp::now()) {
-            return Err(Not::Old);
+        match seen.catalog.is_current(Timestamp::now()) {
+            true => Ok(seen),
+            false => Err(Not::Old),
         }
-        let listed = seen.catalog.package(id).ok_or(Not::Missing)?;
-        if let (None, Some(pulled)) = (listed.latest(), listed.pulled.first()) {
-            return Err(Not::Pulled(pulled.reason.clone()));
-        }
-        let version = get::newest(listed)?;
-        self.offer_of(packages, &seen, (listed, version), None)
-            .await
     }
 
     /// Looks at a file that somebody has. One that Themely signed is known by its sum, and is offered as if it came from there.
@@ -544,6 +550,9 @@ fn all(seen: &Arc<Seen>) -> Vec<Value> {
         });
         if !get::works(version) {
             told["sidegrid"] = version.needs.sidegrid.clone().into();
+        }
+        if trying::can_be_tried(seen, own, version) {
+            told["tries"] = true.into();
         }
         if let Some(shown) = seen.shelf.get(&own.id) {
             told["shown"] = shown.told();

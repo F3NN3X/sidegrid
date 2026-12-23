@@ -70,7 +70,8 @@ function download(themely, headers, id, version) {
   if (found.reason) return no(410, "pulled", "This version was pulled.", { reason: found.reason });
   const isGood = token(themely, headers);
   if (isGood === false || (own.price > 0 && !isGood)) return unauthorized();
-  if (own.price > 0 && !themely.bought.has(id)) return no(403, "not_purchased", "You haven't bought this.");
+  if (own.price > 0 && !themely.mayGet(own)) return no(403, "not_purchased", "You haven't bought this.");
+  if (own.price > 0 && own.isUsedUp) return no(403, "download_limit", "You downloaded this as often as you may.");
   own.downloads += 1;
   const more = { "x-package-sha256": found.sha256, "cache-control": "private, no-store" };
   return { status: 200, headers: { "content-type": "application/zip", ...more }, body: found.bytes };
@@ -131,7 +132,7 @@ export function answer(themely, { method, path, headers, form, here }) {
       "cache-control": MINUTE,
     });
   if (path === "/api/v2/purchases")
-    return token(themely, headers) ? json({ packages: [...themely.bought].sort() }) : unauthorized();
+    return token(themely, headers) ? json({ packages: themely.purchases() }) : unauthorized();
   const [, id, version, isStatement] =
     /^\/api\/v1\/packages\/([^/]+)\/([^/]+?)(\/themely\.json|\.zip)$/.exec(path) ?? [];
   if (id && isStatement === ".zip") return download(themely, headers, id, version);

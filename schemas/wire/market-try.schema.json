@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WireMarketTry",
+  "description": "The answer to POST /api/market/<id>/try: a package that is tried before it is installed. There is one at a time. DELETE at the same address ends it, and so do another one, a restart and a day. GET /api/market-try/<key> answers this again as long as it is there. Its themes are at /api/market-try/<key>/themes/<package>/<theme>, as those that are installed are at /api/themes, and the script of a widget is at /api/market-try/<key>/widgets/<package>/<widget>/view.js.",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string",
+      "description": "Another one each time."
+    },
+    "id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "publisher": {
+      "type": "string",
+      "description": "Whose it is on Themely."
+    },
+    "themes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/part"
+      }
+    },
+    "widgets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/part"
+      }
+    }
+  },
+  "required": ["key", "id", "title", "version", "publisher", "themes", "widgets"],
+  "additionalProperties": false,
+  "$defs": {
+    "part": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "As a screen would name it, once it is installed: f3nn3x.holo/holo."
+        },
+        "doc": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Its theme.json or widget.json."
+        }
+      },
+      "required": ["name", "doc"],
+      "additionalProperties": false
+    }
+  }
+}

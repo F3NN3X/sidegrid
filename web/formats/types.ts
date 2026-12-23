@@ -10172,6 +10172,10 @@ export interface WireMarketPackage {
    */
   sidegrid?: string;
   /**
+   * It can be tried before it is installed, with POST /api/market/<id>/try. Left out: it can't.
+   */
+  tries?: boolean;
+  /**
    * Of its file, in bytes.
    */
   size: number;
@@ -10271,7 +10275,7 @@ export interface WireMarketAccount {
    */
   state: "out" | "in" | "again";
   /**
-   * The ids of the packages it bought and wasn't paid back for.
+   * The ids of the packages it bought and wasn't paid back for, and of its own that cost something.
    */
   packages: string[];
   /**
@@ -10304,6 +10308,43 @@ export interface WireMarketSignIn {
    * When it runs out, in milliseconds since 1970.
    */
   until: number;
+}
+/**
+ * The answer to POST /api/market/<id>/try: a package that is tried before it is installed. There is one at a time. DELETE at the same address ends it, and so do another one, a restart and a day. GET /api/market-try/<key> answers this again as long as it is there. Its themes are at /api/market-try/<key>/themes/<package>/<theme>, as those that are installed are at /api/themes, and the script of a widget is at /api/market-try/<key>/widgets/<package>/<widget>/view.js.
+ *
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireMarketTry".
+ */
+export interface WireMarketTry {
+  /**
+   * Another one each time.
+   */
+  key: string;
+  id: string;
+  title: string;
+  version: string;
+  /**
+   * Whose it is on Themely.
+   */
+  publisher: string;
+  themes: WireMarketTryPart[];
+  widgets: WireMarketTryPart[];
+}
+/**
+ * This interface was referenced by `Formats`'s JSON-Schema
+ * via the `definition` "WireMarketTryPart".
+ */
+export interface WireMarketTryPart {
+  /**
+   * As a screen would name it, once it is installed: f3nn3x.holo/holo.
+   */
+  name: string;
+  /**
+   * Its theme.json or widget.json.
+   */
+  doc: {
+    [k: string]: unknown;
+  };
 }
 /**
  * GET /api/market-updates: how the installed packages stand to what is on Themely, by what was heard last. POST looks now, and answers the same while that goes on.

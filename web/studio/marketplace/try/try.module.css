@@ -1,0 +1,63 @@
+/* Beside the dock, which lies over a canvas. */
+.trying {
+  position: absolute;
+  inset: 0 0 0 calc(var(--rim) + var(--dock));
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 24px 24px;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-self: center;
+  gap: 8px 20px;
+  max-width: 100%;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--pop);
+  box-shadow: var(--lift);
+}
+
+.bar > p {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bar small {
+  color: var(--dim);
+}
+
+.bar .which {
+  width: 220px;
+}
+
+.bar > span:last-child {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.stand {
+  position: relative;
+  min-height: 0;
+}
+
+.room {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  overflow: hidden;
+}
+
+.frame {
+  position: relative;
+  overflow: hidden;
+  background: #000000;
+  box-shadow: 0 0 0 1px var(--line);
+}

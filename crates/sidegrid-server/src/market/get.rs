@@ -34,6 +34,15 @@ pub fn newest(listed: &Listed) -> Result<&Version, Not> {
     })
 }
 
+/// This package, and the version of it that is to be got.
+pub fn wanted<'a>(seen: &'a Seen, id: &str) -> Result<(&'a Listed, &'a Version), Not> {
+    let listed = seen.catalog.package(id).ok_or(Not::Missing)?;
+    if let (None, Some(pulled)) = (listed.latest(), listed.pulled.first()) {
+        return Err(Not::Pulled(pulled.reason.clone()));
+    }
+    Ok((listed, newest(listed)?))
+}
+
 type Chosen<'a> = Vec<(&'a Listed, &'a Version)>;
 
 /// Puts one on the list behind those it needs. What is here and new enough stays.
@@ -97,6 +106,8 @@ pub(super) enum By {
     Person,
     /// It is an update that goes in by itself.
     Itself,
+    /// It is only tried, so nobody's token goes along.
+    Trying,
 }
 
 /// The file of this version. What is refused says why. The user's token goes along only when Themely wants one for it. When somebody
@@ -122,6 +133,12 @@ async fn file(
         is_file: true,
     };
     let mut said = ask::any(&version.download, how).await?;
+    if said.status == 401 && by == By::Trying {
+        return Err(Not::Say(format!(
+            "{} costs something, so it can't be tried here.",
+            listed.title
+        )));
+    }
     if said.status == 401 {
         let is_free = seen.shelf.get(&listed.id).is_some_and(|own| own.is_free());
         let token = match account.token().await? {
@@ -138,12 +155,7 @@ async fn file(
             token: Some(&token),
             ..how
         };
-        let asked = ask::any(&version.download, how).await;
-        // Themely says the same to both, and what tells them apart isn't kept.
-        said = asked.map_err(|why| match why {
-            Not::Often => Not::Limit(title()),
-            why => why,
-        })?;
+        said = ask::any(&version.download, how).await?;
         if ask::is_no_token(&said) {
             account.over(&token).await;
             return Err(Not::SignInAgain(title()));
@@ -154,6 +166,7 @@ async fn file(
             version.check(&said.body).map_err(Not::Wrong)?;
             Ok(said.body)
         }
+        403 if said.json()["error"]["code"] == "download_limit" => Err(Not::Limit(title())),
         403 => {
             // Something else was known of it until now, or it is one that this one needs.
             account.look(Pace::Own).await;
@@ -231,7 +244,7 @@ impl Shop {
             // Before the file: one that can't go in isn't downloaded each time.
             let first = match by {
                 By::Itself => Some(said(seen, (listed, version)).await?),
-                By::Person => None,
+                By::Person | By::Trying => None,
             };
             let bytes = match own.take_if(|_| is_chosen) {
                 Some(bytes) => bytes,

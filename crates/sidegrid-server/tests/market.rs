@@ -555,12 +555,29 @@ fn an_account_gets_what_it_bought_and_its_token_goes_nowhere_else() {
     shop.signs_in();
     assert_eq!(shop.bought(), json!(["in", [NOTE], []]));
 
-    // It was downloaded as often as one purchase allows, which isn't as if Themely was away. From here on it is left alone for a while.
+    // An author gets their own without buying it.
+    shop.themely.press("refund", NOTE);
+    shop.themely.press("mine", NOTE);
+    assert_eq!(shop.bought(), json!(["in", [NOTE], []]));
+    let (status, offer) = shop.offer(NOTE);
+    assert_eq!(status, 201, "{offer}");
+    let path = format!(
+        "/api/package-offers/{}",
+        offer["offer"].as_str().expect("a name")
+    );
+    assert_eq!(shop.studio.ask("DELETE", &path, &Value::Null).0, 204);
+
+    // It was downloaded as often as one purchase allows, which isn't as if it was never bought.
+    shop.themely.press("limit", NOTE);
+    assert_eq!(shop.refused(NOTE), "limit");
+    assert_eq!(shop.bought(), json!(["in", [NOTE], []]));
+    // Asked too often is something else, also for what was bought. From here on it is left alone for a while.
+    shop.themely.press("limit", NOTE);
     spoil(&shop, ".zip", |_, said| match said.status {
         200 => no("429 Limit"),
         _ => whole(said),
     });
-    assert_eq!(shop.refused(NOTE), "limit");
+    assert_eq!(shop.refused(NOTE), "away");
 
     // Neither a file, the log, a backup, the report, nor anything a page was ever told has a token in it.
     assert_eq!(shop.studio.ask("POST", "/api/backups", &Value::Null).0, 201);
